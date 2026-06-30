@@ -1,0 +1,46 @@
+{
+  "cache_key": "sha256-2f43b0a3a4137658f561d3330968def13a91854f0a4a20adfe98a284f7cc372d",
+  "cell_id": "cell-shape-bug",
+  "framework": "pytorch",
+  "difficulty": "medium",
+  "seed": 42,
+  "content_version": 1,
+  "status": "pending",
+  "source": "llm_generated",
+  "vks_digest": "model=SmallCNN;params=1070794;dataset=CIFAR-10;fw=pytorch;epoch=10;train_loss_last=0.641;val_acc=0.809;trained=true",
+  "content": {
+    "outputs": [
+      {
+        "type": "error",
+        "name": "RuntimeError",
+        "ename": "RuntimeError",
+        "evalue": "shape '[128, 16384]' is invalid for input of size 524288",
+        "traceback": "Traceback (most recent call last):\n  File \"<cell>\", line 9, in <module>\n    bug(xb)\n  File \".../torch/nn/modules/module.py\", line 1518, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"<cell>\", line 5, in forward\n    x = x.view(x.size(0), 64 * 16 * 16)    # 의도적 버그\nRuntimeError: shape '[128, 16384]' is invalid for input of size 524288"
+      }
+    ],
+    "metrics": {},
+    "vks_update": {
+      "note": "buggy model build failed; trained `model` (VKS) unchanged"
+    },
+    "meta": {
+      "cache_hit": false,
+      "llm_cost_usd": 0.0,
+      "model_tier": "golden",
+      "simulation_flagged": true,
+      "simulation_label": "학습용 시뮬레이션",
+      "fallback_used": false,
+      "execution_time_ms": 0,
+      "is_intentional_error": true,
+      "detected_fault": "flatten/reshape dim 16*16*64=16384 vs true 8*8*64=4096"
+    }
+  },
+  "auto_check_result": {
+    "passed": [
+      "error_format",
+      "traceback_framework_accurate",
+      "no_fabricated_metrics",
+      "meta_complete"
+    ],
+    "failed": []
+  }
+}

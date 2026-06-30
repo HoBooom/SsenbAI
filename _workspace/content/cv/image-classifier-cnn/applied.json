@@ -1,0 +1,47 @@
+{
+  "schema_version": "applied.v1",
+  "applied_example": {
+    "problem_statement": "32x32 컬러 이미지를 비행기·자동차·새·고양이·사슴·개·개구리·말·배·트럭의 10개 범주로 분류한다.",
+    "dataset": {
+      "name": "CIFAR-10",
+      "description": "60,000장의 32x32 컬러 이미지, 클래스당 6,000장, 총 10 클래스",
+      "source": "https://www.cs.toronto.edu/~kriz/cifar.html",
+      "license": "research",
+      "splits": { "train": 50000, "test": 10000 }
+    },
+    "pipeline": [
+      { "step": "ingest",   "desc": "CIFAR-10 로드 후 채널별 표준화(/255 → (x-μ)/σ)", "ref_cells": ["cell-data-load"] },
+      { "step": "augment",  "desc": "random crop(32, padding=4) + horizontal flip로 일반화 향상" },
+      { "step": "model",    "desc": "Conv-Pool×2 → Flatten → FC(256) → FC(10) logits", "ref_cells": ["cell-define-model", "cell-summary"] },
+      { "step": "train",    "desc": "Adam(lr=1e-3), CrossEntropy, 10 epochs", "ref_cells": ["cell-train"] },
+      { "step": "evaluate", "desc": "test accuracy + 10x10 confusion matrix", "ref_cells": ["cell-eval"] },
+      { "step": "export",   "desc": "(심화) ONNX export + onnxruntime CPU 지연시간 측정", "ref_cells": ["cell-onnx"] }
+    ],
+    "expected_outcome": { "metric": "test_accuracy", "realistic_range": [0.78, 0.85] },
+    "references": ["Krizhevsky2012-alexnet", "He2015-resnet"]
+  },
+  "architecture": {
+    "format": "graph",
+    "nodes": [
+      { "id": "in",  "label": "Input 32x32x3",     "type": "input",  "shape": [32, 32, 3] },
+      { "id": "c1",  "label": "Conv 3x3, 32 (same)", "type": "conv",   "shape": [32, 32, 32] },
+      { "id": "p1",  "label": "MaxPool 2x2",         "type": "pool",   "shape": [16, 16, 32] },
+      { "id": "c2",  "label": "Conv 3x3, 64 (same)", "type": "conv",   "shape": [16, 16, 64] },
+      { "id": "p2",  "label": "MaxPool 2x2",         "type": "pool",   "shape": [8, 8, 64] },
+      { "id": "fl",  "label": "Flatten",            "type": "flatten","shape": [4096] },
+      { "id": "fc",  "label": "FC 256 (ReLU)",      "type": "dense",  "shape": [256] },
+      { "id": "out", "label": "Softmax 10",         "type": "output", "shape": [10] }
+    ],
+    "edges": [
+      { "from": "in",  "to": "c1" },
+      { "from": "c1",  "to": "p1" },
+      { "from": "p1",  "to": "c2" },
+      { "from": "c2",  "to": "p2" },
+      { "from": "p2",  "to": "fl" },
+      { "from": "fl",  "to": "fc" },
+      { "from": "fc",  "to": "out" }
+    ],
+    "mermaid": "graph LR; in[Input 32x32x3]-->c1[Conv 3x3,32]-->p1[MaxPool 2x2]-->c2[Conv 3x3,64]-->p2[MaxPool 2x2]-->fl[Flatten 4096]-->fc[FC 256]-->out[Softmax 10]",
+    "svg_cache": "architecture.svg"
+  }
+}

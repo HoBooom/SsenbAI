@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>특징 맵 단계별 뷰어</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 21px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 14px; color: var(--muted); margin: 0 0 var(--s3); }
+  .stepper { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); flex-wrap: wrap; }
+  .dots { display: flex; gap: var(--s1); }
+  .dot { width: 10px; height: 10px; border-radius: 9999px; background: var(--hairline); border: none; padding: 0; cursor: pointer; }
+  .dot.on { background: var(--primary); }
+  button.nav {
+    font-family: var(--font); font-size: 14px; font-weight: 600;
+    color: var(--canvas, #fff); background: var(--primary); border: none;
+    border-radius: 9999px; padding: 8px 16px; cursor: pointer;
+  }
+  button.nav:disabled { opacity: 0.35; cursor: default; }
+  button.nav:active { transform: scale(0.95); }
+  .stage-name { font-size: 14px; font-weight: 600; }
+  .stage-name .meta { color: var(--muted); font-weight: 400; margin-left: var(--s1); }
+  .maps { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: center; min-height: 200px; align-items: center; }
+  .maps canvas { border: 1px solid var(--hairline); image-rendering: pixelated; background: var(--canvas); }
+  .caption { font-size: 12px; color: var(--muted); margin-top: var(--s2); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>특징 맵 단계별 뷰어</h1>
+  <p class="sub">샘플 한 장이 합성곱·풀링 층을 지나며 어떻게 변하는지 단계별로 넘겨 보세요. 공간 해상도는 줄고, 특징(채널)의 수는 늘어납니다.</p>
+
+  <div class="stepper">
+    <button class="nav" id="prev">◀ 이전</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav" id="next">다음 ▶</button>
+    <span class="stage-name" id="stageName"></span>
+  </div>
+
+  <div class="maps" id="maps"></div>
+  <div class="caption" id="caption"></div>
+</div>
+
+<script>
+  function css(name, fb) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return (v && v.trim()) ? v.trim() : fb;
+  }
+
+  // --- 결정론적 합성 입력 이미지 (32x32 RGB): 가운데 대각 삼각형 + 배경 그라데이션 ---
+  var N = 32;
+  function makeInput() {
+    var img = [];
+    for (var y = 0; y < N; y++) {
+      img[y] = [];
+      for (var x = 0; x < N; x++) {
+        var bg = 60 + 120 * (y / N);
+        var shape = (x > 8 && x < 24 && y > x - 16 && y < 28) ? 220 : 0;
+        var v = Math.min(255, bg * 0.5 + shape);
+        img[y][x] = { r: v, g: v * 0.8 + shape * 0.2, b: 255 - v };
+      }
+    }
+    return img;
+  }
+  function toGray(img) {
+    var g = [];
+    for (var y = 0; y < img.length; y++) {
+      g[y] = [];
+      for (var x = 0; x < img[y].length; x++) {
+        var p = img[y][x];
+        g[y][x] = (0.299 * p.r + 0.587 * p.g + 0.114 * p.b) / 255;
+      }
+    }
+    return g;
+  }
+  // 결정론적 3x3 커널 모음 (에지/방향 검출 변형)
+  function kernels(seed) {
+    var base = [
+      [[-1,-1,-1],[0,0,0],[1,1,1]],   // 수평 에지
+      [[-1,0,1],[-1,0,1],[-1,0,1]],   // 수직 에지
+      [[0,-1,-1],[1,0,-1],[1,1,0]],   // 대각
+      [[1,1,1],[1,-8,1],[1,1,1]]      // 라플라시안
+    ];
+    return base[seed % base.length];
+  }
+  function conv(gray, k) {
+    var n = gray.length, out = [];
+    for (var y = 0; y < n; y++) {
+      out[y] = [];
+      for (var x = 0; x < n; x++) {
+        var acc = 0;
+        for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) {
+          var yy = Math.min(n - 1, Math.max(0, y + i));
+          var xx = Math.min(n - 1, Math.max(0, x + j));
+          acc += gray[yy][xx] * k[i + 1][j + 1];
+        }
+        out[y][x] = Math.max(0, acc); // ReLU
+      }
+    }
+    return out;
+  }
+  function maxpool(m) {
+    var n = m.length, o = n / 2, out = [];
+    for (var y = 0; y < o; y++) {
+      out[y] = [];
+      for (var x = 0; x < o; x++) {
+        out[y][x] = Math.max(m[2*y][2*x], m[2*y][2*x+1], m[2*y+1][2*x], m[2*y+1][2*x+1]);
+      }
+    }
+    return out;
+  }
+
+  var input = makeInput();
+  var gray = toGray(input);
+  var conv1 = [conv(gray, kernels(0)), conv(gray, kernels(1)), conv(gray, kernels(2)), conv(gray, kernels(3))];
+  var pool1 = conv1.map(maxpool);
+  var conv2 = pool1.map(function (m, i) { return conv(m, kernels(i + 1)); });
+  var pool2 = conv2.map(maxpool);
+
+  var stages = [
+    { name: 'Input', meta: '32×32×3', kind: 'rgb', data: [input], caption: '원본 RGB 이미지 한 장.' },
+    { name: 'Conv1 + ReLU', meta: '32×32×32 (8채널 표시)', kind: 'gray', data: conv1, caption: '여러 에지·방향 필터가 동시에 반응한다. 해상도는 그대로(same), 채널이 늘었다.' },
+    { name: 'MaxPool1', meta: '16×16×32', kind: 'gray', data: pool1, caption: '2×2 max로 공간이 절반. 가장 강한 신호만 남아 위치에 둔감해진다.' },
+    { name: 'Conv2 + ReLU', meta: '16×16×64 (8채널 표시)', kind: 'gray', data: conv2, caption: '낮은 수준 특징을 결합해 더 복합적인 패턴을 만든다.' },
+    { name: 'MaxPool2', meta: '8×8×64', kind: 'gray', data: pool2, caption: '다시 절반. 거칠어진 표현 위에서 FC가 클래스를 판별한다.' }
+  ];
+
+  var idx = 0;
+  var mapsEl = document.getElementById('maps');
+  var nameEl = document.getElementById('stageName');
+  var capEl = document.getElementById('caption');
+  var dotsEl = document.getElementById('dots');
+  var prev = document.getElementById('prev'), next = document.getElementById('next');
+
+  stages.forEach(function (_, i) {
+    var b = document.createElement('button');
+    b.className = 'dot'; b.setAttribute('aria-label', 'stage ' + (i + 1));
+    b.addEventListener('click', function () { idx = i; render(); });
+    dotsEl.appendChild(b);
+  });
+
+  function drawGray(m, scale) {
+    var n = m.length, c = document.createElement('canvas');
+    c.width = n; c.height = n; c.style.width = (n * scale) + 'px'; c.style.height = (n * scale) + 'px';
+    var ctx = c.getContext('2d'), img = ctx.createImageData(n, n);
+    // primary 색조로 활성 강도 매핑
+    var pr = css('--color-primary', '#0066cc');
+    var rgb = hexToRgb(pr);
+    var mx = 0; for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) mx = Math.max(mx, m[y][x]);
+    mx = mx || 1;
+    for (var y2 = 0; y2 < n; y2++) for (var x2 = 0; x2 < n; x2++) {
+      var t = m[y2][x2] / mx, o = (y2 * n + x2) * 4;
+      img.data[o] = 255 - (255 - rgb.r) * t;
+      img.data[o + 1] = 255 - (255 - rgb.g) * t;
+      img.data[o + 2] = 255 - (255 - rgb.b) * t;
+      img.data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+  function drawRgb(im, scale) {
+    var n = im.length, c = document.createElement('canvas');
+    c.width = n; c.height = n; c.style.width = (n * scale) + 'px'; c.style.height = (n * scale) + 'px';
+    var ctx = c.getContext('2d'), img = ctx.createImageData(n, n);
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+      var p = im[y][x], o = (y * n + x) * 4;
+      img.data[o] = p.r; img.data[o + 1] = p.g; img.data[o + 2] = p.b; img.data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+  function hexToRgb(h) {
+    h = h.replace('#', '');
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    return { r: parseInt(h.substr(0,2),16), g: parseInt(h.substr(2,2),16), b: parseInt(h.substr(4,2),16) };
+  }
+
+  function render() {
+    var st = stages[idx];
+    nameEl.innerHTML = st.name + '<span class="meta">' + st.meta + '</span>';
+    capEl.textContent = st.caption;
+    mapsEl.innerHTML = '';
+    var scale = st.kind === 'rgb' ? 5 : (st.data[0].length >= 32 ? 3 : (st.data[0].length >= 16 ? 5 : 9));
+    st.data.forEach(function (m) {
+      mapsEl.appendChild(st.kind === 'rgb' ? drawRgb(m, scale) : drawGray(m, scale));
+    });
+    Array.prototype.forEach.call(dotsEl.children, function (d, i) {
+      d.className = 'dot' + (i === idx ? ' on' : '');
+    });
+    prev.disabled = idx === 0;
+    next.disabled = idx === stages.length - 1;
+  }
+
+  prev.addEventListener('click', function () { if (idx > 0) { idx--; render(); } });
+  next.addEventListener('click', function () { if (idx < stages.length - 1) { idx++; render(); } });
+  render();
+</script>
+</body>
+</html>

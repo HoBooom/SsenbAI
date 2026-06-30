@@ -1,0 +1,78 @@
+{
+  "cache_key": "sha256-75a02c1fc8237bf94446a9b6270b94f8b830265d67ba8f3a73eabe2c3b2b966a",
+  "cell_id": "cell-onnx",
+  "framework": "tensorflow",
+  "difficulty": "easy",
+  "seed": 42,
+  "content_version": 1,
+  "status": "pending",
+  "source": "llm_generated",
+  "vks_digest": "model=SmallCNN;params=1070794;fw=tensorflow;epoch=10;evaluated=true;test_acc=0.812",
+  "content": {
+    "outputs": [
+      {
+        "type": "stream",
+        "name": "stdout",
+        "text": "2026-06-26 INFO [tf2onnx] Using opset <onnx, 13>\n2026-06-26 INFO [tf2onnx] Optimizing ONNX model\n2026-06-26 INFO [tf2onnx] Successfully converted TensorFlow model to ONNX\n2026-06-26 INFO [tf2onnx] Model saved -> cnn_tf.onnx\nONNX (CPU) latency: 2.81 ms/img\n"
+      },
+      {
+        "type": "table",
+        "name": "latency_comparison",
+        "columns": [
+          "runtime",
+          "precision",
+          "latency_ms_per_img",
+          "throughput_img_s"
+        ],
+        "data": [
+          [
+            "TF Keras predict (CPU)",
+            "FP32",
+            5.9,
+            169
+          ],
+          [
+            "ONNX Runtime (CPU)",
+            "FP32",
+            2.81,
+            356
+          ]
+        ],
+        "note": "ONNX Runtime 그래프 최적화로 약 2.1x 가속 (FP32, 정밀도 손실 없음)"
+      }
+    ],
+    "metrics": {
+      "onnx_latency_ms": 2.81,
+      "baseline_latency_ms": 5.9,
+      "speedup": 2.1
+    },
+    "vks_update": {
+      "variables": {
+        "onnx_session": {
+          "path": "cnn.onnx",
+          "provider": "CPUExecutionProvider"
+        }
+      }
+    },
+    "meta": {
+      "cache_hit": false,
+      "llm_cost_usd": 0.0,
+      "model_tier": "golden",
+      "simulation_flagged": true,
+      "simulation_label": "학습용 시뮬레이션",
+      "fallback_used": false,
+      "execution_time_ms": 0,
+      "deep_execution": "onnx_export",
+      "precision": "FP32"
+    }
+  },
+  "auto_check_result": {
+    "passed": [
+      "latency_realistic",
+      "throughput_consistent",
+      "precision_preserved",
+      "meta_complete"
+    ],
+    "failed": []
+  }
+}

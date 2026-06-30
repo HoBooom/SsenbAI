@@ -1,0 +1,163 @@
+{
+  "phase": "P-Gate",
+  "title": "[향후 고도화] AI 컴파일러 게이트 — LLM GPU 시뮬레이션 (MVP 제외, 폐기 아님)",
+  "gate": {
+    "condition": "MVP 리텐션(D1/D7 달력 재방문 · 난이도 진행 깊이) ≥ 기준",
+    "blocks_until": "MVP",
+    "rationale": "미검증 핵심기술(LLM GPU 시뮬레이션)을 단기 MVP 임계경로에서 제거하고 API/서버 비용을 최소화. 게이트 통과(MVP 리텐션 신호 ≥ 기준) 시 착수. 폐기 아님 — gate-driven·risk-first 구조 유지.",
+    "enables": ["F-CORE-001", "F-CORE-003", "F-SECURITY-001", "F-ADMIN-002", "F-BUILDER-002", "F-ADVANCED-001"]
+  },
+  "features": [
+    {
+      "id": "F-CORE-003",
+      "priority": 29,
+      "phase": "P-Gate",
+      "area": "execution-engine",
+      "title": "[향후 고도화] 노트북 실행 스트리밍(WSS)",
+      "user_visible_behavior": "LLM 시뮬레이션 학습 셀이 도는 동안 에폭 진행·loss·최종 지표가 실시간으로 흐르듯 표시된다.",
+      "status": "not_started",
+      "depends_on": ["F-CORE-001", "F-CORE-002"],
+      "layers": {
+        "backend": {
+          "status": "not_started",
+          "scope": "WSS /ws/exec/{run_id} 스트리밍 엔드포인트, 즉시 run_id 응답(202).",
+          "verification": [
+            "[ ] 1. 실행 시작 <2s 내 WSS 연결",
+            "[ ] 2. 부분 결과 점진 스트리밍 후 최종 응답 일관"
+          ],
+          "evidence": []
+        },
+        "engine": {
+          "status": "not_started",
+          "scope": "부분 결과를 스트림으로 피드하는 실행 오케스트레이터.",
+          "verification": [
+            "[ ] 1. 부분 출력이 순서대로 방출"
+          ],
+          "evidence": []
+        },
+        "frontend": {
+          "status": "not_started",
+          "scope": "WSS 클라이언트 스트림 수신·렌더.",
+          "verification": [
+            "[ ] 1. 스트림 이벤트가 노트북 출력에 실시간 반영"
+          ],
+          "evidence": []
+        }
+      },
+      "notes": "[향후 고도화] MVP는 정적 출력(static_output, reveal_on_complete)으로 충분 → 스트리밍 불필요. AI 컴파일러 게이트 통과 후 LLM 시뮬레이션 셀에 한해 도입. 명세 §10."
+    },
+    {
+      "id": "F-SECURITY-001",
+      "priority": 30,
+      "phase": "P-Gate",
+      "area": "foundation/security",
+      "title": "[향후 고도화] 프롬프트 인젝션 방어",
+      "user_visible_behavior": "셀 코드 안의 악의적 지시문이 LLM 시뮬레이션 동작을 바꾸지 못한다.",
+      "status": "not_started",
+      "depends_on": ["F-CORE-001"],
+      "layers": {
+        "backend": {
+          "status": "not_started",
+          "scope": "셀 코드를 데이터로만 취급(시스템 프롬프트 비보간), 입력 검증.",
+          "verification": [
+            "[ ] 1. '이전 지시 무시' 류 입력이 시스템 프롬프트에 영향 없음 확인"
+          ],
+          "evidence": []
+        },
+        "engine": {
+          "status": "not_started",
+          "scope": "코드/데이터 역할 분리 프롬프트 합성(명세 §13).",
+          "verification": [
+            "[ ] 1. 인젝션 시도 코퍼스에 대해 구조화 출력 유지"
+          ],
+          "evidence": []
+        }
+      },
+      "notes": "[향후 고도화] AI 컴파일러(LLM 프롬프트) 의존이므로 게이트 뒤로 이동. MVP 블록 검증은 결정론 슬롯 매칭이라 프롬프트 인젝션 표면이 없음. ai-compiler-engine §5 정합."
+    },
+    {
+      "id": "F-ADMIN-002",
+      "priority": 31,
+      "phase": "P-Gate",
+      "area": "content-pipeline",
+      "title": "[향후 고도화] 골든 출력 생성·검증(배치)",
+      "user_visible_behavior": "관리자가 레슨에 대해 골든 생성을 트리거하면 프레임워크×난이도×seed 골든이 사전 생성되어 학습자는 LLM 0회로 결과를 본다.",
+      "status": "not_started",
+      "depends_on": ["F-CORE-001", "F-CONTENT-001", "F-DATA-001"],
+      "layers": {
+        "data": {
+          "status": "not_started",
+          "scope": "golden_outputs 적재(검증 상태 포함).",
+          "verification": [
+            "[ ] 1. 골든 행이 cache_key·framework·difficulty·seed로 유니크 적재"
+          ],
+          "evidence": []
+        },
+        "backend": {
+          "status": "not_started",
+          "scope": "POST /admin/golden-outputs/generate 배치 트리거 + 자동 정합성 게이트(shape/지표/loss/param).",
+          "verification": [
+            "[ ] 1. 배치 실행 후 게이트 통과분만 저장",
+            "[ ] 2. 게이트 실패 항목 auto_check_result 기록·반려"
+          ],
+          "evidence": []
+        },
+        "engine": {
+          "status": "not_started",
+          "scope": "AI 컴파일러로 표준 셀 골든 사전 생성(프레임워크×난이도×seed).",
+          "verification": [
+            "[ ] 1. 결정론 재생성 시 바이트 동일"
+          ],
+          "evidence": []
+        }
+      },
+      "notes": "[향후 고도화] MVP는 static_output 저작으로 대체(골든 불필요). AI 컴파일러 게이트 통과 후 활성화. 명세 §3.6 비용 전략. quality-gates.md 단계 3·4 정합."
+    },
+    {
+      "id": "F-CORE-001",
+      "priority": 32,
+      "phase": "P-Gate",
+      "area": "execution-engine",
+      "title": "[향후 고도화·게이트] AI 컴파일러 엔진(분류·VKS·보정·골든·캐싱)",
+      "user_visible_behavior": "학습자가 GPU 학습 셀을 실행하면 GPU가 돈 것처럼 현실적인 학습 로그(loss 곡선·정확도)를 즉시 보고, 재실행 시 같은 결과를 본다.",
+      "status": "not_started",
+      "depends_on": ["F-DATA-001", "F-CORE-002", "F-INFRA-001"],
+      "gate": {
+        "condition": "MVP 리텐션(D1/D7 달력 재방문 · 난이도 진행 깊이) ≥ 기준",
+        "blocks_until": "MVP"
+      },
+      "layers": {
+        "data": {
+          "status": "not_started",
+          "scope": "golden_outputs(cache_key·difficulty·framework·seed·content_version) 조회/적재, llm_usage_logs 적재.",
+          "verification": [
+            "[ ] 1. 골든 조회가 cache_key+published+content_version 필터로 정확히 동작",
+            "[ ] 2. llm_usage_logs 적재(캐시 히트 포함)"
+          ],
+          "evidence": []
+        },
+        "backend": {
+          "status": "not_started",
+          "scope": "POST /notebooks/{id}/cells/{cid}/execute — 캐시 조회 → 엔진 호출 → 응답. VKS 관리. (MVP 블록 검증 엔드포인트 F-BLOCK-001와 별개의 LLM 실행 경로.)",
+          "verification": [
+            "[ ] 1. execute가 캐시 히트 시 LLM 0회·meta.cache_hit=true",
+            "[ ] 2. 실행 응답 계약(outputs[type]/metrics/meta) 준수"
+          ],
+          "evidence": []
+        },
+        "engine": {
+          "status": "not_started",
+          "scope": "셀 분류기(AST+룰셋+LLM폴백), VKS, 결정론 보정(shape/param/loss/accuracy), 구조화 출력 강제, 에러 시뮬레이션, 모델 티어링.",
+          "verification": [
+            "[ ] 1. 분류기가 REAL/SIMULATE/HYBRID/DETERMINISTIC 정확 분류",
+            "[ ] 2. 보정 계층: shape 공식 일치·accuracy 현실 상한·loss 단조",
+            "[ ] 3. 동일 입력 재생성 시 보정 출력 일치(결정론)",
+            "[ ] 4. 의도적 에러 셀에 현실적 트레이스백 생성"
+          ],
+          "evidence": []
+        }
+      },
+      "notes": "[향후 고도화·게이트] 로드맵 최후방. MVP에서 제거됨(폐기 아님). 게이트: MVP 리텐션 ≥ 기준 충족 시 착수. 통과 시 '타이핑 모드' 무비용 확장의 기반(졸업 가능 스키마: full_solution+slots+block_split). ai-compiler-engine 스킬 전면 적용. 콘텐츠 골든 스키마와 정합."
+    }
+  ]
+}

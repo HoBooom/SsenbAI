@@ -1,0 +1,46 @@
+{
+  "cache_key": "sha256-e68c6061c8d2bfd4788a6844f1e3ea74750e77668ab3ad48d53ad04b290fee72",
+  "cell_id": "cell-shape-bug",
+  "framework": "tensorflow",
+  "difficulty": "medium",
+  "seed": 42,
+  "content_version": 1,
+  "status": "pending",
+  "source": "llm_generated",
+  "vks_digest": "model=SmallCNN;params=1070794;dataset=CIFAR-10;fw=tensorflow;epoch=10;train_loss_last=0.624;val_acc=0.812;trained=true",
+  "content": {
+    "outputs": [
+      {
+        "type": "error",
+        "name": "ValueError",
+        "ename": "ValueError",
+        "evalue": "total size of new array must be unchanged, input_shape = [8, 8, 64], output_shape = [16384]",
+        "traceback": "Traceback (most recent call last):\n  File \"<cell>\", line 8, in <module>\n    layers.Reshape((16 * 16 * 64,)),   # 의도적 버그\n  File \".../keras/layers/reshaping/reshape.py\", line 110, in _fix_unknown_dimension\n    raise ValueError(msg)\nValueError: total size of new array must be unchanged, input_shape = [8, 8, 64], output_shape = [16384]"
+      }
+    ],
+    "metrics": {},
+    "vks_update": {
+      "note": "buggy model build failed; trained `model` (VKS) unchanged"
+    },
+    "meta": {
+      "cache_hit": false,
+      "llm_cost_usd": 0.0,
+      "model_tier": "golden",
+      "simulation_flagged": true,
+      "simulation_label": "학습용 시뮬레이션",
+      "fallback_used": false,
+      "execution_time_ms": 0,
+      "is_intentional_error": true,
+      "detected_fault": "flatten/reshape dim 16*16*64=16384 vs true 8*8*64=4096"
+    }
+  },
+  "auto_check_result": {
+    "passed": [
+      "error_format",
+      "traceback_framework_accurate",
+      "no_fabricated_metrics",
+      "meta_complete"
+    ],
+    "failed": []
+  }
+}

@@ -1,0 +1,82 @@
+# SsenbAI 콘텐츠 CI/CD 워크플로우 템플릿
+# content-pipeline 스킬 §3의 하이브리드 저장(git 진입점)용. 실제 레포에 맞게 경로·시크릿·배포 스텝을 조정한다.
+# 트리거: content-as-code 레포의 콘텐츠 디렉토리 변경 PR(검증) + main 머지(발행).
+
+name: content-ci
+
+on:
+  pull_request:
+    paths: ["content/**"]          # markdown + notebook JSON
+  push:
+    branches: [main]
+    paths: ["content/**"]
+
+jobs:
+  # 단계 2~4: PR에서 자동 게이트 (검증 → 골든 생성 → 자동 정합성)
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+
+      - name: Install content toolchain
+        run: pip install -r content/requirements.txt   # 검증·골든생성 클라이언트
+
+      # 단계 2: Validate — 스키마·AST·classification·난이도 완전성
+      - name: Validate content structure
+        run: python -m content_tools.validate content/
+
+      # 단계 3: Golden-Gen — ai-compiler 엔진 호출 (난이도별·seed별, 결정론)
+      - name: Generate golden outputs
+        env:
+          COMPILER_ENGINE_URL: ${{ secrets.COMPILER_ENGINE_URL }}
+          COMPILER_ENGINE_TOKEN: ${{ secrets.COMPILER_ENGINE_TOKEN }}
+        run: python -m content_tools.gen_golden content/ --difficulties easy,medium,hard --out .golden/
+
+      # 단계 4: Auto-Verify — 결정론 보정 단언 (불가능 shape·지표범위·loss단조·param)
+      - name: Auto-verify golden outputs
+        run: python -m content_tools.verify .golden/ --strict
+
+      # 재현성 가드: 두 번 생성해 바이트 동일 확인 (비결정성 차단)
+      - name: Determinism check
+        run: |
+          python -m content_tools.gen_golden content/ --difficulties easy,medium,hard --out .golden2/
+          python -m content_tools.diff .golden/ .golden2/ --must-be-identical
+
+      - name: Upload golden artifacts
+        uses: actions/upload-artifact@v4
+        with: { name: golden-outputs, path: .golden/ }
+
+      # PR에 자동 게이트 결과 요약 (사전 검수자가 참고)
+      - name: Post gate summary
+        if: github.event_name == 'pull_request'
+        run: python -m content_tools.report .golden/ --pr ${{ github.event.number }}
+
+  # 단계 6: Publish — main 머지 시 발행 (자동 게이트 통과 + 사람 검수 승인 전제)
+  publish:
+    if: github.event_name == 'push'
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 사람 검수(단계 5) 승인 확인 — review_tasks가 approved인지 게이트
+      - name: Verify human review approval
+        env:
+          CONTENT_API_URL: ${{ secrets.CONTENT_API_URL }}
+          CONTENT_API_TOKEN: ${{ secrets.CONTENT_API_TOKEN }}
+        run: python -m content_tools.require_approval content/ --commit ${{ github.sha }}
+
+      # 발행: status→published, content_version++(=git SHA 도출), 골든 캐시 워밍, 캐시 무효화
+      - name: Publish + warm cache + invalidate
+        env:
+          CONTENT_API_URL: ${{ secrets.CONTENT_API_URL }}
+          CONTENT_API_TOKEN: ${{ secrets.CONTENT_API_TOKEN }}
+        run: python -m content_tools.publish content/ --commit ${{ github.sha }} --warm-golden --invalidate-stale
+
+      # staging → production 승격 (카나리 후)
+      - name: Promote to production
+        run: python -m content_tools.promote --from staging --to production

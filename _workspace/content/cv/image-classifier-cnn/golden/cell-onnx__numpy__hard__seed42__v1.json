@@ -1,0 +1,78 @@
+{
+  "cache_key": "sha256-3d3da2ccc44d5a812c8267619967518657db1485cffa3687afa7252d9c0d2ede",
+  "cell_id": "cell-onnx",
+  "framework": "numpy",
+  "difficulty": "hard",
+  "seed": 42,
+  "content_version": 1,
+  "status": "pending",
+  "source": "llm_generated",
+  "vks_digest": "model=SmallCNN;params=1070794;fw=numpy;epoch=10;evaluated=true;test_acc=0.803",
+  "content": {
+    "outputs": [
+      {
+        "type": "stream",
+        "name": "stdout",
+        "text": "[onnx] built graph from numpy params: 2 Conv + 2 MatMul + Softmax, opset=13\n[onnx] saved -> cnn_numpy.onnx (4.3 MB)\nonnxruntime CPU latency: 3.11 ms/img\n"
+      },
+      {
+        "type": "table",
+        "name": "latency_comparison",
+        "columns": [
+          "runtime",
+          "precision",
+          "latency_ms_per_img",
+          "throughput_img_s"
+        ],
+        "data": [
+          [
+            "NumPy forward (CPU)",
+            "FP32",
+            6.8,
+            147
+          ],
+          [
+            "ONNX Runtime (CPU)",
+            "FP32",
+            3.11,
+            322
+          ]
+        ],
+        "note": "ONNX Runtime 그래프 최적화로 약 2.19x 가속 (FP32, 정밀도 손실 없음)"
+      }
+    ],
+    "metrics": {
+      "onnx_latency_ms": 3.11,
+      "baseline_latency_ms": 6.8,
+      "speedup": 2.19
+    },
+    "vks_update": {
+      "variables": {
+        "onnx_session": {
+          "path": "cnn.onnx",
+          "provider": "CPUExecutionProvider"
+        }
+      }
+    },
+    "meta": {
+      "cache_hit": false,
+      "llm_cost_usd": 0.0,
+      "model_tier": "golden",
+      "simulation_flagged": true,
+      "simulation_label": "학습용 시뮬레이션",
+      "fallback_used": false,
+      "execution_time_ms": 0,
+      "deep_execution": "onnx_export",
+      "precision": "FP32"
+    }
+  },
+  "auto_check_result": {
+    "passed": [
+      "latency_realistic",
+      "throughput_consistent",
+      "precision_preserved",
+      "meta_complete"
+    ],
+    "failed": []
+  }
+}

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>합성곱 출력 크기 시뮬레이터</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 21px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 14px; color: var(--muted); margin: 0 0 var(--s3); }
+  .controls { display: grid; grid-template-columns: 1fr; gap: var(--s2); margin-bottom: var(--s3); }
+  .ctl { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: var(--s2); }
+  .ctl label { font-size: 14px; font-weight: 600; }
+  .ctl output { font-size: 14px; font-weight: 600; color: var(--primary); text-align: right; }
+  input[type=range] { width: 100%; accent-color: var(--primary); height: 24px; }
+  .stage { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; justify-content: center; }
+  .panel { text-align: center; }
+  .panel .cap { font-size: 12px; color: var(--muted); margin-top: var(--s1); }
+  canvas { display: block; border: 1px solid var(--hairline); background: var(--canvas); }
+  .arrow { font-size: 24px; color: var(--muted); }
+  .formula {
+    margin-top: var(--s3); padding: var(--s2);
+    border: 1px solid var(--hairline); border-radius: 8px;
+    font-size: 14px; line-height: 1.6;
+  }
+  .formula b { color: var(--primary); }
+  .formula .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>합성곱 출력 크기 시뮬레이터</h1>
+  <p class="sub">커널·스트라이드·패딩을 움직이며 출력 크기와 수용 영역이 어떻게 변하는지 확인하세요. 입력 변 길이는 32로 고정입니다.</p>
+
+  <div class="controls">
+    <div class="ctl">
+      <label for="k">커널 K</label>
+      <input id="k" type="range" min="1" max="7" step="2" value="3" />
+      <output id="kv">3</output>
+    </div>
+    <div class="ctl">
+      <label for="s">스트라이드 S</label>
+      <input id="s" type="range" min="1" max="4" step="1" value="1" />
+      <output id="sv">1</output>
+    </div>
+    <div class="ctl">
+      <label for="p">패딩 P</label>
+      <input id="p" type="range" min="0" max="3" step="1" value="1" />
+      <output id="pv">1</output>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="panel">
+      <canvas id="in" width="180" height="180" aria-label="입력 격자"></canvas>
+      <div class="cap">입력 (패딩 포함)</div>
+    </div>
+    <div class="arrow" aria-hidden="true">&rarr;</div>
+    <div class="panel">
+      <canvas id="out" width="180" height="180" aria-label="출력 격자"></canvas>
+      <div class="cap" id="outcap">출력</div>
+    </div>
+  </div>
+
+  <div class="formula">
+    <div>출력 크기 <span class="mono">O = floor((W &minus; K + 2P) / S) + 1</span></div>
+    <div id="calc" class="mono"></div>
+    <div>한 출력 뉴런의 수용 영역(이 층): <b id="rf">3 &times; 3</b></div>
+  </div>
+</div>
+
+<script>
+  var W = 32;
+  var elK = document.getElementById('k'), elS = document.getElementById('s'), elP = document.getElementById('p');
+  var kv = document.getElementById('kv'), sv = document.getElementById('sv'), pv = document.getElementById('pv');
+  var inC = document.getElementById('in'), outC = document.getElementById('out');
+  var calc = document.getElementById('calc'), rf = document.getElementById('rf'), outcap = document.getElementById('outcap');
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return (v && v.trim()) ? v.trim() : fallback;
+  }
+
+  function outSize(w, k, p, s) { return Math.floor((w - k + 2 * p) / s) + 1; }
+
+  function drawGrid(ctx, n, side, highlightStart, highlightLen) {
+    ctx.clearRect(0, 0, side, side);
+    var cell = side / n;
+    var line = css('--color-hairline', '#e0e0e0');
+    var ink = css('--color-ink', '#1d1d1f');
+    var primary = css('--color-primary', '#0066cc');
+    // grid
+    ctx.strokeStyle = line; ctx.lineWidth = 1;
+    for (var i = 0; i <= n; i++) {
+      var x = Math.round(i * cell) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, side); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, x); ctx.lineTo(side, x); ctx.stroke();
+    }
+    // highlight kernel window
+    if (highlightLen > 0) {
+      ctx.fillStyle = primary; ctx.globalAlpha = 0.18;
+      ctx.fillRect(highlightStart * cell, highlightStart * cell, highlightLen * cell, highlightLen * cell);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = primary; ctx.lineWidth = 2;
+      ctx.strokeRect(highlightStart * cell + 1, highlightStart * cell + 1, highlightLen * cell - 2, highlightLen * cell - 2);
+    }
+    ctx.strokeStyle = ink; ctx.lineWidth = 1.5;
+    ctx.strokeRect(0.5, 0.5, side - 1, side - 1);
+  }
+
+  function render() {
+    var k = +elK.value, s = +elS.value, p = +elP.value;
+    kv.textContent = k; sv.textContent = s; pv.textContent = p;
+    var Wp = W + 2 * p;            // padded input side
+    var O = outSize(W, k, p, s);
+    O = Math.max(O, 1);
+
+    // input grid: draw padded input (capped cells for clarity), kernel window at top-left
+    var nIn = Math.min(Wp, 18);   // visual cap so cells stay legible
+    var kVis = Math.min(k, nIn);
+    drawGrid(inC.getContext('2d'), nIn, 180, 0, kVis);
+
+    // output grid
+    var nOut = Math.min(O, 18);
+    drawGrid(outC.getContext('2d'), nOut, 180, 0, 0);
+
+    outcap.textContent = '출력 ' + O + ' × ' + O;
+    calc.textContent = 'O = floor((' + W + ' - ' + k + ' + 2×' + p + ') / ' + s + ') + 1 = ' + O;
+    rf.innerHTML = k + ' &times; ' + k;
+  }
+
+  elK.addEventListener('input', render);
+  elS.addEventListener('input', render);
+  elP.addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>

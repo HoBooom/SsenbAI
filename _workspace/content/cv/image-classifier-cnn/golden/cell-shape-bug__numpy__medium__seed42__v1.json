@@ -1,0 +1,46 @@
+{
+  "cache_key": "sha256-ed19223e01369f52bc51c0c849091f9dfd0f32ef989a3ce85af0a499312968a4",
+  "cell_id": "cell-shape-bug",
+  "framework": "numpy",
+  "difficulty": "medium",
+  "seed": 42,
+  "content_version": 1,
+  "status": "pending",
+  "source": "llm_generated",
+  "vks_digest": "model=SmallCNN;params=1070794;dataset=CIFAR-10;fw=numpy;epoch=10;train_loss_last=0.638;val_acc=0.803;trained=true",
+  "content": {
+    "outputs": [
+      {
+        "type": "error",
+        "name": "ValueError",
+        "ename": "ValueError",
+        "evalue": "cannot reshape array of size 524288 into shape (128,16384)",
+        "traceback": "Traceback (most recent call last):\n  File \"<cell>\", line 3, in <module>\n    flat = feat.reshape(feat.shape[0], 16 * 16 * 64)   # 의도적 버그: 평탄화 차원 오류\nValueError: cannot reshape array of size 524288 into shape (128,16384)"
+      }
+    ],
+    "metrics": {},
+    "vks_update": {
+      "note": "buggy model build failed; trained `model` (VKS) unchanged"
+    },
+    "meta": {
+      "cache_hit": false,
+      "llm_cost_usd": 0.0,
+      "model_tier": "golden",
+      "simulation_flagged": true,
+      "simulation_label": "학습용 시뮬레이션",
+      "fallback_used": false,
+      "execution_time_ms": 0,
+      "is_intentional_error": true,
+      "detected_fault": "flatten/reshape dim 16*16*64=16384 vs true 8*8*64=4096"
+    }
+  },
+  "auto_check_result": {
+    "passed": [
+      "error_format",
+      "traceback_framework_accurate",
+      "no_fabricated_metrics",
+      "meta_complete"
+    ],
+    "failed": []
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "cache_key": "sha256-4f9772cc8104fdec4fc4c7e8f8d141c615168b7e5d3f717cfe59456071298544",
+  "cell_id": "cell-onnx",
+  "framework": "pytorch",
+  "difficulty": "easy",
+  "seed": 42,
+  "content_version": 1,
+  "status": "pending",
+  "source": "llm_generated",
+  "vks_digest": "model=SmallCNN;params=1070794;fw=pytorch;epoch=10;evaluated=true;test_acc=0.809",
+  "content": {
+    "outputs": [
+      {
+        "type": "stream",
+        "name": "stdout",
+        "text": "============= Diagnostic Run torch.onnx.export version 2.x =============\nverbose: False, log level: Level.ERROR\n======================== 0 NONE 0 NOTE 0 WARNING 0 ERROR ========================\n[torch.onnx] exported -> cnn.onnx (opset 13, dynamic batch 'N')\nONNX (CPU) latency: 2.59 ms/img\n"
+      },
+      {
+        "type": "table",
+        "name": "latency_comparison",
+        "columns": [
+          "runtime",
+          "precision",
+          "latency_ms_per_img",
+          "throughput_img_s"
+        ],
+        "data": [
+          [
+            "PyTorch eager (CPU)",
+            "FP32",
+            5.2,
+            192
+          ],
+          [
+            "ONNX Runtime (CPU)",
+            "FP32",
+            2.59,
+            386
+          ]
+        ],
+        "note": "ONNX Runtime 그래프 최적화로 약 2.01x 가속 (FP32, 정밀도 손실 없음)"
+      }
+    ],
+    "metrics": {
+      "onnx_latency_ms": 2.59,
+      "baseline_latency_ms": 5.2,
+      "speedup": 2.01
+    },
+    "vks_update": {
+      "variables": {
+        "onnx_session": {
+          "path": "cnn.onnx",
+          "provider": "CPUExecutionProvider"
+        }
+      }
+    },
+    "meta": {
+      "cache_hit": false,
+      "llm_cost_usd": 0.0,
+      "model_tier": "golden",
+      "simulation_flagged": true,
+      "simulation_label": "학습용 시뮬레이션",
+      "fallback_used": false,
+      "execution_time_ms": 0,
+      "deep_execution": "onnx_export",
+      "precision": "FP32"
+    }
+  },
+  "auto_check_result": {
+    "passed": [
+      "latency_realistic",
+      "throughput_consistent",
+      "precision_preserved",
+      "meta_complete"
+    ],
+    "failed": []
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "project": "SsenbAI",
+  "schema_version": "dev-ledger.v1",
+  "last_updated": "2026-06-29",
+  "description": "SsenbAI 플랫폼 개발 기능 관리 레저. 단일 진실원천. 기능별 + 레이어(data/backend/engine/frontend/infra) 중첩 구조(Option A).",
+  "rules": {
+    "single_active_feature": true,
+    "passing_requires_evidence": true,
+    "do_not_skip_verification": true,
+    "layer_order": ["data", "backend", "engine", "frontend", "infra"],
+    "feature_passing_rollup": "기능에 존재하는 모든 레이어가 passing일 때만 기능 status=passing",
+    "active_feature_selection": "in_progress 기능이 없으면 depends_on이 모두 passing인 not_started 기능 중 priority 최상위를 착수"
+  },
+  "status_legend": {
+    "not_started": "착수 전.",
+    "in_progress": "현재 활성 작업. 전체에서 1개만 허용(single_active_feature).",
+    "blocked": "문서화된 블로커가 해소되기 전 진행 불가.",
+    "passing": "필수 검증 통과 + 증거(evidence) 기록됨."
+  },
+  "layers": {
+    "data": "PostgreSQL 스키마/마이그레이션(pgvector·ltree), ORM 모델.",
+    "backend": "Python FastAPI Core API — 라우트/스키마/인증/RBAC/비즈니스 로직.",
+    "engine": "[MVP] 블록 배치 실습 검증 엔진(독립 서비스) — 결정론 슬롯 매칭·static_output 반환, REAL 셀 샌드박스 실행. [향후 고도화] AI 컴파일러(분류·VKS·보정·골든·SIMULATE 라우팅)는 P-Gate.",
+    "frontend": "Next.js/TypeScript UI — 학습 페이지(블록 배치 캔버스)/노트북/콘솔/빌더. Apple 디자인 시스템.",
+    "infra": "Redis·오브젝트 스토리지·샌드박스·관측·CI/CD 등 횡단 인프라."
+  },
+  "files": {
+    "P0": "phase-0.json",
+    "P1": "phase-1.json",
+    "P2-P3": "phase-2-3.json",
+    "P-Gate": "phase-future.json"
+  },
+  "tech_stack": {
+    "backend": "Python FastAPI",
+    "frontend": "Next.js / TypeScript",
+    "engine": "독립 실행 엔진 서비스 (FastAPI + 워커)",
+    "db": "PostgreSQL + pgvector + ltree",
+    "cache_queue": "Redis",
+    "design": "design.md / apple-design-system"
+  },
+  "roadmap": [
+    { "priority": 1, "id": "F-DATA-001", "status": "in_progress", "depends_on": [] },
+    { "priority": 2, "id": "F-INFRA-001", "status": "not_started", "depends_on": ["F-DATA-001"] },
+    { "priority": 3, "id": "F-INFRA-002", "status": "not_started", "depends_on": [] },
+    { "priority": 4, "id": "F-INFRA-004", "status": "not_started", "depends_on": [] },
+    { "priority": 5, "id": "F-CORE-002", "status": "not_started", "depends_on": ["F-DATA-001"] },
+    { "priority": 6, "id": "F-AUTH-001", "status": "not_started", "depends_on": ["F-CORE-002", "F-DATA-001"] },
+    { "priority": 7, "id": "F-EXEC-001", "status": "not_started", "depends_on": ["F-CORE-002"] },
+    { "priority": 8, "id": "F-SECURITY-002", "status": "not_started", "depends_on": ["F-EXEC-001"] },
+    { "priority": 9, "id": "F-BLOCK-001", "status": "not_started", "depends_on": ["F-DATA-001", "F-CORE-002"] },
+    { "priority": 10, "id": "F-LEARN-001", "status": "not_started", "depends_on": ["F-DATA-001", "F-CORE-002", "F-BLOCK-001"] },
+    { "priority": 11, "id": "F-CONTENT-001", "status": "not_started", "depends_on": ["F-DATA-001", "F-BLOCK-001"] },
+    { "priority": 12, "id": "F-LEARN-002", "status": "not_started", "depends_on": ["F-LEARN-001", "F-CONTENT-001"] },
+    { "priority": 13, "id": "F-LEARN-003", "status": "not_started", "depends_on": ["F-LEARN-001", "F-DATA-001"] },
+    { "priority": 14, "id": "F-BILL-001", "status": "not_started", "depends_on": ["F-CORE-002", "F-DATA-001"] },
+    { "priority": 15, "id": "F-ANALYTICS-001", "status": "not_started", "depends_on": ["F-LEARN-003", "F-DATA-001"] },
+    { "priority": 16, "id": "F-ADMIN-001", "status": "not_started", "depends_on": ["F-AUTH-001", "F-DATA-001"] },
+    { "priority": 17, "id": "F-INFRA-003", "status": "not_started", "depends_on": ["F-CORE-002"] },
+    { "priority": 18, "id": "F-LEARN-004", "status": "not_started", "depends_on": ["F-LEARN-001", "F-INFRA-002"] },
+    { "priority": 19, "id": "F-BUILDER-001", "status": "not_started", "depends_on": ["F-LEARN-001", "F-CORE-002"] },
+    { "priority": 20, "id": "F-BUILDER-002", "status": "not_started", "depends_on": ["F-BUILDER-001", "F-CORE-001"] },
+    { "priority": 21, "id": "F-RAG-001", "status": "not_started", "depends_on": ["F-DATA-001", "F-CORE-002"] },
+    { "priority": 22, "id": "F-NEWS-001", "status": "not_started", "depends_on": ["F-DATA-001", "F-CORE-002", "F-LEARN-001"] },
+    { "priority": 23, "id": "F-INSTRUCTOR-001", "status": "not_started", "depends_on": ["F-LEARN-001", "F-DATA-001", "F-BLOCK-001"] },
+    { "priority": 24, "id": "F-INSTRUCTOR-002", "status": "not_started", "depends_on": ["F-INSTRUCTOR-001", "F-LEARN-003"] },
+    { "priority": 25, "id": "F-ORG-001", "status": "not_started", "depends_on": ["F-AUTH-001", "F-DATA-001"] },
+    { "priority": 26, "id": "F-ORG-002", "status": "not_started", "depends_on": ["F-ORG-001", "F-AUTH-001"] },
+    { "priority": 27, "id": "F-ADVANCED-001", "status": "not_started", "depends_on": ["F-CORE-001", "F-LEARN-001"] },
+    { "priority": 28, "id": "F-ADVANCED-002", "status": "not_started", "depends_on": ["F-CONTENT-001"] },
+    { "priority": 29, "id": "F-CORE-003", "status": "not_started", "phase": "P-Gate", "depends_on": ["F-CORE-001", "F-CORE-002"] },
+    { "priority": 30, "id": "F-SECURITY-001", "status": "not_started", "phase": "P-Gate", "depends_on": ["F-CORE-001"] },
+    { "priority": 31, "id": "F-ADMIN-002", "status": "not_started", "phase": "P-Gate", "depends_on": ["F-CORE-001", "F-CONTENT-001", "F-DATA-001"] },
+    { "priority": 32, "id": "F-CORE-001", "status": "not_started", "phase": "P-Gate", "gate": { "condition": "MVP 리텐션(D1/D7 · 난이도 진행 깊이) ≥ 기준", "blocks_until": "MVP" }, "depends_on": ["F-DATA-001", "F-CORE-002", "F-INFRA-001"] }
+  ]
+}
