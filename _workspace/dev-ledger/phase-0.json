@@ -33,9 +33,11 @@
       "title": "Redis 캐시·큐",
       "user_visible_behavior": "반복 셀 실행이 즉시 같은 결과를 반환하고(캐시 히트 <300ms), 비동기 실행이 큐로 처리된다.",
       "status": "not_started",
-      "depends_on": ["F-DATA-001"],
+      "depends_on": [
+        "F-DATA-001"
+      ],
       "layers": {
-        "infra": {
+        "cloud": {
           "status": "not_started",
           "scope": "Redis 인스턴스(핫 캐시 + 큐). 골든/부분결과 캐시, 비동기 실행 작업 큐, 레이트리밋 카운터.",
           "verification": [
@@ -66,7 +68,7 @@
       "status": "not_started",
       "depends_on": [],
       "layers": {
-        "infra": {
+        "cloud": {
           "status": "not_started",
           "scope": "S3 호환 버킷(MinIO 등) + 서명 URL.",
           "verification": [
@@ -96,7 +98,7 @@
       "status": "not_started",
       "depends_on": [],
       "layers": {
-        "infra": {
+        "cloud": {
           "status": "not_started",
           "scope": "Docker 빌드, 린트/테스트 게이트, 스테이징↔프로덕션 분리. 콘텐츠 CI(content-pipeline assets/content-ci.yml)와 분리 정렬.",
           "verification": [
@@ -116,7 +118,9 @@
       "title": "Core API + 인증(JWT)",
       "user_visible_behavior": "사용자가 로그인하면 JWT를 받고 커리큘럼 조회·셀 실행 API를 호출할 수 있다.",
       "status": "not_started",
-      "depends_on": ["F-DATA-001"],
+      "depends_on": [
+        "F-DATA-001"
+      ],
       "layers": {
         "data": {
           "status": "not_started",
@@ -147,7 +151,13 @@
       "title": "RBAC·역할 관리(learner/instructor/admin)",
       "user_visible_behavior": "권한 없는 API 호출은 403을 받고, 역할에 맞는 화면/기능만 노출된다.",
       "status": "not_started",
-      "depends_on": ["F-CORE-002", "F-DATA-001"],
+      "tags": [
+        "security"
+      ],
+      "depends_on": [
+        "F-CORE-002",
+        "F-DATA-001"
+      ],
       "layers": {
         "data": {
           "status": "not_started",
@@ -185,7 +195,9 @@
       "title": "샌드박스 런타임(REAL 셀)",
       "user_visible_behavior": "학습자가 numpy 등 REAL 셀을 실행하면 실제 커널 출력이 1~2초 내에 표시된다.",
       "status": "not_started",
-      "depends_on": ["F-CORE-002"],
+      "depends_on": [
+        "F-CORE-002"
+      ],
       "layers": {
         "engine": {
           "status": "not_started",
@@ -196,7 +208,7 @@
           ],
           "evidence": []
         },
-        "infra": {
+        "cloud": {
           "status": "not_started",
           "scope": "커널 풀/컨테이너 런타임.",
           "verification": [
@@ -215,9 +227,14 @@
       "title": "샌드박스 격리(gVisor/Firecracker)",
       "user_visible_behavior": "REAL 셀이 샌드박스를 탈출하거나 비밀정보 접근·DoS를 일으킬 수 없다.",
       "status": "not_started",
-      "depends_on": ["F-EXEC-001"],
+      "tags": [
+        "security"
+      ],
+      "depends_on": [
+        "F-EXEC-001"
+      ],
       "layers": {
-        "infra": {
+        "cloud": {
           "status": "not_started",
           "scope": "네트워크 화이트리스트, 읽기전용 베이스 FS, 리소스 쿼터, 시스콜 필터.",
           "verification": [
@@ -245,7 +262,10 @@
       "title": "★블록 배치 실습 검증 엔진(슬롯 매칭·결정론·static_output)",
       "user_visible_behavior": "학습자가 빈칸에 코드 블록을 배치하고 제출하면, 정답 여부가 즉시 판정되고 정답 시 정적 기대출력(static_output)이 표시된다(LLM 0회).",
       "status": "not_started",
-      "depends_on": ["F-DATA-001", "F-CORE-002"],
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002"
+      ],
       "layers": {
         "backend": {
           "status": "not_started",
@@ -278,7 +298,11 @@
       "title": "★개념+실습(블록 배치형) 통합 학습 페이지",
       "user_visible_behavior": "학습자가 레슨을 열면 좌측 개념·우측 노트북에서 빈칸에 코드 블록을 배치해 채우고 즉시 정답 판정·정적 출력을 보며 진도가 저장된다.",
       "status": "not_started",
-      "depends_on": ["F-DATA-001", "F-CORE-002", "F-BLOCK-001"],
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002",
+        "F-BLOCK-001"
+      ],
       "layers": {
         "data": {
           "status": "not_started",

@@ -1,0 +1,316 @@
+@import "tailwindcss";
+
+/*
+  SsenbAI v2 design tokens — SOURCE: design.md / frontend/design-ref (ssenbai-v2-app.dc.html).
+  This is the ONLY file permitted to contain raw hex values.
+  Components reference tokens exclusively (utility classes / CSS vars).
+  v2 REPLACES the old Apple tokens (#0066cc, Inter/SF, parchment #f5f5f7).
+  Fonts (--font-black-han / --font-noto) are injected by next/font in layout.tsx.
+*/
+
+@theme {
+  /* ---- Fonts ---- */
+  --font-heading: var(--font-black-han), "Black Han Sans", sans-serif;
+  --font-sans: var(--font-noto), "Noto Sans KR", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ---- Ink / text ---- */
+  --color-ink: #14161b;
+  --color-ink-nav: #15171c;
+  --color-ink-2: #1f2733;
+  --color-strong: #2c333f;
+  --color-body-muted: #3d4552;
+  --color-secondary: #4b5563;
+  --color-muted: #5b6472;
+  --color-muted-2: #6b7280;
+  --color-faint: #8a93a3;
+  --color-on-dark: #ffffff;
+
+  /* ---- Brand ---- */
+  --color-primary: #3b5bff;
+  --color-violet: #7c4dff;
+  --color-footer: #2b49e6;
+  --color-cta-2: #5b78f0;
+
+  /* ---- Surfaces ---- */
+  --color-canvas: #ffffff;
+  --color-surface-muted: #f4f6fa;
+  --color-surface-code: #f7f8fa;
+  --color-accent-surface: #e7ecff;
+  --color-code-inline: #eef0f3;
+
+  /* ---- Borders / hairlines ---- */
+  --color-hairline: #e6e9f0;
+  --color-border-nav: #eef0f4;
+  --color-border-soft: #f0f2f6;
+  --color-border-chip: #dfe4ee;
+  --color-border-input: #d8dde8;
+  --color-border-arrow: #e3e8f2;
+  --color-divider: #f0f0f0;
+  --color-dot-idle: #d0d5dd;
+
+  /* ---- Semantic / status ---- */
+  --color-success: #22c55e;
+  --color-err: #b42318;
+  --color-err-border: #f0c0ba;
+  --color-err-surface: #fdf3f2;
+
+  /* ---- Radius ---- */
+  --radius-slot: 7px;
+  --radius-sm: 8px;
+  --radius-btn: 9px;
+  --radius-md: 11px;
+  --radius-card: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-cta: 28px;
+  --radius-pill: 9999px;
+
+  /* ---- Shadows ---- */
+  --shadow-float: 0 18px 40px rgba(20, 30, 80, 0.24);
+  --shadow-why: 0 12px 30px rgba(20, 30, 60, 0.06);
+  --shadow-avatar: 0 6px 16px rgba(0, 0, 0, 0.12);
+  --shadow-arrow-prev: 0 8px 20px rgba(20, 30, 60, 0.1);
+  --shadow-arrow-next: 0 8px 20px rgba(59, 91, 255, 0.3);
+  --shadow-cta-icon: 0 16px 34px rgba(0, 0, 0, 0.22);
+  --shadow-card-sel: 0 12px 26px rgba(59, 91, 255, 0.32);
+  --shadow-card-idle: 0 1px 2px rgba(20, 30, 60, 0.04);
+
+  /* ---- Animations ---- */
+  --animate-float: v2float 6s ease-in-out infinite;
+  --animate-fade: ssbFade 0.4s ease both;
+}
+
+@keyframes ssbFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes v2float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.374px;
+}
+
+h1,
+h2 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+::selection {
+  background: rgba(59, 91, 255, 0.16);
+}
+
+/* ---- Frosted bars (nav / sub-nav) ---- */
+.frosted {
+  background: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+}
+.frosted-sub {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+}
+
+/* ---- Section gradients & special surfaces (hex confined here) ---- */
+.bg-hero {
+  background: linear-gradient(180deg, #e9f0ff 0%, #f3f0ff 46%, #ffffff 100%);
+}
+.bg-why {
+  background: linear-gradient(180deg, #ffffff 0%, #fbf3e9 100%);
+}
+.bg-cta {
+  background: linear-gradient(120deg, #3b5bff 0%, #5b78f0 100%);
+}
+.bg-brand {
+  background: linear-gradient(150deg, #3b5bff, #7c4dff);
+}
+.bg-testimonial {
+  background: #e9f1ff;
+}
+.cta-dots {
+  background-image: radial-gradient(#fff 1.4px, transparent 1.6px);
+  background-size: 24px 24px;
+}
+.quote-mark {
+  color: #c7d8fb;
+}
+
+/* Pastel card fills */
+.bg-pastel-amber {
+  background: #fbe7bc;
+}
+.bg-pastel-green {
+  background: #d3e8c5;
+}
+.bg-pastel-blue {
+  background: #d9e6ff;
+}
+
+/* Dark decorative code-thumb surfaces */
+.bg-tone-a {
+  background: #1f2430;
+}
+.bg-tone-b {
+  background: #2b3550;
+}
+.bg-tone-c {
+  background: #3a2b50;
+}
+.bg-tone-d {
+  background: #20242e;
+}
+
+/* Avatar gradient chips (CTA stack + testimonial) */
+.grad-a {
+  background: linear-gradient(150deg, #ff7a59, #fbbf24);
+}
+.grad-b {
+  background: linear-gradient(150deg, #3b5bff, #7c4dff);
+}
+.grad-c {
+  background: linear-gradient(150deg, #28c840, #9de5a0);
+}
+.grad-d {
+  background: linear-gradient(150deg, #f857a6, #ff7a59);
+}
+.grad-avatar {
+  background: linear-gradient(150deg, #3b5bff, #ff7a59);
+}
+
+/* Traffic-light window dots */
+.win-r {
+  background: #ff5f57;
+}
+.win-y {
+  background: #febc2e;
+}
+.win-g {
+  background: #28c840;
+}
+
+/* Faux code skeleton lines on dark thumbs */
+.skel {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ---- Python syntax highlight tokens (study mode) ---- */
+.tok-comment {
+  color: #3fa45b;
+}
+.tok-string {
+  color: #c77d2a;
+}
+.tok-keyword {
+  color: #3b5bff;
+}
+.tok-builtin {
+  color: #7c4dff;
+}
+
+/* ---- Scrollbar ---- */
+.ssb-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.ssb-scroll::-webkit-scrollbar-thumb {
+  background: #e6e9f0;
+  border-radius: 9999px;
+  border: 3px solid #fff;
+}
+
+/* ---- Prose (concept + markdown cells), ported from comp .ssb-prose ---- */
+.concept-prose {
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--color-ink);
+}
+.concept-prose p {
+  margin: 0 0 0.85em;
+}
+.concept-prose h1 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  margin: 1.1em 0 0.5em;
+}
+.concept-prose h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  margin: 1.1em 0 0.5em;
+}
+.concept-prose h3 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  margin: 1em 0 0.4em;
+}
+.concept-prose strong {
+  font-weight: 600;
+}
+.concept-prose ul,
+.concept-prose ol {
+  margin: 0.4em 0 0.9em 1.2em;
+  padding: 0;
+}
+.concept-prose ul {
+  list-style: disc;
+}
+.concept-prose ol {
+  list-style: decimal;
+}
+.concept-prose li {
+  margin: 0.28em 0;
+}
+.concept-prose a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+.concept-prose blockquote {
+  margin: 0.9em 0;
+  padding: 0.3em 0 0.3em 1rem;
+  border-left: 3px solid var(--color-primary);
+  color: var(--color-secondary);
+}
+.concept-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--color-code-inline);
+  padding: 0.1em 0.36em;
+  border-radius: 6px;
+}
+.concept-prose .katex {
+  font-size: 1.02em;
+}
+.concept-prose .katex-display {
+  margin: 0.6em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}

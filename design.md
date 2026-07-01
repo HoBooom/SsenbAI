@@ -1,287 +1,242 @@
+# SsenbAI Design System (v2)
+
+> **문서 성격:** SsenbAI 학습 플랫폼의 시각 시스템 명세 (현행 v2 디자인 기준)
+> **적용 기준 파일:** `SsenbAI v2.dc.html` (홈), 이후 확장되는 모든 학습자용 화면
+> **이전 버전:** v1은 애플식 미니멀(단일 블루·화이트/파치먼트/다크). v2는 **밝고 친근한 코딩 교육 플랫폼** 방향으로 전환 — 무거운 디스플레이 타이포, 파스텔 카드, 손그림 장식, 추상 도형 일러스트.
+
 ## Overview
-아래 애플 디자인 내용을 바탕으로 피피티 제작 (배경은 깔끔한 화이트가 기본)
-Apple's web presence is a masterclass in **reverent product photography framed by near-invisible UI**. Every page is a stack of edge-to-edge product "tiles" — alternating light and dark canvases, each centered on a hero headline, a one-line tagline, two tiny blue pill CTAs, and an impossibly crisp product render. Nothing competes with the product. Typography is confident but quiet; color is either pure white, an off-white parchment, or a near-black tile; interactive elements are a single, quiet blue.
 
-Density is unusually low even by contemporary SaaS standards. Each tile occupies roughly one viewport, and there is no decorative chrome — no borders, no gradients, no decorative frames, no shadows on headlines. Elevation appears only when a product image rests on a surface (a single soft `rgba(0, 0, 0, 0.22) 3px 5px 30px` drop for visual weight). The result is a catalog that feels more like a museum gallery: the wall disappears and the artifact takes over.
+SsenbAI v2는 "GPU 없이 손으로 체화하는 AI 교육"이라는 성격을 **밝고 자신감 있는 부트캠프형 랜딩** 언어로 표현한다. 핵심은 세 가지다.
 
-Store and shop surfaces retain the same chassis but switch modes. The product configurator (iPhone 17 Pro, accessories grid) introduces a tight grid of white utility cards at `{rounded.lg}` (18px) radius with a thin border, paired with a persistent thin sub-nav strip. The environment page leans darker and more editorial. Across all five surfaces the typographic system, spacing rhythm, and the single blue accent are consistent — this is one design language expressed at different volumes.
+1. **무거운 디스플레이 헤드라인** — Black Han Sans의 두꺼운 포스터형 제목이 각 섹션의 앵커. 본문은 Noto Sans KR로 차분하게 받친다.
+2. **파스텔 카드 + 선명한 블루** — 옐로·그린·블루 파스텔 카드가 리듬을 만들고, 단 하나의 선명한 블루(`#3B5BFF`)가 모든 액션을 담당한다.
+3. **친근한 장식** — 손그림 화살표, 추상 "코드 창" 패널, 마일스톤 경로, 플로팅 스탯/칩, 점 텍스처. 저작권 있는 3D 일러스트·사진 대신 **CSS 도형 + 라인 아이콘 + 스켈레톤**으로 느낌을 낸다.
 
-**Key Characteristics:**
-- Photography-first presentation; UI recedes so the product can speak.
-- Alternating full-bleed tile sections: white/parchment ↔ near-black, with the color change itself acting as the section divider.
-- Single blue accent (`{colors.primary}` — #0066cc) carries every interactive element. No second brand color exists.
-- Two button grammars: tiny blue pill CTAs (`{rounded.pill}`) and compact utility rects (`{rounded.sm}`).
-- SF Pro Display + SF Pro Text — negative letter-spacing at display sizes for the signature "Apple tight" headline feel.
-- Whisper-soft elevation used only when a product image needs to breathe — exactly one drop-shadow in the entire system.
-- Tight two-row nav: slim `{component.global-nav}` + product-specific `{component.sub-nav-frosted}` with persistent right-aligned primary CTA.
-- Section rhythm across multiple pages: light hero → dark product tile → light utility tile → dark tile → parchment footer — a predictable pulse.
+밀도는 중간. 각 섹션은 넉넉한 여백(상하 84–92px) 위에 헤드라인 → 서브카피 → 카드/도형 순으로 쌓인다. 배경은 섹션마다 부드러운 파스텔 그라데이션 밴드로 전환되며, 이 색 전환이 섹션 구분선을 대신한다.
+
+**핵심 특징**
+- 두꺼운 디스플레이 캡스( Black Han Sans ) + 깔끔한 본문( Noto Sans KR )의 2폰트 대비.
+- 단일 액션 블루 `#3B5BFF`. 파스텔(옐로/그린/블루)은 카드 표면색이지 액션색이 아니다.
+- 카드·패널은 큰 라운드(18–30px)와 **부드러운 그림자**. v1과 달리 카드에도 옅은 그림자를 허용한다.
+- 손그림 화살표·점 텍스처·추상 코드창 등 **친근한 장식 모티프**가 브랜드 개성을 만든다.
+- 영문 대문자 아이브로우( `POPULAR LESSONS`, `WHY SSENBAI` )가 한글 제목 위에 얹혀 리듬과 위계를 준다.
+
+---
 
 ## Colors
 
-> **Source pages analyzed:** homepage, environment, store, iPhone 17 Pro buy page, accessories index. The color system is identical across all five surfaces; only the surface-mode mix differs.
-
 ### Brand & Accent
-- **Action Blue** (`{colors.primary}` — #0066cc): The single brand-level interactive color. All text links, all blue pill CTAs ("Learn more", "Buy"), and the focus ring root. This is Apple's quiet but universal "click me" signal. Press state shifts to a slightly darker variant via the active scale transform rather than a hex change.
-- **Focus Blue** (`{colors.primary-focus}` — #0071e3): A marginally brighter sibling of Action Blue, reserved for the keyboard focus ring on buttons (`outline: 2px solid`).
-- **Sky Link Blue** (`{colors.primary-on-dark}` — #2997ff): A brighter blue used on dark surfaces for in-copy links and inline callouts, where Action Blue would disappear against the tile background.
+- **Action Blue** (`primary` — `#3B5BFF`): 유일한 액션색. 모든 버튼·링크·아이브로우·아이콘 강조·포커스·활성 상태. Tweak으로 4종 교체 가능(`#3B5BFF` 기본 / `#4F46E5` 인디고 / `#2563EB` 로열 / `#0EA5A5` 틸).
+- **Deep Blue** (`footer` — `#2B49E6`): 푸터 배경 등 넓은 블루 면.
+- **Blue Panel Gradient**: `linear-gradient(155deg, #3B5BFF, #6E86FF)` — 히어로 제품 패널, 커뮤니티 패널.
+- **Banner Gradient**: `linear-gradient(120deg, #3B5BFF, #5B78F0)` — 하단 CTA 배너.
+- **Logo/Icon Gradient**: `linear-gradient(150deg, #3B5BFF, #7C4DFF)` — 로고 마크, 스파크 아이콘 박스.
 
-### Surface
-- **Pure White** (`{colors.canvas}` — #ffffff): The dominant canvas. Content, utility cards, store tiles, configurator grids.
-- **Parchment** (`{colors.canvas-parchment}` — #f5f5f7): The signature Apple off-white. Used for alternating light tiles, footer region, and the default page canvas in store utility sections. Just different enough from white to create rhythm.
-- **Pearl Button** (`{colors.surface-pearl}` — #fafafc): A near-white used as the fill for secondary "ghost" buttons — lighter than the parchment canvas so the button still reads as a button against `{colors.canvas-parchment}`.
-- **Near-Black Tile 1** (`{colors.surface-tile-1}` — #272729): The primary dark-tile surface on the homepage product grid.
-- **Near-Black Tile 2** (`{colors.surface-tile-2}` — #2a2a2c): A micro-step lighter — used where a dark tile sits directly above or below Tile 1 to create the faintest separation.
-- **Near-Black Tile 3** (`{colors.surface-tile-3}` — #252527): A micro-step darker — used at the bottom of the stack and in embedded video/player frames.
-- **Pure Black** (`{colors.surface-black}` — #000000): Reserved for true void — video player backgrounds, edge-to-edge photographic overlays, the global nav bar background.
-- **Translucent Chip Gray** (`{colors.surface-chip-translucent}` — #d2d2d7): The base hex of the translucent gray chip used over photography for circular control buttons. In production, applied at ~64% alpha as `rgba(210, 210, 215, 0.64)`.
+### Surface — 파스텔 카드
+- **Card Yellow** (`#FBE7BC`): 파스텔 옐로/피치 카드.
+- **Card Green** (`#D3E8C5`): 파스텔 그린 카드.
+- **Card Blue** (`#D9E6FF`): 파스텔 블루 카드.
+- 세 색은 인기 레슨 정보카드, Why 카드 하단 밴드에서 순환하며 리듬을 만든다.
+
+### Surface — 배경 밴드 (섹션 그라데이션)
+- **Hero**: `linear-gradient(180deg, #E9F0FF 0%, #F3F0FF 46%, #FFFFFF 100%)`
+- **Why**: `linear-gradient(180deg, #FFFFFF, #FBF3E9)` (화이트→크림)
+- **Guidance/Community**: `linear-gradient(180deg, #FBF3E9, #EAF4EE)` (크림→민트)
+- **White** (`#FFFFFF`): 인기 레슨·실력 다지기·후기 섹션의 기본 캔버스.
+- 규칙: 파스텔 밴드와 화이트를 번갈아 배치하고, 색 전환 자체를 섹션 구분으로 쓴다(하드 보더 금지).
+
+### Surface — 다크 코드 패널
+- **Code Panel** (`#20242E` 기본, 변주 `#1F2430` / `#2B3550` / `#3A2B50`): 사진·일러스트 대신 쓰는 추상 "코드 창" 패널 배경. 상단에 트래픽 도트, 아래로 스켈레톤 바.
 
 ### Text
-- **Near-Black Ink** (`{colors.ink}` — #1d1d1f): The voice of every headline, every body paragraph, and the dark utility button's fill. Chosen instead of pure black to keep the page feeling photographic rather than printed.
-- **Body** (`{colors.body}` — #1d1d1f): Same hex as ink — Apple uses one near-black tone for all text on light surfaces.
-- **Body On Dark** (`{colors.body-on-dark}` — #ffffff): All text on dark tiles and on the global nav bar.
-- **Body Muted** (`{colors.body-muted}` — #cccccc): Secondary copy on dark tiles where pure white would be too loud.
-- **Ink Muted 80** (`{colors.ink-muted-80}` — #333333): Body text on the white Pearl Button surface — slightly softer than pure black.
-- **Ink Muted 48** (`{colors.ink-muted-48}` — #7a7a7a): Disabled button text and legal fine-print.
+- **Ink** (`#14161B`): 모든 제목·강조 텍스트.
+- **Body Base** (`#15171C`): 기본 본문 잉크.
+- **Body** (`#2C333F`): 리스트/불릿 본문.
+- **Body Soft** (`#5B6472`): 서브카피·설명.
+- **Muted** (`#6B7280` / `#8A93A3`): 캡션·메타·플레이스홀더.
+- **On-Blue**: `#FFFFFF` 및 `rgba(255,255,255,0.9)` (블루 면 위 서브카피), `rgba(255,255,255,0.6)` (푸터 미세문구).
+
+### Tints — 아이콘 박스 / 칩 배경
+- **Blue Tint** (`#E7ECFF`) + dot `#3B5BFF`
+- **Amber Tint** (`#FBEFD6`) + dot `#E5A83B`
+- **Green Tint** (`#E1F0DA`) + dot `#3FA45B`
+- 불릿 체크 아이콘 박스는 항상 Blue Tint(`#E7ECFF`) 위 블루 체크.
 
 ### Hairlines & Borders
-- **Divider Soft** (`{colors.divider-soft}` — #f0f0f0): The "border" tone on secondary buttons — functions as a ring shadow rather than a hard line. In production, often applied as `rgba(0, 0, 0, 0.04)`.
-- **Hairline** (`{colors.hairline}` — #e0e0e0): The 1px hairline border on store utility cards and configurator chips.
+- **Nav divider** `#EEF0F4` · **Chip/soft border** `#E3E8F2` · **Pill border** `#DFE4EE` · **Outline button** `#D8DDE8` · **Code chip** `#ECECEC`.
+- 경계는 얇은 헤어라인 1px. 카드 구분은 그림자·표면색으로, 하드 라인은 최소화.
 
-### Brand Gradient
-**No decorative gradients.** Atmospheric depth on product photography (the iPhone 17 Pro camera plate, the Apple Watch bands, AirPods reflections) is inherent to the imagery, not a CSS gradient overlay. The environment page's hero uses photographic atmosphere (mountain vista at dawn) but no gradient tokens are defined. Apple is the rare luxury-brand site with zero gradient-based design tokens.
+### 액센트 소품 색
+- **Traffic dots**: `#ff5f57` / `#febc2e` / `#28c840` (코드 창 상단).
+- **Flag/Star**: `#FBBF24` (마일스톤 깃발, 스파크).
+- **Avatar gradients** (겹친 아바타·후기 아바타): `#FF7A59→#FBBF24`, `#3B5BFF→#7C4DFF`, `#28C840→#9DE5A0`, `#F857A6→#FF7A59`.
+
+### 그라데이션 사용 원칙
+v1과 반대로 **그라데이션을 적극 사용**한다. 단, 두 종류만:
+1. **섹션 배경 밴드**(부드러운 파스텔, 세로 방향).
+2. **브랜드 블루 서라이스**(히어로/배너/로고, 사선 방향 `#3B5BFF→#6E86FF/#5B78F0/#7C4DFF`).
+장식용 무지개·과채도 그라데이션은 금지.
+
+---
 
 ## Typography
 
 ### Font Family
-- **Display**: `SF Pro Display, system-ui, -apple-system, sans-serif` — Apple's proprietary display face, optimized for sizes ≥ 19px. Defines the voice of every headline.
-- **Body / UI**: `SF Pro Text, system-ui, -apple-system, sans-serif` — the text-optimized variant used for body copy, captions, buttons, and links below 20px.
-- **OpenType features**: `font-variant-numeric: numerator` is enabled on numeric links (pricing tables, spec sheets). Display sizes rely on tight tracking rather than contextual ligatures.
+- **Display**: `'Black Han Sans', sans-serif` — 한글/영문 모두 두꺼운 포스터형. 단일 웨이트(400이지만 시각적으로 900급). 히어로·섹션 제목·로고·후기 제목 등 큰 캡스에만.
+- **Body / UI**: `'Noto Sans KR', system-ui, sans-serif` — 웨이트 400/500/700/900. 본문·버튼·서브헤딩·라벨·캡션 전부.
+- **Mono** (코드 모티프): `ui-monospace, SFMono-Regular, Menlo, monospace` — 제품 카드·코드칩·파일명 라벨.
+- 로딩: `https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap`
 
 ### Hierarchy
 
-| Token | Size | Weight | Line Height | Letter Spacing | Use |
-|---|---|---|---|---|---|
-| `{typography.hero-display}` | 56px | 600 | 1.07 | -0.28px | Hero headline; the signature "Apple tight" tracking |
-| `{typography.display-lg}` | 40px | 600 | 1.10 | 0 | Tile headlines atop every product tile |
-| `{typography.display-md}` | 34px | 600 | 1.47 | -0.374px | Section heads (SF Pro Text at display proportions) |
-| `{typography.lead}` | 28px | 400 | 1.14 | 0.196px | Product tile subcopy |
-| `{typography.lead-airy}` | 24px | 300 | 1.5 | 0 | Environment-page lead paragraphs (the rare weight 300) |
-| `{typography.tagline}` | 21px | 600 | 1.19 | 0.231px | Sub-tile tagline; sub-nav category name |
-| `{typography.body-strong}` | 17px | 600 | 1.24 | -0.374px | Inline strong emphasis |
-| `{typography.body}` | 17px | 400 | 1.47 | -0.374px | Default paragraph |
-| `{typography.dense-link}` | 17px | 400 | 2.41 | 0 | Footer / store utility link lists (relaxed leading) |
-| `{typography.caption}` | 14px | 400 | 1.43 | -0.224px | Secondary captions, button text |
-| `{typography.caption-strong}` | 14px | 600 | 1.29 | -0.224px | Emphasized captions |
-| `{typography.button-large}` | 18px | 300 | 1.0 | 0 | Store hero CTAs (the rare weight 300) |
-| `{typography.button-utility}` | 14px | 400 | 1.29 | -0.224px | Utility/nav button labels |
-| `{typography.fine-print}` | 12px | 400 | 1.0 | -0.12px | Fine-print, footer body |
-| `{typography.micro-legal}` | 10px | 400 | 1.3 | -0.08px | Micro legal disclaimers |
-| `{typography.nav-link}` | 12px | 400 | 1.0 | -0.12px | Global nav menu items |
+| 토큰 | 폰트 | 크기 | 웨이트 | 행간 | 자간 | 용도 |
+|---|---|---|---|---|---|---|
+| `hero-display` | Black Han Sans | 60px | 400 | 1.08 | -0.5px | 히어로 헤드라인 |
+| `display-lg` | Black Han Sans | 42px | 400 | 1.14 | 0 | Why 대제목 |
+| `display-md` | Black Han Sans | 34–38px | 400 | 1.15 | 0 | 섹션 제목(인기/실력/후기/배너) |
+| `subhead` | Noto Sans KR | 22–26px | 700 | 1.3 | 0 | 서브섹션 헤딩 |
+| `card-title` | Noto Sans KR | 17–19px | 700 | 1.25 | 0 | 카드 제목 |
+| `body` | Noto Sans KR | 15–17px | 400/500 | 1.6 | 0 | 본문·서브카피 |
+| `caption` | Noto Sans KR | 13–14px | 400/500 | 1.5 | 0 | 캡션·메타·카드 설명 |
+| `eyebrow` | Noto Sans KR | 12px | 700 | 1 | 1.5px | 영문 대문자 아이브로우(accent 색) |
+| `button` | Noto Sans KR | 15–16px | 700 | 1 | 0 | 버튼 라벨 |
+| `mono` | ui-monospace | 11.5–12.5px | 400/700 | 1.7 | 0 | 코드·파일명·칩 |
 
 ### Principles
+- **디스플레이는 Black Han Sans, 본문은 Noto Sans KR.** 이 경계는 깨지 않는다. 두꺼운 제목이 개성을, 깔끔한 본문이 가독성을 담당.
+- **영문 대문자 아이브로우**를 한글 제목 위에 얹는다(`POPULAR LESSONS`, `WHY SSENBAI`, `REAL-WORLD PRACTICE`, `GUIDANCE`, `COMMUNITY`, `TESTIMONIALS`). 12px / 700 / letter-spacing 1.5px / accent 색.
+- **본문 행간 1.6.** 친근하고 읽기 쉬운 페이스.
+- 강조 단어는 본문 안에서 accent 색 + 700(예: "무료 데모 레슨").
+- 제목 하이라이트: 단어를 accent 배경 박스로 감싼다(예: 왜 `[SsenbAI]` 인가? — 흰 글자 + 블루 라운드 박스).
 
-- **Negative letter-spacing at display sizes.** Every headline at 17px and up carries a slight tracking tighten (`-0.12 → -0.374px`). This produces the iconic "Apple tight" headline cadence. Never used at 12px or below.
-- **Body copy at 17px, not 16px.** Apple breaks the SaaS convention and runs paragraph text at 17px. The extra pixel gives the page an unmistakable "reading, not scanning" pace.
-- **Weight 300 is real and rare.** Used deliberately on a handful of large-size reads (`{typography.button-large}` at 18px/300 and `{typography.lead-airy}` at 24px/300). It's not an accident — it's a light-atmosphere cue reserved for moments where the content should feel airy.
-- **Weight 600, not 700, for headlines.** Apple's headlines sit at weight 600. Weight 700 is used sparingly for `{typography.tagline}` (21px) when a touch more assertion is needed.
-- **Line-height is context-specific.** Display sizes use 1.07–1.19 (tight). Body uses 1.47. Utility link stacks in the footer/store use an unusually relaxed 2.41 (`{typography.dense-link}`). The 2.41 is not a bug — it's how the footer's dense link columns breathe.
-- **Weight 500 is deliberately absent.** The ladder is 300 / 400 / 600 / 700. Mid-weight readings always use 600.
+---
 
-### Note on Font Substitutes
-SF Pro is Apple's proprietary system font. When building off-system:
+## Layout & Spacing
 
-- Use `system-ui, -apple-system, BlinkMacSystemFont` as the first stack entry — on macOS/iOS/Safari this resolves to the real SF Pro.
-- For non-Apple platforms, **Inter** (Google Fonts, variable) is the closest open-source equivalent. Inter at weight 600 with `font-feature-settings: "ss03"` approximates SF Pro's rounded "a" character.
-- Nudge `letter-spacing` down by `-0.01em` on display sizes to re-create the Apple tight feel; Inter's default tracking runs slightly wider than SF Pro.
-- For body text, tighten line-height by `0.03` (from 1.47 → 1.44) when substituting Inter — Inter's taller x-height needs less leading.
+- **Base unit** 4px. 구조는 8/12/16/18/24/44px에 스냅.
+- **Max content width** 1200px, 좌우 패딩 24px (`max-width:1200px;margin:0 auto;padding:0 24px`).
+- **섹션 세로 패딩** 84–92px.
+- **Nav 높이** 72px, sticky, frosted.
+- **카드 그리드**: `display:flex;flex-wrap:wrap;gap:18–44px`, 카드는 `flex:1 1 <basis>`로 반응형(예: `flex:1 1 180px`). 그리드 다중 트랙(`grid-template-columns` 콤마 값)은 DC 컴파일러 이슈로 피하고 flex를 쓴다.
+- **가로 스크롤 행**: 인기 레슨은 `overflow-x:auto`로 카드가 옆으로 흐르며 다음 카드가 살짝 보인다(`flex:0 0 <width>`).
+- **여백 철학**: 각 섹션 제목 위 60px+, 카드 사이 18px, 블록 사이 38–44px. 푸터만 밀도를 높인다.
 
-## Layout
-
-### Spacing System
-- **Base unit:** 8px. Sub-base values (2, 4, 5, 6, 7) are used for tight typographic adjustments; structural layout snaps to 8/12/16/20/24.
-- **Tokens:** `{spacing.xxs}` 4px · `{spacing.xs}` 8px · `{spacing.sm}` 12px · `{spacing.md}` 17px · `{spacing.lg}` 24px · `{spacing.xl}` 32px · `{spacing.xxl}` 48px · `{spacing.section}` 80px.
-- **Section vertical padding:** `{spacing.section}` (80px) inside a product tile; tiles stack edge-to-edge with 0 gap (the color change provides the break).
-- **Card padding:** `{spacing.lg}` (24px) inside utility grid cards.
-- **Button padding:** 8–11px vertical, 15–22px horizontal.
-- **Universal rhythm constants:** the 17px body line-height multiplier (~25px line) and 21px tagline size show up on every analyzed page.
-
-### Grid & Container
-- **Max content width:** ~980px on text-heavy sections (environment), ~1440px on product grids (store, accessories), full-bleed for product tiles (homepage).
-- **Column patterns:** 3 to 5 column utility card grid on store/accessories; 2-column side-by-side tiles on homepage occasional sections; single-column centered stack on product tile heroes.
-- **Gutters:** 20–24px between cards in a utility grid.
-
-### Whitespace Philosophy
-Apple's whitespace is the product's pedestal. Every tile begins with at least 64px of air above its headline and 48–64px below. Product renders are never crowded; the nearest content to a product image is at least 40px away. The footer is the only area that breaks this — there, Apple goes deliberately dense to make the full information architecture visible at a glance.
+---
 
 ## Elevation & Depth
 
-| Level | Treatment | Use |
+| 레벨 | 처리 | 용도 |
 |---|---|---|
-| Flat | No shadow, no border | Full-bleed tiles, global nav, footer, body sections |
-| Soft hairline | 1px `rgba(0, 0, 0, 0.08)` border | Utility cards, sub-nav frosted-glass separator |
-| Backdrop blur | `backdrop-filter: blur(N)` on Parchment 80% | Sub-nav and the iPhone buy floating sticky bar |
-| Product shadow | `rgba(0, 0, 0, 0.22) 3px 5px 30px 0` | Product renders resting on a surface (the only true "shadow" in the system) |
+| Flat | 그림자 없음 | 섹션 배경, 텍스트 블록, 파스텔 밴드 |
+| Card soft | `0 10–12px 30px rgba(20,30,60,0.06)` | 흰 카드(Why 카드 등) |
+| Floating chip | `0 8–14px 20–30px rgba(20,30,80,0.10–0.16)` | 플로팅 스탯/정보 칩 |
+| Product card | `0 18px 40px rgba(20,30,80,0.24)` | 히어로 제품 미니카드(블루 패널 위) |
+| Frosted nav | `backdrop-filter: blur(14px) saturate(180%)` + 흰 0.85 + 1px 하단 보더 | 상단 sticky 내비 |
+| Dot texture | `radial-gradient(#fff 1.4px, transparent 1.6px)` `background-size:22–24px`, opacity 0.14–0.18 | 블루 패널/배너 위 미세 질감 |
 
-**Shadow philosophy.** Apple uses **exactly one** drop-shadow, and it is applied to photographic product imagery — never to cards, never to buttons, never to text. Elevation in the UI comes from (a) surface-color change (light tile ↔ dark tile) and (b) backdrop-blur on sticky bars. The single shadow is about giving the product weight, not about UI hierarchy.
+**그림자 철학.** v1의 "그림자 1개" 규칙은 폐기. v2는 카드·칩·제품카드에 **부드럽고 파랗게 tint된 그림자**(`rgba(20,30,60~80,·)`)를 계층적으로 쓴다. 단 과하지 않게, blur 크고 불투명도 낮게.
 
-### Decorative Depth
-- **Atmospheric imagery** on the environment page (photographic vista) supplies mood; no CSS gradient involved.
-- **Edge-to-edge tile alternation** creates rhythm without borders or shadows — the color change itself is the divider.
-- **Backdrop-filter blur** on `{component.sub-nav-frosted}` and `{component.floating-sticky-bar}` creates a "floating over content" effect that's functional, not decorative.
+---
 
-## Shapes
+## Shapes — Border Radius
 
-### Border Radius Scale
-
-| Token | Value | Use |
+| 토큰 | 값 | 용도 |
 |---|---|---|
-| `{rounded.none}` | 0px | Full-bleed product tiles (no corner rounding) |
-| `{rounded.xs}` | 5px | Inline links when styled as subtle chips (rare) |
-| `{rounded.sm}` | 8px | Dark utility buttons (Sign In, Bag), inline card imagery |
-| `{rounded.md}` | 11px | White Pearl Button capsules |
-| `{rounded.lg}` | 18px | Store utility cards, accessories grid cards |
-| `{rounded.pill}` | 9999px | Primary blue pill CTAs, sub-nav buy button, configurator option chips, search input — the signature Apple pill |
-| `{rounded.full}` | 9999px / 50% | Circular control chips floating over photography |
+| `sm` | 7–9px | 코드칩, 카드 CTA 버튼, 아이콘 박스(소) |
+| `md` | 10–11px | 기본 버튼(프라이머리/아웃라인) |
+| `lg` | 16–18px | 카드, 제품 미니카드, 플로팅 칩 |
+| `xl` | 22–30px | 큰 패널(히어로 30, 배너 28, 후기 26, 코드/커뮤니티 패널 22) |
+| `pill` | 9999px | 아이브로우 칩, 필터 필, 아바타 원, 후기 화살표 버튼 |
 
-### Photography Geometry
-- **Hero imagery**: full-bleed, 21:9 or taller on the homepage; 16:9 on environment and shop pages. Product renders are photographic-realistic, often shot on a tinted surface that becomes the tile background.
-- **Product renders**: PNG/WebP with transparency; rest on a surface tile and pick up the system shadow.
-- **Accessory grid**: square 1:1 crops at `{rounded.lg}` (18px) radius, light neutral backgrounds, product centered with 20–40px internal padding.
-- **No rounded imagery in hero tiles** — images are full-bleed rectangular. Rounding (`{rounded.sm}`, `{rounded.lg}`) appears only on inline card imagery.
-- Lazy-loading via responsive `srcset` and `sizes` across all breakpoints; CDN-optimized WebP.
+- 큰 라운드가 기본 정서. 각진 모서리는 쓰지 않는다.
+- 아이콘 박스는 정사각 라운드(9–16px), 아바타·필터·화살표 버튼은 완전 원/필.
+
+---
 
 ## Components
 
-### Top Navigation
-
-**`global-nav`** — Persistent, ultra-thin black nav bar pinned to the top of every page. Background `{colors.surface-black}`, height 44px, text `{colors.on-dark}` in `{typography.nav-link}` (12px / 400 / -0.12px tracking). Links are quiet, spaced ~20px apart, running edge-to-edge across the top. Right-aligned cluster: Search, Bag icons — always visible. On mobile, collapses to hamburger at ~834px and the Apple logo centers.
-
-**`sub-nav-frosted`** — Surface-specific nav that sticks below the global nav. Background `{colors.canvas-parchment}` at 80% opacity with backdrop-filter blur, creating a frosted-glass effect. Height 52px. Content on left: product category name ("iPhone", "Store", "Accessories") in `{typography.tagline}` (21px / 600). Content right: inline nav links in `{typography.button-utility}` (14px), ending in a persistent `{component.button-primary}` ("Buy") or a utility link.
+### Global Nav (`nav-frosted`)
+Sticky 상단바. 배경 `rgba(255,255,255,0.85)` + `backdrop-filter: blur(14px) saturate(180%)`, 높이 72px, 하단 1px `#EEF0F4`. 좌: 그라데이션 로고 마크(11px 라운드) + `SsenbAI`(Black Han Sans 22px). 중앙: 텍스트 링크(Noto 15px/500; 현재 페이지는 accent 색). 우: `시작하기` 프라이머리 버튼.
 
 ### Buttons
+- **primary**: 배경 `accent`, 흰 글자, radius 10–11px, 패딩 11–14px × 20–24px, 700. 활성 `transform:scale(0.95~0.96)`.
+- **outline**: 흰 배경, 1px `#D8DDE8`, 잉크 글자, radius 11px. (히어로 "커리큘럼 보기")
+- **dark-utility**: 배경 `#14161B`, 흰 글자, radius 9px, 13px/700. (카드 "레슨 시작 →")
+- **on-blue**: 흰 배경 + `accent` 글자. (배너 "무료로 시작하기 →")
+- **text-link**: 배경 없음, 잉크 700, "더 보기 →" 형태.
+- **circle-nav**: 46×46 원형. prev는 흰 배경 + accent 화살표, next는 accent 배경 + 흰 화살표. (후기 캐러셀)
+- 모든 버튼 활성 상태는 `scale` 마이크로 인터랙션.
 
-**`button-primary`** — The signature Apple action. Background `{colors.primary}` (Action Blue #0066cc), text `{colors.on-primary}` in `{typography.body}` (SF Pro Text 17px / 400), rounded `{rounded.pill}` (full pill — capsule-shaped), padding 11px × 22px. The full-pill radius IS the brand action signal.
-- Active state: `{component.button-primary-active}` — `transform: scale(0.95)` (the system-wide micro-interaction).
-- Focus state: `{component.button-primary-focus}` — 2px solid `{colors.primary-focus}` outline.
+### Cards
+- **info-card (파스텔)**: 파스텔 배경(옐로/그린/블루), radius 18px, 패딩 20px. 상단 태그 필 + 메타, 하단 제목/서브/CTA. 인기 레슨 정보카드.
+- **image-card (코드창)**: 다크 배경 `#20242E`계열, radius 18px. 트래픽 도트 3개 + 스켈레톤 바 + 좌하단 파일명(mono). 사진·일러스트 대체.
+- **why-card**: 흰 카드, radius 18px, `overflow:hidden`. 상단 다크 코드창(118px) + 하단 파스텔 밴드(제목/설명/더보기). soft 그림자.
+- **feature-chip (플로팅)**: 흰 배경, radius 13px, 패딩 10–13px, floating 그림자. 좌측 tint 아이콘 박스 + 2줄 텍스트(제목 700 / 서브 muted).
+- **stat-card (플로팅)**: 흰 배경, radius 16px. 라벨 + Black Han 수치 + 미니 막대차트(SVG). `v2float` 애니메이션으로 부유.
 
-**`button-secondary-pill`** — Used as the second CTA when two blue pills appear together ("Learn more" / "Buy"). Background transparent, text `{colors.primary}`, 1px solid `{colors.primary}` border, rounded `{rounded.pill}`, padding 11px × 22px. Reads as a "ghost pill."
+### Testimonial (`quote-card`)
+`#E9F1FF` 배경, radius 26px, 패딩 50×60px, 중앙 정렬. 상단 좌측 큰 따옴표(Black Han 76px, `#C7D8FB`). 중앙 상단 그라데이션 아바타 원(66px, 흰 4px 보더). 인용문 20px/이탤릭. 이름 700 + 역할 caption. 좌우 밖으로 튀어나온 원형 화살표(prev 흰/accent, next accent/흰)로 여러 후기 전환.
 
-**`button-dark-utility`** — Global nav actions (Sign In, Bag, language selector). Background `{colors.ink}` (#1d1d1f), text `{colors.on-dark}` in `{typography.button-utility}` (14px / 400 / -0.224px tracking), rounded `{rounded.sm}` (8px), padding 8px × 15px. Active state shrinks via `transform: scale(0.95)`.
-
-**`button-pearl-capsule`** — Product-card secondary button. Background `{colors.surface-pearl}` (#fafafc), text `{colors.ink-muted-80}` in `{typography.caption}` (14px), 3px solid `{colors.divider-soft}` border (functions as a soft ring rather than a visible line), rounded `{rounded.md}` (11px), padding 8px × 14px.
-
-**`button-store-hero`** — A larger primary CTA used on store hero surfaces. Same Action Blue + Paper White as `{component.button-primary}`, but with `{typography.button-large}` (18px / 300 — note the rare weight 300) and slightly more padding (14px × 28px). Used sparingly on the store landing.
-
-**`button-icon-circular`** — Floats over photography. 44 × 44px, background `{colors.surface-chip-translucent}` at ~64% alpha, icon in `{colors.ink}`, rounded `{rounded.full}`. Used for carousel controls, close buttons, and in-image controls (product image thumbnails on the iPhone buy page).
-
-**`text-link`** — Inline body links in `{colors.primary}` (Action Blue). Underlined or non-underlined per context.
-
-**`text-link-on-dark`** — Inline body links on dark tiles in `{colors.primary-on-dark}` (Sky Link Blue #2997ff) — Action Blue would disappear against `{colors.surface-tile-1}`.
-
-### Cards & Containers
-
-**`product-tile-light`** — Full-bleed light tile. Background `{colors.canvas}` (white), text `{colors.ink}`, rounded `{rounded.none}` (0 — tiles touch edges), vertical padding `{spacing.section}` (80px). Centered stack: product name in `{typography.display-lg}` (40px / 600) → one-line tagline in `{typography.lead}` (28px / 400) → two `{component.button-primary}` CTAs ("Learn more" / "Buy") → product render resting on the surface with the system shadow.
-
-**`product-tile-parchment`** — Same as `{component.product-tile-light}` but on `{colors.canvas-parchment}` (#f5f5f7). Used to break two consecutive white tiles.
-
-**`product-tile-dark`** — Full-bleed dark tile. Background `{colors.surface-tile-1}` (#272729), text `{colors.on-dark}`, rounded `{rounded.none}`, vertical padding `{spacing.section}` (80px). Same content stack as the light tile but with `{component.text-link-on-dark}` for inline copy and `{component.button-primary}` (Action Blue still works on the dark surface). Used on the homepage product grid as the alternating dark band.
-
-**`product-tile-dark-2`** — Variant on `{colors.surface-tile-2}` (#2a2a2c). Used where a dark tile sits directly above or below `{component.product-tile-dark}` to create the faintest separation through micro-step lightness change.
-
-**`product-tile-dark-3`** — Variant on `{colors.surface-tile-3}` (#252527). Used at the bottom of the stack and in embedded video/player frames.
-
-**`store-utility-card`** — Used in store grid and accessories grid. Background `{colors.canvas}` (white), 1px solid `{colors.hairline}` border, rounded `{rounded.lg}` (18px), padding `{spacing.lg}` (24px). Top: product image (1:1 crop with `{rounded.sm}` (8px) inner image radius). Below: product name in `{typography.body-strong}` (17px / 600), price in `{typography.body}` (17px / 400), and a `{component.text-link}` ("Buy" or "Learn more"). No shadow by default; product render itself carries the system product-shadow.
-
-**`configurator-option-chip`** — Pill-shaped tappable cell used in the iPhone 17 Pro buy page. Background `{colors.canvas}`, text `{colors.ink}` in `{typography.caption}`, rounded `{rounded.pill}`, padding 12px × 16px. Contains a small product thumbnail + label + price delta. Arranged in a grid of 4–5 options per row.
-
-**`configurator-option-chip-selected`** — Selected state. Border upgrades to 2px solid `{colors.primary-focus}`. Same shape, same content.
-
-**`environment-quote-card`** — A photographic-canvas hero specific to the environment page. Dark photographic backdrop (mountain vista at dawn) with `{colors.surface-tile-1}` as the fallback color, centered white-text headline in `{typography.display-lg}` (40px), small green "Apple 2030" pictographic logo above the headline, single `{component.button-primary}` below. Padding `{spacing.section}` (80px).
-
-**`floating-sticky-bar`** — Floats at the bottom of the viewport on the iPhone 17 Pro buy page during scroll. Background `{colors.canvas-parchment}` at 80% opacity with `backdrop-filter: blur(N)`, height 64px, padding 12px × 32px. Left: running price total in `{typography.body}`. Right: `{component.button-primary}` ("Add to Bag").
-
-### Inputs & Forms
-
-**`search-input`** — The accessories search input. Background `{colors.canvas}`, text `{colors.ink}` in `{typography.body}` (17px), 1px solid `rgba(0, 0, 0, 0.08)` border, rounded `{rounded.pill}` (full pill — search is also pill-shaped, matching the CTA grammar), padding 12px × 20px, height 44px. Leading icon: search glyph at 14px, muted tint.
-
-Error and validation states were not surfaced in the analyzed pages.
+### CTA Banner
+블루 그라데이션(`120deg,#3B5BFF→#5B78F0`), radius 28px, 패딩 52×56px, 점 텍스처 오버레이. 좌: 흰 Black Han 제목 + `rgba(255,255,255,0.9)` 서브 + 흰 버튼 + 겹친 아바타 클러스터("15,000+ 학습자와 함께"). 우: 흰 라운드 박스 속 스파크 아이콘(추상 마스코트).
 
 ### Footer
+배경 `#2B49E6`, 흰 글자, 패딩 50px, 중앙 정렬. 로고(반투명 박스 + Black Han) → 링크 행(`rgba(255,255,255,0.85)`) → 저작권 미세문구(`rgba(255,255,255,0.6)`).
 
-**`footer`** — Background `{colors.canvas-parchment}` (#f5f5f7), text `{colors.ink-muted-80}`. Link columns in `{typography.dense-link}` (17px / 400 / 2.41 line-height — the relaxed leading is what makes the dense columns scannable). Column headings in `{typography.caption-strong}` (14px / 600). Legal row at the very bottom in `{typography.fine-print}` (12px / 400) with `{colors.ink-muted-48}` text. Vertical padding 64px.
+---
+
+## Motifs & Decoration (브랜드 개성)
+
+- **손그림 화살표**: 파란 SVG 곡선 + 화살촉. 히어로·인기 레슨 등에서 시선 유도. Tweak `showDoodles`로 on/off.
+- **추상 코드 창**: 트래픽 도트 + 스켈레톤 바. 모든 "이미지 자리"를 대체(사진·일러스트 금지 정책의 핵심).
+- **마일스톤 경로**: 점선 SVG 패스 + 노드 원 + 깃발. "실력 다지기" 진행 은유.
+- **플로팅 스탯/칩**: 패널 위에 겹쳐 뜨는 정보 카드. 부드러운 부유 애니메이션(`@keyframes v2float`, ±9px, 5s).
+- **점 텍스처**: 블루 면 위 radial-gradient 도트로 질감.
+- **그라데이션 아바타·클러스터**: 사람 사진 대신 다색 그라데이션 원. 겹쳐서 "많은 학습자" 표현.
+- **원칙**: 저작권 있는 3D 일러스트·스톡 사진을 쓰지 않는다. 실제 이미지가 필요하면 `image-slot`(사용자 업로드)로 대체.
+
+---
+
+## Voice & Content
+
+- 한국어, **친근하고 자신감 있는** 코딩 교육 톤. 명령형 헤드라인("이해하고, 배치하고, 완성하라.").
+- 영문 대문자 아이브로우로 섹션 성격을 라벨링.
+- 숫자·통계는 신뢰 신호로만 절제 사용(정확도 84%, 3트랙·17레슨, 15,000+ 학습자). 근거 없는 수치 나열 금지.
+- SsenbAI 고유 개념을 셀링 포인트로: 이중 깊이 개념(Easy·Master), 블록 배치 실습, 결정론 채점(LLM 0), 순차 졸업, GPU 불필요.
+
+---
 
 ## Do's and Don'ts
 
 ### Do
-- Use `{colors.primary}` (Action Blue #0066cc) for every interactive element — links, pill CTAs, focus signals — and nothing else. The single accent is non-negotiable.
-- Set headlines in `{typography.hero-display}` or `{typography.display-lg}` with negative letter-spacing (`-0.28 → -0.374px`) to get the signature "Apple tight" cadence.
-- Run body copy at `{typography.body}` (17px / 400 / 1.47 / -0.374px) — not 16px. The extra pixel defines the brand's reading pace.
-- Alternate `{component.product-tile-light}` (or parchment) and `{component.product-tile-dark}` for full-bleed section rhythm. The color change IS the divider.
-- Reserve `{rounded.pill}` for the primary blue CTA and any other element that should read as an "action" (configurator chips, search input, sticky bar CTA).
-- Apply the single product-shadow (`rgba(0, 0, 0, 0.22) 3px 5px 30px`) only to product renders resting on a surface — never on cards, buttons, or text.
-- Use `transform: scale(0.95)` as the active/press state on every button — it's the system-wide micro-interaction.
-- Keep the global nav `{colors.surface-black}` (true black) — it's the only place pure black appears on most pages.
+- 제목은 Black Han Sans, 본문은 Noto Sans KR로 명확히 분리한다.
+- 액션은 오직 `accent`(`#3B5BFF`) 하나로 통일한다. 파스텔은 표면색일 뿐.
+- 파스텔 배경 밴드와 화이트를 번갈아 쌓고, 색 전환을 섹션 구분으로 쓴다.
+- 이미지 자리는 추상 코드창·도형·스켈레톤으로 채운다(또는 `image-slot`).
+- 카드·칩에는 파랗게 tint된 부드러운 그림자를, 버튼에는 `scale` 활성 상태를 준다.
+- 영문 대문자 아이브로우로 한글 제목에 위계를 얹는다.
 
 ### Don't
-- Don't introduce a second accent color; every "click me" signal is `{colors.primary}` (Action Blue).
-- Don't add shadows to cards, buttons, or text — shadow is reserved for product imagery.
-- Don't use gradients as decorative backgrounds; atmosphere comes from photography.
-- Don't set body copy at weight 500 — Apple's ladder is 300 / 400 / 600 / 700, with 500 deliberately absent. Body is always 400; strong inline is 600; display is 600.
-- Don't round full-bleed tiles — tiles are rectangular and edge-to-edge; the color change is the divider.
-- Don't tighten line-height below 1.47 for body copy — the editorial leading is part of the brand.
-- Don't mix radii grammars — use `{rounded.sm}` for compact utility, `{rounded.lg}` for utility cards, `{rounded.pill}` for pills, and nothing in between (except the rare `{rounded.md}` Pearl Button).
-- Don't use `{colors.primary-on-dark}` (Sky Link Blue) on light surfaces — it's the dark-tile-only variant. Action Blue is for light surfaces.
+- 두 번째 액션색을 만들지 않는다(파스텔을 버튼색으로 쓰지 않기).
+- 저작권 있는 3D 일러스트·스톡 사진을 넣지 않는다.
+- 장식용 과채도·무지개 그라데이션을 쓰지 않는다(브랜드 블루/파스텔 밴드만).
+- 본문에 Black Han Sans를 쓰지 않는다(디스플레이 전용).
+- 하드한 굵은 보더로 카드를 가르지 않는다(그림자·표면색으로 구분).
+- DC 인라인 스타일에서 `grid-template-columns`의 콤마 다중 트랙(`minmax(0,1fr)`, `repeat(3,1fr)`)을 쓰지 않는다 — flex + `flex:1 1 <basis>`로 대체(컴파일러 콤마 분리 이슈).
 
-## Responsive Behavior
+---
 
-### Breakpoints
+## Responsive
 
-| Name | Width | Key Changes |
-|---|---|---|
-| Small phone | ≤ 419px | Single-column tiles; sub-nav collapses to category name + primary CTA only; hero typography drops to 28px |
-| Phone | 420–640px | Single-column stack; product renders scale to 80% of tile width; hero h1 drops to 34px |
-| Large phone | 641–735px | Tiles transition to tighter padding (48px vertical vs 80px); fine-print wraps |
-| Tablet portrait | 736–833px | Global nav collapses to hamburger; sub-nav hides category chips, keeps primary CTA |
-| Tablet landscape | 834–1023px | Global nav returns fully expanded; 3-column utility grids become 2-column |
-| Small desktop | 1024–1068px | Product tiles use 2/3 width with margin gutters; hero h1 stays at 40px |
-| Desktop | 1069–1440px | Full layout; 4–5 column store grids; 1440px content max |
-| Wide desktop | ≥ 1441px | Content locks at 1440px, margins absorb extra width |
+- **Container**: 1200px 락, 좌우 24px. 이상은 마진 흡수.
+- **Flex-wrap 반응형**: 모든 카드/2단 레이아웃은 `flex-wrap:wrap` + `flex:1 1 <basis>`로 자동 줄바꿈. 데스크톱 우선, 좁아지면 세로 스택.
+- **가로 스크롤**: 인기 레슨 카드 행은 좁은 폭에서 스와이프.
+- **터치 타깃**: 버튼·화살표 최소 44×44 확보(원형 nav 46px).
+- **타이포 스케일 다운**(권장): hero 60→40(1024↓)→32(640↓), display 34–42→28–32, 본문 15–17 유지.
 
-The structural breakpoints that matter for agents: 1440px (content lock), 1068px (small-desktop), 833px (tablet landscape switch), 734px (tablet portrait), 640px (phone), 480px (small phone).
-
-### Touch Targets
-- Minimum 44 × 44px. `{component.button-primary}` lands at ~44 × 100px (with the full-pill radius making the visible hit area more generous than the label suggests).
-- `{component.button-icon-circular}` is exactly 44 × 44px.
-- Global nav utility links are smaller (~32 × 80px) — they deliberately sit at a tighter target because they're precision desktop actions, and the mobile hamburger replaces them at ≤ 833px.
-
-### Collapsing Strategy
-- **Global nav**: full horizontal link row on desktop → collapses to Apple logo + hamburger + bag icon at 834px and below.
-- **Sub-nav**: category name + inline links + primary CTA → category name + primary CTA only at mobile; inline links move into a hamburger tray.
-- **Product tiles**: stack from 2-column to 1-column at 834px; vertical padding tightens from 80px → 48px at small-phone.
-- **Utility grids** (store, accessories): 5-col → 4-col (1440px) → 3-col (1068px) → 2-col (834px) → 1-col (640px).
-- **Hero typography**: `{typography.hero-display}` (56px) → `{typography.display-lg}` (40px) at 1068px → 34px at 640px → 28px at 419px.
-
-### Image Behavior
-- All product imagery uses responsive `srcset` with breakpoint-matched crops.
-- Hero photography may switch art direction at mobile (e.g., the environment page's vista crops to a taller aspect ratio on mobile, framing the subject differently).
-- Product renders maintain their 1:1 or 4:3 aspect ratios across breakpoints; only scale changes.
-- Lazy-loading is default; the above-fold hero loads eagerly.
-
-## Iteration Guide
-
-1. Focus on ONE component at a time. Reference its YAML key directly (`{component.product-tile-dark}`, `{component.search-input}`).
-2. Variants of an existing component (`-active`, `-focus`, `-2`, `-3`) live as separate entries in `components:`.
-3. Use `{token.refs}` everywhere — never inline hex.
-4. Never document hover. Default and Active/Pressed states only.
-5. Display headlines stay SF Pro Display 600 with negative letter-spacing. Body stays SF Pro Text 400 at 17px. The boundary is unbreakable.
-6. The single drop-shadow (`rgba(0, 0, 0, 0.22) 3px 5px 30px`) is reserved for product photography only.
-7. When in doubt about emphasis: alternate surface (light → dark tile) before adding chrome.
+---
 
 ## Known Gaps
-
-- Form validation and error states were not surfaced on the analyzed pages; only the neutral search input is documented.
-- The homepage's embedded video/player frame uses `{colors.surface-black}`; interior player controls are not documented (they're a platform widget, not a web-design token).
-- Some component imagery is dynamic (rotating product hero) and its specific copy varies per surface — component specs name the structure, not the rotating content.
-- Dark-mode counterparts for store and accessories utility cards were not surfaced on the analyzed pages; the system documented is the daytime/light-dominant variant Apple ships by default.
-- Atmospheric photography (environment page mountain vista) is a content asset, not a design token; the documented `{component.environment-quote-card}` describes the structural surface only.
-- The exact backdrop-filter blur radius on `{component.sub-nav-frosted}` and `{component.floating-sticky-bar}` is platform-dependent; production CSS uses `saturate(180%) blur(20px)` as a typical baseline but the value isn't formalized as a token.
+- v2는 **홈(랜딩)** 기준으로 정의됨. 커리큘럼·뉴스·학습(2-pane) 화면의 v2 컴포넌트는 확장 시 이 시스템 위에서 정의한다.
+- 실제 학습 노트북(블록 배치) UI는 v1 명세(개발명세서)의 상호작용을 따르되, 표면·타이포는 이 v2 토큰으로 리스킨한다.
+- 폼 검증/에러 상태, 다크 모드는 아직 미정의.

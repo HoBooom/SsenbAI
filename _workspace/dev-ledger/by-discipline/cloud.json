@@ -1,0 +1,237 @@
+{
+  "_generated": true,
+  "_source": "phase-*.json",
+  "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
+  "discipline": "cloud",
+  "summary": {
+    "not_started": 11,
+    "in_progress": 0,
+    "blocked": 0,
+    "passing": 0,
+    "total": 11
+  },
+  "tasks": [
+    {
+      "feature_id": "F-INFRA-001",
+      "title": "Redis 캐시·큐",
+      "priority": 2,
+      "phase": "P0",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-DATA-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "Redis 인스턴스(핫 캐시 + 큐). 골든/부분결과 캐시, 비동기 실행 작업 큐, 레이트리밋 카운터.",
+        "verification": [
+          "[ ] 1. Redis 연결·헬스체크 통과",
+          "[ ] 2. set/get TTL 동작 및 캐시 히트 <300ms 측정"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-INFRA-002",
+      "title": "오브젝트 스토리지(S3 호환)",
+      "priority": 3,
+      "phase": "P0",
+      "feature_status": "not_started",
+      "depends_on": [],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "S3 호환 버킷(MinIO 등) + 서명 URL.",
+        "verification": [
+          "[ ] 1. 업로드/다운로드 왕복 성공",
+          "[ ] 2. 서명 URL 만료 동작 확인"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-INFRA-004",
+      "title": "CI/CD·배포 파이프라인",
+      "priority": 4,
+      "phase": "P0",
+      "feature_status": "not_started",
+      "depends_on": [],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "Docker 빌드, 린트/테스트 게이트, 스테이징↔프로덕션 분리. 콘텐츠 CI(content-pipeline assets/content-ci.yml)와 분리 정렬.",
+        "verification": [
+          "[ ] 1. PR 파이프라인이 백엔드/프론트 빌드·테스트 실행",
+          "[ ] 2. 스테이징 배포 잡 성공"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-EXEC-001",
+      "title": "샌드박스 런타임(REAL 셀)",
+      "priority": 7,
+      "phase": "P0",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-CORE-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "커널 풀/컨테이너 런타임.",
+        "verification": [
+          "[ ] 1. 커널 풀에서 격리 실행 성공"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-SECURITY-002",
+      "title": "샌드박스 격리(gVisor/Firecracker)",
+      "priority": 8,
+      "phase": "P0",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-EXEC-001"
+      ],
+      "tags": [
+        "security"
+      ],
+      "layer": {
+        "status": "not_started",
+        "scope": "네트워크 화이트리스트, 읽기전용 베이스 FS, 리소스 쿼터, 시스콜 필터.",
+        "verification": [
+          "[ ] 1. 네트워크 차단 확인",
+          "[ ] 2. FS 쓰기 차단·리소스 쿼터 적용 확인"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-BILL-001",
+      "title": "구독·결제(웹훅 멱등)",
+      "priority": 14,
+      "phase": "P1",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-CORE-002",
+        "F-DATA-001"
+      ],
+      "tags": [
+        "security"
+      ],
+      "layer": {
+        "status": "not_started",
+        "scope": "PG/Stripe 연동·웹훅 수신 엔드포인트 보안.",
+        "verification": [
+          "[ ] 1. 웹훅 서명 검증"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-INFRA-003",
+      "title": "관측(OpenTelemetry·Prometheus/Grafana·Sentry)",
+      "priority": 17,
+      "phase": "P1",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-CORE-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "OTel SDK, Prometheus 익스포트, Grafana 대시보드, Sentry.",
+        "verification": [
+          "[ ] 1. 메트릭/트레이스 수집 확인",
+          "[ ] 2. 에러 트래킹 동작"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-LEARN-004",
+      "title": "노트북 내보내기(.ipynb)",
+      "priority": 18,
+      "phase": "P1",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-LEARN-001",
+        "F-INFRA-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "S3 저장(F-INFRA-002 재사용).",
+        "verification": [
+          "[ ] 1. 서명 URL로 파일 수신"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-RAG-001",
+      "title": "논문 분석·인용(RAG/pgvector)",
+      "priority": 21,
+      "phase": "P2",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "논문 수집 스케줄러(중복·저작권 체크).",
+        "verification": [
+          "[ ] 1. 수집 잡 dedup 동작"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-NEWS-001",
+      "title": "AI 뉴스 에이전트(스케줄러)",
+      "priority": 22,
+      "phase": "P2",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002",
+        "F-LEARN-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "스케줄러/캐시.",
+        "verification": [
+          "[ ] 1. 일일 잡 실행"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-ORG-002",
+      "title": "SSO(OIDC/SAML)",
+      "priority": 26,
+      "phase": "P3",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-ORG-001",
+        "F-AUTH-001"
+      ],
+      "tags": [
+        "security"
+      ],
+      "layer": {
+        "status": "not_started",
+        "scope": "조직별 SSO 설정.",
+        "verification": [
+          "[ ] 1. 조직별 IdP 설정 적용"
+        ],
+        "evidence": []
+      }
+    }
+  ]
+}

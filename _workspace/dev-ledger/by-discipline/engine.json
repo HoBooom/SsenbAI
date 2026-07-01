@@ -1,0 +1,309 @@
+{
+  "_generated": true,
+  "_source": "phase-*.json",
+  "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
+  "discipline": "engine",
+  "summary": {
+    "not_started": 14,
+    "in_progress": 0,
+    "blocked": 0,
+    "passing": 0,
+    "total": 14
+  },
+  "tasks": [
+    {
+      "feature_id": "F-EXEC-001",
+      "title": "샌드박스 런타임(REAL 셀)",
+      "priority": 7,
+      "phase": "P0",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-CORE-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "[MVP] REAL 셀 전용 커널 스폰, 라이브러리 화이트리스트(numpy/pandas/matplotlib), 리소스/시간 제한. SIMULATE 라우팅 없음(REAL 전용).",
+        "verification": [
+          "[ ] 1. import numpy; np.array(...) 실제 출력 반환",
+          "[ ] 2. 시간/메모리 상한 초과 시 안전 종료"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-SECURITY-002",
+      "title": "샌드박스 격리(gVisor/Firecracker)",
+      "priority": 8,
+      "phase": "P0",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-EXEC-001"
+      ],
+      "tags": [
+        "security"
+      ],
+      "layer": {
+        "status": "not_started",
+        "scope": "격리 런타임 연동(gVisor/Firecracker 선택은 명세 §17 열린질문).",
+        "verification": [
+          "[ ] 1. 격리 런타임에서 REAL 셀 정상 실행"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-BLOCK-001",
+      "title": "★블록 배치 실습 검증 엔진(슬롯 매칭·결정론·static_output)",
+      "priority": 9,
+      "phase": "P0",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "결정론 슬롯 매처 — block_split(정답 블록)+distractors(medium만) 입력 검증, 배치 토큰 정규화 후 full_solution 정합 판정. 실행/LLM 없음. 2축 난이도(빈칸 수·오답 유무) 규칙 적용.",
+        "verification": [
+          "[ ] 1. 동일 배치 입력 → 동일 판정(결정론)",
+          "[ ] 2. block_split↔full_solution 정합, medium distractors 2N 규칙 검증",
+          "[ ] 3. easy/hard 오답 블록 없음(정답 블록만) 케이스 정상 처리"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-LEARN-001",
+      "title": "★개념+실습(블록 배치형) 통합 학습 페이지",
+      "priority": 10,
+      "phase": "P0",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002",
+        "F-BLOCK-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "블록 배치 검증 라우팅 연동(F-BLOCK-001 사용).",
+        "verification": [
+          "[ ] 1. 페이지에서 블록 배치→검증→결과/static_output 표시 왕복 성공"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-CONTENT-001",
+      "title": "커리큘럼 저작(CMS)·콘텐츠 스키마 연동",
+      "priority": 11,
+      "phase": "P1",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-DATA-001",
+        "F-BLOCK-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "[MVP] 저작 시 블록 정합 검증(F-BLOCK-001 슬롯 매처 재사용: full_solution↔block_split, distractors medium만, static_output 존재). 골든 생성은 [향후] F-ADMIN-002.",
+        "verification": [
+          "[ ] 1. 저작 레슨에 대해 블록 정합·static_output 단언 통과분만 제출 허용"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-BUILDER-001",
+      "title": "블록 아키텍처 빌더(DAG)",
+      "priority": 19,
+      "phase": "P2",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-LEARN-001",
+        "F-CORE-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "shape 전파 계산(보정 공식 재사용), 성능 예측 인코딩 연계.",
+        "verification": [
+          "[ ] 1. shape 전파가 Conv/Pool 공식과 일치"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-BUILDER-002",
+      "title": "성능 예측(NAS surrogate)",
+      "priority": 20,
+      "phase": "P2",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-BUILDER-001",
+        "F-CORE-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "결정론 param/FLOPs 계산 + 정확도/지연 추정(AI 컴파일러 보정 공식 재사용) → 후속: 학습 surrogate.",
+        "verification": [
+          "[ ] 1. param/FLOPs 결정론 계산 일치",
+          "[ ] 2. 정확도 추정이 현실 범위"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-RAG-001",
+      "title": "논문 분석·인용(RAG/pgvector)",
+      "priority": 21,
+      "phase": "P2",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "벡터 검색→구조화 요약(문제/방법/결과/인사이트)+인용 링크. 저작권: 요약+출처링크.",
+        "verification": [
+          "[ ] 1. 요약 구조화 출력",
+          "[ ] 2. 장문 인용 없이 출처 링크 포함"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-NEWS-001",
+      "title": "AI 뉴스 에이전트(스케줄러)",
+      "priority": 22,
+      "phase": "P2",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002",
+        "F-LEARN-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "일일 스케줄러: 수집→dedup/클러스터→분류→요약+난이도 태깅→레슨 매핑. 저작권 준수.",
+        "verification": [
+          "[ ] 1. 요약+출처링크(표절 없음)",
+          "[ ] 2. 연관 레슨 매핑"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-ADVANCED-001",
+      "title": "ONNX/TensorRT 변환 시뮬레이션",
+      "priority": 27,
+      "phase": "P3",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-CORE-001",
+        "F-LEARN-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "torch.onnx.export/tensorrt_build → SIMULATE → 현실적 변환 로그+성능 비교표.",
+        "verification": [
+          "[ ] 1. 변환 성공 로그+지연 개선/정밀도 손실 표 생성"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-CORE-003",
+      "title": "[향후 고도화] 노트북 실행 스트리밍(WSS)",
+      "priority": 29,
+      "phase": "P-Gate",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-CORE-001",
+        "F-CORE-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "부분 결과를 스트림으로 피드하는 실행 오케스트레이터.",
+        "verification": [
+          "[ ] 1. 부분 출력이 순서대로 방출"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-SECURITY-001",
+      "title": "[향후 고도화] 프롬프트 인젝션 방어",
+      "priority": 30,
+      "phase": "P-Gate",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-CORE-001"
+      ],
+      "tags": [
+        "security"
+      ],
+      "layer": {
+        "status": "not_started",
+        "scope": "코드/데이터 역할 분리 프롬프트 합성(명세 §13).",
+        "verification": [
+          "[ ] 1. 인젝션 시도 코퍼스에 대해 구조화 출력 유지"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-ADMIN-002",
+      "title": "[향후 고도화] 골든 출력 생성·검증(배치)",
+      "priority": 31,
+      "phase": "P-Gate",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-CORE-001",
+        "F-CONTENT-001",
+        "F-DATA-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "AI 컴파일러로 표준 셀 골든 사전 생성(프레임워크×난이도×seed).",
+        "verification": [
+          "[ ] 1. 결정론 재생성 시 바이트 동일"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-CORE-001",
+      "title": "[향후 고도화·게이트] AI 컴파일러 엔진(분류·VKS·보정·골든·캐싱)",
+      "priority": 32,
+      "phase": "P-Gate",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002",
+        "F-INFRA-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "셀 분류기(AST+룰셋+LLM폴백), VKS, 결정론 보정(shape/param/loss/accuracy), 구조화 출력 강제, 에러 시뮬레이션, 모델 티어링.",
+        "verification": [
+          "[ ] 1. 분류기가 REAL/SIMULATE/HYBRID/DETERMINISTIC 정확 분류",
+          "[ ] 2. 보정 계층: shape 공식 일치·accuracy 현실 상한·loss 단조",
+          "[ ] 3. 동일 입력 재생성 시 보정 출력 일치(결정론)",
+          "[ ] 4. 의도적 에러 셀에 현실적 트레이스백 생성"
+        ],
+        "evidence": []
+      }
+    }
+  ]
+}
