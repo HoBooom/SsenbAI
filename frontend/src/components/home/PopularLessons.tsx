@@ -49,9 +49,9 @@ export function PopularLessons({ curriculum }: { curriculum: Curriculum }) {
   const courses = pickCourses(curriculum);
 
   return (
-    <section className="bg-canvas py-[86px]">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-start gap-9 px-6">
-        <div className="max-w-full flex-[0_0_250px]">
+    <section className="bg-canvas pb-[86px] pt-10">
+      <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-9 px-6 md:flex-row md:items-start">
+        <div className="w-full max-w-[480px] flex-none text-center md:w-[250px] md:max-w-none md:text-left">
           <SectionEyebrow>LESSONS</SectionEyebrow>
           <h2 className="mt-2 text-[34px] leading-tight text-ink">체계적인 커리큘럼</h2>
           <p className="mt-3.5 text-[14px] leading-relaxed text-muted-2">
@@ -59,7 +59,7 @@ export function PopularLessons({ curriculum }: { curriculum: Curriculum }) {
             <br />
             탄탄하고 심도있는 컨텐츠를 제공합니다.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2 md:justify-start">
             {FILTERS.map((f) => (
               <span
                 key={f}
@@ -71,7 +71,7 @@ export function PopularLessons({ curriculum }: { curriculum: Curriculum }) {
           </div>
         </div>
 
-        <div className="ssb-scroll flex min-w-0 flex-[1_1_560px] gap-[18px] overflow-x-auto pb-3.5">
+        <div className="ssb-scroll flex w-full min-w-0 gap-[18px] overflow-x-auto pb-3.5 md:flex-1">
           {courses.map((c, i) => (
             <div key={c.key} className="flex gap-[18px]">
               {i % 2 === 1 && (

@@ -121,3 +121,46 @@ Black Han Sans + Noto Sans KR); no inline hex in `src/app`/`src/components`.
 - `grep hex` src/app+src/components (excl globals.css) → 0; `grep @/content` src/components → 0.
 - Removed superseded v1 files: `ui/Tile`, `curriculum/TrackCard`, `curriculum/LessonList`,
   `notebook/BlockNotebook`.
+
+## Responsive pass (2026-07-02)
+Scope: home + global nav. Goal: no layout breakage on narrow viewports, centered
+stacking, and hero mascot+cards scaling as one image.
+
+- **Hero** (`home/Hero.tsx`): explicit `flex-col → min-[1200px]:flex-row` (1200 because
+  the 60px nowrap headline needs ~600px). Stacked mode centers copy/buttons; headline
+  uses `clamp(28px,8.5vw,60px)`. Added missing `px-6` to the container.
+- **Mascot stage = one image**: stage is now a `@container` wrapper + fixed
+  `aspect-[560/620]` canvas (the desktop rendering). Children positioned in % and
+  sized in `cqw` (1cqw = 5.6px at full width) — arrow, card widths, and
+  `FloatingCodeCard` internals (radius/padding/type/dots, `primitives.tsx`) all scale
+  proportionally. `WindowDots` now accepts CSS-length size/gap (other callers unchanged).
+- **GlobalNav**: wordmark hidden <480px (`Logo wordClassName` prop), links 13px <sm,
+  "내 정보" hidden <md, CTA compact <sm — fits 375px.
+- **WhyCards / PopularLessons / CtaBanner**: stack + center below lg/md/lg with
+  desktop order preserved (WhyCards text first on mobile via `order-*`).
+- **Testimonials**: tighter card padding/quote size <sm.
+
+Verification: `npm run build` PASS; Playwright(Chrome) screenshots at
+1440/1200/1024/768/480/375 — `scrollWidth - clientWidth = 0` at every width;
+visual check confirms hero composition scales uniformly (375·768·1024·1200·1440).
+
+## Responsive pass 2 (2026-07-02)
+- **Hero↔Lessons gap** (`Hero.tsx`, `PopularLessons.tsx`): mascot canvas trimmed
+  560×620 → 560×570 (bottom dead space −50px; top-% remapped so pixel positions are
+  identical: men 7.6%, arrow 21.8%, cards 47.9/41.3/31.5/52.2%, alphabet bottom 2.1%).
+  Hero container `pb-5` on stacked mode; PopularLessons `pt-[86px]` → `pt-10`.
+  Result: at 1440×800 the LESSONS eyebrow + card tops are visible above the fold.
+- **Mobile hamburger nav** (`GlobalNav.tsx`): <md collapses to logo + 44px hamburger
+  (aria-label/aria-expanded, ☰↔✕); links+actions move to an opaque `bg-canvas`
+  dropdown under the header (vertical ITEMS list + 내 정보/학습하기 buttons,
+  closes on navigation). ≥md desktop nav unchanged; previous <md shrink hacks and
+  `Logo wordClassName` prop reverted.
+- **Curriculum tracks horizontal** (`CurriculumBrowser.tsx`): <lg the subject
+  sidebar becomes a horizontal `overflow-x-auto` card row (cards `w-[208px]
+  shrink-0`), chapters stack below full-width without the left border; ≥lg
+  two-column sticky layout unchanged.
+
+Verification: build PASS; Playwright(Chrome) — home 1200/768/375 & curriculum
+768/1280 hOverflow=0; fold shot 1440×800 shows next-section content; nav closed
+(logo+hamburger) / open (opaque dropdown) at 375; curriculum 768 horizontal
+tracks vs 1280 desktop unchanged — all visually confirmed.

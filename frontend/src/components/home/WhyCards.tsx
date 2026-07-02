@@ -21,8 +21,8 @@ const CARDS = [
 export function WhyCards() {
   return (
     <section className="bg-why py-[86px]">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-11 px-6">
-        <div className="flex min-w-0 flex-[1_1_620px] flex-wrap gap-[18px]">
+      <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-11 px-6 lg:flex-row">
+        <div className="order-2 flex w-full min-w-0 flex-wrap gap-[18px] lg:order-1 lg:flex-[1_1_620px]">
           {CARDS.map((c) => (
             <div
               key={c.title}
@@ -48,9 +48,9 @@ export function WhyCards() {
           ))}
         </div>
 
-        <div className="min-w-0 flex-[1_1_300px]">
+        <div className="order-1 w-full min-w-0 max-w-[520px] text-center lg:order-2 lg:max-w-none lg:flex-[1_1_300px] lg:text-left">
           <SectionEyebrow>WHY SSENBAI</SectionEyebrow>
-          <h2 className="mt-2.5 text-[42px] leading-[1.14] text-ink">
+          <h2 className="mt-2.5 text-[34px] leading-[1.14] text-ink sm:text-[42px]">
             왜{" "}
             <span className="inline-block rounded-md bg-primary px-3 text-on-dark">
               SsenbAI
@@ -62,7 +62,7 @@ export function WhyCards() {
             이론만 배우지 마세요. 배운 개념을 실습하고, 주기적으로 복습해 한 걸음씩
             실력을 쌓습니다.
           </p>
-          <div className="mt-6 flex items-center gap-3">
+          <div className="mt-6 flex items-center justify-center gap-3 lg:justify-start">
             <span className="bg-brand inline-flex h-[58px] w-[58px] items-center justify-center rounded-2xl">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
                 <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z" fill="white" />

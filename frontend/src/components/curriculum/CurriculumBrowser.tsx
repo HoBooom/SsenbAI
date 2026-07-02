@@ -101,16 +101,16 @@ export function CurriculumBrowser({
         과목의 챕터와 진행 상태가 나타납니다.
       </p>
 
-      <div className="mt-8 flex flex-wrap items-start">
-        {/* subject sidebar */}
-        <div className="ssb-scroll flex max-w-full flex-[0_0_340px] flex-col gap-3.5 self-start pr-6 lg:sticky lg:top-[138px] lg:max-h-[calc(100vh-158px)] lg:overflow-y-auto">
+      <div className="mt-8 flex flex-col lg:flex-row lg:items-start">
+        {/* subject sidebar — vertical on lg+, horizontal scroller below */}
+        <div className="ssb-scroll flex w-full gap-3.5 self-start overflow-x-auto pb-3 lg:sticky lg:top-[138px] lg:max-h-[calc(100vh-158px)] lg:w-auto lg:flex-[0_0_340px] lg:flex-col lg:overflow-y-auto lg:pb-0 lg:pr-6">
           {curriculum.tracks.map((t) => {
             const on = t.id === selected;
             return (
               <button
                 key={t.id}
                 onClick={() => setSelected(t.id)}
-                className={`w-full rounded-card border px-[18px] py-4 text-center transition-transform duration-100 active:scale-[0.985] ${
+                className={`w-[208px] shrink-0 rounded-card border px-[18px] py-4 text-center transition-transform duration-100 active:scale-[0.985] lg:w-full ${
                   on
                     ? "border-primary bg-primary text-on-dark shadow-card-sel"
                     : "border-hairline bg-canvas text-ink shadow-card-idle"
@@ -128,7 +128,7 @@ export function CurriculumBrowser({
         </div>
 
         {/* chapters */}
-        <div className="ssb-scroll min-w-0 flex-[1_1_520px] self-start border-l border-hairline pl-10 pr-2 lg:sticky lg:top-[138px] lg:max-h-[calc(100vh-158px)] lg:overflow-y-auto">
+        <div className="ssb-scroll w-full min-w-0 self-start border-hairline pt-6 lg:sticky lg:top-[138px] lg:max-h-[calc(100vh-158px)] lg:w-auto lg:flex-[1_1_520px] lg:overflow-y-auto lg:border-l lg:pl-10 lg:pr-2 lg:pt-0">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="m-0 text-[22px] text-ink">Chapters</h2>

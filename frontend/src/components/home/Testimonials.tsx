@@ -34,12 +34,12 @@ export function Testimonials() {
       <div className="mx-auto max-w-[1200px] px-6 text-center">
         <SectionEyebrow>TESTIMONIALS</SectionEyebrow>
         <h2 className="mt-2 text-[34px] text-ink">수강 후기</h2>
-        <div className="bg-testimonial relative mx-auto mt-9 max-w-[760px] rounded-xl px-8 py-[50px] sm:px-[60px]">
-          <div className="quote-mark absolute left-8 top-4 font-heading text-[76px] leading-none">
+        <div className="bg-testimonial relative mx-auto mt-9 max-w-[760px] rounded-xl px-7 py-10 sm:px-[60px] sm:py-[50px]">
+          <div className="quote-mark absolute left-6 top-3 font-heading text-[56px] leading-none sm:left-8 sm:top-4 sm:text-[76px]">
             &ldquo;
           </div>
           <div className="grad-avatar mx-auto mb-5 h-[66px] w-[66px] rounded-full border-4 border-white shadow-avatar" />
-          <p className="relative z-10 m-0 text-[20px] font-medium italic leading-relaxed text-ink-2">
+          <p className="relative z-10 m-0 text-[17px] font-medium italic leading-relaxed text-ink-2 sm:text-[20px]">
             {t.quote}
           </p>
           <div className="mt-5 font-bold text-ink">{t.name}</div>
