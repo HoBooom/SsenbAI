@@ -9,18 +9,22 @@
       "area": "data",
       "title": "DB 스키마 및 확장 모듈 마이그레이션",
       "user_visible_behavior": "백엔드 구동 시 스키마가 완전히 세팅되어 API가 DB와 정상 통신한다.",
-      "status": "in_progress",
+      "status": "passing",
       "depends_on": [],
       "layers": {
         "data": {
-          "status": "in_progress",
+          "status": "passing",
           "scope": "명세 §8 핵심 엔터티(users/auth_identities/sessions, tracks/courses/lessons/cells/notebooks/golden_outputs, enrollments/progress/user_cell_state, classes/.../grades, architectures/predictions, papers/paper_embeddings, news_items, llm_usage_logs/audit_logs/experiments, content_versions/review_tasks) ORM + Alembic. pgvector·ltree·pgcrypto 익스텐션.",
           "verification": [
-            "[ ] 1. alembic upgrade head 실행 성공",
-            "[ ] 2. pgvector·ltree·pgcrypto 익스텐션 활성화 확인",
-            "[ ] 3. 핵심 테이블 전체 생성 확인(\\dt), golden_outputs에 difficulty/framework/seed/content_version 컬럼 존재(콘텐츠 스키마 정합)"
+            "[✅ 2026-07-02] 1. alembic upgrade head 실행 성공",
+            "[✅ 2026-07-02] 2. pgvector·ltree·pgcrypto 익스텐션 활성화 확인",
+            "[✅ 2026-07-02] 3. 핵심 테이블 전체 생성 확인(\\dt), golden_outputs에 difficulty/framework/seed/content_version 컬럼 존재(콘텐츠 스키마 정합)"
           ],
-          "evidence": []
+          "evidence": [
+            "backend/alembic/versions/0001_initial.py — `cd backend && .venv/bin/alembic upgrade head` → 'Running upgrade -> 0001, initial schema' 성공 (2026-07-02)",
+            "psql -p 5433 \\dx → vector 0.8.2 · ltree 1.2 · pgcrypto 1.3 활성",
+            "information_schema 카운트 34개 테이블(§8 전체), \\d golden_outputs → cache_key/difficulty/framework/seed/content_version 존재. 모델 정본: _workspace/contracts/db-schema.sql"
+          ]
         }
       },
       "notes": "콘텐츠 스키마(docs/content-schema.md)의 cache_key 컬럼(difficulty·framework·seed·content_version)과 1:1 정합 필요. INTERACTIONS 류 계층 경로는 ltree."
@@ -32,61 +36,37 @@
       "area": "infra",
       "title": "Redis 캐시·큐",
       "user_visible_behavior": "반복 셀 실행이 즉시 같은 결과를 반환하고(캐시 히트 <300ms), 비동기 실행이 큐로 처리된다.",
-      "status": "not_started",
+      "status": "passing",
       "depends_on": [
         "F-DATA-001"
       ],
       "layers": {
         "cloud": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "Redis 인스턴스(핫 캐시 + 큐). 골든/부분결과 캐시, 비동기 실행 작업 큐, 레이트리밋 카운터.",
           "verification": [
-            "[ ] 1. Redis 연결·헬스체크 통과",
-            "[ ] 2. set/get TTL 동작 및 캐시 히트 <300ms 측정"
+            "[✅ 2026-07-02] 1. Redis 연결·헬스체크 통과",
+            "[✅ 2026-07-02] 2. set/get TTL 동작 및 캐시 히트 <300ms 측정"
           ],
-          "evidence": []
+          "evidence": [
+            "docker-compose.yml redis:7-alpine(appendonly) 기동, `docker compose ps` healthy",
+            "backend/tests/test_redis_live.py — `.venv/bin/pytest tests/test_redis_live.py -m integration` 3 passed (ping·TTL·히트 레이턴시 <300ms assert) (2026-07-02)"
+          ]
         },
         "backend": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "[MVP] 범용 캐시/큐 래퍼 — 비동기 작업 큐, 레이트리밋 카운터, 핫 조회 캐시. [향후 고도화] LLM 골든 cache_key(=hash(normalize(code)+vks_digest+seed+difficulty+framework+content_version)) 조회/적재는 AI 컴파일러(F-CORE-001) 도입 시.",
           "verification": [
-            "[ ] 1. set/get·TTL 결정론 동작 단위테스트",
-            "[ ] 2. 캐시 미스→적재→히트 경로 통과"
+            "[✅ 2026-07-02] 1. set/get·TTL 결정론 동작 단위테스트",
+            "[✅ 2026-07-02] 2. 캐시 미스→적재→히트 경로 통과"
           ],
-          "evidence": []
+          "evidence": [
+            "backend/app/shared/{cache,queue,ratelimit}.py + app/core/redis.py",
+            "backend/tests/{test_cache,test_queue,test_ratelimit}.py — fakeredis 단위 11 passed (miss→적재→hit·TTL·레이트리밋 경계) (2026-07-02)"
+          ]
         }
       },
       "notes": "[MVP] 블록 검증은 결정론 슬롯 매칭이라 골든/캐시 불필요 — Redis는 큐·레이트리밋·핫캐시 용도. [향후] vks_digest/골든 cache_key 축은 ai-compiler-engine/caching-and-cost.md 정합(F-CORE-001)."
-    },
-    {
-      "id": "F-INFRA-002",
-      "priority": 3,
-      "phase": "P0",
-      "area": "infra",
-      "title": "오브젝트 스토리지(S3 호환)",
-      "user_visible_behavior": "학습자가 완성 노트북/생성 산출물을 파일로 내려받는다.",
-      "status": "not_started",
-      "depends_on": [],
-      "layers": {
-        "cloud": {
-          "status": "not_started",
-          "scope": "S3 호환 버킷(MinIO 등) + 서명 URL.",
-          "verification": [
-            "[ ] 1. 업로드/다운로드 왕복 성공",
-            "[ ] 2. 서명 URL 만료 동작 확인"
-          ],
-          "evidence": []
-        },
-        "backend": {
-          "status": "not_started",
-          "scope": "업로드/다운로드 엔드포인트 + 서명 URL 발급.",
-          "verification": [
-            "[ ] 1. 파일 업로드 후 서명 URL로 조회 성공"
-          ],
-          "evidence": []
-        }
-      },
-      "notes": "F-LEARN-004(.ipynb 내보내기)의 선행."
     },
     {
       "id": "F-INFRA-004",
@@ -117,28 +97,33 @@
       "area": "core-api",
       "title": "Core API + 인증(JWT)",
       "user_visible_behavior": "사용자가 로그인하면 JWT를 받고 커리큘럼 조회·셀 실행 API를 호출할 수 있다.",
-      "status": "not_started",
+      "status": "passing",
       "depends_on": [
         "F-DATA-001"
       ],
       "layers": {
         "data": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "users/auth_identities/sessions 모델 활용.",
           "verification": [
-            "[ ] 1. 사용자/세션 CRUD 동작"
+            "[✅ 2026-07-02] 1. 사용자/세션 CRUD 동작"
           ],
-          "evidence": []
+          "evidence": [
+            "backend/tests/test_auth.py — 테스트 DB(ssenbai_test)에서 users/auth_identities 생성, sessions 발급·회전·revoke 왕복 검증 (integration 6 passed)"
+          ]
         },
         "backend": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "FastAPI 부트스트랩 + POST /auth/login·/auth/refresh(단기 access + 회전 refresh), Bearer 인증 미들웨어, 기본 라우트 골격.",
           "verification": [
-            "[ ] 1. login으로 access/refresh 발급, refresh 회전 동작",
-            "[ ] 2. 만료/위조 토큰 401 처리",
-            "[ ] 3. 보호 라우트가 유효 토큰에서만 통과"
+            "[✅ 2026-07-02] 1. login으로 access/refresh 발급, refresh 회전 동작",
+            "[✅ 2026-07-02] 2. 만료/위조 토큰 401 처리",
+            "[✅ 2026-07-02] 3. 보호 라우트가 유효 토큰에서만 통과"
           ],
-          "evidence": []
+          "evidence": [
+            "backend/app/{main.py, core/security.py, domains/auth/} — access JWT 15분 + 회전 refresh(sha256 해시, 재사용 시 세션 전체 무효화 REFRESH_REUSED), 로그인 레이트리밋(429)",
+            "`.venv/bin/pytest tests/test_auth.py tests/test_security.py` 11 passed — 발급/회전/구토큰 재사용 401/만료·위조 401/보호 라우트/429 (2026-07-02)"
+          ]
         }
       },
       "notes": "core-api-backend 스킬 표준(JWT 단기 access + 회전 refresh) 준수."
@@ -150,7 +135,7 @@
       "area": "foundation/auth",
       "title": "RBAC·역할 관리(learner/instructor/admin)",
       "user_visible_behavior": "권한 없는 API 호출은 403을 받고, 역할에 맞는 화면/기능만 노출된다.",
-      "status": "not_started",
+      "status": "passing",
       "tags": [
         "security"
       ],
@@ -160,32 +145,241 @@
       ],
       "layers": {
         "data": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "users.role + (조직 멤버십 후속). 콘텐츠 author/reviewer/publisher 권한 확장(content-pipeline §7).",
           "verification": [
-            "[ ] 1. 역할 컬럼/관계 마이그레이션 적용"
+            "[✅ 2026-07-02] 1. 역할 컬럼/관계 마이그레이션 적용"
           ],
-          "evidence": []
+          "evidence": [
+            "0001_initial — users.role varchar+CHECK(learner/instructor/org_admin/super_admin), psql \\d users로 확인"
+          ]
         },
         "backend": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "권한 매트릭스(역할×리소스) 의존성, 라우트 가드.",
           "verification": [
-            "[ ] 1. 권한 없는 호출 403 Forbidden",
-            "[ ] 2. 역할별 허용 매트릭스 단위테스트 통과"
+            "[✅ 2026-07-02] 1. 권한 없는 호출 403 Forbidden",
+            "[✅ 2026-07-02] 2. 역할별 허용 매트릭스 단위테스트 통과"
           ],
-          "evidence": []
+          "evidence": [
+            "backend/app/domains/auth/permissions.py(매트릭스 정본) + require_permission 가드, /admin/ping",
+            "`.venv/bin/pytest tests/test_rbac.py` 39 passed — 역할×리소스 전수 파라미터라이즈 + learner 403/super_admin 200 (2026-07-02)"
+          ]
         },
         "frontend": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "역할 기반 메뉴/탭 가시성 제어.",
           "verification": [
-            "[ ] 1. 비권한 역할에서 관리 메뉴 미노출"
+            "[✅ 2026-07-02] 1. 비권한 역할에서 관리 메뉴 미노출"
           ],
-          "evidence": []
+          "evidence": [
+            "frontend GlobalNav — api 모드에서 /me role 기반 '관리' 메뉴(instructor/org_admin/super_admin만) + 로그인/로그아웃 전환",
+            "Playwright 검증: learner 로그인 → 관리 미노출 / instructor 로그인 → 관리 노출 (2026-07-02)"
+          ]
         }
       },
-      "notes": "명세 §11 역할 매트릭스."
+      "notes": "명세 §11 역할 매트릭스. /admin 직접 URL 접근 가드는 백엔드 RBAC(403)로 처리, 프론트 페이지 가드는 후속."
+    },
+    {
+      "id": "F-AUTH-002",
+      "priority": 11,
+      "phase": "P0",
+      "area": "foundation/auth",
+      "title": "OAuth2 소셜 로그인 (Google·GitHub·Kakao·Naver)",
+      "user_visible_behavior": "학습자가 이메일/비밀번호 없이 소셜 계정으로 로그인·가입하고, 동일 이메일이면 기존 계정에 자동 연결된다.",
+      "status": "passing",
+      "tags": [
+        "security"
+      ],
+      "depends_on": [
+        "F-CORE-002"
+      ],
+      "layers": {
+        "data": {
+          "status": "passing",
+          "scope": "auth_identities(provider, provider_subject) 활용 + refresh 해시를 sessions로 이동(0002 마이그레이션 — OAuth 유저의 refresh 회전 지원, 다중 기기 로그인).",
+          "verification": [
+            "[✅ 2026-07-02] 1. 0002 마이그레이션 적용(sessions.refresh_token_hash)"
+          ],
+          "evidence": [
+            "backend/alembic/versions/0002_sessions_refresh_hash.py — `alembic upgrade head` → 0002 (head). 다중 기기 독립 회전 테스트 통과(test_multi_device_refresh_rotates_independently)"
+          ]
+        },
+        "backend": {
+          "status": "passing",
+          "scope": "GET /auth/oauth/providers·/{provider}/authorize·/{provider}/callback — authorization code flow, state는 Redis(TTL 10분), 계정 연결 규칙(provider_subject → email → 신규), 토큰쌍은 FE redirect fragment로 전달.",
+          "verification": [
+            "[✅ 2026-07-02] 1. 4개 provider authorize가 올바른 인가 URL로 302",
+            "[✅ 2026-07-02] 2. callback 성공 시 신규 가입/이메일 연결/재로그인 3경로 모두 동일 규칙 동작(모의 provider)",
+            "[✅ 2026-07-02] 3. state 불일치·재사용 401, 미설정 provider 400",
+            "[✅ 2026-07-02] 4. 기존 password 로그인·refresh 회전 회귀 통과(세션 단위 회전 개편 후)"
+          ],
+          "evidence": [
+            "backend/app/domains/auth/oauth.py(레지스트리 4종)+router.py+service.py(oauth_login ①②③+audit_logs). tests/test_oauth.py 15 passed(모의 provider) — 전체 `.venv/bin/pytest -q` 109 passed",
+            "live: 더미 client_id로 /auth/oauth/google/authorize → accounts.google.com 실도달(invalid_client 응답 = 요청 정상 전달) 브라우저 확인 (2026-07-02)",
+            "계약 공백 확정 반영: IDENTITY_CONFLICT·INVALID_STATE 폴백·fragment 에러 코드 → api-spec.md §1"
+          ]
+        },
+        "frontend": {
+          "status": "passing",
+          "scope": "로그인 페이지 리디자인(소셜 버튼 4종 브랜드 스타일) + /oauth/callback 페이지(fragment 토큰 수신→저장→리다이렉트).",
+          "verification": [
+            "[✅ 2026-07-02] 1. 로그인 페이지에 4개 소셜 버튼 렌더(미설정 provider는 비활성 표시)",
+            "[✅ 2026-07-02] 2. 버튼 클릭 → provider 인가 페이지로 이동",
+            "[✅ 2026-07-02] 3. /oauth/callback fragment 수신 → 토큰 저장·홈 이동"
+          ],
+          "evidence": [
+            "frontend /login 리디자인(브랜드 클래스 4종 — hex는 globals.css 한정) + /oauth/callback(hash 즉시 제거→storeTokens→hydrateUser). npm run build PASS(10 routes)",
+            "Playwright E2E: 버튼 4종 렌더(Google enabled·나머지 흐림+SSENBAI_OAUTH 안내), Google 클릭→구글 인가 도달, callback fragment→토큰 저장·로그인 상태, #error→/login?error 배너 (2026-07-02)"
+          ]
+        }
+      },
+      "notes": "사용자 요청(2026-07-02)으로 P0에 추가. provider 앱 등록(client_id/secret)은 운영자 작업 — env(SSENBAI_OAUTH_*)로 주입, 미설정 시 버튼 비활성."
+    },
+    {
+      "id": "F-ACCOUNT-001",
+      "priority": 12,
+      "phase": "P0",
+      "area": "foundation/account",
+      "title": "마이페이지·계정 관리",
+      "user_visible_behavior": "학습자가 /me에서 기본정보(이름 수정)·연결된 소셜 로그인·비밀번호 변경(소셜 전용 계정은 신규 설정)·학습 활동 요약을 확인·관리한다.",
+      "status": "passing",
+      "depends_on": [
+        "F-CORE-002",
+        "F-AUTH-002"
+      ],
+      "layers": {
+        "backend": {
+          "status": "passing",
+          "scope": "PATCH /me(이름), PUT /me/password(현재 검증/소셜 전용 신규 설정), GET /me/identities(5종 연결 여부), GET /me/activity(진도 요약 집계). 기존 스키마 사용 — 마이그레이션 없음. GET /me에 created_at 추가.",
+          "verification": [
+            "[✅ 2026-07-03] 1. 이름 수정이 /me 응답에 반영",
+            "[✅ 2026-07-03] 2. 비밀번호 변경 4경로(정상→새 비번 로그인/현재 불일치 401/소셜 전용 신규 설정/짧은 비번 422)",
+            "[✅ 2026-07-03] 3. identities 5종 연결 여부·activity 집계 정확"
+          ],
+          "evidence": [
+            "backend/app/domains/users/{schemas,service,router}.py — 계약 api-spec §1 '계정 관리' 그대로. CURRENT_PASSWORD_REQUIRED(400)/INVALID_CREDENTIALS(401) 처리",
+            "tests/test_account.py 10 passed(소셜 전용 유저 신규 설정→로그인·identities 연결 전환 포함) — 전체 `.venv/bin/pytest -q` 124 passed (2026-07-03)"
+          ]
+        },
+        "frontend": {
+          "status": "passing",
+          "scope": "/me 페이지 — 사이드바(계정 관리/나의 활동) + 기본정보(이름 인라인 수정)·연결된 로그인·비밀번호 카드 + 활동 요약. AccountMenu에 '계정 설정' 추가. 비로그인 → /login 가드.",
+          "verification": [
+            "[✅ 2026-07-03] 1. 드롭다운 '계정 설정' → /me 렌더(사이드바+기본정보)",
+            "[✅ 2026-07-03] 2. 이름 수정 → 헤더/드롭다운 즉시 갱신",
+            "[✅ 2026-07-03] 3. 비밀번호 변경 → 새 비밀번호로 재로그인 성공",
+            "[✅ 2026-07-03] 4. 나의 활동 요약 표시, 비로그인 /me → /login 리다이렉트"
+          ],
+          "evidence": [
+            "frontend src/app/me/page.tsx + lib/account.ts + BrandIcons.tsx 공용화 + AccountMenu '계정 설정'. npm run build PASS(12 routes)",
+            "Playwright E2E(프로덕션 빌드): 가드 리다이렉트 → 드롭다운 진입 → 기본정보/연결된 로그인(5종) 렌더 → 이름 수정 반영 → 비번 변경 후 신규 비번 재로그인 → learner 활동 요약(정답 셀 2·최근 학습일·Easy) 렌더 — 스크린샷 확보 (2026-07-03)"
+          ]
+        }
+      },
+      "notes": "사용자 요청(2026-07-03) — 레저에 부재 확인 후 신규 등록. 미제공 기능(포인트·구독·전화번호 등) 제외 원칙. 심화 진도 대시보드는 F-LEARN-003."
+    },
+    {
+      "id": "F-ACCOUNT-002",
+      "priority": 13,
+      "phase": "P0",
+      "area": "foundation/account",
+      "title": "계정 관리 고도화(프로필 확장·수신 동의·탈퇴·활동 개편)",
+      "user_visible_behavior": "학습자가 학교·전화번호를 관리하고(일반 가입 시 전화번호 수집, OAuth는 추후 결제 시 — freemium 대비), 이메일 알림·마케팅 수신 동의를 토글하고, 계정을 삭제할 수 있으며, 나의 활동이 요약 3지표+일일 활동 잔디로 표시된다.",
+      "status": "passing",
+      "depends_on": [
+        "F-ACCOUNT-001"
+      ],
+      "layers": {
+        "data": {
+          "status": "passing",
+          "scope": "0003 마이그레이션 — users에 school/phone/email_notifications/marketing_opt_in. 탈퇴는 soft delete + email 치환(재가입 허용) + identities 삭제.",
+          "verification": [
+            "[✅ 2026-07-04] 1. 0003 적용, \\d users에 신규 4컬럼"
+          ],
+          "evidence": [
+            "backend/alembic/versions/0003_user_profile_fields.py — `alembic upgrade head` → 0003 (head). db-schema.sql 동기화"
+          ]
+        },
+        "backend": {
+          "status": "passing",
+          "scope": "register phone·marketing_opt_in 수집, PATCH /me 부분 업데이트(5필드), DELETE /me(비번/이메일 확인·soft delete·세션 revoke), GET /me/activity 개편(완료/진행중/최근+daily 365일).",
+          "verification": [
+            "[✅ 2026-07-04] 1. 가입 시 phone 저장·형식 422, PATCH 부분 업데이트·빈 body 422",
+            "[✅ 2026-07-04] 2. DELETE /me 후 로그인·refresh 불가, 동일 이메일 재가입 가능",
+            "[✅ 2026-07-04] 3. activity가 완료/진행중/최근·daily(정답 있는 날만) 반환"
+          ],
+          "evidence": [
+            "`.venv/bin/pytest -q` 137 passed — tests/test_account2.py 8케이스(부분 업데이트·삭제 2경로·재가입) + test_register/test_account 계약 갱신",
+            "DELETE 에러 코드 확정(400 CURRENT_PASSWORD_REQUIRED/401 INVALID_CREDENTIALS/400 CONFIRM_EMAIL_MISMATCH) → api-spec §1 반영. email 치환 deleted:{uuid8}:{email} + identities 삭제 + 세션 revoke + audit_logs"
+          ]
+        },
+        "frontend": {
+          "status": "passing",
+          "scope": "가입 폼 전화번호(필수)+마케팅 동의 체크, /me 기본정보에 학교·전화번호 수정, 알림/마케팅 토글 카드(스위치 UI), 계정 삭제(위험 영역), 나의 활동 = 요약 3카드+잔디 히트맵.",
+          "verification": [
+            "[✅ 2026-07-04] 1. 가입 폼 전화번호·동의 수집 → /me에 반영",
+            "[✅ 2026-07-04] 2. 토글 변경이 저장·재로드 후 유지",
+            "[✅ 2026-07-04] 3. 계정 삭제 → 로그아웃·재로그인 불가",
+            "[✅ 2026-07-04] 4. 활동 탭 요약 3카드+잔디 렌더"
+          ],
+          "evidence": [
+            "frontend signup(전화번호 tel+동의 체크)·me/page.tsx(EditableRow 학교/전화·role=switch 토글 2종 낙관적 업데이트·err 토큰 삭제 카드·요약 3카드+12개월 잔디 .grass-1~3) — npm run build PASS(13 routes)",
+            "Playwright E2E(프로덕션): 가입→전화번호/동의 /me 반영, 학교 인라인 수정, 마케팅 토글 OFF 후 새로고침 유지, learner 잔디 렌더, 계정 삭제→홈·세션 클리어→재로그인 불가→동일 이메일 재가입 201 (2026-07-04)"
+          ]
+        }
+      },
+      "notes": "사용자 요청(2026-07-04). 참고 UI: 이메일 알림/마케팅 토글(이미지10), programmers 활동 기록(이미지11). 이메일 발송 자체는 후속(F-INFRA)."
+    },
+    {
+      "id": "F-CURR-001",
+      "priority": 14,
+      "phase": "P0",
+      "area": "learner-notebook",
+      "title": "수학 커리큘럼(태그 필터) + 진행 상태 3단계",
+      "user_visible_behavior": "인공지능 필수 수학 탭에서 11개 챕터(개요·주요 개념·AI 연결)를 #태그 버튼으로 필터해 보고, 커리큘럼 진행 상태가 시작하지 않음/공부 중/완료됨 3단계로 표시된다.",
+      "status": "passing",
+      "depends_on": [
+        "F-LEARN-001"
+      ],
+      "layers": {
+        "data": {
+          "status": "passing",
+          "scope": "curriculum.v1 확장(LessonRef 선택 필드 tags/key_concepts/ai_links) + math 트랙 11챕터 픽스처 교체 + 0004(lessons 3컬럼) + 시드 프루닝(픽스처에서 제거된 레슨/코스 삭제).",
+          "verification": [
+            "[✅ 2026-07-04] 1. 0004 적용 + 시드 왕복 deep-diff=0(11챕터·구 스텁 프루닝)"
+          ],
+          "evidence": [
+            "alembic 0003→0004(curriculum_tags/key_concepts/ai_links), seed.py 프루닝 추가 후 `seed OK — tracks=4, roundtrip deep-diff=0` (구 math 스텁 4개 제거·11챕터 적재, 2026-07-04)",
+            "픽스처 원본 = ai_math_curriculum_filter.html 11행 무손실 추출(_workspace/content + frontend/src/content 동기)"
+          ]
+        },
+        "backend": {
+          "status": "passing",
+          "scope": "curriculum 직렬화에 선택 필드 3종(원본 있을 때만 포함).",
+          "verification": [
+            "[✅ 2026-07-04] 1. GET /curriculum이 math 챕터에 tags/key_concepts/ai_links 포함, 타 트랙은 생략"
+          ],
+          "evidence": [
+            "live curl: math 11레슨 tags/key_concepts 포함, ml 레슨 tags 키 부재, 응답==픽스처(deep-equal True). `.venv/bin/pytest -q` 137 passed"
+          ]
+        },
+        "frontend": {
+          "status": "passing",
+          "scope": "math 탭 태그 필터 뷰(#ALL+태그 버튼, 챕터 행: 번호·개요·주요 개념 칩·AI 연결·태그 칩) + 진행 상태 3단계(시작하지 않음/공부 중/완료됨 — 공부 중=정답 셀 기록·미완료).",
+          "verification": [
+            "[✅ 2026-07-04] 1. math 탭 태그 버튼 렌더·필터 동작(#CV 등)",
+            "[✅ 2026-07-04] 2. 레전드 정확히 3항목, 테스트완료 부재",
+            "[✅ 2026-07-04] 3. 정답 셀 있는 미완료 레슨이 '공부 중' 도트로 표시"
+          ],
+          "evidence": [
+            "CurriculumBrowser MathChapters(태그 유니온 자동 도출·N/11 카운터·행 태그 칩 클릭 필터) + DotState 3단계 개편. api 모드 빌드 PASS",
+            "Playwright E2E: 태그 필터 #RL 8/#CV 10/#GNN 8/#ALL 11 정확, 레전드 3항목·테스트완료 부재, learner의 cv.image-classifier-cnn 공부 중(아웃라인) 도트 — 스크린샷 확보 (2026-07-04)",
+            "[UX 후속 개선] 접이식 ChapterRow 공용화(접힘=목차+한 줄 개요, 펼침=주요 개념·'연결되는 AI 개념'(명칭 변경)·태그 + 세부 목차 확장 슬롯) + 전체 펴기/접기, 트랙·필터 전환 시 접힘 초기화 — E2E: 1000px 뷰포트에 10/11 챕터 노출·토글/전체펴기·필터 병행 확인 (2026-07-04)"
+          ]
+        }
+      },
+      "notes": "사용자 요청(2026-07-04) — 참조: ai_math_curriculum_filter.html(11챕터·태그 필터). math 레슨 본문 저작은 ssenbai-content 후속."
     },
     {
       "id": "F-EXEC-001",
@@ -261,31 +455,38 @@
       "area": "execution-engine",
       "title": "★블록 배치 실습 검증 엔진(슬롯 매칭·결정론·static_output)",
       "user_visible_behavior": "학습자가 빈칸에 코드 블록을 배치하고 제출하면, 정답 여부가 즉시 판정되고 정답 시 정적 기대출력(static_output)이 표시된다(LLM 0회).",
-      "status": "not_started",
+      "status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002"
       ],
       "layers": {
         "backend": {
-          "status": "not_started",
-          "scope": "POST /notebooks/{id}/cells/{cid}/validate — 배치된 블록을 슬롯 정답 토큰(full_solution/slots)과 결정론 매칭, {is_correct, slot_results, static_output(reveal_on_complete 정책 적용)} 반환. LLM·골든·캐시 불필요.",
+          "status": "passing",
+          "scope": "POST /notebooks/{id}/cells/{cid}/validate — 배치된 블록을 슬롯 정답 토큰(full_solution/slots)과 결정론 매칭, {correct, slot_results, static_output(reveal_on_complete 정책 적용)} 반환. LLM·골든·캐시 불필요. (응답 필드명은 계약 확정에 따라 correct — api-spec.md §3)",
           "verification": [
-            "[ ] 1. 정답 배치 → is_correct=true·static_output 반환",
-            "[ ] 2. 오답 배치 → 슬롯별 오답 위치 반환, static_output 비노출(easy 제외)",
-            "[ ] 3. reveal_on_complete 정책(easy 항상 표시 / medium·hard 정답 시 공개) 준수"
+            "[✅ 2026-07-02] 1. 정답 배치 → correct=true·static_output 반환",
+            "[✅ 2026-07-02] 2. 오답 배치 → 슬롯별 오답 위치 반환, static_output 비노출(easy 제외)",
+            "[✅ 2026-07-02] 3. reveal_on_complete 정책(easy 항상 표시 / medium·hard 정답 시 공개) 준수"
           ],
-          "evidence": []
+          "evidence": [
+            "backend/app/domains/execution_proxy/ — cell_variants 단일 행 조회 → engine(:8100) httpx 2s 패스스루, 404/502 처리. tests/test_validate_proxy.py 8 passed",
+            "live curl: 정답 → correct=true·outputs[stream]·meta{deterministic,llm_cost_usd:0} / 오답 → correct=false·slot_results 오답 플래그·outputs=[] (2026-07-02)",
+            "reveal_on_complete는 variant 값 그대로 반환(UI 게이팅) — engine 픽스처 72-variant 전수 테스트 포함"
+          ]
         },
         "engine": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "결정론 슬롯 매처 — block_split(정답 블록)+distractors(medium만) 입력 검증, 배치 토큰 정규화 후 full_solution 정합 판정. 실행/LLM 없음. 2축 난이도(빈칸 수·오답 유무) 규칙 적용.",
           "verification": [
-            "[ ] 1. 동일 배치 입력 → 동일 판정(결정론)",
-            "[ ] 2. block_split↔full_solution 정합, medium distractors 2N 규칙 검증",
-            "[ ] 3. easy/hard 오답 블록 없음(정답 블록만) 케이스 정상 처리"
+            "[✅ 2026-07-02] 1. 동일 배치 입력 → 동일 판정(결정론)",
+            "[✅ 2026-07-02] 2. block_split↔full_solution 정합, medium distractors 2N 규칙 검증",
+            "[✅ 2026-07-02] 3. easy/hard 오답 블록 없음(정답 블록만) 케이스 정상 처리"
           ],
-          "evidence": []
+          "evidence": [
+            "engine/app/{matcher,schemas,main}.py — frontend verify.ts/cell.ts 시맨틱 1:1 포팅(독립 서비스, DB/LLM 무접근)",
+            "`cd engine && .venv/bin/pytest` 34 passed — 결정론(동일입력 100회 동일), 정합 422 3종(whole-cell join==full_solution / slot 모드 blocks==slots.answer — shared-types.md 갱신), 픽스처 72/72 variant 정답 통과, p95<100ms(500회) (2026-07-02)"
+          ]
         }
       },
       "notes": "★P0 핵심 학습 루프 검증기. content-schema §4(블록 배치형) 정합. 졸업 가능 스키마(full_solution+slots+block_split)를 그대로 소비 → 향후 AI 컴파일러 타이핑 모드로 무비용 확장. LLM 시뮬레이션 실행은 [향후] F-CORE-001."
@@ -297,7 +498,7 @@
       "area": "learner-notebook",
       "title": "★개념+실습(블록 배치형) 통합 학습 페이지",
       "user_visible_behavior": "학습자가 레슨을 열면 좌측 개념·우측 노트북에서 빈칸에 코드 블록을 배치해 채우고 즉시 정답 판정·정적 출력을 보며 진도가 저장된다.",
-      "status": "not_started",
+      "status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002",
@@ -305,39 +506,50 @@
       ],
       "layers": {
         "data": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "lessons/cells/notebooks/progress 조회 모델. 콘텐츠 스키마(concept/notebook 블록 배치형/applied) 매핑.",
           "verification": [
-            "[ ] 1. 발행(published)·현재 content_version 레슨만 조회"
+            "[✅ 2026-07-02] 1. 발행(published)·현재 content_version 레슨만 조회"
           ],
-          "evidence": []
+          "evidence": [
+            "scripts/seed.py — 데모 3인 + curriculum(4트랙, 프론트 픽스처와 동기화) + cv.image-classifier-cnn published v1 적재, 직렬화 왕복 deep-diff=0(멱등 2회 확인)",
+            "tests/test_lessons_api.py — learner 미발행 404 / instructor 200 (12 passed)"
+          ]
         },
         "backend": {
-          "status": "not_started",
-          "scope": "GET /lessons/{id}·/courses/{id}(블록셋·슬롯·static_output 직렬화), 진도 업데이트 엔드포인트.",
+          "status": "passing",
+          "scope": "GET /lessons/{id}·/curriculum(블록셋·슬롯·static_output 직렬화), 진도 업데이트 엔드포인트.",
           "verification": [
-            "[ ] 1. 레슨 조회 응답이 콘텐츠 스키마(블록 배치형) 형태로 직렬화",
-            "[ ] 2. 미발행 레슨은 권한자에게만 노출"
+            "[✅ 2026-07-02] 1. 레슨 조회 응답이 콘텐츠 스키마(블록 배치형) 형태로 직렬화",
+            "[✅ 2026-07-02] 2. 미발행 레슨은 권한자에게만 노출"
           ],
-          "evidence": []
+          "evidence": [
+            "app/domains/curriculum/·progress/ — GET /curriculum·/lessons/{id}(+concept/notebook/applied)·/news, GET·PUT /me/progress. 직렬화가 원본 픽스처와 deep-equal(스냅샷 테스트)",
+            "`.venv/bin/pytest -q` 93 passed (2026-07-02). live curl: /curriculum == frontend 픽스처(True), 미발행 cv.cnn-fundamentals learner 404"
+          ]
         },
         "engine": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "블록 배치 검증 라우팅 연동(F-BLOCK-001 사용).",
           "verification": [
-            "[ ] 1. 페이지에서 블록 배치→검증→결과/static_output 표시 왕복 성공"
+            "[✅ 2026-07-02] 1. 페이지에서 블록 배치→검증→결과/static_output 표시 왕복 성공"
           ],
-          "evidence": []
+          "evidence": [
+            "Playwright E2E(브라우저): 로그인 → 레슨 → 문제 풀기 → 팔레트 블록 배치(pytorch/easy) → '결정론 검증 통과 · llm_cost $0.00' + static_output(torch.Size...) 렌더 — 스크린샷 확보 (2026-07-02)"
+          ]
         },
         "frontend": {
-          "status": "not_started",
+          "status": "passing",
           "scope": "좌측 개념(KaTeX·이중깊이 토글 자리)+우측 노트북 UI. 셀별 빈칸(슬롯)+하단 블록 팔레트 클릭/드래그 배치 캔버스, 정답 판정·static_output 렌더(reveal_on_complete), 진도바. Apple 디자인 시스템.",
           "verification": [
-            "[ ] 1. 좌측 개념+우측 블록 배치 캔버스 통합 레이아웃 렌더",
-            "[ ] 2. 블록 배치→검증→정답 시 static_output(차트/표) 렌더",
-            "[ ] 3. 진도 저장 반영"
+            "[✅ 2026-07-02] 1. 좌측 개념+우측 블록 배치 캔버스 통합 레이아웃 렌더",
+            "[✅ 2026-07-02] 2. 블록 배치→검증→정답 시 static_output(차트/표) 렌더",
+            "[✅ 2026-07-02] 3. 진도 저장 반영"
           ],
-          "evidence": []
+          "evidence": [
+            "frontend lib/api.ts NEXT_PUBLIC_DATA_SOURCE=mock|api 스위치(시그니처 불변, mock 보존) + lib/auth.ts(로그인/refresh 재시도) + /login 페이지. npm run build PASS(9 routes)",
+            "Playwright E2E: 개념+노트북 통합 렌더, 정답 시 static_output 표시, PUT /me/progress → GET에 cv.image-classifier-cnn::cell-data-load 반영 확인 (2026-07-02)"
+          ]
         }
       },
       "notes": "★핵심 학습 루프(기획 F1). 코드 타이핑(CodeMirror) 대신 블록 배치 캔버스. WSS 스트리밍은 [향후] F-CORE-003(정적 출력엔 불필요). 레퍼런스 레슨(cv/image-classifier-cnn)으로 E2E 드라이런."

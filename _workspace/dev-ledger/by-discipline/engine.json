@@ -4,10 +4,10 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "engine",
   "summary": {
-    "not_started": 14,
+    "not_started": 12,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 0,
+    "passing": 2,
     "total": 14
   },
   "tasks": [
@@ -57,21 +57,24 @@
       "title": "★블록 배치 실습 검증 엔진(슬롯 매칭·결정론·static_output)",
       "priority": 9,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "결정론 슬롯 매처 — block_split(정답 블록)+distractors(medium만) 입력 검증, 배치 토큰 정규화 후 full_solution 정합 판정. 실행/LLM 없음. 2축 난이도(빈칸 수·오답 유무) 규칙 적용.",
         "verification": [
-          "[ ] 1. 동일 배치 입력 → 동일 판정(결정론)",
-          "[ ] 2. block_split↔full_solution 정합, medium distractors 2N 규칙 검증",
-          "[ ] 3. easy/hard 오답 블록 없음(정답 블록만) 케이스 정상 처리"
+          "[✅ 2026-07-02] 1. 동일 배치 입력 → 동일 판정(결정론)",
+          "[✅ 2026-07-02] 2. block_split↔full_solution 정합, medium distractors 2N 규칙 검증",
+          "[✅ 2026-07-02] 3. easy/hard 오답 블록 없음(정답 블록만) 케이스 정상 처리"
         ],
-        "evidence": []
+        "evidence": [
+          "engine/app/{matcher,schemas,main}.py — frontend verify.ts/cell.ts 시맨틱 1:1 포팅(독립 서비스, DB/LLM 무접근)",
+          "`cd engine && .venv/bin/pytest` 34 passed — 결정론(동일입력 100회 동일), 정합 422 3종(whole-cell join==full_solution / slot 모드 blocks==slots.answer — shared-types.md 갱신), 픽스처 72/72 variant 정답 통과, p95<100ms(500회) (2026-07-02)"
+        ]
       }
     },
     {
@@ -79,7 +82,7 @@
       "title": "★개념+실습(블록 배치형) 통합 학습 페이지",
       "priority": 10,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002",
@@ -87,12 +90,14 @@
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "블록 배치 검증 라우팅 연동(F-BLOCK-001 사용).",
         "verification": [
-          "[ ] 1. 페이지에서 블록 배치→검증→결과/static_output 표시 왕복 성공"
+          "[✅ 2026-07-02] 1. 페이지에서 블록 배치→검증→결과/static_output 표시 왕복 성공"
         ],
-        "evidence": []
+        "evidence": [
+          "Playwright E2E(브라우저): 로그인 → 레슨 → 문제 풀기 → 팔레트 블록 배치(pytorch/easy) → '결정론 검증 통과 · llm_cost $0.00' + static_output(torch.Size...) 렌더 — 스크린샷 확보 (2026-07-02)"
+        ]
       }
     },
     {

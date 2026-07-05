@@ -4,11 +4,11 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "cloud",
   "summary": {
-    "not_started": 11,
+    "not_started": 8,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 0,
-    "total": 11
+    "passing": 1,
+    "total": 9
   },
   "tasks": [
     {
@@ -16,37 +16,22 @@
       "title": "Redis 캐시·큐",
       "priority": 2,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "Redis 인스턴스(핫 캐시 + 큐). 골든/부분결과 캐시, 비동기 실행 작업 큐, 레이트리밋 카운터.",
         "verification": [
-          "[ ] 1. Redis 연결·헬스체크 통과",
-          "[ ] 2. set/get TTL 동작 및 캐시 히트 <300ms 측정"
+          "[✅ 2026-07-02] 1. Redis 연결·헬스체크 통과",
+          "[✅ 2026-07-02] 2. set/get TTL 동작 및 캐시 히트 <300ms 측정"
         ],
-        "evidence": []
-      }
-    },
-    {
-      "feature_id": "F-INFRA-002",
-      "title": "오브젝트 스토리지(S3 호환)",
-      "priority": 3,
-      "phase": "P0",
-      "feature_status": "not_started",
-      "depends_on": [],
-      "tags": [],
-      "layer": {
-        "status": "not_started",
-        "scope": "S3 호환 버킷(MinIO 등) + 서명 URL.",
-        "verification": [
-          "[ ] 1. 업로드/다운로드 왕복 성공",
-          "[ ] 2. 서명 URL 만료 동작 확인"
-        ],
-        "evidence": []
+        "evidence": [
+          "docker-compose.yml redis:7-alpine(appendonly) 기동, `docker compose ps` healthy",
+          "backend/tests/test_redis_live.py — `.venv/bin/pytest tests/test_redis_live.py -m integration` 3 passed (ping·TTL·히트 레이턴시 <300ms assert) (2026-07-02)"
+        ]
       }
     },
     {
@@ -146,26 +131,6 @@
         "verification": [
           "[ ] 1. 메트릭/트레이스 수집 확인",
           "[ ] 2. 에러 트래킹 동작"
-        ],
-        "evidence": []
-      }
-    },
-    {
-      "feature_id": "F-LEARN-004",
-      "title": "노트북 내보내기(.ipynb)",
-      "priority": 18,
-      "phase": "P1",
-      "feature_status": "not_started",
-      "depends_on": [
-        "F-LEARN-001",
-        "F-INFRA-002"
-      ],
-      "tags": [],
-      "layer": {
-        "status": "not_started",
-        "scope": "S3 저장(F-INFRA-002 재사용).",
-        "verification": [
-          "[ ] 1. 서명 URL로 파일 수신"
         ],
         "evidence": []
       }

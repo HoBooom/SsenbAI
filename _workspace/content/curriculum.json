@@ -2,6 +2,664 @@
   "schema_version": "curriculum.v1",
   "tracks": [
     {
+      "id": "math",
+      "title": "인공지능 필수 수학",
+      "levels": [
+        {
+          "level": "L1",
+          "title": "AI 수학 로드맵",
+          "lessons": [
+            {
+              "slug": "data-representation",
+              "title": "데이터의 수학적 표현",
+              "is_model_lesson": false,
+              "prerequisites": [],
+              "status": "in_review",
+              "description": "현실 데이터를 벡터, 행렬, 텐서로 바꾸어 모델 입력으로 다루는 출발점입니다.",
+              "tags": [
+                "AI필수",
+                "NLP/LLM",
+                "CV",
+                "추천",
+                "GNN",
+                "RL"
+              ],
+              "key_concepts": [
+                "집합",
+                "스칼라",
+                "벡터",
+                "행렬",
+                "텐서",
+                "norm",
+                "거리",
+                "similarity",
+                "shape"
+              ],
+              "ai_links": [
+                "텍스트 임베딩",
+                "이미지/음성 데이터",
+                "추천 후보 표현",
+                "그래프 노드 특징",
+                "상태 표현"
+              ],
+              "sub_topics": [
+                {
+                  "title": "집합과 데이터 — 수학의 언어로 담기",
+                  "summary": "사진, 문장, 클릭 기록 같은 현실 데이터를 수학이 다룰 수 있는 '원소들의 모임(집합)'으로 보는 눈을 기릅니다. 모든 AI 수학은 여기서 출발합니다."
+                },
+                {
+                  "title": "스칼라·벡터·행렬·텐서",
+                  "summary": "숫자 하나(스칼라)에서 숫자 목록(벡터), 표(행렬), 더 높은 차원의 덩어리(텐서)까지 데이터를 담는 그릇들을 차례로 만납니다. 딥러닝 코드의 모든 변수가 이 중 하나입니다."
+                },
+                {
+                  "title": "shape — 데이터 덩어리의 모양 읽기",
+                  "summary": "(배치, 높이, 너비, 채널)처럼 텐서의 모양을 읽고 맞추는 법을 익힙니다. 실제 딥러닝 에러의 절반은 shape이 안 맞아서 생기므로, 가장 먼저 손에 익혀야 할 기술입니다."
+                },
+                {
+                  "title": "norm과 거리 — 크기와 멀고 가까움",
+                  "summary": "벡터의 크기(norm)를 재는 여러 자와, 두 벡터 사이가 얼마나 먼지 재는 거리 개념을 배웁니다. '비슷한 데이터끼리 가깝다'는 AI의 기본 가정이 여기서 숫자가 됩니다."
+                },
+                {
+                  "title": "유사도(similarity) — 두 데이터는 얼마나 닮았나",
+                  "summary": "각도로 닮음을 재는 코사인 유사도 등, 두 벡터가 얼마나 비슷한지 점수 매기는 방법을 배웁니다. 검색과 추천이 '가장 닮은 것 찾기' 문제라는 걸 확인합니다."
+                },
+                {
+                  "title": "AI 연결: 모든 것이 벡터가 된다 — 임베딩의 세계",
+                  "summary": "단어, 이미지, 그래프의 노드, 게임 속 상태까지 전부 벡터로 바뀌어 모델에 들어가는 큰 그림을 조망합니다. 이 챕터에서 배운 표현·거리·유사도가 임베딩 공간에서 어떻게 쓰이는지 봅니다."
+                }
+              ]
+            },
+            {
+              "slug": "linear-algebra-numerics",
+              "title": "선형대수 기초와 수치계산",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "data-representation"
+              ],
+              "status": "in_review",
+              "description": "행렬 연산으로 데이터를 변환하고, 실제 계산에서 생기는 수치 문제를 함께 이해합니다.",
+              "tags": [
+                "AI필수",
+                "NLP/LLM",
+                "CV",
+                "추천",
+                "GNN",
+                "RL"
+              ],
+              "key_concepts": [
+                "행렬곱",
+                "전치",
+                "rank",
+                "역행렬",
+                "condition number",
+                "broadcasting",
+                "수치 안정성"
+              ],
+              "ai_links": [
+                "딥러닝 텐서 연산",
+                "GPU 연산",
+                "모델 파라미터 계산",
+                "log-sum-exp 안정화"
+              ],
+              "sub_topics": [
+                {
+                  "title": "행렬곱과 전치 — 데이터를 한꺼번에 변환하기",
+                  "summary": "벡터 여러 개를 표(행렬)로 묶어 한 번의 곱으로 통째로 변환하는 행렬곱과, 행과 열을 뒤집는 전치를 배웁니다. 신경망의 한 층이 사실 행렬곱 한 번이라는 걸 알게 됩니다."
+                },
+                {
+                  "title": "rank와 역행렬 — 변환을 되돌릴 수 있을까",
+                  "summary": "행렬이 정보를 얼마나 보존하는지(rank)와, 변환을 거꾸로 되돌리는 역행렬을 배웁니다. 되돌릴 수 없는 변환에서는 정보가 사라진다는 감각을 만듭니다."
+                },
+                {
+                  "title": "broadcasting — 모양이 다른 배열끼리 계산하는 규칙",
+                  "summary": "(100, 3) 행렬에 (3,) 벡터를 그냥 더해도 되는 이유, 즉 작은 배열을 자동으로 늘려 맞춰주는 broadcasting 규칙을 익힙니다. numpy·PyTorch 코드를 읽는 데 필수인 문법입니다."
+                },
+                {
+                  "title": "부동소수점과 수치 안정성 — 컴퓨터 계산의 함정",
+                  "summary": "컴퓨터가 0.1 + 0.2를 정확히 0.3으로 계산하지 못하는 이유(부동소수점)와, 아주 크거나 작은 수에서 계산이 무너지는 상황을 직접 관찰합니다. log-sum-exp 같은 안정화 요령도 배웁니다."
+                },
+                {
+                  "title": "condition number — 계산이 민감해지는 순간",
+                  "summary": "입력을 아주 조금만 바꿔도 결과가 크게 흔들리는 '민감한 행렬'을 condition number라는 숫자로 진단하는 법을 배웁니다. 학습이 불안정해지는 수학적 원인 하나를 미리 만나는 셈입니다."
+                },
+                {
+                  "title": "AI 연결: GPU 위의 텐서 연산 — 딥러닝은 행렬곱 기계",
+                  "summary": "거대한 모델의 파라미터 계산이 결국 행렬곱의 반복이고, GPU가 이를 병렬로 처리해서 빠른 것임을 조망합니다. 이 챕터의 연산·안정성 지식이 실제 학습 코드 어디에 숨어 있는지 짚습니다."
+                }
+              ]
+            },
+            {
+              "slug": "functions-and-differentiation",
+              "title": "함수와 미분",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "linear-algebra-numerics"
+              ],
+              "status": "in_review",
+              "description": "모델을 함수로 보고, 오차를 줄이기 위한 변화율과 기울기 계산을 배웁니다.",
+              "tags": [
+                "AI필수",
+                "NLP/LLM",
+                "CV",
+                "추천",
+                "GNN",
+                "RL"
+              ],
+              "key_concepts": [
+                "합성함수",
+                "편미분",
+                "gradient",
+                "Jacobian",
+                "Hessian",
+                "matrix calculus"
+              ],
+              "ai_links": [
+                "backpropagation",
+                "activation",
+                "loss",
+                "parameter update",
+                "gradient check"
+              ],
+              "sub_topics": [
+                {
+                  "title": "모델은 함수다 — 입력에서 출력까지",
+                  "summary": "신경망을 '입력을 넣으면 예측이 나오는 커다란 함수'로 보는 관점을 세웁니다. 활성화 함수(activation)와 손실 함수(loss)가 이 함수의 어느 자리에 놓이는지 확인합니다."
+                },
+                {
+                  "title": "합성함수와 연쇄법칙 (chain rule)",
+                  "summary": "함수 안에 함수가 겹겹이 들어간 합성함수를 미분할 때, 바깥부터 안쪽으로 미분을 곱해 나가는 연쇄법칙을 배웁니다. 층층이 쌓인 신경망을 미분할 수 있는 유일한 열쇠입니다."
+                },
+                {
+                  "title": "편미분과 gradient — 어느 방향으로 움직일까",
+                  "summary": "변수가 여러 개일 때 하나씩만 골라 미분하는 편미분과, 그것들을 모아 만든 방향 화살표인 gradient를 배웁니다. '오차가 가장 빨리 줄어드는 방향'이 바로 이 화살표의 반대 방향입니다."
+                },
+                {
+                  "title": "Jacobian과 Hessian — 미분을 행렬로 확장하기",
+                  "summary": "출력도 여러 개, 입력도 여러 개일 때의 미분을 표로 정리한 Jacobian과, 기울기의 기울기(굽은 정도)를 담는 Hessian을 배웁니다. 행렬 미분(matrix calculus) 표기에도 익숙해집니다."
+                },
+                {
+                  "title": "gradient check — 내 미분이 맞는지 검산하기",
+                  "summary": "아주 작은 수를 더해 보는 수치 미분으로, 손으로 유도한 gradient가 맞는지 검증하는 방법을 익힙니다. 실무에서 미분 버그를 잡는 표준 검산 도구입니다."
+                },
+                {
+                  "title": "AI 연결: backpropagation — 연쇄법칙이 신경망을 가르친다",
+                  "summary": "손실에서 출발해 연쇄법칙으로 각 파라미터의 gradient를 거꾸로 계산해 내려오는 backpropagation의 큰 그림을 조망합니다. 이 챕터의 미분 도구들이 파라미터 업데이트 한 줄로 모이는 순간입니다."
+                }
+              ]
+            },
+            {
+              "slug": "optimization",
+              "title": "최적화",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "functions-and-differentiation"
+              ],
+              "status": "in_review",
+              "description": "손실을 줄이는 방향으로 파라미터를 갱신하며 모델이 학습되는 원리를 다룹니다.",
+              "tags": [
+                "AI필수",
+                "NLP/LLM",
+                "CV",
+                "추천",
+                "GNN",
+                "RL"
+              ],
+              "key_concepts": [
+                "SGD",
+                "mini-batch",
+                "Momentum",
+                "Adam/AdamW",
+                "learning rate schedule",
+                "gradient clipping",
+                "regularization"
+              ],
+              "ai_links": [
+                "신경망 학습",
+                "LLM fine-tuning",
+                "diffusion 학습",
+                "GNN 학습",
+                "policy optimization"
+              ],
+              "sub_topics": [
+                {
+                  "title": "경사하강법 — 기울기를 따라 산 내려가기",
+                  "summary": "안개 낀 산에서 발밑 경사만 보고 가장 낮은 곳을 찾아 내려가듯, gradient의 반대 방향으로 파라미터를 조금씩 옮기는 경사하강법을 배웁니다. 모든 딥러닝 학습의 기본 동작입니다."
+                },
+                {
+                  "title": "SGD와 mini-batch — 전부 보지 않고도 배우는 법",
+                  "summary": "수백만 개 데이터를 매번 다 쓰는 대신 작은 묶음(mini-batch)만 뽑아 기울기를 어림하는 SGD를 배웁니다. 조금 흔들리지만 훨씬 빠르게 학습되는 이유를 이해합니다."
+                },
+                {
+                  "title": "Momentum과 Adam/AdamW — 더 빠르고 안정적인 걸음",
+                  "summary": "이전 걸음의 관성을 이어받는 Momentum, 파라미터마다 보폭을 따로 조절하는 Adam과 그 개선판 AdamW를 배웁니다. 요즘 모델 학습의 사실상 기본 설정이 왜 이것들인지 알게 됩니다."
+                },
+                {
+                  "title": "learning rate schedule과 gradient clipping",
+                  "summary": "처음엔 성큼성큼, 나중엔 조심조심 걷도록 학습률을 시간에 따라 바꾸는 스케줄과, 너무 큰 기울기를 잘라내는 clipping을 배웁니다. 학습이 폭주하거나 멈추는 사고를 막는 안전장치입니다."
+                },
+                {
+                  "title": "regularization — 과하게 외우지 않게 브레이크 걸기",
+                  "summary": "파라미터가 지나치게 커지지 않도록 손실에 벌점을 더하는 weight decay 등 정칙화 기법을 배웁니다. 훈련 데이터만 달달 외우는 모델을 막는 첫 번째 도구입니다."
+                },
+                {
+                  "title": "AI 연결: LLM fine-tuning부터 diffusion까지 — 옵티마이저의 실전",
+                  "summary": "거대 언어 모델 미세조정, diffusion 학습, 강화학습의 정책 갱신이 모두 같은 최적화 루프의 변주임을 조망합니다. 상황별로 어떤 옵티마이저·스케줄이 선택되는지 감을 잡습니다."
+                }
+              ]
+            },
+            {
+              "slug": "probability-statistics",
+              "title": "확률과 통계",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "optimization"
+              ],
+              "status": "draft",
+              "description": "불확실한 데이터와 예측 결과를 확률로 표현하고 추론하는 기본 틀을 익힙니다.",
+              "tags": [
+                "AI필수",
+                "NLP/LLM",
+                "CV",
+                "추천",
+                "GNN",
+                "RL"
+              ],
+              "key_concepts": [
+                "조건부확률",
+                "Bayes",
+                "확률변수",
+                "분포",
+                "기대값",
+                "분산",
+                "MLE/MAP",
+                "sampling"
+              ],
+              "ai_links": [
+                "분류",
+                "예측",
+                "베이지안 추론",
+                "생성 모델",
+                "정책의 행동 확률"
+              ],
+              "sub_topics": [
+                {
+                  "title": "확률변수와 분포 — 불확실함을 함수로 그리기",
+                  "summary": "주사위 눈처럼 결과가 정해지지 않은 값을 확률변수로 두고, 각 값이 나올 가능성을 그린 그림인 분포를 배웁니다. 정규분포·베르누이 같은 AI 단골 분포들과 인사합니다."
+                },
+                {
+                  "title": "기대값과 분산 — 분포를 요약하는 두 숫자",
+                  "summary": "분포의 무게중심(기대값)과 퍼진 정도(분산)를 계산하는 법을 익힙니다. 손실 함수의 '평균 오차'나 예측의 '흔들림'이 전부 이 두 숫자의 언어로 표현됩니다."
+                },
+                {
+                  "title": "조건부확률과 Bayes 정리",
+                  "summary": "'스팸 단어가 들어 있을 때 스팸일 확률'처럼 조건이 붙은 확률과, 원인과 결과의 확률을 뒤집어 주는 Bayes 정리를 배웁니다. 증거를 보고 믿음을 갱신하는 추론의 공식입니다."
+                },
+                {
+                  "title": "MLE와 MAP — 데이터에 가장 잘 맞는 답 고르기",
+                  "summary": "관찰한 데이터가 나올 확률을 가장 크게 만드는 파라미터를 고르는 MLE와, 여기에 사전 믿음까지 반영하는 MAP을 배웁니다. 사실 대부분의 모델 학습이 MLE를 하고 있다는 걸 알게 됩니다."
+                },
+                {
+                  "title": "sampling — 분포에서 표본 뽑기",
+                  "summary": "분포를 알 때 그 분포를 따르는 값을 실제로 뽑아내는 방법을 배웁니다. 챗봇이 다음 단어를 '뽑고', 생성 모델이 새 이미지를 '뽑는' 동작의 수학적 정체입니다."
+                },
+                {
+                  "title": "AI 연결: 분류 확률부터 생성 모델까지",
+                  "summary": "분류기의 '고양이일 확률 92%', 언어 모델의 다음 단어 확률, 강화학습 정책의 행동 확률이 모두 이 챕터의 개념 위에 서 있음을 조망합니다."
+                }
+              ]
+            },
+            {
+              "slug": "information-theory-loss",
+              "title": "정보이론과 손실함수",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "probability-statistics"
+              ],
+              "status": "draft",
+              "description": "예측의 불확실성과 오류를 정보량으로 측정해 학습 목표로 연결합니다.",
+              "tags": [
+                "AI필수",
+                "NLP/LLM",
+                "CV",
+                "RL"
+              ],
+              "key_concepts": [
+                "entropy",
+                "cross-entropy",
+                "KL divergence",
+                "mutual information",
+                "calibration",
+                "softmax",
+                "log-sum-exp"
+              ],
+              "ai_links": [
+                "분류 손실",
+                "language modeling loss",
+                "distillation",
+                "RLHF",
+                "diffusion objective"
+              ],
+              "sub_topics": [
+                {
+                  "title": "entropy — 놀라움을 숫자로 재기",
+                  "summary": "일어날 법한 일은 정보가 적고 뜻밖의 일은 정보가 많다는 아이디어로, 분포의 불확실성을 재는 entropy를 배웁니다. '모델이 얼마나 헷갈려하는가'를 잴 수 있게 됩니다."
+                },
+                {
+                  "title": "cross-entropy — 예측과 정답 사이의 벌점",
+                  "summary": "모델이 내놓은 확률 분포가 정답 분포에서 얼마나 벗어났는지를 재는 cross-entropy를 배웁니다. 분류 모델과 언어 모델 대부분이 실제로 최소화하고 있는 바로 그 손실입니다."
+                },
+                {
+                  "title": "KL divergence와 mutual information",
+                  "summary": "두 분포 사이의 차이를 재는 KL divergence와, 두 변수가 서로에 대해 알려주는 정보량인 mutual information을 배웁니다. '분포를 분포에 가깝게 만들기'라는 학습 목표의 표준 자입니다."
+                },
+                {
+                  "title": "softmax와 log-sum-exp — 점수를 확률로 바꾸는 안전한 방법",
+                  "summary": "모델이 뱉은 점수들을 합이 1인 확률로 바꾸는 softmax와, 큰 수에서 계산이 터지지 않게 하는 log-sum-exp 요령을 배웁니다. cross-entropy와 늘 붙어 다니는 한 쌍입니다."
+                },
+                {
+                  "title": "calibration — 자신감이 정확한 모델",
+                  "summary": "'90% 확신'이라고 말한 예측이 실제로 10번 중 9번 맞는지, 즉 모델의 자신감이 믿을 만한지 재는 calibration을 배웁니다. 의료·자율주행처럼 확률을 믿고 결정하는 분야에서 특히 중요합니다."
+                },
+                {
+                  "title": "AI 연결: 분류 손실에서 distillation·RLHF까지",
+                  "summary": "언어 모델의 다음 단어 손실, 큰 모델의 지식을 작은 모델에 옮기는 distillation, 사람 선호로 모델을 다듬는 RLHF의 목적함수가 모두 entropy 가족의 변주임을 조망합니다."
+                }
+              ]
+            },
+            {
+              "slug": "advanced-linalg-dimreduction",
+              "title": "고급 선형대수와 차원축소",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "information-theory-loss"
+              ],
+              "status": "draft",
+              "description": "고차원 데이터를 중요한 축과 낮은 차원의 구조로 요약하는 방법을 배웁니다.",
+              "tags": [
+                "AI필수",
+                "NLP/LLM",
+                "CV",
+                "추천",
+                "GNN"
+              ],
+              "key_concepts": [
+                "vector space",
+                "basis",
+                "dimension",
+                "eigenvalue",
+                "eigenvector",
+                "SVD",
+                "PCA",
+                "low-rank approximation"
+              ],
+              "ai_links": [
+                "LSA",
+                "추천시스템",
+                "모델 압축",
+                "feature space 해석",
+                "graph spectral method"
+              ],
+              "sub_topics": [
+                {
+                  "title": "vector space와 basis — 공간을 이루는 축들",
+                  "summary": "벡터들이 사는 공간(vector space)과, 그 공간의 좌표 축 역할을 하는 basis, 축의 개수인 차원(dimension)을 배웁니다. '같은 데이터도 축을 바꾸면 다르게 보인다'는 관점을 얻습니다."
+                },
+                {
+                  "title": "고유값과 고유벡터 (eigenvalue / eigenvector)",
+                  "summary": "행렬을 곱해도 방향이 변하지 않고 크기만 바뀌는(늘거나 줄어드는) 특별한 벡터(고유벡터)와 그 배율(고유값)을 배웁니다. 행렬이라는 변환의 '성격'을 드러내는 지문 같은 존재입니다."
+                },
+                {
+                  "title": "SVD (특이값 분해) — 어떤 행렬이든 세 조각으로",
+                  "summary": "정사각형이 아니어도 모든 행렬을 회전·늘리기·회전 세 조각으로 쪼개는 SVD를 배웁니다. 어느 방향이 중요하고 어느 방향이 사소한지를 특이값 크기 순으로 줄 세워 줍니다."
+                },
+                {
+                  "title": "PCA — 데이터에서 가장 중요한 방향 찾기",
+                  "summary": "수백 차원의 데이터를 정보가 가장 많이 퍼진 몇 개의 축으로 요약하는 PCA를 배웁니다. 고차원 임베딩을 2차원 그림으로 펼쳐 눈으로 확인하는 도구이기도 합니다."
+                },
+                {
+                  "title": "low-rank approximation — 큰 행렬을 작게 요약하기",
+                  "summary": "특이값이 큰 성분 몇 개만 남겨 거대한 행렬을 훨씬 작은 행렬 두 개의 곱으로 근사하는 방법을 배웁니다. 정보는 거의 그대로, 저장과 계산은 훨씬 가볍게 만드는 압축 기술입니다."
+                },
+                {
+                  "title": "AI 연결: 추천시스템·모델 압축·LoRA·그래프 스펙트럼",
+                  "summary": "영화 취향 행렬을 쪼개는 추천시스템, 저랭크로 LLM을 미세조정하는 LoRA, 그래프의 구조를 고유값으로 읽는 spectral 방법까지 — 이 챕터의 분해 기술이 활약하는 현장을 조망합니다."
+                }
+              ]
+            },
+            {
+              "slug": "transformer-math",
+              "title": "트랜스포머 수학",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "advanced-linalg-dimreduction"
+              ],
+              "status": "draft",
+              "description": "토큰, 패치, 노드 사이의 관계를 attention으로 계산하는 현대 AI의 핵심 구조를 다룹니다.",
+              "tags": [
+                "NLP/LLM",
+                "CV",
+                "추천",
+                "GNN"
+              ],
+              "key_concepts": [
+                "embedding",
+                "positional encoding",
+                "Q/K/V",
+                "scaled dot-product attention",
+                "multi-head attention",
+                "residual",
+                "layer norm"
+              ],
+              "ai_links": [
+                "LLM",
+                "vision transformer",
+                "multimodal AI",
+                "sequential recommendation",
+                "graph attention"
+              ],
+              "sub_topics": [
+                {
+                  "title": "embedding과 positional encoding — 토큰에 좌표와 순서 주기",
+                  "summary": "단어 조각(토큰)을 벡터로 바꾸는 embedding과, '몇 번째 자리인지'를 벡터에 새겨 넣는 positional encoding을 배웁니다. 순서를 모르는 행렬 연산에 어순 정보를 심는 트릭입니다."
+                },
+                {
+                  "title": "Q·K·V — 질문, 열쇠, 값의 역할 나누기",
+                  "summary": "각 토큰이 '나는 무엇이 궁금한가(Q)', '나는 어떤 정보를 가졌나(K)', '실제로 건네줄 내용(V)'이라는 세 벡터로 변신하는 과정을 배웁니다. attention 계산의 등장인물 소개입니다."
+                },
+                {
+                  "title": "scaled dot-product attention — 관련도를 점수로, 점수를 가중평균으로",
+                  "summary": "Q와 K의 내적으로 토큰 사이 관련도를 재고, softmax로 확률을 만들어 V를 가중평균하는 attention 공식을 한 단계씩 계산해 봅니다. 루트 d로 나누는(scaled) 이유까지 짚습니다."
+                },
+                {
+                  "title": "multi-head attention — 여러 관점으로 동시에 보기",
+                  "summary": "attention을 하나만 쓰지 않고 여러 개(head)를 병렬로 돌려, 문법 관계·의미 관계 등 서로 다른 관점을 동시에 잡아내는 구조를 배웁니다."
+                },
+                {
+                  "title": "residual과 layer norm — 깊게 쌓아도 무너지지 않게",
+                  "summary": "입력을 출력에 그대로 더해주는 residual 연결과, 층마다 값의 크기를 고르게 다림질하는 layer norm을 배웁니다. 수십~수백 층을 쌓고도 학습이 되는 비결입니다."
+                },
+                {
+                  "title": "AI 연결: LLM·ViT·추천·그래프 — 하나의 수식, 여러 분야",
+                  "summary": "문장의 토큰, 이미지의 패치, 그래프의 노드, 시청 기록의 아이템이 모두 같은 attention 수식으로 처리되는 큰 그림을 조망합니다. 트랜스포머가 현대 AI의 공용 엔진인 이유를 확인합니다."
+                }
+              ]
+            },
+            {
+              "slug": "generative-ai-math",
+              "title": "생성형 AI 수학",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "transformer-math"
+              ],
+              "status": "draft",
+              "description": "데이터의 분포를 학습하고 새로운 샘플을 만들어내는 생성 모델의 수학을 봅니다.",
+              "tags": [
+                "NLP/LLM",
+                "CV"
+              ],
+              "key_concepts": [
+                "latent variable",
+                "VAE",
+                "GAN 개요",
+                "ELBO",
+                "diffusion",
+                "noise schedule",
+                "score matching",
+                "SDE/ODE 직관"
+              ],
+              "ai_links": [
+                "텍스트/이미지/영상/음성 생성",
+                "diffusion model",
+                "latent representation"
+              ],
+              "sub_topics": [
+                {
+                  "title": "분포를 배운다는 것 — 생성 모델의 목표와 latent variable",
+                  "summary": "생성 모델의 목표가 '데이터가 나온 확률 분포 자체를 흉내 내기'임을 배우고, 눈에 보이지 않는 요약 변수인 latent variable(잠재변수) 개념을 세웁니다. 새 샘플은 이 분포에서 뽑은 것입니다."
+                },
+                {
+                  "title": "VAE와 ELBO — 압축했다 되살리며 분포 배우기",
+                  "summary": "데이터를 잠재 공간으로 압축(인코더)했다가 되살리는(디코더) VAE와, 직접 계산이 어려운 학습 목표 대신 최적화하는 하한선 ELBO를 배웁니다. '왜 하한을 올리면 되는지'를 차근차근 따라갑니다."
+                },
+                {
+                  "title": "GAN 개요 — 위조범과 감별사의 게임",
+                  "summary": "가짜를 만드는 생성자와 진짜·가짜를 가리는 판별자가 서로 경쟁하며 함께 성장하는 GAN의 게임 구조를 배웁니다. 두 신경망의 밀고 당기기가 수학적으로 어떤 균형을 향하는지 봅니다."
+                },
+                {
+                  "title": "diffusion과 noise schedule — 노이즈를 걷어내며 그리기",
+                  "summary": "이미지에 노이즈를 조금씩 더해 완전한 잡음으로 만든 뒤, 그 과정을 거꾸로 되짚어 새 이미지를 그려내는 diffusion을 배웁니다. 노이즈를 얼마나 빨리 더할지 정하는 noise schedule도 함께 봅니다."
+                },
+                {
+                  "title": "score matching과 SDE/ODE 직관",
+                  "summary": "'지금 위치에서 데이터가 많은 쪽은 어느 방향인가'를 가리키는 score를 배우고, diffusion을 연속 시간의 흐름(SDE/ODE)으로 보는 직관을 얻습니다. 샘플링을 빠르게 만드는 최신 기법들의 뿌리입니다."
+                },
+                {
+                  "title": "AI 연결: 텍스트·이미지·영상·음성 생성의 공통 수학",
+                  "summary": "그림 생성 AI, 영상 생성, 음성 합성이 각기 달라 보여도 '분포 학습 + 잠재 공간 + 샘플링'이라는 같은 뼈대를 공유함을 조망합니다. 어떤 모델이 어떤 수학 위에 서 있는지 지도를 그립니다."
+                }
+              ]
+            },
+            {
+              "slug": "rl-preference-optimization",
+              "title": "강화학습과 선호 최적화",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "generative-ai-math"
+              ],
+              "status": "draft",
+              "description": "상태에서 행동을 선택하고 보상 또는 선호 신호를 통해 정책을 개선하는 수학을 익힙니다.",
+              "tags": [
+                "RL",
+                "NLP/LLM"
+              ],
+              "key_concepts": [
+                "MDP",
+                "value function",
+                "Bellman equation",
+                "policy gradient",
+                "Actor-Critic",
+                "PPO",
+                "reward model",
+                "RLHF/DPO"
+              ],
+              "ai_links": [
+                "에이전트",
+                "로봇",
+                "게임 AI",
+                "LLM alignment",
+                "preference optimization"
+              ],
+              "sub_topics": [
+                {
+                  "title": "MDP — 상태·행동·보상으로 세상 모델링하기",
+                  "summary": "게임 화면(상태)에서 버튼을 누르고(행동) 점수를 받는(보상) 반복을 MDP라는 수학 틀로 정리합니다. 강화학습의 모든 문제가 이 틀 위에 놓입니다."
+                },
+                {
+                  "title": "value function과 Bellman equation",
+                  "summary": "'이 상태에 있으면 앞으로 보상을 얼마나 받을까'를 예측하는 value function과, 그것이 만족해야 하는 재귀 관계식인 Bellman equation을 배웁니다. 지금의 가치를 다음 순간의 가치로 풀어 쓰는 핵심 등식입니다."
+                },
+                {
+                  "title": "policy gradient — 정책을 직접 미분하기",
+                  "summary": "행동을 고르는 확률 규칙(정책)을 신경망으로 두고, 받은 보상이 커지는 방향으로 정책의 파라미터를 직접 미분해 갱신하는 policy gradient를 배웁니다. '보상은 미분이 안 되는데 어떻게?'라는 퍼즐을 풉니다."
+                },
+                {
+                  "title": "Actor-Critic과 PPO",
+                  "summary": "행동하는 배우(actor)와 평가하는 비평가(critic)를 함께 학습시키는 구조와, 정책이 한 번에 너무 크게 변하지 않게 잘라내는 PPO를 배웁니다. 실전 강화학습의 표준 조합입니다."
+                },
+                {
+                  "title": "reward model과 RLHF/DPO — 사람의 선호로 배우기",
+                  "summary": "'A 답변이 B보다 낫다'는 사람의 비교 판단으로 보상 모델을 만들고, 그것으로 언어 모델을 다듬는 RLHF와 보상 모델 없이 선호를 직접 최적화하는 DPO를 배웁니다. 챗봇이 공손해지는 수학입니다."
+                },
+                {
+                  "title": "AI 연결: 게임 AI에서 LLM alignment까지",
+                  "summary": "바둑·게임 AI, 로봇 제어, 그리고 LLM을 사람 뜻에 맞게 정렬(alignment)하는 문제가 모두 '보상 신호로 정책 개선하기'라는 같은 뼈대임을 조망합니다."
+                }
+              ]
+            },
+            {
+              "slug": "generalization-high-dim",
+              "title": "일반화와 고차원 데이터",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "rl-preference-optimization"
+              ],
+              "status": "draft",
+              "description": "훈련 데이터 밖에서도 잘 작동하는 모델을 만들기 위한 일반화와 과적합 문제를 다룹니다.",
+              "tags": [
+                "AI필수",
+                "NLP/LLM",
+                "CV",
+                "추천",
+                "GNN",
+                "RL"
+              ],
+              "key_concepts": [
+                "bias-variance",
+                "overfitting",
+                "regularization",
+                "normalization",
+                "concentration",
+                "curse of dimensionality",
+                "scaling law 직관"
+              ],
+              "ai_links": [
+                "모델 평가",
+                "과적합 방지",
+                "데이터/모델 크기 선택",
+                "안정적인 배포 판단"
+              ],
+              "sub_topics": [
+                {
+                  "title": "overfitting — 외우기와 이해하기의 차이",
+                  "summary": "훈련 문제는 만점인데 새 문제는 못 푸는 과적합 현상을 훈련/검증 곡선으로 직접 관찰합니다. '시험 범위만 달달 외운 학생'이 모델에서도 그대로 재현됨을 봅니다."
+                },
+                {
+                  "title": "bias-variance tradeoff — 단순함과 복잡함 사이",
+                  "summary": "모델이 너무 단순해서 생기는 오차(bias)와 데이터에 따라 심하게 출렁여서 생기는 오차(variance)를 나눠 보고, 둘 사이의 줄다리기를 배웁니다. 모델 크기를 정하는 판단의 언어입니다."
+                },
+                {
+                  "title": "regularization과 normalization — 일반화를 돕는 장치들",
+                  "summary": "벌점 항, dropout 같은 정칙화와 batch/layer norm 같은 정규화가 각각 어떤 원리로 과적합을 누르고 학습을 안정시키는지 정리합니다. 앞 챕터들에서 만난 장치들을 '일반화'의 관점으로 다시 봅니다."
+                },
+                {
+                  "title": "고차원의 저주와 집중 현상 (curse of dimensionality)",
+                  "summary": "차원이 높아지면 모든 점이 서로 비슷하게 멀어지는 등 저차원 직관이 깨지는 현상과, 확률변수의 값이 평균 근처로 몰리는 집중(concentration) 현상을 배웁니다. 임베딩이 수백 차원인 세계의 실제 기하입니다."
+                },
+                {
+                  "title": "scaling law 직관 — 데이터와 모델 크기, 성능의 관계",
+                  "summary": "데이터·모델·계산을 늘리면 성능이 얼마나 좋아지는지가 놀랍도록 규칙적인 곡선을 따른다는 scaling law의 직관을 배웁니다. GPT 같은 거대 모델의 크기가 감이 아니라 계산으로 정해지는 이유입니다."
+                },
+                {
+                  "title": "AI 연결: 평가와 배포 판단 — 언제 모델을 믿을 수 있나",
+                  "summary": "검증 성능 읽기, 과적합 징후 진단, 데이터·모델 크기 선택까지 — 이 트랙 전체에서 배운 수학이 '이 모델을 세상에 내보내도 되는가'라는 실전 판단으로 모이는 마무리입니다."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "ml",
       "title": "기계학습",
       "levels": [
@@ -9,25 +667,86 @@
           "level": "L1",
           "title": "기초",
           "lessons": [
-            { "slug": "python-numpy-foundations", "title": "파이썬·넘파이 기초", "is_model_lesson": false, "prerequisites": [], "status": "draft" },
-            { "slug": "tensors-autograd", "title": "텐서와 자동미분", "is_model_lesson": false, "prerequisites": ["python-numpy-foundations"], "status": "draft" }
+            {
+              "slug": "python-numpy-foundations",
+              "title": "파이썬·넘파이 기초",
+              "is_model_lesson": false,
+              "prerequisites": [],
+              "status": "draft",
+              "description": "넘파이 배열·브로드캐스팅·벡터화로 수치 연산의 기초를 다집니다."
+            },
+            {
+              "slug": "tensors-autograd",
+              "title": "텐서와 자동미분",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "python-numpy-foundations"
+              ],
+              "status": "draft",
+              "description": "텐서 연산과 자동미분(autograd)의 원리를 이해합니다."
+            }
           ]
         },
         {
           "level": "L2",
           "title": "선형 모델",
           "lessons": [
-            { "slug": "linear-regression", "title": "선형 회귀", "is_model_lesson": false, "prerequisites": ["tensors-autograd"], "status": "draft" },
-            { "slug": "logistic-regression", "title": "로지스틱 회귀", "is_model_lesson": false, "prerequisites": ["linear-regression"], "status": "draft" }
+            {
+              "slug": "linear-regression",
+              "title": "선형 회귀",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "tensors-autograd"
+              ],
+              "status": "draft",
+              "description": "경사하강으로 선형 회귀를 처음부터 학습시켜 봅니다."
+            },
+            {
+              "slug": "logistic-regression",
+              "title": "로지스틱 회귀",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "linear-regression"
+              ],
+              "status": "draft",
+              "description": "시그모이드·교차엔트로피로 이진 분류를 구현합니다."
+            }
           ]
         },
         {
           "level": "L3",
           "title": "신경망",
           "lessons": [
-            { "slug": "mlp-from-scratch", "title": "MLP 직접 구현", "is_model_lesson": true, "prerequisites": ["logistic-regression"], "status": "draft" },
-            { "slug": "training-loop-optimization", "title": "학습 루프와 최적화", "is_model_lesson": false, "prerequisites": ["mlp-from-scratch"], "status": "draft" },
-            { "slug": "evaluation-metrics", "title": "평가 지표", "is_model_lesson": false, "prerequisites": ["training-loop-optimization"], "status": "draft" }
+            {
+              "slug": "mlp-from-scratch",
+              "title": "MLP 직접 구현",
+              "is_model_lesson": true,
+              "prerequisites": [
+                "logistic-regression"
+              ],
+              "status": "draft",
+              "description": "다층 퍼셉트론을 순전파·역전파로 직접 구현합니다."
+            },
+            {
+              "slug": "training-loop-optimization",
+              "title": "학습 루프와 최적화",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "mlp-from-scratch"
+              ],
+              "status": "draft",
+              "description": "미니배치 학습 루프와 Adam 최적화를 다룹니다."
+            },
+            {
+              "slug": "evaluation-metrics",
+              "title": "평가 지표",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "training-loop-optimization"
+              ],
+              "status": "draft",
+              "description": "정확도·정밀도·재현율 등 평가 지표를 이해합니다."
+            }
           ]
         }
       ]
@@ -40,29 +759,74 @@
           "level": "L1",
           "title": "기초",
           "lessons": [
-            { "slug": "text-preprocessing-tokenization", "title": "텍스트 전처리·토크나이저", "is_model_lesson": false, "prerequisites": ["ml.python-numpy-foundations"], "status": "draft" }
+            {
+              "slug": "text-preprocessing-tokenization",
+              "title": "텍스트 전처리·토크나이저",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "ml.python-numpy-foundations"
+              ],
+              "status": "draft",
+              "description": "정규화·토큰화·어휘 사전 구축 등 텍스트 전처리를 배웁니다."
+            }
           ]
         },
         {
           "level": "L2",
           "title": "임베딩",
           "lessons": [
-            { "slug": "word-embeddings-word2vec", "title": "워드 임베딩 (Word2Vec)", "is_model_lesson": true, "prerequisites": ["text-preprocessing-tokenization"], "status": "draft" }
+            {
+              "slug": "word-embeddings-word2vec",
+              "title": "워드 임베딩 (Word2Vec)",
+              "is_model_lesson": true,
+              "prerequisites": [
+                "text-preprocessing-tokenization"
+              ],
+              "status": "draft",
+              "description": "Word2Vec Skip-gram으로 단어 임베딩을 학습합니다."
+            }
           ]
         },
         {
           "level": "L3",
           "title": "시퀀스 모델",
           "lessons": [
-            { "slug": "rnn-lstm-sequence", "title": "RNN·LSTM 시퀀스 모델", "is_model_lesson": true, "prerequisites": ["word-embeddings-word2vec"], "status": "draft" }
+            {
+              "slug": "rnn-lstm-sequence",
+              "title": "RNN·LSTM 시퀀스 모델",
+              "is_model_lesson": true,
+              "prerequisites": [
+                "word-embeddings-word2vec"
+              ],
+              "status": "draft",
+              "description": "RNN·LSTM으로 시퀀스 데이터를 모델링합니다."
+            }
           ]
         },
         {
           "level": "L4",
           "title": "트랜스포머",
           "lessons": [
-            { "slug": "attention-mechanism", "title": "어텐션 메커니즘", "is_model_lesson": false, "prerequisites": ["rnn-lstm-sequence"], "status": "draft" },
-            { "slug": "transformer-encoder", "title": "트랜스포머 인코더", "is_model_lesson": true, "prerequisites": ["attention-mechanism"], "status": "draft" }
+            {
+              "slug": "attention-mechanism",
+              "title": "어텐션 메커니즘",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "rnn-lstm-sequence"
+              ],
+              "status": "draft",
+              "description": "셀프 어텐션의 동작 원리를 단계별로 이해합니다."
+            },
+            {
+              "slug": "transformer-encoder",
+              "title": "트랜스포머 인코더",
+              "is_model_lesson": true,
+              "prerequisites": [
+                "attention-mechanism"
+              ],
+              "status": "draft",
+              "description": "멀티헤드 어텐션과 인코더 블록을 조립합니다."
+            }
           ]
         }
       ]
@@ -75,29 +839,75 @@
           "level": "L1",
           "title": "기초",
           "lessons": [
-            { "slug": "image-tensors-basics", "title": "이미지 텐서와 합성곱 기초", "is_model_lesson": false, "prerequisites": ["ml.tensors-autograd"], "status": "draft" }
+            {
+              "slug": "image-tensors-basics",
+              "title": "이미지 텐서와 합성곱 기초",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "ml.tensors-autograd"
+              ],
+              "status": "draft",
+              "description": "이미지를 텐서로 다루고 채널·정규화를 이해합니다."
+            }
           ]
         },
         {
           "level": "L2",
           "title": "CNN",
           "lessons": [
-            { "slug": "cnn-fundamentals", "title": "CNN 기초", "is_model_lesson": false, "prerequisites": ["image-tensors-basics"], "status": "draft" }
+            {
+              "slug": "cnn-fundamentals",
+              "title": "CNN 기초",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "image-tensors-basics"
+              ],
+              "status": "draft",
+              "description": "합성곱·스트라이드·패딩·풀링의 기본을 익힙니다."
+            }
           ]
         },
         {
           "level": "L3",
           "title": "이미지 분류",
           "lessons": [
-            { "slug": "image-classifier-cnn", "title": "CNN 이미지 분류기 (CIFAR-10)", "is_model_lesson": true, "prerequisites": ["cnn-fundamentals", "ml.training-loop-optimization"], "status": "draft" }
+            {
+              "slug": "image-classifier-cnn",
+              "title": "CNN 이미지 분류기 (CIFAR-10)",
+              "is_model_lesson": true,
+              "prerequisites": [
+                "cnn-fundamentals",
+                "ml.training-loop-optimization"
+              ],
+              "status": "published",
+              "description": "CIFAR-10을 분류하는 CNN을 데이터 로딩부터 평가까지 완성합니다."
+            }
           ]
         },
         {
           "level": "L4",
           "title": "탐지·분할",
           "lessons": [
-            { "slug": "object-detection", "title": "객체 탐지", "is_model_lesson": true, "prerequisites": ["image-classifier-cnn"], "status": "draft" },
-            { "slug": "semantic-segmentation", "title": "시맨틱 분할", "is_model_lesson": true, "prerequisites": ["image-classifier-cnn"], "status": "draft" }
+            {
+              "slug": "object-detection",
+              "title": "객체 탐지",
+              "is_model_lesson": true,
+              "prerequisites": [
+                "image-classifier-cnn"
+              ],
+              "status": "draft",
+              "description": "바운딩 박스와 IoU로 객체 탐지의 기초를 배웁니다."
+            },
+            {
+              "slug": "semantic-segmentation",
+              "title": "시맨틱 분할",
+              "is_model_lesson": true,
+              "prerequisites": [
+                "image-classifier-cnn"
+              ],
+              "status": "draft",
+              "description": "픽셀 단위 분류로 시맨틱 분할을 다룹니다."
+            }
           ]
         }
       ]

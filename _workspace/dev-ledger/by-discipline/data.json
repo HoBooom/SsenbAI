@@ -4,11 +4,11 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "data",
   "summary": {
-    "not_started": 19,
-    "in_progress": 1,
+    "not_started": 16,
+    "in_progress": 0,
     "blocked": 0,
-    "passing": 0,
-    "total": 20
+    "passing": 7,
+    "total": 23
   },
   "tasks": [
     {
@@ -16,18 +16,22 @@
       "title": "DB 스키마 및 확장 모듈 마이그레이션",
       "priority": 1,
       "phase": "P0",
-      "feature_status": "in_progress",
+      "feature_status": "passing",
       "depends_on": [],
       "tags": [],
       "layer": {
-        "status": "in_progress",
+        "status": "passing",
         "scope": "명세 §8 핵심 엔터티(users/auth_identities/sessions, tracks/courses/lessons/cells/notebooks/golden_outputs, enrollments/progress/user_cell_state, classes/.../grades, architectures/predictions, papers/paper_embeddings, news_items, llm_usage_logs/audit_logs/experiments, content_versions/review_tasks) ORM + Alembic. pgvector·ltree·pgcrypto 익스텐션.",
         "verification": [
-          "[ ] 1. alembic upgrade head 실행 성공",
-          "[ ] 2. pgvector·ltree·pgcrypto 익스텐션 활성화 확인",
-          "[ ] 3. 핵심 테이블 전체 생성 확인(\\dt), golden_outputs에 difficulty/framework/seed/content_version 컬럼 존재(콘텐츠 스키마 정합)"
+          "[✅ 2026-07-02] 1. alembic upgrade head 실행 성공",
+          "[✅ 2026-07-02] 2. pgvector·ltree·pgcrypto 익스텐션 활성화 확인",
+          "[✅ 2026-07-02] 3. 핵심 테이블 전체 생성 확인(\\dt), golden_outputs에 difficulty/framework/seed/content_version 컬럼 존재(콘텐츠 스키마 정합)"
         ],
-        "evidence": []
+        "evidence": [
+          "backend/alembic/versions/0001_initial.py — `cd backend && .venv/bin/alembic upgrade head` → 'Running upgrade -> 0001, initial schema' 성공 (2026-07-02)",
+          "psql -p 5433 \\dx → vector 0.8.2 · ltree 1.2 · pgcrypto 1.3 활성",
+          "information_schema 카운트 34개 테이블(§8 전체), \\d golden_outputs → cache_key/difficulty/framework/seed/content_version 존재. 모델 정본: _workspace/contracts/db-schema.sql"
+        ]
       }
     },
     {
@@ -35,18 +39,20 @@
       "title": "Core API + 인증(JWT)",
       "priority": 5,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "users/auth_identities/sessions 모델 활용.",
         "verification": [
-          "[ ] 1. 사용자/세션 CRUD 동작"
+          "[✅ 2026-07-02] 1. 사용자/세션 CRUD 동작"
         ],
-        "evidence": []
+        "evidence": [
+          "backend/tests/test_auth.py — 테스트 DB(ssenbai_test)에서 users/auth_identities 생성, sessions 발급·회전·revoke 왕복 검증 (integration 6 passed)"
+        ]
       }
     },
     {
@@ -54,7 +60,7 @@
       "title": "RBAC·역할 관리(learner/instructor/admin)",
       "priority": 6,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-CORE-002",
         "F-DATA-001"
@@ -63,12 +69,14 @@
         "security"
       ],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "users.role + (조직 멤버십 후속). 콘텐츠 author/reviewer/publisher 권한 확장(content-pipeline §7).",
         "verification": [
-          "[ ] 1. 역할 컬럼/관계 마이그레이션 적용"
+          "[✅ 2026-07-02] 1. 역할 컬럼/관계 마이그레이션 적용"
         ],
-        "evidence": []
+        "evidence": [
+          "0001_initial — users.role varchar+CHECK(learner/instructor/org_admin/super_admin), psql \\d users로 확인"
+        ]
       }
     },
     {
@@ -76,7 +84,7 @@
       "title": "★개념+실습(블록 배치형) 통합 학습 페이지",
       "priority": 10,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002",
@@ -84,12 +92,38 @@
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "lessons/cells/notebooks/progress 조회 모델. 콘텐츠 스키마(concept/notebook 블록 배치형/applied) 매핑.",
         "verification": [
-          "[ ] 1. 발행(published)·현재 content_version 레슨만 조회"
+          "[✅ 2026-07-02] 1. 발행(published)·현재 content_version 레슨만 조회"
         ],
-        "evidence": []
+        "evidence": [
+          "scripts/seed.py — 데모 3인 + curriculum(4트랙, 프론트 픽스처와 동기화) + cv.image-classifier-cnn published v1 적재, 직렬화 왕복 deep-diff=0(멱등 2회 확인)",
+          "tests/test_lessons_api.py — learner 미발행 404 / instructor 200 (12 passed)"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-AUTH-002",
+      "title": "OAuth2 소셜 로그인 (Google·GitHub·Kakao·Naver)",
+      "priority": 11,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-CORE-002"
+      ],
+      "tags": [
+        "security"
+      ],
+      "layer": {
+        "status": "passing",
+        "scope": "auth_identities(provider, provider_subject) 활용 + refresh 해시를 sessions로 이동(0002 마이그레이션 — OAuth 유저의 refresh 회전 지원, 다중 기기 로그인).",
+        "verification": [
+          "[✅ 2026-07-02] 1. 0002 마이그레이션 적용(sessions.refresh_token_hash)"
+        ],
+        "evidence": [
+          "backend/alembic/versions/0002_sessions_refresh_hash.py — `alembic upgrade head` → 0002 (head). 다중 기기 독립 회전 테스트 통과(test_multi_device_refresh_rotates_independently)"
+        ]
       }
     },
     {
@@ -133,6 +167,27 @@
       }
     },
     {
+      "feature_id": "F-ACCOUNT-002",
+      "title": "계정 관리 고도화(프로필 확장·수신 동의·탈퇴·활동 개편)",
+      "priority": 13,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-ACCOUNT-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "0003 마이그레이션 — users에 school/phone/email_notifications/marketing_opt_in. 탈퇴는 soft delete + email 치환(재가입 허용) + identities 삭제.",
+        "verification": [
+          "[✅ 2026-07-04] 1. 0003 적용, \\d users에 신규 4컬럼"
+        ],
+        "evidence": [
+          "backend/alembic/versions/0003_user_profile_fields.py — `alembic upgrade head` → 0003 (head). db-schema.sql 동기화"
+        ]
+      }
+    },
+    {
       "feature_id": "F-LEARN-003",
       "title": "진도 추적",
       "priority": 13,
@@ -150,6 +205,28 @@
           "[ ] 1. 셀/레슨/코스 완료 상태 저장"
         ],
         "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-CURR-001",
+      "title": "수학 커리큘럼(태그 필터) + 진행 상태 3단계",
+      "priority": 14,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-LEARN-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "curriculum.v1 확장(LessonRef 선택 필드 tags/key_concepts/ai_links) + math 트랙 11챕터 픽스처 교체 + 0004(lessons 3컬럼) + 시드 프루닝(픽스처에서 제거된 레슨/코스 삭제).",
+        "verification": [
+          "[✅ 2026-07-04] 1. 0004 적용 + 시드 왕복 deep-diff=0(11챕터·구 스텁 프루닝)"
+        ],
+        "evidence": [
+          "alembic 0003→0004(curriculum_tags/key_concepts/ai_links), seed.py 프루닝 추가 후 `seed OK — tracks=4, roundtrip deep-diff=0` (구 math 스텁 4개 제거·11챕터 적재, 2026-07-04)",
+          "픽스처 원본 = ai_math_curriculum_filter.html 11행 무손실 추출(_workspace/content + frontend/src/content 동기)"
+        ]
       }
     },
     {

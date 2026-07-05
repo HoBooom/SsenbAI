@@ -4,11 +4,11 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "backend",
   "summary": {
-    "not_started": 28,
+    "not_started": 21,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 0,
-    "total": 28
+    "passing": 9,
+    "total": 30
   },
   "tasks": [
     {
@@ -16,36 +16,22 @@
       "title": "Redis 캐시·큐",
       "priority": 2,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "[MVP] 범용 캐시/큐 래퍼 — 비동기 작업 큐, 레이트리밋 카운터, 핫 조회 캐시. [향후 고도화] LLM 골든 cache_key(=hash(normalize(code)+vks_digest+seed+difficulty+framework+content_version)) 조회/적재는 AI 컴파일러(F-CORE-001) 도입 시.",
         "verification": [
-          "[ ] 1. set/get·TTL 결정론 동작 단위테스트",
-          "[ ] 2. 캐시 미스→적재→히트 경로 통과"
+          "[✅ 2026-07-02] 1. set/get·TTL 결정론 동작 단위테스트",
+          "[✅ 2026-07-02] 2. 캐시 미스→적재→히트 경로 통과"
         ],
-        "evidence": []
-      }
-    },
-    {
-      "feature_id": "F-INFRA-002",
-      "title": "오브젝트 스토리지(S3 호환)",
-      "priority": 3,
-      "phase": "P0",
-      "feature_status": "not_started",
-      "depends_on": [],
-      "tags": [],
-      "layer": {
-        "status": "not_started",
-        "scope": "업로드/다운로드 엔드포인트 + 서명 URL 발급.",
-        "verification": [
-          "[ ] 1. 파일 업로드 후 서명 URL로 조회 성공"
-        ],
-        "evidence": []
+        "evidence": [
+          "backend/app/shared/{cache,queue,ratelimit}.py + app/core/redis.py",
+          "backend/tests/{test_cache,test_queue,test_ratelimit}.py — fakeredis 단위 11 passed (miss→적재→hit·TTL·레이트리밋 경계) (2026-07-02)"
+        ]
       }
     },
     {
@@ -53,20 +39,23 @@
       "title": "Core API + 인증(JWT)",
       "priority": 5,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "FastAPI 부트스트랩 + POST /auth/login·/auth/refresh(단기 access + 회전 refresh), Bearer 인증 미들웨어, 기본 라우트 골격.",
         "verification": [
-          "[ ] 1. login으로 access/refresh 발급, refresh 회전 동작",
-          "[ ] 2. 만료/위조 토큰 401 처리",
-          "[ ] 3. 보호 라우트가 유효 토큰에서만 통과"
+          "[✅ 2026-07-02] 1. login으로 access/refresh 발급, refresh 회전 동작",
+          "[✅ 2026-07-02] 2. 만료/위조 토큰 401 처리",
+          "[✅ 2026-07-02] 3. 보호 라우트가 유효 토큰에서만 통과"
         ],
-        "evidence": []
+        "evidence": [
+          "backend/app/{main.py, core/security.py, domains/auth/} — access JWT 15분 + 회전 refresh(sha256 해시, 재사용 시 세션 전체 무효화 REFRESH_REUSED), 로그인 레이트리밋(429)",
+          "`.venv/bin/pytest tests/test_auth.py tests/test_security.py` 11 passed — 발급/회전/구토큰 재사용 401/만료·위조 401/보호 라우트/429 (2026-07-02)"
+        ]
       }
     },
     {
@@ -74,7 +63,7 @@
       "title": "RBAC·역할 관리(learner/instructor/admin)",
       "priority": 6,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-CORE-002",
         "F-DATA-001"
@@ -83,13 +72,16 @@
         "security"
       ],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "권한 매트릭스(역할×리소스) 의존성, 라우트 가드.",
         "verification": [
-          "[ ] 1. 권한 없는 호출 403 Forbidden",
-          "[ ] 2. 역할별 허용 매트릭스 단위테스트 통과"
+          "[✅ 2026-07-02] 1. 권한 없는 호출 403 Forbidden",
+          "[✅ 2026-07-02] 2. 역할별 허용 매트릭스 단위테스트 통과"
         ],
-        "evidence": []
+        "evidence": [
+          "backend/app/domains/auth/permissions.py(매트릭스 정본) + require_permission 가드, /admin/ping",
+          "`.venv/bin/pytest tests/test_rbac.py` 39 passed — 역할×리소스 전수 파라미터라이즈 + learner 403/super_admin 200 (2026-07-02)"
+        ]
       }
     },
     {
@@ -97,21 +89,25 @@
       "title": "★블록 배치 실습 검증 엔진(슬롯 매칭·결정론·static_output)",
       "priority": 9,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "POST /notebooks/{id}/cells/{cid}/validate — 배치된 블록을 슬롯 정답 토큰(full_solution/slots)과 결정론 매칭, {is_correct, slot_results, static_output(reveal_on_complete 정책 적용)} 반환. LLM·골든·캐시 불필요.",
+        "status": "passing",
+        "scope": "POST /notebooks/{id}/cells/{cid}/validate — 배치된 블록을 슬롯 정답 토큰(full_solution/slots)과 결정론 매칭, {correct, slot_results, static_output(reveal_on_complete 정책 적용)} 반환. LLM·골든·캐시 불필요. (응답 필드명은 계약 확정에 따라 correct — api-spec.md §3)",
         "verification": [
-          "[ ] 1. 정답 배치 → is_correct=true·static_output 반환",
-          "[ ] 2. 오답 배치 → 슬롯별 오답 위치 반환, static_output 비노출(easy 제외)",
-          "[ ] 3. reveal_on_complete 정책(easy 항상 표시 / medium·hard 정답 시 공개) 준수"
+          "[✅ 2026-07-02] 1. 정답 배치 → correct=true·static_output 반환",
+          "[✅ 2026-07-02] 2. 오답 배치 → 슬롯별 오답 위치 반환, static_output 비노출(easy 제외)",
+          "[✅ 2026-07-02] 3. reveal_on_complete 정책(easy 항상 표시 / medium·hard 정답 시 공개) 준수"
         ],
-        "evidence": []
+        "evidence": [
+          "backend/app/domains/execution_proxy/ — cell_variants 단일 행 조회 → engine(:8100) httpx 2s 패스스루, 404/502 처리. tests/test_validate_proxy.py 8 passed",
+          "live curl: 정답 → correct=true·outputs[stream]·meta{deterministic,llm_cost_usd:0} / 오답 → correct=false·slot_results 오답 플래그·outputs=[] (2026-07-02)",
+          "reveal_on_complete는 variant 값 그대로 반환(UI 게이팅) — engine 픽스처 72-variant 전수 테스트 포함"
+        ]
       }
     },
     {
@@ -119,7 +115,7 @@
       "title": "★개념+실습(블록 배치형) 통합 학습 페이지",
       "priority": 10,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002",
@@ -127,13 +123,44 @@
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "GET /lessons/{id}·/courses/{id}(블록셋·슬롯·static_output 직렬화), 진도 업데이트 엔드포인트.",
+        "status": "passing",
+        "scope": "GET /lessons/{id}·/curriculum(블록셋·슬롯·static_output 직렬화), 진도 업데이트 엔드포인트.",
         "verification": [
-          "[ ] 1. 레슨 조회 응답이 콘텐츠 스키마(블록 배치형) 형태로 직렬화",
-          "[ ] 2. 미발행 레슨은 권한자에게만 노출"
+          "[✅ 2026-07-02] 1. 레슨 조회 응답이 콘텐츠 스키마(블록 배치형) 형태로 직렬화",
+          "[✅ 2026-07-02] 2. 미발행 레슨은 권한자에게만 노출"
         ],
-        "evidence": []
+        "evidence": [
+          "app/domains/curriculum/·progress/ — GET /curriculum·/lessons/{id}(+concept/notebook/applied)·/news, GET·PUT /me/progress. 직렬화가 원본 픽스처와 deep-equal(스냅샷 테스트)",
+          "`.venv/bin/pytest -q` 93 passed (2026-07-02). live curl: /curriculum == frontend 픽스처(True), 미발행 cv.cnn-fundamentals learner 404"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-AUTH-002",
+      "title": "OAuth2 소셜 로그인 (Google·GitHub·Kakao·Naver)",
+      "priority": 11,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-CORE-002"
+      ],
+      "tags": [
+        "security"
+      ],
+      "layer": {
+        "status": "passing",
+        "scope": "GET /auth/oauth/providers·/{provider}/authorize·/{provider}/callback — authorization code flow, state는 Redis(TTL 10분), 계정 연결 규칙(provider_subject → email → 신규), 토큰쌍은 FE redirect fragment로 전달.",
+        "verification": [
+          "[✅ 2026-07-02] 1. 4개 provider authorize가 올바른 인가 URL로 302",
+          "[✅ 2026-07-02] 2. callback 성공 시 신규 가입/이메일 연결/재로그인 3경로 모두 동일 규칙 동작(모의 provider)",
+          "[✅ 2026-07-02] 3. state 불일치·재사용 401, 미설정 provider 400",
+          "[✅ 2026-07-02] 4. 기존 password 로그인·refresh 회전 회귀 통과(세션 단위 회전 개편 후)"
+        ],
+        "evidence": [
+          "backend/app/domains/auth/oauth.py(레지스트리 4종)+router.py+service.py(oauth_login ①②③+audit_logs). tests/test_oauth.py 15 passed(모의 provider) — 전체 `.venv/bin/pytest -q` 109 passed",
+          "live: 더미 client_id로 /auth/oauth/google/authorize → accounts.google.com 실도달(invalid_client 응답 = 요청 정상 전달) 브라우저 확인 (2026-07-02)",
+          "계약 공백 확정 반영: IDENTITY_CONFLICT·INVALID_STATE 폴백·fragment 에러 코드 → api-spec.md §1"
+        ]
       }
     },
     {
@@ -155,6 +182,31 @@
           "[ ] 2. 발행 시 content_version++ 반영"
         ],
         "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-ACCOUNT-001",
+      "title": "마이페이지·계정 관리",
+      "priority": 12,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-CORE-002",
+        "F-AUTH-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "PATCH /me(이름), PUT /me/password(현재 검증/소셜 전용 신규 설정), GET /me/identities(5종 연결 여부), GET /me/activity(진도 요약 집계). 기존 스키마 사용 — 마이그레이션 없음. GET /me에 created_at 추가.",
+        "verification": [
+          "[✅ 2026-07-03] 1. 이름 수정이 /me 응답에 반영",
+          "[✅ 2026-07-03] 2. 비밀번호 변경 4경로(정상→새 비번 로그인/현재 불일치 401/소셜 전용 신규 설정/짧은 비번 422)",
+          "[✅ 2026-07-03] 3. identities 5종 연결 여부·activity 집계 정확"
+        ],
+        "evidence": [
+          "backend/app/domains/users/{schemas,service,router}.py — 계약 api-spec §1 '계정 관리' 그대로. CURRENT_PASSWORD_REQUIRED(400)/INVALID_CREDENTIALS(401) 처리",
+          "tests/test_account.py 10 passed(소셜 전용 유저 신규 설정→로그인·identities 연결 전환 포함) — 전체 `.venv/bin/pytest -q` 124 passed (2026-07-03)"
+        ]
       }
     },
     {
@@ -180,6 +232,30 @@
       }
     },
     {
+      "feature_id": "F-ACCOUNT-002",
+      "title": "계정 관리 고도화(프로필 확장·수신 동의·탈퇴·활동 개편)",
+      "priority": 13,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-ACCOUNT-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "register phone·marketing_opt_in 수집, PATCH /me 부분 업데이트(5필드), DELETE /me(비번/이메일 확인·soft delete·세션 revoke), GET /me/activity 개편(완료/진행중/최근+daily 365일).",
+        "verification": [
+          "[✅ 2026-07-04] 1. 가입 시 phone 저장·형식 422, PATCH 부분 업데이트·빈 body 422",
+          "[✅ 2026-07-04] 2. DELETE /me 후 로그인·refresh 불가, 동일 이메일 재가입 가능",
+          "[✅ 2026-07-04] 3. activity가 완료/진행중/최근·daily(정답 있는 날만) 반환"
+        ],
+        "evidence": [
+          "`.venv/bin/pytest -q` 137 passed — tests/test_account2.py 8케이스(부분 업데이트·삭제 2경로·재가입) + test_register/test_account 계약 갱신",
+          "DELETE 에러 코드 확정(400 CURRENT_PASSWORD_REQUIRED/401 INVALID_CREDENTIALS/400 CONFIRM_EMAIL_MISMATCH) → api-spec §1 반영. email 치환 deleted:{uuid8}:{email} + identities 삭제 + 세션 revoke + audit_logs"
+        ]
+      }
+    },
+    {
       "feature_id": "F-LEARN-003",
       "title": "진도 추적",
       "priority": 13,
@@ -198,6 +274,27 @@
           "[ ] 2. 완료율 계산 검증"
         ],
         "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-CURR-001",
+      "title": "수학 커리큘럼(태그 필터) + 진행 상태 3단계",
+      "priority": 14,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-LEARN-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "curriculum 직렬화에 선택 필드 3종(원본 있을 때만 포함).",
+        "verification": [
+          "[✅ 2026-07-04] 1. GET /curriculum이 math 챕터에 tags/key_concepts/ai_links 포함, 타 트랙은 생략"
+        ],
+        "evidence": [
+          "live curl: math 11레슨 tags/key_concepts 포함, ml 레슨 tags 키 부재, 응답==픽스처(deep-equal True). `.venv/bin/pytest -q` 137 passed"
+        ]
       }
     },
     {
@@ -279,26 +376,6 @@
         "scope": "블록 검증·API 지연 계측. (LLM 호출/토큰·캐시 적중률 메트릭은 [향후] AI 컴파일러 도입 시.)",
         "verification": [
           "[ ] 1. 실행 경로 계측 스팬 생성"
-        ],
-        "evidence": []
-      }
-    },
-    {
-      "feature_id": "F-LEARN-004",
-      "title": "노트북 내보내기(.ipynb)",
-      "priority": 18,
-      "phase": "P1",
-      "feature_status": "not_started",
-      "depends_on": [
-        "F-LEARN-001",
-        "F-INFRA-002"
-      ],
-      "tags": [],
-      "layer": {
-        "status": "not_started",
-        "scope": "POST /notebooks/{id}/export → .ipynb 생성·S3 업로드·서명 URL.",
-        "verification": [
-          "[ ] 1. 셀+출력 포함 .ipynb 생성 및 유효 포맷"
         ],
         "evidence": []
       }

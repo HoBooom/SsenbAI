@@ -4,11 +4,11 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "frontend",
   "summary": {
-    "not_started": 13,
+    "not_started": 10,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 0,
-    "total": 13
+    "passing": 6,
+    "total": 16
   },
   "tasks": [
     {
@@ -16,7 +16,7 @@
       "title": "RBAC·역할 관리(learner/instructor/admin)",
       "priority": 6,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-CORE-002",
         "F-DATA-001"
@@ -25,12 +25,15 @@
         "security"
       ],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "역할 기반 메뉴/탭 가시성 제어.",
         "verification": [
-          "[ ] 1. 비권한 역할에서 관리 메뉴 미노출"
+          "[✅ 2026-07-02] 1. 비권한 역할에서 관리 메뉴 미노출"
         ],
-        "evidence": []
+        "evidence": [
+          "frontend GlobalNav — api 모드에서 /me role 기반 '관리' 메뉴(instructor/org_admin/super_admin만) + 로그인/로그아웃 전환",
+          "Playwright 검증: learner 로그인 → 관리 미노출 / instructor 로그인 → 관리 노출 (2026-07-02)"
+        ]
       }
     },
     {
@@ -38,7 +41,7 @@
       "title": "★개념+실습(블록 배치형) 통합 학습 페이지",
       "priority": 10,
       "phase": "P0",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002",
@@ -46,14 +49,69 @@
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
+        "status": "passing",
         "scope": "좌측 개념(KaTeX·이중깊이 토글 자리)+우측 노트북 UI. 셀별 빈칸(슬롯)+하단 블록 팔레트 클릭/드래그 배치 캔버스, 정답 판정·static_output 렌더(reveal_on_complete), 진도바. Apple 디자인 시스템.",
         "verification": [
-          "[ ] 1. 좌측 개념+우측 블록 배치 캔버스 통합 레이아웃 렌더",
-          "[ ] 2. 블록 배치→검증→정답 시 static_output(차트/표) 렌더",
-          "[ ] 3. 진도 저장 반영"
+          "[✅ 2026-07-02] 1. 좌측 개념+우측 블록 배치 캔버스 통합 레이아웃 렌더",
+          "[✅ 2026-07-02] 2. 블록 배치→검증→정답 시 static_output(차트/표) 렌더",
+          "[✅ 2026-07-02] 3. 진도 저장 반영"
         ],
-        "evidence": []
+        "evidence": [
+          "frontend lib/api.ts NEXT_PUBLIC_DATA_SOURCE=mock|api 스위치(시그니처 불변, mock 보존) + lib/auth.ts(로그인/refresh 재시도) + /login 페이지. npm run build PASS(9 routes)",
+          "Playwright E2E: 개념+노트북 통합 렌더, 정답 시 static_output 표시, PUT /me/progress → GET에 cv.image-classifier-cnn::cell-data-load 반영 확인 (2026-07-02)"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-AUTH-002",
+      "title": "OAuth2 소셜 로그인 (Google·GitHub·Kakao·Naver)",
+      "priority": 11,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-CORE-002"
+      ],
+      "tags": [
+        "security"
+      ],
+      "layer": {
+        "status": "passing",
+        "scope": "로그인 페이지 리디자인(소셜 버튼 4종 브랜드 스타일) + /oauth/callback 페이지(fragment 토큰 수신→저장→리다이렉트).",
+        "verification": [
+          "[✅ 2026-07-02] 1. 로그인 페이지에 4개 소셜 버튼 렌더(미설정 provider는 비활성 표시)",
+          "[✅ 2026-07-02] 2. 버튼 클릭 → provider 인가 페이지로 이동",
+          "[✅ 2026-07-02] 3. /oauth/callback fragment 수신 → 토큰 저장·홈 이동"
+        ],
+        "evidence": [
+          "frontend /login 리디자인(브랜드 클래스 4종 — hex는 globals.css 한정) + /oauth/callback(hash 즉시 제거→storeTokens→hydrateUser). npm run build PASS(10 routes)",
+          "Playwright E2E: 버튼 4종 렌더(Google enabled·나머지 흐림+SSENBAI_OAUTH 안내), Google 클릭→구글 인가 도달, callback fragment→토큰 저장·로그인 상태, #error→/login?error 배너 (2026-07-02)"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-ACCOUNT-001",
+      "title": "마이페이지·계정 관리",
+      "priority": 12,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-CORE-002",
+        "F-AUTH-002"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "/me 페이지 — 사이드바(계정 관리/나의 활동) + 기본정보(이름 인라인 수정)·연결된 로그인·비밀번호 카드 + 활동 요약. AccountMenu에 '계정 설정' 추가. 비로그인 → /login 가드.",
+        "verification": [
+          "[✅ 2026-07-03] 1. 드롭다운 '계정 설정' → /me 렌더(사이드바+기본정보)",
+          "[✅ 2026-07-03] 2. 이름 수정 → 헤더/드롭다운 즉시 갱신",
+          "[✅ 2026-07-03] 3. 비밀번호 변경 → 새 비밀번호로 재로그인 성공",
+          "[✅ 2026-07-03] 4. 나의 활동 요약 표시, 비로그인 /me → /login 리다이렉트"
+        ],
+        "evidence": [
+          "frontend src/app/me/page.tsx + lib/account.ts + BrandIcons.tsx 공용화 + AccountMenu '계정 설정'. npm run build PASS(12 routes)",
+          "Playwright E2E(프로덕션 빌드): 가드 리다이렉트 → 드롭다운 진입 → 기본정보/연결된 로그인(5종) 렌더 → 이름 수정 반영 → 비번 변경 후 신규 비번 재로그인 → learner 활동 요약(정답 셀 2·최근 학습일·Easy) 렌더 — 스크린샷 확보 (2026-07-03)"
+        ]
       }
     },
     {
@@ -78,6 +136,31 @@
       }
     },
     {
+      "feature_id": "F-ACCOUNT-002",
+      "title": "계정 관리 고도화(프로필 확장·수신 동의·탈퇴·활동 개편)",
+      "priority": 13,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-ACCOUNT-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "가입 폼 전화번호(필수)+마케팅 동의 체크, /me 기본정보에 학교·전화번호 수정, 알림/마케팅 토글 카드(스위치 UI), 계정 삭제(위험 영역), 나의 활동 = 요약 3카드+잔디 히트맵.",
+        "verification": [
+          "[✅ 2026-07-04] 1. 가입 폼 전화번호·동의 수집 → /me에 반영",
+          "[✅ 2026-07-04] 2. 토글 변경이 저장·재로드 후 유지",
+          "[✅ 2026-07-04] 3. 계정 삭제 → 로그아웃·재로그인 불가",
+          "[✅ 2026-07-04] 4. 활동 탭 요약 3카드+잔디 렌더"
+        ],
+        "evidence": [
+          "frontend signup(전화번호 tel+동의 체크)·me/page.tsx(EditableRow 학교/전화·role=switch 토글 2종 낙관적 업데이트·err 토큰 삭제 카드·요약 3카드+12개월 잔디 .grass-1~3) — npm run build PASS(13 routes)",
+          "Playwright E2E(프로덕션): 가입→전화번호/동의 /me 반영, 학교 인라인 수정, 마케팅 토글 OFF 후 새로고침 유지, learner 잔디 렌더, 계정 삭제→홈·세션 클리어→재로그인 불가→동일 이메일 재가입 201 (2026-07-04)"
+        ]
+      }
+    },
+    {
       "feature_id": "F-LEARN-003",
       "title": "진도 추적",
       "priority": 13,
@@ -95,6 +178,30 @@
           "[ ] 1. 완료 시 진도 UI 갱신"
         ],
         "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-CURR-001",
+      "title": "수학 커리큘럼(태그 필터) + 진행 상태 3단계",
+      "priority": 14,
+      "phase": "P0",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-LEARN-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "math 탭 태그 필터 뷰(#ALL+태그 버튼, 챕터 행: 번호·개요·주요 개념 칩·AI 연결·태그 칩) + 진행 상태 3단계(시작하지 않음/공부 중/완료됨 — 공부 중=정답 셀 기록·미완료).",
+        "verification": [
+          "[✅ 2026-07-04] 1. math 탭 태그 버튼 렌더·필터 동작(#CV 등)",
+          "[✅ 2026-07-04] 2. 레전드 정확히 3항목, 테스트완료 부재",
+          "[✅ 2026-07-04] 3. 정답 셀 있는 미완료 레슨이 '공부 중' 도트로 표시"
+        ],
+        "evidence": [
+          "CurriculumBrowser MathChapters(태그 유니온 자동 도출·N/11 카운터·행 태그 칩 클릭 필터) + DotState 3단계 개편. api 모드 빌드 PASS",
+          "Playwright E2E: 태그 필터 #RL 8/#CV 10/#GNN 8/#ALL 11 정확, 레전드 3항목·테스트완료 부재, learner의 cv.image-classifier-cnn 공부 중(아웃라인) 도트 — 스크린샷 확보 (2026-07-04)"
+        ]
       }
     },
     {
@@ -156,26 +263,6 @@
         "verification": [
           "[ ] 1. 유저 검색/상태 변경 동작",
           "[ ] 2. 매출/학습 분석 렌더"
-        ],
-        "evidence": []
-      }
-    },
-    {
-      "feature_id": "F-LEARN-004",
-      "title": "노트북 내보내기(.ipynb)",
-      "priority": 18,
-      "phase": "P1",
-      "feature_status": "not_started",
-      "depends_on": [
-        "F-LEARN-001",
-        "F-INFRA-002"
-      ],
-      "tags": [],
-      "layer": {
-        "status": "not_started",
-        "scope": "내보내기 버튼.",
-        "verification": [
-          "[ ] 1. 다운로드 동작"
         ],
         "evidence": []
       }
