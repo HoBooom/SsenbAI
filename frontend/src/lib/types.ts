@@ -19,6 +19,14 @@ export interface LessonRef {
   status: ContentStatus;
   /** Short learner-facing description (curriculum chapter row). */
   description?: string;
+  /** 커리큘럼 표시용 선택 필드(F-CURR-001, math 트랙): 정규 태그 — 태그 필터 대상. */
+  tags?: string[];
+  /** 주요 개념 (math 트랙 챕터 행에 칩으로 표시). */
+  key_concepts?: string[];
+  /** AI 연결 — 이 수학이 쓰이는 AI 응용 (math 트랙). */
+  ai_links?: string[];
+  /** 세부 목차 — 챕터 하위 항목(제목+친절한 1~2문장 개요). 펼침 영역에 렌더. */
+  sub_topics?: { title: string; summary: string }[];
 }
 
 export interface Level {
@@ -228,4 +236,24 @@ export interface BlockVerifyResponse {
     deterministic: true;
     llm_cost_usd: 0;
   };
+}
+
+/* ---------- progress (GET/PUT /me/progress — shared-types.md) ---------- */
+
+export interface ProgressDoc {
+  /** lesson_id[] */
+  completed_lessons: string[];
+  /** key = "{lesson_id}::{cell_id}" */
+  cell_states: Record<
+    string,
+    { framework: Framework; difficulty: Difficulty; correct_at: string }
+  >;
+}
+
+export interface ProgressUpdate {
+  lesson_id: string;
+  cell_id: string;
+  framework: Framework;
+  difficulty: Difficulty;
+  correct: true;
 }

@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { Black_Han_Sans, Noto_Sans_KR } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
-import { GlobalNav } from "@/components/nav/GlobalNav";
-import { SubNav } from "@/components/nav/SubNav";
-import { Footer } from "@/components/site/Footer";
+import { Chrome } from "@/components/site/Chrome";
 
 const blackHanSans = Black_Han_Sans({
   weight: "400",
@@ -33,11 +31,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ko" className={`${blackHanSans.variable} ${notoSansKr.variable}`}>
-      <body className="flex min-h-screen flex-col">
-        <GlobalNav />
-        <SubNav />
-        <main className="flex-1">{children}</main>
-        <Footer />
+      <body>
+        <Chrome>{children}</Chrome>
       </body>
     </html>
   );

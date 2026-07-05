@@ -16,20 +16,20 @@ export function Hero() {
             headline line intact (breaks only at <br/>); clamp() shrinks the
             type before it can overflow narrow viewports. */}
         <div className="w-full min-w-0 text-center min-[1200px]:flex-[1_1_540px] min-[1200px]:text-left">
-          <h1 className="m-0 whitespace-nowrap text-[clamp(28px,8.5vw,60px)] leading-[1.08] tracking-[-0.5px] text-ink">
+          <h1 className="rise m-0 whitespace-nowrap text-[clamp(28px,8.5vw,60px)] leading-[1.08] tracking-[-0.5px] text-ink">
             SsenbAI가 알려주는
             <br />
             가장 효율적인 AI공부
           </h1>
-          <p className="mx-auto mt-5 max-w-[470px] text-[17px] leading-[1.6] text-muted min-[1200px]:mx-0">
+          <p className="rise rise-d1 mx-auto mt-5 max-w-[470px] text-[17px] leading-[1.6] text-muted min-[1200px]:mx-0">
             LLM? 컴퓨터 비전?
             <br />
             따라가기만 하면 성장하는 체계적인 커리큘럼
           </p>
-          <p className="mb-4 mt-8 text-[16px] font-medium text-ink">
+          <p className="rise rise-d2 mb-4 mt-8 text-[16px] font-medium text-ink">
             지금 <span className="font-bold text-primary">첫 걸음</span>을 시작하세요
           </p>
-          <div className="flex flex-wrap justify-center gap-3 min-[1200px]:justify-start">
+          <div className="rise rise-d3 flex flex-wrap justify-center gap-3 min-[1200px]:justify-start">
             <ButtonLink href={MODEL_LESSON} variant="primary">
               학습하기
             </ButtonLink>
@@ -44,7 +44,7 @@ export function Hero() {
             trimmed). The wrapper is a size container; children are positioned
             in % and sized in cqw (1cqw = 5.6px at full width), so the whole
             composition scales down as one image without drifting apart. */}
-        <div className="w-full min-w-0 min-[1200px]:flex-[1_1_520px]">
+        <div className="rise rise-d2 w-full min-w-0 min-[1200px]:flex-[1_1_520px]">
           <div className="@container relative mx-auto w-full max-w-[560px]">
             <div className="relative aspect-[560/570]">
               {/* man mascot (large) */}

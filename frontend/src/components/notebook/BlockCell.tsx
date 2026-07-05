@@ -14,7 +14,7 @@ import {
   isWholeCell,
   seededShuffle,
 } from "@/lib/cell";
-import { verifyCell } from "@/lib/api";
+import { putProgress, verifyCell } from "@/lib/api";
 import { CodeSkeleton } from "./CodeSkeleton";
 import { BlockPalette, type PaletteItem } from "./BlockPalette";
 import { OutputPanel } from "./OutputPanel";
@@ -78,7 +78,17 @@ export function BlockCell({
         placements: next.map((p) => p?.value ?? ""),
       });
       setResult(res);
-      if (res.correct) onSolved(cell.id);
+      if (res.correct) {
+        onSolved(cell.id);
+        // api-mode progress sync (no-op in mock mode; failures are silent).
+        void putProgress({
+          lesson_id: notebookId,
+          cell_id: cell.id,
+          framework,
+          difficulty,
+          correct: true,
+        });
+      }
     } finally {
       setVerifying(false);
     }

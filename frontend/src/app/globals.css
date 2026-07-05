@@ -91,6 +91,59 @@
     transform: none;
   }
 }
+
+/* 페이지 전환 페이드(template.tsx)·내비 크롬 전환(상단바↔사이드 레일) — 이동이 부드럽게 이어지도록 */
+.page-enter {
+  animation: ssbFade 0.25s ease both;
+}
+.chrome-enter {
+  animation: ssbFade 0.2s ease both;
+}
+
+/* ---- 홈 컨테이너 등장 애니메이션 ---- */
+/* rise: 마운트 시 스태거 등장(히어로 등 첫 화면 요소) */
+@keyframes ssbRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: ssbRise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.rise-d1 { animation-delay: 0.08s; }
+.rise-d2 { animation-delay: 0.16s; }
+.rise-d3 { animation-delay: 0.24s; }
+.rise-d4 { animation-delay: 0.32s; }
+
+/* reveal: 뷰포트 진입 시 등장(스크롤 아래 섹션, Reveal.tsx) */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.reveal.reveal-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .chrome-enter,
+  .rise {
+    animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 @keyframes v2float {
   0%,
   100% {
@@ -173,6 +226,38 @@ h2 {
   background: #d9e6ff;
 }
 
+/* ---- 소셜 로그인 브랜드 컬러(각사 가이드라인) — hex는 이 파일에만 허용 ---- */
+.btn-google {
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  color: var(--color-ink);
+}
+.btn-github {
+  background: #24292f;
+  color: #ffffff;
+}
+.btn-kakao {
+  background: #fee500;
+  color: #191919;
+}
+.btn-naver {
+  background: #03c75a;
+  color: #ffffff;
+}
+/* Google 'G' 로고 4색 (SVG path fill) */
+.g-logo-blue {
+  fill: #4285f4;
+}
+.g-logo-green {
+  fill: #34a853;
+}
+.g-logo-yellow {
+  fill: #fbbc05;
+}
+.g-logo-red {
+  fill: #ea4335;
+}
+
 /* Dark decorative code-thumb surfaces */
 .bg-tone-a {
   background: #1f2430;
@@ -232,6 +317,17 @@ h2 {
 }
 .tok-builtin {
   color: #7c4dff;
+}
+
+/* ---- 활동 잔디 (마이페이지 일일 활동 히트맵) — 초록 3단계, hex는 이 파일에만 허용 ---- */
+.grass-1 {
+  background: #bfe8c8;
+}
+.grass-2 {
+  background: #5fc178;
+}
+.grass-3 {
+  background: #1e9e46;
 }
 
 /* ---- Scrollbar ---- */
