@@ -1,0 +1,99 @@
+# Source of truth: _workspace/contracts/db-schema.sql
+from __future__ import annotations
+
+import datetime as dt
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.db import Base, PKMixin, TimestampMixin
+
+
+class Enrollment(PKMixin, TimestampMixin, Base):
+    __tablename__ = "enrollments"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('active','completed','dropped')", name="ck_enrollments_status"
+        ),
+        UniqueConstraint("user_id", "course_id", name="uq_enrollments_user_id_course_id"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    course_id: Mapped[UUID] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String(20), server_default=text("'active'"))
+    enrolled_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+
+
+class Progress(PKMixin, TimestampMixin, Base):
+    __tablename__ = "progress"
+    __table_args__ = (
+        CheckConstraint("status IN ('started','completed')", name="ck_progress_status"),
+        UniqueConstraint("user_id", "lesson_id", name="uq_progress_user_id_lesson_id"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    lesson_id: Mapped[UUID] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String(20), server_default=text("'started'"))
+    score: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    last_run_at: Mapped[dt.datetime | None]
+
+
+class UserCellState(PKMixin, TimestampMixin, Base):
+    __tablename__ = "user_cell_state"
+    __table_args__ = (
+        CheckConstraint(
+            "framework IN ('numpy','pytorch','tensorflow')",
+            name="ck_user_cell_state_framework",
+        ),
+        CheckConstraint(
+            "difficulty IN ('easy','medium','hard')",
+            name="ck_user_cell_state_difficulty",
+        ),
+        CheckConstraint(
+            "status IN ('attempted','correct')", name="ck_user_cell_state_status"
+        ),
+        UniqueConstraint(
+            "user_id", "cell_id", "framework", "difficulty",
+            name="uq_user_cell_state_user_id_cell_id_framework_difficulty",
+        ),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    cell_id: Mapped[UUID] = mapped_column(ForeignKey("cells.id", ondelete="CASCADE"))
+    framework: Mapped[str] = mapped_column(String(20))
+    difficulty: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(20), server_default=text("'correct'"))
+    attempts: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+    correct_at: Mapped[dt.datetime | None]
+    last_run_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+
+
+class RetentionMetric(PKMixin, TimestampMixin, Base):
+    __tablename__ = "retention_metrics"
+    __table_args__ = (
+        CheckConstraint(
+            "max_difficulty_depth IN ('easy','medium','hard')",
+            name="ck_retention_metrics_max_difficulty_depth",
+        ),
+        UniqueConstraint(
+            "user_id", "metric_date", name="uq_retention_metrics_user_id_metric_date"
+        ),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    metric_date: Mapped[dt.date] = mapped_column(Date)
+    visited: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    max_difficulty_depth: Mapped[str | None] = mapped_column(String(10))

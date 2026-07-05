@@ -1,0 +1,458 @@
+"""데모 시드 (api-spec.md §6) — 멱등(재실행 안전) + 왕복 무손실 검증 내장.
+
+실행: cd backend && .venv/bin/python scripts/seed.py
+
+적재 내용:
+  (1) 데모 사용자 3인 (learner/instructor/super_admin, 비번 settings.seed_password)
+  (2) _workspace/content/curriculum.json → tracks/courses/lessons 스텁
+  (3) cv/image-classifier-cnn 레슨 (published, content_version=1) — concept/applied/viz JSONB
+      + notebooks/cells/cell_variants 정규화 적재(variant dict 원본 보존) + content_versions
+  (4) news.json → news_items
+  (5) 직렬화 왕복 검증: curriculum/lesson/concept/notebook/applied가 원본 픽스처와 deep-diff==0.
+      비교 범위: 픽스처 status는 'draft'지만 시드가 published로 발행하므로
+      기대값은 해당 레슨 status만 'published'로 치환한 픽스처(그 외 필드는 원본 그대로,
+      curriculum LessonRef.description은 빈 값이라 응답에서 키 생략 → 원본과 동형).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import copy
+import json
+import re
+import sys
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = BACKEND_DIR.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from sqlalchemy import select  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
+from sqlalchemy.orm import selectinload  # noqa: E402
+
+from app.core.config import get_settings  # noqa: E402
+from app.core.db import get_sessionmaker  # noqa: E402
+from app.core.security import hash_password  # noqa: E402
+from app.domains.auth.models import AuthIdentity  # noqa: E402
+from app.domains.curriculum import service as curriculum_service  # noqa: E402
+from app.domains.curriculum.models import (  # noqa: E402
+    Cell,
+    CellVariant,
+    ContentVersion,
+    Course,
+    Lesson,
+    Notebook,
+    Track,
+)
+from app.domains.curriculum.schemas import CurriculumDoc, LessonDoc, NewsDoc  # noqa: E402
+from app.domains.ops.models import NewsItem  # noqa: E402
+from app.domains.users.models import User  # noqa: E402
+from app.shared.ltree import lesson_cell_path  # noqa: E402
+
+CONTENT_DIR = ROOT_DIR / "_workspace" / "content"
+LESSON_DIR = CONTENT_DIR / "cv" / "image-classifier-cnn"
+NEWS_CANDIDATES = (
+    CONTENT_DIR / "news.json",
+    ROOT_DIR / "frontend" / "src" / "content" / "news.json",
+)
+REFERENCE_LESSON = "cv.image-classifier-cnn"
+
+SEED_USERS = (
+    ("learner@ssenbai.dev", "learner"),
+    ("instructor@ssenbai.dev", "instructor"),
+    ("admin@ssenbai.dev", "super_admin"),
+)
+
+
+# ---------- 픽스처 로드 ----------
+
+def _load(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _load_optional(path: Path) -> Any | None:
+    return _load(path) if path.exists() else None
+
+
+def discover_content_lessons() -> list[dict[str, Any]]:
+    """`_workspace/content/{track}/{slug}/lesson.json` 스캔 — 콘텐츠가 저작된 모든 레슨.
+
+    notebook.json이 없는 레슨은 개념 전용(concept-only, content-schema §3) — 수학 트랙 기본 유형.
+    """
+    bundles: list[dict[str, Any]] = []
+    for lesson_path in sorted(CONTENT_DIR.glob("*/*/lesson.json")):
+        d = lesson_path.parent
+        concept = _load_optional(d / "concept.json")
+        if concept is None:  # 저작 진행 중(미완성) 디렉터리 — 스킵
+            print(f"seed: {d.name} — concept.json 없음(저작 미완성), 스킵")
+            continue
+        bundles.append(
+            {
+                "dir": str(d),
+                "lesson": _load(lesson_path),
+                "concept": concept,
+                "notebook": _load_optional(d / "notebook.json"),
+                "applied": _load_optional(d / "applied.json"),
+                "viz": _load_optional(d / "visualizations" / "index.json"),
+            }
+        )
+    return bundles
+
+
+def load_fixtures() -> dict[str, Any]:
+    news_path = next((p for p in NEWS_CANDIDATES if p.exists()), None)
+    if news_path is None:
+        raise FileNotFoundError(f"news.json not found in {[str(p) for p in NEWS_CANDIDATES]}")
+    return {
+        "curriculum": _load(CONTENT_DIR / "curriculum.json"),
+        "content_lessons": discover_content_lessons(),
+        # 레거시 키(테스트 호환) — 레퍼런스 레슨
+        "lesson": _load(LESSON_DIR / "lesson.json"),
+        "concept": _load(LESSON_DIR / "concept.json"),
+        "notebook": _load(LESSON_DIR / "notebook.json"),
+        "applied": _load(LESSON_DIR / "applied.json"),
+        "viz": _load(LESSON_DIR / "visualizations" / "index.json"),
+        "news": _load(news_path),
+    }
+
+
+def parse_news_date(raw: str, year: int = 2026) -> date:
+    """픽스처 "6월 30일" → date(2026,6,30). ISO 형식도 허용."""
+    m = re.fullmatch(r"(\d{1,2})월\s*(\d{1,2})일", raw.strip())
+    if m:
+        return date(year, int(m.group(1)), int(m.group(2)))
+    return date.fromisoformat(raw.strip())
+
+
+# ---------- 시드 (멱등 upsert) ----------
+
+async def seed_users(db: AsyncSession) -> None:
+    pw_hash = hash_password(get_settings().seed_password)
+    for email, role in SEED_USERS:
+        user = await db.scalar(select(User).where(User.email == email))
+        if user is None:
+            user = User(email=email, name=email.split("@")[0], role=role)
+            db.add(user)
+            await db.flush()
+        else:
+            user.role = role
+        identity = await db.scalar(
+            select(AuthIdentity).where(
+                AuthIdentity.user_id == user.id, AuthIdentity.provider == "password"
+            )
+        )
+        if identity is None:
+            db.add(AuthIdentity(user_id=user.id, provider="password", password_hash=pw_hash))
+
+
+async def seed_curriculum(db: AsyncSession, doc: dict[str, Any]) -> None:
+    """curriculum.json → tracks/courses/lessons 스텁 (status는 픽스처 그대로).
+
+    upsert 후 픽스처에서 제거된 레슨/코스를 프루닝한다(픽스처가 커리큘럼의 단일 진실원천
+    — 미프루닝 시 직렬화 왕복 diff가 깨진다). 삭제는 FK CASCADE로 notebooks/cells/progress까지 정리.
+    """
+    fixture_lesson_ids: set[str] = {
+        f"{t['id']}.{ref['slug']}" for t in doc["tracks"] for lvl in t["levels"] for ref in lvl["lessons"]
+    }
+    fixture_levels: dict[str, set[str]] = {
+        t["id"]: {lvl["level"] for lvl in t["levels"]} for t in doc["tracks"]
+    }
+    for t_pos, t in enumerate(doc["tracks"]):
+        track = await db.scalar(select(Track).where(Track.track_key == t["id"]))
+        if track is None:
+            track = Track(track_key=t["id"], title=t["title"], position=t_pos)
+            db.add(track)
+            await db.flush()
+        else:
+            track.title, track.position = t["title"], t_pos
+
+        for c_pos, lvl in enumerate(t["levels"]):
+            course = await db.scalar(
+                select(Course).where(Course.track_id == track.id, Course.level == lvl["level"])
+            )
+            if course is None:
+                course = Course(
+                    track_id=track.id, level=lvl["level"], title=lvl["title"], position=c_pos
+                )
+                db.add(course)
+                await db.flush()
+            else:
+                course.title, course.position = lvl["title"], c_pos
+
+            for l_pos, ref in enumerate(lvl["lessons"]):
+                lesson_key = f"{t['id']}.{ref['slug']}"
+                values = dict(
+                    course_id=course.id,
+                    track_id=track.id,
+                    slug=ref["slug"],
+                    title=ref["title"],
+                    description=ref.get("description", ""),
+                    level=lvl["level"],
+                    position=l_pos,
+                    is_model_lesson=ref["is_model_lesson"],
+                    prerequisites=ref["prerequisites"],  # curriculum 단축형 그대로 보존
+                    status=ref["status"],
+                    # F-CURR-001 선택 필드 — 픽스처에 없으면 None(직렬화 시 키 생략)
+                    curriculum_tags=ref.get("tags"),
+                    key_concepts=ref.get("key_concepts"),
+                    ai_links=ref.get("ai_links"),
+                    sub_topics=ref.get("sub_topics"),
+                )
+                lesson = await db.scalar(select(Lesson).where(Lesson.lesson_id == lesson_key))
+                if lesson is None:
+                    db.add(Lesson(lesson_id=lesson_key, tags=[], **values))
+                else:
+                    for k, v in values.items():
+                        setattr(lesson, k, v)
+
+    # 프루닝 — 픽스처에 없는 레슨 삭제(트랙 전체 대상), 이후 빈/제거된 코스 삭제
+    await db.flush()
+    stale_lessons = (
+        await db.scalars(select(Lesson).where(Lesson.lesson_id.not_in(fixture_lesson_ids)))
+    ).all()
+    for stale in stale_lessons:
+        await db.delete(stale)
+    await db.flush()
+    all_tracks = (await db.scalars(select(Track))).all()
+    track_key_by_id = {tr.id: tr.track_key for tr in all_tracks}
+    for course in (await db.scalars(select(Course))).all():
+        levels = fixture_levels.get(track_key_by_id.get(course.track_id, ""), set())
+        if course.level not in levels:
+            await db.delete(course)
+
+
+async def seed_content_lesson(db: AsyncSession, bundle: dict[str, Any]) -> None:
+    """저작된 레슨 1개 적재 — status는 lesson.json metadata 그대로(발행은 사람 검수 후 별도).
+
+    notebook.json이 없으면 개념 전용 레슨: notebooks/cells 미생성(기존 것이 있으면 제거).
+    """
+    meta = bundle["lesson"]["metadata"]
+    lesson_key = bundle["lesson"]["lesson_id"]
+    lesson = await db.scalar(select(Lesson).where(Lesson.lesson_id == lesson_key))
+    if lesson is None:
+        raise RuntimeError(f"{lesson_key} 스텁이 없습니다 — seed_curriculum 선행 필요")
+    # 정합 가드: curriculum.json(스텁)과 lesson.json metadata의 status 드리프트 방지
+    if lesson.status != meta["status"]:
+        raise RuntimeError(
+            f"{lesson_key} status 불일치 — curriculum.json={lesson.status!r} vs "
+            f"lesson.json metadata={meta['status']!r} (두 픽스처를 동기화하라)"
+        )
+    lesson.tags = meta["tags"]
+    lesson.status = meta["status"]
+    lesson.content_version = meta["content_version"]
+    lesson.concept = bundle["concept"]
+    lesson.applied = bundle["applied"]
+    lesson.viz_index = bundle["viz"]
+    await db.flush()
+
+    notebook = await db.scalar(select(Notebook).where(Notebook.lesson_id == lesson.id))
+    if bundle["notebook"] is None:
+        if notebook is not None:  # 개념 전용으로 전환된 경우 정리(cells CASCADE)
+            await db.delete(notebook)
+        await _upsert_content_version(db, lesson, meta)
+        return
+    if notebook is None:
+        notebook = Notebook(
+            lesson_id=lesson.id, schema_version=bundle["notebook"]["schema_version"]
+        )
+        db.add(notebook)
+        await db.flush()
+
+    for pos, cell_doc in enumerate(bundle["notebook"]["cells"]):
+        values = dict(
+            type=cell_doc["type"],
+            position=pos,
+            source=cell_doc.get("source"),
+            intentional_error=cell_doc.get("intentional_error", False),
+            learning_objective=cell_doc.get("learning_objective"),
+            path=lesson_cell_path(meta["track"], meta["slug"], cell_doc["id"]),
+        )
+        cell = await db.scalar(
+            select(Cell).where(Cell.notebook_id == notebook.id, Cell.cell_key == cell_doc["id"])
+        )
+        if cell is None:
+            cell = Cell(notebook_id=notebook.id, cell_key=cell_doc["id"], **values)
+            db.add(cell)
+            await db.flush()
+        else:
+            for k, v in values.items():
+                setattr(cell, k, v)
+
+        for fw, fw_doc in cell_doc.get("frameworks", {}).items():
+            for diff, var in fw_doc["variants"].items():
+                # 원본 variant dict 보존 적재 — optional 키(distractors/hints)는 없으면 NULL
+                v_values = dict(
+                    full_solution=var["full_solution"],
+                    slots=var["slots"],
+                    block_split=var["block_split"],
+                    distractors=var.get("distractors"),
+                    static_output=var["static_output"],
+                    reveal_on_complete=var["reveal_on_complete"],
+                    hints=var.get("hints"),
+                )
+                row = await db.scalar(
+                    select(CellVariant).where(
+                        CellVariant.cell_id == cell.id,
+                        CellVariant.framework == fw,
+                        CellVariant.difficulty == diff,
+                    )
+                )
+                if row is None:
+                    db.add(CellVariant(cell_id=cell.id, framework=fw, difficulty=diff, **v_values))
+                else:
+                    for k, v in v_values.items():
+                        setattr(row, k, v)
+
+    await _upsert_content_version(db, lesson, meta)
+
+
+async def _upsert_content_version(db: AsyncSession, lesson: Lesson, meta: dict[str, Any]) -> None:
+    version_row = await db.scalar(
+        select(ContentVersion).where(
+            ContentVersion.lesson_id == lesson.id,
+            ContentVersion.version == meta["content_version"],
+        )
+    )
+    published_at = datetime.now(timezone.utc) if meta["status"] == "published" else None
+    if version_row is None:
+        db.add(
+            ContentVersion(
+                lesson_id=lesson.id,
+                version=meta["content_version"],
+                status=meta["status"],
+                changelog="seed (scripts/seed.py)",
+                published_at=published_at,
+            )
+        )
+    else:
+        version_row.status = meta["status"]
+        if published_at and version_row.published_at is None:
+            version_row.published_at = published_at
+
+
+async def seed_news(db: AsyncSession, doc: dict[str, Any]) -> None:
+    for item in doc["items"]:
+        values = dict(
+            category=item["category"],
+            level=item["level"],
+            title=item["title"],
+            summary=item["summary"],
+            source=item["source"],
+            date=parse_news_date(item["date"]),
+            related_lesson=item["related_lesson"],
+        )
+        row = await db.scalar(select(NewsItem).where(NewsItem.news_key == item["id"]))
+        if row is None:
+            db.add(NewsItem(news_key=item["id"], **values))
+        else:
+            for k, v in values.items():
+                setattr(row, k, v)
+
+
+async def seed_all(db: AsyncSession, fixtures: dict[str, Any] | None = None) -> dict[str, Any]:
+    fixtures = fixtures or load_fixtures()
+    await seed_users(db)
+    await seed_curriculum(db, fixtures["curriculum"])
+    for bundle in fixtures["content_lessons"]:
+        await seed_content_lesson(db, bundle)
+    await seed_news(db, fixtures["news"])
+    await db.commit()
+    return fixtures
+
+
+# ---------- 왕복 무손실 검증 ----------
+
+def deep_diff(actual: Any, expected: Any, path: str = "$") -> list[str]:
+    if isinstance(actual, bool) != isinstance(expected, bool) or (
+        not isinstance(actual, type(expected)) and not isinstance(expected, type(actual))
+    ):
+        return [f"{path}: type {type(actual).__name__} != {type(expected).__name__}"]
+    if isinstance(actual, dict):
+        diffs: list[str] = []
+        for key in sorted(actual.keys() | expected.keys()):
+            if key not in actual:
+                diffs.append(f"{path}.{key}: 직렬화 결과에 없음")
+            elif key not in expected:
+                diffs.append(f"{path}.{key}: 원본 픽스처에 없음")
+            else:
+                diffs += deep_diff(actual[key], expected[key], f"{path}.{key}")
+        return diffs
+    if isinstance(actual, list):
+        if len(actual) != len(expected):
+            return [f"{path}: len {len(actual)} != {len(expected)}"]
+        diffs = []
+        for i, (a, e) in enumerate(zip(actual, expected)):
+            diffs += deep_diff(a, e, f"{path}[{i}]")
+        return diffs
+    if actual != expected:
+        return [f"{path}: {actual!r} != {expected!r}"]
+    return []
+
+
+async def verify_roundtrip(db: AsyncSession, fixtures: dict[str, Any]) -> list[str]:
+    """직렬화 왕복 무손실 — 픽스처(curriculum.json + 각 레슨 번들) 그대로와 비교.
+
+    status는 치환 없이 픽스처 원본 기준(curriculum.json ↔ lesson.json metadata 일치는
+    seed_content_lesson의 정합 가드가 보장).
+    """
+    diffs: list[str] = []
+
+    curriculum_doc = await curriculum_service.get_curriculum_doc(db)
+    CurriculumDoc.model_validate(curriculum_doc)  # 계약 shape 검증
+    diffs += deep_diff(curriculum_doc, fixtures["curriculum"], "curriculum")
+
+    for bundle in fixtures["content_lessons"]:
+        key = bundle["lesson"]["lesson_id"]
+        lesson = await db.scalar(
+            select(Lesson)
+            .options(selectinload(Lesson.notebook))
+            .where(Lesson.lesson_id == key)
+        )
+        if lesson is None:
+            diffs.append(f"{key}: DB에 없음")
+            continue
+        lesson_doc = curriculum_service.lesson_doc(lesson)
+        LessonDoc.model_validate(lesson_doc)
+        diffs += deep_diff(lesson_doc, bundle["lesson"], f"{key}.lesson")
+        diffs += deep_diff(lesson.concept, bundle["concept"], f"{key}.concept")
+        if bundle["applied"] is not None:
+            diffs += deep_diff(lesson.applied, bundle["applied"], f"{key}.applied")
+        elif lesson.applied is not None:
+            diffs.append(f"{key}.applied: 픽스처에 없는데 DB에 존재")
+        if bundle["notebook"] is not None:
+            notebook_doc = await curriculum_service.get_notebook_doc(db, lesson)
+            diffs += deep_diff(notebook_doc, bundle["notebook"], f"{key}.notebook")
+
+    news_doc = await curriculum_service.get_news_doc(db)
+    NewsDoc.model_validate(news_doc)  # news는 날짜를 ISO로 정규화하므로 shape만 검증
+
+    return diffs
+
+
+async def main() -> None:
+    fixtures = load_fixtures()
+    async with get_sessionmaker()() as db:
+        await seed_all(db, fixtures)
+        diffs = await verify_roundtrip(db, fixtures)
+        for d in diffs:
+            print(f"DIFF {d}")
+        assert not diffs, f"왕복 무손실 검증 실패: deep-diff {len(diffs)}건"
+        lessons_summary = ", ".join(
+            f"{b['lesson']['lesson_id']}({b['lesson']['metadata']['status']}"
+            f"{',concept-only' if b['notebook'] is None else ''})"
+            for b in fixtures["content_lessons"]
+        )
+        print(
+            "seed OK — users=3, curriculum tracks="
+            f"{len(fixtures['curriculum']['tracks'])}, "
+            f"content lessons=[{lessons_summary}], "
+            f"news items={len(fixtures['news']['items'])}, roundtrip deep-diff=0"
+        )
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
