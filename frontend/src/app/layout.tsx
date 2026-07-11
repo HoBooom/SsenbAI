@@ -32,13 +32,6 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ko" className={`${inter.variable} ${notoSansKr.variable}`}>
-      <head>
-        {/* Pretendard — Inter 골격에 맞춘 한글 1순위(design.md v2). 동적 서브셋(필요 글자만). */}
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
-        />
-      </head>
       <body>
         <Chrome>{children}</Chrome>
       </body>
