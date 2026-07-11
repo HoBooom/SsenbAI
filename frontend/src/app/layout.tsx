@@ -1,23 +1,7 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_KR } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { Chrome } from "@/components/site/Chrome";
-
-// Paper & Ink 디자인 언어(design.md v2) — 라틴은 Inter, 한글은 Noto Sans KR.
-const inter = Inter({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const notoSansKr = Noto_Sans_KR({
-  weight: ["400", "500", "600", "700", "900"],
-  subsets: ["latin"],
-  variable: "--font-noto",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "SsenbAI — GPU 없이 체화하는 AI 교육",
@@ -31,7 +15,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ko" className={`${inter.variable} ${notoSansKr.variable}`}>
+    <html lang="ko">
+      {/* Paper & Ink 폰트 — Claude Design 프로토타입과 동일: Inter·Noto Sans KR은
+          Google Fonts 직접 로드, Pretendard는 self-host(globals.css @font-face). */}
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body>
         <Chrome>{children}</Chrome>
       </body>
