@@ -235,7 +235,7 @@ export function GlobalNav() {
           )}
           <Link
             href={MODEL_LESSON}
-            className="whitespace-nowrap rounded-md bg-primary px-5 py-[11px] text-[15px] font-bold text-on-dark transition-transform duration-100 active:scale-95"
+            className="whitespace-nowrap rounded-md bg-coral px-5 py-[11px] text-[15px] font-bold text-on-dark transition-transform duration-100 hover:bg-coral-active active:scale-95"
           >
             학습하기
           </Link>
@@ -347,7 +347,7 @@ export function GlobalNav() {
               <Link
                 href={MODEL_LESSON}
                 onClick={close}
-                className="flex-1 rounded-md bg-primary py-[11px] text-center text-[15px] font-bold text-on-dark transition-transform duration-100 active:scale-95"
+                className="flex-1 rounded-md bg-coral py-[11px] text-center text-[15px] font-bold text-on-dark transition-transform duration-100 hover:bg-coral-active active:scale-95"
               >
                 학습하기
               </Link>
