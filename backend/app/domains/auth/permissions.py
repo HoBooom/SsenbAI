@@ -16,6 +16,7 @@ _SUPER = {"super_admin"}
 PERMISSIONS: dict[str, dict[str, set[str]]] = {
     "curriculum": {"read": _ALL},
     "lesson": {"read": _ALL, "read_unpublished": _INSTRUCTOR_UP},
+    "content": {"edit": _INSTRUCTOR_UP},  # F-CONTENT-001 §7 인라인 편집
     "validate": {"execute": _ALL},
     "progress": {"write_own": _ALL, "read_own": _ALL},
     "classes": {"manage": _INSTRUCTOR_UP},

@@ -1,0 +1,219 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "gd-lr-frames",
+      "title": "학습률에 따른 경사하강 — 수렴·진동·발산",
+      "type": "frames",
+      "bound_section": "gradient-descent",
+      "frames": {
+        "default_state": "converge",
+        "aspect_ratio": "16:9",
+        "source": "src/gd-lr-frames.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "converge",
+            "label": "적당한 보폭 — 수렴",
+            "frame": "frames/gd-lr-frames/converge.webp",
+            "alt": "학습률 0.3 — 공이 골짜기를 향해 점점 짧은 걸음으로 안착하는 경로"
+          },
+          {
+            "id": "oscillate",
+            "label": "큰 보폭 — 진동",
+            "frame": "frames/gd-lr-frames/oscillate.webp",
+            "alt": "학습률 0.9 — 골짜기를 좌우로 건너뛰며 천천히 좁혀지는 지그재그 경로"
+          },
+          {
+            "id": "diverge",
+            "label": "너무 큰 보폭 — 발산",
+            "frame": "frames/gd-lr-frames/diverge.webp",
+            "alt": "학습률 1.1 — 걸음마다 골짜기 반대편 더 높은 곳으로 튕겨 올라가는 경로"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gd-simulator",
+      "title": "경사하강 시뮬레이터 — 학습률과 수렴·진동·발산",
+      "asset": "gd-simulator.html",
+      "type": "interactive",
+      "bound_section": "gradient-descent",
+      "params": {
+        "loss": "w^2",
+        "lr_range": [
+          0.05,
+          1.15
+        ],
+        "w0": 2.6
+      },
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 480
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "momentum-adam-race",
+      "title": "SGD vs Momentum vs Adam 경주",
+      "asset": "momentum-adam-race.html",
+      "type": "animation",
+      "bound_section": "momentum-and-adam",
+      "params": {
+        "loss": "0.5*(x^2+25y^2)",
+        "steps": 80,
+        "sgd": {
+          "lr": 0.06
+        },
+        "momentum": {
+          "lr": 0.012,
+          "beta": 0.9
+        },
+        "adam": {
+          "lr": 0.15,
+          "beta1": 0.9,
+          "beta2": 0.999,
+          "bias_correction": true
+        }
+      },
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 480
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "lr-schedule",
+      "title": "학습률 스케줄 — Warmup+Cosine vs Step Decay",
+      "asset": "lr-schedule.html",
+      "type": "plot",
+      "bound_section": "lr-schedule-and-clipping",
+      "params": {
+        "total_steps": 1000,
+        "warmup_steps": 100,
+        "step_decay_at": [
+          500,
+          750
+        ]
+      },
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; style-src 'unsafe-inline'",
+        "max_height_px": 460
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "sgd-noise-tradeoff-states",
+      "title": "full-batch vs mini-batch SGD — 노이즈·계산량 트레이드오프",
+      "type": "frames",
+      "bound_section": "sgd-and-mini-batch",
+      "frames": {
+        "default_state": "full-batch",
+        "aspect_ratio": "16:9",
+        "source": "src/sgd-noise-tradeoff-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "full-batch",
+            "label": "전체 배치 — 정확·비쌈",
+            "frame": "frames/sgd-noise-tradeoff-states/full-batch.webp",
+            "alt": "정확한 기울기로 6걸음 만에 매끈하게 골짜기에 도착하지만, 걸음마다 데이터 100만 개를 채점해 총 600만 번 계산하는 경로"
+          },
+          {
+            "id": "mini-batch",
+            "label": "미니배치 — 비틀·쌈",
+            "frame": "frames/sgd-noise-tradeoff-states/mini-batch.webp",
+            "alt": "무작위 배치로 어림한 기울기라 40걸음 비틀거리지만, 걸음마다 128개만 봐서 총 5,120번만 계산하는 경로"
+          },
+          {
+            "id": "compare",
+            "label": "겹쳐 비교",
+            "frame": "frames/sgd-noise-tradeoff-states/compare.webp",
+            "alt": "두 경로를 겹쳐, SGD가 거의 같은 골짜기 바닥에 약 1,172배 적은 계산으로 도달함을 보여주는 그림"
+          }
+        ]
+      }
+    },
+    {
+      "id": "momentum-smoothing-states",
+      "title": "좁고 긴 계곡 — 경사하강 지그재그 vs Momentum",
+      "type": "frames",
+      "bound_section": "momentum-and-adam",
+      "frames": {
+        "default_state": "plain-gd",
+        "aspect_ratio": "16:9",
+        "source": "src/momentum-smoothing-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "plain-gd",
+            "label": "그냥 경사하강 — 지그재그",
+            "frame": "frames/momentum-smoothing-states/plain-gd.webp",
+            "alt": "L(x,y)=x^2+25y^2 등고선 위에서 학습률 0.038의 경사하강이 좁은 계곡을 좌우로 26번 지그재그하며 바닥에 못 미치고 멈춘 경로"
+          },
+          {
+            "id": "momentum",
+            "label": "Momentum 적용 — 매끄럽게 가속",
+            "frame": "frames/momentum-smoothing-states/momentum.webp",
+            "alt": "같은 등고선 위에서 관성 계수 0.9의 Momentum이 좌우 흔들림을 상쇄하며 15걸음 만에 계곡 바닥(최소점)에 매끄럽게 도착한 경로"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lr-schedule-shape-states",
+      "title": "학습률 곡선의 모양 — 일정한 보폭 vs warmup+cosine",
+      "type": "frames",
+      "bound_section": "lr-schedule-and-clipping",
+      "frames": {
+        "default_state": "constant",
+        "aspect_ratio": "16:9",
+        "source": "src/lr-schedule-shape-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "constant",
+            "label": "일정한 보폭",
+            "frame": "frames/lr-schedule-shape-states/constant.webp",
+            "alt": "왼쪽은 스텝 내내 0.98로 평평한 학습률 직선, 오른쪽은 그 일정한 보폭으로 골짜기를 좌우로 계속 넘나들며 끝점 w≈1.32에 안착하지 못한 경사하강 경로"
+          },
+          {
+            "id": "warmup-cosine",
+            "label": "warmup + cosine decay",
+            "frame": "frames/lr-schedule-shape-states/warmup-cosine.webp",
+            "alt": "왼쪽은 0에서 서서히 올라 정점을 찍고 코사인으로 부드럽게 0까지 내려가는 학습률 곡선, 오른쪽은 그 보폭으로 골짜기 바닥 w≈0에 정확히 안착하는 경사하강 경로"
+          }
+        ]
+      }
+    },
+    {
+      "id": "regularization-smoothness-states",
+      "title": "weight decay 유무 — 삐죽삐죽 vs 매끄러움",
+      "type": "frames",
+      "bound_section": "regularization",
+      "frames": {
+        "default_state": "no-decay",
+        "aspect_ratio": "16:9",
+        "source": "src/regularization-smoothness-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "no-decay",
+            "label": "weight decay 없음",
+            "frame": "frames/regularization-smoothness-states/no-decay.webp",
+            "alt": "완전히 같은 관측점 10개에 9차 다항식을 벌점 없이 맞춘 결과 — 모든 점을 지나가려다 위아래로 삐죽삐죽 요동치는 과적합 곡선, 최대 계수 27.5"
+          },
+          {
+            "id": "with-decay",
+            "label": "weight decay 있음",
+            "frame": "frames/regularization-smoothness-states/with-decay.webp",
+            "alt": "같은 관측점 10개에 같은 9차 다항식을 weight decay 벌점을 걸고 맞춘 결과 — 점을 조금 빗나가도 매끄럽게 완만한 추세만 따르는 곡선, 최대 계수 0.3"
+          }
+        ]
+      }
+    }
+  ]
+}

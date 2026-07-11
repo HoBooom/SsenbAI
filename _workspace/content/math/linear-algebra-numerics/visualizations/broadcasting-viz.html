@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>broadcasting — (3,1) + (1,4) → (3,4) 확장 과정</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  .steps { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: flex-start; }
+  .step { flex: 0 0 auto; }
+  .step h2 { font-size: 13px; font-weight: 600; margin: 0 0 var(--s1); }
+  .step .cap { font-size: 12px; color: var(--muted); margin-top: var(--s1); line-height: 1.5; max-width: 220px; }
+  svg { display: block; }
+  .cell { fill: var(--canvas); stroke: var(--hairline); stroke-width: 1; }
+  .cell-a { fill: var(--primary); fill-opacity: 0.16; stroke: var(--primary); stroke-width: 1.2; }
+  .cell-b { fill: var(--primary); fill-opacity: 0.06; stroke: var(--primary); stroke-width: 1.2; stroke-dasharray: none; }
+  .cell-ghost { fill: var(--canvas); stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+  .cell-out { fill: var(--canvas); stroke: var(--primary); stroke-width: 1.4; }
+  .num { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+  .num-ghost { fill: var(--muted); }
+  .num-out { fill: var(--primary); font-weight: 700; }
+  .shp { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; fill: var(--muted); text-anchor: middle; }
+  .plus { font-size: 16px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>broadcasting — 도장을 찍어 모양 맞추기</h1>
+  <p class="sub">(3,1) 열 벡터와 (1,4) 행 벡터를 더하면, 각자 부족한 방향으로 <b>자동 복사</b>되어 둘 다 (3,4)가 된 뒤 칸끼리 더해집니다. 점선 칸이 복사된 부분입니다.</p>
+
+  <div class="steps">
+    <div class="step">
+      <h2>1단계 — 원래 모양</h2>
+      <svg id="s1" width="216" height="190" viewBox="0 0 216 190" aria-label="a (3,1)과 b (1,4)"></svg>
+      <div class="cap">모양이 달라 그대로는 칸을 짝지을 수 없습니다. 길이가 1인 축만 늘어날 수 있습니다.</div>
+    </div>
+    <div class="step">
+      <h2>2단계 — 1인 축을 복사해 확장</h2>
+      <svg id="s2" width="216" height="190" viewBox="0 0 216 190" aria-label="가상 확장된 두 (3,4)"></svg>
+      <div class="cap">a는 열 방향으로 4번, b는 행 방향으로 3번 "도장"이 찍힙니다(실제 메모리 복사는 없음).</div>
+    </div>
+    <div class="step">
+      <h2>3단계 — 칸끼리 더해 (3,4)</h2>
+      <svg id="s3" width="150" height="190" viewBox="0 0 150 190" aria-label="결과 행렬 (3,4)"></svg>
+      <div class="cap">결과[i][j] = a[i] + b[j] (번호는 0부터). 예: 결과[2][3] = a[2] + b[3] = 20 + 4 = 24.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+  var CW = 30;
+
+  // 데이터: a는 (3,1), b는 (1,4)
+  var a = [[0], [10], [20]];
+  var b = [[1, 2, 3, 4]];
+
+  // ---- 실제 broadcasting 덧셈 계산 ----
+  function broadcastAdd(x, y) {          // x:(3,1), y:(1,4) → (3,4)
+    var R = Math.max(x.length, y.length);
+    var C = Math.max(x[0].length, y[0].length);
+    var out = [];
+    for (var i = 0; i < R; i++) {
+      var row = [];
+      for (var j = 0; j < C; j++) {
+        var xv = x[x.length === 1 ? 0 : i][x[0].length === 1 ? 0 : j];
+        var yv = y[y.length === 1 ? 0 : i][y[0].length === 1 ? 0 : j];
+        row.push(xv + yv);
+      }
+      out.push(row);
+    }
+    return out;
+  }
+  var out = broadcastAdd(a, b);
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function cell(g, x, y, val, cls, numCls, size) {
+    var s = size || CW;
+    g.appendChild(el('rect', { x: x, y: y, width: s, height: s, rx: s < CW ? 3 : 4, 'class': cls }));
+    g.appendChild(el('text', {
+      x: x + s / 2, y: y + s / 2,
+      'class': 'num' + (numCls ? ' ' + numCls : ''),
+      'font-size': s < CW ? 10 : 11
+    }, String(val)));
+  }
+
+  // ---- 1단계: 원래 모양 ----
+  (function () {
+    var svg = document.getElementById('s1');
+    var g = el('g', { transform: 'translate(10, 24)' });
+    for (var i = 0; i < 3; i++) cell(g, 0, i * CW, a[i][0], 'cell-a');
+    g.appendChild(el('text', { x: CW / 2, y: 3 * CW + 16, 'class': 'shp' }, '(3, 1)'));
+    g.appendChild(el('text', { x: CW + 26, y: 1.5 * CW, 'class': 'plus' }, '+'));
+    var gb = el('g', { transform: 'translate(' + (CW + 44) + ', ' + CW + ')' });
+    for (var j = 0; j < 4; j++) cell(gb, j * CW, 0, b[0][j], 'cell-b');
+    gb.appendChild(el('text', { x: 2 * CW, y: CW + 16, 'class': 'shp' }, '(1, 4)'));
+    g.appendChild(gb);
+    svg.appendChild(g);
+  })();
+
+  // ---- 2단계: 가상 확장 (작은 22px 격자 두 개) ----
+  (function () {
+    var S = 22;
+    var svg = document.getElementById('s2');
+    var g = el('g', { transform: 'translate(10, 24)' });
+    // a 확장: (3,4) — 0열이 원본, 1..3열은 복사(점선)
+    for (var i = 0; i < 3; i++)
+      for (var j = 0; j < 4; j++)
+        cell(g, j * S, i * S, a[i][0],
+             j === 0 ? 'cell-a' : 'cell-ghost', j === 0 ? '' : 'num-ghost', S);
+    g.appendChild(el('text', { x: 2 * S, y: 3 * S + 14, 'class': 'shp' }, 'a → (3, 4)'));
+    // b 확장: (3,4) — 0행이 원본, 1..2행은 복사(점선)
+    var gb = el('g', { transform: 'translate(108, 0)' });
+    for (var i2 = 0; i2 < 3; i2++)
+      for (var j2 = 0; j2 < 4; j2++)
+        cell(gb, j2 * S, i2 * S, b[0][j2],
+             i2 === 0 ? 'cell-b' : 'cell-ghost', i2 === 0 ? '' : 'num-ghost', S);
+    gb.appendChild(el('text', { x: 2 * S, y: 3 * S + 14, 'class': 'shp' }, 'b → (3, 4)'));
+    g.appendChild(gb);
+    svg.appendChild(g);
+  })();
+
+  // ---- 3단계: 결과 ----
+  (function () {
+    var svg = document.getElementById('s3');
+    var g = el('g', { transform: 'translate(10, 24)' });
+    for (var i = 0; i < 3; i++)
+      for (var j = 0; j < 4; j++)
+        cell(g, j * CW, i * CW, out[i][j], 'cell-out', 'num-out');
+    g.appendChild(el('text', { x: 2 * CW, y: 3 * CW + 16, 'class': 'shp' }, '결과 (3, 4)'));
+    svg.appendChild(g);
+  })();
+</script>
+</body>
+</html>

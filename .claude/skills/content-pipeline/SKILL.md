@@ -35,7 +35,7 @@ draft ──submit──▶ in_review ──approve──▶ approved ──publ
 
 ```
 1. Author        CMS UI(DB draft) 또는 git PR(markdown + notebook JSON)
-2. Validate(CI)  스키마 검증 · AST 파싱 · 블록 정합(full_solution↔block_split) · distractors medium만 · static_output+reveal_on_complete 존재 · 2축 난이도 규칙(easy/hard 오답 없음·medium 2N) · 졸업 가능성(full_solution+slots+block_split 항상) · 3프레임워크 완전성 · 깊이(easy/master) 완전성 · viz 샌드박스 · 모델 레슨 응용/아키텍처 정합
+2. Validate(CI)  스키마 검증 · AST 파싱 · 블록 정합(full_solution↔block_split) · distractors medium만 · static_output+reveal_on_complete 존재 · 2축 난이도 규칙(easy/hard 오답 없음·medium 2N) · 졸업 가능성(full_solution+slots+block_split 항상) · 3프레임워크 완전성 · 개념 본문 완전성(math `flow` 또는 레거시 body_md / 기존 easy/master) · math flow 형식·flow-레거시 배타(§3.2) · frames 형식·GIF 금지(§6.1) · 섹션 정리 카드·예시 코드 형식(§3.1 — 레거시 한정) · viz 샌드박스·외부 네트워크 금지 · 모델 레슨 응용/아키텍처 정합
 3. Human Review   검수 큐(review_tasks). NFR: 표준 콘텐츠 100% 사람 승인. content-reviewer 사전 심사(블록 정합·졸업 가능성·static_output 품질)
 4. Publish(CD)    status→published · content_version++ · 콘텐츠 재배포 · staging→prod
 5. Observe        빌드 상태 · 검수 백로그 · 리텐션(D1/D7·난이도 진행 깊이)

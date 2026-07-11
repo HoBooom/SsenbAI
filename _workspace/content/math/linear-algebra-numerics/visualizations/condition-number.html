@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>condition number — 단위원이 찌그러지는 정도</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  .layout { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: flex-start; }
+  canvas { display: block; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+  .side { flex: 1 1 250px; min-width: 230px; }
+  .matgrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1) var(--s2); margin-bottom: var(--s2); }
+  .ctl { display: grid; grid-template-columns: 34px 1fr 44px; align-items: center; gap: 6px; }
+  .ctl label { font-size: 13px; font-weight: 600; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .ctl output { font-size: 12px; font-weight: 600; color: var(--primary); text-align: right; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  input[type=range] { width: 100%; accent-color: var(--primary); height: 20px; }
+  .readout { padding: var(--s2); border: 1px solid var(--hairline); border-radius: 8px; }
+  .readout .kappa { font-size: 24px; font-weight: 700; color: var(--primary); font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .readout .tag { font-size: 13px; font-weight: 600; margin-left: var(--s1); }
+  .readout .row { font-size: 12px; color: var(--muted); margin-top: var(--s1); font-family: ui-monospace, "SF Mono", Menlo, monospace; line-height: 1.7; }
+  .note { font-size: 12px; color: var(--muted); margin-top: var(--s1); line-height: 1.6; }
+  .legend { font-size: 12px; color: var(--muted); margin-top: var(--s1); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>condition number &kappa; — 단위원이 타원으로</h1>
+  <p class="sub">행렬 A의 네 성분을 움직여 보세요. 점선 단위원 위의 점들이 A를 통과하면 타원이 됩니다. 가장 늘어난 배율 &divide; 가장 눌린 배율 = &kappa;. 타원이 바늘처럼 얇아질수록 &kappa;가 폭발합니다.</p>
+
+  <div class="layout">
+    <div>
+      <canvas id="plane" width="300" height="300" aria-label="단위원과 A가 만든 타원"></canvas>
+      <div class="legend">점선 = 단위원 · 실선 = A로 변환한 타원 · 두 화살표 = 최대/최소 늘림 방향</div>
+    </div>
+    <div class="side">
+      <div class="matgrid">
+        <div class="ctl"><label for="a">a</label><input id="a" type="range" min="-3" max="3" step="0.1" value="2" /><output id="av">2.0</output></div>
+        <div class="ctl"><label for="b">b</label><input id="b" type="range" min="-3" max="3" step="0.1" value="1" /><output id="bv">1.0</output></div>
+        <div class="ctl"><label for="c">c</label><input id="c" type="range" min="-3" max="3" step="0.1" value="1" /><output id="cv">1.0</output></div>
+        <div class="ctl"><label for="d">d</label><input id="d" type="range" min="-3" max="3" step="0.1" value="1.5" /><output id="dv">1.5</output></div>
+      </div>
+      <div class="readout">
+        <div><span class="kappa" id="kappa"></span><span class="tag" id="tag"></span></div>
+        <div class="row" id="sig"></div>
+        <div class="row" id="mat"></div>
+      </div>
+      <div class="note">&kappa;(A) = &sigma;<sub>max</sub> / &sigma;<sub>min</sub>. 입력의 상대 오차가 출력에서 최대 &kappa;배로 증폭될 수 있습니다. b와 c·d를 조절해 두 열을 거의 평행하게 만들어 보세요 — &kappa;가 치솟습니다.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var SIDE = 300, C0 = SIDE / 2, UNIT = 34;   // 길이 1 = 34px (최대 |성분| 3×√2 대비 여유)
+  var cv = document.getElementById('plane');
+  var ctx = cv.getContext('2d');
+  var ids = ['a', 'b', 'c', 'd'];
+  var sliders = {}, outs = {};
+  ids.forEach(function (k) {
+    sliders[k] = document.getElementById(k);
+    outs[k] = document.getElementById(k + 'v');
+  });
+  var elK = document.getElementById('kappa'), elTag = document.getElementById('tag');
+  var elSig = document.getElementById('sig'), elMat = document.getElementById('mat');
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return (v && v.trim()) ? v.trim() : fallback;
+  }
+
+  // ---- 실제 특이값 계산: AᵀA의 고유값 → σ = √λ ----
+  function singularValues(a, b, c, d) {
+    // M = AᵀA = [[a²+c², ab+cd], [ab+cd, b²+d²]]
+    var m11 = a * a + c * c, m22 = b * b + d * d, m12 = a * b + c * d;
+    var tr = m11 + m22, det = m11 * m22 - m12 * m12;
+    var disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+    var l1 = tr / 2 + disc, l2 = tr / 2 - disc;      // λ1 ≥ λ2 ≥ 0
+    return [Math.sqrt(Math.max(0, l1)), Math.sqrt(Math.max(0, l2))];
+  }
+  // σmax 방향(오른쪽 특이벡터): M의 고유벡터
+  function topEigenvector(a, b, c, d, lambda) {
+    var m11 = a * a + c * c, m12 = a * b + c * d, m22 = b * b + d * d;
+    var vx, vy;
+    if (Math.abs(m12) > 1e-12) { vx = lambda - m22; vy = m12; }
+    else { vx = m11 >= m22 ? 1 : 0; vy = m11 >= m22 ? 0 : 1; }
+    var n = Math.hypot(vx, vy) || 1;
+    return [vx / n, vy / n];
+  }
+  function apply(A, v) { return [A[0] * v[0] + A[1] * v[1], A[2] * v[0] + A[3] * v[1]]; }
+
+  function toPx(v) { return [C0 + v[0] * UNIT, C0 - v[1] * UNIT]; }
+
+  function arrow(v, color) {
+    var p = toPx(v);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(C0, C0); ctx.lineTo(p[0], p[1]); ctx.stroke();
+    var ang = Math.atan2(p[1] - C0, p[0] - C0), L = 8;
+    ctx.beginPath();
+    ctx.moveTo(p[0], p[1]);
+    ctx.lineTo(p[0] - L * Math.cos(ang - 0.45), p[1] - L * Math.sin(ang - 0.45));
+    ctx.lineTo(p[0] - L * Math.cos(ang + 0.45), p[1] - L * Math.sin(ang + 0.45));
+    ctx.closePath(); ctx.fill();
+  }
+
+  function render() {
+    var a = +sliders.a.value, b = +sliders.b.value, c = +sliders.c.value, d = +sliders.d.value;
+    ids.forEach(function (k) { outs[k].textContent = (+sliders[k].value).toFixed(1); });
+    var A = [a, b, c, d];
+
+    var sv = singularValues(a, b, c, d);
+    var s1 = sv[0], s2 = sv[1];
+    var singular = s2 < 1e-9;
+    var kappa = singular ? Infinity : s1 / s2;
+
+    var primary = css('--color-primary', '#0066cc');
+    var ink = css('--color-ink', '#1d1d1f');
+    var hairline = css('--color-hairline', '#e0e0e0');
+    var muted = css('--color-ink-muted', '#7a7a7a');
+
+    ctx.clearRect(0, 0, SIDE, SIDE);
+    // 축
+    ctx.strokeStyle = hairline; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, C0); ctx.lineTo(SIDE, C0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(C0, 0); ctx.lineTo(C0, SIDE); ctx.stroke();
+    // 단위원(점선)
+    ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(C0, C0, UNIT, 0, 2 * Math.PI); ctx.stroke();
+    ctx.setLineDash([]);
+    // 타원: 단위원 위 점들을 실제로 A에 통과시켜 그린다
+    ctx.strokeStyle = primary; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var i = 0; i <= 120; i++) {
+      var t = 2 * Math.PI * i / 120;
+      var w = apply(A, [Math.cos(t), Math.sin(t)]);
+      var p = toPx(w);
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    }
+    ctx.stroke();
+    // 최대/최소 늘림 방향 화살표: v1, v2를 A에 통과시킨 상(σ1, σ2 길이)
+    if (!singular || s1 > 1e-9) {
+      var m11 = a * a + c * c, m22 = b * b + d * d, m12 = a * b + c * d;
+      var tr = m11 + m22, det = m11 * m22 - m12 * m12;
+      var disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+      var v1 = topEigenvector(a, b, c, d, tr / 2 + disc);
+      var v2 = [-v1[1], v1[0]];                       // 직교 방향
+      arrow(apply(A, v1), primary);
+      arrow(apply(A, v2), ink);
+    }
+
+    elK.innerHTML = singular ? 'κ = ∞' : 'κ = ' + (kappa >= 100 ? kappa.toFixed(0) : kappa.toFixed(2));
+    var tag;
+    if (singular) tag = '특이 행렬 — 역행렬 없음';
+    else if (kappa < 3) tag = '건강한 행렬';
+    else if (kappa < 20) tag = '살짝 민감';
+    else tag = '민감! 오차가 크게 증폭';
+    elTag.textContent = tag;
+    elSig.textContent = 'σmax = ' + s1.toFixed(3) + ',  σmin = ' + s2.toFixed(3);
+    elMat.textContent = 'A = [[' + a.toFixed(1) + ', ' + b.toFixed(1) + '], [' + c.toFixed(1) + ', ' + d.toFixed(1) + ']]';
+  }
+
+  ids.forEach(function (k) { sliders[k].addEventListener('input', render); });
+  render();
+</script>
+</body>
+</html>

@@ -17,8 +17,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.curriculum.models import Cell, Lesson, Notebook
 from app.domains.curriculum.service import get_visible_lesson
-from app.domains.progress.models import Progress, RetentionMetric, UserCellState
-from app.domains.progress.schemas import ProgressUpdate
+from app.domains.progress.models import (
+    Progress,
+    RetentionMetric,
+    UserCellState,
+    UserSectionState,
+)
+from app.domains.progress.schemas import ProgressUpdate, SectionProgressUpdate
 from app.domains.users.models import User
 from app.shared.errors import ApiError
 
@@ -52,7 +57,51 @@ async def get_progress_doc(db: AsyncSession, user: User) -> dict[str, Any]:
             "difficulty": state.difficulty,
             "correct_at": state.correct_at.isoformat(),
         }
-    return {"completed_lessons": list(completed), "cell_states": cell_states}
+    section_rows = (
+        await db.execute(
+            select(Lesson.lesson_id, UserSectionState)
+            .join(Lesson, UserSectionState.lesson_id == Lesson.id)
+            .where(UserSectionState.user_id == user.id)
+            .order_by(UserSectionState.updated_at)
+        )
+    ).all()
+    section_states: dict[str, dict[str, str]] = {
+        f"{lesson_key}::{state.section_id}": {
+            "status": state.status,
+            "updated_at": state.updated_at.isoformat(),
+        }
+        for lesson_key, state in section_rows  # studying·completed 모두 노출
+    }
+    return {
+        "completed_lessons": list(completed),
+        "cell_states": cell_states,
+        "section_states": section_states,
+    }
+
+
+async def _upsert_retention_visit(
+    db: AsyncSession, user: User, now: datetime, difficulty: str | None = None
+) -> None:
+    """retention_metrics (user, 오늘) 방문 upsert — difficulty가 있으면 더 깊은 쪽으로만 갱신."""
+    today = now.date()
+    metric = await db.scalar(
+        select(RetentionMetric).where(
+            RetentionMetric.user_id == user.id, RetentionMetric.metric_date == today
+        )
+    )
+    if metric is None:
+        db.add(
+            RetentionMetric(
+                user_id=user.id, metric_date=today, visited=True,
+                max_difficulty_depth=difficulty,
+            )
+        )
+        return
+    metric.visited = True
+    if difficulty is not None and _DEPTH_RANK[difficulty] > _DEPTH_RANK.get(
+        metric.max_difficulty_depth or "", 0
+    ):
+        metric.max_difficulty_depth = difficulty
 
 
 async def record_progress(db: AsyncSession, user: User, upd: ProgressUpdate) -> None:
@@ -96,23 +145,7 @@ async def record_progress(db: AsyncSession, user: User, upd: ProgressUpdate) -> 
     await db.execute(stmt)
 
     # 2) retention_metrics (user, 오늘) upsert — 더 깊은 난이도로만 갱신
-    today = now.date()
-    metric = await db.scalar(
-        select(RetentionMetric).where(
-            RetentionMetric.user_id == user.id, RetentionMetric.metric_date == today
-        )
-    )
-    if metric is None:
-        db.add(
-            RetentionMetric(
-                user_id=user.id, metric_date=today, visited=True,
-                max_difficulty_depth=upd.difficulty,
-            )
-        )
-    else:
-        metric.visited = True
-        if _DEPTH_RANK[upd.difficulty] > _DEPTH_RANK.get(metric.max_difficulty_depth or "", 0):
-            metric.max_difficulty_depth = upd.difficulty
+    await _upsert_retention_visit(db, user, now, difficulty=upd.difficulty)
 
     # 3) progress upsert — 레슨 전 code 셀 correct면 completed, 아니면 started
     code_cell_ids = set(
@@ -144,6 +177,76 @@ async def record_progress(db: AsyncSession, user: User, upd: ProgressUpdate) -> 
     if prog is None:
         db.add(Progress(user_id=user.id, lesson_id=lesson.id, status=status, last_run_at=now))
     else:
+        prog.status = status
+        prog.last_run_at = now
+
+    await db.commit()
+
+
+async def record_section_progress(
+    db: AsyncSession, user: User, upd: SectionProgressUpdate
+) -> None:
+    """섹션 단위 진도(api-spec §4, 2026-07-05) — 세부 목차 페이지 분할용.
+
+    user_section_state upsert(studying은 completed를 강등하지 않음 — 업그레이드 전용)
+    + retention_metrics 방문 upsert(depth 갱신 없음)
+    + 개념 전용 레슨(notebook 없음)은 concept.sections 전부 completed 시 progress.status='completed'.
+    """
+    lesson = await get_visible_lesson(db, upd.lesson_id, user)  # learner 미발행 → 404 동일
+
+    # concept.sections에 존재하는 section_id만 허용 (섹션 정본은 concept JSONB)
+    section_ids = [
+        s.get("id") for s in ((lesson.concept or {}).get("sections") or [])
+    ]
+    if upd.section_id not in section_ids:
+        raise ApiError(404, "SECTION_NOT_FOUND", f"섹션을 찾을 수 없습니다: {upd.section_id}")
+
+    now = datetime.now(timezone.utc)
+
+    # 1) user_section_state upsert — completed→studying 강등은 무시(기존 행 유지)
+    stmt = pg_insert(UserSectionState).values(
+        user_id=user.id, lesson_id=lesson.id, section_id=upd.section_id, status=upd.state
+    )
+    if upd.state == "completed":
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["user_id", "lesson_id", "section_id"],
+            set_={"status": "completed", "updated_at": now},
+        )
+    else:  # studying — 기존 행이 completed면 no-op(where 불일치 시 갱신 자체를 생략)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["user_id", "lesson_id", "section_id"],
+            set_={"status": "studying", "updated_at": now},
+            where=UserSectionState.__table__.c.status != "completed",
+        )
+    await db.execute(stmt)
+
+    # 2) retention_metrics (user, 오늘) 방문 upsert — 섹션 열람은 depth 갱신 없음
+    await _upsert_retention_visit(db, user, now)
+
+    # 3) progress upsert — 개념 전용 레슨만 섹션 기준 완료 판정(노트북 레슨은 셀 기준 유지)
+    completed_ids = set(
+        (
+            await db.scalars(
+                select(UserSectionState.section_id).where(
+                    UserSectionState.user_id == user.id,
+                    UserSectionState.lesson_id == lesson.id,
+                    UserSectionState.status == "completed",
+                )
+            )
+        ).all()
+    )
+    concept_only = lesson.notebook is None
+    status = (
+        "completed"
+        if concept_only and section_ids and set(section_ids) <= completed_ids
+        else "started"
+    )
+    prog = await db.scalar(
+        select(Progress).where(Progress.user_id == user.id, Progress.lesson_id == lesson.id)
+    )
+    if prog is None:
+        db.add(Progress(user_id=user.id, lesson_id=lesson.id, status=status, last_run_at=now))
+    elif not (prog.status == "completed" and status == "started"):  # 섹션 열람은 완료를 강등하지 않음
         prog.status = status
         prog.last_run_at = now
 

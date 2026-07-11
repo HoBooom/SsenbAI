@@ -1,0 +1,271 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "matmul-structure-frames",
+      "title": "행렬곱의 구조 — 칸 하나 → 행 하나 → 전체",
+      "type": "frames",
+      "bound_section": "matmul-transpose",
+      "frames": {
+        "default_state": "one-cell",
+        "aspect_ratio": "16:9",
+        "source": "src/matmul-structure-frames.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "one-cell",
+            "label": "칸 하나 — 행 × 열 내적",
+            "frame": "frames/matmul-structure-frames/one-cell.webp",
+            "alt": "결과 C의 1행 1열 칸 = A의 1행 (1,2)와 B의 1열 (5,7)의 내적 1×5+2×7=19"
+          },
+          {
+            "id": "one-row",
+            "label": "행 하나 — A의 1행 × B 전체",
+            "frame": "frames/matmul-structure-frames/one-row.webp",
+            "alt": "A의 1행을 B의 모든 열에 훑어 C의 1행 전체 (19,22)가 채워진 상태"
+          },
+          {
+            "id": "full",
+            "label": "전체 — C의 네 칸 완성",
+            "frame": "frames/matmul-structure-frames/full.webp",
+            "alt": "A의 2행까지 훑어 C=[[19,22],[43,50]] 네 칸이 모두 채워진 완성 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "matmul-stepper",
+      "title": "행렬곱 스텝퍼 — 행 × 열 = 칸 하나",
+      "asset": "matmul-stepper.html",
+      "type": "interactive",
+      "bound_section": "matmul-transpose",
+      "params": {
+        "A_shape": [
+          2,
+          3
+        ],
+        "B_shape": [
+          3,
+          2
+        ]
+      },
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 420
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "broadcasting-viz",
+      "title": "broadcasting — (3,1) + (1,4) → (3,4) 확장 과정",
+      "asset": "broadcasting-viz.html",
+      "type": "plot",
+      "bound_section": "broadcasting",
+      "params": {
+        "a_shape": [
+          3,
+          1
+        ],
+        "b_shape": [
+          1,
+          4
+        ]
+      },
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 400
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "condition-number",
+      "title": "condition number κ — 단위원이 타원으로",
+      "asset": "condition-number.html",
+      "type": "interactive",
+      "bound_section": "condition-number",
+      "params": {
+        "entry_range": [
+          -3,
+          3
+        ],
+        "step": 0.1
+      },
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 460
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "rank-collapse-states",
+      "title": "rank와 정보 보존 — 3D 물체의 그림자로 보는 차원 붕괴",
+      "type": "frames",
+      "bound_section": "rank-inverse",
+      "frames": {
+        "default_state": "object",
+        "aspect_ratio": "16:9",
+        "source": "src/rank-collapse-3d.py",
+        "renderer": "manim",
+        "states": [
+          {
+            "id": "object",
+            "label": "3D 물체 — A·B는 다른 깊이",
+            "frame": "frames/rank-collapse-states/object.webp",
+            "alt": "3차원 공간에서 같은 (x,y) 위에 있지만 깊이(z)가 다른 두 점 A(파랑, 높음)·B(주황, 낮음)"
+          },
+          {
+            "id": "shadow",
+            "label": "그림자 — 바닥에 비추면 깊이 소실",
+            "frame": "frames/rank-collapse-states/shadow.webp",
+            "alt": "위에서 빛을 비춰 두 점을 바닥 평면에 투영하면 깊이(z)가 사라지고 A·B가 같은 그림자 점 S로 겹침"
+          },
+          {
+            "id": "collapse",
+            "label": "겹침 — 되돌릴 수 없음 (rank 붕괴)",
+            "frame": "frames/rank-collapse-states/collapse.webp",
+            "alt": "그림자 S만 보고는 원래 입력이 A였는지 B였는지 알 수 없음 — 서로 다른 입력이 같은 출력으로 겹쳐 역변환 불가"
+          }
+        ]
+      }
+    },
+    {
+      "id": "broadcast-stamp-states",
+      "title": "broadcasting — 작은 배열이 큰 배열에 도장처럼 복제",
+      "type": "frames",
+      "bound_section": "broadcasting",
+      "frames": {
+        "default_state": "vector",
+        "aspect_ratio": "16:9",
+        "source": "src/ch2-a.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "vector",
+            "label": "vector — 작은 (3,) 벡터",
+            "frame": "frames/broadcast-stamp-states/vector.webp",
+            "alt": "길이 3짜리 벡터 (10,20,30)이 (2,3) 행렬 X와 나란히 놓여 모양이 다른 상태"
+          },
+          {
+            "id": "stamp",
+            "label": "stamp — 각 행에 복제",
+            "frame": "frames/broadcast-stamp-states/stamp.webp",
+            "alt": "(3,) 벡터가 아래로 한 번 더 복제(점선)되어 (2,3) 모양으로 늘어난 상태"
+          },
+          {
+            "id": "result",
+            "label": "result — X + v",
+            "frame": "frames/broadcast-stamp-states/result.webp",
+            "alt": "늘어난 v가 X에 자리끼리 더해져 결과 [[11,22,33],[14,25,36]]가 완성된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "precision-loss-states",
+      "title": "부동소수점 눈금자 — 작은 수는 촘촘, 큰 수는 성김",
+      "type": "frames",
+      "bound_section": "floating-point-stability",
+      "frames": {
+        "default_state": "dense-small",
+        "aspect_ratio": "16:9",
+        "source": "src/ch2-a.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "dense-small",
+            "label": "작은 수 — 촘촘한 눈금",
+            "frame": "frames/precision-loss-states/dense-small.webp",
+            "alt": "3.00 근처의 촘촘한 눈금 위에서 +1 이 4.00 이라는 눈금에 정확히 안착해 값이 보존되는 상태"
+          },
+          {
+            "id": "sparse-large",
+            "label": "큰 수(약 10^16) — 성긴 눈금",
+            "frame": "frames/precision-loss-states/sparse-large.webp",
+            "alt": "간격이 약 2인 성긴 눈금에서 1e16 옆의 +1 이 두 눈금 사이에 떨어져 반올림으로 사라지는 상태(1e16+1==1e16)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "condition-number-sensitivity",
+      "title": "condition number — 거의 평행한 두 직선의 교점 민감도",
+      "type": "frames",
+      "bound_section": "condition-number",
+      "frames": {
+        "default_state": "original",
+        "aspect_ratio": "16:9",
+        "source": "src/condition-number-sensitivity.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "original",
+            "label": "원래 연립방정식",
+            "frame": "frames/condition-number-sensitivity/original.webp",
+            "alt": "x+y=2 와 x+1.0001y=2.0001 두 직선이 한 줄처럼 겹쳐 보이고 교점이 (1,1)에 찍힌 상태"
+          },
+          {
+            "id": "perturbed",
+            "label": "우변을 0.0001 바꾼 뒤",
+            "frame": "frames/condition-number-sensitivity/perturbed.webp",
+            "alt": "두 번째 식 우변만 2.0001에서 2.0002로 바꾸자 직선은 거의 그대로인데 교점이 (0,2)로 멀리 이동한 상태"
+          },
+          {
+            "id": "overlay",
+            "label": "겹쳐보기",
+            "frame": "frames/condition-number-sensitivity/overlay.webp",
+            "alt": "원래와 바뀐 두 경우를 겹쳐, 직선은 거의 움직이지 않았는데 교점만 (1,1)에서 (0,2)로 화살표를 따라 크게 튄 모습"
+          }
+        ]
+      }
+    },
+    {
+      "id": "transpose-flip",
+      "title": "전치 — 행과 열 뒤집기",
+      "type": "frames",
+      "bound_section": "matmul-transpose",
+      "frames": {
+        "default_state": "flip",
+        "aspect_ratio": "16:9",
+        "source": "src/ch2-a.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "flip",
+            "label": "전치",
+            "frame": "frames/transpose-flip/flip.webp",
+            "alt": "2×3 행렬 A의 행과 열을 뒤집으면 3×2 A.T가 되고 파란 행이 파란 열이 됨"
+          }
+        ]
+      }
+    },
+    {
+      "id": "matmul-engine-states",
+      "title": "딥러닝의 엔진 — 행렬곱과 GPU",
+      "type": "frames",
+      "bound_section": "ai-tensor-gpu",
+      "frames": {
+        "default_state": "layer",
+        "aspect_ratio": "16:9",
+        "source": "src/ch2-b.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "layer",
+            "label": "한 층 = 행렬곱",
+            "frame": "frames/matmul-engine-states/layer.webp",
+            "alt": "신경망 한 층(입력→가중치 엣지→출력)이 곧 y=Wx 행렬곱"
+          },
+          {
+            "id": "parallel",
+            "label": "GPU 병렬",
+            "frame": "frames/matmul-engine-states/parallel.webp",
+            "alt": "수천 개 곱셈이 서로 기다리지 않고 동시에 — GPU가 빠른 이유"
+          }
+        ]
+      }
+    }
+  ]
+}

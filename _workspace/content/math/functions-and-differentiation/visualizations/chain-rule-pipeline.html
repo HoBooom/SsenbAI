@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>연쇄법칙 파이프라인</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  .ctl { display: grid; grid-template-columns: 120px 1fr 56px; align-items: center; gap: var(--s2); margin-bottom: var(--s1); }
+  .ctl label { font-size: 13px; font-weight: 600; }
+  .ctl output { font-size: 13px; font-weight: 600; color: var(--primary); text-align: right; }
+  input[type=range] { width: 100%; accent-color: var(--primary); height: 20px; }
+  .pipe { display: flex; align-items: center; justify-content: center; gap: var(--s1); margin: var(--s1) 0 var(--s2); flex-wrap: wrap; }
+  .box {
+    border: 1px solid var(--hairline); border-radius: 8px;
+    padding: var(--s1) var(--s2); text-align: center; min-width: 96px;
+  }
+  .box .nm { font-size: 13px; font-weight: 600; }
+  .box .lv { font-size: 12px; color: var(--primary); font-weight: 600; margin-top: 2px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .arrow { font-size: 18px; color: var(--muted); }
+  canvas { display: block; width: 100%; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+  .readout {
+    margin-top: var(--s1); padding: var(--s1) var(--s2);
+    border: 1px solid var(--hairline); border-radius: 8px;
+    font-size: 13px; line-height: 1.7;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .readout b { color: var(--primary); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>연쇄법칙 파이프라인 — 흔들림이 어떻게 증폭될까</h1>
+  <p class="sub">입력 x를 살짝 흔들면(잔물결), 그 흔들림은 각 단계의 국소 기울기만큼 배율이 걸려 전달됩니다. g(x)=x&sup2;, f(u)=sin(u).</p>
+
+  <div class="ctl">
+    <label for="x0">입력 위치 x&#8320;</label>
+    <input id="x0" type="range" min="0.2" max="2.0" step="0.05" value="0.8" />
+    <output id="x0v">0.80</output>
+  </div>
+
+  <div class="pipe">
+    <div class="box"><div class="nm">입력 x</div><div class="lv" id="bx">x&#8320; = 0.80</div></div>
+    <div class="arrow" aria-hidden="true">&rarr;</div>
+    <div class="box"><div class="nm">g: 제곱</div><div class="lv" id="bg">g&prime; = 1.60</div></div>
+    <div class="arrow" aria-hidden="true">&rarr;</div>
+    <div class="box"><div class="nm">u = g(x)</div><div class="lv" id="bu">u = 0.64</div></div>
+    <div class="arrow" aria-hidden="true">&rarr;</div>
+    <div class="box"><div class="nm">f: sin</div><div class="lv" id="bf">f&prime; = 0.80</div></div>
+    <div class="arrow" aria-hidden="true">&rarr;</div>
+    <div class="box"><div class="nm">출력 y</div><div class="lv" id="by">y = 0.60</div></div>
+  </div>
+
+  <canvas id="waves" width="720" height="150" aria-label="단계별 흔들림 진폭"></canvas>
+
+  <div class="readout">
+    <div>흔들림 배율(전체 기울기) = g&prime;(x&#8320;) &times; f&prime;(u&#8320;) = <span id="gp">1.60</span> &times; <span id="fp">0.80</span> = <b id="prod">1.28</b></div>
+    <div>&Delta;x가 1이라면 &rarr; &Delta;u = g&prime;&middot;&Delta;x = <span id="du">1.60</span> &rarr; &Delta;y = f&prime;&middot;&Delta;u = <b id="dy">1.28</b></div>
+  </div>
+</div>
+
+<script>
+  var elX = document.getElementById('x0');
+  var cv = document.getElementById('waves'), ctx = cv.getContext('2d');
+  var ids = ['x0v','bx','bg','bu','bf','by','gp','fp','prod','du','dy'];
+  var el = {};
+  ids.forEach(function (i) { el[i] = document.getElementById(i); });
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return (v && v.trim()) ? v.trim() : fallback;
+  }
+
+  var t = 0;
+
+  function state() {
+    var x0 = +elX.value;
+    var u0 = x0 * x0;              // g(x) = x^2
+    var y0 = Math.sin(u0);         // f(u) = sin(u)
+    var gp = 2 * x0;               // g'(x) = 2x
+    var fp = Math.cos(u0);         // f'(u) = cos(u)
+    return { x0: x0, u0: u0, y0: y0, gp: gp, fp: fp, total: gp * fp };
+  }
+
+  function drawWaves(s) {
+    var ink = css('--color-ink', '#1d1d1f');
+    var primary = css('--color-primary', '#0066cc');
+    var hairline = css('--color-hairline', '#e0e0e0');
+    var muted = css('--color-ink-muted', '#7a7a7a');
+    var W = cv.width, H = cv.height, midY = H / 2;
+    var amps = [1, Math.abs(s.gp), Math.abs(s.total)];   // Δx, Δu, Δy 진폭 (실제 국소 기울기 곱)
+    var labels = ['Δx (진폭 1)', 'Δu = g′·Δx', 'Δy = f′·g′·Δx'];
+    var colors = [muted, ink, primary];
+    var scale = 18;                                       // px per unit amplitude (max |amp| = 4 → 72px ≤ 캔버스 절반 75px)
+    var colW = W / 3;
+
+    ctx.clearRect(0, 0, W, H);
+    for (var c = 0; c < 3; c++) {
+      var xL = c * colW + 16, xR = (c + 1) * colW - 16;
+      // baseline
+      ctx.strokeStyle = hairline; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xL, midY); ctx.lineTo(xR, midY); ctx.stroke();
+      // wave (same phase, amplitude = local-slope product so far)
+      ctx.strokeStyle = colors[c]; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (var i = 0; i <= 80; i++) {
+        var px = xL + (xR - xL) * i / 80;
+        var ph = i / 80 * Math.PI * 4 - t;
+        var py = midY - Math.sin(ph) * amps[c] * scale;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      // label
+      ctx.fillStyle = colors[c];
+      ctx.font = '600 12px ' + css('--font-ui', 'system-ui, sans-serif');
+      ctx.fillText(labels[c] + ' = ' + amps[c].toFixed(2), xL, 16);
+    }
+  }
+
+  function renderNumbers() {
+    var s = state();
+    el.x0v.textContent = s.x0.toFixed(2);
+    el.bx.textContent = 'x₀ = ' + s.x0.toFixed(2);
+    el.bg.textContent = 'g′ = ' + s.gp.toFixed(2);
+    el.bu.textContent = 'u = ' + s.u0.toFixed(2);
+    el.bf.textContent = 'f′ = ' + s.fp.toFixed(2);
+    el.by.textContent = 'y = ' + s.y0.toFixed(2);
+    el.gp.textContent = s.gp.toFixed(2);
+    el.fp.textContent = s.fp.toFixed(2);
+    el.prod.textContent = s.total.toFixed(2);
+    el.du.textContent = s.gp.toFixed(2);
+    el.dy.textContent = s.total.toFixed(2);
+  }
+
+  function tick() {
+    t += 0.07;
+    drawWaves(state());
+    requestAnimationFrame(tick);
+  }
+
+  elX.addEventListener('input', renderNumbers);
+  renderNumbers();
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>

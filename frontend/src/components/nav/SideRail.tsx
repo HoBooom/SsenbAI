@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { BRAND } from "@/lib/assets";
 import { DATA_SOURCE } from "@/lib/config";
 import { AUTH_EVENT, getStoredUser, logout, type StoredUser } from "@/lib/auth";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 const MODEL_LESSON = "/lessons/cv.image-classifier-cnn";
 const IS_API = DATA_SOURCE === "api";
@@ -96,6 +97,7 @@ const NAV_ITEMS = [
 export function SideRail() {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const [user, setUser] = useState<StoredUser | null>(null);
   useEffect(() => {
@@ -164,7 +166,7 @@ export function SideRail() {
               <GearIcon />
               {open && <span className="text-[14px] font-semibold">계정 설정</span>}
             </Link>
-            <button type="button" title="로그아웃" onClick={() => void logout()} className={itemCls(false)}>
+            <button type="button" title="로그아웃" onClick={() => setConfirmOpen(true)} className={itemCls(false)}>
               <LogoutIcon />
               {open && <span className="text-[14px] font-semibold">로그아웃</span>}
             </button>
@@ -176,6 +178,19 @@ export function SideRail() {
           </Link>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="로그아웃"
+        message="정말 로그아웃 하시겠습니까?"
+        confirmLabel="로그아웃"
+        tone="danger"
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          void logout();
+        }}
+      />
     </aside>
   );
 }

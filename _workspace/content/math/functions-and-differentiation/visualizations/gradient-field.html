@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gradient 벡터장</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  .stage { display: flex; gap: var(--s2); align-items: stretch; flex-wrap: wrap; }
+  canvas { display: block; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); cursor: crosshair; }
+  .readout {
+    flex: 1 1 200px; min-width: 200px;
+    padding: var(--s2);
+    border: 1px solid var(--hairline); border-radius: 8px;
+    font-size: 13px; line-height: 1.9;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .readout b { color: var(--primary); font-weight: 600; }
+  .readout .m { color: var(--muted); font-family: var(--font); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gradient 벡터장 — f(x, y) = x&sup2; + y&sup2;</h1>
+  <p class="sub">등고선(원) 위에 gradient 화살표를 그렸습니다. 화살표는 항상 등고선과 수직으로, 가장 가파른 오르막을 가리킵니다. 그림 위에 마우스를 올려 보세요.</p>
+
+  <div class="stage">
+    <canvas id="field" width="340" height="340" aria-label="등고선과 gradient 화살표"></canvas>
+    <div class="readout">
+      <div class="m">마우스 위치</div>
+      <div>(x, y) = <b id="pt">(1.00, 1.00)</b></div>
+      <div class="m" style="margin-top:8px">gradient (가장 가파른 오르막)</div>
+      <div>&nabla;f = (2x, 2y) = <b id="gv">(2.00, 2.00)</b></div>
+      <div>|&nabla;f| = <b id="gm">2.83</b></div>
+      <div class="m" style="margin-top:8px">내리막(학습이 걷는 방향)은 &minus;&nabla;f — 파란 화살표의 정반대(점선)입니다. 중심(0,0)에 가까울수록 화살표가 짧아지는 것도 확인해 보세요.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var cv = document.getElementById('field'), ctx = cv.getContext('2d');
+  var ptEl = document.getElementById('pt'), gvEl = document.getElementById('gv'), gmEl = document.getElementById('gm');
+  var R = 2.6; // domain [-R, R]^2
+  var hover = { x: 1.0, y: 1.0 };
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return (v && v.trim()) ? v.trim() : fallback;
+  }
+  function px(x) { return (x + R) / (2 * R) * cv.width; }
+  function py(y) { return cv.height - (y + R) / (2 * R) * cv.height; }
+  function grad(x, y) { return { gx: 2 * x, gy: 2 * y }; }
+
+  function arrow(x, y, dx, dy, color, width, dashed) {
+    var x1 = px(x), y1 = py(y), x2 = px(x + dx), y2 = py(y + dy);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+    if (dashed) ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.setLineDash([]);
+    // head
+    var a = Math.atan2(y2 - y1, x2 - x1), hl = 5 + width;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(a - 0.45), y2 - hl * Math.sin(a - 0.45));
+    ctx.lineTo(x2 - hl * Math.cos(a + 0.45), y2 - hl * Math.sin(a + 0.45));
+    ctx.closePath(); ctx.fill();
+  }
+
+  function render() {
+    var ink = css('--color-ink', '#1d1d1f');
+    var primary = css('--color-primary', '#0066cc');
+    var hairline = css('--color-hairline', '#e0e0e0');
+    var muted = css('--color-ink-muted', '#7a7a7a');
+
+    ctx.clearRect(0, 0, cv.width, cv.height);
+
+    // contour circles: f = r^2  (r = 0.5 .. 2.5)
+    ctx.lineWidth = 1;
+    for (var r = 0.5; r <= 2.5; r += 0.5) {
+      ctx.strokeStyle = hairline;
+      ctx.beginPath();
+      ctx.arc(px(0), py(0), r / (2 * R) * cv.width, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = muted; ctx.font = '10px ' + css('--font-ui', 'system-ui, sans-serif');
+      ctx.fillText('f=' + (r * r).toFixed(2), px(0) + 3, py(r) - 3);
+    }
+
+    // arrow grid: real gradient (2x, 2y), 길이는 크기에 비례(보기 좋게 축소)
+    var scale = 0.11; // draw-length per gradient unit
+    for (var gx = -2; gx <= 2; gx += 1) {
+      for (var gy = -2; gy <= 2; gy += 1) {
+        if (gx === 0 && gy === 0) continue;
+        var g = grad(gx, gy);
+        arrow(gx, gy, g.gx * scale, g.gy * scale, primary, 1.4, false);
+      }
+    }
+
+    // hover point: bold gradient arrow + descent direction (dashed, ink)
+    var hg = grad(hover.x, hover.y);
+    var mag = Math.sqrt(hg.gx * hg.gx + hg.gy * hg.gy);
+    if (mag > 1e-9) {
+      arrow(hover.x, hover.y, hg.gx * scale * 1.4, hg.gy * scale * 1.4, primary, 2.6, false);
+      arrow(hover.x, hover.y, -hg.gx * scale * 1.4, -hg.gy * scale * 1.4, ink, 1.6, true);
+    }
+    ctx.fillStyle = ink;
+    ctx.beginPath(); ctx.arc(px(hover.x), py(hover.y), 4, 0, Math.PI * 2); ctx.fill();
+
+    ptEl.textContent = '(' + hover.x.toFixed(2) + ', ' + hover.y.toFixed(2) + ')';
+    gvEl.textContent = '(' + hg.gx.toFixed(2) + ', ' + hg.gy.toFixed(2) + ')';
+    gmEl.textContent = mag.toFixed(2);
+  }
+
+  cv.addEventListener('mousemove', function (e) {
+    var rect = cv.getBoundingClientRect();
+    var mx = (e.clientX - rect.left) / rect.width;   // 0..1
+    var my = (e.clientY - rect.top) / rect.height;   // 0..1
+    hover.x = Math.max(-R, Math.min(R, mx * 2 * R - R));
+    hover.y = Math.max(-R, Math.min(R, (1 - my) * 2 * R - R));
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -51,6 +51,7 @@ class LessonMetadataDoc(BaseModel):
     is_model_lesson: bool
     content_version: int
     status: ContentStatus
+    updated_at: str | None = None  # 0008 — 낙관적 잠금 토큰(편집자에게만 노출, 부재 시 키 생략)
 
 
 class LessonDoc(BaseModel):
@@ -74,3 +75,25 @@ class NewsItemDoc(BaseModel):
 class NewsDoc(BaseModel):
     schema_version: str
     items: list[NewsItemDoc]
+
+
+# ---------- 콘텐츠 인라인 편집 (F-CONTENT-001 §7, shared-types.md) ----------
+
+
+class ConceptEditRequest(BaseModel):
+    concept: dict[str, Any]  # concept.v1 전체 문서(구조 단언은 service.validate_concept)
+    expected_updated_at: str | None = None  # 선택 — 낙관적 잠금(advisory)
+
+
+class ConceptEditResponse(BaseModel):
+    lesson_id: str
+    status: ContentStatus  # 편집으로 불변(draft|in_review)
+    content_version: int  # 편집은 미증분 — 발행 시에만 ++
+    updated_at: str  # 다음 저장의 expected_updated_at 토큰
+    concept: dict[str, Any]  # 저장된 문서 에코
+
+
+class DictEditRequest(BaseModel):
+    """PUT /code-dictionary/{key} — 오버라이드 문서(검증은 service._validate_dict_doc)."""
+
+    doc: dict[str, Any]

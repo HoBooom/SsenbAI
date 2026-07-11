@@ -1,6 +1,11 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# 리포 루트/_workspace/content 기본값 (config.py = backend/app/core/config.py)
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_DEFAULT_CONTENT_DIR = str(_REPO_ROOT / "_workspace" / "content")
 
 
 class Settings(BaseSettings):
@@ -16,6 +21,9 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:3000"]
     seed_password: str = "ssenbai-dev"
+
+    # F-CONTENT-001 인라인 편집 git dual-write 대상 루트(env SSENBAI_CONTENT_DIR로 재정의)
+    content_dir: str = _DEFAULT_CONTENT_DIR
 
     login_rate_limit: int = 10          # attempts
     login_rate_window_sec: int = 60

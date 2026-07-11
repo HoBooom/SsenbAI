@@ -4,8 +4,8 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "backend",
   "summary": {
-    "not_started": 21,
-    "in_progress": 0,
+    "not_started": 20,
+    "in_progress": 1,
     "blocked": 0,
     "passing": 9,
     "total": 30
@@ -168,20 +168,25 @@
       "title": "커리큘럼 저작(CMS)·콘텐츠 스키마 연동",
       "priority": 11,
       "phase": "P1",
-      "feature_status": "not_started",
+      "feature_status": "in_progress",
       "depends_on": [
         "F-DATA-001",
         "F-BLOCK-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "레슨 CRUD + 상태머신 전이 API + content_version++ 발행(content-pipeline 표준). [MVP] 결정론 검증이라 캐시 무효화 불필요(콘텐츠 재배포).",
+        "status": "in_progress",
+        "scope": "레슨 CRUD + 상태머신 전이 API + content_version++ 발행(content-pipeline 표준). [MVP] 결정론 검증이라 캐시 무효화 불필요(콘텐츠 재배포). [슬라이스1 — 2026-07-07 착수] 검수 권한(instructor/admin) 콘텐츠 문서 저장 API: PUT /lessons/{id}/concept(개념 문서 갱신, draft/in_review만 허용·published 편집은 상태머신 위반) — 인라인 편집기 저장 대상. [슬라이스2] 최소 검증 확장: 스타일 스팬 enum·금지 패턴(style=/<font>/hex) 반려(§8-16).",
         "verification": [
           "[ ] 1. 상태 전이 맵대로만 전이(무단 전이 차단)",
-          "[ ] 2. 발행 시 content_version++ 반영"
+          "[ ] 2. 발행 시 content_version++ 반영",
+          "[x] 3. [슬라이스1] PUT /lessons/{key}/concept — RBAC(content.edit)·상태가드(draft/in_review만)·낙관적 잠금·최소 검증·git dual-write·정준 키 순서 정규화 ✅ 2026-07-07",
+          "[x] 4. [슬라이스2] 금지 스타일 표현 PUT → 422 CONCEPT_INVALID ✅ 2026-07-07"
         ],
-        "evidence": []
+        "evidence": [
+          "backend/tests/test_concept_edit.py 14건 포함 pytest 161 passed(오케스트레이터 독립 재실행) · QA 라이브 e2e 24단언 중 24 PASS(FINDING-1 수정 후 B14 포함, _workspace/qa/report-inline-edit.md) · 재시드 보존 실측(마커 편집→seed→DB 보존) · alembic head=0008",
+          "[슬라이스2] §8-16 단언(_restricted_span_violations) pytest 167 통과 + QA 라이브 422 4종 실측 · 수식 오탐 무반려 회귀 포함"
+        ]
       }
     },
     {

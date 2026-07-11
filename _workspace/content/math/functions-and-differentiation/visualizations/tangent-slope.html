@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>접선 기울기 탐험기</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  .controls { display: grid; grid-template-columns: 1fr; gap: var(--s1); margin-bottom: var(--s2); }
+  .ctl { display: grid; grid-template-columns: 120px 1fr 56px; align-items: center; gap: var(--s2); }
+  .ctl label { font-size: 13px; font-weight: 600; }
+  .ctl output { font-size: 13px; font-weight: 600; color: var(--primary); text-align: right; }
+  input[type=range] { width: 100%; accent-color: var(--primary); height: 20px; }
+  canvas { display: block; width: 100%; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+  .readout {
+    margin-top: var(--s1); padding: var(--s1) var(--s2);
+    border: 1px solid var(--hairline); border-radius: 8px;
+    font-size: 13px; line-height: 1.7;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .readout b { color: var(--primary); font-weight: 600; }
+  .readout .m { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>접선 기울기 탐험기 — f(x) = x&sup2;</h1>
+  <p class="sub">점 x&#8320;를 움직이면 접선의 기울기 2x&#8320;가 실시간으로 바뀝니다. h를 줄이면 전방차분 근사(회색 점선)가 접선(파랑)에 다가갑니다.</p>
+
+  <div class="controls">
+    <div class="ctl">
+      <label for="x0">점 위치 x&#8320;</label>
+      <input id="x0" type="range" min="-2.5" max="2.5" step="0.1" value="1.0" />
+      <output id="x0v">1.0</output>
+    </div>
+    <div class="ctl">
+      <label for="h">차분 폭 h</label>
+      <input id="h" type="range" min="0.05" max="2" step="0.05" value="1.0" />
+      <output id="hv">1.00</output>
+    </div>
+  </div>
+
+  <canvas id="plot" width="720" height="230" aria-label="x 제곱 곡선과 접선"></canvas>
+
+  <div class="readout">
+    <div>접선 기울기(참값) f&prime;(x&#8320;) = 2x&#8320; = <b id="slope">2.00</b></div>
+    <div>전방차분 근사 (f(x&#8320;+h) &minus; f(x&#8320;)) / h = <b id="fd">3.00</b> <span class="m" id="err">(오차 1.00 — h만큼 더 크게 잼)</span></div>
+  </div>
+</div>
+
+<script>
+  var elX = document.getElementById('x0'), elH = document.getElementById('h');
+  var x0v = document.getElementById('x0v'), hv = document.getElementById('hv');
+  var slopeEl = document.getElementById('slope'), fdEl = document.getElementById('fd'), errEl = document.getElementById('err');
+  var cv = document.getElementById('plot'), ctx = cv.getContext('2d');
+
+  var XMIN = -3.2, XMAX = 3.2, YMIN = -1.2, YMAX = 10.2;
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return (v && v.trim()) ? v.trim() : fallback;
+  }
+  function f(x) { return x * x; }
+  function px(x) { return (x - XMIN) / (XMAX - XMIN) * cv.width; }
+  function py(y) { return cv.height - (y - YMIN) / (YMAX - YMIN) * cv.height; }
+
+  function render() {
+    var x0 = +elX.value, h = +elH.value;
+    x0v.textContent = x0.toFixed(1); hv.textContent = h.toFixed(2);
+    var ink = css('--color-ink', '#1d1d1f');
+    var primary = css('--color-primary', '#0066cc');
+    var hairline = css('--color-hairline', '#e0e0e0');
+    var muted = css('--color-ink-muted', '#7a7a7a');
+
+    ctx.clearRect(0, 0, cv.width, cv.height);
+
+    // axes
+    ctx.strokeStyle = hairline; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px(XMIN), py(0)); ctx.lineTo(px(XMAX), py(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(0), py(YMIN)); ctx.lineTo(px(0), py(YMAX)); ctx.stroke();
+
+    // curve f(x) = x^2
+    ctx.strokeStyle = ink; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var i = 0; i <= 240; i++) {
+      var x = XMIN + (XMAX - XMIN) * i / 240;
+      if (i === 0) ctx.moveTo(px(x), py(f(x))); else ctx.lineTo(px(x), py(f(x)));
+    }
+    ctx.stroke();
+
+    // forward-difference secant (grey dashed)
+    var y0 = f(x0), y1 = f(x0 + h);
+    var fd = (y1 - y0) / h;
+    ctx.strokeStyle = muted; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(px(x0 - 1.4), py(y0 - fd * 1.4));
+    ctx.lineTo(px(x0 + h + 1.0), py(y0 + fd * (h + 1.0)));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // tangent line (blue)
+    var slope = 2 * x0;
+    ctx.strokeStyle = primary; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px(x0 - 1.6), py(y0 - slope * 1.6));
+    ctx.lineTo(px(x0 + 1.6), py(y0 + slope * 1.6));
+    ctx.stroke();
+
+    // points
+    ctx.fillStyle = primary;
+    ctx.beginPath(); ctx.arc(px(x0), py(y0), 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = muted;
+    ctx.beginPath(); ctx.arc(px(x0 + h), py(y1), 4, 0, Math.PI * 2); ctx.fill();
+
+    // labels
+    ctx.fillStyle = ink; ctx.font = '12px ' + css('--font-ui', 'system-ui, sans-serif');
+    ctx.fillText('x₀', px(x0) - 4, py(0) + 14);
+    ctx.fillStyle = muted;
+    ctx.fillText('x₀+h', px(x0 + h) - 10, py(0) + 14);
+
+    slopeEl.textContent = slope.toFixed(2);
+    fdEl.textContent = fd.toFixed(2);
+    var err = Math.abs(fd - slope);
+    errEl.textContent = '(오차 ' + err.toFixed(2) + (err < 0.11 ? ' — h가 작아져 접선과 거의 일치!' : ' — h를 줄여 보세요') + ')';
+  }
+
+  elX.addEventListener('input', render);
+  elH.addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>

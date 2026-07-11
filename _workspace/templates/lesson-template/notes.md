@@ -4,6 +4,6 @@
 
 - **classification 결정**:
 - **난이도(easy/medium/hard) 설계**:
-- **깊이(easy/master) 의도**:
+- **본문 구조(body 또는 easy/master) 의도**:
 - **의도적 에러 셀 교육 가치** (있으면):
 - **viz 의도/바인딩**:

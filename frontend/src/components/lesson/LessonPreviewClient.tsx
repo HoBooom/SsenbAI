@@ -1,17 +1,33 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { AppliedDoc, ConceptDoc, Lesson, Notebook } from "@/lib/types";
+import type {
+  AppliedDoc,
+  ConceptDoc,
+  Lesson,
+  Notebook,
+  VizBundle,
+  VizIndexDoc,
+} from "@/lib/types";
 import { API_BASE_URL, DATA_SOURCE } from "@/lib/config";
+import { vizAssetBaseUrl } from "@/lib/api";
 import { authFetch, getAccessToken } from "@/lib/auth";
 import { LessonView, ComingSoon } from "./LessonView";
+import { SectionView } from "./SectionView";
 
 /**
  * 검수 미리보기 폴백 — 서버 렌더(무토큰)가 404를 받은 미발행 레슨을,
  * 검수 권한 세션(instructor/org_admin/super_admin)의 토큰으로 클라이언트에서
  * 다시 조회한다. 권한이 없으면(learner·비로그인) 기존 "준비 중"으로 남는다.
  */
-export function LessonPreviewClient({ lessonId }: { lessonId: string }) {
+export function LessonPreviewClient({
+  lessonId,
+  sectionNo,
+}: {
+  lessonId: string;
+  /** 지정 시 세부 목차(섹션) 단위 미리보기(SectionView)로 렌더 */
+  sectionNo?: number;
+}) {
   const [state, setState] = useState<
     | { phase: "loading" }
     | { phase: "denied" }
@@ -21,6 +37,7 @@ export function LessonPreviewClient({ lessonId }: { lessonId: string }) {
         concept: ConceptDoc;
         notebook: Notebook | null;
         applied: AppliedDoc | null;
+        viz: VizBundle | null;
       }
   >({ phase: "loading" });
 
@@ -35,16 +52,35 @@ export function LessonPreviewClient({ lessonId }: { lessonId: string }) {
       if (!res.ok) return null; // 404(미보유 문서·권한 없음) → null
       return (await res.json()) as T;
     };
+    const getText = async (path: string): Promise<string | null> => {
+      const res = await authFetch(`${API_BASE_URL}${path}`);
+      return res.ok ? res.text() : null;
+    };
+    const getVizBundle = async (base: string): Promise<VizBundle | null> => {
+      const index = await get<VizIndexDoc>(`${base}/visualizations`);
+      if (!index) return null;
+      const assets: Record<string, string> = {};
+      await Promise.all(
+        index.items.map(async (item) => {
+          // frames 타입은 HTML 문서가 아님 — 이미지는 assetBaseUrl로 해석(content-schema §6.1)
+          if (item.type === "frames") return;
+          const html = await getText(`${base}/visualizations/${encodeURIComponent(item.id)}`);
+          if (html) assets[item.id] = html;
+        })
+      );
+      return { index, assets, assetBaseUrl: vizAssetBaseUrl(lessonId) };
+    };
     const base = `/lessons/${encodeURIComponent(lessonId)}`;
     void Promise.all([
       get<Lesson>(base),
       get<ConceptDoc>(`${base}/concept`),
       get<Notebook>(`${base}/notebook`),
       get<AppliedDoc>(`${base}/applied`),
-    ]).then(([lesson, concept, notebook, applied]) => {
+      getVizBundle(base),
+    ]).then(([lesson, concept, notebook, applied, viz]) => {
       if (!alive) return;
       if (lesson && concept) {
-        setState({ phase: "ready", lesson, concept, notebook, applied });
+        setState({ phase: "ready", lesson, concept, notebook, applied, viz });
       } else {
         setState({ phase: "denied" });
       }
@@ -73,6 +109,19 @@ export function LessonPreviewClient({ lessonId }: { lessonId: string }) {
   }
   if (state.phase === "denied") return <ComingSoon lessonId={lessonId} />;
 
+  if (sectionNo && sectionNo >= 1 && sectionNo <= state.concept.sections.length) {
+    return (
+      <SectionView
+        lessonId={lessonId}
+        lesson={state.lesson}
+        concept={state.concept}
+        viz={state.viz}
+        sectionNo={sectionNo}
+        previewBadge
+      />
+    );
+  }
+
   return (
     <LessonView
       lessonId={lessonId}
@@ -80,6 +129,7 @@ export function LessonPreviewClient({ lessonId }: { lessonId: string }) {
       concept={state.concept}
       notebook={state.notebook}
       applied={state.applied}
+      viz={state.viz}
       previewBadge
     />
   );

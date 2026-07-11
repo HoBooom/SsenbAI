@@ -1,31 +1,58 @@
 # 콘텐츠 품질 게이트 단언 (Quality Gate Assertions)
 
-7단계 파이프라인의 자동 게이트(단계 2~4) 상세 단언. 이 게이트들이 콘텐츠의 테스트 스위트다. SKILL.md §2에서 조건부 로드.
+파이프라인 자동 게이트의 상세 단언. 이 게이트들이 콘텐츠의 테스트 스위트다. SKILL.md §2에서 조건부 로드.
+
+> **[MVP]** 자동 게이트는 단계 2(Validate)뿐이다 — 검증=결정론 슬롯 매칭, 출력=`static_output`이므로 골든 생성·자동 정합성 단계가 없다. **[향후 고도화 — AI 컴파일러]** LLM 시뮬레이션 단계 착수 시 단계 3(Golden-Gen)·단계 4(Auto-Verify)가 부활한다(아래 내용 보존).
 
 ## 목차
-1. 단계 2: Validate
-2. 단계 3: Golden-Gen
-3. 단계 4: Auto-Verify
+1. 단계 2: Validate (구조 + 블록 정합) — [MVP]
+2. [향후 고도화] 단계 3: Golden-Gen
+3. [향후 고도화] 단계 4: Auto-Verify
 4. 게이트 실패 처리
 5. 사전 검수(content-reviewer)가 추가로 보는 것
 
 ---
 
-## 1. 단계 2: Validate (구조 검증)
+## 1. 단계 2: Validate (구조 + 블록 정합 검증) — [MVP]
 
-저작 산출물이 파이프라인을 탈 수 있는 형태인지 확인한다. 실패 시 즉시 반려(골든 생성 비용 발생 전 차단).
+저작 산출물이 파이프라인을 탈 수 있는 형태인지 확인한다. 실패 시 즉시 반려.
 
+**구조 단언:**
 - **스키마**: 코스/레슨/셀이 계약(`shared-types.md`)의 필드를 만족. 필수 필드 누락 없음.
-- **AST 파싱**: 모든 코드 셀이 파이썬으로 파싱 가능(의도적 버그 셀은 예외 — 메타에 `intentional_error: true` 표식).
-- **classification 정합**: 각 셀의 `classification`(REAL/SIMULATE/HYBRID/DETERMINISTIC)이 AST 기반 자동 분류와 일치. 불일치 시 경고(저작자가 의도적으로 덮어썼는지 확인).
-- **난이도 완전성**: Easy/Medium/Hard 3종이 모두 존재하고, 각 변형의 코드 골격·가이드가 비어있지 않음.
-- **3프레임워크 완전성**: 모든 코드 셀에 `numpy`·`pytorch`·`tensorflow` 변형이 모두 존재·비어있지 않음. 프레임워크별 `classification`과 `golden_required`가 정합(SIMULATE만 golden_required=true).
-- **이중 깊이 완전성**: 모든 개념 섹션에 `depth.easy`·`depth.master`가 존재·비어있지 않음. 예외는 `depth_parity:false` 표기 시에만 허용.
+- **AST 파싱**: 모든 코드 셀의 `full_solution`이 파이썬으로 파싱 가능(의도적 버그 셀은 예외 — 메타에 `intentional_error: true` 표식).
+- **3프레임워크 완전성**: 모든 코드 셀에 `numpy`·`pytorch`·`tensorflow` 변형이 모두 존재·비어있지 않음.
+- **개념 본문 완전성 [2026-07-07 개정]**: math concept-only 레슨은 모든 개념 섹션에 `body.flow`(신규 표준, content-schema §3.2)가 비어있지 않거나 `body.body_md`(레거시 유예)가 존재·비어있지 않음. 기존 실습/모델 레슨은 `depth.easy`·`depth.master`가 존재·비어있지 않음. 예외는 `depth_parity:false` 표기 시에만 허용.
 - **viz 샌드박스**: 모든 시각화 에셋이 `sandbox`(allow-scripts, no allow-same-origin) 선언을 갖고, 외부 `http(s)://` 네트워크 참조가 없음.
 - **모델 레슨 정합**: `metadata.is_model_lesson`이면 `applied.json`의 `applied_example`·`architecture`(nodes/edges)가 존재.
 - **개념↔실습 정합**: 레슨에 좌측 개념과 우측 셀이 모두 존재(통합 학습 페이지 단위).
 
-## 2. 단계 3: Golden-Gen (골든 생성)
+**블록 배치형 단언(content-schema §8과 동일):**
+- **`full_solution` 존재**: 모든 코드 셀의 모든 변형(easy/medium/hard)에 `full_solution`이 존재·비어있지 않음.
+- **`block_split` ↔ `full_solution` 정합**: `block_split.blocks`를 정답 순서로 결합하면 `slots` 정답 토큰을 포함해 `full_solution`을 재구성함(불일치 시 반려).
+- **`distractors`는 medium만**: easy·hard 변형에는 `distractors`가 없고 정답 블록만 존재. medium은 오답 수 = 정답 블록 수(총 2N).
+- **`static_output` 존재**: 모든 코드 셀의 모든 변형에 `static_output`과 `reveal_on_complete`가 존재(easy=`false`, medium/hard=`true`).
+- **2축 난이도 규칙**: easy=일부 빈칸·오답 없음, medium=빈칸 증가·오답 2N, hard=전체 빈칸·오답 없음·힌트 없음. (easy/hard 오답 없음은 정상 — 변별 축은 medium만, hard는 재구성량 축.)
+- **졸업 가능성**: `full_solution`+`slots`+`block_split`이 모든 변형에 항상 존재(타이핑 모드 확장 보장).
+
+**섹션 정리 카드·예시 코드 단언(content-schema §8-11·12, 2026-07-06 신설 — 선택 필드, 존재 시에만 강제):**
+- **`summary` 형식**: 존재 시 `one_liner`가 비어있지 않음 + 각 `formulas[].katex`가 KaTeX로 파싱 가능 + 각 `symbols[].{sym,meaning}` 존재 + `media`가 있으면 그 id가 `visualizations/index.json`에 실재(단, 정리 카드 렌더러는 media 미표시 — 대표 지정 메타데이터, 2026-07-06). `formulas[].note`·`formulas[].plain`·`cautions[]`·`symbols[].meaning` 산문 속 수식 조각은 `$...$`로 감싸야 함(달러 없는 생짜 TeX — `\^{`·`_{`·`\\` 패턴이 `$..$` 밖에 있으면 실패). **개념서 스타일(2026-07-06)**: `note`/`plain`/`cautions[]`는 구 단위로 짧아야 하고(긴 서술 문장 반려), `cautions`는 3개 이하, `plain`은 공식의 일상어 직역일 때만(억지 비유 반려). (부재는 통과.)
+- **`summary.narrative` 형식(존재 시, 2026-07-06 신설 — What·Why·When·How 서사형 카드, content-schema §8-11-1)**: `what_md`·`why_md`·`when_md`·`how_md`·`recap_md` 5필드 모두 비어있지 않음 + `what_formulas[].katex` KaTeX 파싱 가능(순수식, `$` 없음) + 각 `what_formulas[].vars[].{sym,meaning}` 존재 + `*_md` 산문 속 수식 조각 `$...$` 래핑(생짜 TeX 반려) + ~습니다체(§2b) + **문답당 2~5문장 내**(본문 수준 장문 반려) + `recap_md` 1~3줄 + Why에 세 갈래(배우는 이유·이름의 유래·공식의 필연성)가 담겼는지, How가 유도 논리 흐름을 보이는지(결과 재진술만이면 반려). narrative가 있어도 `one_liner` 필수 유지. (부재는 통과 — 기존 표형 카드 렌더.)
+- **`code_illustration` 형식**: 존재 시 `code`가 파이썬 AST로 파싱 가능 + `language=="python"` + `framework=="numpy"` + `explanation_md` 존재 + `static_output`이 있으면 문자열. 읽기 전용 정적 셀이므로 실행·골든 없음. (부재는 통과.)
+
+> **⚠ §3.1 필드는 math 신규 저작에서 사용 중단(deprecated for math, 2026-07-07)** — 위 summary/narrative/code_illustration 단언은 **레거시 데이터 한정**으로 유지된다. 신규 math 저작은 아래 flow 단언을 따른다.
+
+**수학 flow·frames 단언(content-schema §8-13~15, 2026-07-07 신설 — §3.2·§6.1):**
+- **`flow` 형식(존재 시)**: 각 블록 `type`이 `text|visual|formula|code` 중 하나 · `text.body_md`·`visual.body_md` 비어있지 않음(**[시각→설명] 단위 — visual 아래 해설 필수**) · `visual.viz`가 `visualizations/index.json` 실재 id · `formula.katex` KaTeX 파싱 가능(순수식, `$` 없음) + `note`/`plain`/`vars[].meaning` 산문 속 수식 조각 `$...$` 래핑·구 단위 짧게 · `code.code` 파이썬 AST 파싱 가능 + `explanation_md` 존재 + `static_output`이 있으면 문자열 · 산문 어체 ~습니다체. **visual 블록 0개인 섹션은 warning**(반려 아님 — 검수 플래그).
+- **flow-레거시 배타**: `flow`가 있는 섹션에 `body_md`(flow 밖)·`media`(body 직속)·`summary`·`code_illustration`이 함께 존재하면 반려(이중 렌더·혼합 모델 방지). 레거시 섹션(flow 부재)은 자동 유예 — 기존 단언들 그대로 적용.
+- **`frames` 형식(viz `type:"frames"` 존재 시)**: `states` ≥1 · `default_state`가 states 실재 · 각 `frame` 파일 실재 + 확장자 `.webp|.png` · 각 `alt` 존재 · states ≥2면 각 `label` 존재 · `clips[].{from,to}` states 실재 + `asset` 파일 실재·확장자 `.webm|.mp4` · `frames.source`(`src/*.py`) 파일 실재. frames 타입에는 `asset`/`sandbox` 불요(HTML 계열은 viz 샌드박스 단언 그대로). **게이트는 Manim을 실행하지 않는다** — 산출물 실재·정합만 검증.
+- **GIF 금지**: `visualizations/` 트리 전체에 `.gif` 파일 존재 시 반려(긴 GIF로 상태를 묶는 우회 차단 — 상태 점프·되돌아가기 보장).
+- **math HTML viz 신규 억제(warning)**: math 레슨의 `type:"interactive"|"animation"|"plot"` 항목에 warning 플래그(기존 4챕터 유예 — 하드 반려 ✗, 강제는 사전 검수 §5).
+
+**[향후 고도화 — AI 컴파일러]** classification 정합: 각 셀의 `classification`(REAL/SIMULATE/HYBRID/DETERMINISTIC)이 AST 기반 자동 분류와 일치, 프레임워크별 `classification`과 `golden_required`가 정합(SIMULATE만 true). MVP 셀에는 적용하지 않는다.
+
+## 2. [향후 고도화 — AI 컴파일러] 단계 3: Golden-Gen (골든 생성)
+
+> AI 컴파일러는 로드맵 최후방 게이트 페이즈다(MVP 제외). **MVP에서는 이 단계를 실행하지 않는다**(출력=`static_output`). 아래는 게이트 착수 시 적용(내용 보존).
 
 `ai-compiler-engine` 엔진을 호출해 골든 출력을 생성한다. **재현성이 핵심** — 같은 입력은 항상 같은 골든을 내야 캐시·검수가 성립한다.
 
@@ -35,7 +62,9 @@
 - 생성 비용(tokens/cost)을 `llm_usage_logs`에 적재 — 콘텐츠 빌드 원가 가시화.
 - 동일 콘텐츠 재빌드 시 골든이 바이트 동일해야 한다. 다르면 비결정성 버그(normalize·seed 누락)이므로 빌드 실패 처리.
 
-## 3. 단계 4: Auto-Verify (정합성 단언)
+## 3. [향후 고도화 — AI 컴파일러] 단계 4: Auto-Verify (정합성 단언)
+
+> **MVP에서는 이 단계를 실행하지 않는다**(검증=결정론 슬롯 매칭). 아래는 게이트 착수 시 적용(내용 보존).
 
 골든 출력이 수학적으로 옳은지 자동 검증한다. 하나라도 실패하면 검수 큐로 올리지 않는다. 단언은 **프레임워크 변형별**로 실행하되 현실 지표 상한은 데이터셋 기준(프레임워크 무관)으로 적용한다. 단언 항목(`ai-compiler-engine`의 보정 공식과 동일 기준):
 
@@ -50,19 +79,29 @@
 
 ## 4. 게이트 실패 처리
 
-- 단계 2 실패 → 저작자에게 구체적 누락/오류를 반려. 골든 생성 안 함(비용 절약).
-- 단계 3 비결정성 → 빌드 실패. normalize/seed 구성을 점검.
-- 단계 4 단언 실패 → 골든을 검수 큐에 올리지 않고 `auto_check_result`에 실패 항목을 기록해 반려. 저작자가 코드/난이도/기대값을 수정 후 재제출.
+- **[MVP]** 단계 2 실패 → 저작자에게 구체적 누락/오류를 반려(스키마·블록 정합·2축 규칙). `auto_check_result`에 실패 항목 기록. 저작자가 해당 셀/변형(블록 분해·distractors·`static_output`)을 수정 후 재제출.
+- **[향후 고도화]** 단계 3 비결정성 → 빌드 실패. normalize/seed 구성을 점검.
+- **[향후 고도화]** 단계 4 단언 실패 → 골든을 검수 큐에 올리지 않고 `auto_check_result`에 실패 항목을 기록해 반려.
 - 실패는 사일런트로 넘기지 않는다 — 어떤 단언이 왜 실패했는지 `파일/셀:항목` 단위로 보고.
 
 ## 5. 사전 검수(content-reviewer)가 추가로 보는 것
 
-자동 게이트(단계 4)는 *수학적* 정합성만 본다. `content-reviewer` 에이전트는 사람 검수(단계 5) **전에** *교육적* 품질을 사전 심사한다:
+[MVP] 자동 게이트(단계 2)는 *구조·블록 정합*만 본다. `content-reviewer` 에이전트는 사람 검수 **전에** *교육적* 품질 + 블록 설계 품질을 사전 심사한다:
 
+- **블록 정합·졸업 가능성**: `block_split`↔`full_solution` 재구성이 자연스러운가, `slots`가 학습 포인트에 놓였는가, `full_solution`+`slots`+`block_split`이 항상 존재해 타이핑 모드로 졸업 가능한가.
+- **distractor 변별 품질**(medium): 오답 블록이 흔한 오개념을 재현해 변별력이 있는가(무의미한 더미가 아님). 정답 N개당 오답 N개(2N).
+- **static_output 품질**: 정적 기대출력이 데이터셋·모델에 맞게 현실적인가(비현실 수치 없음). `reveal_on_complete` 타이밍이 난이도에 맞는가(easy=`false`, medium/hard=`true`).
+- **2축 난이도 적정성**: 재구성량(빈칸 수)·변별(오답 유무)이 easy→medium→hard 순차 졸업에 맞게 단계적인가. easy/hard 오답 없음이 의도된 설계임을 확인(누락으로 반려하지 말 것).
 - **오개념 위험**: 출력·서술이 흔한 오개념을 심거나 강화하지 않는가.
-- **난이도 적정성**: Easy/Medium/Hard의 가이드 양·빈칸 코드량이 레벨에 맞게 단계적인가.
-- **개념↔실습 정합**: 좌측 개념이 우측 셀에서 실제로 체화되는가(개념 따로 코드 따로 아님).
-- **에러 셀의 교육 가치**: 의도적 에러 셀이 디버깅 학습에 유효한 형태인가(진짜 트레이스백 형태).
-- **서술 자연스러움**: 로그·서술이 실제 학습 로그처럼 읽히는가.
+- **개념↔실습 정합**: 좌측 개념이 우측 셀에서 실제로 블록 배치로 체화되는가(개념 따로 코드 따로 아님).
+- **에러 셀의 교육 가치**: 의도적 에러 셀의 정적 에러 출력이 디버깅 학습에 유효한 형태인가(진짜 트레이스백 형태).
+- **수학 flow 구성 품질(§3.2, 2026-07-07 신설)**: ① **[시각→설명] 교차 리듬** — 긴 text 블록 연속(글 벽)·visual 블록 연속(시각 벽)은 반려, 시각자료마다 아래 해설이 그 시각자료를 **실제로** 해설하는가(무관한 산문이면 반려) ② **깊이 적정** — 리서치 수준 전개(엄밀 증명·논문 세부)는 반려, 실무·엔지니어 활용에 충분한 깊이 + 수학적·기하학적 직관 경험이 담겼는가("쉽게 풀어주는 동영상을 보는 느낌") ③ **콘텐츠 축 커버리지** — ①개념 ②AI 연결 ③수학 vs 코드 표기 차이 ④코드 시연 ⑤실무 데이터 활용이 해당하는 만큼 다뤄졌는가, 생략된 축은 `notes.md`의 섹션별 사유와 대조(사유 없는 누락 반려, 억지 적용도 반려) ④ formula/code 블록이 §3.1 이관 규칙(구 단위·`$...$` 래핑·소규모 결정론·static_output 실제 실행 일치)을 지키는가.
+- **수학 가독성 리듬(math-track §2b, 2026-07-09 신설 — readability-pilot 확정)**: ① **도입 훅** — 섹션 첫 블록이 `> <span data-color="emphasis">**왜 배우나요?**</span> …` + `**AI 어디에 쓰이나요?**` 콜아웃인가(누락 반려, 라벨 emphasis 스팬 누락은 warning) ② **소제목 분할** — 본문이 `### 소제목` 독립 블록으로 2~4개 의미 단위로 나뉘는가(소제목 없는 장문 연속 = 글 벽 반려), 소제목이 비유에 기대지 않고 개념 중심인가 ③ **구간 정리** — `> **한 줄 정리**` 콜아웃이 핵심 단위에 2개 내외(종합 섹션 0~1, 남발 반려) ④ **블록 분리** — 산문 text 블록에 `###`/`>` 혼입 시 반려(독립 블록 강제 — 인라인 편집성) ⑤ **비유 원칙** — 정의 선행(비유가 정의 대체 시 반려), 섹션당 비유 1개·1~2문장(이중 비유 반려), 1:1 대응 명시 + 수학 용어 착지 문장, 의인화·이야기 확장 반려 ⑥ 분량 — 리듬 도입이 분량 증가로 이어졌는지(중복 정리 여부) 확인.
+- **시각자료 설계-우선·디자인 스펙(math-track §4, 2026-07-09 신설)**: ① 렌더 전 설계(학습자 난점 진단·표현 선택+근거·스토리보드)가 notes.md에 있는가 ② 표현이 유형에 맞는가(§4.1 매핑 — 행렬곱=숫자 격자 계산구조 O / 공간 shear X, 텐서=실제 숫자 블록 O / 추상 벡터 X, 기하 변환은 정말 최선일 때만) ③ 디자인 스펙(§4.2·tools/viz/DESIGN.md) 준수 — **프레임 안 한글 없음**(있으면 반려, ASCII·mathtext만), 각진 형태(둥근 모서리 반려), 정사각 격자, 고대비 굵은 테두리, 강조 위계, **가운데 정렬**(콘텐츠가 프레임 좌우로 치우치면 반려 — xlim/ylim을 주 그래픽 중심 대칭으로, 잉크 bbox 좌우 여백 대칭 확인) ④ 수학 정확도(Python 계산값·실제 반복·참 밀도 등, 손그림 근사 반려) ⑤ vizstyle 모듈 사용(일관 팔레트).
+- **frames 시각자료 품질(§6.1, 2026-07-07 신설)**: 상태 설계가 학습 포인트(비교·전환·겹침)를 담는가(불필요한 다중 상태·상태 1개로 충분한데 쪼갬은 반려), `label`이 상태를 명확히 말하는가, 프레임이 `src/*.py` 소스와 정합하는가(소스 없는 프레임·소스와 다른 프레임 반려), 디자인 정합(화이트 캔버스·ink `#1d1d1f`·단일 블루 `#0066cc` — 렌더 이미지는 육안 확인), **math 신규 HTML viz(interactive 등)는 반려**(notes.md 사유+검수 승인 예외만 허용).
+- **정리 카드 품질(수학 §3.1) [레거시 데이터 한정]**: `one_liner`가 개념을 정확히 1문장으로 담는가, `formulas`가 본문 핵심 공식과 정합하는가, `symbols`가 본문에 실제 등장한 기호만인가(과잉·누락 없음), `media` 대표 시각자료가 그 개념을 잘 나타내는가. (math 신규 저작에서 summary/narrative 발견 시 반려 — flow로 통합할 것.)
+- **예시 코드 품질(수학 §3.1) [레거시 데이터 한정]**: `code`가 개념을 정직하게 구현하는 소규모·결정론 코드인가(억지 코드화 아님), `static_output`이 그 코드 실제 실행 결과와 일치하는가, `explanation_md`가 코드↔공식 매핑을 짚는가. (신규는 flow의 `code` 블록에 동일 기준 적용.)
+
+[향후 고도화 — AI 컴파일러] 게이트 착수 시 골든 출력의 수학적 정합성(단계 4 통과)·서술 자연스러움(로그가 실제 학습 로그처럼 읽히는가)도 사전 심사에 추가된다.
 
 사전 심사 결과는 `review_tasks.notes`에 첨부하여 사람 검수자의 부담을 줄인다. **최종 사인오프는 사람**이다(NFR 100% 사람 검수) — 에이전트는 검수 큐 품질을 높일 뿐 사람을 대체하지 않는다.

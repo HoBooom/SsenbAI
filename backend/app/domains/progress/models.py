@@ -81,6 +81,26 @@ class UserCellState(PKMixin, TimestampMixin, Base):
     last_run_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
 
 
+class UserSectionState(PKMixin, TimestampMixin, Base):
+    """섹션 단위 진도(세부 목차 페이지, 0007) — studying→completed 업그레이드 전용."""
+
+    __tablename__ = "user_section_states"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('studying','completed')", name="ck_user_section_states_status"
+        ),
+        UniqueConstraint(
+            "user_id", "lesson_id", "section_id",
+            name="uq_user_section_states_user_id_lesson_id_section_id",
+        ),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    lesson_id: Mapped[UUID] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"))
+    section_id: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(20), server_default=text("'studying'"))
+
+
 class RetentionMetric(PKMixin, TimestampMixin, Base):
     __tablename__ = "retention_metrics"
     __table_args__ = (

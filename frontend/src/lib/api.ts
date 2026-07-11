@@ -24,13 +24,17 @@ import type {
   BlockVerifyResponse,
   CodeCell,
   ConceptDoc,
+  ConceptEditResponse,
   Curriculum,
   Lesson,
   NewsDoc,
   Notebook,
   ProgressDoc,
   ProgressUpdate,
+  SectionProgressUpdate,
   VerifyRequest,
+  VizBundle,
+  VizIndexDoc,
 } from "./types";
 import { verifyPlacement } from "./verify";
 import { API_BASE_URL, DATA_SOURCE } from "./config";
@@ -42,14 +46,52 @@ import cnnLesson from "@/content/cv/image-classifier-cnn/lesson.json";
 import cnnConcept from "@/content/cv/image-classifier-cnn/concept.json";
 import cnnNotebook from "@/content/cv/image-classifier-cnn/notebook.json";
 import cnnApplied from "@/content/cv/image-classifier-cnn/applied.json";
+import cnnViz from "@/content/cv/image-classifier-cnn/visualizations/index.json";
+import { VIZ_ASSETS as cnnVizAssets } from "@/content/cv/image-classifier-cnn/visualizations/assets";
 import mathDataRepLesson from "@/content/math/data-representation/lesson.json";
 import mathDataRepConcept from "@/content/math/data-representation/concept.json";
+import mathDataRepViz from "@/content/math/data-representation/visualizations/index.json";
+import { VIZ_ASSETS as mathDataRepVizAssets } from "@/content/math/data-representation/visualizations/assets";
 import mathLinAlgLesson from "@/content/math/linear-algebra-numerics/lesson.json";
 import mathLinAlgConcept from "@/content/math/linear-algebra-numerics/concept.json";
+import mathLinAlgViz from "@/content/math/linear-algebra-numerics/visualizations/index.json";
+import { VIZ_ASSETS as mathLinAlgVizAssets } from "@/content/math/linear-algebra-numerics/visualizations/assets";
 import mathDiffLesson from "@/content/math/functions-and-differentiation/lesson.json";
 import mathDiffConcept from "@/content/math/functions-and-differentiation/concept.json";
+import mathDiffViz from "@/content/math/functions-and-differentiation/visualizations/index.json";
+import { VIZ_ASSETS as mathDiffVizAssets } from "@/content/math/functions-and-differentiation/visualizations/assets";
 import mathOptLesson from "@/content/math/optimization/lesson.json";
 import mathOptConcept from "@/content/math/optimization/concept.json";
+import mathOptViz from "@/content/math/optimization/visualizations/index.json";
+import { VIZ_ASSETS as mathOptVizAssets } from "@/content/math/optimization/visualizations/assets";
+import mathProbLesson from "@/content/math/probability-statistics/lesson.json";
+import mathProbConcept from "@/content/math/probability-statistics/concept.json";
+import mathProbViz from "@/content/math/probability-statistics/visualizations/index.json";
+import { VIZ_ASSETS as mathProbVizAssets } from "@/content/math/probability-statistics/visualizations/assets";
+import mathInfoLossLesson from "@/content/math/information-theory-loss/lesson.json";
+import mathInfoLossConcept from "@/content/math/information-theory-loss/concept.json";
+import mathInfoLossViz from "@/content/math/information-theory-loss/visualizations/index.json";
+import { VIZ_ASSETS as mathInfoLossVizAssets } from "@/content/math/information-theory-loss/visualizations/assets";
+import mathLinalgDimLesson from "@/content/math/advanced-linalg-dimreduction/lesson.json";
+import mathLinalgDimConcept from "@/content/math/advanced-linalg-dimreduction/concept.json";
+import mathLinalgDimViz from "@/content/math/advanced-linalg-dimreduction/visualizations/index.json";
+import { VIZ_ASSETS as mathLinalgDimVizAssets } from "@/content/math/advanced-linalg-dimreduction/visualizations/assets";
+import mathTransformerLesson from "@/content/math/transformer-math/lesson.json";
+import mathTransformerConcept from "@/content/math/transformer-math/concept.json";
+import mathTransformerViz from "@/content/math/transformer-math/visualizations/index.json";
+import { VIZ_ASSETS as mathTransformerVizAssets } from "@/content/math/transformer-math/visualizations/assets";
+import mathGenAiLesson from "@/content/math/generative-ai-math/lesson.json";
+import mathGenAiConcept from "@/content/math/generative-ai-math/concept.json";
+import mathGenAiViz from "@/content/math/generative-ai-math/visualizations/index.json";
+import { VIZ_ASSETS as mathGenAiVizAssets } from "@/content/math/generative-ai-math/visualizations/assets";
+import mathRlLesson from "@/content/math/rl-preference-optimization/lesson.json";
+import mathRlConcept from "@/content/math/rl-preference-optimization/concept.json";
+import mathRlViz from "@/content/math/rl-preference-optimization/visualizations/index.json";
+import { VIZ_ASSETS as mathRlVizAssets } from "@/content/math/rl-preference-optimization/visualizations/assets";
+import mathGeneralizationLesson from "@/content/math/generalization-high-dim/lesson.json";
+import mathGeneralizationConcept from "@/content/math/generalization-high-dim/concept.json";
+import mathGeneralizationViz from "@/content/math/generalization-high-dim/visualizations/index.json";
+import { VIZ_ASSETS as mathGeneralizationVizAssets } from "@/content/math/generalization-high-dim/visualizations/assets";
 
 const IS_API = DATA_SOURCE === "api";
 
@@ -68,6 +110,44 @@ async function readError(res: Response): Promise<Error> {
     /* non-JSON error body */
   }
   return new Error(msg);
+}
+
+/**
+ * Structured api-spec error `{error:{code,message,detail?}}` — carries the
+ * machine code + detail so callers (인라인 편집기) can branch on EDIT_CONFLICT /
+ * EDIT_FORBIDDEN_STATUS / CONCEPT_INVALID and show a precise message.
+ */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly detail: unknown;
+  constructor(status: number, code: string, message: string, detail: unknown) {
+    super(message || code || `HTTP ${status}`);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.detail = detail;
+  }
+}
+
+async function readApiError(res: Response): Promise<ApiError> {
+  let code = "";
+  let message = "";
+  let detail: unknown = undefined;
+  try {
+    const data: unknown = await res.json();
+    const err = (data as {
+      error?: { code?: string; message?: string; detail?: unknown };
+    })?.error;
+    if (err) {
+      code = err.code ?? "";
+      message = err.message ?? "";
+      detail = err.detail;
+    }
+  } catch {
+    /* non-JSON error body */
+  }
+  return new ApiError(res.status, code, message, detail);
 }
 
 function isObj(d: unknown): d is Record<string, unknown> {
@@ -106,6 +186,8 @@ interface LessonBundle {
   /** null = 개념 전용 레슨(수학 트랙 등, content-schema §3) */
   notebook: Notebook | null;
   applied: AppliedDoc | null;
+  /** 시각화 index+에셋(§6) — mock 렌더용(assets.ts는 scripts/sync-viz-assets.py 생성) */
+  viz?: VizBundle;
 }
 
 const BUNDLES: Record<string, LessonBundle> = {
@@ -114,6 +196,7 @@ const BUNDLES: Record<string, LessonBundle> = {
     concept: cnnConcept as unknown as ConceptDoc,
     notebook: cnnNotebook as unknown as Notebook,
     applied: cnnApplied as unknown as AppliedDoc,
+    viz: { index: cnnViz as unknown as VizIndexDoc, assets: cnnVizAssets },
   },
   // 수학 트랙 — 개념 전용 레슨(notebook 없음, content-schema §3). 발행 전(in_review).
   "math.data-representation": {
@@ -121,31 +204,84 @@ const BUNDLES: Record<string, LessonBundle> = {
     concept: mathDataRepConcept as unknown as ConceptDoc,
     notebook: null,
     applied: null,
+    viz: { index: mathDataRepViz as unknown as VizIndexDoc, assets: mathDataRepVizAssets },
   },
   "math.linear-algebra-numerics": {
     lesson: mathLinAlgLesson as unknown as Lesson,
     concept: mathLinAlgConcept as unknown as ConceptDoc,
     notebook: null,
     applied: null,
+    viz: { index: mathLinAlgViz as unknown as VizIndexDoc, assets: mathLinAlgVizAssets },
   },
   "math.functions-and-differentiation": {
     lesson: mathDiffLesson as unknown as Lesson,
     concept: mathDiffConcept as unknown as ConceptDoc,
     notebook: null,
     applied: null,
+    viz: { index: mathDiffViz as unknown as VizIndexDoc, assets: mathDiffVizAssets },
   },
   "math.optimization": {
     lesson: mathOptLesson as unknown as Lesson,
     concept: mathOptConcept as unknown as ConceptDoc,
     notebook: null,
     applied: null,
+    viz: { index: mathOptViz as unknown as VizIndexDoc, assets: mathOptVizAssets },
+  },
+  "math.probability-statistics": {
+    lesson: mathProbLesson as unknown as Lesson,
+    concept: mathProbConcept as unknown as ConceptDoc,
+    notebook: null,
+    applied: null,
+    viz: { index: mathProbViz as unknown as VizIndexDoc, assets: mathProbVizAssets },
+  },
+  "math.information-theory-loss": {
+    lesson: mathInfoLossLesson as unknown as Lesson,
+    concept: mathInfoLossConcept as unknown as ConceptDoc,
+    notebook: null,
+    applied: null,
+    viz: { index: mathInfoLossViz as unknown as VizIndexDoc, assets: mathInfoLossVizAssets },
+  },
+  "math.advanced-linalg-dimreduction": {
+    lesson: mathLinalgDimLesson as unknown as Lesson,
+    concept: mathLinalgDimConcept as unknown as ConceptDoc,
+    notebook: null,
+    applied: null,
+    viz: { index: mathLinalgDimViz as unknown as VizIndexDoc, assets: mathLinalgDimVizAssets },
+  },
+  "math.transformer-math": {
+    lesson: mathTransformerLesson as unknown as Lesson,
+    concept: mathTransformerConcept as unknown as ConceptDoc,
+    notebook: null,
+    applied: null,
+    viz: { index: mathTransformerViz as unknown as VizIndexDoc, assets: mathTransformerVizAssets },
+  },
+  "math.generative-ai-math": {
+    lesson: mathGenAiLesson as unknown as Lesson,
+    concept: mathGenAiConcept as unknown as ConceptDoc,
+    notebook: null,
+    applied: null,
+    viz: { index: mathGenAiViz as unknown as VizIndexDoc, assets: mathGenAiVizAssets },
+  },
+  "math.rl-preference-optimization": {
+    lesson: mathRlLesson as unknown as Lesson,
+    concept: mathRlConcept as unknown as ConceptDoc,
+    notebook: null,
+    applied: null,
+    viz: { index: mathRlViz as unknown as VizIndexDoc, assets: mathRlVizAssets },
+  },
+  "math.generalization-high-dim": {
+    lesson: mathGeneralizationLesson as unknown as Lesson,
+    concept: mathGeneralizationConcept as unknown as ConceptDoc,
+    notebook: null,
+    applied: null,
+    viz: { index: mathGeneralizationViz as unknown as VizIndexDoc, assets: mathGeneralizationVizAssets },
   },
 };
 
 /**
- * Mock learner progress for prerequisite locking (mock mode only — api mode
- * uses GET /me/progress via getProgress()). Chosen so the reference lesson is
- * unlocked and a few downstream lessons remain locked (gating UI demo).
+ * Mock learner progress (mock mode only — api mode uses GET /me/progress via
+ * getProgress()). Drives the progress dots on /curriculum; curriculum access
+ * itself is open to everyone (prerequisites are advisory, never a lock).
  */
 export const MOCK_COMPLETED: ReadonlySet<string> = new Set([
   "ml.python-numpy-foundations",
@@ -237,6 +373,47 @@ export async function getApplied(lessonId: string): Promise<AppliedDoc | null> {
   return BUNDLES[lessonId]?.applied ?? null;
 }
 
+/**
+ * frames 이미지/클립 상대 경로 해석 베이스(content-schema §6.1).
+ * mock = sync-viz-assets.py가 public/으로 복사한 정적 경로,
+ * API = [향후] assets 서빙 엔드포인트(api-spec §2) — 프론트는 baseUrl 해석 구조라 무변경 전환.
+ */
+export function vizAssetBaseUrl(lessonId: string): string {
+  const [track, slug] = lessonId.split(".");
+  // [향후] api 모드는 GET /lessons/{id}/visualizations/assets/{path}(api-spec §2)로 전환.
+  // 백엔드 구현 전까지는 api 모드도 sync-viz-assets.py가 public/에 복사한 정적 경로로 서빙
+  // (frames는 결정론 정적 에셋이라 데이터 소스와 무관 — 404 방지 폴백).
+  return `/content/${track}/${slug}/visualizations`;
+}
+
+/** viz index + 에셋 HTML 묶음 — 섹션 media 렌더용(content-schema §6). 없으면 null. */
+export async function getViz(lessonId: string): Promise<VizBundle | null> {
+  if (IS_API) {
+    const index = await getDoc<VizIndexDoc>(
+      `/lessons/${encodeURIComponent(lessonId)}/visualizations`,
+      "viz.v1",
+      (d) => isObj(d) && Array.isArray(d.items)
+    );
+    if (!index) return null;
+    const assets: Record<string, string> = {};
+    await Promise.all(
+      index.items.map(async (item) => {
+        // frames 타입은 HTML 문서가 아님 — 이미지/클립은 assetBaseUrl로 해석(§6.1)
+        if (item.type === "frames") return;
+        const res = await fetch(
+          `${API_BASE_URL}/lessons/${encodeURIComponent(lessonId)}/visualizations/${encodeURIComponent(item.id)}`,
+          { next: { revalidate: 60 } }
+        );
+        if (res.ok) assets[item.id] = await res.text();
+      })
+    );
+    return { index, assets, assetBaseUrl: vizAssetBaseUrl(lessonId) };
+  }
+  const bundle = BUNDLES[lessonId]?.viz ?? null;
+  if (!bundle) return null;
+  return { ...bundle, assetBaseUrl: vizAssetBaseUrl(lessonId) };
+}
+
 /* -------------------------------------------------------------- verify */
 
 function isVerifyResponse(d: unknown): d is BlockVerifyResponse {
@@ -306,7 +483,7 @@ function isProgressDoc(d: unknown): d is ProgressDoc {
 
 /**
  * GET /me/progress (🔒). Never throws: 비로그인/서버 렌더/오류는 모두 빈
- * 진도 문서로 강등된다(잠금 UI는 "완료 없음"으로 동작).
+ * 진도 문서로 강등된다(진행 도트가 "완료 없음"으로 표시될 뿐 접근은 제한되지 않는다).
  * mock mode: MOCK_COMPLETED를 ProgressDoc 형태로 변환해 반환.
  */
 export async function getProgress(): Promise<ProgressDoc> {
@@ -340,4 +517,92 @@ export async function putProgress(update: ProgressUpdate): Promise<void> {
   } catch {
     /* silent — progress sync is best-effort */
   }
+}
+
+/** 섹션(세부 목차) 진도 기록 — putProgress와 동일한 silent 정책. */
+export async function putSectionProgress(update: SectionProgressUpdate): Promise<void> {
+  if (!IS_API || !getAccessToken()) return;
+  try {
+    await authFetch(`${API_BASE_URL}/me/progress`, {
+      method: "PUT",
+      headers: JSON_HEADERS,
+      body: JSON.stringify(update),
+    });
+  } catch {
+    /* silent */
+  }
+}
+
+/* -------------------------------------------------- content inline edit */
+
+function isConceptEditResponse(d: unknown): d is ConceptEditResponse {
+  return (
+    isObj(d) &&
+    typeof d.lesson_id === "string" &&
+    typeof d.status === "string" &&
+    typeof d.content_version === "number" &&
+    typeof d.updated_at === "string" &&
+    isObj(d.concept) &&
+    Array.isArray((d.concept as { sections?: unknown }).sections)
+  );
+}
+
+/**
+ * PUT /lessons/{lesson_key}/concept (🔒 content.edit) — F-CONTENT-001 슬라이스1.
+ * 전체 concept 문서 교체(api-spec §7). 성공 시 서버 정규화된 concept + 다음 저장의
+ * updated_at 토큰을 에코한다. 실패는 ApiError(code/status/detail)로 던진다:
+ *   409 EDIT_CONFLICT / EDIT_FORBIDDEN_STATUS · 422 CONCEPT_INVALID ·
+ *   403 FORBIDDEN · 404 LESSON_NOT_FOUND · 500/507 CONTENT_EXPORT_FAILED.
+ * api 모드 전용(편집 진입점이 mock에서 미노출) — 방어적으로 mock에서 호출 시 throw.
+ */
+export async function putConcept(
+  lessonId: string,
+  concept: ConceptDoc,
+  expectedUpdatedAt?: string
+): Promise<ConceptEditResponse> {
+  if (!IS_API) {
+    throw new ApiError(0, "MOCK_MODE", "편집 저장은 API 모드에서만 가능합니다.", null);
+  }
+  const path = `/lessons/${encodeURIComponent(lessonId)}/concept`;
+  const body: { concept: ConceptDoc; expected_updated_at?: string } = { concept };
+  if (expectedUpdatedAt) body.expected_updated_at = expectedUpdatedAt;
+  const res = await authFetch(`${API_BASE_URL}${path}`, {
+    method: "PUT",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await readApiError(res);
+  const data: unknown = await res.json();
+  if (!isConceptEditResponse(data)) {
+    throw new Error(`API 응답 shape 불일치: ConceptEditResponse (PUT ${path})`);
+  }
+  return data;
+}
+
+/* --------------------------------------------------- code mini dictionary */
+
+/** GET /code-dictionary — 관리자 편집 오버라이드 맵(공개 읽기, api 모드만). */
+export async function getCodeDictOverrides(): Promise<Record<string, unknown>> {
+  if (!IS_API) return {};
+  const res = await fetch(`${API_BASE_URL}/code-dictionary`, { cache: "no-store" });
+  if (!res.ok) return {};
+  const data: unknown = await res.json();
+  if (!isObj(data) || !isObj(data.entries)) return {};
+  return data.entries as Record<string, unknown>;
+}
+
+/** PUT /code-dictionary/{key} — 사전 항목 오버라이드 저장(content.edit 권한). */
+export async function putCodeDictEntry(
+  dictKey: string,
+  doc: Record<string, unknown>
+): Promise<void> {
+  if (!IS_API) {
+    throw new ApiError(0, "MOCK_MODE", "사전 편집은 API 모드에서만 가능합니다.", null);
+  }
+  const res = await authFetch(`${API_BASE_URL}/code-dictionary/${encodeURIComponent(dictKey)}`, {
+    method: "PUT",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ doc }),
+  });
+  if (!res.ok) throw await readApiError(res);
 }

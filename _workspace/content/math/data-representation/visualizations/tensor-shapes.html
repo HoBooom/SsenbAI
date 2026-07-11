@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>스칼라 → 벡터 → 행렬 → 텐서: 데이터 그릇 계단</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  .tabs { display: flex; gap: var(--s1); margin-bottom: var(--s2); flex-wrap: wrap; }
+  .tabs button {
+    font-family: var(--font); font-size: 13px; font-weight: 600;
+    padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink);
+  }
+  .tabs button[aria-pressed="true"] {
+    background: var(--primary); color: var(--canvas); border-color: var(--primary);
+  }
+  .stage { display: flex; gap: var(--s3); align-items: flex-start; flex-wrap: wrap; }
+  .panel { flex: 0 0 auto; }
+  svg { display: block; }
+  .info { flex: 1 1 220px; min-width: 200px; }
+  .shape-line {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 15px; font-weight: 700; color: var(--primary);
+    margin-bottom: var(--s1);
+  }
+  .desc { font-size: 13px; line-height: 1.6; margin: 0 0 var(--s1); }
+  .axis-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .cell { fill: var(--canvas); stroke: var(--hairline); stroke-width: 1; }
+  .cell-hi { fill: var(--primary); fill-opacity: 0.14; stroke: var(--primary); stroke-width: 1.2; }
+  .num { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+  .axlabel { font-size: 11px; fill: var(--muted); }
+  .axline { stroke: var(--primary); stroke-width: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>데이터 그릇 계단 — 스칼라 · 벡터 · 행렬 · 텐서</h1>
+  <p class="sub">버튼을 눌러 그릇이 한 단계씩 커지는 모습을 보세요. 축(방향)이 하나 늘어날 때마다 shape의 칸도 하나 늘어납니다.</p>
+
+  <div class="tabs" role="group" aria-label="그릇 선택">
+    <button id="b0" aria-pressed="true">스칼라</button>
+    <button id="b1" aria-pressed="false">벡터</button>
+    <button id="b2" aria-pressed="false">행렬</button>
+    <button id="b3" aria-pressed="false">3D 텐서</button>
+  </div>
+
+  <div class="stage">
+    <div class="panel">
+      <svg id="fig" width="280" height="230" viewBox="0 0 280 230" aria-label="그릇 다이어그램"></svg>
+    </div>
+    <div class="info">
+      <div class="shape-line" id="shape"></div>
+      <p class="desc" id="desc"></p>
+      <div class="axis-note" id="axnote"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var CW = 34;                     // 셀 한 변(px)
+  var svg = document.getElementById('fig');
+  var elShape = document.getElementById('shape');
+  var elDesc = document.getElementById('desc');
+  var elAx = document.getElementById('axnote');
+  var NS = 'http://www.w3.org/2000/svg';
+
+  // 실제 데이터: 3D 텐서 (2, 3, 4) — 층 2, 행 3, 열 4. 하위 단계는 이 텐서의 부분.
+  var T = [];
+  (function build() {
+    for (var d = 0; d < 2; d++) {
+      var mat = [];
+      for (var r = 0; r < 3; r++) {
+        var row = [];
+        for (var c = 0; c < 4; c++) row.push(d * 12 + r * 4 + c + 1); // 1..24
+        mat.push(row);
+      }
+      T.push(mat);
+    }
+  })();
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function drawCell(g, x, y, val, hi) {
+    g.appendChild(el('rect', { x: x, y: y, width: CW, height: CW, 'class': hi ? 'cell-hi' : 'cell', rx: 4 }));
+    if (val !== null) g.appendChild(el('text', { x: x + CW / 2, y: y + CW / 2, 'class': 'num' }, String(val)));
+  }
+
+  function arrow(g, x1, y1, x2, y2, label, lx, ly) {
+    g.appendChild(el('line', { x1: x1, y1: y1, x2: x2, y2: y2, 'class': 'axline' }));
+    // 화살촉
+    var ang = Math.atan2(y2 - y1, x2 - x1), L = 6;
+    g.appendChild(el('line', { x1: x2, y1: y2, x2: x2 - L * Math.cos(ang - 0.5), y2: y2 - L * Math.sin(ang - 0.5), 'class': 'axline' }));
+    g.appendChild(el('line', { x1: x2, y1: y2, x2: x2 - L * Math.cos(ang + 0.5), y2: y2 - L * Math.sin(ang + 0.5), 'class': 'axline' }));
+    g.appendChild(el('text', { x: lx, y: ly, 'class': 'axlabel' }, label));
+  }
+
+  function clear() { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+
+  function drawScalar() {
+    clear();
+    var g = el('g', { transform: 'translate(118, 92)' });
+    drawCell(g, 0, 0, T[0][0][0], true);
+    svg.appendChild(g);
+  }
+
+  function drawVector() {
+    clear();
+    var g = el('g', { transform: 'translate(66, 92)' });
+    for (var c = 0; c < 4; c++) drawCell(g, c * CW, 0, T[0][0][c], c === 0);
+    arrow(g, 0, CW + 14, 4 * CW, CW + 14, '축 0 (4칸)', CW, CW + 30);
+    svg.appendChild(g);
+  }
+
+  function drawMatrix() {
+    clear();
+    var g = el('g', { transform: 'translate(66, 52)' });
+    for (var r = 0; r < 3; r++)
+      for (var c = 0; c < 4; c++)
+        drawCell(g, c * CW, r * CW, T[0][r][c], r === 0);
+    arrow(g, -12, 0, -12, 3 * CW, '', 0, 0);
+    g.appendChild(el('text', { x: -20, y: 3 * CW / 2, 'class': 'axlabel', 'text-anchor': 'end' }, '축 0 · 행 (3)'));
+    arrow(g, 0, 3 * CW + 14, 4 * CW, 3 * CW + 14, '축 1 · 열 (4)', CW, 3 * CW + 30);
+    svg.appendChild(g);
+  }
+
+  function drawTensor() {
+    clear();
+    var OFF = 26; // 층 사이 사선 오프셋
+    var g = el('g', { transform: 'translate(70, 30)' });
+    // 뒤층부터 그린다 (층 1 → 층 0)
+    for (var d = 1; d >= 0; d--) {
+      var gd = el('g', { transform: 'translate(' + (d * OFF) + ',' + (d * OFF) + ')', opacity: d === 1 ? 0.55 : 1 });
+      for (var r = 0; r < 3; r++)
+        for (var c = 0; c < 4; c++)
+          drawCell(gd, c * CW, r * CW, T[d][r][c], d === 0 && r === 0 && c === 0);
+      g.appendChild(gd);
+    }
+    arrow(g, 4 * CW + OFF + 8, OFF + 4, 4 * CW + 16, -4, '', 0, 0);
+    g.appendChild(el('text', { x: 4 * CW + 20, y: 0, 'class': 'axlabel' }, '축 0 · 층 (2)'));
+    g.appendChild(el('text', { x: -8, y: 3 * CW / 2, 'class': 'axlabel', 'text-anchor': 'end' }, '축 1 · 행 (3)'));
+    arrow(g, 0, 3 * CW + 40, 4 * CW, 3 * CW + 40, '축 2 · 열 (4)', CW, 3 * CW + 56);
+    svg.appendChild(g);
+  }
+
+  var STAGES = [
+    { draw: drawScalar, shape: 'shape = ()  —  0차원',
+      desc: '숫자 하나. 기온 23.5도처럼 값 하나로 끝나는 정보입니다. 방향(축)이 없어서 shape 괄호가 비어 있습니다.',
+      ax: '축 개수: 0' },
+    { draw: drawVector, shape: 'shape = (4,)  —  1차원',
+      desc: '숫자 목록. 성적표 (국어, 수학, 영어, 과학)처럼 순서가 정해진 한 줄입니다. 가로 방향 축 하나가 생겼습니다.',
+      ax: '축 개수: 1 — 축 0에 4칸' },
+    { draw: drawMatrix, shape: 'shape = (3, 4)  —  2차원',
+      desc: '숫자 표. 학생 3명 × 항목 4개의 성적표처럼, 벡터(한 줄)를 위아래로 3개 쌓았습니다. 행 축과 열 축, 두 방향이 됩니다.',
+      ax: '축 개수: 2 — 행 3 × 열 4 = 12칸' },
+    { draw: drawTensor, shape: 'shape = (2, 3, 4)  —  3차원',
+      desc: '표를 층층이 쌓은 덩어리. (3, 4) 행렬 2장을 겹친 것으로, 컬러 이미지의 (채널, 높이, 너비)가 바로 이 모양입니다.',
+      ax: '축 개수: 3 — 층 2 × 행 3 × 열 4 = 24칸. 축이 늘 때마다 shape 칸이 하나씩 늘어납니다.' }
+  ];
+
+  var btns = [0, 1, 2, 3].map(function (i) { return document.getElementById('b' + i); });
+
+  function show(i) {
+    btns.forEach(function (b, j) { b.setAttribute('aria-pressed', String(i === j)); });
+    STAGES[i].draw();
+    elShape.textContent = STAGES[i].shape;
+    elDesc.textContent = STAGES[i].desc;
+    elAx.textContent = STAGES[i].ax;
+  }
+
+  btns.forEach(function (b, i) { b.addEventListener('click', function () { show(i); }); });
+  show(0);
+</script>
+</body>
+</html>

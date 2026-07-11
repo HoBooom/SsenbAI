@@ -28,11 +28,11 @@ export default async function CurriculumPage() {
     }
   }
 
-  // 공부 중 = 정답 셀 기록이 있으나 미완료 (cell_states 키: "{lesson_id}::{cell_id}")
+  // 공부 중 = 기록(정답 셀 또는 섹션 진도)이 있으나 미완료 (키: "{lesson_id}::{...}")
   const completedSet = new Set(progress.completed_lessons);
   const studyingIds = Array.from(
     new Set(
-      Object.keys(progress.cell_states)
+      [...Object.keys(progress.cell_states), ...Object.keys(progress.section_states ?? {})]
         .map((k) => k.split("::")[0])
         .filter((id) => id && !completedSet.has(id))
     )
@@ -44,6 +44,7 @@ export default async function CurriculumPage() {
       completedIds={progress.completed_lessons}
       studyingIds={studyingIds}
       openableIds={openableIds}
+      sectionStates={progress.section_states ?? {}}
     />
   );
 }

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SGD vs Momentum vs Adam 경주</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  .row { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; margin-bottom: var(--s1); }
+  button {
+    font: 600 13px var(--font); color: var(--canvas); background: var(--primary);
+    border: 0; border-radius: 8px; padding: var(--s1) var(--s2); cursor: pointer;
+  }
+  button.ghost { color: var(--ink); background: var(--canvas); border: 1px solid var(--hairline); }
+  .legend { display: flex; gap: var(--s2); font-size: 12px; font-weight: 600; flex-wrap: wrap; }
+  .legend .sw { display: inline-block; width: 22px; height: 0; border-top-width: 3px; vertical-align: middle; margin-right: 4px; }
+  .sw.sgd { border-top-style: dotted; border-top-color: var(--muted); }
+  .sw.mom { border-top-style: dashed; border-top-color: var(--ink); }
+  .sw.adam { border-top-style: solid; border-top-color: var(--primary); }
+  canvas { display: block; width: 100%; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+  .readout {
+    margin-top: var(--s1); padding: var(--s1) var(--s2);
+    border: 1px solid var(--hairline); border-radius: 8px;
+    font-size: 12.5px; line-height: 1.7;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    display: flex; gap: var(--s3); flex-wrap: wrap;
+  }
+  .readout b { color: var(--primary); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>같은 골짜기, 세 가지 걸음 — SGD vs Momentum vs Adam</h1>
+  <p class="sub">길쭉한 골짜기 f(x,y) = &frac12;(x&sup2; + 25y&sup2;)에서 세 옵티마이저의 실제 갱신식을 계산해 경로를 비교합니다. SGD는 가파른 y축에서 지그재그, Momentum은 관성으로 크게 스윙, Adam은 축마다 보폭을 맞춰 곧장 갑니다.</p>
+
+  <div class="row">
+    <button id="play">&#9654; 재생</button>
+    <button id="reset" class="ghost">리셋</button>
+    <span class="legend">
+      <span><span class="sw sgd"></span>SGD (&eta;=0.06)</span>
+      <span><span class="sw mom"></span>Momentum (&eta;=0.012, &beta;=0.9)</span>
+      <span><span class="sw adam"></span>Adam (&eta;=0.15, &beta;&#8321;=0.9, &beta;&#8322;=0.999)</span>
+    </span>
+  </div>
+
+  <canvas id="plot" width="720" height="280" aria-label="등고선 위 세 옵티마이저 경로"></canvas>
+
+  <div class="readout">
+    <span>스텝 <b id="t">0</b> / 80</span>
+    <span>손실 SGD <b id="ls">34.88</b></span>
+    <span>Momentum <b id="lm">34.88</b></span>
+    <span>Adam <b id="la">34.88</b></span>
+  </div>
+</div>
+
+<script>
+  var cv = document.getElementById('plot'), ctx = cv.getContext('2d');
+  var tEl = document.getElementById('t'), lsEl = document.getElementById('ls'), lmEl = document.getElementById('lm'), laEl = document.getElementById('la');
+
+  // f(x,y) = 0.5(x^2 + 25 y^2), grad = (x, 25y)
+  var A = 1, B = 25;
+  var START = { x: -2.4, y: 1.6 };
+  var N = 80;
+
+  function grad(p) { return { x: A * p.x, y: B * p.y }; }
+  function loss(p) { return 0.5 * (A * p.x * p.x + B * p.y * p.y); }
+
+  // ---- 세 경로를 실제 갱신식으로 사전 계산 ----
+  function simSGD() {
+    var eta = 0.06, p = { x: START.x, y: START.y }, traj = [{ x: p.x, y: p.y }];
+    for (var t = 0; t < N; t++) {
+      var g = grad(p);
+      p = { x: p.x - eta * g.x, y: p.y - eta * g.y };
+      traj.push({ x: p.x, y: p.y });
+    }
+    return traj;
+  }
+  function simMomentum() {
+    var eta = 0.012, beta = 0.9;
+    var p = { x: START.x, y: START.y }, v = { x: 0, y: 0 }, traj = [{ x: p.x, y: p.y }];
+    for (var t = 0; t < N; t++) {
+      var g = grad(p);
+      v = { x: beta * v.x + g.x, y: beta * v.y + g.y };   // v ← βv + ∇f
+      p = { x: p.x - eta * v.x, y: p.y - eta * v.y };     // θ ← θ − ηv
+      traj.push({ x: p.x, y: p.y });
+    }
+    return traj;
+  }
+  function simAdam() {
+    var eta = 0.15, b1 = 0.9, b2 = 0.999, eps = 1e-8;
+    var p = { x: START.x, y: START.y };
+    var m = { x: 0, y: 0 }, v = { x: 0, y: 0 }, traj = [{ x: p.x, y: p.y }];
+    for (var t = 1; t <= N; t++) {
+      var g = grad(p);
+      m = { x: b1 * m.x + (1 - b1) * g.x, y: b1 * m.y + (1 - b1) * g.y };
+      v = { x: b2 * v.x + (1 - b2) * g.x * g.x, y: b2 * v.y + (1 - b2) * g.y * g.y };
+      var mhx = m.x / (1 - Math.pow(b1, t)), mhy = m.y / (1 - Math.pow(b1, t));   // bias correction
+      var vhx = v.x / (1 - Math.pow(b2, t)), vhy = v.y / (1 - Math.pow(b2, t));
+      p = { x: p.x - eta * mhx / (Math.sqrt(vhx) + eps), y: p.y - eta * mhy / (Math.sqrt(vhy) + eps) };
+      traj.push({ x: p.x, y: p.y });
+    }
+    return traj;
+  }
+
+  var SGD = simSGD(), MOM = simMomentum(), ADAM = simAdam();
+
+  var XMIN = -2.9, XMAX = 2.9, YMIN = -1.9, YMAX = 1.9;
+  function px(x) { return (x - XMIN) / (XMAX - XMIN) * cv.width; }
+  function py(y) { return cv.height - (y - YMIN) / (YMAX - YMIN) * cv.height; }
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return (v && v.trim()) ? v.trim() : fallback;
+  }
+
+  function drawContours(hairline, muted) {
+    // f = c → 타원 x = √(2c/A)cosθ, y = √(2c/B)sinθ
+    var cs = [0.5, 2, 4.5, 8, 12.5, 18, 24.5, 32, 40.5, 50, 60.5, 72];
+    ctx.lineWidth = 1;
+    for (var i = 0; i < cs.length; i++) {
+      var rx = Math.sqrt(2 * cs[i] / A), ry = Math.sqrt(2 * cs[i] / B);
+      ctx.strokeStyle = hairline;
+      ctx.beginPath();
+      for (var k = 0; k <= 96; k++) {
+        var th = k / 96 * Math.PI * 2;
+        var X = px(rx * Math.cos(th)), Y = py(ry * Math.sin(th));
+        if (k === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+      }
+      ctx.closePath(); ctx.stroke();
+    }
+    // 최솟값 표시
+    ctx.fillStyle = muted;
+    ctx.beginPath(); ctx.arc(px(0), py(0), 3, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '11px ' + css('--font-ui', 'system-ui, sans-serif');
+    ctx.fillText('최솟값 (0,0)', px(0) + 6, py(0) - 6);
+  }
+
+  function drawPath(traj, upTo, color, dash, width) {
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    for (var i = 0; i <= upTo && i < traj.length; i++) {
+      var X = px(traj[i].x), Y = py(traj[i].y);
+      if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    var last = traj[Math.min(upTo, traj.length - 1)];
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(px(last.x), py(last.y), 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  var frame = 0, playing = false;
+
+  function render() {
+    var ink = css('--color-ink', '#1d1d1f');
+    var primary = css('--color-primary', '#0066cc');
+    var hairline = css('--color-hairline', '#e0e0e0');
+    var muted = css('--color-ink-muted', '#7a7a7a');
+
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    drawContours(hairline, muted);
+
+    drawPath(SGD, frame, muted, [2, 3], 1.6);
+    drawPath(MOM, frame, ink, [6, 4], 1.6);
+    drawPath(ADAM, frame, primary, [], 2.2);
+
+    // 출발점
+    ctx.fillStyle = ink;
+    ctx.beginPath(); ctx.arc(px(START.x), py(START.y), 4, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '11px ' + css('--font-ui', 'system-ui, sans-serif');
+    ctx.fillText('출발', px(START.x) + 6, py(START.y) - 6);
+
+    var i = Math.min(frame, N);
+    tEl.textContent = i;
+    lsEl.textContent = loss(SGD[i]).toFixed(4);
+    lmEl.textContent = loss(MOM[i]).toFixed(4);
+    laEl.textContent = loss(ADAM[i]).toFixed(4);
+  }
+
+  function tick() {
+    if (!playing) return;
+    frame++;
+    if (frame >= N) { frame = N; playing = false; }
+    render();
+    if (playing) setTimeout(function () { requestAnimationFrame(tick); }, 55);
+  }
+
+  document.getElementById('play').addEventListener('click', function () {
+    if (frame >= N) frame = 0;
+    if (!playing) { playing = true; requestAnimationFrame(tick); }
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    playing = false; frame = 0; render();
+  });
+
+  render();
+</script>
+</body>
+</html>

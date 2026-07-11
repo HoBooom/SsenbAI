@@ -1,0 +1,636 @@
+{
+  "schema_version": "concept.v1",
+  "sections": [
+    {
+      "id": "entropy",
+      "title": "entropy — 놀라움을 숫자로 재기",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Shannon1948-mathematical-theory-communication",
+          "CoverThomas2006-elements-information-theory"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — '놀라움'이나 '불확실성' 같은 막연한 느낌을 숫자로 재지 못하면, 모델이 지금 확신하는지 헷갈려하는지조차 말할 수 없습니다. entropy는 이 느낌을 숫자 하나로 바꾸는 자입니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 분류 모델의 출력 분포에 entropy를 재면 '모델이 얼마나 헷갈리는가'가 나옵니다. 이 값으로 라벨링할 데이터를 고르거나(active learning), 학습 때 못 본 낯선 입력을 잡아냅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 드문 일일수록 정보가 크다"
+          },
+          {
+            "type": "text",
+            "body_md": "동전 던지기 결과를 듣는 것과 '내일 아침 해가 뜬다'는 말을 듣는 것 중, 어느 쪽이 더 '새로운 정보'일까요? 해가 뜬다는 건 거의 100% 일어날 일이라 들어도 놀랍지 않고, 얻는 정보도 사실상 없습니다. 반대로 한여름에 눈이 왔다는 소식은 좀처럼 없는 일이라 깜짝 놀라게 되고, 그만큼 담긴 정보도 큽니다. 이렇게 **일어날 법한 일일수록 정보가 적고, 뜻밖의 일일수록 정보가 많다**는 것이 정보이론의 출발점입니다.\n\n이 '놀라움'을 숫자로 재려면, 확률이 낮을수록 커지는 값이 필요합니다. 그래서 사건 $x$의 확률 $p(x)$에 대해 **정보량(놀라움)을 $-\\log p(x)$로 정의**합니다. 확률이 $1$이면 $-\\log 1 = 0$이라 전혀 놀랍지 않고, 확률이 아주 작아지면 $-\\log p(x)$는 점점 커집니다. 로그의 밑을 $2$로 쓰면 단위가 bit, 자연로그($e$)를 쓰면 단위가 nat이라 부르는데, 밑이 무엇이든 '드물수록 크다'는 성질은 똑같습니다."
+          },
+          {
+            "type": "formula",
+            "katex": "I(x) = -\\log p(x)",
+            "note": "확률이 낮을수록(희귀할수록) 놀라움 $I(x)$가 큼",
+            "plain": "드문 일일수록 정보가 많음",
+            "vars": [
+              {
+                "sym": "p(x)",
+                "meaning": "사건 $x$가 일어날 확률"
+              },
+              {
+                "sym": "I(x)",
+                "meaning": "사건 $x$의 정보량(놀라움)"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### 분포 전체의 평균 놀라움, entropy"
+          },
+          {
+            "type": "text",
+            "body_md": "한 사건의 놀라움을 잴 수 있게 됐으니, 이제 **분포 전체가 평균적으로 얼마나 놀라운지**를 재 봅시다. 어떤 확률분포에서 결과를 하나 뽑을 때, 각 사건의 놀라움 $-\\log p(x)$를 그 사건이 실제로 나올 확률 $p(x)$로 가중해 평균 내는 것입니다. 이 '평균 놀라움'이 바로 **entropy(엔트로피)**이고, 그 분포의 **불확실성**을 재는 값입니다. 결과가 뻔한 분포는 놀랄 일이 적어 entropy가 작고, 어느 결과가 나올지 도무지 예측하기 어려운 분포는 entropy가 큽니다.\n\n이 아이디어가 AI와 곧장 이어집니다. 분류 모델은 입력을 받아 '각 클래스일 확률'을 뱉는데, 이 출력 자체가 하나의 확률분포입니다. 그래서 출력 분포의 entropy를 재면 **'모델이 지금 얼마나 헷갈려하는가'**를 숫자 하나로 알 수 있습니다."
+          },
+          {
+            "type": "formula",
+            "katex": "H(p) = -\\sum_{x} p(x)\\log p(x)",
+            "note": "각 사건의 놀라움 $-\\log p(x)$를 확률 $p(x)$로 가중평균",
+            "plain": "이 분포에서 평균적으로 얼마나 놀라는지",
+            "vars": [
+              {
+                "sym": "H(p)",
+                "meaning": "분포 $p$의 entropy(불확실성)"
+              },
+              {
+                "sym": "p(x)",
+                "meaning": "사건 $x$의 확률"
+              },
+              {
+                "sym": "\\sum_{x}",
+                "meaning": "모든 사건 $x$에 대해 더함"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — entropy는 한 분포의 평균 놀라움이며, 분류 모델에서는 '출력이 얼마나 헷갈리는가'를 뜻합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "entropy-shape-states",
+            "caption": "뾰족하면 낮고, 평평하면 높습니다",
+            "body_md": "위 그림의 두 버튼으로 분포 모양과 entropy를 비교해 보세요. **뾰족한 분포**는 한 클래스(c0)에 확률 $0.90$이 몰려 있어 결과가 거의 뻔합니다 — 놀랄 일이 적으니 entropy도 $H \\approx 0.45$ nat로 낮습니다. **균등한 분포**는 다섯 클래스가 모두 $0.20$이라 어느 쪽이 나와도 똑같이 그럴듯합니다 — 최대로 헷갈리는 상태라 entropy가 $H = \\ln 5 \\approx 1.61$ nat로, 5개 클래스에서 가능한 **최댓값**에 도달합니다. 분류 모델로 옮겨 말하면, 출력이 뾰족할수록 '확신하는 예측'이고 평평할수록 '헷갈리는 예측'입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 수학의 ∑, 코드의 마스킹"
+          },
+          {
+            "type": "text",
+            "body_md": "**수학 표기와 코드 표기는 이렇게 다릅니다.** 수학에서는 $H(p) = -\\sum_{x} p(x)\\log p(x)$처럼 $\\sum$ 기호로 모든 클래스를 한 번씩 훑어 더합니다. 코드에서는 확률을 배열 하나에 담아 성분별 곱과 합으로 벡터화하거나, 아예 `scipy.stats.entropy(p)` 한 줄로 끝냅니다.\n\n딱 한 가지 함정이 있습니다. 수학에서는 $p(x)=0$인 항을 $0\\log 0 = 0$으로 **약속**합니다(일어나지 않는 사건은 놀라움에 기여하지 않으니까요). 그런데 코드에서 `np.log(0)`은 $-\\infty$이고, $0 \\times (-\\infty)$는 `nan`(계산 불능)이 되어 합 전체를 망가뜨립니다. 그래서 실무에서는 **확률이 $0$인 항을 미리 걸러내고(마스킹)** 계산합니다. `scipy.stats.entropy`는 이 처리를 내부에서 알아서 해 주고, 로그 밑도 기본이 자연로그라 단위가 nat입니다 — 아래 코드도 같은 방식이라 그림의 값과 정확히 맞아떨어집니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\nfrom scipy.stats import entropy as scipy_entropy\n\ndef entropy(p):\n    p = np.asarray(p, dtype=float)\n    nz = p > 0                              # p=0 항은 0*log0=0 으로 약속 -> 마스킹\n    return -np.sum(p[nz] * np.log(p[nz]))   # 자연로그(nats) 기준\n\npeaked    = np.array([0.90, 0.04, 0.03, 0.02, 0.01])   # 확신하는 예측\nuniform   = np.array([0.20, 0.20, 0.20, 0.20, 0.20])   # 헷갈리는 예측\nwith_zero = np.array([0.60, 0.40, 0.00, 0.00, 0.00])   # 일부 클래스 확률이 정확히 0\n\nprint(f\"peaked    H = {entropy(peaked):.4f}\")\nprint(f\"uniform   H = {entropy(uniform):.4f}  (= ln 5, 최대)\")\nprint(f\"with_zero H = {entropy(with_zero):.4f}\")\nprint(\"scipy.stats.entropy 와 일치:\", np.isclose(entropy(peaked), scipy_entropy(peaked)))",
+            "explanation_md": "`nz = p > 0`으로 확률이 $0$인 항을 먼저 걸러낸 뒤 $-\\sum p\\log p$를 계산합니다 — 이 마스킹이 위에서 말한 `log(0) = -inf` 함정을 피하는 핵심입니다. 출력을 보면 뾰족한 `peaked`는 $0.4531$, 균등한 `uniform`은 $1.6094$($=\\ln 5$, 5개 클래스의 최댓값)로 **그림의 두 값과 정확히 같습니다**. 확률이 정확히 $0$인 클래스가 섞인 `with_zero`도 `nan` 없이 잘 계산되고, 직접 구현한 값이 `scipy.stats.entropy`와 일치(`True`)하는 것도 확인됩니다.",
+            "static_output": "peaked    H = 0.4531\nuniform   H = 1.6094  (= ln 5, 최대)\nwith_zero H = 0.6730\nscipy.stats.entropy 와 일치: True"
+          },
+          {
+            "type": "text",
+            "body_md": "### 실무 — 모델의 헷갈림 게이지"
+          },
+          {
+            "type": "text",
+            "body_md": "**실무에서 entropy는 '모델의 헷갈림 게이지'로 쓰입니다.** 몇 가지 대표적인 장면이 있습니다. 첫째, 출력 분포의 entropy가 높은(가장 헷갈려하는) 샘플만 골라 사람에게 라벨을 맡기는 **active learning** — 모델이 가장 자신 없어 하는 데이터부터 배우게 해 라벨링 비용을 아낍니다. 둘째, 평소보다 entropy가 비정상적으로 높게 나오면 학습 때 본 적 없는 낯선 입력(**out-of-distribution**)을 의심하는 신호로 씁니다. 셋째, 검증셋 예측들의 평균 entropy를 추적해 모델의 전반적인 **confidence(자신감)**를 모니터링합니다.\n\n다음 절에서는 이 도구를 한 걸음 확장해, 모델의 예측 분포와 정답 사이의 거리를 재는 **cross-entropy** — 분류 모델이 실제로 최소화하는 손실 — 를 배웁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — entropy는 '분포가 얼마나 퍼져 있는가 = 모델이 얼마나 헷갈리는가'를 숫자 하나로 압축한 값입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cross-entropy",
+      "title": "cross-entropy — 예측과 정답 사이의 벌점",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Shannon1948-mathematical-theory",
+          "Goodfellow2016-deep-learning",
+          "Bishop2006-prml"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — entropy는 한 분포의 불확실성만 재었습니다. 하지만 학습에서 정말 궁금한 것은 '내 예측이 정답에서 얼마나 벗어났는가'입니다. cross-entropy가 이 벗어난 정도를 벌점으로 매깁니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 이미지 분류부터 GPT의 다음 단어 예측까지, 클래스를 맞히는 거의 모든 모델이 실제로 최소화하는 손실이 바로 cross-entropy입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 예측과 정답, 두 분포의 벌점"
+          },
+          {
+            "type": "text",
+            "body_md": "앞 절에서 entropy는 **하나의** 확률 분포가 품은 '평균 놀라움'을 재는 값이라고 배웠습니다. 그런데 딥러닝에서 우리가 정말 궁금한 것은 조금 다릅니다. 모델이 내놓은 예측 분포가 '정답'에서 얼마나 벗어났을까요? 이 '벗어난 정도'를 벌점으로 매기는 값이 바로 **cross-entropy(교차 엔트로피)**입니다.\n\n상황을 그려 봅시다. 사진 한 장을 보고 '고양이 / 강아지 / 새 / 자동차' 중 무엇인지 맞히는 분류 모델이 있습니다. 정답은 '새' 하나로 정해져 있으니, 정답 분포 $p$는 '새'에만 확률 1을 몰아준 뾰족한 막대 — **one-hot(원-핫) 분포** — 입니다. 반면 모델은 확신이 없어 여러 후보에 확률을 나눠 예측 분포 $q$를 내놓습니다. cross-entropy는 이 두 분포를 나란히 놓고, 예측이 정답에서 멀수록 큰 벌점을, 가까울수록 작은 벌점을 매깁니다."
+          },
+          {
+            "type": "visual",
+            "viz": "cross-entropy-penalty-states",
+            "caption": "정답은 그대로, 예측만 바뀝니다 — 벌점이 따라 움직입니다",
+            "body_md": "위 그림에서 회색 빗금 막대가 정답 분포 $p$(class 2에 확률 1을 몰아준 one-hot)이고, 파란 막대가 모델의 예측 분포 $q$입니다. 버튼으로 세 상태를 비교해 보세요. **good**에서는 예측이 정답 class 2에 0.80을 몰아줘 벌점 $H(p,q)$가 0.2231로 작습니다. **unsure**에서는 확률이 애매하게 퍼져 정답에 0.40만 실려 벌점이 0.9163으로 커집니다. **bad**에서는 정답에 0.10밖에 안 줘서 벌점이 2.3026까지 치솟습니다. 정답 막대(회색)는 한 번도 움직이지 않았는데, 예측이 정답에서 멀어질수록 벌점만 쑥쑥 오르는 것이 보입니다. 그리고 파란 화살표가 매번 정답 class 2 항 하나만 가리키는데, 그 이유는 잠시 뒤에 밝혀집니다."
+          },
+          {
+            "type": "formula",
+            "katex": "H(p,q) = -\\sum_x p(x)\\log q(x)",
+            "note": "정답 분포 $p$로 가중하여, 예측 $q$의 놀라움($-\\log q$)을 평균낸 값",
+            "plain": "정답이 말하는 경우마다, 예측이 그 경우에 준 확률의 -log를 더함",
+            "vars": [
+              {
+                "sym": "p(x)",
+                "meaning": "정답(참) 분포 — 실제 정답의 확률"
+              },
+              {
+                "sym": "q(x)",
+                "meaning": "모델이 예측한 확률 분포"
+              },
+              {
+                "sym": "-\\log q(x)",
+                "meaning": "예측 $q$가 느끼는 놀라움(확신할수록 작음)"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### one-hot 정답이면 한 항만 남는다"
+          },
+          {
+            "type": "text",
+            "body_md": "공식에는 모든 경우 $x$를 훑는 합($\\sum_x$)이 들어 있지만, 실제 분류에서는 정답이 one-hot이라 계산이 훨씬 간단해집니다. $p(x)$가 정답 클래스 한 곳에서만 1이고 나머지는 전부 0이니, 곱 $p(x)\\log q(x)$도 정답 클래스 항만 살아남고 나머지는 0으로 사라집니다. 결국 남는 것은 **'정답 클래스에 준 확률의 $-\\log$' 한 항**뿐입니다 — 위 그림의 파란 화살표가 매번 정답 class 2 항 하나만 가리킨 이유가 이것입니다.\n\n그래서 코드에서는 합 기호를 직접 쓰지 않습니다. PyTorch의 `torch.nn.CrossEntropyLoss()`는 정답을 one-hot 벡터가 아니라 **정답 클래스의 번호(정수 인덱스)** 하나로 받고, 내부에서 그 클래스의 $-\\log q$만 계산합니다. 수학의 $-\\sum_x p(x)\\log q(x)$와 코드의 '정답 인덱스 하나로 $-\\log$ 뽑기'는 같은 식의 두 얼굴입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "H(p,q) = -\\log q(y)",
+            "note": "정답이 one-hot일 때 — 정답 클래스 $y$의 예측 확률만 벌점을 만듦",
+            "plain": "정답 클래스에 준 확률이 클수록 벌점이 작아짐",
+            "vars": [
+              {
+                "sym": "y",
+                "meaning": "정답 클래스의 번호(인덱스)"
+              },
+              {
+                "sym": "q(y)",
+                "meaning": "모델이 정답 클래스에 준 확률"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — 정답이 one-hot이면 cross-entropy는 '정답 클래스에 준 확률의 $-\\log$' 한 항으로 줄어듭니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 왜 하필 cross-entropy인가 — 최대우도"
+          },
+          {
+            "type": "text",
+            "body_md": "**AI에서는 이렇게 쓰입니다.** 이미지 분류든 감정 분석이든, 클래스를 맞히는 모델은 거의 예외 없이 이 cross-entropy를 손실로 씁니다. 언어 모델도 마찬가지입니다 — GPT 같은 모델이 '다음 토큰'을 맞히는 일은 결국 수만 개 단어(클래스) 중 하나를 고르는 분류이고, 그 손실이 바로 각 위치에서의 cross-entropy입니다. 우리가 뉴스에서 보는 'loss가 떨어졌다'는 말은 대부분 이 값 이야기입니다.\n\n왜 하필 cross-entropy일까요? 여기에는 통계학의 **최대우도추정(MLE, maximum likelihood estimation)**이 숨어 있습니다. '정답 데이터가 나올 확률(우도)을 가장 크게 만드는' 파라미터를 찾는 것이 MLE인데, 확률의 곱은 다루기 불편하니 $-\\log$를 씌워 합으로 바꿉니다. 그렇게 나온 '음의 로그우도(negative log-likelihood)'가 정확히 위의 $-\\log q(y)$ — 즉 cross-entropy와 같은 식입니다. **cross-entropy를 최소화하는 것은 곧 정답의 우도를 최대화하는 것**입니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\n\n# 4개 클래스, 정답은 class 2 (one-hot)\np = np.array([0., 0., 1., 0.])\n\ngood = np.array([0.05, 0.10, 0.80, 0.05])   # 정답 클래스(2)에 0.80\nbad  = np.array([0.35, 0.35, 0.10, 0.20])   # 정답 클래스(2)에 0.10\n\nce_good = -np.sum(p * np.log(good))\nce_bad  = -np.sum(p * np.log(bad))\n\nprint(f\"good q -> CE = {ce_good:.4f}\")\nprint(f\"bad  q -> CE = {ce_bad:.4f}\")\nprint(f\"one-hot: only -log(q[2]) term -> {-np.log(good[2]):.4f}\")",
+            "explanation_md": "정답 `p`는 class 2에만 1을 준 one-hot입니다. `-np.sum(p * np.log(q))` 한 줄이 곧 공식 $-\\sum_x p(x)\\log q(x)$ 그대로입니다 — `p`가 class 2에서만 1이라 실제로는 `-np.log(q[2])` 한 항만 값을 만듭니다(마지막 줄이 이를 확인합니다). 예측이 정답에 0.80을 준 `good`은 벌점 0.2231, 0.10밖에 안 준 `bad`는 2.3026 — 위 그림의 good·bad 상태와 정확히 같은 값입니다.",
+            "static_output": "good q -> CE = 0.2231\nbad  q -> CE = 2.3026\none-hot: only -log(q[2]) term -> 0.2231"
+          },
+          {
+            "type": "text",
+            "body_md": "### 실무 — 분류·언어 모델의 기본 손실"
+          },
+          {
+            "type": "text",
+            "body_md": "**실무에서는 이렇게 씁니다.** 분류 모델을 학습시킬 때 손실 함수 자리에 `nn.CrossEntropyLoss()`를 놓는 것이 사실상 기본값입니다. 이때 모델의 마지막 출력(logits)에 softmax를 따로 씌우지 않는다는 점만 주의하면 됩니다 — `CrossEntropyLoss`가 내부에서 softmax(다음 절에서 배웁니다)와 $-\\log$를 한꺼번에 처리하기 때문에, 두 번 씌우면 오히려 학습이 망가집니다. 언어 모델 학습에서는 문장의 매 토큰 위치마다 이 손실을 구해 평균 내며, 그 평균에 지수를 취한 값이 우리가 흔히 듣는 **perplexity(당혹도)**입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — cross-entropy는 '정답 클래스에 준 확률의 $-\\log$'이고, 분류 모델과 언어 모델이 실제로 최소화하는 손실입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kl-divergence-and-mutual-information",
+      "title": "KL divergence와 mutual information",
+      "body": {
+        "katex": true,
+        "citations": [
+          "KullbackLeibler1951-information-sufficiency",
+          "Shannon1948-mathematical-theory",
+          "KingmaWelling2014-auto-encoding-variational-bayes",
+          "Hinton2015-distilling-knowledge",
+          "Ouyang2022-instructgpt"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — cross-entropy 안에는 '어차피 피할 수 없는 불확실성'과 '내 예측이 정답과 달라 생긴 초과 벌점'이 섞여 있습니다. KL divergence는 이 순수한 초과 벌점만 따로 떼어냅니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — VAE의 정규화, 지식 증류, RLHF의 안전끈까지 '한 분포를 다른 분포에 가깝게 끌어당기는' 거의 모든 목적함수가 KL로 표현됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### cross-entropy에서 entropy를 빼면"
+          },
+          {
+            "type": "text",
+            "body_md": "앞의 두 절에서 우리는 **entropy** $H(p)$ — 분포 $p$ 자체가 가진, 피할 수 없는 불확실성의 양 — 와 **cross-entropy** $H(p,q)$ — 정답 분포 $p$를 모델의 예측 분포 $q$로 설명하려 할 때 치르는 총 벌점 — 을 배웠습니다. 그런데 곰곰이 생각해 보면 이상한 점이 하나 있습니다. cross-entropy가 아무리 작아져도, $H(p)$라는 '원래 어쩔 수 없는 불확실성'만큼은 절대 없앨 수 없습니다. 즉 $H(p,q)$ 안에는 **두 가지가 섞여 있습니다**: (1) 어차피 피할 수 없는 몫 $H(p)$와, (2) 우리 모델 $q$가 정답 $p$와 달라서 *추가로* 물게 된 벌점입니다.\n\n이 두 번째, **오직 $q$가 $p$와 다르기 때문에 생긴 순수한 추가 비용**만 따로 떼어낸 것이 바로 이 절의 주인공 **KL divergence(쿨백-라이블러 발산)** 입니다. 이름의 뒷부분 '발산(divergence)'은 두 분포가 얼마나 '벌어져(diverge) 있는가'를 재는 양이라는 뜻입니다. 한 문장으로 말하면, KL divergence는 **\"모델의 분포 $q$가 정답 분포 $p$에서 얼마나 떨어져 있는가\"를 숫자 하나로 재는 자**입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "D_{KL}(p \\,\\|\\, q) = \\sum_x p(x)\\,\\log\\frac{p(x)}{q(x)} = H(p,q) - H(p)",
+            "vars": [
+              {
+                "sym": "p",
+                "meaning": "정답(참) 분포 — 기준"
+              },
+              {
+                "sym": "q",
+                "meaning": "모델이 내놓은 근사 분포"
+              },
+              {
+                "sym": "H(p,q)",
+                "meaning": "cross-entropy — q로 p를 설명할 때의 총 벌점"
+              },
+              {
+                "sym": "H(p)",
+                "meaning": "entropy — p가 원래 가진 피할 수 없는 불확실성"
+              }
+            ],
+            "note": "두 분포가 완전히 같을 때만 0, 벌어질수록 커집니다(항상 0 이상)",
+            "plain": "KL = (엇갈린 예측의 총 벌점) − (원래 어쩔 수 없는 불확실성)"
+          },
+          {
+            "type": "text",
+            "body_md": "### 거리처럼 보이지만 거리는 아니다"
+          },
+          {
+            "type": "text",
+            "body_md": "이 식은 우리가 이미 아는 두 양의 **뺄셈**일 뿐이라는 점이 핵심입니다. cross-entropy $H(p,q)$에서 피할 수 없는 몫 $H(p)$를 빼면, 순수하게 '$q$가 $p$와 달라서 생긴 초과 벌점'만 남습니다. 그래서 정답 $p$가 고정된 학습 상황(분류 문제에서 정답 라벨은 정해져 있죠)에서는 $H(p)$가 상수이므로, **cross-entropy를 줄이는 것과 KL divergence를 줄이는 것이 정확히 같은 일**이 됩니다. 우리가 loss로 cross-entropy를 쓰면서도 마음속으로는 '$q$를 $p$에 가깝게 민다'고 말할 수 있는 이유가 바로 이것입니다.\n\nKL divergence는 흔히 두 분포 사이의 **\"거리\"** 라고 비유되지만, 엄밀히는 거리가 아닙니다(뒤에서 그 이유를 봅니다). 그래도 '가까우면 작고 멀면 크다'는 감각은 정확히 맞습니다. 그 감각을 눈으로 확인해 봅시다. 아래 그림은 기준 분포 $p$(고정)를 두고, 근사 분포 $q$가 $p$에 가까울 때와 멀 때 KL 값이 어떻게 달라지는지 보여줍니다."
+          },
+          {
+            "type": "visual",
+            "viz": "kl-divergence-states",
+            "caption": "q가 p에서 멀어질수록 KL이 커집니다",
+            "body_md": "버튼을 눌러 두 상태를 비교해 보세요. 두 그림 모두 **검은 곡선이 기준 분포 $p$**(항상 같은 자리에 고정)이고, **파란 곡선이 근사 분포 $q$**입니다. 옅게 칠해진 파란 영역은 두 곡선이 **겹치는 부분**의 넓이입니다.\n\n**[q가 p와 비슷]** 상태에서는 $q$가 $p$ 바로 옆(살짝 오른쪽)에 거의 포개져 있습니다. 겹치는 영역이 넓고, 화면 왼쪽 위의 값은 $D_{KL}(p\\|q) = 0.12$ nats로 **작습니다**. **[q가 p와 멀다]** 상태로 바꾸면 $q$가 오른쪽으로 멀리 밀려나고 더 납작하게 퍼집니다. 겹침이 확 줄어들고, KL 값은 $1.52$ nats로 **10배 넘게 커집니다**. 두 분포가 벌어질수록 KL이 커진다 — 이 한 가지 감각만 가져가면 충분합니다. (단위 'nats'는 로그의 밑을 자연로그 $e$로 쓸 때의 정보 단위입니다. 밑을 2로 바꾸면 'bits'가 됩니다.)"
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — KL divergence는 두 분포가 벌어진 정도를 재며, 정답 $p$가 고정된 학습에서는 cross-entropy를 줄이는 일과 정확히 같습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### AI 속의 KL — 끌어당기는 힘"
+          },
+          {
+            "type": "text",
+            "body_md": "**AI에서는 이렇게 쓰입니다.** '$q$를 $p$에 가깝게 만든다'는 목표는 현대 딥러닝 곳곳에 KL divergence의 모습으로 등장합니다.\n\n- **VAE(변분 오토인코더)**: 인코더가 만든 잠재분포 $q$를 표준정규분포 $p=\\mathcal{N}(0,1)$에 가깝게 붙들어 두는 **KL 정규화 항**을 손실에 더합니다. 이 항이 없으면 잠재공간이 제멋대로 흩어져 생성이 망가집니다.\n- **지식 증류(distillation)**: 덩치 큰 teacher 모델의 출력 분포 $p$를 작은 student 모델의 분포 $q$가 흉내 내도록 $D_{KL}(p\\|q)$를 줄입니다. 정답 라벨(0/1)보다 훨씬 풍부한 '분포 전체'를 베끼는 것이죠.\n- **RLHF(인간 피드백 강화학습)**: 언어모델을 보상에 맞춰 튜닝할 때, 새 정책 $q$가 원본 모델 $p$에서 너무 멀리 벗어나지 않도록 **KL penalty** $\\beta\\,D_{KL}(q\\|p)$를 함께 넣습니다. 보상만 좇다가 말이 이상해지는 것(보상 해킹)을 막는 안전끈입니다.\n\n세 경우 모두 공통점은 하나입니다 — **한 분포를 다른 분포에 가깝게 끌어당기는 힘**을 KL로 표현한다는 것입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### mutual information — KL의 특수한 경우"
+          },
+          {
+            "type": "formula",
+            "katex": "I(X;Y) = D_{KL}\\big(p(x,y) \\,\\|\\, p(x)\\,p(y)\\big)",
+            "vars": [
+              {
+                "sym": "p(x,y)",
+                "meaning": "두 변수 X, Y의 실제 결합분포"
+              },
+              {
+                "sym": "p(x)\\,p(y)",
+                "meaning": "두 변수가 서로 완전히 무관할(독립일) 때의 분포"
+              }
+            ],
+            "note": "실제 결합분포가 '독립 가정'에서 얼마나 벗어나는지 = 두 변수가 공유하는 정보량",
+            "plain": "X와 Y가 서로 얼마나 함께 움직이는지를 KL로 잰 것"
+          },
+          {
+            "type": "text",
+            "body_md": "이 절의 두 번째 주제인 **mutual information(상호정보량)** $I(X;Y)$는 놀랍게도 KL divergence의 특수한 경우로 딱 떨어집니다. 두 변수 $X$, $Y$가 서로 아무 관련이 없다면(독립이라면) 실제 결합분포 $p(x,y)$는 각각의 분포를 곱한 $p(x)p(y)$와 같아야 합니다. 그러니 **실제 분포가 이 '독립 세계'에서 얼마나 벗어나 있는지를 KL로 재면**, 그것이 곧 '$X$를 알면 $Y$에 대해 얼마나 알게 되는가', 즉 두 변수가 서로 공유하는 정보의 양이 됩니다. 완전히 독립이면 KL이 0이라 $I(X;Y)=0$('서로 아무것도 안 알려줌')이고, 서로 얽혀 있을수록 값이 커집니다. 실무에서는 특징 선택(어떤 입력이 정답과 정보를 많이 공유하는가)이나 표현 학습의 품질 지표로 쓰입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 수학의 순서, 코드의 API 규약"
+          },
+          {
+            "type": "text",
+            "body_md": "이제 KL을 코드로 직접 계산해 볼 차례인데, 그 전에 **수학 표기와 코드 API 사이의 함정** 하나를 반드시 짚고 넘어가야 합니다. 수학에서 $D_{KL}(p\\|q) = \\sum_x p(x)\\log\\frac{p(x)}{q(x)}$는 깔끔하지만, 여기엔 두 가지 미묘한 점이 있습니다. 첫째, **비대칭**입니다 — $p$와 $q$의 자리를 바꾼 $D_{KL}(q\\|p)$는 일반적으로 값이 **다릅니다**(그래서 진짜 '거리'가 아닙니다). 둘째, 실제 라이브러리 API는 이 순서와 입력 형식에 **매우 예민합니다**. 대표적으로 PyTorch의 `torch.nn.functional.kl_div(input, target)`는 초심자가 가장 자주 틀리는 함수입니다. 이 함수는 첫 인자 `input`에 **이미 로그를 취한 $\\log q$**(확률이 아니라 로그확률!)를, 둘째 인자 `target`에 **확률 $p$**를 받아 $D_{KL}(p\\|q)$를 계산합니다. 즉 `kl_div(q.log(), p)`처럼 써야 하며, 순서나 log 여부를 헷갈리면 조용히 엉뚱한 값이 나옵니다. 게다가 기본 `reduction='mean'`이라 교과서의 $\\sum$과 스케일도 다릅니다. **수학은 자리와 로그를 눈으로 읽지만, 코드는 API 규약을 정확히 지켜야 한다** — 이 차이를 잊지 마세요. 아래에서는 혼동을 피하기 위해 라이브러리 대신 numpy로 정의식을 그대로 옮겨 비대칭을 직접 확인합니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\n\n# 위 그림과 똑같은 격자·분포 (p 고정, q는 멀리 있는 경우)\nxs = np.linspace(-6.0, 8.0, 2000)\ndx = xs[1] - xs[0]\n\ndef gaussian(x, mu, sigma):\n    return np.exp(-0.5 * ((x - mu) / sigma) ** 2) / (sigma * np.sqrt(2 * np.pi))\n\ndef kl(a, b):                    # D_KL(a||b) = sum a*log(a/b)*dx  (nats)\n    m = a > 1e-12                # a=0인 칸은 0*log0=0 이므로 건너뜁니다\n    return float(np.sum(a[m] * np.log(a[m] / b[m]) * dx))\n\np     = gaussian(xs, 0.0, 1.0)   # 기준 분포 (검은 곡선, 고정)\nq_far = gaussian(xs, 2.5, 1.5)   # 멀리 있는 근사 분포 (파란 곡선)\n\n# 자리를 바꾸면 값이 달라집니다 — KL은 비대칭!\nprint(f\"D_KL(p || q) = {kl(p, q_far):.4f} nats\")\nprint(f\"D_KL(q || p) = {kl(q_far, p):.4f} nats\")\nprint(f\"same? {round(kl(p, q_far), 4) == round(kl(q_far, p), 4)}\")",
+            "explanation_md": "`kl(a, b)` 함수의 `np.sum(a[m] * np.log(a[m] / b[m]) * dx)`가 곧 정의식 $\\sum_x p(x)\\log\\frac{p(x)}{q(x)}$입니다 — 연속분포라서 합에 칸 너비 `dx`를 곱해 적분을 근사했을 뿐, 표기만 다릅니다. 마스크 `m = a > 1e-12`는 $p(x)=0$인 칸을 건너뛰는데, $0\\log 0 = 0$이라는 관례를 코드로 옮긴 것입니다. 출력의 첫 줄 $1.5166$은 앞 그림의 $1.52$와 같은 값입니다(그림은 소수 둘째 자리 반올림). 결정적으로 **둘째 줄 $3.3413$은 첫 줄과 다릅니다** — $p$와 $q$의 자리만 바꿨을 뿐인데 값이 달라지죠. 이것이 KL의 비대칭성이고, `same?`가 `False`인 이유입니다.",
+            "static_output": "D_KL(p || q) = 1.5166 nats\nD_KL(q || p) = 3.3413 nats\nsame? False"
+          },
+          {
+            "type": "text",
+            "body_md": "**실무에서는 이렇게 씁니다.** 방금 본 비대칭은 단순한 수학 퀴즈가 아니라 설계 선택으로 이어집니다. VAE의 KL 정규화 항은 $D_{KL}(q\\|p)$ 방향을 써서 잠재분포 $q$를 표준정규 $p$ 쪽으로 끌어당기고, RLHF의 KL penalty도 $D_{KL}(q\\|p)$ 방향으로 새 정책이 원본에서 멀어지지 못하게 붙듭니다 — **어느 분포를 '기준'으로 삼아 어느 쪽을 끌어당길지**가 곧 자리 선택입니다. 그래서 논문이나 코드를 읽을 때 $\\|$ 양쪽에 무엇이 있는지를 늘 확인해야 합니다.\n\n다음 절의 softmax는 이 KL/cross-entropy 손실이 실제로 잘 작동하도록 '점수를 확률 $q$로 안전하게 바꾸는' 마지막 조각입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — KL divergence는 '$q$가 $p$에서 얼마나 벗어났나'를 재는 비대칭 자이며, cross-entropy에서 피할 수 없는 entropy를 뺀 순수 초과 벌점입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "softmax-and-log-sum-exp",
+      "title": "softmax와 log-sum-exp — 점수를 확률로 바꾸는 안전한 방법",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Bridle1990-softmax-outputs",
+          "Vaswani2017-attention",
+          "Hinton2015-distilling-knowledge",
+          "Guo2017-modern-calibration"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 모델이 뱉는 점수(로짓)는 음수도 되고 합이 1도 아니라, 그대로는 '확률 몇 퍼센트냐'는 질문에 답할 수 없습니다. softmax는 이 점수를 합이 1인 깔끔한 확률로 바꿉니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 분류 신경망의 마지막 층, LLM의 다음 토큰 확률, Transformer의 attention까지 — 점수를 확률로 바꾸는 거의 모든 곳에 softmax가 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 점수(로짓)를 확률로"
+          },
+          {
+            "type": "text",
+            "body_md": "인공지능 모델에게 사진 한 장을 보여 주고 '이게 개인지 고양이인지 새인지 맞혀 봐'라고 하면, 모델은 곧바로 '개!'라고 외치지 않습니다. 대신 후보마다 **점수(score)를 하나씩** 뱉습니다 — 예를 들어 개 2.0, 고양이 1.0, 새 0.3 같은 식입니다. 이 점수를 **로짓(logit)**이라고 부르는데, 크기에 아무 제약이 없어서 음수가 될 수도 있고, 전부 더해도 딱 떨어지는 값이 되지 않습니다. 사람이 보기엔 '개가 제일 그럴듯하네' 정도는 알 수 있지만, '그래서 개일 확률이 몇 퍼센트야?'라는 질문에는 이 점수만으로 답할 수 없습니다.\n\n**softmax**는 바로 이 어수선한 점수들을 **합이 1인 깔끔한 확률**로 바꿔 주는 변환입니다. 이름 앞의 'soft'는, 가장 큰 것 하나만 1로 만들고 나머지는 전부 0으로 눌러 버리는 딱딱한(hard) 선택 대신, 큰 점수에 큰 확률을 몰아주되 **작은 점수에게도 약간의 몫을 남겨 두는** 부드러운 방식이라는 뜻입니다."
+          },
+          {
+            "type": "visual",
+            "viz": "softmax-transform-states",
+            "caption": "점수 막대가 합이 1인 확률 막대로",
+            "body_md": "위 그림의 **[raw scores (logits)]** 버튼을 보면, 모델이 네 클래스에 매긴 원시 점수가 그대로 막대로 서 있습니다. class A는 $+2.0$으로 가장 높고, class D는 아예 $-1.0$으로 0선 아래(음수)이며, 네 막대를 다 더하면 2.3이라 확률로 읽기엔 곤란합니다.\n\n이제 **[softmax -> probabilities]** 버튼으로 넘겨 보세요. 같은 점수가 softmax를 통과하자 **모든 막대가 0선 위(양수)로 올라오고, 높이를 다 더하면 정확히 1**이 됩니다. 두 그림에서 **막대의 순서(높은 순)는 그대로**라는 점에 주목하세요 — 점수가 가장 컸던 class A가 확률에서도 가장 높은 0.62를 차지합니다. softmax는 순위를 뒤집지 않고, 다만 '얼마나 확신하는지'를 백분율로 번역해 줄 뿐입니다. 또 하나, $+2.0$과 $+1.0$의 점수 차이(1.0)가 확률에서는 0.62 대 0.23으로 **더 벌어져** 보이는데, 이는 softmax 속 지수함수가 큰 값을 더 크게 부풀리기 때문입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "\\text{softmax}(z)_i = \\dfrac{e^{z_i}}{\\sum_{j} e^{z_j}}",
+            "note": "각 점수를 지수로 키운 뒤 전체 합으로 나눠 비율로",
+            "plain": "지수로 부풀린 다음, 전체에서 차지하는 몫으로 환산",
+            "vars": [
+              {
+                "sym": "z_i",
+                "meaning": "$i$번째 클래스의 원시 점수(로짓)"
+              },
+              {
+                "sym": "e^{z_i}",
+                "meaning": "지수함수로 키운 값 — 항상 양수"
+              },
+              {
+                "sym": "\\sum_{j} e^{z_j}",
+                "meaning": "모든 클래스의 지수값 합 — 나눠서 총합을 1로"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — softmax는 순위를 뒤집지 않고, 점수를 합이 1인 확률로 번역합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### softmax는 어디에 있나"
+          },
+          {
+            "type": "text",
+            "body_md": "softmax가 어디서 쓰이는지 짚어 보겠습니다. 무엇보다 **분류 신경망의 맨 마지막 층**이 softmax입니다. 앞단의 복잡한 층들이 입력을 주물러 클래스 개수만큼의 로짓을 만들어 내면, 마지막에 softmax가 그것을 확률로 바꿔 '이 이미지는 87% 확률로 고양이'라는 최종 답을 내놓습니다. 이 확률은 다음 섹션에서 배울 **cross-entropy 손실**에 그대로 입력되어, '정답 클래스에 얼마나 높은 확률을 줬는가'로 벌점을 매기게 됩니다. 그래서 softmax와 cross-entropy는 늘 한 쌍으로 붙어 다닙니다.\n\n요즘 화제인 **대규모 언어 모델(LLM)**도 매 순간 softmax를 돌립니다. LLM은 다음에 올 단어(토큰)를 고를 때, 어휘 사전에 있는 수만 개 토큰마다 로짓을 하나씩 계산한 뒤 softmax로 **다음 토큰 확률 분포**를 만듭니다. '오늘 날씨가 ___' 뒤에 '맑다' 60%, '흐리다' 25%처럼 확률이 매겨지고, 모델은 이 분포에서 다음 단어를 골라 문장을 이어 갑니다. Transformer의 attention도 내부에서 softmax로 '어디에 얼마나 집중할지'를 확률로 나눕니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 수학의 등식, 코드의 안전한 계산 순서"
+          },
+          {
+            "type": "text",
+            "body_md": "공식만 보면 softmax는 '지수를 취해 합으로 나눈다'가 전부라, 코드도 `np.exp(z) / np.exp(z).sum()` 한 줄이면 될 것 같습니다. 그런데 실제 코드에는 작은 차이가 하나 숨어 있습니다. 점수 $z$가 크면 $e^{z}$가 순식간에 폭발해 컴퓨터가 담을 수 있는 범위를 넘겨 `inf`가 되어 버리기 때문입니다. 그래서 실무 코드는 지수를 취하기 전에 **가장 큰 점수를 먼저 빼 줍니다** — 수식으로 보면 $e^{z_i}/\\sum_j e^{z_j}$와 $e^{z_i - m}/\\sum_j e^{z_j - m}$은 (분자·분모에서 $e^{-m}$이 약분되어) **완전히 같은 값**이지만, 뒤 형태는 지수가 모두 0 이하라 절대 넘치지 않습니다.\n\n이 '최댓값 빼기'는 새로운 이야기가 아니라 **선형대수·수치 챕터의 부동소수점 안정성에서 이미 배운 log-sum-exp 요령을 그대로 재사용**하는 것입니다. 그래서 여기서는 원리를 다시 파고들지 않고, 아래 코드에 `z - z.max()`가 슬쩍 들어가 있다는 것만 확인하고 넘어가겠습니다. **수학의 깔끔한 등식 하나가, 코드에서는 '터지지 않는 계산 순서'라는 실무적 고민과 만나는 지점**입니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\n\n# 모델이 4개 클래스에 매긴 원시 점수(로짓)\nz = np.array([2.0, 1.0, 0.3, -1.0])\n\n# softmax: 지수를 취해 전부 양수로 만든 뒤, 합으로 나눠 비율로\np = np.exp(z - z.max()) / np.exp(z - z.max()).sum()\n\nprint(np.round(p, 4))              # 각 클래스의 확률\nprint(round(float(p.sum()), 4))    # 합은 1\nprint(z.argmax(), p.argmax())      # 가장 큰 점수 = 가장 큰 확률(순서 보존)",
+            "explanation_md": "위 그림에서 봤던 바로 그 네 점수 `z = [2.0, 1.0, 0.3, -1.0]`에 softmax를 적용했습니다. 공식 $e^{z_i}/\\sum_j e^{z_j}$가 코드에서는 `np.exp(...) / np.exp(...).sum()` 한 줄로 옮겨지고, 그 안에 방금 이야기한 `z - z.max()` 안정화가 들어가 있습니다. 출력 첫 줄이 네 클래스의 확률 `[0.6249, 0.2299, 0.1142, 0.0311]`이고, 둘째 줄에서 **그 합이 정확히 1.0**임을 확인할 수 있습니다. 셋째 줄의 `z.argmax()`와 `p.argmax()`가 둘 다 `0`으로 같은 것은, softmax가 **가장 높은 점수의 위치(순위)를 그대로 보존**한다는 그림 속 관찰을 숫자로 다시 확인해 줍니다.",
+            "static_output": "[0.6249 0.2299 0.1142 0.0311]\n1.0\n0 0"
+          },
+          {
+            "type": "text",
+            "body_md": "### 온도로 확신의 강도를 조절하기"
+          },
+          {
+            "type": "text",
+            "body_md": "마지막으로 실무에서 softmax를 그냥 쓰지 않고 살짝 손보는 대표적인 방법, **온도 조절(temperature scaling)**을 소개하겠습니다. 방법은 간단합니다 — 지수를 취하기 전에 모든 점수를 **온도 $T$라는 숫자로 나누기만** 하면 됩니다. 이 $T$ 하나로 확률 분포의 '뾰족함'을 자유롭게 조절할 수 있습니다.\n\n$T$가 1보다 **작으면**(예: 0.5) 점수 차이가 벌어져 분포가 더 **뾰족해집니다** — 1등에게 확률이 몰려 모델이 더 단호해집니다. 반대로 $T$가 1보다 **크면**(예: 2.0) 점수 차이가 눌려 분포가 **평평해집니다** — 여러 후보에 확률이 골고루 퍼져 모델이 더 신중하고 부드러워집니다. LLM에서 글의 창의성·무작위성을 조절하는 그 'temperature' 설정이 바로 이것이고, 지식 증류(distillation)나 모델의 과신을 바로잡는 calibration에서도 핵심 도구로 쓰입니다(뒤 섹션에서 다시 만납니다)."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\n\ndef softmax(z, T=1.0):\n    z = np.asarray(z) / T       # 온도로 점수를 나눔\n    e = np.exp(z - z.max())     # 오버플로 방지 트릭은 그대로\n    return e / e.sum()\n\nz = np.array([2.0, 1.0, 0.3, -1.0])\nprint(\"T=0.5\", np.round(softmax(z, 0.5), 3))   # 낮은 온도 -> 뾰족(단호)\nprint(\"T=1.0\", np.round(softmax(z, 1.0), 3))   # 기본\nprint(\"T=2.0\", np.round(softmax(z, 2.0), 3))   # 높은 온도 -> 평평(부드럽게)",
+            "explanation_md": "같은 점수 `z`에 온도만 바꿔 가며 softmax를 세 번 돌렸습니다. 코드에서 달라진 곳은 `z / T` 한 군데뿐입니다. `T=0.5`일 때는 1등 확률이 `0.854`까지 치솟아 분포가 **뾰족**해지고, `T=2.0`일 때는 1등이 `0.443`으로 낮아지고 꼴찌도 `0.099`까지 올라와 분포가 눈에 띄게 **평평**해집니다. 세 경우 모두 합은 여전히 1이고 순위도 그대로지만, **'얼마나 확신하는지'의 강도만 온도로 조절**된다는 것을 확인할 수 있습니다. 이 다이얼 하나가 실무에서 모델의 말투를 단호하게도, 신중하게도 만드는 셈입니다.",
+            "static_output": "T=0.5 [0.854 0.116 0.028 0.002]\nT=1.0 [0.625 0.23  0.114 0.031]\nT=2.0 [0.443 0.269 0.189 0.099]"
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — 온도 $T$ 하나로 분포의 뾰족함을 조절할 수 있고, LLM의 창의성 설정과 calibration이 모두 이 다이얼입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "calibration",
+      "title": "calibration — 자신감이 정확한 모델",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Guo2017-calibration",
+          "Naeini2015-ece"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 모델이 '90% 확신'이라 말해도 그 90%가 실제 정답률과 맞지 않으면, 그 확률을 믿고 결정을 내릴 수 없습니다. calibration은 모델의 자신감이 정직한지를 점검합니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 의료 진단, 자율주행처럼 확률을 믿고 판단하는 안전 필수 분야에서는 정확도만큼이나 '확률이 실제 빈도와 맞는가'가 중요합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 확신도와 실제 정답률이 맞는가"
+          },
+          {
+            "type": "text",
+            "body_md": "모델이 '이 사진은 90% 확률로 고양이입니다'라고 말했다고 해봅시다. 그런데 이 '90%'라는 숫자는 얼마나 믿을 만할까요? 모델이 '90% 확신'이라고 말한 예측들을 100개 모았을 때 그중 실제로 90개가 맞는다면, 이 모델의 확신은 정직합니다. 반대로 90% 확신한 예측이 실제로는 70개만 맞는다면, 이 모델은 자기 실력보다 스스로를 과대평가하고 있는 셈입니다.\n\n이렇게 **모델이 말하는 확신도(confidence)가 실제 정답률(accuracy)과 얼마나 일치하는가**를 재는 것이 calibration(보정)입니다. 정확도가 높은 것과 보정이 잘 된 것은 서로 다른 이야기입니다. 정확도는 '얼마나 자주 맞히느냐'이고, calibration은 '자신이 말한 확률이 실제 빈도와 맞아떨어지느냐'입니다. 90% 확신 예측이 90% 맞고 60% 확신 예측이 60% 맞을 때, 비로소 우리는 그 확률을 그대로 믿고 의사결정에 쓸 수 있습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "calibration-reliability-states",
+            "caption": "점이 대각선 위에 있으면 정직한 확신입니다",
+            "body_md": "위 그림은 **reliability diagram(신뢰도 도표)**입니다. 가로축은 모델이 말한 확신도, 세로축은 그 확신도로 예측했을 때 실제로 맞은 비율입니다. 점선인 대각선 $y = x$는 '확신도 = 실제 정답률'인 완벽한 보정 상태를 뜻합니다.\n\n[잘 보정된 모델] 버튼을 누르면 점들이 대각선에 딱 붙어 있습니다 — 확신도 0.8 구간의 예측이 실제로도 약 0.8만큼 맞았다는 뜻이라, 확신을 그대로 믿어도 됩니다. [과신 모델] 버튼을 누르면 점들이 모두 대각선 아래로 처져 있습니다. 예를 들어 확신도 0.95 구간의 실제 정확도는 0.78밖에 되지 않습니다. 확신은 높은데 실제 실력은 그에 못 미치는, 전형적인 overconfidence(과신)입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — calibration은 정확도(얼마나 자주 맞히나)와 다른 축으로, 모델이 말한 확률이 실제 빈도와 맞는지를 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 딥러닝은 왜 과신하는가"
+          },
+          {
+            "type": "text",
+            "body_md": "이 과신 현상은 현대 딥러닝에서 놀라울 만큼 흔합니다. 신경망은 마지막에 softmax를 통과시켜 확률을 만드는데, 학습이 진행되면서 정답 클래스의 로짓(logit, softmax에 들어가기 전 점수)을 점점 크게 키우는 방향으로 최적화됩니다. 그 결과 모델은 틀릴 때조차 0.99 같은 높은 확률을 자신 있게 내뱉게 됩니다. 정확도는 좋아져도 확률은 부풀려지는 것입니다.\n\n이게 왜 문제가 될까요? 확률을 **믿고 결정을 내리는 분야**에서는 치명적이기 때문입니다. 의료 진단 모델이 '95% 확률로 정상'이라고 하면 의사는 추가 검사를 생략할 수 있는데, 그 95%가 실제로는 78%짜리 확신이라면 놓치는 환자가 생깁니다. 자율주행에서 '앞에 장애물이 없을 확률 99%'라는 판단이 부풀려진 것이라면 제동 결정이 어긋납니다. 그래서 이런 안전 필수(safety-critical) 분야에서는 정확도만큼이나 calibration이 중요합니다.\n\n그렇다면 보정이 얼마나 어긋났는지를 하나의 숫자로 어떻게 잴 수 있을까요? 가장 널리 쓰이는 지표가 **ECE(Expected Calibration Error, 기대 보정 오차)**입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "\\text{ECE} = \\sum_{m=1}^{M} \\frac{|B_m|}{n}\\,\\bigl|\\,\\text{acc}(B_m) - \\text{conf}(B_m)\\,\\bigr|",
+            "note": "각 확신도 구간의 '실제 정확도와 평균 확신도의 차이'를 표본 수로 가중평균",
+            "plain": "구간마다 대각선에서 벗어난 정도를 크기대로 평균낸 값",
+            "vars": [
+              {
+                "sym": "B_m",
+                "meaning": "$m$번째 확신도 구간(bin)에 든 예측들"
+              },
+              {
+                "sym": "\\text{acc}(B_m)",
+                "meaning": "그 구간의 실제 정답률"
+              },
+              {
+                "sym": "\\text{conf}(B_m)",
+                "meaning": "그 구간의 평균 확신도"
+              },
+              {
+                "sym": "M",
+                "meaning": "구간(bin)의 개수"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### 연속적 정의를 구간으로 근사하기"
+          },
+          {
+            "type": "text",
+            "body_md": "수학에서 완벽한 보정은 조건부 기대값으로 깔끔하게 정의됩니다. 확신도가 $p$인 예측들만 모았을 때 실제 정답 확률이 정확히 $p$여야 한다는 것, 즉 모든 $p$에 대해 $\\Pr(\\hat{y} = y \\mid \\hat{p} = p) = p$가 성립하면 완벽히 보정된 모델입니다. 하지만 확신도는 0과 1 사이의 연속값이라, 정확히 '$p = 0.9$인 예측'만 골라 정답률을 재는 것은 현실적으로 불가능합니다 — 그런 예측이 몇 개 없거나 아예 없을 수 있으니까요.\n\n그래서 코드에서는 이 연속적인 정의를 **구간(bin)으로 나눠 근사**합니다. 확신도 범위를 폭 0.1짜리 구간 여러 개로 쪼갠 뒤, 각 구간에 든 예측들의 평균 확신도와 실제 정답률을 계산하는 것입니다. 앞의 reliability diagram에서 점 하나가 바로 이 구간 하나에 대응합니다. 수학의 조건부 기대값이 코드에서는 'for 문으로 구간을 돌며 평균 내기'로 바뀌는 셈입니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\n\n# 고정 시드로 '과신(overconfident)' 모델의 (확신도, 정답여부) 표본을 만듭니다.\nrng = np.random.default_rng(7)\nN = 4000\nconf = rng.uniform(0.5, 1.0, size=N)        # 모델이 스스로 매긴 확신도\np_true = np.clip(conf - 0.18, 0.0, 1.0)     # 실제로 맞을 확률은 확신보다 0.18 낮음(과신)\ncorrect = (rng.uniform(0.0, 1.0, size=N) < p_true).astype(float)\n\n# 확신도를 폭 0.1 구간(bin)으로 나눠 구간별 평균 확신도와 실제 정확도를 잽니다.\nedges = np.array([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])\nece = 0.0\nfor i in range(len(edges) - 1):\n    lo, hi = edges[i], edges[i + 1]\n    in_bin = (conf >= lo) & (conf < hi) if i < len(edges) - 2 else (conf >= lo) & (conf <= hi)\n    mean_conf = conf[in_bin].mean()\n    accuracy = correct[in_bin].mean()\n    ece += abs(mean_conf - accuracy) * in_bin.sum() / N\n    print(f\"conf {lo:.1f}-{hi:.1f}: mean_conf={mean_conf:.3f}  accuracy={accuracy:.3f}  gap={mean_conf - accuracy:+.3f}\")\n\nprint(f\"ECE = {ece:.3f}\")",
+            "explanation_md": "고정 시드로 과신 모델을 흉내 낸 표본 4000개를 만듭니다. `conf`는 모델이 매긴 확신도이고, 실제로 맞을 확률 `p_true`는 그보다 0.18 낮게(과신) 두었습니다. 그다음 `edges`로 확신도를 다섯 구간으로 쪼개 각 구간의 평균 확신도(`mean_conf`)와 실제 정답률(`accuracy`)을 잰 뒤, 그 차이를 표본 수로 가중평균해 ECE를 구합니다. 출력의 다섯 줄이 곧 위 reliability diagram의 다섯 점이며, 모든 구간에서 `accuracy`가 `mean_conf`보다 낮아(`gap`이 양수) 점들이 대각선 아래로 처지는 것을 확인할 수 있습니다. 마지막 `ECE = 0.174`가 그 처짐의 크기를 하나의 숫자로 요약한 값입니다. 수학의 $\\sum |\\text{acc} - \\text{conf}|$ 가중합이 코드에서는 for 문 속 `ece += abs(mean_conf - accuracy) * ...` 한 줄로 그대로 옮겨진 것입니다.",
+            "static_output": "conf 0.5-0.6: mean_conf=0.551  accuracy=0.380  gap=+0.170\nconf 0.6-0.7: mean_conf=0.650  accuracy=0.466  gap=+0.183\nconf 0.7-0.8: mean_conf=0.749  accuracy=0.550  gap=+0.199\nconf 0.8-0.9: mean_conf=0.849  accuracy=0.702  gap=+0.147\nconf 0.9-1.0: mean_conf=0.949  accuracy=0.778  gap=+0.171\nECE = 0.174"
+          },
+          {
+            "type": "text",
+            "body_md": "### 과신을 고치는 법 — temperature scaling"
+          },
+          {
+            "type": "text",
+            "body_md": "그럼 과신하는 모델을 어떻게 고칠까요? 가장 간단하면서도 강력한 방법이 **temperature scaling(온도 조절)**입니다. 모델을 다시 학습시키지 않고, softmax에 들어가기 직전의 로짓을 하나의 상수 $T$(temperature)로 나눠 확률의 뾰족함만 조절하는 후처리 기법입니다.\n\n$T$를 1보다 크게 하면 로짓들의 차이가 줄어들어 확률 분포가 완만해지고, 부풀려졌던 확신이 낮아집니다. 반대로 $T$가 1보다 작으면 확률이 더 뾰족해집니다. 실무에서는 학습이 끝난 뒤 검증 데이터(validation set)에서 ECE가 가장 작아지는 $T$ 하나를 찾아 고정합니다. 로짓의 대소 관계는 $T$로 나눠도 바뀌지 않으므로, **예측 클래스와 정확도는 그대로 둔 채 확률만 정직하게** 만들 수 있다는 것이 이 방법의 핵심입니다. 그래서 의료·자율주행처럼 확률을 믿고 결정하는 시스템의 마지막 단계에 즐겨 쓰입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "\\text{softmax}(z/T)_i = \\frac{e^{z_i / T}}{\\sum_{j} e^{z_j / T}}",
+            "note": "로짓 $z$를 온도 $T$로 나눈 뒤 softmax — $T > 1$이면 확률이 완만해짐",
+            "plain": "온도를 높이면 확신이 부드러워지고, 낮추면 뾰족해짐",
+            "vars": [
+              {
+                "sym": "z_i",
+                "meaning": "$i$번째 클래스의 로짓(softmax 이전 점수)"
+              },
+              {
+                "sym": "T",
+                "meaning": "temperature — $T = 1$이면 원래 softmax와 동일"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — temperature scaling은 예측 클래스와 정확도는 그대로 둔 채 로짓을 $T$로 나눠 부풀려진 확신만 낮춥니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ai-link-loss-family",
+      "title": "AI 연결: 분류 손실에서 distillation·RLHF까지",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Shannon1948-mathematical-theory",
+          "Hinton2015-distilling-knowledge",
+          "Ouyang2022-instructgpt"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 이 챕터에서 배운 다섯 도구가 서로 별개로 보이지만, 실은 하나의 가족입니다. 이 관계를 알면 처음 보는 손실 함수도 'entropy 가족의 어느 변주'인지 읽어낼 수 있습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 이미지 분류, 언어 모델의 다음 단어 예측, distillation, RLHF의 목적함수가 전부 이 한 가족에서 나옵니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 다섯 도구를 한자리에"
+          },
+          {
+            "type": "text",
+            "body_md": "이 챕터에서 우리는 정보이론의 도구들을 하나씩 익혔습니다. **1절**에서는 **entropy** $H(p)=-\\sum_i p_i \\log p_i$로 '평균적인 놀라움', 즉 한 분포가 품은 불확실성을 숫자로 재는 법을 배웠습니다. **2절**의 **cross-entropy** $H(p,q)=-\\sum_i p_i \\log q_i$는 정답 분포 $p$와 예측 분포 $q$ 사이의 벌점이었고, **3절**에서는 두 분포가 얼마나 다른지를 재는 **KL divergence**와, 두 변수가 공유하는 정보량인 **상호정보량(mutual information)**을 다뤘습니다. **4절**의 **softmax와 log-sum-exp**는 모델이 뱉은 점수를 안전하게 확률로 바꾸는 장치였고, **5절**의 **calibration**은 모델의 자신감이 실제 정확도와 맞는지를 점검했습니다.\n\n이 절에서는 한 걸음 물러나 전체를 조망합니다. 놀라운 사실은, 이 다섯 도구가 서로 별개가 아니라 **하나의 가족**이라는 점입니다. 여러분이 이름을 들어 본 거의 모든 학습 목적함수 — 이미지 분류, 언어 모델의 다음 단어 예측, 큰 모델을 작은 모델로 옮기는 distillation, 사람의 선호로 모델을 다듬는 RLHF — 가 전부 이 **entropy 가족의 변주**입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 분류와 언어 모델의 손실 = cross-entropy"
+          },
+          {
+            "type": "text",
+            "body_md": "가장 익숙한 등장부터 봅시다. **이미지 분류**에서 모델은 마지막에 각 클래스에 점수를 매기고, **4절**의 softmax가 그 점수를 확률 분포 $q$로 바꿉니다. 그다음 정답 라벨(정답만 1이고 나머지는 0인 one-hot 분포 $p$)과 비교하는 손실이 바로 **2절**의 cross-entropy입니다. 우리가 흔히 '분류 손실'이라고 부르는 것의 정체가 사실은 cross-entropy였던 셈입니다.\n\n**언어 모델**도 다르지 않습니다. GPT 같은 모델이 하는 일은 '지금까지의 문장 다음에 올 단어'를 수만 개의 후보 단어 중에서 고르는 것 — 즉 **어휘 전체를 클래스로 삼는 거대한 분류 문제**입니다. 그래서 언어 모델의 학습 손실('다음 단어 손실', next-token loss)도 매 위치에서의 cross-entropy를 이어 붙인 것입니다. 이미지 한 장을 1,000개 클래스로 분류하든, 단어 하나를 5만 개 어휘로 분류하든, 손실의 뼈대는 완전히 같습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### cross-entropy = entropy + KL"
+          },
+          {
+            "type": "formula",
+            "katex": "H(p,q) = H(p) + D_{\\mathrm{KL}}(p \\,\\|\\, q)",
+            "note": "교차 엔트로피 = 정답 분포가 원래 품은 불확실성 + 예측이 정답에서 빗나간 KL 거리",
+            "plain": "예측이 틀린 벌점 = 정답이 원래 애매한 만큼 + 예측이 정답에서 어긋난 만큼",
+            "vars": [
+              {
+                "sym": "H(p,q)",
+                "meaning": "cross-entropy — 예측 $q$의 벌점 (2절)"
+              },
+              {
+                "sym": "H(p)",
+                "meaning": "정답 분포 $p$의 entropy (1절)"
+              },
+              {
+                "sym": "D_{\\mathrm{KL}}(p \\,\\|\\, q)",
+                "meaning": "$p$에서 $q$로의 KL divergence (3절)"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "cross-entropy를 이렇게 분해하면 가족 관계가 선명해집니다. 위 식은 '예측이 틀린 벌점(cross-entropy)'이 두 조각으로 나뉜다고 말합니다. 하나는 정답 분포 자체가 원래 품고 있는 불확실성 $H(p)$(**1절**), 다른 하나는 예측 $q$가 정답 $p$에서 빗나간 만큼인 $D_{\\mathrm{KL}}(p\\,\\|\\,q)$(**3절**)입니다. 정답이 one-hot이면 $H(p)=0$이라, cross-entropy를 줄이는 일이 곧 KL divergence를 줄이는 일이 됩니다 — 분류 손실이 사실은 '예측 분포를 정답 분포에 포개는' 작업이었던 것입니다.\n\n이 시각이 곧바로 **distillation(지식 증류)**으로 이어집니다. 큰 teacher 모델의 예측 분포는 one-hot이 아니라 '고양이 0.7, 개 0.2, 여우 0.1'처럼 부드러운 분포입니다 — 여기엔 '개와 여우도 서로 조금 닮았다'는 teacher의 풍부한 지식이 담겨 있죠. 작은 student 모델이 이 지식을 물려받게 하려면, student의 분포 $q$를 teacher의 분포 $p$에 맞추면 됩니다. 그 목적함수가 바로 두 분포의 **KL divergence** $D_{\\mathrm{KL}}(p\\,\\|\\,q)$입니다(**3절**). 정답 라벨 하나 대신 teacher의 분포 전체를 정답으로 삼는 것 — 이것이 큰 모델의 지식을 작은 모델로 옮기는 핵심 아이디어입니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\n\np = np.array([0.7, 0.2, 0.1])   # teacher 예측 분포(soft target)\nq = np.array([0.5, 0.3, 0.2])   # student 예측 분포\n\nH_p  = -np.sum(p * np.log(p))       # 1절: entropy\nH_pq = -np.sum(p * np.log(q))       # 2절: cross-entropy\nD_kl =  np.sum(p * np.log(p / q))   # 3절: KL divergence\n\nprint(f\"H(p)      = {H_p:.4f}\")\nprint(f\"H(p,q)    = {H_pq:.4f}\")\nprint(f\"D_KL(p||q)= {D_kl:.4f}\")\nprint(f\"H(p)+D_KL = {H_p + D_kl:.4f}\")",
+            "explanation_md": "세 줄의 계산이 각각 위 공식의 세 항입니다. 수학의 $\\sum$는 코드에서 `np.sum` 하나로 벡터화되어, $H(p,q)$는 `-np.sum(p*np.log(q))`, $H(p)$는 `-np.sum(p*np.log(p))`, $D_{\\mathrm{KL}}(p\\,\\|\\,q)$는 `np.sum(p*np.log(p/q))`로 그대로 옮겨집니다. 출력의 마지막 두 줄이 정확히 같은 값(0.8869)이라는 점이 핵심입니다 — cross-entropy가 정말로 entropy와 KL의 합임을 확인해 줍니다. 여기서 $p$를 teacher, $q$를 student로 두면 이 셈이 그대로 distillation이 되고, 정답이 one-hot이라 $H(p)=0$이면 cross-entropy와 KL이 같아져 평범한 분류가 됩니다.",
+            "static_output": "H(p)      = 0.8018\nH(p,q)    = 0.8869\nD_KL(p||q)= 0.0851\nH(p)+D_KL = 0.8869"
+          },
+          {
+            "type": "text",
+            "body_md": "### RLHF와 전체 그림"
+          },
+          {
+            "type": "text",
+            "body_md": "마지막으로 **RLHF(사람 피드백 기반 강화학습)**를 봅시다. 여기서는 사람의 선호로 학습한 보상 모델이 '더 좋은 답'에 높은 점수를 주고, 언어 모델(정책)은 그 보상을 높이는 방향으로 갱신됩니다. 그런데 보상만 무작정 올리려 들면 모델은 문장을 망가뜨리면서까지 점수를 파고드는 편법(reward hacking)에 빠지고, 애써 배운 언어 능력마저 잃습니다. 그래서 목적함수에 **KL penalty**를 답니다: 새 정책의 분포가 원래(fine-tuning 전) 모델의 분포에서 너무 멀어지지 않도록 $D_{\\mathrm{KL}}$를 벌점으로 더하는 것입니다(**3절**의 KL이 여기서 다시 등장합니다). 보상을 좇되 원래 모델 곁을 크게 벗어나지 말라는, 고삐 역할입니다.\n\n이제 전체 그림이 하나로 모입니다. **1절**의 entropy가 불확실성의 기준점을 세우고, 그 위에서 **2절**의 cross-entropy가 분류와 언어 모델의 손실이 되며, **3절**의 KL divergence가 distillation과 RLHF에서 '두 분포를 가깝게'라는 똑같은 일을 합니다. **4절**의 softmax는 이 모든 곳에서 점수를 확률로 바꿔 주고, **5절**의 calibration은 그렇게 얻은 확률의 자신감이 믿을 만한지를 마지막에 점검합니다. 서로 달라 보이던 분류 손실, 다음 단어 손실, distillation, RLHF의 목적함수가 실은 모두 **하나의 entropy 가족**이 상황에 맞게 옷을 갈아입은 모습이었던 것입니다."
+          }
+        ]
+      }
+    }
+  ]
+}

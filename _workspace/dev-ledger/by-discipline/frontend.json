@@ -7,8 +7,8 @@
     "not_started": 10,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 6,
-    "total": 16
+    "passing": 7,
+    "total": 17
   },
   "tasks": [
     {
@@ -85,6 +85,32 @@
         "evidence": [
           "frontend /login 리디자인(브랜드 클래스 4종 — hex는 globals.css 한정) + /oauth/callback(hash 즉시 제거→storeTokens→hydrateUser). npm run build PASS(10 routes)",
           "Playwright E2E: 버튼 4종 렌더(Google enabled·나머지 흐림+SSENBAI_OAUTH 안내), Google 클릭→구글 인가 도달, callback fragment→토큰 저장·로그인 상태, #error→/login?error 배너 (2026-07-02)"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-CONTENT-001",
+      "title": "커리큘럼 저작(CMS)·콘텐츠 스키마 연동",
+      "priority": 11,
+      "phase": "P1",
+      "feature_status": "in_progress",
+      "depends_on": [
+        "F-DATA-001",
+        "F-BLOCK-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "[슬라이스1] 관리(검수 권한) 인라인 편집 모드 — 학습하기/섹션 페이지 상단 편집·저장 버튼, 편집모드에서 본문 텍스트를 구글독스류로 직접 수정(1차: 줄바꿈·텍스트·볼드 — markdown 왕복 보존), 저장 시 PUT 반영·재렌더. 폰트 크기·색·정렬은 계약(스타일 표현 방식) 확정 후 2차. [슬라이스2 — 2026-07-07 착수] 편집모드 서식 툴바: 폰트 색(primary/emphasis/muted)·크기(small/large)·문단 정렬(left/center/right) — 제한 스타일 스팬(content-schema §3.2·§8-16, 디자인 토큰 enum만), 렌더러는 3패턴 표적 변환(전면 rehype-raw 금지).",
+        "verification": [
+          "[x] 1. 검수 권한만 편집 버튼 노출(learner/비로그인/mock 미노출) ✅ 2026-07-07",
+          "[x] 2. flow text/visual 해설·formula note·레거시 body_md 텍스트 편집 → 저장 → 재조회 유지 ✅ 2026-07-07 (API e2e 기준 — 브라우저 수동 스모크는 사용자 확인 권장)",
+          "[x] 3. markdown 구조(볼드·수식 $...$·줄바꿈) 왕복 무손실 ✅ 2026-07-07",
+          "[x] 4. [슬라이스2] 색·크기·정렬 적용→저장→재조회 유지 + 왕복 무손실 + 비허용 HTML literal 렌더 불변 ✅ 2026-07-07"
+        ],
+        "evidence": [
+          "QA B6/B8(권한·토큰 가시성)·B11~13(저장·dual-write·미편집 필드 보존)·재시드 보존 — _workspace/qa/report-inline-edit.md · FE 왕복 항등 실측: 5개 레슨 편집대상 67필드 parse→serialize mismatch 0(WYSIWYG 59·소스 폴백 8) · tsc/npm run build 통과 · 구현: frontend/src/lib/inline-{md,dom}.ts + components/lesson/edit/* + SectionView 편집 흐름",
+          "[슬라이스2] QA 12/12 PASS(_workspace/qa/report-inline-edit.md 슬라이스2 절) — enum 6소스 문자 단위 정합·라이브 e2e(정준형 3종 200+바이트 보존+git 반영, 금지형 4종 422)·렌더 프로브(정준형→요소, style=/<div>→literal)·roundtrip-check.mjs corpus 78필드 0회귀+신규 20/20 · tsc/build 통과 · 구현: inline-md/inline-dom/remark-style-spans/inline-edit-commands/InlineToolbar"
         ]
       }
     },
@@ -200,7 +226,8 @@
         ],
         "evidence": [
           "CurriculumBrowser MathChapters(태그 유니온 자동 도출·N/11 카운터·행 태그 칩 클릭 필터) + DotState 3단계 개편. api 모드 빌드 PASS",
-          "Playwright E2E: 태그 필터 #RL 8/#CV 10/#GNN 8/#ALL 11 정확, 레전드 3항목·테스트완료 부재, learner의 cv.image-classifier-cnn 공부 중(아웃라인) 도트 — 스크린샷 확보 (2026-07-04)"
+          "Playwright E2E: 태그 필터 #RL 8/#CV 10/#GNN 8/#ALL 11 정확, 레전드 3항목·테스트완료 부재, learner의 cv.image-classifier-cnn 공부 중(아웃라인) 도트 — 스크린샷 확보 (2026-07-04)",
+          "[UX 후속 개선] 접이식 ChapterRow 공용화(접힘=목차+한 줄 개요, 펼침=주요 개념·'연결되는 AI 개념'(명칭 변경)·태그 + 세부 목차 확장 슬롯) + 전체 펴기/접기, 트랙·필터 전환 시 접힘 초기화 — E2E: 1000px 뷰포트에 10/11 챕터 노출·토글/전체펴기·필터 병행 확인 (2026-07-04)"
         ]
       }
     },

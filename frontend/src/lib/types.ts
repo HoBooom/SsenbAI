@@ -15,7 +15,7 @@ export interface LessonRef {
   slug: string;
   title: string;
   is_model_lesson: boolean;
-  prerequisites: string[]; // "{track}.{slug}" or same-track "{slug}"
+  prerequisites: string[]; // "{track}.{slug}" or same-track "{slug}" — 권장 선행(표시용), 접근 잠금 아님
   status: ContentStatus;
   /** Short learner-facing description (curriculum chapter row). */
   description?: string;
@@ -26,7 +26,8 @@ export interface LessonRef {
   /** AI 연결 — 이 수학이 쓰이는 AI 응용 (math 트랙). */
   ai_links?: string[];
   /** 세부 목차 — 챕터 하위 항목(제목+친절한 1~2문장 개요). 펼침 영역에 렌더. */
-  sub_topics?: { title: string; summary: string }[];
+  /** section_id는 concept.sections[i].id — 세부 목차 페이지(/lessons/{id}/s/{n})·진도 키 매핑 */
+  sub_topics?: { title: string; summary: string; section_id?: string }[];
 }
 
 export interface Level {
@@ -58,6 +59,11 @@ export interface LessonMetadata {
   is_model_lesson: boolean;
   content_version: number;
   status: ContentStatus;
+  /**
+   * 낙관적 잠금 토큰(F-CONTENT-001, shared-types §인라인 편집). 선택 — 콘솔/편집기만
+   * 사용, 학습자 렌더 무관. 백엔드가 노출 전이면 undefined(그러면 잠금 미적용).
+   */
+  updated_at?: string;
 }
 
 export interface Lesson {
@@ -65,6 +71,71 @@ export interface Lesson {
   lesson_id: string; // "{track}.{slug}"
   metadata: LessonMetadata;
   manifest: Record<string, string>;
+}
+
+/* ---------- viz.v1 (visualizations/index.json, content-schema §6) ---------- */
+
+export interface VizSandbox {
+  iframe_attrs: string; // "allow-scripts" (allow-same-origin 금지)
+  csp?: string;
+  max_height_px?: number;
+}
+
+/** frames 타입 상태 하나 — 미리 렌더된 프레임(이미지) + 상태 버튼 라벨 (content-schema §6.1) */
+export interface VizFrameState {
+  id: string;
+  /** 상태 버튼 텍스트 — states 2개 이상이면 필수 */
+  label?: string;
+  /** index.json 기준 상대 경로 (예: "frames/{viz_id}/{state_id}.webp") */
+  frame: string;
+  alt: string;
+}
+
+/** 상태쌍별 짧은 전환 클립(선택) — 없으면 즉시 교체 */
+export interface VizFrameClip {
+  from: string;
+  to: string;
+  asset: string; // .webm | .mp4 상대 경로
+}
+
+/** type:"frames" 사전 렌더 프레임 상태 시각자료 (2026-07-07, math 신규 표준) */
+export interface VizFrames {
+  default_state: string;
+  states: VizFrameState[];
+  clips?: VizFrameClip[];
+  /** "16:9" 등 — 프레임 로드 전 박스 확보(레이아웃 시프트 방지) */
+  aspect_ratio?: string;
+  /** Manim/matplotlib 소스 경로 (예: "src/{viz_id}.py") — 재렌더 재현용 메타 */
+  source?: string;
+  renderer?: "manim" | "matplotlib";
+}
+
+export interface VizItem {
+  id: string;
+  title: string;
+  /** self-contained html 파일명 — html 계열 타입에서만 존재(frames는 미사용) */
+  asset?: string;
+  type: "interactive" | "animation" | "plot" | "frames";
+  bound_section: string;
+  params?: Record<string, unknown>;
+  /** html 계열 타입에서만 필수(frames는 정적 이미지 — 샌드박스 불요) */
+  sandbox?: VizSandbox;
+  design_tokens?: string;
+  /** type:"frames"일 때 필수 */
+  frames?: VizFrames;
+}
+
+export interface VizIndexDoc {
+  schema_version: "viz.v1";
+  items: VizItem[];
+}
+
+/** index + 에셋 HTML 문자열(srcDoc 렌더용) 묶음 */
+export interface VizBundle {
+  index: VizIndexDoc;
+  assets: Record<string, string>;
+  /** frames 이미지/클립 상대 경로 해석 베이스 (mock="/content/{track}/{slug}/visualizations", API=assets 엔드포인트) */
+  assetBaseUrl?: string;
 }
 
 /* ---------- concept.json (§3) ---------- */
@@ -78,16 +149,130 @@ export interface ConceptDepthBody {
   media?: string[];
 }
 
+/**
+ * [시각→설명] 교차 블록 흐름의 블록 1개 (content-schema §3.2, 2026-07-07 — math 신규 표준).
+ * flow가 존재하는 섹션은 flow가 렌더 정본이며 레거시 필드(body_md·media·summary·code_illustration)를 렌더하지 않는다.
+ */
+export type ConceptFlowBlock =
+  | { type: "text"; body_md: string }
+  | { type: "visual"; viz: string; body_md: string; caption?: string }
+  | ({ type: "formula" } & ConceptFormula)
+  | {
+      type: "code";
+      language?: "python";
+      framework?: "numpy";
+      code: string;
+      explanation_md: string;
+      static_output?: string;
+    };
+
+export interface ConceptBody {
+  /** 레거시 단일 산문 본문 — flow 존재 시 사용 금지(배타, §8-13-1) */
+  body_md?: string;
+  katex?: boolean;
+  citations?: string[];
+  /** 레거시 — flow 존재 시 사용 금지(visual 블록으로 이관) */
+  media?: string[];
+  /** math 신규 저작 본문 — 존재 시 렌더 정본(레거시 body_md/media 무시) */
+  flow?: ConceptFlowBlock[];
+}
+
+export interface ConceptFormula {
+  katex: string;
+  /** 표 좌측 항목명 — 예: "곱의 전치", "차원 정리" (없으면 "공식") */
+  label?: string;
+  /** 공식에 등장하는 변수 설명 — 공식 바로 아래 작은 폰트로 렌더 (예: U: m×m 직교행렬) */
+  vars?: ConceptSymbol[];
+  /** 공식 한 줄 해석 — 구 단위로 짧게 (§3.1 개념서 원칙) */
+  note?: string;
+  /** "쉽게 말하면" 일상어 직역 — 예: A^{-1}A=I → "되돌리기 × 변환 = 원래 상태" */
+  plain?: string;
+  /** 핵심 포인트 — "point!" 붉은 강조 한 구 (예: "순서가 뒤집힘") */
+  point?: string;
+}
+
+export interface ConceptSymbol {
+  sym: string;
+  meaning: string;
+}
+
+/**
+ * What·Why·When·How 서사형 정리 카드(§3.1 `summary.narrative`, 2026-07-06 신설, 파일럿: 수학 챕터2 §1·§2).
+ * 존재 시 렌더러는 표형(grid) 대신 서사형 세로 흐름으로 렌더한다.
+ * 산문(*_md)은 markdown+KaTeX(수식 조각은 $...$ 래핑), 5필드 모두 필수.
+ */
+export interface ConceptNarrative {
+  /** What? — 무엇인지, 1~3문장 */
+  what_md: string;
+  /** What 산문 아래 중앙 display로 렌더할 대표 공식 1~2개 (formulas와 동일 구조, katex 순수식) */
+  what_formulas?: ConceptFormula[];
+  /** Why? — 왜 배우는지·이름의 유래·공식이 이렇게 생길 수밖에 없는 이유 */
+  why_md: string;
+  /** When? — 대표 사용 장면 2~4개 (md 목록 허용, AI/ML 맥락 우선) */
+  when_md: string;
+  /** How? — 유도·도출 스케치(엄밀 증명 아님, 논리 흐름) */
+  how_md: string;
+  /** 간략 정리 — 전체를 1~3줄로 압축한 마무리 */
+  recap_md: string;
+}
+
+export interface ConceptSummary {
+  one_liner: string;
+  formulas?: ConceptFormula[];
+  /** 필수 조건·주의점 — 짧은 구, 0~3개 (§3.1 개념서 원칙) */
+  cautions?: string[];
+  symbols?: ConceptSymbol[];
+  media?: string; // 대표 시각자료 viz id (단일) — 데이터에만 보존, 정리 카드에서는 미렌더(섹션 본문 시각자료와 중복, 2026-07-06)
+  /** 존재 시 서사형 카드 렌더(표형 행 미렌더), 부재 시 기존 표형 폴백. one_liner는 여전히 필수(목록·메타·폴백용). */
+  narrative?: ConceptNarrative;
+}
+
+export interface ConceptCodeIllustration {
+  language: "python";
+  framework: "numpy";
+  code: string;
+  explanation_md: string;
+  static_output?: string;
+}
+
 export interface ConceptSection {
   id: string;
   title: string;
-  depth: Record<Depth, ConceptDepthBody>;
+  /** MVP math concept-only sections use a single learner-facing body. */
+  body?: ConceptBody;
+  /** Legacy/non-math lessons may still expose Easy/Master depth bodies. */
+  depth?: Record<Depth, ConceptDepthBody>;
   binds_cells?: string[];
+  /** 섹션 상단 정리 카드(한줄정리·핵심 공식·기호표·대표 시각자료). depth 무관 항상 표시. */
+  summary?: ConceptSummary;
+  /** 읽기 전용 예시 코드 셀(NumPy). depth 무관 항상 표시. */
+  code_illustration?: ConceptCodeIllustration;
 }
 
 export interface ConceptDoc {
   schema_version: string;
   sections: ConceptSection[];
+}
+
+/* -------- 콘텐츠 인라인 편집 (F-CONTENT-001 슬라이스1, api-spec §7 / shared-types) -------- */
+
+export type LessonStatus = ContentStatus;
+
+/** PUT /lessons/{lesson_key}/concept 요청 — 전체 문서 교체(PUT). */
+export interface ConceptEditRequest {
+  concept: ConceptDoc;
+  /** 선택 — 낙관적 잠금(advisory). lesson.metadata.updated_at / 직전 응답 updated_at */
+  expected_updated_at?: string;
+}
+
+/** 200 응답 — 편집으로 status·content_version 불변(발행 경계 소유). */
+export interface ConceptEditResponse {
+  lesson_id: string;
+  status: LessonStatus;
+  content_version: number;
+  /** 다음 저장의 expected_updated_at 토큰 */
+  updated_at: string;
+  concept: ConceptDoc;
 }
 
 /* ---------- notebook.json (§4) ---------- */
@@ -240,6 +425,8 @@ export interface BlockVerifyResponse {
 
 /* ---------- progress (GET/PUT /me/progress — shared-types.md) ---------- */
 
+export type SectionProgressStatus = "studying" | "completed";
+
 export interface ProgressDoc {
   /** lesson_id[] */
   completed_lessons: string[];
@@ -248,6 +435,15 @@ export interface ProgressDoc {
     string,
     { framework: Framework; difficulty: Difficulty; correct_at: string }
   >;
+  /** key = "{lesson_id}::{section_id}" — 세부 목차(섹션) 진도(개념 전용 레슨) */
+  section_states?: Record<string, { status: SectionProgressStatus; updated_at: string }>;
+}
+
+/** PUT /me/progress 섹션 갱신 변형 — studying은 completed를 강등하지 않음 */
+export interface SectionProgressUpdate {
+  lesson_id: string;
+  section_id: string;
+  state: SectionProgressStatus;
 }
 
 export interface ProgressUpdate {

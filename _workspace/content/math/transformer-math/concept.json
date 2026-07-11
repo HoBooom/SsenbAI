@@ -1,0 +1,613 @@
+{
+  "schema_version": "concept.v1",
+  "sections": [
+    {
+      "id": "embedding-and-positional-encoding",
+      "title": "embedding과 positional encoding — 토큰에 좌표와 순서 주기",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Vaswani2017-attention",
+          "Devlin2019-bert",
+          "Su2021-roformer"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 컴퓨터는 글자를 직접 이해하지 못하므로, 트랜스포머는 맨 먼저 사람의 문장을 숫자 벡터로 바꿔야 합니다. 게다가 벡터로 늘어놓기만 하면 단어의 순서 정보가 사라지는 문제까지 함께 풀어야 합니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 이 변환이 모든 언어 모델의 첫 번째 층입니다. GPT 같은 대형 언어 모델은 5만~10만 개의 토큰 하나하나에 수백~수천 차원짜리 벡터를 배정해 여기서 계산을 시작합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### embedding — 토큰 번호를 벡터로 바꾸는 룩업 테이블"
+          },
+          {
+            "type": "text",
+            "body_md": "트랜스포머가 맨 처음 하는 일은 사람의 문장을 **숫자 벡터**로 바꾸는 것입니다. 먼저 문장을 **토큰(token)** — 단어 또는 단어 조각 — 단위로 쪼갭니다. 예를 들어 \"고양이가\"는 \"고양이\"와 \"가\" 두 토큰으로 나뉠 수 있고, 각 토큰에는 사전에서 미리 정해 둔 번호(id)가 붙습니다.\n\n이제 이 토큰 번호를 벡터로 바꿔야 하는데, 방법은 뜻밖에 단순합니다. 아주 큰 **표(룩업 테이블)** 를 하나 두고, 표의 각 줄에 토큰 하나의 벡터를 적어 둡니다. 토큰 번호가 3번이면 표의 3번째 줄을 그대로 꺼내 오는 것, 그게 전부입니다. 이 표를 **embedding(임베딩) 테이블**이라 하고, '번호로 줄을 찾아 꺼내는' 이 동작을 **룩업(lookup)** 이라고 부릅니다.\n\n이 표의 숫자들은 처음에는 아무 값이나 넣었다가 **학습을 통해 조금씩 다듬어져서**, 뜻이 비슷한 토큰끼리는 비슷한 벡터를 갖도록 자리를 잡아 갑니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — embedding은 토큰 번호로 표의 한 줄을 꺼내는 룩업이며, 그 표는 학습을 거쳐 '뜻이 비슷하면 벡터도 비슷한' 의미의 지도가 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 순서를 잃는 문제, 그리고 positional encoding"
+          },
+          {
+            "type": "text",
+            "body_md": "그런데 토큰을 벡터로 바꿔 늘어놓기만 하면, 큰 구멍이 하나 생깁니다. 바로 **순서 정보가 사라진다**는 것입니다. 뒤에서 배울 attention은 토큰들을 한꺼번에 놓고 서로의 관련도를 계산하는데, 이 계산은 토큰을 **집합처럼** 다뤄서 누가 몇 번째에 있었는지를 구분하지 못합니다. \"개가 사람을 물었다\"와 \"사람이 개를 물었다\"가 똑같이 보이는 셈이죠 — 단어는 같고 순서만 다른데 말입니다. (attention이 왜 순서를 모르는지는 이 챕터 §3에서 직접 확인합니다.)\n\n그래서 필요한 것이 **positional encoding(위치 인코딩)** 입니다. 아이디어는 이렇습니다. 각 위치(0번째, 1번째, 2번째 …)마다 그 자리를 나타내는 고유한 벡터를 만들어, embedding 벡터에 **더해** 줍니다. 그러면 같은 단어라도 앞에 있을 때와 뒤에 있을 때 서로 다른 벡터가 되어, 모델이 어순을 감지할 수 있게 됩니다. 이 '위치 벡터'를 무엇으로 만들지가 관건인데, 원조 트랜스포머는 놀랍게도 **사인·코사인 파형**을 썼습니다."
+          },
+          {
+            "type": "formula",
+            "katex": "PE_{(pos,\\, 2i)} = \\sin\\!\\left(\\dfrac{pos}{10000^{\\,2i/d}}\\right), \\qquad PE_{(pos,\\, 2i+1)} = \\cos\\!\\left(\\dfrac{pos}{10000^{\\,2i/d}}\\right)",
+            "note": "위치의 짝수 차원은 $\\sin$, 홀수 차원은 $\\cos$ — 차원 인덱스 $i$가 커질수록 분모가 커져 파형이 느려집니다",
+            "plain": "위치를 여러 속도의 사인·코사인 값으로 바꿔 벡터에 더함",
+            "vars": [
+              {
+                "sym": "pos",
+                "meaning": "토큰의 위치 ($0, 1, 2, \\dots$)"
+              },
+              {
+                "sym": "i",
+                "meaning": "차원 쌍 인덱스 ($0 \\le i < d/2$)"
+              },
+              {
+                "sym": "d",
+                "meaning": "embedding 차원 수"
+              },
+              {
+                "sym": "10000",
+                "meaning": "주파수 범위를 정하는 상수"
+              }
+            ]
+          },
+          {
+            "type": "visual",
+            "viz": "positional-encoding-frequency-states",
+            "caption": "차원마다 주파수가 다른 파형을 겹쳐, 위치마다 고유한 지문을 만듭니다",
+            "body_md": "위 그림의 세 버튼을 눌러 비교해 보세요. x축은 토큰의 위치, y축은 그 위치에서 PE 공식이 내놓는 값입니다.\n\n**[low dim index]** 상태는 차원 인덱스가 작을 때($i=0$)의 파형입니다. 분모 $10000^{2i/d}$가 1에 가까워 파장이 약 6칸밖에 안 되는 **빠른 사인파** — 위치가 한 칸만 옮겨도 값이 확확 바뀝니다. **[high dim index]** 상태는 차원 인덱스가 클 때($i=12$)로, 분모가 커져 파장이 약 200칸이나 되는 **아주 느린 파형**입니다. 50칸을 가도 겨우 4분의 1 주기라, 값이 천천히만 변합니다.\n\n**[combined]** 상태가 이 절의 핵심입니다. 이렇게 주파수가 제각각인 파형 수백 개를 한 벡터 안에 나란히 쌓으면, **위치마다 파형들의 조합이 전부 달라집니다.** 그림의 점선(위치 12)에서 각 파형이 찍는 값의 묶음은 다른 어떤 위치와도 겹치지 않는 **고유한 지문**이 됩니다. 빠른 파형은 가까운 위치를 촘촘하게 구분하고, 느린 파형은 멀리 떨어진 위치까지 넓게 구분합니다 — 시계의 초침·분침·시침이 함께 있어야 시각을 콕 집어낼 수 있는 것과 같은 원리입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — 주파수가 제각각인 사인·코사인을 나란히 쌓으면 위치마다 겹치지 않는 고유한 값의 묶음이 생겨, 순서를 모르는 attention에 자리 정보를 넘겨줄 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 수학은 삼각함수, 코드는 룩업 테이블"
+          },
+          {
+            "type": "text",
+            "body_md": "**수학의 표기와 코드의 표기는 여기서 꽤 다르게 생겼습니다.** 수식은 위 공식처럼 $\\sin(pos/10000^{2i/d})$ 같은 삼각함수로 위치 벡터를 정의합니다. 하지만 실제 코드에서 embedding은 이런 수식이 아니라 **룩업 테이블 객체** 하나로 처리합니다 — PyTorch라면 `nn.Embedding(vocab_size, d_model)` 한 줄이 그 거대한 표를 만들고, `emb(token_ids)`처럼 부르면 번호에 해당하는 줄들을 한꺼번에 꺼내 옵니다. 수학의 '행렬에서 한 행 고르기'가 코드에서는 '정수 인덱싱'으로 나타나는 셈입니다.\n\npositional encoding 쪽에도 실무 관행이 하나 있습니다. sin·cos 값은 위치와 차원만 정해지면 **언제나 똑같이 나오는 고정된 숫자**이므로, 학습 중에 매번 다시 계산하지 않고 **미리 한 번 계산해 표로 만들어 두고(캐싱) 재사용**합니다. 공식은 삼각함수이지만, 실제로 돌아가는 코드는 '미리 채워 둔 위치 표에서 필요한 줄을 꺼내 더하는' 값싼 덧셈인 것입니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\n\n# --- 1) embedding: 토큰 id를 벡터로 바꾸는 룩업 테이블 ---\nvocab_size, d_model = 6, 8\n# 실제로는 학습되는 값이지만, 여기서는 결과 확인을 위해 고정한 예시 테이블입니다\nembedding_table = np.round(np.linspace(-0.5, 0.5, vocab_size * d_model), 3).reshape(vocab_size, d_model)\n\ntokens = [4, 1, 4]                       # \"the cat the\" 처럼 같은 토큰(4)이 0번·2번 자리에 등장\ntoken_vecs = embedding_table[tokens]     # 정수 인덱싱 한 줄이 곧 룩업\nprint(\"token 4 embedding:\", token_vecs[0])\n\n# --- 2) positional encoding: 위치를 사인/코사인 파형으로 계산 ---\ndef positional_encoding(pos, d_model):\n    pe = np.zeros(d_model)\n    for i in range(d_model // 2):\n        denom = 10000 ** (2 * i / d_model)\n        pe[2 * i]     = np.sin(pos / denom)   # 짝수 차원 = sin\n        pe[2 * i + 1] = np.cos(pos / denom)   # 홀수 차원 = cos\n    return pe\n\nfor pos in [0, 1, 2]:\n    print(f\"PE(pos={pos}):\", np.round(positional_encoding(pos, d_model), 3))\n\n# --- 3) 차원 인덱스 i마다 주파수(파장)가 다름을 확인 ---\nfor i in [0, 1, 3]:\n    denom = 10000 ** (2 * i / d_model)\n    print(f\"dim pair i={i}: wavelength ~ {2 * np.pi * denom:7.2f} positions\")\n\n# --- 4) 트랜스포머의 입력 = embedding + positional encoding ---\npe_seq = np.stack([positional_encoding(p, d_model) for p in range(len(tokens))])\nmodel_input = token_vecs + pe_seq\nprint(\"input[pos=0]:\", np.round(model_input[0], 3))\nprint(\"input[pos=2]:\", np.round(model_input[2], 3))",
+            "explanation_md": "위 코드는 embedding 룩업과 positional encoding을 작은 크기(어휘 6개, 차원 8)로 직접 해 본 것입니다. `embedding_table[tokens]` 한 줄이 앞서 말한 **룩업**이고, `positional_encoding` 함수가 공식 $\\sin(pos/10000^{2i/d})$·$\\cos(\\cdots)$을 그대로 옮긴 것입니다.\n\n세 가지를 눈으로 확인해 보세요. 첫째, `PE(pos=0)`은 모든 $\\sin$이 0, $\\cos$가 1인 **기준점**이고 위치가 늘수록 값이 변합니다. 둘째, `wavelength` 출력을 보면 차원 인덱스 $i$가 0 → 1 → 3으로 커질수록 파장이 6칸 → 63칸 → 6283칸으로 길어집니다 — **차원마다 주파수가 다르다**는 위 그림이 그대로 숫자로 확인됩니다. 셋째, 같은 토큰 4가 0번·2번 자리에 있는데도 `input[pos=0]`과 `input[pos=2]`의 벡터가 서로 다릅니다. positional encoding을 더한 덕분에 **같은 단어라도 위치가 다르면 다른 입력**이 되는 것, 이것이 이 절의 목표였습니다.",
+            "static_output": "token 4 embedding: [0.181 0.202 0.223 0.245 0.266 0.287 0.309 0.33 ]\nPE(pos=0): [0. 1. 0. 1. 0. 1. 0. 1.]\nPE(pos=1): [0.841 0.54  0.1   0.995 0.01  1.    0.001 1.   ]\nPE(pos=2): [ 0.909 -0.416  0.199  0.98   0.02   1.     0.002  1.   ]\ndim pair i=0: wavelength ~    6.28 positions\ndim pair i=1: wavelength ~   62.83 positions\ndim pair i=3: wavelength ~ 6283.19 positions\ninput[pos=0]: [0.181 1.202 0.223 1.245 0.266 1.287 0.309 1.33 ]\ninput[pos=2]: [ 1.09  -0.214  0.422  1.225  0.286  1.287  0.311  1.33 ]"
+          },
+          {
+            "type": "text",
+            "body_md": "### 실무: 위치를 새기는 여러 방식"
+          },
+          {
+            "type": "text",
+            "body_md": "**실무에서는 위치를 새기는 방식이 몇 갈래로 갈립니다.** 방금 본 sin·cos 방식은 **sinusoidal(고정형) positional encoding**으로, 따로 학습할 필요가 없고 훈련 때 본 것보다 긴 문장에도 그대로 확장되는 장점이 있어 원조 트랜스포머가 채택했습니다. 반면 BERT 같은 모델은 위치 벡터마저 embedding 테이블처럼 **학습으로 배우게(learned positional embedding)** 두기도 합니다 — 데이터에 더 잘 맞을 수 있지만 미리 정해 둔 최대 길이를 넘기기 어렵습니다.\n\n요즘 LLM에서 가장 널리 쓰이는 것은 **RoPE(Rotary Positional Embedding, 회전 위치 인코딩)** 입니다. 위치 정보를 벡터에 더하는 대신 벡터를 위치만큼 **회전**시키는 방식으로, 긴 문맥 처리에 유리해 LLaMA 계열을 비롯한 최신 모델들이 채택하고 있습니다(자세한 원리는 이 강의의 범위를 넘어서니 이름만 기억해 두면 충분합니다). 기억할 한 문장: **embedding은 토큰에 의미 벡터를, positional encoding은 그 벡터에 자리 정보를 새겨, 순서를 모르는 attention에 어순을 쥐여 줍니다.**"
+          }
+        ]
+      }
+    },
+    {
+      "id": "qkv",
+      "title": "Q·K·V — 질문, 열쇠, 값의 역할 나누기",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Vaswani2017-attention-is-all-you-need"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 같은 토큰이라도 attention에서는 '무엇을 묻는가', '무엇을 가졌는가', '무엇을 건넬까'라는 세 역할을 동시에 맡아야 합니다. 임베딩 벡터 하나만으로는 이 세 역할을 구분할 수 없습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — attention을 쓰는 모든 모델(GPT·BERT·ViT·추천)은 예외 없이 맨 먼저 이 Q·K·V 투영을 거칩니다. 이 절은 다음 절 attention의 재료를 준비하는 단계입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 토큰에 세 가지 역할이 필요한 이유"
+          },
+          {
+            "type": "text",
+            "body_md": "문장을 이해하려면 단어끼리 서로 '누가 나와 관련 있나'를 물어봐야 합니다. transformer는 이 물음을 아주 영리한 방법으로 처리하는데, 그 준비 단계가 바로 이 절의 주제입니다. 앞 절에서 각 토큰은 이미 의미와 순서가 담긴 임베딩 벡터 $x$ 하나로 표현됐습니다. 그런데 attention을 계산하려면 이 벡터 하나만으로는 부족합니다. 같은 토큰이라도 상황에 따라 세 가지 서로 다른 역할을 맡아야 하기 때문입니다.\n\n도서관에서 책을 찾는 장면에 빗대면 **Query는 내가 품은 질문, Key는 책마다 붙은 색인 태그, Value는 책 속 실제 내용**입니다 — 질문과 태그가 맞아떨어지는 책의 내용을 꺼내 오는 구조죠. transformer도 각 토큰을 이 세 벌로 준비합니다: 궁금한 것을 담은 **Q(Query, 질문)**, 가진 정보를 알리는 태그 **K(Key, 열쇠)**, 실제로 건네줄 알맹이 **V(Value, 값)**입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 같은 입력을 세 방향으로 — 선형변환 세 번"
+          },
+          {
+            "type": "text",
+            "body_md": "이 세 벡터는 어떻게 만들까요? 놀랍도록 단순합니다. 같은 임베딩 벡터 $x$에 **서로 다른 세 개의 행렬 $W_Q, W_K, W_V$를 각각 곱하는 선형변환** 한 번이면 됩니다. 곱하는 행렬이 다르니 나오는 방향(역할)도 달라집니다."
+          },
+          {
+            "type": "visual",
+            "viz": "qkv-projection-states",
+            "caption": "같은 입력 $x$, 세 갈래로 갈라지는 Q·K·V",
+            "body_md": "위 그림에서 검은 화살표 하나가 한 토큰의 임베딩 벡터 $x$입니다(그릴 수 있게 2차원으로 줄인 예시입니다). 버튼을 눌러 세 상태를 바꿔 보세요. **[Q]** 상태에서는 이 $x$에 $W_Q$를 곱한 파란 화살표가 위쪽을 가리키고, **[K]**·**[V]** 상태로 바꾸면 *똑같은* $x$에서 전혀 다른 방향의 파란 화살표가 뻗어 나옵니다. 회색 점선은 지금 고르지 않은 나머지 두 투영입니다. 핵심은 **출발점(입력 $x$)은 하나인데 도착 방향만 셋으로 갈라진다**는 점입니다 — 방향이 갈라지는 이유는 오직 곱해 주는 가중치 행렬 $W_Q, W_K, W_V$가 서로 다르기 때문입니다. 하나의 토큰이 질문·열쇠·값이라는 세 역할로 '변신'하는 순간이 바로 이 그림입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — 출발점(입력 $x$)은 하나인데, 곱해 주는 가중치 $W_Q, W_K, W_V$가 서로 달라 Q·K·V 세 방향으로 갈라집니다."
+          },
+          {
+            "type": "formula",
+            "katex": "Q = X W_Q \\qquad K = X W_K \\qquad V = X W_V",
+            "note": "같은 입력 $X$에 서로 다른 가중치 세 개를 곱해 세 역할의 행렬을 만듦",
+            "plain": "같은 재료를 세 틀에 찍어 Q·K·V 세 벌을 뜬다",
+            "vars": [
+              {
+                "sym": "X",
+                "meaning": "토큰 임베딩 행렬 — 행 하나가 토큰 하나"
+              },
+              {
+                "sym": "W_Q",
+                "meaning": "Query로 보내는 학습 가중치"
+              },
+              {
+                "sym": "W_K",
+                "meaning": "Key로 보내는 학습 가중치"
+              },
+              {
+                "sym": "W_V",
+                "meaning": "Value로 보내는 학습 가중치"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### 왜 Q·K·V가 attention의 재료인가"
+          },
+          {
+            "type": "text",
+            "body_md": "Q·K·V는 transformer의 심장인 **attention의 재료**입니다. 다음 절에서 배울 attention은 결국 '어떤 토큰의 Q가 어떤 토큰의 K와 잘 맞는가'를 점수로 재고, 그 점수로 여러 토큰의 V를 가중평균하는 계산입니다. 즉 이 절에서 만든 세 벡터가 없으면 attention 계산 자체를 시작할 수 없습니다. 그러니 이 절은 다음 절 attention을 위한 재료 준비 단계인 셈입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 수학은 세 번의 곱, 코드는 한 번에 묶기"
+          },
+          {
+            "type": "text",
+            "body_md": "**수학의 표기와 코드의 표기가 갈라지는 지점을 짚어 둡시다.** 수학에서는 위처럼 $Q = X W_Q$, $K = X W_K$, $V = X W_V$ 세 개의 행렬곱을 따로따로 적습니다. 코드에서도 이대로 옮길 수 있어서, PyTorch라면 입력 벡터에 선형변환 하나를 씌우는 층인 `nn.Linear(d_model, d_model)`을 세 개 두고 $x$를 각각 통과시키면 됩니다.\n\n하지만 실무 코드는 효율을 위해 한 번 더 꾀를 냅니다. $W_Q, W_K, W_V$를 옆으로 이어 붙인 **하나의 큰 행렬**로 $x$를 단번에 곱한 뒤, 그 결과를 세 토막으로 **잘라(slicing)** Q·K·V로 나눠 쓰는 것입니다. 수학적으로는 셋을 따로 곱하는 것과 완전히 같은 결과지만, 행렬곱을 세 번 부르는 대신 한 번에 처리해 GPU에서 더 빠릅니다. 그래서 실제 구현체(예: GPT 계열)를 열어 보면 `W_Q, W_K, W_V`라는 이름 대신 `c_attn`이나 `qkv_proj` 같은 '합쳐진' 이름의 큰 층 하나를 만나는 경우가 많습니다 — 수학과 다른 계산을 하는 게 아니라, 같은 계산을 더 빠르게 묶은 것뿐입니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\n\n# 3개 토큰의 임베딩 행렬 X — 각 행이 토큰 하나(d_model = 4)\nX = np.array([\n    [1., 0., 1., 0.],   # token 1\n    [0., 2., 0., 1.],   # token 2\n    [1., 1., 1., 0.],   # token 3\n])\n\n# 학습되는 가중치 3종 (진짜 학습 대신 여기서는 예시로 고정)\nW_Q = np.array([[1., 0., 0., 1.], [0., 1., 1., 0.], [1., 0., 1., 0.], [0., 1., 0., 1.]])\nW_K = np.array([[0., 1., 0., 0.], [1., 0., 0., 1.], [0., 0., 1., 1.], [1., 1., 0., 0.]])\nW_V = np.array([[2., 0., 0., 0.], [0., 0., 1., 0.], [0., 1., 0., 0.], [0., 0., 0., 2.]])\n\nQ = X @ W_Q   # 수학의 Q = X W_Q\nK = X @ W_K   # 수학의 K = X W_K\nV = X @ W_V   # 수학의 V = X W_V\n\nprint(\"Q =\\n\", Q)\nprint(\"K =\\n\", K)\nprint(\"V =\\n\", V)",
+            "explanation_md": "수학의 $Q = X W_Q$가 코드에서는 행렬곱 연산자 `@` 하나, 즉 `X @ W_Q`로 그대로 옮겨집니다. 임베딩 행렬 `X`는 3×4(토큰 3개 × $d_{model}$ 4), 가중치 `W_Q`는 4×4이므로 결과 `Q`는 다시 3×4입니다 — 토큰 3개가 각각 Query 벡터 하나씩을 갖게 된 것입니다. `K`, `V`도 똑같은 방식으로, 단지 곱하는 가중치만 바꿔서 얻습니다. 출력에서 세 행렬의 숫자가 서로 다른 것을 확인해 보세요. 입력 `X`는 완전히 같은데 곱한 가중치가 달라서 Q·K·V의 값이 갈라진 것입니다(위 그림에서 화살표 방향이 셋으로 갈라진 것과 똑같은 일이 4차원에서 벌어진 셈입니다).",
+            "static_output": "Q =\n [[2. 0. 1. 1.]\n [0. 3. 2. 1.]\n [2. 1. 2. 1.]]\nK =\n [[0. 1. 1. 1.]\n [3. 1. 0. 2.]\n [1. 1. 1. 2.]]\nV =\n [[2. 1. 0. 0.]\n [0. 0. 2. 2.]\n [2. 1. 1. 0.]]"
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — 입력 `X`는 완전히 같은데 곱한 가중치가 달라, `Q`·`K`·`V`의 값이 서로 다르게 나옵니다(위 그림의 화살표 세 갈래가 4차원에서 벌어진 셈)."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실무: 학습되고 공유되는 가중치"
+          },
+          {
+            "type": "text",
+            "body_md": "**실무에서는 이렇게 씁니다.** 위 코드에서는 $W_Q, W_K, W_V$를 예시로 손수 박아 넣었지만, 진짜 학습에서 이 세 행렬은 **모델이 데이터로부터 배우는 파라미터**입니다 — 처음에는 무작위 값으로 시작해, 학습이 진행되며 '어떤 질문을 던지고 어떤 태그를 달지'를 스스로 익혀 갑니다.\n\n여기서 파라미터 효율의 핵심 하나를 짚어야 합니다. $W_Q, W_K, W_V$는 문장 안 **모든 위치에서 똑같이 공유**됩니다. 1번째 토큰이든 100번째 토큰이든 전부 *같은* $W_Q$ 하나로 Query를 만듭니다 — 위치마다 다른 가중치를 두지 않습니다. 덕분에 문장이 길어져도 학습할 가중치 수가 늘지 않아, 10개 단어짜리 문장이든 1000개짜리 문장이든 동일한 세 행렬로 처리할 수 있습니다. 이 '가중치 공유'가 transformer가 긴 문맥을 감당하는 파라미터 효율의 바탕입니다.\n\n한 가지 실무 디테일: 실제로는 Query·Key의 차원 $d_k$를 $d_{model}$보다 작게 잡는 경우가 많습니다(다음 절의 multi-head와 얽혀 있어, 여러 관점을 나눠 담기 위해서입니다). 위 예시는 이해를 위해 둘을 같은 4차원으로 뒀을 뿐입니다. 기억할 한 문장: **Q·K·V는 같은 토큰을 세 역할로 비추는 세 개의 선형변환이며, 그 가중치는 학습되고 모든 위치가 공유한다.**"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scaled-dot-product-attention",
+      "title": "scaled dot-product attention — 관련도를 점수로, 점수를 가중평균으로",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Vaswani2017-attention-is-all-you-need"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — Q·K·V를 만들어 뒀으니, 이제 어떤 토큰이 어떤 토큰과 관련 있는지 점수로 재고 그 점수대로 값을 섞어 와야 합니다. 이 '관련도 → 가중평균' 계산이 트랜스포머가 문맥을 읽는 방식의 전부입니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 이 한 연산이 GPT·BERT를 비롯한 거의 모든 대형 언어 모델의 심장입니다. 문장 속 \"그것\"이 무엇을 가리키는지 알아내는 능력이 전부 여기서 나옵니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 세 단계로 흐르는 attention"
+          },
+          {
+            "type": "text",
+            "body_md": "바로 앞 절에서 우리는 토큰마다 세 벡터 — **query(질문) $Q$**, **key(열쇠) $K$**, **value(값) $V$** — 를 만들었습니다. 각 토큰이 \"나는 이런 걸 찾고 있어\"라는 질문($Q$)을 들고, 다른 토큰들은 저마다 \"나는 이런 걸 갖고 있어\"라는 열쇠($K$)를 내밀고 있는 상황이었죠. 이제 남은 일은 하나입니다. **어떤 질문이 어떤 열쇠와 잘 맞는지 점수를 매기고, 그 점수에 따라 값($V$)을 섞어 오는 것.** 이것이 바로 이 절의 주제인 **scaled dot-product attention**입니다.\n\nattention은 세 단계로 흐릅니다. **(1) 관련도 점수 매기기** — $Q$와 $K$를 견주어 토큰 사이가 얼마나 관련 있는지 숫자로 잽니다. **(2) 점수를 확률로 바꾸기** — 그 점수들을 softmax에 통과시켜 \"각 토큰을 몇 %만큼 참고할지\"의 비율로 만듭니다. **(3) 값을 가중평균하기** — 그 비율대로 $V$를 섞어 최종 출력을 만듭니다. 한 단계씩 뜯어보겠습니다."
+          },
+          {
+            "type": "formula",
+            "katex": "\\text{Attention}(Q, K, V) = \\text{softmax}\\!\\left(\\dfrac{QK^{\\top}}{\\sqrt{d}}\\right) V",
+            "vars": [
+              {
+                "sym": "Q, K, V",
+                "meaning": "query·key·value 행렬 (토큰 수 × 차원 $d$)"
+              },
+              {
+                "sym": "QK^{\\top}",
+                "meaning": "토큰쌍 관련도 점수 행렬"
+              },
+              {
+                "sym": "\\sqrt{d}",
+                "meaning": "점수 분산을 안정시키는 스케일"
+              },
+              {
+                "sym": "\\text{softmax}",
+                "meaning": "점수를 확률(합=1)로 바꾸는 함수"
+              }
+            ],
+            "note": "관련도 점수를 확률로 바꿔 $V$를 가중평균",
+            "plain": "누구를 얼마나 참고할지 정해서 값을 섞는 식"
+          },
+          {
+            "type": "text",
+            "body_md": "### 1·2단계: 내적으로 점수 내고 softmax로 확률 만들기"
+          },
+          {
+            "type": "text",
+            "body_md": "첫 단계 $QK^{\\top}$부터 봅시다. 이건 **query 벡터와 key 벡터의 내적(dot product)** 을 모든 토큰쌍에 대해 한꺼번에 계산한 것입니다. 그런데 왜 하필 내적일까요? 내적은 두 벡터가 **같은 방향을 가리킬수록 큰 값**, 반대 방향이면 음수, 직각이면 0이 되는 연산입니다. 즉 \"$i$번 토큰의 질문\"과 \"$j$번 토큰의 열쇠\"가 비슷한 방향일수록 $Q_i \\cdot K_j$가 커집니다. 그래서 이 값을 **관련도 점수**로 그대로 쓸 수 있습니다 — 방향이 맞으면 관련 있다, 라는 직관을 숫자 하나로 압축한 셈입니다. 토큰이 $n$개면 점수는 $n \\times n$ 행렬이 되고, $i$행 $j$열 칸이 \"$i$번 토큰이 $j$번 토큰을 얼마나 참고할 만한가\"를 담습니다.\n\n여기서 **§1에서 예고했던 질문**에 답할 수 있습니다 — attention은 왜 순서를 모를까요? $Q_i \\cdot K_j$라는 계산을 다시 보면, 이 값은 오직 $Q_i$와 $K_j$라는 **벡터의 내용물**로만 정해질 뿐, $i$나 $j$가 몇 번째 위치인지는 계산식 어디에도 등장하지 않습니다. 토큰 순서를 통째로 뒤섞어도(마치 집합처럼) 같은 두 토큰 사이의 점수는 똑같이 나옵니다 — attention은 '누가 누구와 관련 있는가'만 볼 뿐 '누가 몇 번째에 있는가'는 아예 쳐다보지 않는 연산이기 때문입니다. 그래서 순서 정보를 따로 심어 주는 §1의 positional encoding이 없으면, attention은 문장을 그저 '토큰들의 가방(bag of tokens)'으로 다루게 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "점수를 구했으면 두 번째 단계는 그 점수를 **확률로 바꾸는 것**입니다. 여기서 이미 배운 함수가 다시 등장합니다 — 정보이론 챕터에서 다룬 **softmax**입니다. softmax는 점수 여러 개를 받아 **모두 0~1 사이이고 합이 1이 되는 비율**로 바꿔 주는 함수였죠(자세한 성질은 그 챕터를 참고하세요). attention에서는 이 비율이 곧 **\"각 토큰을 얼마나 참고할지\"의 가중치**가 됩니다. 관련도가 높은 토큰에는 큰 비율이, 낮은 토큰에는 작은 비율이 돌아갑니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 왜 √d로 나눌까 — ‘scaled’의 정체"
+          },
+          {
+            "type": "text",
+            "body_md": "이제 공식 안의 $\\sqrt{d}$가 남았습니다. **왜 점수를 굳이 $\\sqrt{d}$로 나눌까요?** 여기에 이 연산의 이름(**scaled** dot-product)이 걸려 있습니다. 내적 $Q_i \\cdot K_j$는 차원 $d$개 항을 더한 값입니다. 각 항이 제멋대로 크고 작다면, 항이 많아질수록(=차원 $d$가 클수록) 그 합이 흔들리는 정도, 즉 **분산이 $d$에 비례해 커집니다.** 실제 트랜스포머의 $d$는 64, 128처럼 큰 값이라 점수들이 쉽게 아주 크거나 아주 작은 값으로 벌어집니다.\n\n그런데 점수 사이 간격이 너무 벌어지면 softmax가 문제를 일으킵니다. 정보이론 챕터에서 봤듯이 softmax는 입력 점수가 크게 벌어지면 **가장 큰 점수 하나에 확률을 거의 100% 몰아주는(포화)** 성질이 있습니다. 그러면 attention이 딱 한 토큰만 보고 나머지는 완전히 무시하게 되고, 학습 신호(gradient)도 거의 흐르지 않아 훈련이 멈춰 버립니다. 이를 막으려고 점수를 $\\sqrt{d}$로 나눠 **분산을 대략 1 수준으로 되돌립니다.** 말로만 들으면 감이 안 오니, 아래 그림에서 스케일링 유무를 직접 비교해 봅시다."
+          },
+          {
+            "type": "visual",
+            "viz": "attention-scaling-states",
+            "caption": "같은 점수, 스케일링 한 번의 차이",
+            "body_md": "위 그림은 하나의 query가 여섯 개의 key 토큰과 내적한 실제 점수를 softmax에 통과시킨 결과입니다(차원 $d=64$). 버튼으로 두 상태를 오가며 비교해 보세요. **\"No scaling\"** 상태에서는 점수 분산이 커서 softmax가 **tok3 하나에 90.1%** 를 몰아줍니다 — 막대 하나만 뾰족하게 솟고 나머지는 거의 0입니다. 이 상태에서는 모델이 사실상 한 토큰만 보고 있는 셈이죠. 반면 **\"Scaled by 1/√(d)\"** 상태에서는 같은 점수를 $\\sqrt{64}=8$로 나눈 것뿐인데, 확률이 **여러 토큰에 고르게(가장 큰 것도 29.1%)** 퍼집니다. 관련도의 순서(tok3가 여전히 제일 높음)는 그대로 유지하면서 분포만 부드러워졌습니다. $\\sqrt{d}$ 나눗셈 한 번이 attention을 \"한 곳만 노려보기\"에서 \"여러 곳을 균형 있게 참고하기\"로 바꾼 것입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — √d로 나누는 한 번의 스케일링이, softmax가 한 토큰에만 확률을 몰아주는 것을 막아 attention을 '여러 곳을 고르게 참고하기'로 바꿉니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 3단계: 값을 가중평균, 그리고 코드로 확인"
+          },
+          {
+            "type": "text",
+            "body_md": "마지막 세 번째 단계입니다. softmax가 만든 확률(가중치)로 **$V$를 가중평균**하면 attention의 최종 출력이 나옵니다. 예를 들어 어떤 토큰의 가중치가 tok1 20%, tok2 30%, tok3 50%라면, 그 토큰의 출력은 $0.2 \\times V_1 + 0.3 \\times V_2 + 0.5 \\times V_3$입니다 — value 벡터들을 참고 비율대로 섞은 것이죠. 그래서 attention의 출력은 언제나 \"주변 토큰들의 value를, 관련도에 비례해 blend한 벡터\"가 됩니다. 각 토큰이 문맥을 반영해 자신의 표현을 새로 쓰는 과정이라고 볼 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — attention의 출력은 언제나 주변 토큰들의 V를, 관련도 비율대로 섞은 가중평균 벡터입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "**수학 표기와 코드 표기의 차이**를 짚고 넘어가겠습니다. 수식은 $\\text{softmax}(QK^{\\top}/\\sqrt{d})\\,V$처럼 행렬 몇 개로 깔끔하게 적히지만, 실제 코드에서는 차원이 두 개 더 붙습니다. 하나는 **batch(배치)** — 문장 여러 개를 한 번에 처리하니까요. 또 하나는 **head(헤드)** — 다음 절에서 배울 multi-head attention 때문입니다. 그래서 실무 코드의 $Q, K, V$는 보통 `(batch, heads, tokens, d)` 모양의 4차원 텐서이고, $QK^{\\top}$은 마지막 두 축에 대한 행렬곱(`Q @ K.transpose(-2, -1)`)으로 씁니다. 다만 **핵심 연산 자체는 수식과 똑같습니다** — 내적, 스케일, softmax, 가중합. 그리고 softmax는 앞서 말했듯 정보이론 챕터에서 이미 구현해 본 그 함수를 그대로 가져다 씁니다. 아래 코드에서는 batch·head를 걷어내고 토큰 3개짜리 최소 버전으로 세 단계를 처음부터 끝까지 계산해 봅니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\nnp.set_printoptions(precision=3, suppress=True)\n\n# 토큰 3개, 각 벡터의 차원 d = 4 (손으로 따라가도록 작게)\nQ = np.array([[1., 0., 1., 0.],    # tok1의 query\n              [0., 2., 0., 0.],    # tok2의 query\n              [1., 1., 0., 1.]])   # tok3의 query\nK = np.array([[1., 0., 1., 0.],    # tok1의 key\n              [0., 1., 0., 1.],    # tok2의 key\n              [1., 1., 0., 0.]])   # tok3의 key\nV = np.array([[10., 0.],           # tok1의 value\n              [0., 10.],           # tok2의 value\n              [5., 5.]])           # tok3의 value\nd = Q.shape[1]\n\nscores = Q @ K.T                   # (3,3) 토큰쌍 관련도 점수\nscaled = scores / np.sqrt(d)       # 루트 d로 나눠 분산 안정화\n\ndef softmax_rows(x):\n    x = x - x.max(axis=1, keepdims=True)\n    e = np.exp(x)\n    return e / e.sum(axis=1, keepdims=True)\n\nweights = softmax_rows(scaled)     # 각 행이 확률(합=1)\noutput = weights @ V               # V의 가중평균 = 최종 출력\n\nprint(\"scores (Q @ K.T):\")\nprint(scores)\nprint(\"attention weights (rows sum to 1):\")\nprint(weights)\nprint(\"row sums:\", weights.sum(axis=1))\nprint(\"output (weights @ V):\")\nprint(output)",
+            "explanation_md": "수식의 세 단계가 코드 몇 줄에 그대로 대응합니다. `scores = Q @ K.T`가 $QK^{\\top}$(관련도 점수), `scaled = scores / np.sqrt(d)`가 $\\sqrt{d}$ 나눗셈, `weights = softmax_rows(scaled)`가 softmax(확률화), `output = weights @ V`가 $V$의 가중평균입니다. 출력을 보면 attention weight 행렬의 **각 행 합이 정확히 1**(`row sums: [1. 1. 1.]`)인 것을 확인할 수 있는데, 이것이 \"각 토큰이 참고 비율을 100%로 나눠 갖는다\"는 뜻입니다. 예를 들어 tok1의 출력 행 `[6.601 3.399]`은 tok1을 50.6%, tok2를 18.6%, tok3을 30.7% 섞은 결과로, $V_1=[10, 0]$ 쪽으로 기울어져 있습니다 — tok1이 자기 자신과 가장 관련 있다고 판단했기 때문입니다.",
+            "static_output": "scores (Q @ K.T):\n[[2. 0. 1.]\n [0. 2. 2.]\n [1. 2. 2.]]\nattention weights (rows sum to 1):\n[[0.506 0.186 0.307]\n [0.155 0.422 0.422]\n [0.233 0.384 0.384]]\nrow sums: [1. 1. 1.]\noutput (weights @ V):\n[[6.601 3.399]\n [3.665 6.335]\n [4.245 5.755]]"
+          },
+          {
+            "type": "text",
+            "body_md": "### 실무: 미래를 가리는 causal masking"
+          },
+          {
+            "type": "text",
+            "body_md": "**실무에서는 이렇게 씁니다.** GPT 같은 자기회귀(autoregressive) 언어 모델은 왼쪽부터 한 단어씩 생성합니다. 이때 각 토큰이 **자기보다 뒤(미래)에 오는 토큰을 미리 보면 안 됩니다** — 아직 생성하지도 않은 정답을 훔쳐보는 셈이니까요. 이를 막는 장치가 **causal masking(인과 마스킹)** 입니다. 방법은 간단합니다 — softmax를 취하기 **직전에**, 관련도 점수 행렬에서 미래 토큰에 해당하는 칸(대각선 위쪽)을 $-\\infty$로 덮어씁니다. $-\\infty$는 softmax를 지나면 $e^{-\\infty}=0$이 되어, 그 토큰의 참고 비율이 정확히 0%가 됩니다. 결국 각 토큰은 자기 자신과 그 이전 토큰만 보게 됩니다. 방금 계산한 attention에 이 마스크 한 겹만 씌우면 그대로 GPT류 모델의 attention이 됩니다. 다음 절에서는 이 attention을 여러 벌 동시에 돌리는 **multi-head attention**으로 넘어갑니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi-head-attention",
+      "title": "multi-head attention — 여러 관점으로 동시에 보기",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Vaswani2017-attention-is-all-you-need",
+          "Clark2019-what-does-bert-look-at",
+          "Michel2019-are-sixteen-heads-better"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 단어들의 관계는 한 종류가 아닙니다(어순·인접 관계, 대명사가 가리키는 대상 등). attention을 하나만 쓰면 이 여러 관계 중 사실상 하나만 학습하게 됩니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 그래서 실제 GPT·BERT는 attention을 layer마다 8~96개씩 병렬로 둡니다. 학습이 끝나면 head마다 문법·지시 관계 등 서로 다른 역할로 저절로 분화합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### attention 하나로는 관점이 하나뿐"
+          },
+          {
+            "type": "text",
+            "body_md": "바로 앞 절에서 우리는 attention 하나가 어떻게 작동하는지 배웠습니다 — 각 토큰이 **Q(질문)**로 다른 토큰들의 **K(열쇠)**와 관련도 점수를 매기고, 그 점수를 softmax로 가중치로 바꿔 **V(값)**를 가중평균했습니다. 그렇게 얻은 새 표현은 '이 토큰이 문장 안에서 어떤 다른 토큰들과 관계 있는지'를 담고 있었죠.\n\n그런데 문장 속 단어들의 관계는 결코 한 종류가 아닙니다. \"The cat sat then it slept\"라는 문장 하나만 봐도, '어순상 바로 옆에 뭐가 있나'(문법·인접 관계)도 중요하고, \"it\"이 실제로 누구를 가리키나('it' = 'cat', 의미·지시 관계)도 중요합니다. 그런데 attention을 **하나만** 쓰면, 그 하나가 학습할 수 있는 '관점'도 사실상 하나뿐입니다 — 인접 관계에 집중하도록 학습되면 지시 관계는 놓치기 쉽습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 해법 — $d_{model}$을 여러 head로 쪼개 병렬로"
+          },
+          {
+            "type": "text",
+            "body_md": "그래서 transformer는 attention을 하나만 쓰지 않고 여러 개를 **나란히(병렬로)** 돌립니다. 이 하나하나를 **head(헤드)**라고 부릅니다. 방법은 의외로 단순합니다. 토큰을 나타내는 $d_{model}$차원 벡터를 $h$개의 head로 **쪼개서**(각 head는 $d_{head} = d_{model}/h$차원짜리 조각을 봅니다), 각 head가 자기 조각으로 **독립적으로** attention을 수행한 뒤, 결과를 다시 옆으로 **이어붙이는(concat)** 것입니다. 조각마다 보는 정보가 다르니, head마다 자연스럽게 다른 관계에 집중하도록 학습됩니다."
+          },
+          {
+            "type": "visual",
+            "viz": "multi-head-pattern-states",
+            "caption": "같은 문장, 다른 head — 완전히 다른 곳에 주목합니다",
+            "body_md": "위 그림의 버튼으로 **head 1**과 **head 2**를 번갈아 보세요. 두 히트맵은 **똑같은 문장** \"The cat sat then it slept\"에 대한 attention weight입니다 — 행은 질문을 던진 토큰(query), 열은 주목받은 토큰(key)이고, 칸이 진할수록 그 방향으로 강하게 주목한다는 뜻입니다(각 행의 값을 다 더하면 1이 됩니다).\n\n**head 1**은 대각선 주변만 진합니다. 예를 들어 \"sat\" 행을 보면 자기 자신(0.47)과 바로 양옆의 \"cat\"(0.23)·\"then\"(0.23)에만 불이 들어옵니다. 각 토큰이 **자기 근처**만 보는 '국소(local)' 패턴 — 어순·인접 관계를 잡는 head입니다.\n\n**head 2**는 전혀 다릅니다. \"it\" 행을 보면 멀리 떨어진 \"cat\"에 **0.47**로 강하게 불이 들어옵니다 — 대명사 'it'이 가리키는 실제 대상('cat')을 찾아간 셈이죠. 동사 \"sat\"과 \"slept\"도 서로를 크게(0.47) 주목합니다. 즉 head 2는 위치가 아니라 **의미가 이어지는 짝**을 잡습니다.\n\n같은 문장을 보면서도 두 head가 완전히 다른 관계를 동시에 포착한다 — 이것이 바로 '여러 관점으로 동시에 보기'입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — 같은 문장을 보면서도 head 1은 인접(국소) 관계를, head 2는 의미가 이어지는 짝을 잡습니다 — 이것이 '여러 관점으로 동시에 보기'입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### head마다 역할이 저절로 갈린다"
+          },
+          {
+            "type": "text",
+            "body_md": "**AI에서는 이렇게 쓰입니다.** 이 구조는 실제 대형 모델의 심장부입니다. GPT·BERT 같은 transformer는 layer마다 attention head를 보통 **8개에서 많게는 96개까지** 병렬로 둡니다(모델이 클수록 head 수도 늘어납니다). 흥미로운 점은, 학습이 끝난 모델의 head들을 하나씩 뜯어보면 정말로 역할이 갈려 있다는 관찰입니다 — 어떤 head는 바로 앞 단어를 따라가고(위 head 1처럼), 어떤 head는 동사와 그 주어를 연결하고, 어떤 head는 대명사가 가리키는 명사를 찾아냅니다. 누가 \"너는 문법을 맡아라, 너는 지시 관계를 맡아라\"라고 시키지 않았는데도, 학습 과정에서 서로 다른 관계를 나눠 맡도록 **저절로 분화**한 것입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "\\text{MultiHead}(Q,K,V) = \\text{Concat}(\\text{head}_1, \\dots, \\text{head}_h)\\,W^O",
+            "note": "각 head가 따로 계산한 결과를 이어붙인 뒤 $W^O$로 한 번 더 섞음",
+            "plain": "여러 관점의 답을 옆으로 이어 붙이고, 마지막에 한 번 정리",
+            "vars": [
+              {
+                "sym": "\\text{head}_i",
+                "meaning": "$i$번째 head의 attention 출력 ($d_{head}$차원)"
+              },
+              {
+                "sym": "\\text{Concat}",
+                "meaning": "$h$개 head 출력을 옆으로 이어붙임 → 다시 $d_{model}$차원"
+              },
+              {
+                "sym": "W^O",
+                "meaning": "이어붙인 결과를 섞는 출력 가중치 행렬 ($d_{model}\\times d_{model}$)"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### 수학은 이어붙이기, 코드는 차원 접었다 펴기"
+          },
+          {
+            "type": "text",
+            "body_md": "**수학 표기와 코드 표기가 갈라지는 지점이 여기입니다.** 위 수식만 보면 head를 $\\text{head}_1, \\text{head}_2, \\dots$ 하나씩 따로 계산해 이어붙이는 것처럼 읽힙니다. 하지만 실제 코드는 head를 `for` 루프로 하나씩 돌지 **않습니다** — head가 96개일 때 96번 반복하면 너무 느리니까요.\n\n대신 **텐서 차원 조작(reshape)** 한 번으로 $h$개 head를 동시에 처리합니다. `(batch, seq, d_model)` 모양의 텐서를 `(batch, heads, seq, d_head)`로 쪼개 놓으면, GPU가 `heads` 축까지 한꺼번에 병렬로 행렬곱을 돌립니다. 그리고 수식의 $\\text{Concat}$은 코드에서 다시 `(batch, seq, d_model)`로 되돌리는 reshape 한 줄이 됩니다. 즉 **수학의 '하나씩 이어붙이는' 표기 ↔ 코드의 '차원을 접었다 펴는' 조작**이 이 개념에서 표기가 갈리는 핵심입니다. 아래에서 for 루프 없이(사실 아래 예시는 개념을 또렷이 보이려 head 목록을 쓰지만, 실제로는 이 반복도 차원 하나로 흡수됩니다) 실제로 쪼개고 이어붙여 봅시다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\n\n# 토큰 3개, 각 토큰은 d_model=4 짜리 임베딩 벡터\nX = np.array([\n    [1.0, 0.0, 1.0, 0.2],\n    [0.0, 1.0, 0.9, 0.1],\n    [1.0, 1.0, 0.1, 1.0],\n])\nseq, d_model = X.shape          # (3, 4)\nheads, d_head = 2, 2            # d_model = heads * d_head = 2 * 2 = 4\n\ndef attention(x):\n    scores = x @ x.T / np.sqrt(x.shape[1])       # (seq, seq)\n    w = np.exp(scores - scores.max(1, keepdims=True))\n    w = w / w.sum(1, keepdims=True)              # softmax(행별) -> attention weight\n    return w @ x                                 # (seq, d_head)\n\n# d_model을 head별 2차원 조각으로 쪼개 각 head가 독립적으로 attention 수행\nhead_outs = [attention(X[:, h * d_head:(h + 1) * d_head]) for h in range(heads)]\n\n# 각 head 결과를 옆으로 이어붙임(concat) -> 다시 d_model 차원 복원\nout = np.concatenate(head_outs, axis=1)\n\nprint(\"head 0 output shape:\", head_outs[0].shape)\nprint(\"head 1 output shape:\", head_outs[1].shape)\nprint(\"concat output shape:\", out.shape)\nprint(\"d_model 복원:\", out.shape == (seq, d_model))",
+            "explanation_md": "`X[:, h*d_head:(h+1)*d_head]`가 곧 $d_{model}$을 head별 조각으로 쪼개는 부분입니다 — head 0은 앞 2차원, head 1은 뒤 2차원을 봅니다(위 히트맵의 두 head가 바로 이 두 조각이었습니다). 각 head가 자기 조각으로 독립 attention을 계산하고, `np.concatenate(..., axis=1)`이 수식의 $\\text{Concat}$입니다. 출력을 보면 `(3, 2)`짜리 head 두 개가 이어붙어 `(3, 4)`가 되어 원래 $d_{model}=4$가 그대로 복원됩니다. (실제 모델은 여기에 $W^O$ 곱이 한 번 더 붙습니다.)",
+            "static_output": "head 0 output shape: (3, 2)\nhead 1 output shape: (3, 2)\nconcat output shape: (3, 4)\nd_model 복원: True"
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — (3,2)짜리 head 두 개를 이어붙이면 다시 (3,4)가 되어 원래 $d_{model}$이 그대로 복원됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실무: head 수라는 하이퍼파라미터"
+          },
+          {
+            "type": "text",
+            "body_md": "**실무에서는 이렇게 씁니다.** head 수는 대표적인 하이퍼파라미터입니다 — 보통 $d_{head} = d_{model}/h$가 64 정도가 되도록 맞춥니다(예: $d_{model}=512$면 head 8개, $d_{model}=768$이면 head 12개). head가 많을수록 다양한 관점을 담을 수 있지만, head 하나가 보는 차원($d_{head}$)은 그만큼 줄어드니 무작정 늘린다고 좋아지지는 않습니다. 실제로 학습이 끝난 모델에서 상당수의 head를 잘라내도 성능이 거의 유지된다는 연구(head pruning)도 있어, 배포할 때 속도를 위해 덜 중요한 head를 제거하기도 합니다.\n\n기억할 한 문장: **multi-head attention은 $d_{model}$을 여러 head로 쪼개 각기 다른 관계를 동시에 보게 한 뒤, 다시 이어붙여 정리하는 구조입니다.**"
+          }
+        ]
+      }
+    },
+    {
+      "id": "residual-and-layer-norm",
+      "title": "residual과 layer norm — 깊게 쌓아도 무너지지 않게",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Vaswani2017-attention",
+          "He2016-resnet",
+          "Ba2016-layer-norm",
+          "Xiong2020-pre-ln"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 같은 블록을 수십, 수백 층 쌓으면 값이 층마다 불어나 폭발하거나 점점 작아져 사라집니다. 값이 사라지면 그 위에 무엇을 쌓아도 학습이 되지 않습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — residual 연결과 layer norm이라는 두 장치가 이 문제를 막아, 96층짜리 GPT를 비롯한 깊은 트랜스포머가 무너지지 않고 학습됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 깊게 쌓을 때 생기는 문제 — 폭발과 소실"
+          },
+          {
+            "type": "text",
+            "body_md": "트랜스포머의 진짜 힘은 같은 블록(attention + FFN)을 **수십, 수백 층 쌓는 데서** 나옵니다. 그런데 층을 무작정 깊게 쌓으면 심각한 문제가 생깁니다. 각 층은 입력값을 조금씩 변형하는데, 이 변형이 수백 번 반복되면 값이 계속 불어나 폭발하거나(발산), 반대로 점점 작아져 0에 수렴해 사라져 버립니다. 값이 사라지면 그 위에 무엇을 쌓아도 학습이 되지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 두 장치: residual 연결과 layer norm"
+          },
+          {
+            "type": "text",
+            "body_md": "트랜스포머는 이 문제를 두 개의 단순한 장치로 해결합니다. 하나는 **residual 연결(잔차 연결)** — 각 층의 출력에 그 층의 입력을 **그대로 더해 주는** 것이고, 다른 하나는 **layer norm(층 정규화)** — 각 층을 지난 값의 크기를 매번 **일정하게 다림질하듯 맞춰 주는** 것입니다. 이 둘 덕분에 96층짜리 GPT도, 수백 층짜리 모델도 무너지지 않고 학습됩니다. 먼저 이 둘이 있고 없고가 얼마나 큰 차이를 만드는지 눈으로 확인해 봅시다."
+          },
+          {
+            "type": "visual",
+            "viz": "residual-stability-states",
+            "caption": "residual 유무가 만드는 안정성의 차이",
+            "body_md": "위 그림은 층을 지날수록(가로축) 활성화값의 크기(세로축, 로그 스케일)가 어떻게 변하는지를 서로 다른 5개의 경로로 보여 줍니다. **[without residual]** 버튼을 눌러 보세요. 층이 깊어질수록 각 경로가 제멋대로 흩어지며, 어떤 값은 100배 가까이 커지고 어떤 값은 출발선(start norm) 아래로 내려갑니다 — 크기가 통제되지 않고 불안정하게 요동칩니다. 이제 **[with residual + layer norm]** 버튼을 눌러 보세요. 40개 층을 지나도 모든 경로가 출발선 근처의 좁은 띠 안에 **평평하게** 머뭅니다. 같은 세로축으로 두 그림을 번갈아 보면 residual과 layer norm이 하는 일이 한눈에 들어옵니다: 깊이가 아무리 늘어도 값의 크기를 '안전 구간'에 붙잡아 두는 것입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — residual과 layer norm은 층이 아무리 깊어져도 활성화값의 크기를 출발선 근처의 좁은 '안전 구간'에 붙잡아 둡니다."
+          },
+          {
+            "type": "formula",
+            "katex": "y = x + \\text{Sublayer}(x)",
+            "note": "층의 출력에 입력 $x$를 그대로 더함",
+            "plain": "새 값 = 원래 값 + 층이 만든 변화량",
+            "vars": [
+              {
+                "sym": "x",
+                "meaning": "층에 들어온 입력 벡터"
+              },
+              {
+                "sym": "\\text{Sublayer}(x)",
+                "meaning": "attention 또는 FFN이 만든 변화량"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### residual — 값과 기울기가 지나갈 지름길"
+          },
+          {
+            "type": "text",
+            "body_md": "residual 연결이 왜 이렇게 강력할까요? 핵심은 더하기($+\\,x$)에 있습니다. 이 항 덕분에 층은 **입력을 처음부터 다시 만들 필요 없이**, 입력에 더할 '작은 변화량'만 학습하면 됩니다. 그리고 입력 $x$가 출력으로 **곧장 통하는 지름길**이 생깁니다.\n\n이 지름길은 특히 **학습**에서 결정적입니다. 최적화 챕터에서 본 것처럼, 딥러닝은 손실의 gradient(기울기)를 뒤쪽 층에서 앞쪽 층으로 거슬러 전달하며 파라미터를 갱신합니다. 층이 깊으면 이 기울기가 여러 층의 곱으로 전달되는데, 곱해지는 값이 1보다 작으면 기울기가 점점 작아져 **소실**되고, 1보다 크면 **폭발**합니다 — 앞쪽 층은 신호를 거의 받지 못해 학습이 멈춥니다. residual의 $+\\,x$는 기울기가 이 곱셈을 우회해 **1이라는 지름길을 타고** 앞 층까지 손실 없이 흘러가게 해 줍니다. 96층짜리 GPT가 맨 아래 층까지 학습되는 비결이 바로 이 지름길입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "\\hat{x}_i = \\frac{x_i - \\mu}{\\sqrt{\\sigma^2 + \\epsilon}}, \\quad \\mu = \\frac{1}{d}\\sum_i x_i, \\quad \\sigma^2 = \\frac{1}{d}\\sum_i (x_i - \\mu)^2",
+            "note": "각 성분에서 평균 $\\mu$를 빼고 표준편차로 나눔 → 평균 0, 분산 1",
+            "plain": "값들을 평균 0, 크기 1로 다림질",
+            "vars": [
+              {
+                "sym": "\\mu",
+                "meaning": "한 벡터 성분들의 평균"
+              },
+              {
+                "sym": "\\sigma^2",
+                "meaning": "성분들의 분산"
+              },
+              {
+                "sym": "\\epsilon",
+                "meaning": "0으로 나눔을 막는 아주 작은 값"
+              },
+              {
+                "sym": "d",
+                "meaning": "벡터 차원 (hidden size)"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### layer norm — 매 층 크기를 일정하게 다림질"
+          },
+          {
+            "type": "text",
+            "body_md": "layer norm은 한 토큰의 벡터(예: 차원 $d$개의 숫자들)를 받아, 그 안에서 평균 $\\mu$와 분산 $\\sigma^2$를 구한 뒤 모든 성분을 **평균 0·분산 1**로 다시 맞춥니다. 값이 커졌든 작아졌든 매번 같은 크기로 '다림질'되기 때문에, 다음 층은 항상 비슷한 크기의 입력을 받습니다. 실제로는 정규화 뒤에 학습 가능한 크기 조절값 $\\gamma$(스케일)와 이동값 $\\beta$(시프트)를 곱하고 더해, 모델이 필요하면 크기를 되살릴 여지도 남겨 둡니다.\n\n**수학 표기와 코드 표기의 차이**를 짚어 봅시다. 위 두 공식 — 입력을 더하는 residual과 평균·분산으로 정규화하는 layer norm — 은 코드에서는 놀랄 만큼 짧아집니다. residual은 `x = x + self.attn(x)` 처럼 **더하기 한 줄**이고, layer norm은 `nn.LayerNorm(d_model)` 이라는 **모듈 하나를 부르는 것**으로 끝납니다. 공식 한 덩어리가 코드 한 줄에 압축되어 있는 셈입니다 — 수학이 '무엇을 하는지'를 말한다면, 코드는 그것을 프레임워크에 맡겨 '한 줄로 호출'합니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "numpy",
+            "code": "import numpy as np\n\nd = 8\ngain = 1.4                        # 하위층이 값을 키우는 정도(설명용 고정값)\nh0 = np.linspace(-1, 1, d)        # 시작 활성화(고정값 — 랜덤 아님)\n\ndef sublayer(x):\n    return gain * x               # 단순화한 attention/FFN 하위층\n\ndef layer_norm(x):\n    return (x - x.mean()) / x.std()\n\n# (1) residual 없이 5개 층을 통과\nh = h0.copy()\nprint(\"residual 없음:\")\nfor L in range(1, 6):\n    h = sublayer(h)\n    print(f\"  {L}층 후 norm = {np.linalg.norm(h):7.2f}\")\n\n# (2) residual + layer norm 으로 5개 층을 통과\nh = h0.copy()\nprint(\"residual + layer norm:\")\nfor L in range(1, 6):\n    h = layer_norm(h + sublayer(h))\n    print(f\"  {L}층 후 norm = {np.linalg.norm(h):7.2f}\")",
+            "explanation_md": "이 코드는 residual의 효과만 떼어 눈으로 확인하려고 하위층을 `sublayer(x) = 1.4 * x`로 단순화한 것입니다(실제 attention 대신). **residual 없음**에서는 매 층이 값을 1.4배씩 키우기만 하므로 norm이 $2.59 \\to 9.96$으로 계속 불어납니다 — 층이 더 깊으면 그대로 폭발합니다. **residual + layer norm**에서는 `layer_norm(h + sublayer(h))`가 매 층 크기를 다시 맞춰 주므로 norm이 층과 무관하게 $2.83\\,(=\\sqrt{8})$에 **딱 고정**됩니다. 위 그림은 차원이 더 큰 예시(hidden dim=16)라 띠의 높이는 다르지만, '층 수와 무관하게 평평하게 고정된다'는 같은 원리를 보여줍니다.",
+            "static_output": "residual 없음:\n  1층 후 norm =    2.59\n  2층 후 norm =    3.63\n  3층 후 norm =    5.08\n  4층 후 norm =    7.11\n  5층 후 norm =    9.96\nresidual + layer norm:\n  1층 후 norm =    2.83\n  2층 후 norm =    2.83\n  3층 후 norm =    2.83\n  4층 후 norm =    2.83\n  5층 후 norm =    2.83"
+          },
+          {
+            "type": "text",
+            "body_md": "> **한 줄 정리** — residual 없이는 norm이 층마다 불어나지만, residual + layer norm은 층 수와 무관하게 같은 크기(√8 ≈ 2.83)로 고정됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실무: pre-LN과 post-LN"
+          },
+          {
+            "type": "text",
+            "body_md": "**실무에서는 이렇게 씁니다.** 층을 쌓을 때 residual과 layer norm은 거의 항상 세트로 붙습니다. 다만 layer norm을 residual 더하기의 **뒤**에 둘지 **앞**에 둘지에 따라 두 관행이 있습니다 — 뒤에 두는 방식을 post-LN, 앞에 두는 방식을 pre-LN이라 부릅니다. 원조 트랜스포머는 post-LN이었지만, 아주 깊은 모델에서 학습이 더 안정적이라는 이유로 요즘 대형 언어모델은 대부분 **pre-LN**을 씁니다. 세부 차이를 지금 깊이 파고들 필요는 없고, '**정규화를 어디에 끼우느냐**의 선택이 있다' 정도만 기억하면 충분합니다.\n\n기억할 한 문장: **residual은 값과 기울기가 지나갈 지름길을 열고, layer norm은 그 값의 크기를 매 층 일정하게 다림질합니다 — 이 둘이 깊이를 감당하게 해 주는 트랜스포머의 버팀목입니다.**"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ai-link-llm-vit-recsys-graph",
+      "title": "AI 연결: LLM·ViT·추천·그래프 — 하나의 수식, 여러 분야",
+      "body": {
+        "katex": true,
+        "citations": [
+          "Vaswani2017-attention",
+          "Dosovitskiy2021-vit",
+          "Kang2018-sasrec",
+          "Velickovic2018-gat"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 앞의 다섯 절에서 트랜스포머 블록을 처음부터 조립했습니다. 이 절은 그 블록이 왜 현대 AI의 '공용 엔진'이라 불리는지를 내려다보는 종합편입니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 똑같은 attention 수식 하나가 LLM(문장)·ViT(이미지)·추천(시청 기록)·그래프(이웃 노드)에서 글자 하나 바뀌지 않고 그대로 돌아갑니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 다섯 절을 하나로 — 그리고 남은 질문"
+          },
+          {
+            "type": "text",
+            "body_md": "이 챕터에서 우리는 트랜스포머 한 블록을 처음부터 조립했습니다. **1절**에서는 embedding과 positional encoding으로 각 토큰에 '의미 좌표'와 '순서 정보'를 심었고, **2절**에서는 그 토큰을 Query·Key·Value 세 벡터로 나눠 '질문·열쇠·값'의 역할을 부여했습니다. **3절**의 scaled dot-product attention은 Query와 Key의 관련도를 점수로 매기고, 그 점수로 Value를 가중평균했습니다. **4절**의 multi-head attention은 이 과정을 여러 관점에서 동시에 수행했고, **5절**의 residual 연결과 layer norm은 이런 블록을 깊게 쌓아도 학습이 무너지지 않게 붙잡아 주었습니다.\n\n여기서 자연스러운 질문 하나가 떠오릅니다. 우리는 줄곧 '문장의 토큰'을 예로 들었는데, attention 수식 어디에도 '이것은 반드시 단어여야 한다'는 조건은 없었습니다. Query·Key·Value는 그저 벡터일 뿐입니다. 그렇다면 **벡터로 바꿀 수 있는 것이라면 무엇이든** 이 수식에 넣을 수 있지 않을까요? 바로 이 지점이 트랜스포머가 현대 AI의 '공용 엔진'이 된 비밀입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "\\text{Attention}(Q, K, V) = \\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V",
+            "note": "**3절**에서 유도한 이 한 줄이, 앞으로 볼 모든 분야가 공유하는 유일한 엔진입니다",
+            "plain": "관련도로 점수를 매기고(softmax), 그 점수로 값들을 섞는다(가중평균)",
+            "vars": [
+              {
+                "sym": "Q",
+                "meaning": "질문 벡터들 — 지금 무엇을 찾고 있는가"
+              },
+              {
+                "sym": "K",
+                "meaning": "열쇠 벡터들 — 각 대상이 무엇을 담고 있는가"
+              },
+              {
+                "sym": "V",
+                "meaning": "값 벡터들 — 실제로 가져올 내용"
+              },
+              {
+                "sym": "d_k",
+                "meaning": "Key 벡터의 차원 — 점수 크기를 안정시키는 스케일"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### LLM과 ViT — 단어에서 이미지 패치로"
+          },
+          {
+            "type": "text",
+            "body_md": "**첫 번째 분야: LLM(대규모 언어 모델).** 이것은 우리가 내내 다뤄 온 바로 그 경우입니다. 문장을 토큰(대략 단어 조각)으로 쪼개고, **1절**의 방식대로 각 토큰을 벡터로 임베딩한 뒤 위 수식에 넣습니다. 예를 들어 '그 강아지는 배가 고파서 그것을 먹었다'에서 '그것'이 무엇을 가리키는지 알아내려면, '그것'의 Query가 문장 안 모든 토큰의 Key와 관련도를 재고, 가장 관련 높은 단어의 Value를 끌어옵니다. GPT나 Claude 같은 모델이 문맥을 '이해하는' 것처럼 보이는 능력은, 결국 이 가중평균을 층층이 쌓아 올린 결과입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "**두 번째 분야: ViT(Vision Transformer) — 이미지.** 이미지는 문장이 아닌데 어떻게 같은 수식을 쓸까요? 아이디어는 놀랄 만큼 단순합니다. 이미지를 예컨대 16×16 픽셀짜리 **패치(조각)**들로 잘라, 각 패치를 하나의 '토큰'처럼 취급하는 것입니다. 패치를 펼쳐 벡터로 만들고(**1절**의 임베딩과 똑같은 역할), 그 패치가 이미지의 어느 위치였는지를 positional encoding으로 붙입니다. 그다음은 완전히 동일합니다 — 한 패치의 Query가 다른 모든 패치의 Key와 관련도를 재고 Value를 섞습니다. '문장의 단어'가 '이미지의 패치'로 이름만 바뀌었을 뿐, 수식은 한 글자도 바뀌지 않았습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 추천과 그래프 — 시청 기록과 이웃 노드로"
+          },
+          {
+            "type": "text",
+            "body_md": "**세 번째·네 번째 분야: 순차 추천과 그래프.** 넷플릭스가 다음에 볼 작품을 추천하는 상황을 생각해 봅시다. 한 사용자의 **시청 기록**을 시간 순서대로 늘어놓으면, 그것은 사실상 '아이템들의 문장'입니다 — 각 작품을 벡터로 임베딩하고(**1절**), 이 시퀀스에 attention을 걸면 '최근에 본 SF 시리즈'가 '다음에 볼 것'의 예측에 큰 가중치를 갖도록 학습됩니다(이런 모델을 순차 추천, sequential recommendation이라 부릅니다).\n\n그래프는 한 걸음 더 나아갑니다. 소셜 네트워크의 사용자, 분자의 원자처럼 **노드(node)가 이웃과 연결된 구조**에서, 한 노드의 표현을 갱신할 때 **이웃 노드들에 attention**을 겁니다 — 어떤 이웃이 지금 노드에 더 중요한지를 점수로 매겨 섞는 것입니다. 이것이 graph attention network(GAT)입니다. '문장 안 다른 토큰'이 '그래프의 이웃 노드'로 바뀌었을 뿐, 관련도를 매겨 가중평균한다는 골격은 그대로입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 하나의 블록, 여러 도메인"
+          },
+          {
+            "type": "text",
+            "body_md": "**하나의 블록, 여러 도메인.** 지금까지 본 네 분야를 관통하는 사실은 이것입니다 — attention 블록은 단 한 번 설계해 두면, **입력을 무엇으로 벡터화하느냐만 바꿔** 문장·이미지·시청 기록·그래프에 그대로 재사용됩니다. 도메인마다 신경망을 처음부터 새로 발명하던 시대에서, '벡터 시퀀스로 바꿀 수 있으면 트랜스포머에 넣는다'는 공통 레시피의 시대로 넘어온 것입니다.\n\n실무의 풍경도 이 사실을 그대로 반영합니다. 텍스트·이미지·오디오를 한 모델이 함께 다루는 **멀티모달** 모델, 한 분야에서 학습한 트랜스포머 구조를 다른 분야로 옮겨 쓰는 관행, 성숙한 라이브러리 하나로 여러 도메인을 커버하는 생태계가 모두 여기서 나옵니다. **이 챕터에서 조립한 attention 블록 하나가, 현대 AI 지형 대부분을 떠받치는 공용 엔진입니다.** 이것이 우리가 이 수식에 이토록 공들인 이유입니다."
+          }
+        ]
+      }
+    }
+  ]
+}

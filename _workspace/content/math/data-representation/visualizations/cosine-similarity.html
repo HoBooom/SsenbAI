@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>코사인 유사도 — 방향으로 재는 닮음 점수</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  .layout { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: flex-start; }
+  canvas { display: block; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+  .side { flex: 1 1 250px; min-width: 230px; }
+  .ctl { display: grid; grid-template-columns: 104px 1fr 52px; align-items: center; gap: var(--s1); margin-bottom: var(--s1); }
+  .ctl label { font-size: 13px; font-weight: 600; }
+  .ctl output { font-size: 13px; font-weight: 600; color: var(--primary); text-align: right; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  input[type=range] { width: 100%; accent-color: var(--primary); height: 22px; }
+  .score {
+    margin-top: var(--s2); padding: var(--s2);
+    border: 1px solid var(--hairline); border-radius: 8px;
+  }
+  .score .big { font-size: 26px; font-weight: 700; color: var(--primary); font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .score .tag { font-size: 14px; font-weight: 600; margin-left: var(--s1); }
+  .score .row { font-size: 12px; color: var(--muted); margin-top: var(--s1); font-family: ui-monospace, "SF Mono", Menlo, monospace; line-height: 1.7; }
+  .note { font-size: 12px; color: var(--muted); margin-top: var(--s1); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>코사인 유사도 — "어느 방향을 보고 있나"</h1>
+  <p class="sub">두 벡터의 각도를 돌려 보세요. 닮음 점수 cos&theta;는 방향 차이로만 정해집니다 — <b>b</b>의 길이를 아무리 바꿔도 점수는 그대로입니다.</p>
+
+  <div class="layout">
+    <div>
+      <canvas id="plane" width="290" height="290" aria-label="두 벡터와 사잇각"></canvas>
+    </div>
+    <div class="side">
+      <div class="ctl">
+        <label for="a">벡터 a 각도</label>
+        <input id="a" type="range" min="0" max="360" step="1" value="20" />
+        <output id="av">20°</output>
+      </div>
+      <div class="ctl">
+        <label for="b">벡터 b 각도</label>
+        <input id="b" type="range" min="0" max="360" step="1" value="65" />
+        <output id="bv">65°</output>
+      </div>
+      <div class="ctl">
+        <label for="lb">벡터 b 길이</label>
+        <input id="lb" type="range" min="0.5" max="2.4" step="0.1" value="1.6" />
+        <output id="lbv">1.6</output>
+      </div>
+      <div class="score">
+        <div>
+          <span class="big" id="cos"></span>
+          <span class="tag" id="tag"></span>
+        </div>
+        <div class="row" id="theta"></div>
+        <div class="row" id="dot"></div>
+      </div>
+      <div class="note">cos&theta; = (a·b) / (&#8214;a&#8214;&#8214;b&#8214;) — 내적을 두 길이로 나누면 길이 정보가 지워지고 방향만 남습니다.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var SIDE = 290, C = SIDE / 2, UNIT = 88;   // 길이 1 = 88px
+  var cv = document.getElementById('plane');
+  var ctx = cv.getContext('2d');
+  var elA = document.getElementById('a'), elB = document.getElementById('b'), elLb = document.getElementById('lb');
+  var av = document.getElementById('av'), bv = document.getElementById('bv'), lbv = document.getElementById('lbv');
+  var elCos = document.getElementById('cos'), elTag = document.getElementById('tag');
+  var elTheta = document.getElementById('theta'), elDot = document.getElementById('dot');
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return (v && v.trim()) ? v.trim() : fallback;
+  }
+  function rad(deg) { return deg * Math.PI / 180; }
+
+  // ---- 실제 계산: 좌표 → 내적 → cos ----
+  function vec(deg, len) { return [len * Math.cos(rad(deg)), len * Math.sin(rad(deg))]; }
+  function dot(u, v) { return u[0] * v[0] + u[1] * v[1]; }
+  function norm(u) { return Math.sqrt(dot(u, u)); }
+  function cosSim(u, v) { return dot(u, v) / (norm(u) * norm(v)); }
+
+  function toPx(v) { return [C + v[0] * UNIT, C - v[1] * UNIT]; }
+
+  function drawArrow(v, color, width, label) {
+    var p = toPx(v);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(C, C); ctx.lineTo(p[0], p[1]); ctx.stroke();
+    var ang = Math.atan2(p[1] - C, p[0] - C), L = 10;
+    ctx.beginPath();
+    ctx.moveTo(p[0], p[1]);
+    ctx.lineTo(p[0] - L * Math.cos(ang - 0.45), p[1] - L * Math.sin(ang - 0.45));
+    ctx.lineTo(p[0] - L * Math.cos(ang + 0.45), p[1] - L * Math.sin(ang + 0.45));
+    ctx.closePath(); ctx.fill();
+    ctx.font = '600 13px ' + css('--font-ui', 'system-ui, sans-serif');
+    var lp = toPx([v[0] * 1.14, v[1] * 1.14]);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, lp[0], lp[1]);
+  }
+
+  function render() {
+    var degA = +elA.value, degB = +elB.value, lenB = +elLb.value;
+    av.textContent = degA + '°'; bv.textContent = degB + '°'; lbv.textContent = lenB.toFixed(1);
+
+    var a = vec(degA, 1.0);
+    var b = vec(degB, lenB);
+    var c = cosSim(a, b);                                    // 실제 내적/norm 계산
+    var thetaDeg = Math.acos(Math.max(-1, Math.min(1, c))) * 180 / Math.PI;
+
+    var primary = css('--color-primary', '#0066cc');
+    var ink = css('--color-ink', '#1d1d1f');
+    var hairline = css('--color-hairline', '#e0e0e0');
+    var muted = css('--color-ink-muted', '#7a7a7a');
+
+    ctx.clearRect(0, 0, SIDE, SIDE);
+    // 축
+    ctx.strokeStyle = hairline; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, C); ctx.lineTo(SIDE, C); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(C, 0); ctx.lineTo(C, SIDE); ctx.stroke();
+    // 단위원 (길이 1 가이드)
+    ctx.strokeStyle = hairline; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.arc(C, C, UNIT, 0, 2 * Math.PI); ctx.stroke();
+    ctx.setLineDash([]);
+    // 사잇각 부채꼴
+    var a0 = -rad(degA), a1 = -rad(degB);
+    ctx.fillStyle = primary; ctx.globalAlpha = 0.14;
+    ctx.beginPath(); ctx.moveTo(C, C);
+    var ccw = ((degB - degA + 360) % 360) > 180;
+    ctx.arc(C, C, 40, a0, a1, ccw);
+    ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+    // 벡터
+    drawArrow(b, muted, 2, 'b');
+    drawArrow(a, primary, 2.4, 'a');
+    // θ 라벨
+    var mid = rad((degA + ((degB - degA + 540) % 360 - 180) / 2));
+    ctx.fillStyle = ink;
+    ctx.font = '600 12px ' + css('--font-ui', 'system-ui, sans-serif');
+    ctx.fillText('θ', C + 56 * Math.cos(mid), C - 56 * Math.sin(mid));
+
+    // 점수 표시
+    elCos.textContent = 'cos θ = ' + c.toFixed(3);
+    var tag;
+    if (c > 0.9) tag = '거의 같은 방향 — 매우 닮음';
+    else if (c > 0.5) tag = '비슷한 방향 — 꽤 닮음';
+    else if (c > -0.1) tag = '수직에 가까움 — 무관';
+    else tag = '반대 방향 — 정반대 취향';
+    elTag.textContent = tag;
+    elTheta.textContent = '사잇각 θ = ' + thetaDeg.toFixed(1) + '°';
+    elDot.textContent = 'a·b = ' + dot(a, b).toFixed(3) + ',  ‖a‖ = ' + norm(a).toFixed(2) + ',  ‖b‖ = ' + norm(b).toFixed(2);
+  }
+
+  elA.addEventListener('input', render);
+  elB.addEventListener('input', render);
+  elLb.addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>

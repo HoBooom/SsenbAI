@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/site/Logo";
 import { DATA_SOURCE } from "@/lib/config";
 import { AUTH_EVENT, getStoredUser, logout, type StoredUser } from "@/lib/auth";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 const MODEL_LESSON = "/lessons/cv.image-classifier-cnn";
 
@@ -73,7 +74,15 @@ function LogoutIcon() {
 }
 
 /** 로그인 후 "내 정보" 드롭다운 — 서비스가 제공하는 항목만 노출한다. */
-function AccountMenu({ user, onNavigate }: { user: StoredUser; onNavigate: () => void }) {
+function AccountMenu({
+  user,
+  onNavigate,
+  onLogout,
+}: {
+  user: StoredUser;
+  onNavigate: () => void;
+  onLogout: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -144,7 +153,7 @@ function AccountMenu({ user, onNavigate }: { user: StoredUser; onNavigate: () =>
             <button
               type="button"
               role="menuitem"
-              onClick={() => closeAnd(() => void logout())}
+              onClick={() => closeAnd(onLogout)}
               className={itemCls}
             >
               <LogoutIcon />로그아웃
@@ -162,6 +171,7 @@ function AccountMenu({ user, onNavigate }: { user: StoredUser; onNavigate: () =>
 export function GlobalNav() {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const close = () => setOpen(false);
 
   // Session state — api mode only. SSR renders logged-out; hydrated on mount
@@ -177,7 +187,7 @@ export function GlobalNav() {
 
   function handleLogout() {
     close();
-    void logout();
+    setConfirmOpen(true);
   }
 
   const blackPill =
@@ -217,7 +227,7 @@ export function GlobalNav() {
               내 정보
             </Link>
           ) : user ? (
-            <AccountMenu user={user} onNavigate={close} />
+            <AccountMenu user={user} onNavigate={close} onLogout={() => setConfirmOpen(true)} />
           ) : (
             <Link href="/login" className={blackPill}>
               로그인
@@ -345,6 +355,19 @@ export function GlobalNav() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="로그아웃"
+        message="정말 로그아웃 하시겠습니까?"
+        confirmLabel="로그아웃"
+        tone="danger"
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          void logout();
+        }}
+      />
     </header>
   );
 }

@@ -76,6 +76,9 @@ class Lesson(PKMixin, TimestampMixin, Base):
     concept: Mapped[Any | None] = mapped_column(JSONB)
     applied: Mapped[Any | None] = mapped_column(JSONB)
     viz_index: Mapped[Any | None] = mapped_column(JSONB)
+    viz_assets: Mapped[Any | None] = mapped_column(JSONB)  # 0006 — {viz_id: html}
+    # 0008 (F-CONTENT-001) 인라인 편집 최근 편집자 귀속. updated_at(TimestampMixin)은 낙관적 잠금 토큰.
+    updated_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     deleted_at: Mapped[datetime | None]
 
     notebook: Mapped[Notebook | None] = relationship(back_populates="lesson")
@@ -212,3 +215,19 @@ class ReviewTask(PKMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(24), server_default=text("'pending'"))
     reviewer_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     notes: Mapped[str] = mapped_column(Text, server_default=text("''"))
+
+
+class CodeDictionaryOverride(PKMixin, TimestampMixin, Base):
+    """코드 미니 사전 항목 오버라이드(2026-07-09) — 관리자 인라인 편집분.
+
+    정적 사전(frontend lib/code-dictionary)이 시드/폴백이고, 이 테이블의 doc이
+    같은 키를 덮어쓴다. dict_key = "entry:{canonical}"(예: entry:numpy.array)
+    또는 "param:{name}"(예: param:axis). git dual-write 대상:
+    {content_dir}/code-dictionary-overrides.json (재시드 무손실).
+    """
+
+    __tablename__ = "code_dictionary_overrides"
+
+    dict_key: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    doc: Mapped[Any] = mapped_column(JSONB)
+    updated_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))

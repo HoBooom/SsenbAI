@@ -4,7 +4,7 @@ from fastapi import APIRouter, Response
 
 from app.core.deps import CurrentUser, DbSession
 from app.domains.progress import service
-from app.domains.progress.schemas import ProgressDoc, ProgressUpdate
+from app.domains.progress.schemas import ProgressDoc, ProgressUpdate, SectionProgressUpdate
 
 router = APIRouter(tags=["progress"])
 
@@ -15,6 +15,12 @@ async def get_my_progress(db: DbSession, user: CurrentUser):
 
 
 @router.put("/me/progress", status_code=204)
-async def put_my_progress(body: ProgressUpdate, db: DbSession, user: CurrentUser):
-    await service.record_progress(db, user, body)
+async def put_my_progress(
+    body: ProgressUpdate | SectionProgressUpdate, db: DbSession, user: CurrentUser
+):
+    # body 유니온 — 필드 조합으로 판별(cell_id 유무): 셀 갱신 vs 섹션 갱신(api-spec §4)
+    if isinstance(body, SectionProgressUpdate):
+        await service.record_section_progress(db, user, body)
+    else:
+        await service.record_progress(db, user, body)
     return Response(status_code=204)

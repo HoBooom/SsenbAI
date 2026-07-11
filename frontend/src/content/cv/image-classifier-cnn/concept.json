@@ -13,11 +13,16 @@
         "master": {
           "body_md": "이미지는 랭크-3 텐서다. 두 가지 레이아웃 규약이 공존한다.\n\n- **HWC** (Height, Width, Channel): NumPy/TensorFlow 기본. shape `(32, 32, 3)`.\n- **CHW** (Channel, Height, Width): PyTorch 기본. shape `(3, 32, 32)`.\n\n배치를 포함하면 각각 **NHWC** $(N,H,W,C)$ / **NCHW** $(N,C,H,W)$가 된다. 프레임워크를 섞을 때 가장 흔한 버그가 이 축 순서 혼동이므로, `permute`/`transpose`로 명시 변환하는 습관을 들인다.\n\n**값 범위와 정규화.** 원본 픽셀은 `uint8`로 $[0, 255]$ 정수다. 학습 안정성을 위해 보통 두 단계를 거친다.\n\n1. 스케일링: $x' = x / 255 \\in [0, 1]$\n2. 표준화: $\\hat{x} = (x' - \\mu) / \\sigma$, 채널별 평균·표준편차 사용.\n\nCIFAR-10에서 널리 쓰는 채널 통계는 $\\mu = (0.4914, 0.4822, 0.4465)$, $\\sigma = (0.2470, 0.2435, 0.2616)$이다. 표준화는 입력 분포를 평균 0·분산 1 근처로 맞춰 첫 레이어의 그래디언트 스케일을 안정화한다($\\hat{x}$가 활성화 함수의 선형 구간에 들어오게 한다).",
           "katex": true,
-          "citations": ["Krizhevsky2009-cifar"],
+          "citations": [
+            "Krizhevsky2009-cifar"
+          ],
           "media": []
         }
       },
-      "binds_cells": ["cell-data-load", "cell-sample-plot"]
+      "binds_cells": [
+        "cell-data-load",
+        "cell-sample-plot"
+      ]
     },
     {
       "id": "conv-operation",
@@ -26,16 +31,26 @@
         "easy": {
           "body_md": "합성곱(convolution)은 작은 **필터(filter)**가 이미지 위를 한 칸씩 훑으며 지나가는 동작이다. 필터는 마치 \"패턴 도장\" 같아서, 자기가 찾는 무늬(예: 가장자리, 모서리)가 있는 자리에서 큰 값을 낸다.\n\n전체 그림에 같은 필터를 재사용하기 때문에, \"고양이 귀\"를 찾는 필터는 그림의 어느 위치에 귀가 있어도 똑같이 반응한다.\n\n> 옆의 **합성곱 출력 크기 시뮬레이터**에서 커널 크기·스트라이드·패딩 슬라이더를 움직이며 출력이 어떻게 줄어드는지 직접 만져 보자.",
           "katex": false,
-          "media": ["conv-arithmetic"]
+          "media": [
+            "conv-arithmetic"
+          ]
         },
         "master": {
           "body_md": "한 채널에 대한 2D 이산 합성곱(실제로는 상관, cross-correlation)은\n\n$$ y[i,j] = \\sum_{m=0}^{K-1} \\sum_{n=0}^{K-1} x[i\\cdot S + m,\\; j\\cdot S + n]\\; w[m,n] + b $$\n\n로 정의된다. 여기서 $K$는 커널 크기, $S$는 스트라이드, $b$는 편향이다.\n\n**출력 크기 공식.** 입력 변 길이 $W$, 패딩 $P$일 때 출력 한 변의 길이는\n\n$$ O = \\left\\lfloor \\frac{W - K + 2P}{S} \\right\\rfloor + 1 $$\n\n예: $W=32, K=3, P=1, S=1 \\Rightarrow O = \\lfloor (32 - 3 + 2)/1 \\rfloor + 1 = 32$ (해상도 보존, 'same' 패딩).\n\n**파라미터 공유 (parameter sharing).** 완전연결층이라면 $32\\times32$ 입력에 대해 위치마다 가중치가 따로 필요하지만, 합성곱은 한 필터 $w \\in \\mathbb{R}^{K \\times K \\times C_{in}}$를 **모든 위치에서 공유**한다. 출력 채널 $C_{out}$개에 대한 가중치 수는 위치와 무관하게\n\n$$ \\#\\text{params} = (K \\cdot K \\cdot C_{in} + 1)\\cdot C_{out} $$\n\n이다($+1$은 채널당 편향). 이 공유가 (1) 파라미터를 극적으로 줄이고 (2) 평행이동 등변성(translation equivariance)을 부여한다 [LeCun98].\n\n**수용 영역 (receptive field).** 깊은 층의 한 뉴런이 입력에서 \"보는\" 영역. 스트라이드 1·커널 $K$를 $L$층 쌓으면 수용 영역은 $1 + L(K-1)$로 선형 증가한다. 풀링/스트라이드를 섞으면 곱셈적으로 빠르게 커져, 깊은 층일수록 더 넓은 문맥을 통합한다.",
           "katex": true,
-          "citations": ["LeCun1998-gradient-based", "Krizhevsky2012-alexnet"],
-          "media": ["conv-arithmetic"]
+          "citations": [
+            "LeCun1998-gradient-based",
+            "Krizhevsky2012-alexnet"
+          ],
+          "media": [
+            "conv-arithmetic"
+          ]
         }
       },
-      "binds_cells": ["cell-define-model", "cell-summary"]
+      "binds_cells": [
+        "cell-define-model",
+        "cell-summary"
+      ]
     },
     {
       "id": "pooling-and-hierarchy",
@@ -44,16 +59,26 @@
         "easy": {
           "body_md": "풀링(pooling)은 합성곱 결과를 **요약해서 작게 줄이는** 단계다. 가장 흔한 max pooling은 $2\\times2$ 칸마다 가장 큰 값 하나만 남긴다 — \"이 구역에서 가장 강한 신호만 기억하기\"다.\n\n이렇게 줄이면 (1) 계산이 가벼워지고 (2) 무늬가 살짝 움직여도 같은 답을 내는 **둔감함(불변성)**이 생긴다.\n\n층을 쌓으면 특징이 점점 **계층적**으로 자란다: 첫 층은 가장자리 → 다음 층은 질감·모서리 → 더 깊은 층은 바퀴·눈·귀 같은 부품.\n\n> 옆의 **특징 맵 뷰어**에서 샘플 한 장이 각 합성곱 층을 지날 때 활성화가 어떻게 변하는지 단계별로 넘겨 보자.",
           "katex": true,
-          "media": ["feature-maps"]
+          "media": [
+            "feature-maps"
+          ]
         },
         "master": {
           "body_md": "**다운샘플링 수학.** 풀링 윈도 $K_p$, 스트라이드 $S_p$(보통 $K_p=S_p=2$)의 출력 크기는 합성곱과 같은 공식 $O = \\lfloor (W - K_p)/S_p \\rfloor + 1$을 따르나 학습 파라미터가 **없다**. Max/Average 두 종류가 흔하다.\n\n$$ y_{\\max}[i,j] = \\max_{0 \\le m,n < K_p} x[i\\,S_p + m,\\; j\\,S_p + n] $$\n\n**국소 평행이동 불변성.** 입력이 풀링 윈도 내부에서 작게 이동해도 max 결과는 변하지 않는다. 등변(equivariant)인 합성곱 위에 풀링을 얹어 점진적 불변(invariance)을 만든다. 다만 과도한 풀링은 위치 정보를 잃으므로(따라서 탐지·분할 과제에서는 stride conv나 dilated conv로 대체하기도) 트레이드오프가 있다.\n\n**계층적 특징과 유효 수용 영역.** Conv-Pool 블록을 쌓을 때마다 공간 해상도는 절반, 채널(특징 종류)은 보통 2배로 키운다. $32 \\to 16 \\to 8$로 줄며 한 뉴런의 유효 수용 영역은 원본의 큰 부분을 덮어, 깊은 층의 특징이 \"전체 객체\" 수준의 의미를 갖게 된다. 이 거칠어지는(coarsening) 표현 위에 완전연결층이 클래스 결정 경계를 학습한다 [Zeiler2014-visualizing].",
           "katex": true,
-          "citations": ["Zeiler2014-visualizing", "LeCun1998-gradient-based"],
-          "media": ["feature-maps"]
+          "citations": [
+            "Zeiler2014-visualizing",
+            "LeCun1998-gradient-based"
+          ],
+          "media": [
+            "feature-maps"
+          ]
         }
       },
-      "binds_cells": ["cell-define-model", "cell-shape-bug"]
+      "binds_cells": [
+        "cell-define-model",
+        "cell-shape-bug"
+      ]
     },
     {
       "id": "training-and-loss",
@@ -67,11 +92,18 @@
         "master": {
           "body_md": "**Softmax + Cross-Entropy.** 로짓 $z \\in \\mathbb{R}^{C}$를 확률로 바꾼다.\n\n$$ p_k = \\frac{e^{z_k}}{\\sum_{j=1}^{C} e^{z_j}} $$\n\n원-핫 정답 $y$에 대한 교차 엔트로피 손실은\n\n$$ \\mathcal{L} = -\\sum_{k=1}^{C} y_k \\log p_k = -\\log p_{y^*} $$\n\n로, 정답 클래스 $y^*$의 예측 확률에 대한 음의 로그우도다. 핵심 성질은 깔끔한 그래디언트다.\n\n$$ \\frac{\\partial \\mathcal{L}}{\\partial z_k} = p_k - y_k $$\n\n즉 \"예측 확률 − 정답\"이 곧 로짓에 대한 기울기여서 역전파가 수치적으로 안정적이다(softmax와 log를 합쳐 log-sum-exp로 계산).\n\n**최적화기.** 파라미터 갱신은\n\n- **SGD(+momentum)**: $v \\leftarrow \\beta v + \\nabla_\\theta \\mathcal{L},\\;\\; \\theta \\leftarrow \\theta - \\eta\\, v$\n- **Adam**: 1차·2차 모멘트 추정 $m_t, v_t$로 좌표별 적응 학습률 $\\theta \\leftarrow \\theta - \\eta\\, \\hat{m}_t / (\\sqrt{\\hat{v}_t} + \\epsilon)$.\n\nAdam은 초반 수렴이 빠르고 튜닝이 관대해 본 레슨 기본값으로 쓴다.\n\n**일반화와 과적합.** 학습 손실은 계속 떨어져도 검증 손실이 어느 시점부터 올라가면 과적합이다. 대응책: 데이터 증강(random crop/flip), weight decay($L_2$), dropout, early stopping. CIFAR-10에서 이런 정칙화 없이 작은 CNN을 충분히 돌리면 train acc가 test acc를 크게 앞서며 test acc는 약 80%대에서 정체한다 [Krizhevsky2012-alexnet].",
           "katex": true,
-          "citations": ["Krizhevsky2012-alexnet", "Kingma2015-adam"],
+          "citations": [
+            "Krizhevsky2012-alexnet",
+            "Kingma2015-adam"
+          ],
           "media": []
         }
       },
-      "binds_cells": ["cell-train", "cell-eval", "cell-onnx"]
+      "binds_cells": [
+        "cell-train",
+        "cell-eval",
+        "cell-onnx"
+      ]
     }
   ]
 }

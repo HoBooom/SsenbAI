@@ -1,0 +1,141 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "mdp-transition-states",
+      "title": "MDP 한 스텝 전이 — 상태·행동·보상·다음 상태",
+      "type": "frames",
+      "bound_section": "mdp-state-action-reward",
+      "frames": {
+        "default_state": "before",
+        "aspect_ratio": "16:9",
+        "source": "src/mdp-transition-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "before",
+            "label": "Before — 상태 s에서 행동 고르기",
+            "frame": "frames/mdp-transition-states/before.webp",
+            "alt": "격자세계에서 에이전트가 상태 s에 서 있고 위·아래·왼쪽·오른쪽 네 행동이 점선 화살표로 표시된 전이 전 상태. 오른쪽 순환 도식은 s 노드만 강조됨."
+          },
+          {
+            "id": "after",
+            "label": "After — 행동 후 보상 받고 s'로 이동",
+            "frame": "frames/mdp-transition-states/after.webp",
+            "alt": "에이전트가 오른쪽 행동을 취해 목표 칸으로 이동하고 보상 +1을 받아 다음 상태 s'에 도착한 전이 후 상태. 오른쪽 순환 도식은 s→a→r→s'가 모두 강조되고 repeat 화살표가 s'를 s로 되돌림."
+          }
+        ]
+      }
+    },
+    {
+      "id": "value-iteration-convergence-states",
+      "title": "value iteration — V값 수렴 과정",
+      "type": "frames",
+      "bound_section": "value-function-and-bellman-equation",
+      "frames": {
+        "default_state": "iter0",
+        "aspect_ratio": "16:9",
+        "source": "src/value-iteration-convergence-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "iter0",
+            "label": "iteration 0",
+            "frame": "frames/value-iteration-convergence-states/iter0.webp",
+            "alt": "value iteration 시작. 5개 상태 s0~s4(goal)의 V값이 모두 0.00인 파란 막대이고, 뒤에 최종 수렴값이 옅은 회색 막대로 깔려 있다."
+          },
+          {
+            "id": "iter-mid",
+            "label": "iteration 8",
+            "frame": "frames/value-iteration-convergence-states/iter-mid.webp",
+            "alt": "8번 갱신한 뒤. 파란 막대가 s0=1.65부터 s4=5.70까지 자랐지만 아직 회색 최종값 막대에는 못 미친다."
+          },
+          {
+            "id": "iter-converged",
+            "label": "iteration 80",
+            "frame": "frames/value-iteration-convergence-states/iter-converged.webp",
+            "alt": "80번 반복해 수렴한 뒤. 파란 막대가 s0=5.94부터 s4(goal)=10.00까지 회색 최종값 막대와 완전히 일치하며, goal에 가까울수록 V값이 크다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "policy-shift-states",
+      "title": "정책 이동 — REINFORCE 학습 전후",
+      "type": "frames",
+      "bound_section": "policy-gradient",
+      "frames": {
+        "default_state": "before",
+        "aspect_ratio": "16:9",
+        "source": "src/policy-shift-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "before",
+            "label": "학습 전 · step 0",
+            "frame": "frames/policy-shift-states/before.webp",
+            "alt": "행동 A와 B의 확률이 모두 0.50으로 똑같은, 학습을 시작하기 전의 균등한 정책 분포"
+          },
+          {
+            "id": "after",
+            "label": "학습 후 · step 30",
+            "frame": "frames/policy-shift-states/after.webp",
+            "alt": "행동 A의 확률이 0.91로 치솟고 행동 B는 0.09로 낮아진, 30번 REINFORCE 업데이트를 거친 뒤의 정책 분포"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ppo-clipping-states",
+      "title": "PPO 클리핑 — 확률비에 따른 objective",
+      "type": "frames",
+      "bound_section": "actor-critic-and-ppo",
+      "frames": {
+        "default_state": "no-clip",
+        "aspect_ratio": "16:9",
+        "source": "src/ppo-clipping-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "no-clip",
+            "label": "클리핑 없음",
+            "frame": "frames/ppo-clipping-states/no-clip.webp",
+            "alt": "확률비가 커질수록 objective가 직선으로 끝없이 증가해 정책을 과하게 바꾸도록 부추기는 상태"
+          },
+          {
+            "id": "clip",
+            "label": "클리핑 있음",
+            "frame": "frames/ppo-clipping-states/clip.webp",
+            "alt": "확률비가 1-eps~1+eps 구간을 벗어나면 objective가 평평해져 큰 정책 변화의 이득이 사라지는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "preference-probability-states",
+      "title": "선호 확률 — 보상 차이의 두 상태",
+      "type": "frames",
+      "bound_section": "reward-model-and-rlhf-dpo",
+      "frames": {
+        "default_state": "close",
+        "aspect_ratio": "16:9",
+        "source": "src/preference-probability-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "close",
+            "label": "보상 차이 작음",
+            "frame": "frames/preference-probability-states/close.webp",
+            "alt": "보상 차이가 0.2인 지점 — 선호 확률이 0.55로 동전 던지기에 가까워 선호가 불확실함"
+          },
+          {
+            "id": "clear",
+            "label": "보상 차이 큼",
+            "frame": "frames/preference-probability-states/clear.webp",
+            "alt": "보상 차이가 3.0인 지점 — 선호 확률이 0.95까지 올라 A가 B보다 낫다는 것이 확실함"
+          }
+        ]
+      }
+    }
+  ]
+}

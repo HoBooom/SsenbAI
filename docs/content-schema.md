@@ -12,12 +12,12 @@
 
 | 축 | 위치 | 값 | [MVP] 검증/출력 | 비고 |
 |----|------|----|------------------|------|
-| **설명 깊이** | 개념(좌) | `easy`, `master` | 렌더 토글, 실행 없음 | 순수 markdown+KaTeX. 캐시 무관. 두 깊이 모두 고등학생 이해 가능한 친절한 서술(§3 규칙). |
+| **설명 깊이** | 개념(좌) | math MVP=`body`, 일반 레슨=`easy`, `master` | 렌더 토글 또는 단일 렌더, 실행 없음 | 수학 concept-only 레슨은 단일 본문. 기존 실습/모델 레슨은 easy/master 호환 유지. |
 | **연습 난이도** | 코드 셀(우) | `easy` → `medium` → `hard` | 슬롯 매칭(결정론) | 2축(빈칸 수·오답 유무), 시스템 순차 졸업(§4.2). |
 | **프레임워크** | 코드 셀(우) | `numpy`, `pytorch`, `tensorflow` | 정적 블록셋 | 셀당 3종 동등 병기. |
 
 - **[MVP] 어떤 축도 `cache_key`/골든을 만들지 않는다.** 정답 검증 = `full_solution`(또는 `slots` 정답 토큰) 대비 배치 블록 매칭. 출력 = `static_output`(항상 저작, LLM 0).
-- 설명 깊이(easy/master)는 실행되지 않으므로 어떤 단계에서도 캐시·골든에 무관하다.
+- 설명 본문은 실행되지 않으므로 어떤 단계에서도 캐시·골든에 무관하다. [MVP] 수학 concept-only 레슨은 학습자 혼란과 저작 비용을 줄이기 위해 `body` 단일 본문만 렌더한다.
 
 ### 0.1 [향후 고도화 — AI 컴파일러] 캐시·골든 축
 
@@ -44,12 +44,15 @@ _workspace/content/
   {track}/                                  # ml | nlp | cv
     {lesson_slug}/
       lesson.json                          # 루트 매니페스트 + metadata (§2)
-      concept.json                         # 이중 깊이 섹션 (§3)
+      concept.json                         # 개념 섹션(math body 또는 기존 depth, §3)
       notebook.json                        # 셀 × 프레임워크 × 난이도 (§4)
       applied.json                         # applied_example + architecture (§5) — 모델 레슨만
       visualizations/
         index.json                         # viz 레지스트리 + 샌드박스/바인딩 (§6)
-        {viz_id}.html                      # 자체완결 샌드박스 에셋
+        frames/{viz_id}/{state_id}.webp    # [math 신규 표준] 사전 렌더 프레임 (§6.1)
+        frames/{viz_id}/{from}__{to}.webm  # 선택 — 상태 전환 클립 (§6.1)
+        src/{viz_id}.py                    # frames 렌더 소스(Manim/matplotlib — 커밋 필수, §6.1)
+        {viz_id}.html                      # 자체완결 샌드박스 에셋 (레거시·일반 트랙, §6)
       golden/                                # [향후 고도화 — AI 컴파일러] MVP 미사용(static_output로 대체)
         {cell}__{framework}__{difficulty}__seed{N}__v{V}.json   # 캐시 축과 1:1
       notes.md                             # 분류·난이도·깊이 설계 의도 (검수자용)
@@ -70,7 +73,7 @@ _workspace/content/
     "level": "L3",                                 // "L1".."L5"
     "title": "CNN 이미지 분류기 (CIFAR-10)",
     "slug": "image-classifier-cnn",
-    "prerequisites": ["cv.cnn-fundamentals", "ml.training-loop-optimization"],
+    "prerequisites": ["cv.cnn-fundamentals", "ml.training-loop-optimization"],  // 권장 선행(표시용) — 접근 잠금 아님 (§7)
     "tags": ["cnn", "image-classification", "cifar-10", "supervised"],
     "is_model_lesson": true,                        // true면 applied.json 필수 (§5)
     "content_version": 1,
@@ -91,15 +94,16 @@ _workspace/content/
 
 ---
 
-## 3. `concept.json` — 이중 깊이 개념(좌측)
+## 3. `concept.json` — 개념 본문(좌측)
 
-각 섹션은 **단일 순서 아웃라인**을 유지하면서 `easy`·`master` 두 깊이의 본문을 갖는다(좌측 내비게이션은 두 모드에서 동일). 본문은 markdown+KaTeX 문자열이며 **실행되지 않는다 → 골든 미생성 → cache_key 무관.**
+각 섹션은 **단일 순서 아웃라인**을 유지한다. [MVP] 수학 concept-only 레슨은 `body` 단일 본문을 갖고(신규 저작은 **`body.flow` 블록 흐름** — §3.2, 기존 `body_md` 산문은 레거시 유예), 기존 실습/모델 레슨은 `easy`·`master` 두 깊이의 본문을 유지한다. 본문은 markdown+KaTeX 문자열이며 **실행되지 않는다 → 골든 미생성 → cache_key 무관.**
 
-> **개념 전용(concept-only) 레슨 (2026-07-04 신설)**: 코드가 등장하지 않는 레슨(수학 트랙 기본 유형)은
+> **개념 전용(concept-only) 레슨 (2026-07-04 신설, 2026-07-06 MVP 단일 본문 확정)**: 코드가 등장하지 않는 레슨(수학 트랙 기본 유형)은
 > **notebook.json을 저작하지 않는다** — manifest에 `concept`만 존재하고 블록 배치형·퀴즈형 실습 셀이 없다.
 > `binds_cells`도 사용하지 않는다. API는 `GET /lessons/{id}/notebook` → 404 `NOTEBOOK_NOT_FOUND`가 정상
 > 케이스이며, 학습 페이지는 개념 단독 레이아웃으로 렌더한다. 수학 레슨의 세부 목차(sub_topics)가 곧
-> 개념 섹션 골격이 된다.
+> 개념 섹션 골격이 된다. [MVP] 수학 concept-only 레슨은 `depth.easy/master` 없이 `body` 하나만 저작하고, 프론트는 Easy/Master 토글을 숨긴다.
+> **(2026-07-07 확정)** 수학 신규 저작의 본문 형식은 `body.flow`([시각→설명] 교차 블록 흐름, §3.2)다 — 긴 `body_md` 단일 산문은 레거시(기존 4챕터 유예, 재저작 시 flow로 이관).
 
 ```jsonc
 {
@@ -108,6 +112,12 @@ _workspace/content/
     {
       "id": "conv-operation",
       "title": "합성곱 연산",
+      "body": {
+        "body_md": "수학 개념을 AI 사용 맥락과 기하학적 직관 중심으로 설명합니다...",
+        "katex": true,
+        "media": ["conv-arithmetic"],
+        "citations": ["LeCun1998-gradient-based"]
+      },
       "depth": {
         "easy": {
           "body_md": "필터가 이미지를 훑으며 패턴을 찾는다... (직관/비유)",
@@ -128,12 +138,143 @@ _workspace/content/
 ```
 
 규칙:
-- `easy`·`master` 양쪽 모두 비어있지 않아야 한다(품질 게이트 단언). 직관==엄밀이 같은 드문 경우 `master`를 생략할 수 있으나 `depth_parity: false`로 표기해 검수자 주의를 받는다.
-- **설명 톤(두 깊이 공통)**: 고등학생도 이해할 수 있는 수준으로 **친절하고 자세하게** 쓴다 — 전문용어는 첫 등장 시 한 줄로 풀어 도입하고, 논리 비약 없이 단계적으로 전개한다.
+- 수학 concept-only 레슨은 `body.flow`(신규 표준, §3.2)가 비어있지 않거나 `body.body_md`(레거시 유예)가 비어있지 않아야 한다.
+- **수학 깊이 기준(2026-07-07 확정)**: **리서치 수준의 깊이는 다루지 않는다.** 목표 깊이 = **실무·AI 엔지니어 활용에 충분한 수준**. 핵심 가치는 **수학적 직관·기하학적 직관을 키우는 경험** — "수학 개념을 쉽게 풀어 설명하는 동영상을 보는 느낌"으로, 시각자료와 그 해설이 교차하며 전개된다(§3.2). 증명 중심 전개는 줄이고 공식·직관·사용 장면을 우선한다.
+- **수학 콘텐츠 축(각 개념마다, 저작 가이드·검수 대상)**: ① 이것이 어떤 개념·내용인지 ② 인공지능과 어떻게 연결되는지 ③ 수학적 표현 vs 코드적(AI 분야) 표현에 차이가 있다면 어떤 차이인지 ④ 코드로 표현되면 코드로도 보여주기 ⑤ 실무에서(데이터를 다룰 때) 어떤 식으로 활용하는지. ③~⑤는 해당할 때만(억지 코드화 금지) — 블록 타입으로 강제하지 않고 저작 체크리스트+검수로 보장한다(curriculum-authoring `references/math-track.md`).
+- 기존 실습/모델 레슨은 `easy`·`master` 양쪽 모두 비어있지 않아야 한다(품질 게이트 단언). 직관==엄밀이 같은 드문 경우 `master`를 생략할 수 있으나 `depth_parity:false`로 표기해 검수자 주의를 받는다.
+- **설명 톤(두 깊이 공통)**: 고등학생도 이해할 수 있는 수준으로 **친절하고 자세하게** 쓴다 — 전문용어는 첫 등장 시 한 줄로 풀어 도입하고, 논리 비약 없이 단계적으로 전개한다. **어체는 ~습니다체(존댓말)로 통일한다(2026-07-06 확정)** — 학습자 노출 산문 전체(body_md·summary·explanation_md·sub_topics summary)에 적용, "~이다/~한다" 반말 서술체 금지(제목·기호표의 간결한 명사형 종결은 허용). 챕터 간 어체 혼용은 검수 반려 사유.
 - `easy`: 직관·**비유를 더 많이** 사용해 이해가 더 쉽게(그림 활용, 수식 최소).
 - `master`: 같은 친절한 문체를 유지하되 **학문적 깊이는 대학 전공생·석사 수준**까지 — 수식 유도, 논문 인용(`citations`), 내부 구현, 엣지케이스. 두 깊이의 차이는 "비유 밀도"와 "학문적 깊이"이지 **불친절함이 아니다**(어렵게 쓰기 ✗, 깊은 내용을 고등학생도 따라오게 풀어내기 ✓).
 - `citations`는 **내부 전용**(검수·근거 추적용) — 데이터에는 성실히 기록하되 **학습자 화면에는 표시하지 않는다**(출처 표기로 인한 시비·문의 예방, 운영 결정 2026-07-05). 저작 시 근거 논문/교과서 키 기록 규칙은 유지된다.
 - `binds_cells`로 개념과 우측 셀을 1:1로 잇는다. `media`로 viz를 섹션에 바인딩한다.
+
+### 3.1 섹션 상단 정리 카드 · 예시 코드 셀 (2026-07-06 신설 — 수학 트랙 우선) [math 신규 사용 중단]
+
+> **⚠ deprecated for math (2026-07-07)**: 수학 신규 저작에서 `summary`(정리 카드·`narrative` 포함)와 `code_illustration`은 **사용을 중단한다** — 공식 정리는 §3.2 `flow`의 `formula` 블록으로, 코드 시연은 `code` 블록으로 흐름 안에 통합한다. 기존 데이터(수학 챕터2 파일럿 등)는 재저작 시 이관하며 그때까지 렌더 폴백을 유지한다. 필드 자체는 삭제하지 않는다(레거시 + 비수학 트랙 보존). `flow`가 있는 섹션에 이 필드들이 공존하면 게이트가 반려한다(§8-13-1).
+
+각 개념 섹션은 본문(`body` 또는 `depth`) 위에 **정리 카드**(`summary`)를, 코드로 표현 가능한 개념이면 본문 아래에 **예시 코드 셀**(`code_illustration`)을 **선택적으로** 가질 수 있다. 둘 다 **섹션 레벨(본문 깊이 비의존)** — 단일 본문/easy/master 토글과 무관하게 항상 노출된다(공식·기호·한줄정리는 공통 참조물이므로). **모든 섹션이 이 둘을 가질 필요는 없다**(모든 개념이 한 줄 공식이나 코드로 환원되진 않는다). 게이트는 "존재하면 형식 검증"만 강제한다(§8-11·12).
+
+> **개념 전용(concept-only) 원칙과 충돌하지 않음:** `code_illustration`은 **읽기 전용 정적 표시**다 — notebook.json·블록 배치형 실습 셀·실행 엔진을 도입하지 않는다. 코드는 하이라이트되어 보이고 출력은 저작 시 확정한 `static_output` 문자열을 그대로 표시한다(LLM 0, 실행 0). 수학 레슨은 여전히 manifest에 `concept`만 갖는다.
+
+```jsonc
+{
+  "id": "matrix-vector-product",
+  "title": "행렬-벡터 곱",
+  "summary": {                                  // 선택 — 섹션 상단 정리 카드 (고등학교 개념서 스타일, 2026-07-06 개편)
+    "one_liner": "행렬은 벡터를 선형 변환하는 함수입니다.", // 1문장 한줄정리(필수, summary 있을 때)
+    "formulas": [                                        // 대표 공식(0개 이상), katex 순수식(달러 없이)
+      {
+        "katex": "y = Wx",
+        "note": "출력 y의 각 성분 = W의 행과 x의 내적",   // 공식 한 줄 해석(짧게)
+        "plain": "표(행렬)에 화살표(벡터)를 통과시키면 새 화살표"  // 선택 — "쉽게 말하면" 일상어 풀이(구 단위)
+      }
+    ],
+    "cautions": [                                        // 선택 — 필수 조건·주의점(짧은 구, 0~3개)
+      "W의 열 수 = x의 차원(일치해야 곱 성립)"
+    ],
+    "symbols": [                                         // 기호표 — 이 개념에 실제 등장한 기호만
+      { "sym": "W", "meaning": "가중치 행렬 ($m\\times n$)" },
+      { "sym": "x", "meaning": "입력 벡터 ($n$)" }
+    ],
+    "media": "matrix-vector-anim",                       // 선택 — 대표 시각자료 1개(viz id, index.json 실재)
+    "narrative": {                                       // 선택 — What·Why·When·How 서사형 카드(2026-07-06 신설, 파일럿)
+      "what_md": "행렬-벡터 곱은 벡터를 행렬이라는 규칙에 통과시켜 새 벡터를 얻는 연산입니다.",  // 필수 — 무엇인지, 1~3문장
+      "what_formulas": [                                 // 선택 — 대표 공식 1~2개(formulas와 동일 구조, katex 순수식)
+        { "label": "행렬-벡터 곱", "katex": "y = Wx", "vars": [{ "sym": "W", "meaning": "가중치 행렬 ($m\\times n$)" }] }
+      ],
+      "why_md": "...",                                   // 필수 — 왜 배우는지·이름의 유래·공식이 이렇게 생길 수밖에 없는 이유, 2~5문장
+      "when_md": "...",                                  // 필수 — 언제 쓰는지, 대표 장면 2~4개(md 목록 허용)
+      "how_md": "...",                                   // 필수 — 공식 유도 스케치(엄밀 증명 아님, 논리 흐름), 2~5문장 또는 짧은 단계 목록
+      "recap_md": "..."                                  // 필수 — 위 전체를 1~3줄로 압축한 마무리 정리
+    }
+  },
+  "code_illustration": {                        // 선택 — 개념을 나타내는 읽기 전용 예시 코드
+    "language": "python",                              // 현재 "python"만
+    "framework": "numpy",                              // 현재 "numpy"만(수학 직관 전달용)
+    "code": "import numpy as np\nW = np.array([[1., 2.], [0., 1.]])\nx = np.array([3., 4.])\ny = W @ x\nprint(y)",
+    "explanation_md": "`@`는 행렬 곱. 각 출력 성분은 W의 한 행과 x의 내적이다.",  // markdown+KaTeX
+    "static_output": "[11.  4.]"                        // 선택 — 저작 시 확정한 정적 기대출력(실행 0)
+  },
+  "depth": { "easy": { "body_md": "..." }, "master": { "body_md": "..." } }
+}
+```
+
+규칙:
+- `summary`가 있으면 `one_liner`(1문장)는 **필수**, `formulas`/`cautions`/`symbols`/`media`는 선택. `formulas[].katex`는 **순수 KaTeX 식**(양쪽 `$` 없이 저장; 렌더러가 display 수식으로 감쌈), `note`는 선택. `symbols[]`는 각 `{sym, meaning}` — **개념 본문에 실제 등장한 기호만**(과잉 나열 금지).
+- **개념서 스타일 원칙(2026-07-06)**: 정리 카드의 모든 텍스트는 **짧아야 한다** — `note`(공식 한 줄 해석)·`plain`·`cautions[]`·`meaning`은 문장이 아닌 **구 단위**(대략 30자 이내 권장, 긴 서술은 본문으로). 카드 구성은 ①단원 제목(카드 밖 섹션 제목이 담당 — 카드 안 중복 금지) ②한 줄 개념 요약(`one_liner`) ③핵심 공식(`katex`) ④공식 한 줄 해석(`note`) + **"쉽게 말하면" 일상어 풀이(`plain`, 예: $A^{-1}A=I$ → "되돌리기 × 변환 = 원래 상태")** ⑤필수 조건·주의점(`cautions`, 0~3개) ⑥기호 정리(`symbols`). `plain`은 공식이 직관 번역될 수 있을 때만(억지 비유 금지). 렌더 정책: **한줄정리·공식·해석·plain은 가운데 정렬**(중요 내용 중앙 배치), cautions·기호표는 좌측 정렬.
+- **`formulas[].note`·`symbols[].meaning`은 markdown+KaTeX로 렌더된다(2026-07-06)** — 산문 속 수식 조각은 반드시 `$...$`로 감싼다(예: `"A의 역행렬 — $AA^{-1}=A^{-1}A=I$"`, 차원은 `($m\times n$)`). 생짜 TeX(`A^{-1}` 등)를 달러 없이 두면 표기가 그대로 노출된다(검수 반려 대상). `symbols[].sym`은 렌더러가 `$`로 감싸므로 순수 식으로 저장.
+- **`summary.narrative` — What·Why·When·How 서사형 카드(2026-07-06 신설, 파일럿: 수학 챕터2 §1·§2)**: 존재 시 렌더러는 표형(grid) 대신 **서사형 세로 흐름**으로 카드를 렌더한다(문답 헤더 + 산문 블록, 표/좌측 라벨 열 없음). 읽기 순서 고정: **What?**(무엇인지, 1~3문장 + 대표 공식 display) → **Why?**(①왜 배우는지(AI·실전 필요) ②이름의 유래·명명 배경 ③공식이 이렇게 생길 수밖에 없는 이유) → **When?**(대표 사용 장면 2~4개, AI/ML 맥락 우선) → **How?**(유도·도출 스케치 — 엄밀 증명 아님, 논리 흐름) → **간략 정리**(`recap_md`, 1~3줄 압축). 산문은 markdown+KaTeX(수식 조각은 `$...$` 래핑), **~습니다체**(§2b), 문답당 **2~5문장 내**(장황 금지 — "구 단위 짧게" 규칙은 서사형에는 적용하지 않되 본문 수준 장문은 반려). `what_formulas[]`는 `formulas[]`와 동일 구조(katex 순수식·vars). `narrative`가 있어도 `one_liner`는 여전히 필수(목록·메타·폴백용)이며 기존 `formulas`/`cautions`/`symbols`는 공존 가능하나 렌더러는 narrative 우선 시 표형 행을 렌더하지 않는다. 파일럿 미적용 섹션은 narrative 없이 기존 표형 카드를 유지한다.
+- `summary.media`는 **1개**(대표 시각자료). 기존 viz 레지스트리(`visualizations/index.json`) id를 재사용하거나 신규 `.html`을 저작해 등록한다. `depth.*.media[]`(본문 보조 시각화)와 **별개**다. **렌더 정책(2026-07-06): 정리 카드는 media를 렌더하지 않는다** — 본문 시각자료와의 중복 노출 방지. 필드는 대표 시각자료 지정 메타데이터로 데이터에만 보존.
+- `code_illustration.code`는 **손으로 따라갈 소규모·결정론**(랜덤·파일 I/O·네트워크 금지). `static_output`은 그 코드를 실제로 돌린 출력과 일치해야 한다(검수 대상). `explanation_md`는 코드가 개념을 어떻게 구현하는지 짧게 설명.
+- 두 필드 모두 **저작 톤은 §2b 공통**(고등학생도 이해 가능한 친절·자세함).
+
+### 3.2 수학 본문 블록 흐름 `body.flow` (2026-07-07 신설 — math 신규 저작 표준)
+
+수학 concept-only 섹션의 본문을 **[시각 → 설명 → 시각 → 설명 …] 교차 반복**의 블록 시퀀스로 저작한다 — "수학 개념을 쉽게 풀어 설명하는 동영상을 보는 느낌"이 목표 경험이다. concept.v1 additive 확장이며, **`flow`가 존재하는 섹션은 flow가 렌더 정본**이고 그 섹션에서 `body_md`·`media`·`summary`·`code_illustration`을 함께 쓰지 않는다(게이트 §8-13-1 배타 반려 — 이중 렌더·혼합 모델 방지).
+
+```jsonc
+{
+  "id": "vector-addition",
+  "title": "벡터 덧셈과 평행사변형",
+  "body": {
+    "katex": true,
+    "citations": ["Strang2016-linear-algebra"],        // 내부 전용 규칙 유지(§3)
+    "flow": [
+      // ① 어떤 개념인지 — 도입 산문
+      { "type": "text",
+        "body_md": "벡터 두 개를 더한다는 건 무슨 뜻일까요? ..." },
+
+      // [시각 → 설명] 단위: visual 블록 = 시각자료 + 바로 아래 해설(필수)
+      { "type": "visual",
+        "viz": "vector-addition-paths",                 // §6 viz id (type:"frames" 권장, 레거시 html도 참조 가능)
+        "caption": "a 먼저? b 먼저? 도착점은 같습니다",  // 선택 — 짧은 캡션 한 구
+        "body_md": "위 그림의 버튼으로 두 경로를 비교해 보세요. a를 먼저 가든 b를 먼저 가든 ..." },
+
+      // ② AI 연결
+      { "type": "text", "body_md": "임베딩 공간에서 두 의미 벡터를 더하는 것이 바로 ..." },
+
+      // 공식 정리(구 summary.formulas 흡수) — 중앙 display 패널로 렌더
+      { "type": "formula",
+        "katex": "a + b = b + a",                       // 순수 KaTeX 식($ 없이)
+        "note": "덧셈 순서는 결과를 바꾸지 않음",        // 선택 — 한 줄 해석(구 단위, md+KaTeX)
+        "plain": "어느 길로 가도 도착점은 같음",          // 선택 — "쉽게 말하면"(정직한 직역만)
+        "vars": [{ "sym": "a", "meaning": "벡터 ($n$차원)" }] },  // 선택 — 기호 뜻
+
+      // ③④ 수학 표기 vs 코드 표기 + 코드 시연(구 code_illustration 흡수)
+      { "type": "code",
+        "language": "python", "framework": "numpy",     // 생략 시 기본값 python/numpy
+        "code": "import numpy as np\na = np.array([1., 2.])\nb = np.array([3., -1.])\nprint(a + b)",
+        "explanation_md": "수학의 $a+b$가 코드에서는 성분별 `+` 하나로 끝납니다. ...",
+        "static_output": "[4. 1.]" },                   // 실제 실행 출력과 일치(§3.1 규칙 이관)
+
+      // ⑤ 실무 활용
+      { "type": "text", "body_md": "실무에서는 사용자 행동 벡터를 합산해 ..." }
+    ]
+  }
+}
+```
+
+블록 4종(판별 필드 `type`):
+
+| 타입 | 필수 | 선택 | 렌더 |
+|------|------|------|------|
+| `text` | `body_md`(비어있지 않음) | — | 산문(markdown+KaTeX) |
+| `visual` | `viz`(index.json 실재 id), `body_md`(**시각자료 바로 아래 해설 — 필수**, [시각→설명] 단위 강제) | `caption` | FrameViewer(frames) 또는 iframe(레거시 html) + 해설 |
+| `formula` | `katex`(순수식, `$` 없이) | `note`, `plain`, `vars[]` | 중앙 display 공식 패널(구 정리 카드 공식 스타일) |
+| `code` | `code`, `explanation_md` | `static_output`, `language`(기본 `"python"`), `framework`(기본 `"numpy"`) | 읽기 전용 코드 + 정적 출력(구 code_illustration 렌더) |
+
+규칙:
+- **[시각→설명] 교차가 기본형**이다 — 긴 text 블록 연속(글 벽)이나 visual 블록 연속(시각 벽)을 피하고, 시각자료마다 그 아래 해설(`visual.body_md`)이 따라붙는다. visual 블록이 0개인 섹션은 게이트 warning(반려 아님 — 드물게 순수 서사 섹션 허용, 검수가 판단).
+- 콘텐츠 축 ①~⑤(§3 규칙)를 흐름 안에서 다룬다 — 블록 타입으로 강제하지 않으며(억지 공식화·억지 코드화 금지), 축 적용/생략 사유를 `notes.md`에 섹션별 1줄로 기록해 검수자가 판단하게 한다.
+- `formula`/`code` 블록의 세부 저작 규칙(katex 순수식·`$...$` 래핑·구 단위 짧게·소규모 결정론 코드·static_output 실제 실행 일치)은 §3.1의 해당 규칙을 그대로 이관 적용한다.
+- 산문 전체 ~습니다체(§3 톤 규칙 공통).
+- **제한 스타일 스팬(2026-07-07, 인라인 편집 2차)**: 학습자 산문 md 필드에 한해 제한된 인라인 스타일을 허용한다 —
+  `<span data-color="primary|emphasis|muted|ink">…</span>`(폰트 색), `<span data-size="small|large">…</span>`(폰트 크기),
+  `<span data-align="left|center|right">…</span>`(문단 정렬 — **문단 전체를 감싸는 단일 래퍼**로만; `<p>` HTML 블록은 내부 markdown/KaTeX 처리를 죽이므로 금지).
+  값은 **디자인 토큰 enum만** — 원시 hex·`style=` 속성·`<font>` 등 그 외 표현은 게이트 반려(§8-16, apple-design-system 인라인 hex 금지 정합).
+  렌더러는 이 3패턴만 요소로 변환하고 **그 외 원시 HTML은 기존대로 literal 텍스트**(전면 rehype-raw 금지 — 기존 콘텐츠 렌더 시맨틱 불변).
+  중첩은 color·size 조합까지(align은 최상위 래퍼만). 남용 주의 — 색·크기는 강조 보조 수단이고 본문 위계는 블록 구조가 담당한다.
+- 저작 상세 가이드: curriculum-authoring 스킬 `references/math-track.md`.
 
 ---
 
@@ -215,11 +356,11 @@ _workspace/content/
 
 > **주의(오해 방지):** easy·hard에 오답 블록이 없는 것은 **의도된 설계이지 누락이 아니다.** 변별 난이도 축(b)은 medium에서만 작동하고, hard의 난이도는 재구성량 축(a — 셀 전체 빈칸)에서 온다. "hard에 오답이 없다"를 실수로 읽지 말 것.
 
-**난이도 운영 = 시스템 순차 졸업**(easy → medium → hard). 단일 학습 경로이며 유저가 임의로 고르는 토글이 아니다. easy는 숙련자가 빠르게 통과하도록 가볍게 설계해 초반 이탈을 줄인다(이는 개념의 설명 깊이 easy/master 토글과는 **별개 축**이다).
+**난이도 운영 = 시스템 순차 졸업**(easy → medium → hard). 단일 학습 경로이며 유저가 임의로 고르는 토글이 아니다. easy는 숙련자가 빠르게 통과하도록 가볍게 설계해 초반 이탈을 줄인다(이는 개념 본문 `body`/`depth`와는 **별개 축**이다).
 
 ### 4.3 졸업 가능(graduation-ready) 원칙 [신규]
 
-`full_solution` + `slots` + `block_split`을 **항상** 저장하므로, 향후 AI 컴파일러 연동 시 **추가 제작 없이** '블록 배치 → 빈칸 직접 타이핑 → 셀 전체 작성' 모드로 무비용 확장된다. MVP는 블록 배치 모드만 제공한다. 3프레임워크·Easy/Master 개념 깊이는 유지된다.
+`full_solution` + `slots` + `block_split`을 **항상** 저장하므로, 향후 AI 컴파일러 연동 시 **추가 제작 없이** '블록 배치 → 빈칸 직접 타이핑 → 셀 전체 작성' 모드로 무비용 확장된다. MVP는 블록 배치 모드만 제공한다. 3프레임워크와 개념 본문 계약(math `body` 또는 기존 Easy/Master depth)은 유지된다.
 
 ### 4.4 [향후 고도화 — AI 컴파일러] classification·골든
 
@@ -286,9 +427,12 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 
 ---
 
-## 6. 시각화 — `visualizations/index.json` + `{viz_id}.html`
+## 6. 시각화 — `visualizations/index.json` + 에셋
 
-동적/인터랙티브 시각화는 **자체완결 `.html` 에셋**으로 저장하고 id로 참조한다(인라인 HTML 문자열 금지 — JSON 비대화·diff 불가·CSP 샌드박스 곤란). 레지스트리가 메타데이터·바인딩·샌드박스를 선언한다.
+시각화는 에셋 파일로 저장하고 id로 참조한다(인라인 문자열 금지 — JSON 비대화·diff 불가·CSP 샌드박스 곤란). 레지스트리(`index.json`)가 메타데이터·바인딩·샌드박스를 선언한다. 유형은 두 갈래다:
+
+- **`type:"frames"` — 사전 렌더 프레임 상태 시각자료 (2026-07-07 신설, math 신규 표준)**: §6.1. 실시간 인터랙션 없음 — 상태 버튼이 미리 렌더된 프레임(이미지)을 교체하는 **유사 인터랙션**.
+- **`type:"interactive"|"animation"|"plot"` — 자체완결 HTML (레거시·일반 트랙)**: 아래 기존 규격. **math 신규 저작에서는 HTML viz 신규 등록을 금지한다(검수 기준)** — 파라미터 조작이 학습의 핵심인 예외적 경우만 `notes.md` 사유 + 검수 승인으로 허용. 기존 수학 4챕터의 HTML viz는 유예(재저작 시 frames로 이관). 비수학 트랙은 기존 표준 유지.
 
 ```jsonc
 {
@@ -316,6 +460,47 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 - iframe `sandbox="allow-scripts"`만(no `allow-same-origin`, no top-navigation). **외부 네트워크 호출 금지**(자체완결).
 - 부모가 디자인 토큰을 CSS 커스텀 속성으로 주입: `--color-primary:#0066cc`, `--canvas:#ffffff`, `--ink:#1d1d1f`, SF Pro/Inter 스택, 8px 간격 스케일. viz는 **인라인 hex 금지**, 토큰만 사용, 단일 블루 액센트.
 - 품질 게이트가 에셋의 `sandbox` 선언 존재와 외부 `http(s)://` 페치 부재를 검사한다.
+
+### 6.1 `type:"frames"` — 사전 렌더 프레임 상태 시각자료 (2026-07-07 신설)
+
+**실시간 인터랙션 없음.** 필요한 개념에만 **상태 전환 버튼**을 두고, 버튼이 **미리 렌더된 프레임(이미지 src)을 교체**한다(예: [경로 a→b] / [b→a] / [겹침]). 상태별로 **개별 프레임**(또는 짧은 전환 클립)을 렌더한다 — **하나의 긴 GIF로 묶지 않는다**(임의 상태 점프·되돌아가기를 위함). 기하학적 내용의 렌더 도구는 **Manim**을 표준으로 한다.
+
+```jsonc
+{
+  "id": "vector-addition-paths",
+  "title": "벡터 덧셈 — 두 경로",
+  "type": "frames",
+  "bound_section": "vector-addition",
+  "frames": {
+    "default_state": "a-then-b",
+    "aspect_ratio": "16:9",                              // 프레임 로드 전 박스 확보(레이아웃 시프트 방지)
+    "source": "src/vector_addition_paths.py",            // Manim/matplotlib 소스 — 함께 커밋(재렌더 재현성)
+    "renderer": "manim",                                  // "manim" | "matplotlib" (검수·재렌더 참고)
+    "states": [
+      { "id": "a-then-b", "label": "경로 a→b",
+        "frame": "frames/vector-addition-paths/a-then-b.webp",
+        "alt": "a를 먼저 이동한 뒤 b를 이동한 경로" },
+      { "id": "b-then-a", "label": "경로 b→a",
+        "frame": "frames/vector-addition-paths/b-then-a.webp", "alt": "..." },
+      { "id": "overlap", "label": "겹침",
+        "frame": "frames/vector-addition-paths/overlap.webp", "alt": "..." }
+    ],
+    "clips": [                                            // 선택 — 상태쌍별 짧은 전환 클립(없으면 즉시 교체)
+      { "from": "a-then-b", "to": "b-then-a",
+        "asset": "frames/vector-addition-paths/a-then-b__b-then-a.webm" }
+    ]
+  }
+  // frames 타입은 asset·sandbox·params 불요(정적 이미지 — 스크립트 0, 샌드박스 무의미)
+}
+```
+
+규칙:
+- `states`는 **1개 이상** — 1개면 정적 그림(버튼 없음, Manim 스틸도 이 타입으로 통일). **2개 이상이면 각 상태에 `label` 필수**(상태 버튼 텍스트). 상태는 2~4개 권장(비교·전환·겹침이 학습 포인트일 때만 다중 상태).
+- 파일 형식: 프레임 = `.webp`/`.png`, 클립 = `.webm`/`.mp4`(상태 전환마다 **개별 파일**). **`.gif` 전면 금지**(게이트 §8-15 — 긴 GIF로 상태를 묶는 우회 차단).
+- 파일 레이아웃: `visualizations/frames/{viz_id}/{state_id}.webp` · `visualizations/frames/{viz_id}/{from}__{to}.webm`(클립) · `visualizations/src/{viz_id}.py`(**소스 커밋 필수**).
+- **Manim 정책**: 저작자가 로컬에서 렌더 → 프레임 + `.py` 소스를 함께 커밋. **파이프라인·게이트는 Manim을 실행하지 않는다** — 파일 실재·확장자·참조 정합만 검증(§8-14). 렌더 이미지에는 토큰 주입이 불가하므로 디자인 정합(화이트 캔버스·`#1d1d1f` ink·단일 블루 `#0066cc`)은 저작 표준(math-track.md 팔레트 상수)으로 강제하고 검수가 육안 확인한다.
+- `alt`는 모든 프레임에 필수(접근성 — 그 상태가 무엇을 보여주는지 1문장).
+- 개념 섹션과의 바인딩은 기존과 동일(`bound_section` + §3.2 `visual.viz` 참조).
 
 ---
 
@@ -349,13 +534,17 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 
 `prerequisites`는 `{track}.{slug}` 또는 동일 트랙 내 `{slug}`로 표기한다.
 
+**커리큘럼 자유 접근 정책 (2026-07-06):** `prerequisites`는 **권장 선행(표시용)** 메타데이터다 — 학습 순서를 추천할 뿐, 서버·클라이언트 어디서도 레슨 접근을 잠그는 데 사용하지 않는다(모든 발행 레슨은 누구나 즉시 접근 가능; AI 백그라운드가 있는 학습자는 원하는 레슨만 골라 학습). 저작 시에는 여전히 점증적 설계(앞 레슨 개념 재사용)를 전제로 채우되, 이는 추천 경로이지 잠금 조건이 아니다. 문제 난이도 easy→medium→hard **시스템 순차 졸업(§4.2)은 별개 축으로 그대로 유지**된다.
+
+**루트(추천 경로) 레이어 (2026-07-06 확정, [향후] 스키마 설계):** 커리큘럼의 최종 형태는 **공통 기초(Foundation: 데이터 핸들링·AI 수학·핵심 ML·딥러닝 기초) → 3루트(AI 엔지니어★콘텐츠 MVP / AI 리서치 / 응용 도메인(무순서))** 체계다(기획서 §5). 과목 트랙(`tracks[]`: math/ml/nlp/cv 등)은 **콘텐츠 저장·표시 축으로 유지**하고, 루트는 그 위에서 레슨들을 추천 순서로 엮는 큐레이션 레이어다 — [향후] `routes.v1`(루트→스테이지→레슨 참조, curriculum.v1에 additive) 설계 예정이며 이 문서에서는 아직 스키마를 확정하지 않는다. 루트는 자유 접근 정책과 정합해야 한다: **선수강 강제·접근 잠금에 사용 금지**(추천 표시 전용). math 트랙의 태그 정리(F-CURR-001 `tags`)가 이 "순서를 모르는 학습자에게 정돈된 추천을 제공"하는 방식의 선례다.
+
 ---
 
 ## 8. 품질 게이트 단언 (요약 — 상세는 content-pipeline/references/quality-gates.md)
 
 단계 2(Validate) 단언:
 1. **3프레임워크 존재**: 모든 코드 셀에 `numpy`·`pytorch`·`tensorflow` 변형이 모두 존재하고 비어있지 않음.
-2. **이중 깊이 존재**: 모든 개념 섹션에 `depth.easy`·`depth.master`가 존재(예외는 `depth_parity:false` 표기).
+2. **개념 본문 존재 [2026-07-07 개정]**: math concept-only는 `body.flow`(신규 표준)가 비어있지 않거나 `body.body_md`(레거시 유예)가 비어있지 않음. 기존 실습/모델 레슨은 `depth.easy`·`depth.master`가 존재(예외는 `depth_parity:false` 표기).
 3. **viz 샌드박스**: 모든 viz 에셋이 `sandbox` 선언을 갖고 외부 네트워크 참조가 없음.
 4. **모델 레슨 정합**: `is_model_lesson`이면 `applied.json`의 `applied_example`·`architecture`가 존재.
 
@@ -366,6 +555,19 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 8. **`static_output` 존재**: 모든 코드 셀의 모든 변형에 `static_output`과 `reveal_on_complete`가 존재(easy=`false`, medium/hard=`true`).
 9. **2축 난이도 규칙**: easy=일부 빈칸·오답 없음, medium=빈칸 증가·오답 2N, hard=전체 빈칸·오답 없음·힌트 없음. (easy/hard 오답 없음은 정상.)
 10. **졸업 가능성**: `full_solution`+`slots`+`block_split`이 모든 변형에 항상 존재(타이핑 모드 확장 보장).
+
+단계 2(Validate) 섹션 정리 카드·예시 코드 단언 [2026-07-06 신설 — §3.1]:
+11. **`summary` 형식(존재 시)**: `one_liner`가 비어있지 않음 + `formulas[].katex`가 KaTeX로 파싱 가능 + 각 `symbols[].{sym,meaning}` 존재 + `note`/`plain`/`meaning`/`cautions[]` 산문 속 수식 조각이 `$...$`로 감싸짐(생짜 TeX 노출 금지) + **`note`·`plain`·`cautions[]`는 구 단위로 짧음**(긴 서술 문장은 반려, §3.1 개념서 원칙) + `cautions`는 3개 이하 + `media`가 있으면 `visualizations/index.json`에 실재하는 id(렌더는 안 하되 대표 지정 정합성 유지). (선택 필드이므로 부재는 통과.)
+11-1. **`summary.narrative` 형식(존재 시, 2026-07-06 신설)**: `what_md`·`why_md`·`when_md`·`how_md`·`recap_md` **5필드 모두 비어있지 않음** + `what_formulas[].katex`가 KaTeX로 파싱 가능(순수식, `$` 없음) + 각 `what_formulas[].vars[].{sym,meaning}` 존재 + 산문(`*_md`) 속 수식 조각이 `$...$`로 감싸짐(생짜 TeX 노출 금지) + 산문 어체가 ~습니다체(§2b) + **문답당 2~5문장 내**(본문 수준 장문 반려) + `recap_md`는 1~3줄. narrative가 있어도 `one_liner` 필수는 유지(단언 11과 중첩 적용). (선택 필드이므로 부재는 통과 — 부재 시 기존 표형 카드로 렌더.)
+12. **`code_illustration` 형식(존재 시)**: `code`가 파이썬 AST로 파싱 가능 + `language=="python"` + `framework=="numpy"` + `explanation_md` 존재 + `static_output`이 있으면 문자열. (선택 필드이므로 부재는 통과. 읽기 전용 정적 셀이므로 실행·골든 없음.)
+
+단계 2(Validate) 수학 flow·frames 단언 [2026-07-07 신설 — §3.2·§6.1]:
+13. **`flow` 형식(존재 시)**: 각 블록의 `type`이 `text|visual|formula|code` 중 하나 · `text.body_md`·`visual.body_md` 비어있지 않음([시각→설명] 단위 — visual 아래 해설 필수) · `visual.viz`가 `visualizations/index.json`에 실재하는 id · `formula.katex`가 KaTeX로 파싱 가능(순수식, `$` 없음) + `note`/`plain`/`vars[].meaning` 산문 속 수식 조각 `$...$` 래핑·구 단위 짧게(단언 11 규칙 이관) · `code.code`가 파이썬 AST로 파싱 가능 + `explanation_md` 존재 + `static_output`이 있으면 문자열(단언 12 규칙 이관) · 산문 어체 ~습니다체. **visual 블록이 0개인 섹션은 warning**(반려 아님 — 검수 플래그).
+13-1. **flow-레거시 배타**: `flow`가 있는 섹션에 `body_md`(flow 밖 직속)·`media`(body 직속)·`summary`·`code_illustration`이 함께 존재하면 반려(이중 렌더·혼합 모델 방지 — math 신규 정리 카드 사용 중단의 기계적 강제. 레거시 섹션은 flow가 없으므로 자동 유예되며 단언 2·11·11-1·12가 그대로 적용).
+14. **`frames` 형식(`type:"frames"` 존재 시)**: `frames.states`가 1개 이상 · `default_state`가 states에 실재 · 각 `states[].frame` 파일이 실재하고 확장자가 `.webp|.png` · 각 `states[].alt` 존재 · states 2개 이상이면 각 `label` 존재 · `clips[].{from,to}`가 states에 실재하는 id + `clips[].asset` 파일 실재·확장자 `.webm|.mp4` · `frames.source`(`src/*.py`) 파일 실재. frames 타입에는 `asset`/`sandbox` 불요(HTML 계열은 단언 3 그대로).
+15. **GIF 금지**: `visualizations/` 트리 전체에 `.gif` 파일이 존재하면 반려(하나의 긴 GIF로 상태를 묶는 우회 차단 — 상태 점프·되돌아가기 보장).
+15-1. **math HTML viz 신규 억제(warning)**: math 레슨에서 `type:"interactive"|"animation"|"plot"` 항목은 warning 플래그(하드 반려 ✗ — 기존 4챕터 유예). 신규 등록 금지의 강제는 검수 기준(§6 규칙·notes.md 사유+검수 승인 예외)으로 운용.
+16. **제한 스타일 스팬 형식(존재 시, 2026-07-07 신설 — §3.2)**: 산문 md 필드의 `<span data-*>`는 `data-color`(primary|emphasis|muted|ink)·`data-size`(small|large)·`data-align`(left|center|right)만 허용 + 값이 enum에 실재. `style=` 속성·`<font>`·원시 hex(`#RGB`) 포함 시 반려. `data-align` 스팬은 문단 전체 단일 래퍼일 것.
 
 [향후 고도화 — AI 컴파일러] 단계 3(Golden-Gen): 골든은 `framework × difficulty × seed`로 생성. 단계 4(Auto-Verify): 단언은 프레임워크 변형별로 실행하며 현실 지표 상한은 데이터셋 기준. **MVP에서는 골든 단언을 실행하지 않는다**(검증=결정론 슬롯 매칭, 출력=`static_output`).
 

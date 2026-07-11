@@ -21,7 +21,7 @@
 - **스키마**: 코스/레슨/셀이 계약(`shared-types.md`)의 필드를 만족. 필수 필드 누락 없음.
 - **AST 파싱**: 모든 코드 셀의 `full_solution`이 파이썬으로 파싱 가능(의도적 버그 셀은 예외 — 메타에 `intentional_error: true` 표식).
 - **3프레임워크 완전성**: 모든 코드 셀에 `numpy`·`pytorch`·`tensorflow` 변형이 모두 존재·비어있지 않음.
-- **이중 깊이 완전성**: 모든 개념 섹션에 `depth.easy`·`depth.master`가 존재·비어있지 않음. 예외는 `depth_parity:false` 표기 시에만 허용.
+- **개념 본문 완전성 [2026-07-07 개정]**: math concept-only 레슨은 모든 개념 섹션에 `body.flow`(신규 표준, content-schema §3.2)가 비어있지 않거나 `body.body_md`(레거시 유예)가 존재·비어있지 않음. 기존 실습/모델 레슨은 `depth.easy`·`depth.master`가 존재·비어있지 않음. 예외는 `depth_parity:false` 표기 시에만 허용.
 - **viz 샌드박스**: 모든 시각화 에셋이 `sandbox`(allow-scripts, no allow-same-origin) 선언을 갖고, 외부 `http(s)://` 네트워크 참조가 없음.
 - **모델 레슨 정합**: `metadata.is_model_lesson`이면 `applied.json`의 `applied_example`·`architecture`(nodes/edges)가 존재.
 - **개념↔실습 정합**: 레슨에 좌측 개념과 우측 셀이 모두 존재(통합 학습 페이지 단위).
@@ -33,6 +33,20 @@
 - **`static_output` 존재**: 모든 코드 셀의 모든 변형에 `static_output`과 `reveal_on_complete`가 존재(easy=`false`, medium/hard=`true`).
 - **2축 난이도 규칙**: easy=일부 빈칸·오답 없음, medium=빈칸 증가·오답 2N, hard=전체 빈칸·오답 없음·힌트 없음. (easy/hard 오답 없음은 정상 — 변별 축은 medium만, hard는 재구성량 축.)
 - **졸업 가능성**: `full_solution`+`slots`+`block_split`이 모든 변형에 항상 존재(타이핑 모드 확장 보장).
+
+**섹션 정리 카드·예시 코드 단언(content-schema §8-11·12, 2026-07-06 신설 — 선택 필드, 존재 시에만 강제):**
+- **`summary` 형식**: 존재 시 `one_liner`가 비어있지 않음 + 각 `formulas[].katex`가 KaTeX로 파싱 가능 + 각 `symbols[].{sym,meaning}` 존재 + `media`가 있으면 그 id가 `visualizations/index.json`에 실재(단, 정리 카드 렌더러는 media 미표시 — 대표 지정 메타데이터, 2026-07-06). `formulas[].note`·`formulas[].plain`·`cautions[]`·`symbols[].meaning` 산문 속 수식 조각은 `$...$`로 감싸야 함(달러 없는 생짜 TeX — `\^{`·`_{`·`\\` 패턴이 `$..$` 밖에 있으면 실패). **개념서 스타일(2026-07-06)**: `note`/`plain`/`cautions[]`는 구 단위로 짧아야 하고(긴 서술 문장 반려), `cautions`는 3개 이하, `plain`은 공식의 일상어 직역일 때만(억지 비유 반려). (부재는 통과.)
+- **`summary.narrative` 형식(존재 시, 2026-07-06 신설 — What·Why·When·How 서사형 카드, content-schema §8-11-1)**: `what_md`·`why_md`·`when_md`·`how_md`·`recap_md` 5필드 모두 비어있지 않음 + `what_formulas[].katex` KaTeX 파싱 가능(순수식, `$` 없음) + 각 `what_formulas[].vars[].{sym,meaning}` 존재 + `*_md` 산문 속 수식 조각 `$...$` 래핑(생짜 TeX 반려) + ~습니다체(§2b) + **문답당 2~5문장 내**(본문 수준 장문 반려) + `recap_md` 1~3줄 + Why에 세 갈래(배우는 이유·이름의 유래·공식의 필연성)가 담겼는지, How가 유도 논리 흐름을 보이는지(결과 재진술만이면 반려). narrative가 있어도 `one_liner` 필수 유지. (부재는 통과 — 기존 표형 카드 렌더.)
+- **`code_illustration` 형식**: 존재 시 `code`가 파이썬 AST로 파싱 가능 + `language=="python"` + `framework=="numpy"` + `explanation_md` 존재 + `static_output`이 있으면 문자열. 읽기 전용 정적 셀이므로 실행·골든 없음. (부재는 통과.)
+
+> **⚠ §3.1 필드는 math 신규 저작에서 사용 중단(deprecated for math, 2026-07-07)** — 위 summary/narrative/code_illustration 단언은 **레거시 데이터 한정**으로 유지된다. 신규 math 저작은 아래 flow 단언을 따른다.
+
+**수학 flow·frames 단언(content-schema §8-13~15, 2026-07-07 신설 — §3.2·§6.1):**
+- **`flow` 형식(존재 시)**: 각 블록 `type`이 `text|visual|formula|code` 중 하나 · `text.body_md`·`visual.body_md` 비어있지 않음(**[시각→설명] 단위 — visual 아래 해설 필수**) · `visual.viz`가 `visualizations/index.json` 실재 id · `formula.katex` KaTeX 파싱 가능(순수식, `$` 없음) + `note`/`plain`/`vars[].meaning` 산문 속 수식 조각 `$...$` 래핑·구 단위 짧게 · `code.code` 파이썬 AST 파싱 가능 + `explanation_md` 존재 + `static_output`이 있으면 문자열 · 산문 어체 ~습니다체. **visual 블록 0개인 섹션은 warning**(반려 아님 — 검수 플래그).
+- **flow-레거시 배타**: `flow`가 있는 섹션에 `body_md`(flow 밖)·`media`(body 직속)·`summary`·`code_illustration`이 함께 존재하면 반려(이중 렌더·혼합 모델 방지). 레거시 섹션(flow 부재)은 자동 유예 — 기존 단언들 그대로 적용.
+- **`frames` 형식(viz `type:"frames"` 존재 시)**: `states` ≥1 · `default_state`가 states 실재 · 각 `frame` 파일 실재 + 확장자 `.webp|.png` · 각 `alt` 존재 · states ≥2면 각 `label` 존재 · `clips[].{from,to}` states 실재 + `asset` 파일 실재·확장자 `.webm|.mp4` · `frames.source`(`src/*.py`) 파일 실재. frames 타입에는 `asset`/`sandbox` 불요(HTML 계열은 viz 샌드박스 단언 그대로). **게이트는 Manim을 실행하지 않는다** — 산출물 실재·정합만 검증.
+- **GIF 금지**: `visualizations/` 트리 전체에 `.gif` 파일 존재 시 반려(긴 GIF로 상태를 묶는 우회 차단 — 상태 점프·되돌아가기 보장).
+- **math HTML viz 신규 억제(warning)**: math 레슨의 `type:"interactive"|"animation"|"plot"` 항목에 warning 플래그(기존 4챕터 유예 — 하드 반려 ✗, 강제는 사전 검수 §5).
 
 **[향후 고도화 — AI 컴파일러]** classification 정합: 각 셀의 `classification`(REAL/SIMULATE/HYBRID/DETERMINISTIC)이 AST 기반 자동 분류와 일치, 프레임워크별 `classification`과 `golden_required`가 정합(SIMULATE만 true). MVP 셀에는 적용하지 않는다.
 
@@ -81,6 +95,12 @@
 - **오개념 위험**: 출력·서술이 흔한 오개념을 심거나 강화하지 않는가.
 - **개념↔실습 정합**: 좌측 개념이 우측 셀에서 실제로 블록 배치로 체화되는가(개념 따로 코드 따로 아님).
 - **에러 셀의 교육 가치**: 의도적 에러 셀의 정적 에러 출력이 디버깅 학습에 유효한 형태인가(진짜 트레이스백 형태).
+- **수학 flow 구성 품질(§3.2, 2026-07-07 신설)**: ① **[시각→설명] 교차 리듬** — 긴 text 블록 연속(글 벽)·visual 블록 연속(시각 벽)은 반려, 시각자료마다 아래 해설이 그 시각자료를 **실제로** 해설하는가(무관한 산문이면 반려) ② **깊이 적정** — 리서치 수준 전개(엄밀 증명·논문 세부)는 반려, 실무·엔지니어 활용에 충분한 깊이 + 수학적·기하학적 직관 경험이 담겼는가("쉽게 풀어주는 동영상을 보는 느낌") ③ **콘텐츠 축 커버리지** — ①개념 ②AI 연결 ③수학 vs 코드 표기 차이 ④코드 시연 ⑤실무 데이터 활용이 해당하는 만큼 다뤄졌는가, 생략된 축은 `notes.md`의 섹션별 사유와 대조(사유 없는 누락 반려, 억지 적용도 반려) ④ formula/code 블록이 §3.1 이관 규칙(구 단위·`$...$` 래핑·소규모 결정론·static_output 실제 실행 일치)을 지키는가.
+- **수학 가독성 리듬(math-track §2b, 2026-07-09 신설 — readability-pilot 확정)**: ① **도입 훅** — 섹션 첫 블록이 `> <span data-color="emphasis">**왜 배우나요?**</span> …` + `**AI 어디에 쓰이나요?**` 콜아웃인가(누락 반려, 라벨 emphasis 스팬 누락은 warning) ② **소제목 분할** — 본문이 `### 소제목` 독립 블록으로 2~4개 의미 단위로 나뉘는가(소제목 없는 장문 연속 = 글 벽 반려), 소제목이 비유에 기대지 않고 개념 중심인가 ③ **구간 정리** — `> **한 줄 정리**` 콜아웃이 핵심 단위에 2개 내외(종합 섹션 0~1, 남발 반려) ④ **블록 분리** — 산문 text 블록에 `###`/`>` 혼입 시 반려(독립 블록 강제 — 인라인 편집성) ⑤ **비유 원칙** — 정의 선행(비유가 정의 대체 시 반려), 섹션당 비유 1개·1~2문장(이중 비유 반려), 1:1 대응 명시 + 수학 용어 착지 문장, 의인화·이야기 확장 반려 ⑥ 분량 — 리듬 도입이 분량 증가로 이어졌는지(중복 정리 여부) 확인.
+- **시각자료 설계-우선·디자인 스펙(math-track §4, 2026-07-09 신설)**: ① 렌더 전 설계(학습자 난점 진단·표현 선택+근거·스토리보드)가 notes.md에 있는가 ② 표현이 유형에 맞는가(§4.1 매핑 — 행렬곱=숫자 격자 계산구조 O / 공간 shear X, 텐서=실제 숫자 블록 O / 추상 벡터 X, 기하 변환은 정말 최선일 때만) ③ 디자인 스펙(§4.2·tools/viz/DESIGN.md) 준수 — **프레임 안 한글 없음**(있으면 반려, ASCII·mathtext만), 각진 형태(둥근 모서리 반려), 정사각 격자, 고대비 굵은 테두리, 강조 위계, **가운데 정렬**(콘텐츠가 프레임 좌우로 치우치면 반려 — xlim/ylim을 주 그래픽 중심 대칭으로, 잉크 bbox 좌우 여백 대칭 확인) ④ 수학 정확도(Python 계산값·실제 반복·참 밀도 등, 손그림 근사 반려) ⑤ vizstyle 모듈 사용(일관 팔레트).
+- **frames 시각자료 품질(§6.1, 2026-07-07 신설)**: 상태 설계가 학습 포인트(비교·전환·겹침)를 담는가(불필요한 다중 상태·상태 1개로 충분한데 쪼갬은 반려), `label`이 상태를 명확히 말하는가, 프레임이 `src/*.py` 소스와 정합하는가(소스 없는 프레임·소스와 다른 프레임 반려), 디자인 정합(화이트 캔버스·ink `#1d1d1f`·단일 블루 `#0066cc` — 렌더 이미지는 육안 확인), **math 신규 HTML viz(interactive 등)는 반려**(notes.md 사유+검수 승인 예외만 허용).
+- **정리 카드 품질(수학 §3.1) [레거시 데이터 한정]**: `one_liner`가 개념을 정확히 1문장으로 담는가, `formulas`가 본문 핵심 공식과 정합하는가, `symbols`가 본문에 실제 등장한 기호만인가(과잉·누락 없음), `media` 대표 시각자료가 그 개념을 잘 나타내는가. (math 신규 저작에서 summary/narrative 발견 시 반려 — flow로 통합할 것.)
+- **예시 코드 품질(수학 §3.1) [레거시 데이터 한정]**: `code`가 개념을 정직하게 구현하는 소규모·결정론 코드인가(억지 코드화 아님), `static_output`이 그 코드 실제 실행 결과와 일치하는가, `explanation_md`가 코드↔공식 매핑을 짚는가. (신규는 flow의 `code` 블록에 동일 기준 적용.)
 
 [향후 고도화 — AI 컴파일러] 게이트 착수 시 골든 출력의 수학적 정합성(단계 4 통과)·서술 자연스러움(로그가 실제 학습 로그처럼 읽히는가)도 사전 심사에 추가된다.
 

@@ -54,6 +54,7 @@
   --color-err: #b42318;
   --color-err-border: #f0c0ba;
   --color-err-surface: #fdf3f2;
+  --color-emphasis: #d92d20; /* 개념 본문 강조(굵게) 색 — 핵심어 하이라이트 */
 
   /* ---- Radius ---- */
   --radius-slot: 7px;
@@ -318,6 +319,30 @@ h2 {
 .tok-builtin {
   color: #7c4dff;
 }
+/* 코드 미니 사전 토큰(2026-07-09) — 평소엔 다른 코드와 똑같이 보이고(무장식),
+   hover/포커스 시에만 클릭 힌트(점선 밑줄+포인터). 발견성은 코드 셀 우상단
+   "함수·메소드 클릭" 배지가 담당한다(2026-07-10 사용자 확정 — 토큰 자체는 평시 무장식).
+   button 요소지만 pre의 공백 정렬을 깨지 않도록 전면 리셋. */
+.tok-dict {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  white-space: inherit;
+  vertical-align: baseline;
+  cursor: text;
+}
+.tok-dict:hover,
+.tok-dict:focus-visible {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  color: var(--color-primary);
+}
 
 /* ---- 활동 잔디 (마이페이지 일일 활동 히트맵) — 초록 3단계, hex는 이 파일에만 허용 ---- */
 .grass-1 {
@@ -362,14 +387,22 @@ h2 {
   letter-spacing: -0.3px;
   margin: 1.1em 0 0.5em;
 }
+/* h3 = 섹션 내부 소제목(콘텐츠 분할 리듬, 2026-07-08) — 본문(17px)보다 또렷하게,
+   위 여백을 크게 둬 "쉬는 구간"을 만든다 */
 .concept-prose h3 {
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 19px;
+  font-weight: 700;
   letter-spacing: -0.3px;
-  margin: 1em 0 0.4em;
+  margin: 2em 0 0.55em;
+}
+.concept-prose h3:first-child {
+  margin-top: 0.4em;
 }
 .concept-prose strong {
   font-weight: 600;
+  /* (2026-07-09 사용자 결정) 볼드는 색을 강제하지 않는다 — 이전의 "강조=붉은색"
+     자동 착색(2026-07-05)은 인라인 편집기의 색 도구(data-color="emphasis")로 대체.
+     붉은 강조가 필요한 단어는 편집기에서 명시적으로 색을 지정한다. */
 }
 .concept-prose ul,
 .concept-prose ol {
@@ -389,11 +422,21 @@ h2 {
   color: var(--color-primary);
   text-decoration: none;
 }
+/* blockquote = 강조 콜아웃 카드(2026-07-08) — 구간 정리("한 줄 정리")·도입 훅
+   ("왜 배우나요/AI 어디에")을 본문과 시각적으로 분리해 쉬는 구간을 만든다 */
 .concept-prose blockquote {
-  margin: 0.9em 0;
-  padding: 0.3em 0 0.3em 1rem;
+  margin: 1.2em 0;
+  padding: 0.85em 1.1rem;
   border-left: 3px solid var(--color-primary);
-  color: var(--color-secondary);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-accent-surface);
+  color: var(--color-ink);
+}
+.concept-prose blockquote p {
+  margin: 0 0 0.45em;
+}
+.concept-prose blockquote p:last-child {
+  margin-bottom: 0;
 }
 .concept-prose code {
   font-family: var(--font-mono);
@@ -409,4 +452,205 @@ h2 {
   margin: 0.6em 0;
   overflow-x: auto;
   overflow-y: hidden;
+}
+/* 크기 상속 변형 — 정리 카드 기호표·공식 노트처럼 본문(17px)보다 작은 보조 텍스트 컨텍스트용.
+   문단 사이에 작은 간격을 둬야 편집 중 Enter(새 문단)가 시각적으로도 줄바꿈으로
+   보인다 — margin:0이면 두 문단이 붙어 하나의 줄처럼 보여 "줄바꿈이 안 된다"는
+   착시를 일으킨다(2026-07-08). 마지막 문단은 카드 안에서 여백이 남지 않게 0으로.
+*/
+.concept-prose--inherit {
+  font-size: inherit;
+  line-height: inherit;
+}
+.concept-prose--inherit p {
+  margin: 0 0 0.35em;
+}
+.concept-prose--inherit p:last-child {
+  margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   인라인 편집기(F-CONTENT-001) — apple-design-system 토큰만 사용(인라인 hex 없음).
+   편집 가능 영역은 accent-surface 틴트 + hairline 아웃라인으로 표시, 포커스 시 primary.
+--------------------------------------------------------------------------- */
+.cm-editable {
+  outline: 1px solid var(--color-hairline);
+  outline-offset: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-surface);
+  padding: 6px 10px;
+  white-space: pre-wrap; /* 다중 공백·하드브레이크 앞 공백 보존 */
+  transition: outline-color 0.12s ease;
+}
+.cm-editable:focus {
+  outline: 2px solid var(--color-primary);
+}
+.cm-editable p:last-child {
+  margin-bottom: 0;
+}
+/* 편집 불가 원자 토큰(수식·코드스팬·링크·이미지·HTML) — 통째 이동/삭제만 */
+.cm-atom {
+  display: inline;
+  border-radius: 4px;
+  background: var(--color-surface-muted);
+  padding: 0 3px;
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  color: var(--color-secondary);
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* 원시 마크다운 소스 폴백 textarea */
+.cm-source {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: var(--color-surface-code);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+.cm-source:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+
+/* ---------------------------------------------------------------------------
+   제한 스타일 스팬(F-CONTENT-001 슬라이스2, content-schema §3.2) — 학습자 렌더
+   (.concept-prose)와 인라인 에디터(.cm-editable도 .concept-prose)에 공통 적용.
+   값은 디자인 토큰 enum만(인라인 hex 없음).
+--------------------------------------------------------------------------- */
+.concept-prose [data-color="primary"] {
+  color: var(--color-primary);
+}
+.concept-prose [data-color="emphasis"] {
+  color: var(--color-emphasis);
+}
+.concept-prose [data-color="muted"] {
+  color: var(--color-muted);
+}
+/* 명시적 검정 — "기본"(스팬 제거·상속)과 달리 주변 맥락 색과 무관하게 본문 잉크색 고정 */
+.concept-prose [data-color="ink"] {
+  color: var(--color-ink);
+}
+.concept-prose [data-size="small"] {
+  font-size: 0.85em;
+}
+.concept-prose [data-size="large"] {
+  font-size: 1.2em;
+}
+/* 문단 정렬 — 래퍼 span은 블록으로 승격해야 text-align이 적용된다.
+   에디터에서는 <p data-align>에 직접 붙고, 학습자 렌더에서는 문단 전체를 감싸는
+   <span data-align> 래퍼에 붙는다(둘 다 동일 규칙으로 커버). */
+.concept-prose [data-align] {
+  display: block;
+}
+.concept-prose [data-align="left"] {
+  text-align: left;
+}
+.concept-prose [data-align="center"] {
+  text-align: center;
+}
+.concept-prose [data-align="right"] {
+  text-align: right;
+}
+
+/* ---- 인라인 편집 미니 툴바(각 WYSIWYG 필드 상단) — 토큰만 ---- */
+.cm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+}
+.cm-tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.cm-tool-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 3px;
+  background: var(--color-hairline);
+}
+.cm-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-secondary);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+.cm-tool:hover {
+  border-color: var(--color-hairline);
+  color: var(--color-ink);
+}
+.cm-tool:active {
+  transform: scale(0.95);
+}
+.cm-tool--on {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: var(--color-accent-surface);
+}
+.cm-tool-label {
+  margin: 0 2px 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+}
+
+/* ---- 필드별 뷰 토글([플랫폼 보기] · [마크다운 보기]) — 2026-07-08 ---- */
+.cm-viewtoggle {
+  display: inline-flex;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.cm-viewtoggle-btn {
+  padding: 2px 8px;
+  border: none;
+  background: var(--color-canvas);
+  color: var(--color-faint);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+.cm-viewtoggle-btn + .cm-viewtoggle-btn {
+  border-left: 1px solid var(--color-hairline);
+}
+.cm-viewtoggle-btn:hover {
+  color: var(--color-ink);
+}
+.cm-viewtoggle-btn--on {
+  color: var(--color-primary);
+  background: var(--color-accent-surface);
 }

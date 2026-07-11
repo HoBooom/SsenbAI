@@ -1,4 +1,4 @@
-import { getApplied, getConcept, getLesson, getNotebook } from "@/lib/api";
+import { getApplied, getConcept, getLesson, getNotebook, getViz } from "@/lib/api";
 import { LessonView } from "@/components/lesson/LessonView";
 import { LessonPreviewClient } from "@/components/lesson/LessonPreviewClient";
 
@@ -11,11 +11,12 @@ export default async function LessonPage({
   params: Promise<{ lessonId: string }>;
 }) {
   const { lessonId } = await params;
-  const [lesson, concept, notebook, applied] = await Promise.all([
+  const [lesson, concept, notebook, applied, viz] = await Promise.all([
     getLesson(lessonId),
     getConcept(lessonId),
     getNotebook(lessonId),
     getApplied(lessonId),
+    getViz(lessonId),
   ]);
 
   // 서버(무토큰)에서 못 얻은 레슨 = 미발행 또는 미저작 — 검수 권한 세션이면
@@ -31,6 +32,7 @@ export default async function LessonPage({
       concept={concept}
       notebook={notebook}
       applied={applied}
+      viz={viz}
     />
   );
 }

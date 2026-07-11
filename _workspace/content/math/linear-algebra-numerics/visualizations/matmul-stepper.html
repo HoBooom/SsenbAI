@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>행렬곱 스텝퍼 — 행 × 열 = 칸 하나</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  .stage { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; justify-content: center; margin-bottom: var(--s2); }
+  .mat { display: grid; gap: 3px; }
+  .mat .c {
+    width: 42px; height: 36px; display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--hairline); border-radius: 6px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; font-weight: 600;
+  }
+  .mat .c.hi { background: var(--primary); color: var(--canvas); border-color: var(--primary); }
+  .mat .c.done { border-color: var(--primary); color: var(--primary); }
+  .mat .c.empty { color: var(--hairline); }
+  .mlabel { text-align: center; font-size: 12px; color: var(--muted); margin-top: var(--s1); }
+  .op { font-size: 20px; color: var(--muted); }
+  .calc {
+    padding: var(--s2); border: 1px solid var(--hairline); border-radius: 8px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; line-height: 1.7;
+    min-height: 64px; margin-bottom: var(--s2);
+  }
+  .calc b { color: var(--primary); }
+  .calc .hint { font-family: var(--font); color: var(--muted); font-size: 13px; }
+  .btns { display: flex; gap: var(--s1); }
+  button {
+    font-family: var(--font); font-size: 14px; font-weight: 600;
+    padding: 8px 18px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink);
+  }
+  button.primary { background: var(--primary); color: var(--canvas); border-color: var(--primary); }
+  button:disabled { opacity: 0.4; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>행렬곱 스텝퍼 — A(2×3) · B(3×2) = C(2×2)</h1>
+  <p class="sub">"다음"을 누르면 C의 칸이 하나씩 채워집니다. 각 칸 = A의 <b>행</b>과 B의 <b>열</b>을 짝지어 "곱해서 더하기"한 값입니다.</p>
+
+  <div class="stage">
+    <div>
+      <div class="mat" id="A" style="grid-template-columns: repeat(3, 42px);"></div>
+      <div class="mlabel">A — shape (2, 3)</div>
+    </div>
+    <div class="op">·</div>
+    <div>
+      <div class="mat" id="B" style="grid-template-columns: repeat(2, 42px);"></div>
+      <div class="mlabel">B — shape (3, 2)</div>
+    </div>
+    <div class="op">=</div>
+    <div>
+      <div class="mat" id="C" style="grid-template-columns: repeat(2, 42px);"></div>
+      <div class="mlabel">C — shape (2, 2)</div>
+    </div>
+  </div>
+
+  <div class="calc" id="calc"></div>
+
+  <div class="btns">
+    <button id="prev">이전</button>
+    <button id="next" class="primary">다음</button>
+    <button id="reset">처음부터</button>
+  </div>
+</div>
+
+<script>
+  var A = [[1, 2, 3], [4, 5, 6]];
+  var B = [[7, 8], [9, 10], [11, 12]];
+  var m = A.length, k = B.length, n = B[0].length;
+
+  // ---- 실제 행렬곱 계산 ----
+  function matmul(X, Y) {
+    var out = [];
+    for (var i = 0; i < X.length; i++) {
+      var row = [];
+      for (var j = 0; j < Y[0].length; j++) {
+        var s = 0;
+        for (var t = 0; t < Y.length; t++) s += X[i][t] * Y[t][j];
+        row.push(s);
+      }
+      out.push(row);
+    }
+    return out;
+  }
+  var Cmat = matmul(A, B);
+
+  var elA = document.getElementById('A'), elB = document.getElementById('B'), elC = document.getElementById('C');
+  var calc = document.getElementById('calc');
+  var btnPrev = document.getElementById('prev'), btnNext = document.getElementById('next'), btnReset = document.getElementById('reset');
+
+  var step = 0;                       // 0 = 아직 없음, 1..m*n = 채워진 칸 수
+  var TOTAL = m * n;
+
+  function cellDiv(text, cls) {
+    var d = document.createElement('div');
+    d.className = 'c' + (cls ? ' ' + cls : '');
+    d.textContent = text;
+    return d;
+  }
+
+  function render() {
+    // 현재 스텝이 가리키는 칸 (행 우선 순서)
+    var cur = step - 1;                       // -1이면 시작 전
+    var ci = Math.floor(cur / n), cj = cur % n;
+
+    elA.innerHTML = ''; elB.innerHTML = ''; elC.innerHTML = '';
+    for (var i = 0; i < m; i++)
+      for (var t = 0; t < k; t++)
+        elA.appendChild(cellDiv(A[i][t], (cur >= 0 && i === ci) ? 'hi' : ''));
+    for (var t2 = 0; t2 < k; t2++)
+      for (var j = 0; j < n; j++)
+        elB.appendChild(cellDiv(B[t2][j], (cur >= 0 && j === cj) ? 'hi' : ''));
+    for (var i2 = 0; i2 < m; i2++)
+      for (var j2 = 0; j2 < n; j2++) {
+        var idx = i2 * n + j2;
+        if (idx < step - 1) elC.appendChild(cellDiv(Cmat[i2][j2], 'done'));
+        else if (idx === step - 1) elC.appendChild(cellDiv(Cmat[i2][j2], 'hi'));
+        else elC.appendChild(cellDiv('?', 'empty'));
+      }
+
+    if (cur < 0) {
+      calc.innerHTML = '<span class="hint">아직 계산 전입니다. "다음"을 눌러 첫 칸 C[0][0]을 만들어 보세요.</span>';
+    } else {
+      var terms = [], s = 0;
+      for (var t3 = 0; t3 < k; t3++) {
+        terms.push(A[ci][t3] + '×' + B[t3][cj]);
+        s += A[ci][t3] * B[t3][cj];
+      }
+      calc.innerHTML =
+        'C[' + ci + '][' + cj + '] = (A의 ' + ci + '행) · (B의 ' + cj + '열)<br>' +
+        '&nbsp;&nbsp;&nbsp;= ' + terms.join(' + ') + ' = <b>' + s + '</b>' +
+        (step === TOTAL ? '<br><span class="hint">완성! 2×3과 3×2가 만나 안쪽 3이 사라지고 바깥 (2, 2)만 남았습니다.</span>' : '');
+    }
+
+    btnPrev.disabled = step === 0;
+    btnNext.disabled = step === TOTAL;
+  }
+
+  btnNext.addEventListener('click', function () { if (step < TOTAL) { step++; render(); } });
+  btnPrev.addEventListener('click', function () { if (step > 0) { step--; render(); } });
+  btnReset.addEventListener('click', function () { step = 0; render(); });
+  render();
+</script>
+</body>
+</html>

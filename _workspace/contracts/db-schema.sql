@@ -134,7 +134,7 @@ CREATE TABLE lessons (
   level           varchar(10) NOT NULL,
   position        integer NOT NULL DEFAULT 0,
   is_model_lesson boolean NOT NULL DEFAULT false,
-  prerequisites   jsonb NOT NULL DEFAULT '[]',   -- ["{track}.{slug}" | "{slug}"]
+  prerequisites   jsonb NOT NULL DEFAULT '[]',   -- ["{track}.{slug}" | "{slug}"] 권장 선행(표시용) — 접근 잠금에 사용하지 않음(커리큘럼 자유 접근 정책)
   tags            jsonb NOT NULL DEFAULT '[]',
   curriculum_tags jsonb,                          -- 0004 (F-CURR-001) 커리큘럼 표시용 정규 태그(math 태그 필터)
   key_concepts    jsonb,                          -- 0004 주요 개념 (math 챕터 행)
@@ -143,11 +143,12 @@ CREATE TABLE lessons (
   status          varchar(20) NOT NULL DEFAULT 'draft'
                   CHECK (status IN ('draft','in_review','approved','published')),
   content_version integer NOT NULL DEFAULT 1,
-  concept         jsonb,                          -- concept.v1 문서 통저장
+  concept         jsonb,                          -- concept.v1 문서 통저장 (F-CONTENT-001 인라인 편집 = 이 컬럼 PUT 교체 + git dual-write)
   applied         jsonb,                          -- applied.v1 문서(모델 레슨만)
   viz_index       jsonb,                          -- visualizations/index.json
+  updated_by      uuid REFERENCES users(id),      -- 0008 (F-CONTENT-001) 최근 편집자 귀속(콘솔 표시·감사)
   created_at      timestamptz NOT NULL DEFAULT now(),
-  updated_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now(),  -- 0008: 인라인 편집 낙관적 잠금 토큰(expected_updated_at 비교 기준)
   deleted_at      timestamptz
 );
 CREATE INDEX ix_lessons_course ON lessons(course_id);
@@ -275,6 +276,17 @@ CREATE TABLE user_cell_state (
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, cell_id, framework, difficulty)
+);
+
+CREATE TABLE user_section_states (        -- 0007 — 세부 목차(개념 섹션) 진도(개념 전용 레슨)
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  lesson_id   uuid NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  section_id  varchar(100) NOT NULL,      -- concept.sections[].id
+  status      varchar(20) NOT NULL CHECK (status IN ('studying','completed')),  -- studying은 completed 강등 불가
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, lesson_id, section_id)
 );
 
 CREATE TABLE retention_metrics (          -- [MVP] D1/D7·난이도 진행 깊이(게이트 지표)

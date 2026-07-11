@@ -1,0 +1,147 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "positional-encoding-frequency-states",
+      "title": "positional encoding 주파수 — 낮은 차원(고주파) vs 높은 차원(저주파) vs 겹침",
+      "type": "frames",
+      "bound_section": "embedding-and-positional-encoding",
+      "frames": {
+        "default_state": "high-freq",
+        "aspect_ratio": "16:9",
+        "source": "src/positional-encoding-frequency-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "high-freq",
+            "label": "low dim index — 고주파",
+            "frame": "frames/positional-encoding-frequency-states/high-freq.webp",
+            "alt": "차원 인덱스 i=0의 PE 사인파 — 파장이 약 6칸으로 위치마다 값이 빠르게 진동하는 고주파 곡선"
+          },
+          {
+            "id": "low-freq",
+            "label": "high dim index — 저주파",
+            "frame": "frames/positional-encoding-frequency-states/low-freq.webp",
+            "alt": "차원 인덱스 i=12의 PE 사인파 — 파장이 약 200칸이라 50칸을 가도 4분의 1 주기만 도는, 천천히 변하는 저주파 곡선"
+          },
+          {
+            "id": "combined",
+            "label": "여러 차원 겹침 — 위치별 지문",
+            "frame": "frames/positional-encoding-frequency-states/combined.webp",
+            "alt": "고주파·중주파·저주파 파형을 한 그림에 겹치고 위치 12에 세로 점선을 그은 모습 — 각 파형이 그 위치에서 찍는 값의 묶음이 다른 위치와 겹치지 않는 고유한 지문임을 보여주는 그림"
+          }
+        ]
+      }
+    },
+    {
+      "id": "qkv-projection-states",
+      "title": "Q·K·V 투영 — 하나의 토큰이 세 역할로 갈라지기",
+      "type": "frames",
+      "bound_section": "qkv",
+      "frames": {
+        "default_state": "query",
+        "aspect_ratio": "16:9",
+        "source": "src/qkv-projection-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "query",
+            "label": "Q — 질문 벡터로 투영",
+            "frame": "frames/qkv-projection-states/query.webp",
+            "alt": "검은 입력 벡터 x에 W_Q를 곱해 위쪽을 가리키는 파란 Query 벡터가 나오고, 고르지 않은 K·V 투영은 회색 점선으로 흐리게 표시된 그림"
+          },
+          {
+            "id": "key",
+            "label": "K — 열쇠 벡터로 투영",
+            "frame": "frames/qkv-projection-states/key.webp",
+            "alt": "같은 검은 입력 벡터 x에 W_K를 곱해 왼쪽 위를 가리키는 파란 Key 벡터가 나오고, 나머지 Q·V 투영은 회색 점선으로 흐리게 표시된 그림"
+          },
+          {
+            "id": "value",
+            "label": "V — 값 벡터로 투영",
+            "frame": "frames/qkv-projection-states/value.webp",
+            "alt": "같은 검은 입력 벡터 x에 W_V를 곱해 오른쪽 아래를 가리키는 파란 Value 벡터가 나오고, 나머지 Q·K 투영은 회색 점선으로 흐리게 표시된 그림"
+          }
+        ]
+      }
+    },
+    {
+      "id": "attention-scaling-states",
+      "title": "스케일링 유무에 따른 attention weight 분포",
+      "type": "frames",
+      "bound_section": "scaled-dot-product-attention",
+      "frames": {
+        "default_state": "scaled",
+        "aspect_ratio": "16:9",
+        "source": "src/attention-scaling-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "unscaled",
+            "label": "No scaling",
+            "frame": "frames/attention-scaling-states/unscaled.webp",
+            "alt": "스케일링을 하지 않아 점수 분산이 커서 softmax가 한 토큰(tok3)에 90.1%를 몰아준 뾰족한 attention weight 막대그래프"
+          },
+          {
+            "id": "scaled",
+            "label": "Scaled by 1/√d",
+            "frame": "frames/attention-scaling-states/scaled.webp",
+            "alt": "같은 점수를 √d로 나눠 분산을 안정시켜 여섯 토큰에 고르게(최대 29.1%) 분산된 부드러운 attention weight 막대그래프"
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi-head-pattern-states",
+      "title": "multi-head attention — 두 head의 패턴 대비",
+      "type": "frames",
+      "bound_section": "multi-head-attention",
+      "frames": {
+        "default_state": "head-1",
+        "aspect_ratio": "8:7",
+        "source": "src/multi-head-pattern-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "head-1",
+            "label": "head 1 — 인접 토큰에 집중(국소)",
+            "frame": "frames/multi-head-pattern-states/head-1.webp",
+            "alt": "같은 문장 'The cat sat then it slept'에 대한 head 1의 attention weight 히트맵. 대각선 주변만 진해, 각 토큰이 자기 자신과 바로 옆 토큰에 집중하는 국소 패턴을 보인다."
+          },
+          {
+            "id": "head-2",
+            "label": "head 2 — 의미 짝에 집중(it→cat 등)",
+            "frame": "frames/multi-head-pattern-states/head-2.webp",
+            "alt": "같은 문장에 대한 head 2의 attention weight 히트맵. 'it'이 멀리 떨어진 'cat'에, 동사 'sat'과 'slept'이 서로에게 강하게 주목하는 의미 패턴을 보인다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "residual-stability-states",
+      "title": "residual 유무에 따른 활성화 안정성",
+      "type": "frames",
+      "bound_section": "residual-and-layer-norm",
+      "frames": {
+        "default_state": "without-residual",
+        "aspect_ratio": "16:9",
+        "source": "src/residual-stability-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "without-residual",
+            "label": "without residual",
+            "frame": "frames/residual-stability-states/without-residual.webp",
+            "alt": "residual 없이 40개 선형층을 쌓으면 5개 경로의 활성화 norm이 로그 스케일에서 제각기 흩어지며 폭발·소실해 불안정하게 요동친다"
+          },
+          {
+            "id": "with-residual",
+            "label": "with residual + layer norm",
+            "frame": "frames/residual-stability-states/with-residual.webp",
+            "alt": "residual과 layer norm을 넣으면 40개 층을 지나도 5개 경로의 활성화 norm이 출발선 근처 좁은 띠에 평평하게 유지된다"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "latent-to-data-mapping-states",
+      "title": "latent 공간 → data 공간 매핑 — 단순한 구름이 초승달로",
+      "type": "frames",
+      "bound_section": "distribution-and-latent-variable",
+      "frames": {
+        "default_state": "latent",
+        "aspect_ratio": "16:9",
+        "source": "src/latent-to-data-mapping-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "latent",
+            "label": "latent space — 단순한 구름",
+            "frame": "frames/latent-to-data-mapping-states/latent.webp",
+            "alt": "표준정규분포 N(0, I)에서 뽑은 latent 변수 z 400개가 원점 주위에 동그랗게 모인 단순한 점 구름"
+          },
+          {
+            "id": "data",
+            "label": "data space — 초승달 모양",
+            "frame": "frames/latent-to-data-mapping-states/data.webp",
+            "alt": "똑같은 400개 점이 결정론적 비선형 decode를 거쳐 아래로 볼록한 초승달 모양의 복잡한 데이터 분포로 변형된 모습"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vae-reparam-states",
+      "title": "VAE reparameterization — 분포와 샘플",
+      "type": "frames",
+      "bound_section": "vae-and-elbo",
+      "frames": {
+        "default_state": "dist-only",
+        "aspect_ratio": "16:9",
+        "source": "src/vae-reparam-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "dist-only",
+            "label": "분포만",
+            "frame": "frames/vae-reparam-states/dist-only.webp",
+            "alt": "인코더가 만든 latent 분포 q(z|x)=N(mu, sigma^2)를 평균 점과 1sigma·2sigma 타원으로만 표시하고 샘플은 없는 상태"
+          },
+          {
+            "id": "reparam-samples",
+            "label": "reparam 샘플",
+            "frame": "frames/vae-reparam-states/reparam-samples.webp",
+            "alt": "z = mu + sigma*eps 로 뽑은 latent 샘플 200개가 타원 안에 흩뿌려져, 평균 근처가 빽빽하고 2sigma 바깥은 드문 정규분포 모양을 이루는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gan-convergence-states",
+      "title": "생성자 분포의 수렴 — 학습 초반·중반·후반",
+      "type": "frames",
+      "bound_section": "gan-overview",
+      "frames": {
+        "default_state": "early",
+        "aspect_ratio": "16:9",
+        "source": "src/gan-convergence-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "early",
+            "label": "학습 초반",
+            "frame": "frames/gan-convergence-states/early.webp",
+            "alt": "생성자 분포(파랑)가 평균 0.6 근처에 넓게 퍼져 있어 평균 4 근처의 실제 데이터 분포(회색)와 크게 다른 모습, 두 평균의 차이 약 3.4"
+          },
+          {
+            "id": "mid",
+            "label": "학습 중반",
+            "frame": "frames/gan-convergence-states/mid.webp",
+            "alt": "생성자 분포가 오른쪽으로 이동하고 폭이 좁아지며 실제 데이터 분포와 겹치기 시작하는 모습, 평균 차이 약 1.5"
+          },
+          {
+            "id": "late",
+            "label": "학습 후반",
+            "frame": "frames/gan-convergence-states/late.webp",
+            "alt": "생성자 분포가 실제 데이터 분포와 거의 완전히 포개져 진짜와 가짜를 구별하기 어려운 모습, 평균 차이 약 0.01"
+          }
+        ]
+      }
+    },
+    {
+      "id": "diffusion-forward-noising-states",
+      "title": "forward diffusion — 원형 패턴이 잡음으로 무너지기",
+      "type": "frames",
+      "bound_section": "diffusion-and-noise-schedule",
+      "frames": {
+        "default_state": "clean",
+        "aspect_ratio": "16:9",
+        "source": "src/diffusion-forward-noising-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "clean",
+            "label": "t = 0 (원본)",
+            "frame": "frames/diffusion-forward-noising-states/clean.webp",
+            "alt": "노이즈가 없어 또렷한 원(ring) 모양으로 배치된 원본 점 구름, SNR이 매우 큼"
+          },
+          {
+            "id": "mid",
+            "label": "t = 144 (흐려짐)",
+            "frame": "frames/diffusion-forward-noising-states/mid.webp",
+            "alt": "노이즈가 쌓여 테두리가 흐물흐물하지만 가운데가 비어 있어 아직 원으로 알아볼 수 있는 점 구름, SNR 약 4"
+          },
+          {
+            "id": "noise",
+            "label": "t = 999 (순수 잡음)",
+            "frame": "frames/diffusion-forward-noising-states/noise.webp",
+            "alt": "원의 흔적이 사라지고 한가운데로 뭉친 무작위 가우시안 구름, SNR 약 0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "score-field-states",
+      "title": "score 벡터장 — 데이터가 많은 쪽을 가리키는 화살표",
+      "type": "frames",
+      "bound_section": "score-matching-and-sde-ode",
+      "frames": {
+        "default_state": "single",
+        "aspect_ratio": "16:9",
+        "source": "src/score-field-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "single",
+            "label": "single Gaussian",
+            "frame": "frames/score-field-states/single.webp",
+            "alt": "단일 가우시안 위의 score 벡터장 — 모든 화살표가 중심 한 점을 향해 모인다"
+          },
+          {
+            "id": "mixture",
+            "label": "mixture of two Gaussians",
+            "frame": "frames/score-field-states/mixture.webp",
+            "alt": "두 가우시안 혼합 위의 score 벡터장 — 화살표들이 가장 가까운 봉우리 쪽으로 갈라져 향한다"
+          }
+        ]
+      }
+    }
+  ]
+}

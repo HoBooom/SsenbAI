@@ -9,6 +9,7 @@ EXPECTED = {
     ("curriculum", "read"): {"learner", "instructor", "org_admin", "super_admin"},
     ("lesson", "read"): {"learner", "instructor", "org_admin", "super_admin"},
     ("lesson", "read_unpublished"): {"instructor", "org_admin", "super_admin"},
+    ("content", "edit"): {"instructor", "org_admin", "super_admin"},
     ("validate", "execute"): {"learner", "instructor", "org_admin", "super_admin"},
     ("progress", "write_own"): {"learner", "instructor", "org_admin", "super_admin"},
     ("progress", "read_own"): {"learner", "instructor", "org_admin", "super_admin"},

@@ -4,7 +4,7 @@
 
 ### 구현 결정
 
-- **prerequisites 이중 표기**: `lessons.prerequisites`에는 curriculum.json의 단축형(같은 트랙이면 `"slug"`)을 그대로 저장. `GET /curriculum`은 저장값 그대로, `GET /lessons/{id}` metadata는 `qualify_prerequisites()`로 `"{track}.{slug}"` 정규형으로 확장 — 두 픽스처(curriculum.json vs lesson.json)와 각각 deep-equal.
+- **prerequisites 이중 표기**: `lessons.prerequisites`에는 curriculum.json의 단축형(같은 트랙이면 `"slug"`)을 그대로 저장. `GET /curriculum`은 저장값 그대로, `GET /lessons/{id}` metadata는 `qualify_prerequisites()`로 `"{track}.{slug}"` 정규형으로 확장 — 두 픽스처(curriculum.json vs lesson.json)와 각각 deep-equal. **[2026-07-06] prerequisites는 권장 선행(표시용) 메타데이터 — 서버는 이를 근거로 접근을 잠그지 않으며 접근 가드는 발행 상태(`get_visible_lesson()`)뿐(커리큘럼 자유 접근 정책).**
 - **variant 원본 보존**: cell_variants의 optional 컬럼(distractors/hints)은 원본에 키가 없으면 NULL 저장 → 재조립(`variant_to_dict`) 시 NULL이면 키 생략. notebook.v1 응답과 engine payload 모두 원본 픽스처와 동형.
 - **curriculum LessonRef.description**: 시드 스텁은 `''` → 응답에서 키 생략(types.ts optional). 비어있지 않을 때만 포함.
 - **미발행 가드**: lesson 본문뿐 아니라 concept/notebook/applied/validate/progress-PUT 전부 `get_visible_lesson()` 공통 가드(learner/비인증 → 404 LESSON_NOT_FOUND).
@@ -71,3 +71,43 @@ env: `SSENBAI_OAUTH_{GOOGLE|GITHUB|KAKAO|NAVER}_CLIENT_ID/_CLIENT_SECRET`, `SSEN
 - **DELETE /me**: body `{password?, confirm_email?}`. password identity(해시 존재) → password 필수(미제공 400 CURRENT_PASSWORD_REQUIRED, 불일치 401 INVALID_CREDENTIALS); 소셜 전용 → confirm_email 필수·불일치 400 CONFIRM_EMAIL_MISMATCH. 처리: audit(action="account_deleted", resource="user:{id}", detail.email=원래 이메일) → 세션 전체 revoke → auth_identities 전체 삭제 → deleted_at + email=`deleted:{uuid8}:{email}`(255자 절단) → 204. 구 access는 get_current_user deleted_at 필터로 자동 거부, 동일 이메일 재가입 허용.
 - **GET /me/activity 개편**: `{completed_lessons, in_progress_lessons(progress.status='started'), last_learned_at(max last_run_at), daily:[{date,count}]}` — daily는 user_cell_state.correct_at 기준 최근 365일, `date_trunc('day', timezone('UTC', correct_at))` 그룹, count>0인 날만, 오름차순. 구 correct_cells/total_attempts/max_difficulty 제거(**FE 동시 배포 필요 — frontend-engineer 통지**).
 - 검증: alembic 0003 head + pytest 137 passed(기존 갱신 + 신규 test_account2.py).
+
+## F-LEARN-001 — 섹션 단위 진도 (2026-07-05)
+
+- **0007 마이그레이션**: `user_section_states(user_id, lesson_id FK CASCADE, section_id, status studying|completed, unique(user,lesson,section))`. 섹션 정본은 `lessons.concept.sections[].id` — PUT 시 미존재 section_id는 404 `SECTION_NOT_FOUND`.
+- **PUT /me/progress body 유니온**: `ProgressUpdate | SectionProgressUpdate`(cell_id 유무로 pydantic 판별). 섹션 upsert는 업그레이드 전용 — studying이 completed를 강등하지 않음(on_conflict `where status != 'completed'`로 no-op). retention 방문 upsert는 `_upsert_retention_visit` 헬퍼로 셀/섹션 공용화(섹션은 depth 갱신 없음).
+- **완료 판정**: 개념 전용 레슨(notebook 없음)만 concept.sections 전부 completed 시 `progress.status='completed'`; 노트북 레슨은 셀 기준 유지, 섹션 열람이 기존 completed를 'started'로 강등하지 않도록 가드.
+- **GET /me/progress**: `section_states: {"{lesson_id}::{section_id}": {status, updated_at}}` 추가 — studying·completed 모두 노출(FE 세부 목차 페이지 표시용).
+- 검증: alembic 0007 head + seed 왕복 deep-diff=0 + pytest 143 passed(신규 test_progress_sections.py 6건). db-schema.sql에는 user_section_states 미반영 — tech-lead 반영 필요.
+
+## F-CONTENT-001 슬라이스1 — 콘텐츠 인라인 편집 (2026-07-07)
+
+- **0008 마이그레이션**: `lessons.updated_by uuid REFERENCES users(id)`(편집자 귀속). `updated_at`(TimestampMixin, 0001 기존)이 낙관적 잠금 토큰. 테스트 DB는 create_all이라 자동 반영.
+- **RBAC**: `permissions.py`에 `content.edit = _INSTRUCTOR_UP`(instructor/org_admin/super_admin) 신설. 라우터 가드 `require_permission("content","edit")` → learner 403 `FORBIDDEN`, 비인증 401 `UNAUTHORIZED`. test_rbac EXPECTED 매트릭스에도 항목 추가(전수 테스트 통과).
+- **PUT /lessons/{lesson_key}/concept**(`curriculum/router.py`·`service.edit_concept`): 전체 문서 교체(PUT).
+  - 순서: 가시성 가드(`get_visible_lesson`, 미가시 404 `LESSON_NOT_FOUND`) → 상태 가드(draft/in_review 외 409 `EDIT_FORBIDDEN_STATUS`, detail.status) → 낙관적 잠금(`expected_updated_at` 제공 시 `lessons.updated_at`과 datetime 동치 비교, 불일치/파싱실패 409 `EDIT_CONFLICT`, detail.updated_at=현재토큰) → 최소 구조 검증(422 `CONCEPT_INVALID`, detail.violations=위반 문자열 배열) → DB 저장 → git dual-write → 감사 → commit.
+  - **검증(`validate_concept`)**: schema_version=='concept.v1' / sections 비어있지 않음·각 id(문서 내 유일)·title / 본문 존재(flow 비어있지 않음 or body_md or depth.easy+master) / flow-레거시 배타(flow 섹션에 body.body_md·body.media·section.summary·section.code_illustration 공존 금지) / flow 블록 구조(type∈{text,visual,formula,code}, text·visual.body_md 비어있지 않음, formula.katex·code.code·code.explanation_md 문자열, visual.viz 존재). **body.katex·body.citations는 flow와 공존 허용**(math 실데이터 정합 — 배타 대상 아님). KaTeX 파싱·AST·viz index 실재는 발행 게이트 몫(미검사).
+  - **git dual-write**: `{content_dir}/{track}/{slug}/concept.json` 원자적 재작성(tempfile→os.replace, parent mkdir). 직렬화 = `json.dumps(ensure_ascii=False, indent=2)+"\n"`(seed 왕복 규약). 실패 시 `db.rollback()` + 507 `CONTENT_EXPORT_FAILED`(저장 원자성). 경로 루트 = 설정 `content_dir`(env `SSENBAI_CONTENT_DIR`, 기본 리포 `_workspace/content` — config.py `_REPO_ROOT/parents[3]`). track = lesson_id.split('.')[0], slug = lessons.slug.
+  - **감사**: `AuditLog(action='content_edited', resource='lesson:{lesson_id문자열키}', detail={content_version})`. content_version·status·content_versions 이력 불변(발행 경계 소유).
+  - **응답 200**: `{lesson_id, status, content_version, updated_at(ISO, 다음 저장 토큰), concept(에코)}`.
+- **lesson.v1 metadata.updated_at 노출**: `lesson_doc(lesson, viewer)` — `can_read_unpublished(viewer)`(instructor+)일 때만 `metadata.updated_at`(ISO) 추가. 학습자/비인증/seed(viewer=None) 응답은 픽스처 동형 유지(roundtrip deep-diff=0 불변). GET /lessons/{id}가 viewer 전달.
+- **에러 shape 확장**: `ApiError`에 optional `detail` 추가 → `{"error":{"code","message","detail?}}`. 인라인 편집 4xx가 detail(status/updated_at/violations) 실림.
+- 검증: alembic 0008 head + seed 왕복 deep-diff=0 + pytest 159 passed(신규 test_concept_edit.py 12건, test_rbac 매트릭스 갱신). 테스트는 tmp `content_dir`로 dual-write 리다이렉트(실제 콘텐츠 파일 무오염).
+
+### FINDING-1 수정 — export 정준 키 순서 정규화 (2026-07-07, QA 반려 대응)
+
+- **결함**: JSONB가 키 순서를 정규화(길이→바이트순)해 GET→편집→PUT 왕복 후 export가 전체 키 재정렬로 재작성 → git diff 오염(D7 위반).
+- **수정 1**: `service.py`에 `normalize_concept_key_order`(+`_norm_order`/`_KEY_ORDER`/`_CHILD_CTX`) — concept.v1 스키마 서술 순서(content-schema §3/§3.1/§3.2) 기반 재귀 정렬. flow 블록은 type별 디스패치(text/visual/formula/code), 알 수 없는 키는 삭제 없이 정준 키 뒤에 입력 상대 순서로 보존(전방호환), 알 수 없는 블록 type은 원래 순서 통과. `_serialize_concept`가 정규화 후 dumps하고, `edit_concept`도 검증 직후 정규화해 **DB 저장·export·응답 에코 모두 정준 순서**(shared-types "서버 정규화 반영" 이행).
+- **수정 2(일회 정규화)**: `_workspace/content/*/*/concept.json` 5개 + `frontend/src/content/*/*/concept.json` 5개 전부 `_serialize_concept`로 재직렬화 — **파일별 재직렬화 전후 deep-diff==0 assert 통과**(의미 무변경), 재실행 멱등(전 파일 byte-stable) 확인. 8개 REWROTE/2개 NOOP. 주요 재정렬: flow formula 블록 `note·plain·vars`→`vars·note·plain`(정준), cv compact 인라인 배열→2-스페이스 전개, optimization 말미 개행 추가. 이후 저자 순서 == export 순서 → 편집이 최소 diff.
+- **회귀 테스트 2건 추가**(`test_concept_edit.py`): (a) 재귀 역순 스크램블 입력 PUT → export 파일이 정준 직렬화와 바이트 동일 + 재PUT 멱등 + 에코 키 순서 확인, (b) 정규화기 단위 — 알 수 없는 키 보존·deep-diff==0·멱등.
+
+### 슬라이스2 — 제한 스타일 스팬 게이트 (content-schema §3.2 / §8-16, 2026-07-07)
+
+- **범위**: `validate_concept`(PUT /concept, 422 `CONCEPT_INVALID` violations[])에 §8-16 단언 추가. 슬라이스1 검증 위에 additive — 상태/잠금/기존 구조 검증·응답 shape 불변.
+- **검사 대상 = 산문 md 필드만**: `_iter_prose_md(node, path)`가 섹션 서브트리를 재귀하며 **key가 `_md`로 끝나거나 {`note`,`plain`,`one_liner`}인 문자열**만 (경로, 텍스트)로 수집. 이 키 규칙으로 flow `text/visual.body_md`·`code.explanation_md`·`formula.note/plain`·레거시 `body_md`·`depth.*.body_md`·`summary.one_liner`·`narrative.*_md`를 포괄하고, **`code.code`·`formula.katex`·viz id·`binds_cells`·id/title 등 비-md 문자열은 자연 제외**(md 아님).
+- **단언(`_restricted_span_violations`)**: 실제 태그(`<(span|font|p)\b…>`, `<` 직후 태그명·공백 없음)만 매칭 → ① `style=` 속성 포함 반려, ② `<font>` 반려, ③ `<span data-X>`의 X가 color/size/align 밖이거나 값이 enum(color:primary|emphasis|muted · size:small|large · align:left|center|right) 밖이면 반려, ④ 태그 내 `#[0-9a-f]{3,8}` hex 리터럴 반려. 위반 위치는 `sections[{id}].….{md경로}: 사유` 컨벤션.
+- **오탐 방지**: 태그명 직후(공백 불허) 매칭이라 수식 `$x < span$`(공백)·`$a<b$`(span/font/p 아님)는 트리거 안 함 — 회귀 테스트 `test_math_inequality_not_false_positive`로 확인. 산문 md 외 필드(katex/code)는 애초에 수집 대상 아님.
+- **실측 422 예**: `data-color="red"`+`style="color:#f00"` 섞인 flow text.body_md →
+  `["sections[intro].body.flow[0].body_md: data-color=\"red\" 비허용 값(emphasis|muted|primary)", "…: style= 속성 금지(<span>)", "…: 원시 hex 색상 리터럴 금지(디자인 토큰 enum만)"]`. 같은 섹션 formula.note의 `$x < y$`는 무위반.
+- **테스트 5+2건 추가**: 허용 스팬 3종(color/size/align) 통과 · style= 반려 · `<font>` 반려 · `data-color="red"`(비enum) 반려 · `data-color="#ff0000"`(hex) 반려 + 수식 오탐 무반려. `cd backend && .venv/bin/python -m pytest tests/ -x -q` → **167 passed**.
+- 검증: pytest **161 passed** + seed 왕복 deep-diff=0 재확인.

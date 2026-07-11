@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>norm 놀이터 — L1 · L2 · L∞로 벡터 길이 재기</title>
+<style>
+  :root {
+    /* 부모가 디자인 토큰을 주입. 미주입 시 Apple 토큰 폴백. */
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  .layout { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: flex-start; }
+  canvas { display: block; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+  .side { flex: 1 1 240px; min-width: 220px; }
+  .ctl { display: grid; grid-template-columns: 56px 1fr 48px; align-items: center; gap: var(--s1); margin-bottom: var(--s1); }
+  .ctl label { font-size: 13px; font-weight: 600; }
+  .ctl output { font-size: 13px; font-weight: 600; color: var(--primary); text-align: right; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  input[type=range] { width: 100%; accent-color: var(--primary); height: 22px; }
+  table { border-collapse: collapse; width: 100%; margin-top: var(--s2); }
+  th, td { font-size: 13px; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--hairline); }
+  th { color: var(--muted); font-weight: 600; }
+  td.val { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 700; color: var(--primary); text-align: right; }
+  td.form { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: var(--muted); }
+  .legend { font-size: 12px; color: var(--muted); margin-top: var(--s1); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>norm 놀이터 — 같은 벡터, 세 개의 자</h1>
+  <p class="sub">슬라이더로 벡터 (x, y)를 움직여 보세요. 점을 지나는 세 도형(마름모=L1, 원=L2, 정사각형=L∞)은 "그 norm으로 잰 크기가 같은 점들의 모임"입니다.</p>
+
+  <div class="layout">
+    <div>
+      <canvas id="plane" width="300" height="300" aria-label="2차원 좌표평면"></canvas>
+      <div class="legend">마름모 = L1 등고선 · 원 = L2 등고선 · 정사각형 = L∞ 등고선</div>
+    </div>
+    <div class="side">
+      <div class="ctl">
+        <label for="x">x</label>
+        <input id="x" type="range" min="-5" max="5" step="0.5" value="3" />
+        <output id="xv">3.0</output>
+      </div>
+      <div class="ctl">
+        <label for="y">y</label>
+        <input id="y" type="range" min="-5" max="5" step="0.5" value="4" />
+        <output id="yv">4.0</output>
+      </div>
+      <table aria-label="norm 값">
+        <tr><th>자</th><th>공식</th><th style="text-align:right">값</th></tr>
+        <tr><td>L1 (택시)</td><td class="form" id="f1"></td><td class="val" id="n1"></td></tr>
+        <tr><td>L2 (직선)</td><td class="form" id="f2"></td><td class="val" id="n2"></td></tr>
+        <tr><td>L∞ (최대)</td><td class="form" id="fi"></td><td class="val" id="ni"></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  var SIDE = 300, R = 5.6;                 // 좌표 범위 [-R, R]
+  var cv = document.getElementById('plane');
+  var ctx = cv.getContext('2d');
+  var elX = document.getElementById('x'), elY = document.getElementById('y');
+  var xv = document.getElementById('xv'), yv = document.getElementById('yv');
+  var n1 = document.getElementById('n1'), n2 = document.getElementById('n2'), ni = document.getElementById('ni');
+  var f1 = document.getElementById('f1'), f2 = document.getElementById('f2'), fi = document.getElementById('fi');
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return (v && v.trim()) ? v.trim() : fallback;
+  }
+  function px(x) { return SIDE / 2 + x * (SIDE / (2 * R)); }
+  function py(y) { return SIDE / 2 - y * (SIDE / (2 * R)); }
+
+  // ---- 실제 norm 계산 ----
+  function normL1(x, y) { return Math.abs(x) + Math.abs(y); }
+  function normL2(x, y) { return Math.sqrt(x * x + y * y); }
+  function normLinf(x, y) { return Math.max(Math.abs(x), Math.abs(y)); }
+
+  function drawAxes() {
+    var line = css('--color-hairline', '#e0e0e0');
+    var muted = css('--color-ink-muted', '#7a7a7a');
+    ctx.strokeStyle = line; ctx.lineWidth = 1;
+    for (var t = -5; t <= 5; t++) {
+      ctx.beginPath(); ctx.moveTo(px(t), 0); ctx.lineTo(px(t), SIDE); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, py(t)); ctx.lineTo(SIDE, py(t)); ctx.stroke();
+    }
+    ctx.strokeStyle = muted; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, py(0)); ctx.lineTo(SIDE, py(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(0), 0); ctx.lineTo(px(0), SIDE); ctx.stroke();
+  }
+
+  // r = 해당 norm 값인 등고선(level set)을 그린다
+  function drawDiamond(r, color, alpha) {          // L1: |x|+|y| = r
+    ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(px(r), py(0)); ctx.lineTo(px(0), py(r));
+    ctx.lineTo(px(-r), py(0)); ctx.lineTo(px(0), py(-r));
+    ctx.closePath(); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  function drawCircle(r, color, alpha) {           // L2: sqrt(x^2+y^2) = r
+    ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(px(0), py(0), r * (SIDE / (2 * R)), 0, 2 * Math.PI);
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  function drawSquare(r, color, alpha) {           // L∞: max(|x|,|y|) = r
+    ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = 1.6;
+    ctx.strokeRect(px(-r), py(r), 2 * r * (SIDE / (2 * R)), 2 * r * (SIDE / (2 * R)));
+    ctx.globalAlpha = 1;
+  }
+
+  function drawVector(x, y, color) {
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(px(0), py(0)); ctx.lineTo(px(x), py(y)); ctx.stroke();
+    var ang = Math.atan2(py(y) - py(0), px(x) - px(0)), L = 9;
+    ctx.beginPath();
+    ctx.moveTo(px(x), py(y));
+    ctx.lineTo(px(x) - L * Math.cos(ang - 0.45), py(y) - L * Math.sin(ang - 0.45));
+    ctx.lineTo(px(x) - L * Math.cos(ang + 0.45), py(y) - L * Math.sin(ang + 0.45));
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(px(x), py(y), 3, 0, 2 * Math.PI); ctx.fill();
+  }
+
+  function fmt(v) { return (Math.round(v * 100) / 100).toFixed(2); }
+
+  function render() {
+    var x = +elX.value, y = +elY.value;
+    xv.textContent = x.toFixed(1); yv.textContent = y.toFixed(1);
+
+    var L1 = normL1(x, y), L2 = normL2(x, y), Li = normLinf(x, y);
+    var primary = css('--color-primary', '#0066cc');
+    var ink = css('--color-ink', '#1d1d1f');
+
+    ctx.clearRect(0, 0, SIDE, SIDE);
+    drawAxes();
+    if (L1 > 0) {
+      drawDiamond(L1, primary, 0.45);   // L1 등고선
+      drawCircle(L2, primary, 0.95);    // L2 등고선 (가장 진하게)
+      drawSquare(Li, primary, 0.45);    // L∞ 등고선
+    }
+    drawVector(x, y, ink);
+
+    f1.textContent = '|' + x.toFixed(1) + '| + |' + y.toFixed(1) + '|';
+    f2.textContent = '√(' + x.toFixed(1) + '² + ' + y.toFixed(1) + '²)';
+    fi.textContent = 'max(|' + x.toFixed(1) + '|, |' + y.toFixed(1) + '|)';
+    n1.textContent = fmt(L1); n2.textContent = fmt(L2); ni.textContent = fmt(Li);
+  }
+
+  elX.addEventListener('input', render);
+  elY.addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>

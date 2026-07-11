@@ -1,298 +1,317 @@
 {
-  "phase": "P1",
-  "title": "MVP+ — 콘텐츠 CMS·골든·난이도·진도·결제·관리콘솔·관측",
-  "features": [
-    {
-      "id": "F-CONTENT-001",
-      "priority": 11,
-      "phase": "P1",
-      "area": "content-pipeline",
-      "title": "커리큘럼 저작(CMS)·콘텐츠 스키마 연동",
-      "user_visible_behavior": "내부 저작자가 CMS에서 레슨(블록 배치형 셀·static_output)을 작성·제출하고 draft→in_review→approved→published 라이프사이클을 따른다.",
-      "status": "not_started",
-      "depends_on": [
-        "F-DATA-001",
-        "F-BLOCK-001"
-      ],
-      "layers": {
-        "data": {
-          "status": "not_started",
-          "scope": "lessons/cells + content_versions/review_tasks. 콘텐츠 스키마(docs/content-schema.md 블록 배치형) 정합. (golden_outputs 적재는 [향후] F-ADMIN-002.)",
-          "verification": [
-            "[ ] 1. 콘텐츠 버전·검수 큐 테이블 동작"
-          ],
-          "evidence": []
-        },
-        "backend": {
-          "status": "not_started",
-          "scope": "레슨 CRUD + 상태머신 전이 API + content_version++ 발행(content-pipeline 표준). [MVP] 결정론 검증이라 캐시 무효화 불필요(콘텐츠 재배포).",
-          "verification": [
-            "[ ] 1. 상태 전이 맵대로만 전이(무단 전이 차단)",
-            "[ ] 2. 발행 시 content_version++ 반영"
-          ],
-          "evidence": []
-        },
-        "engine": {
-          "status": "not_started",
-          "scope": "[MVP] 저작 시 블록 정합 검증(F-BLOCK-001 슬롯 매처 재사용: full_solution↔block_split, distractors medium만, static_output 존재). 골든 생성은 [향후] F-ADMIN-002.",
-          "verification": [
-            "[ ] 1. 저작 레슨에 대해 블록 정합·static_output 단언 통과분만 제출 허용"
-          ],
-          "evidence": []
-        }
-      },
-      "notes": "[변경됨] golden-gen 단계 제거 → static_output 저작. 코드(시스템) 구현은 이 기능, 실제 콘텐츠 저작은 ssenbai-content. content-pipeline 표준 공유."
+ "phase": "P1",
+ "title": "MVP+ — 콘텐츠 CMS·골든·난이도·진도·결제·관리콘솔·관측",
+ "features": [
+  {
+   "id": "F-CONTENT-001",
+   "priority": 11,
+   "phase": "P1",
+   "area": "content-pipeline",
+   "title": "커리큘럼 저작(CMS)·콘텐츠 스키마 연동",
+   "user_visible_behavior": "내부 저작자가 CMS에서 레슨(블록 배치형 셀·static_output)을 작성·제출하고 draft→in_review→approved→published 라이프사이클을 따른다.",
+   "status": "in_progress",
+   "depends_on": [
+    "F-DATA-001",
+    "F-BLOCK-001"
+   ],
+   "layers": {
+    "data": {
+     "status": "not_started",
+     "scope": "lessons/cells + content_versions/review_tasks. 콘텐츠 스키마(docs/content-schema.md 블록 배치형) 정합. (golden_outputs 적재는 [향후] F-ADMIN-002.)",
+     "verification": [
+      "[ ] 1. 콘텐츠 버전·검수 큐 테이블 동작"
+     ],
+     "evidence": []
     },
-    {
-      "id": "F-LEARN-002",
-      "priority": 12,
-      "phase": "P1",
-      "area": "learner-notebook",
-      "title": "난이도 시스템 순차 졸업(easy→medium→hard, 2축) + 설명 깊이(Easy/Master)",
-      "user_visible_behavior": "학습자가 easy를 통과하면 medium, 그다음 hard로 시스템이 순차 졸업시킨다(유저 임의 토글 아님). 개념 설명 깊이(Easy/Master)는 별도 토글한다.",
-      "status": "not_started",
-      "depends_on": [
-        "F-LEARN-001",
-        "F-CONTENT-001"
-      ],
-      "layers": {
-        "data": {
-          "status": "not_started",
-          "scope": "cells의 난이도 3변형(2축: 빈칸 수·distractors medium만) + concept depth(easy/master). 사용자 졸업 단계 상태(progress) 저장.",
-          "verification": [
-            "[ ] 1. 난이도 변형·깊이 변형·졸업 단계 조회"
-          ],
-          "evidence": []
-        },
-        "backend": {
-          "status": "not_started",
-          "scope": "졸업 로직: 현재 단계 통과 시 다음 난이도 해제. GET /lessons/{id}가 사용자 졸업 단계에 맞는 변형 반환(깊이는 개념 응답에 함께).",
-          "verification": [
-            "[ ] 1. easy 통과 전 medium/hard 미해제",
-            "[ ] 2. 단계 통과 시 다음 단계 자동 해제",
-            "[ ] 3. 깊이 토글은 실행/판정과 무관"
-          ],
-          "evidence": []
-        },
-        "frontend": {
-          "status": "not_started",
-          "scope": "졸업 진행 인디케이터(easy→medium→hard, 잠금/해제) + 깊이 토글(개념 Easy/Master) 별도 UI. 2축 난이도 안내(easy/hard 오답 블록 없음이 정상임을 표기).",
-          "verification": [
-            "[ ] 1. 졸업 단계에 따라 난이도 잠금/해제 표시",
-            "[ ] 2. 깊이 토글 시 개념 본문 전환(실행 없음)"
-          ],
-          "evidence": []
-        }
-      },
-      "notes": "[변경됨] 자유 토글 → 시스템 순차 졸업. 난이도 2축(재구성량·변별)·졸업 가능 스키마는 content-schema §4.2 정합. 깊이는 별개 축(렌더 토글)."
+    "backend": {
+     "status": "in_progress",
+     "scope": "레슨 CRUD + 상태머신 전이 API + content_version++ 발행(content-pipeline 표준). [MVP] 결정론 검증이라 캐시 무효화 불필요(콘텐츠 재배포). [슬라이스1 — 2026-07-07 착수] 검수 권한(instructor/admin) 콘텐츠 문서 저장 API: PUT /lessons/{id}/concept(개념 문서 갱신, draft/in_review만 허용·published 편집은 상태머신 위반) — 인라인 편집기 저장 대상. [슬라이스2] 최소 검증 확장: 스타일 스팬 enum·금지 패턴(style=/<font>/hex) 반려(§8-16).",
+     "verification": [
+      "[ ] 1. 상태 전이 맵대로만 전이(무단 전이 차단)",
+      "[ ] 2. 발행 시 content_version++ 반영",
+      "[x] 3. [슬라이스1] PUT /lessons/{key}/concept — RBAC(content.edit)·상태가드(draft/in_review만)·낙관적 잠금·최소 검증·git dual-write·정준 키 순서 정규화 ✅ 2026-07-07",
+      "[x] 4. [슬라이스2] 금지 스타일 표현 PUT → 422 CONCEPT_INVALID ✅ 2026-07-07"
+     ],
+     "evidence": [
+      "backend/tests/test_concept_edit.py 14건 포함 pytest 161 passed(오케스트레이터 독립 재실행) · QA 라이브 e2e 24단언 중 24 PASS(FINDING-1 수정 후 B14 포함, _workspace/qa/report-inline-edit.md) · 재시드 보존 실측(마커 편집→seed→DB 보존) · alembic head=0008",
+      "[슬라이스2] §8-16 단언(_restricted_span_violations) pytest 167 통과 + QA 라이브 422 4종 실측 · 수식 오탐 무반려 회귀 포함"
+     ]
     },
-    {
-      "id": "F-LEARN-003",
-      "priority": 13,
-      "phase": "P1",
-      "area": "learner-notebook",
-      "title": "진도 추적",
-      "user_visible_behavior": "학습자가 레슨을 완료하면 진도바·완료 배지가 갱신되고 코스 진척이 저장된다.",
-      "status": "not_started",
-      "depends_on": [
-        "F-LEARN-001",
-        "F-DATA-001"
-      ],
-      "layers": {
-        "data": {
-          "status": "not_started",
-          "scope": "progress/enrollments/user_cell_state.",
-          "verification": [
-            "[ ] 1. 셀/레슨/코스 완료 상태 저장"
-          ],
-          "evidence": []
-        },
-        "backend": {
-          "status": "not_started",
-          "scope": "GET/PUT /me/progress, 완료율 계산.",
-          "verification": [
-            "[ ] 1. 진도 업데이트·조회 정확",
-            "[ ] 2. 완료율 계산 검증"
-          ],
-          "evidence": []
-        },
-        "frontend": {
-          "status": "not_started",
-          "scope": "진도바·완료 배지.",
-          "verification": [
-            "[ ] 1. 완료 시 진도 UI 갱신"
-          ],
-          "evidence": []
-        }
-      },
-      "notes": "학습 분석(명세 §9)·교수자 분석(F-INSTRUCTOR-002)의 데이터 원천."
+    "engine": {
+     "status": "not_started",
+     "scope": "[MVP] 저작 시 블록 정합 검증(F-BLOCK-001 슬롯 매처 재사용: full_solution↔block_split, distractors medium만, static_output 존재). 골든 생성은 [향후] F-ADMIN-002.",
+     "verification": [
+      "[ ] 1. 저작 레슨에 대해 블록 정합·static_output 단언 통과분만 제출 허용"
+     ],
+     "evidence": []
     },
-    {
-      "id": "F-BILL-001",
-      "priority": 14,
-      "phase": "P1",
-      "area": "billing",
-      "title": "구독·결제(웹훅 멱등)",
-      "user_visible_behavior": "사용자가 업그레이드하면 결제 후 구독이 활성화되고 전체 커리큘럼·실행 한도가 해제된다.",
-      "status": "not_started",
-      "tags": [
-        "security"
-      ],
-      "depends_on": [
-        "F-CORE-002",
-        "F-DATA-001"
-      ],
-      "layers": {
-        "data": {
-          "status": "not_started",
-          "scope": "plans/subscriptions/payments.",
-          "verification": [
-            "[ ] 1. 구독 상태머신(active/cancelled/past_due) 저장"
-          ],
-          "evidence": []
-        },
-        "backend": {
-          "status": "not_started",
-          "scope": "POST /billing/subscribe, POST /billing/webhook(멱등).",
-          "verification": [
-            "[ ] 1. 동일 웹훅 재수신 시 중복 과금/처리 없음(멱등)",
-            "[ ] 2. 구독 활성 시 기능 해제 반영"
-          ],
-          "evidence": []
-        },
-        "frontend": {
-          "status": "not_started",
-          "scope": "요금제/체크아웃/구독 관리 페이지.",
-          "verification": [
-            "[ ] 1. 체크아웃→활성 전환 플로우 동작"
-          ],
-          "evidence": []
-        },
-        "cloud": {
-          "status": "not_started",
-          "scope": "PG/Stripe 연동·웹훅 수신 엔드포인트 보안.",
-          "verification": [
-            "[ ] 1. 웹훅 서명 검증"
-          ],
-          "evidence": []
-        }
-      },
-      "notes": "core-api-backend 결제 웹훅 멱등 패턴."
-    },
-    {
-      "id": "F-ANALYTICS-001",
-      "priority": 15,
-      "phase": "P1",
-      "area": "admin-console",
-      "title": "리텐션 분석(D1/D7 · 난이도 진행 깊이)",
-      "user_visible_behavior": "운영자가 두 리텐션 지표 — (a) 달력 기준 재방문 D1/D7, (b) 난이도 진행 깊이(easy→medium→hard 졸업 분포) — 를 대시보드로 확인한다.",
-      "status": "not_started",
-      "depends_on": [
-        "F-LEARN-003",
-        "F-DATA-001"
-      ],
-      "layers": {
-        "data": {
-          "status": "not_started",
-          "scope": "세션/방문 이벤트 + progress(난이도 졸업 단계) 집계. D1/D7 코호트, 난이도 진행 깊이 분포.",
-          "verification": [
-            "[ ] 1. D1/D7 코호트 재방문율 집계 쿼리",
-            "[ ] 2. 난이도 졸업 깊이 분포 집계"
-          ],
-          "evidence": []
-        },
-        "backend": {
-          "status": "not_started",
-          "scope": "GET /admin/analytics/retention — 두 지표 분리 반환(달력 재방문 D1/D7, 난이도 진행 깊이).",
-          "verification": [
-            "[ ] 1. 두 지표가 분리되어 반환"
-          ],
-          "evidence": []
-        },
-        "frontend": {
-          "status": "not_started",
-          "scope": "리텐션 대시보드(D1/D7 코호트 차트 + 난이도 진행 깊이 차트). Recharts.",
-          "verification": [
-            "[ ] 1. 두 리텐션 지표 차트 렌더"
-          ],
-          "evidence": []
-        }
-      },
-      "notes": "[신규] AI 컴파일러 게이트(F-CORE-001)의 착수 조건 신호원. 기획 KPI '리텐션 두 지표 분리'와 정합."
-    },
-    {
-      "id": "F-ADMIN-001",
-      "priority": 16,
-      "phase": "P1",
-      "area": "admin-console",
-      "title": "관리 콘솔(대시보드·유저·콘텐츠)",
-      "user_visible_behavior": "운영자가 매출·학습 분석을 실시간 확인하고 유저/콘텐츠를 관리한다.",
-      "status": "not_started",
-      "depends_on": [
-        "F-AUTH-001",
-        "F-DATA-001"
-      ],
-      "layers": {
-        "data": {
-          "status": "not_started",
-          "scope": "audit_logs/experiments + 매출/유저/학습 집계 조회. (llm_usage_logs 비용 집계는 [향후] AI 컴파일러 도입 시.)",
-          "verification": [
-            "[ ] 1. 매출/학습 집계 쿼리 동작"
-          ],
-          "evidence": []
-        },
-        "backend": {
-          "status": "not_started",
-          "scope": "GET /admin/* (super_admin 게이트), 유저 일괄 작업, 콘텐츠 상태 전이. (GET /admin/llm-usage는 [향후].)",
-          "verification": [
-            "[ ] 1. 비권한 역할 접근 차단",
-            "[ ] 2. 유저/콘텐츠 관리 동작"
-          ],
-          "evidence": []
-        },
-        "frontend": {
-          "status": "not_started",
-          "scope": "대시보드 탭(콘텐츠 CMS·유저·구독/매출·학습 분석·감사 로그). Recharts. (LLM 비용 탭은 [향후].)",
-          "verification": [
-            "[ ] 1. 유저 검색/상태 변경 동작",
-            "[ ] 2. 매출/학습 분석 렌더"
-          ],
-          "evidence": []
-        }
-      },
-      "notes": "[변경됨/축소] ★LLM 비용 모니터링 대시보드 → [향후 고도화](MVP는 LLM 0이므로 비용 지표 없음). 명세 §9."
-    },
-    {
-      "id": "F-INFRA-003",
-      "priority": 17,
-      "phase": "P1",
-      "area": "infra",
-      "title": "관측(OpenTelemetry·Prometheus/Grafana·Sentry)",
-      "user_visible_behavior": "운영팀이 블록 검증·API 지연 p99·에러율을 실시간 모니터링한다.",
-      "status": "not_started",
-      "depends_on": [
-        "F-CORE-002"
-      ],
-      "layers": {
-        "cloud": {
-          "status": "not_started",
-          "scope": "OTel SDK, Prometheus 익스포트, Grafana 대시보드, Sentry.",
-          "verification": [
-            "[ ] 1. 메트릭/트레이스 수집 확인",
-            "[ ] 2. 에러 트래킹 동작"
-          ],
-          "evidence": []
-        },
-        "backend": {
-          "status": "not_started",
-          "scope": "블록 검증·API 지연 계측. (LLM 호출/토큰·캐시 적중률 메트릭은 [향후] AI 컴파일러 도입 시.)",
-          "verification": [
-            "[ ] 1. 실행 경로 계측 스팬 생성"
-          ],
-          "evidence": []
-        }
-      },
-      "notes": "[변경됨] 명세 §14. LLM 비용 메트릭만 [향후 고도화]."
+    "frontend": {
+     "status": "passing",
+     "scope": "[슬라이스1] 관리(검수 권한) 인라인 편집 모드 — 학습하기/섹션 페이지 상단 편집·저장 버튼, 편집모드에서 본문 텍스트를 구글독스류로 직접 수정(1차: 줄바꿈·텍스트·볼드 — markdown 왕복 보존), 저장 시 PUT 반영·재렌더. 폰트 크기·색·정렬은 계약(스타일 표현 방식) 확정 후 2차. [슬라이스2 — 2026-07-07 착수] 편집모드 서식 툴바: 폰트 색(primary/emphasis/muted)·크기(small/large)·문단 정렬(left/center/right) — 제한 스타일 스팬(content-schema §3.2·§8-16, 디자인 토큰 enum만), 렌더러는 3패턴 표적 변환(전면 rehype-raw 금지).",
+     "verification": [
+      "[x] 1. 검수 권한만 편집 버튼 노출(learner/비로그인/mock 미노출) ✅ 2026-07-07",
+      "[x] 2. flow text/visual 해설·formula note·레거시 body_md 텍스트 편집 → 저장 → 재조회 유지 ✅ 2026-07-07 (API e2e 기준 — 브라우저 수동 스모크는 사용자 확인 권장)",
+      "[x] 3. markdown 구조(볼드·수식 $...$·줄바꿈) 왕복 무손실 ✅ 2026-07-07",
+      "[x] 4. [슬라이스2] 색·크기·정렬 적용→저장→재조회 유지 + 왕복 무손실 + 비허용 HTML literal 렌더 불변 ✅ 2026-07-07"
+     ],
+     "evidence": [
+      "QA B6/B8(권한·토큰 가시성)·B11~13(저장·dual-write·미편집 필드 보존)·재시드 보존 — _workspace/qa/report-inline-edit.md · FE 왕복 항등 실측: 5개 레슨 편집대상 67필드 parse→serialize mismatch 0(WYSIWYG 59·소스 폴백 8) · tsc/npm run build 통과 · 구현: frontend/src/lib/inline-{md,dom}.ts + components/lesson/edit/* + SectionView 편집 흐름",
+      "[슬라이스2] QA 12/12 PASS(_workspace/qa/report-inline-edit.md 슬라이스2 절) — enum 6소스 문자 단위 정합·라이브 e2e(정준형 3종 200+바이트 보존+git 반영, 금지형 4종 422)·렌더 프로브(정준형→요소, style=/<div>→literal)·roundtrip-check.mjs corpus 78필드 0회귀+신규 20/20 · tsc/build 통과 · 구현: inline-md/inline-dom/remark-style-spans/inline-edit-commands/InlineToolbar"
+     ]
     }
-  ]
+   },
+   "notes": "[변경됨] golden-gen 단계 제거 → static_output 저작. 코드(시스템) 구현은 이 기능, 실제 콘텐츠 저작은 ssenbai-content. content-pipeline 표준 공유. [2026-07-07] 슬라이스1 = 학습 페이지 인라인 텍스트 편집+저장(사용자 요청 — 에이전트 경유 JSON 편집이 느림). CMS 전체(제출·전이 UI)는 후속 슬라이스. [2026-07-07] 슬라이스1 완료(backend PUT+정준 정규화·frontend 인라인 에디터, QA 24/24 PASS). backend 레이어는 상태머신 전이·발행 API 잔여로 in_progress 유지."
+  },
+  {
+   "id": "F-LEARN-002",
+   "priority": 12,
+   "phase": "P1",
+   "area": "learner-notebook",
+   "title": "난이도 시스템 순차 졸업(easy→medium→hard, 2축) + 설명 깊이(Easy/Master)",
+   "user_visible_behavior": "학습자가 easy를 통과하면 medium, 그다음 hard로 시스템이 순차 졸업시킨다(유저 임의 토글 아님). 개념 설명 깊이(Easy/Master)는 별도 토글한다.",
+   "status": "not_started",
+   "depends_on": [
+    "F-LEARN-001",
+    "F-CONTENT-001"
+   ],
+   "layers": {
+    "data": {
+     "status": "not_started",
+     "scope": "cells의 난이도 3변형(2축: 빈칸 수·distractors medium만) + concept depth(easy/master). 사용자 졸업 단계 상태(progress) 저장.",
+     "verification": [
+      "[ ] 1. 난이도 변형·깊이 변형·졸업 단계 조회"
+     ],
+     "evidence": []
+    },
+    "backend": {
+     "status": "not_started",
+     "scope": "졸업 로직: 현재 단계 통과 시 다음 난이도 해제. GET /lessons/{id}가 사용자 졸업 단계에 맞는 변형 반환(깊이는 개념 응답에 함께).",
+     "verification": [
+      "[ ] 1. easy 통과 전 medium/hard 미해제",
+      "[ ] 2. 단계 통과 시 다음 단계 자동 해제",
+      "[ ] 3. 깊이 토글은 실행/판정과 무관"
+     ],
+     "evidence": []
+    },
+    "frontend": {
+     "status": "not_started",
+     "scope": "졸업 진행 인디케이터(easy→medium→hard, 잠금/해제) + 깊이 토글(개념 Easy/Master) 별도 UI. 2축 난이도 안내(easy/hard 오답 블록 없음이 정상임을 표기).",
+     "verification": [
+      "[ ] 1. 졸업 단계에 따라 난이도 잠금/해제 표시",
+      "[ ] 2. 깊이 토글 시 개념 본문 전환(실행 없음)"
+     ],
+     "evidence": []
+    }
+   },
+   "notes": "[변경됨] 자유 토글 → 시스템 순차 졸업. 난이도 2축(재구성량·변별)·졸업 가능 스키마는 content-schema §4.2 정합. 깊이는 별개 축(렌더 토글)."
+  },
+  {
+   "id": "F-LEARN-003",
+   "priority": 13,
+   "phase": "P1",
+   "area": "learner-notebook",
+   "title": "진도 추적",
+   "user_visible_behavior": "학습자가 레슨을 완료하면 진도바·완료 배지가 갱신되고 코스 진척이 저장된다.",
+   "status": "not_started",
+   "depends_on": [
+    "F-LEARN-001",
+    "F-DATA-001"
+   ],
+   "layers": {
+    "data": {
+     "status": "not_started",
+     "scope": "progress/enrollments/user_cell_state.",
+     "verification": [
+      "[ ] 1. 셀/레슨/코스 완료 상태 저장"
+     ],
+     "evidence": []
+    },
+    "backend": {
+     "status": "not_started",
+     "scope": "GET/PUT /me/progress, 완료율 계산.",
+     "verification": [
+      "[ ] 1. 진도 업데이트·조회 정확",
+      "[ ] 2. 완료율 계산 검증"
+     ],
+     "evidence": []
+    },
+    "frontend": {
+     "status": "not_started",
+     "scope": "진도바·완료 배지.",
+     "verification": [
+      "[ ] 1. 완료 시 진도 UI 갱신"
+     ],
+     "evidence": []
+    }
+   },
+   "notes": "학습 분석(명세 §9)·교수자 분석(F-INSTRUCTOR-002)의 데이터 원천."
+  },
+  {
+   "id": "F-BILL-001",
+   "priority": 14,
+   "phase": "P1",
+   "area": "billing",
+   "title": "구독·결제(웹훅 멱등)",
+   "user_visible_behavior": "사용자가 업그레이드하면 결제 후 구독이 활성화되고 전체 커리큘럼·실행 한도가 해제된다.",
+   "status": "not_started",
+   "tags": [
+    "security"
+   ],
+   "depends_on": [
+    "F-CORE-002",
+    "F-DATA-001"
+   ],
+   "layers": {
+    "data": {
+     "status": "not_started",
+     "scope": "plans/subscriptions/payments.",
+     "verification": [
+      "[ ] 1. 구독 상태머신(active/cancelled/past_due) 저장"
+     ],
+     "evidence": []
+    },
+    "backend": {
+     "status": "not_started",
+     "scope": "POST /billing/subscribe, POST /billing/webhook(멱등).",
+     "verification": [
+      "[ ] 1. 동일 웹훅 재수신 시 중복 과금/처리 없음(멱등)",
+      "[ ] 2. 구독 활성 시 기능 해제 반영"
+     ],
+     "evidence": []
+    },
+    "frontend": {
+     "status": "not_started",
+     "scope": "요금제/체크아웃/구독 관리 페이지.",
+     "verification": [
+      "[ ] 1. 체크아웃→활성 전환 플로우 동작"
+     ],
+     "evidence": []
+    },
+    "cloud": {
+     "status": "not_started",
+     "scope": "PG/Stripe 연동·웹훅 수신 엔드포인트 보안.",
+     "verification": [
+      "[ ] 1. 웹훅 서명 검증"
+     ],
+     "evidence": []
+    }
+   },
+   "notes": "core-api-backend 결제 웹훅 멱등 패턴."
+  },
+  {
+   "id": "F-ANALYTICS-001",
+   "priority": 15,
+   "phase": "P1",
+   "area": "admin-console",
+   "title": "리텐션 분석(D1/D7 · 난이도 진행 깊이)",
+   "user_visible_behavior": "운영자가 두 리텐션 지표 — (a) 달력 기준 재방문 D1/D7, (b) 난이도 진행 깊이(easy→medium→hard 졸업 분포) — 를 대시보드로 확인한다.",
+   "status": "not_started",
+   "depends_on": [
+    "F-LEARN-003",
+    "F-DATA-001"
+   ],
+   "layers": {
+    "data": {
+     "status": "not_started",
+     "scope": "세션/방문 이벤트 + progress(난이도 졸업 단계) 집계. D1/D7 코호트, 난이도 진행 깊이 분포.",
+     "verification": [
+      "[ ] 1. D1/D7 코호트 재방문율 집계 쿼리",
+      "[ ] 2. 난이도 졸업 깊이 분포 집계"
+     ],
+     "evidence": []
+    },
+    "backend": {
+     "status": "not_started",
+     "scope": "GET /admin/analytics/retention — 두 지표 분리 반환(달력 재방문 D1/D7, 난이도 진행 깊이).",
+     "verification": [
+      "[ ] 1. 두 지표가 분리되어 반환"
+     ],
+     "evidence": []
+    },
+    "frontend": {
+     "status": "not_started",
+     "scope": "리텐션 대시보드(D1/D7 코호트 차트 + 난이도 진행 깊이 차트). Recharts.",
+     "verification": [
+      "[ ] 1. 두 리텐션 지표 차트 렌더"
+     ],
+     "evidence": []
+    }
+   },
+   "notes": "[신규] AI 컴파일러 게이트(F-CORE-001)의 착수 조건 신호원. 기획 KPI '리텐션 두 지표 분리'와 정합."
+  },
+  {
+   "id": "F-ADMIN-001",
+   "priority": 16,
+   "phase": "P1",
+   "area": "admin-console",
+   "title": "관리 콘솔(대시보드·유저·콘텐츠)",
+   "user_visible_behavior": "운영자가 매출·학습 분석을 실시간 확인하고 유저/콘텐츠를 관리한다.",
+   "status": "not_started",
+   "depends_on": [
+    "F-AUTH-001",
+    "F-DATA-001"
+   ],
+   "layers": {
+    "data": {
+     "status": "not_started",
+     "scope": "audit_logs/experiments + 매출/유저/학습 집계 조회. (llm_usage_logs 비용 집계는 [향후] AI 컴파일러 도입 시.)",
+     "verification": [
+      "[ ] 1. 매출/학습 집계 쿼리 동작"
+     ],
+     "evidence": []
+    },
+    "backend": {
+     "status": "not_started",
+     "scope": "GET /admin/* (super_admin 게이트), 유저 일괄 작업, 콘텐츠 상태 전이. (GET /admin/llm-usage는 [향후].)",
+     "verification": [
+      "[ ] 1. 비권한 역할 접근 차단",
+      "[ ] 2. 유저/콘텐츠 관리 동작"
+     ],
+     "evidence": []
+    },
+    "frontend": {
+     "status": "not_started",
+     "scope": "대시보드 탭(콘텐츠 CMS·유저·구독/매출·학습 분석·감사 로그). Recharts. (LLM 비용 탭은 [향후].)",
+     "verification": [
+      "[ ] 1. 유저 검색/상태 변경 동작",
+      "[ ] 2. 매출/학습 분석 렌더"
+     ],
+     "evidence": []
+    }
+   },
+   "notes": "[변경됨/축소] ★LLM 비용 모니터링 대시보드 → [향후 고도화](MVP는 LLM 0이므로 비용 지표 없음). 명세 §9."
+  },
+  {
+   "id": "F-INFRA-003",
+   "priority": 17,
+   "phase": "P1",
+   "area": "infra",
+   "title": "관측(OpenTelemetry·Prometheus/Grafana·Sentry)",
+   "user_visible_behavior": "운영팀이 블록 검증·API 지연 p99·에러율을 실시간 모니터링한다.",
+   "status": "not_started",
+   "depends_on": [
+    "F-CORE-002"
+   ],
+   "layers": {
+    "cloud": {
+     "status": "not_started",
+     "scope": "OTel SDK, Prometheus 익스포트, Grafana 대시보드, Sentry.",
+     "verification": [
+      "[ ] 1. 메트릭/트레이스 수집 확인",
+      "[ ] 2. 에러 트래킹 동작"
+     ],
+     "evidence": []
+    },
+    "backend": {
+     "status": "not_started",
+     "scope": "블록 검증·API 지연 계측. (LLM 호출/토큰·캐시 적중률 메트릭은 [향후] AI 컴파일러 도입 시.)",
+     "verification": [
+      "[ ] 1. 실행 경로 계측 스팬 생성"
+     ],
+     "evidence": []
+    }
+   },
+   "notes": "[변경됨] 명세 §14. LLM 비용 메트릭만 [향후 고도화]."
+  }
+ ]
 }

@@ -3,7 +3,7 @@
 import type { Framework, Notebook } from "@/lib/types";
 import { classifyOutput } from "@/lib/verify";
 import { MarkdownKatex } from "@/components/concept/MarkdownKatex";
-import { PyCode } from "./PyCode";
+import { PyCode, DictHintBadge } from "./PyCode";
 
 const OUT_LABEL: Record<string, string> = {
   stream: "Out (stdout)",
@@ -61,7 +61,8 @@ export function StudyView({
                 <p className="mb-2 text-[13px] leading-snug text-muted">
                   {cell.learning_objective}
                 </p>
-                <div className="rounded-md border border-hairline bg-surface-code p-3.5">
+                <div className="relative rounded-md border border-hairline bg-surface-code p-3.5">
+                  <DictHintBadge code={variant.full_solution} className="absolute -top-2.5 right-3 z-[1]" />
                   <PyCode code={variant.full_solution} />
                 </div>
                 {out && (

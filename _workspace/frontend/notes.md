@@ -13,7 +13,7 @@ npm run dev        # http://localhost:3000
 
 Routes:
 - `/` — value hero + 3 track cards (ml/nlp/cv) from curriculum.
-- `/curriculum` — tracks × levels × lessons, prerequisite lock badges.
+- `/curriculum` — tracks × levels × lessons, free access (prerequisites shown as advisory "권장 선행" info, no lock).
 - `/lessons/cv.image-classifier-cnn` — THE core screen (concept left, block notebook right). Other lesson ids render a "준비 중" state (only this lesson has authored content).
 
 ## Tech
@@ -66,7 +66,7 @@ src/
 
 1. **Graduation granularity = notebook-level** (solve all code cells at a difficulty → next unlocks), framework-agnostic. Faithful to "system sequential graduation" but the exact unlock rule (all cells vs. a threshold) is a product call.
 2. **Code skeleton uses styled `<pre>` monospace, not CodeMirror.** Slots are inline substrings of `full_solution`, so interactive regions must interleave with code; a single editor would fragment. Plain read-only `<pre>` + custom slot/block layer is cleaner and lighter. (Deviation from the "CodeMirror optional" suggestion — documented intentionally.)
-3. **Prerequisite locking uses `MOCK_COMPLETED`** (a hardcoded progress set in `api.ts`) since there's no auth/progress. Tuned so `cv.image-classifier-cnn` is unlocked and some L4 lessons stay locked to demonstrate gating. Real impl: `GET /me/progress`.
+3. **[2026-07-06 정책 변경] Curriculum access is fully open.** Prerequisite locking was removed (`prereqsMet`/"잠김" badge deleted from `CurriculumBrowser.tsx`); `prerequisites` now renders as an advisory "권장 선행" line in the expanded chapter row. Learners with prior AI background pick lessons freely. `MOCK_COMPLETED` (in `api.ts`) remains only to drive progress dots in mock mode. Difficulty graduation easy→medium→hard (decision #1) is a separate axis and unchanged.
 4. **Verify is synchronous** (MVP block matching). The response carries `meta.deterministic:true` and `meta.llm_cost_usd:0`, ready for the future AI-compiler async/streaming path without shape changes.
 5. **Framework default = PyTorch** on the notebook (arbitrary; all three are authored and switchable).
 
@@ -94,7 +94,7 @@ Black Han Sans + Noto Sans KR); no inline hex in `src/app`/`src/components`.
    cards, doodle arrow), `PopularLessons` (scroller from `getCurriculum`), `WhyCards`,
    `Testimonials` (client carousel), `CtaBanner`, shared `primitives.tsx`.
 2. **Curriculum `/curriculum`** — `components/curriculum/CurriculumBrowser.tsx` (client): subject
-   sidebar (math/ml/nlp/cv) + chapter rows with progress dots + legend + prerequisite locks;
+   sidebar (math/ml/nlp/cv) + chapter rows with progress dots + legend (free access — no prerequisite locks);
    `math` = coming-soon. Replaces v1 TrackCard/LessonList (deleted).
 3. **Lesson `/lessons/[lessonId]`** — breadcrumb + title/☆/`CV · L3` pill + statement; two sticky
    panes. LEFT `ConceptPane` restyled (sections stacked, no section-nav, Easy/Master kept, Master
@@ -276,3 +276,121 @@ Data-source switch: `NEXT_PUBLIC_DATA_SOURCE` = `mock`(기본) | `api`,
 ## Citations 미표시 (2026-07-05)
 - 운영 결정: citations(참고 문헌)는 내부 검수·근거 추적용으로 데이터에만 보존, 학습자 화면 미표시
   (출처 표기 시비·문의 예방). ConceptPane 렌더 제거 + content-schema §3에 규칙 명문화(저작 시 기록은 유지).
+
+## Math viz pipeline + assets (2026-07-05)
+- 파이프라인(신규): 0006 lessons.viz_assets(JSONB {id:html}) + GET /lessons/{id}/visualizations(index)
+  ·/{viz_id}(text/html, CSP 헤더) — 가드는 레슨 동일. seed 게이트(외부참조·allow-same-origin 금지).
+- 프론트: VisualizationFrame(sandbox iframe srcDoc + :root 토큰 주입) → ConceptPane body.media 렌더.
+  수급: api=getViz(60s 캐시)/미리보기=authFetch, mock=fixtures index.json+assets.ts(scripts/sync-viz-assets.py 생성).
+- 저작: math 4레슨 × 3에셋 = 12개(tensor-shapes/norm-distance/cosine-similarity/matmul-stepper/
+  broadcasting-viz/condition-number/tangent-slope/chain-rule-pipeline/gradient-field/gd-simulator/
+  momentum-adam-race/lr-schedule) — 실제 수식 계산, 토큰 폴백, 심사 통과(직접 수정 4건, qa/review-math-viz.md).
+- E2E: 4레슨 시각화 렌더(고유 3개씩, tensor-shapes는 2섹션 바인딩으로 4프레임), gd-simulator 스텝 인터랙션,
+  cv 기존 viz 2개 최초 렌더, anon 404 가드. 왕복 diff=0(manifest에 visualizations 추가), pytest 137.
+
+## Section split + section progress + emphasis color (2026-07-05)
+- 세부 목차 단위 페이지: /lessons/{id}/s/{no}(1-based, concept.sections=sub_topics 순서),
+  SectionView(단일 섹션+해당 media viz+Easy/Master+이전/다음+마지막은 "챕터 완료"), 미리보기 폴백 sectionNo.
+- 진도 계약 확장: PUT /me/progress 유니온(섹션: {lesson_id, section_id, state}), GET에 section_states.
+  0007 user_section_states — studying 강등 방지, 개념 전용 레슨 전 섹션 completed→레슨 completed.
+  진입=studying, 다음/완료 클릭=completed. sub_topics[i].section_id 병기(curriculum.v1, 왕복 유지).
+- 커리큘럼: sub_topics 있는 레슨은 챕터 학습하기 버튼 제거(실습형 유지), 세부 목차 링크→섹션 페이지,
+  행 우측 3단계 도트(section_states), studyingFrom에 섹션 키 합류.
+- 강조색: --color-emphasis(#d92d20) + .concept-prose strong 붉은색.
+- 검증: pytest 143(신규 섹션 진도 6), E2E(버튼 제거·s/2 렌더·강조색 rgb(217,45,32)·다음 이동·도트 done/studying·cv 회귀).
+
+## 개념 정리 카드 + 예시 코드 셀 (concept §3.1)
+- types.ts: ConceptFormula/ConceptSymbol/ConceptSummary/ConceptCodeIllustration 추가, ConceptSection에 summary?·code_illustration? 선택 필드.
+- SummaryCard.tsx: one_liner 강조 + formulas[](display KaTeX+note) + symbols[](2열 dl) + media(단일 viz id→VisualizationFrame 재사용). surface-code 카드, 그림자 없음.
+- CodeIllustration.tsx: PyCode(읽기전용) + static_output(항상 표시, reveal 없음, classifyOutput 라벨) + explanation_md(MarkdownKatex). 새 렌더 기술 없음.
+- ConceptPane/SectionView: h3 아래·본문 위 SummaryCard, 본문·media 아래 CodeIllustration. depth 토글과 무관 항상 표시. 선택 필드라 없으면 미렌더(회귀 없음).
+- 검증: npx tsc --noEmit 통과(exit 0). 실콘텐츠(linear-algebra-numerics)는 동시 저작 중이나 필드 부재 시 컴파일·회귀 무해.
+
+## 콘텐츠 인라인 편집 (F-CONTENT-001 슬라이스1, 2026-07-07)
+진입점 = SectionView 헤더. 검수 권한(instructor/org_admin/super_admin) + api 모드 + 편집가능 상태
+(draft·in_review)일 때만 [✏️ 편집]/[저장]/[취소] 노출(learner·비로그인·mock·published/approved 미노출,
+권한은 클라이언트 getStoredUser로 판정해 하이드레이션 안전). in_review 수학 레슨은 LessonPreviewClient→SectionView
+경로로 커버(previewBadge). 편집은 개념 산문을 그 자리(구글독스식)에서 수정 → PUT /lessons/{id}/concept.
+
+### 에디터 아키텍처 (lib/inline-md.ts = 순수·DOM-free, lib/inline-dom.ts = 브라우저 DOM→md)
+- 왕복 모델: 볼드 `**..**`, 문단 `\n\n`, 강제 줄바꿈(하드브레이크) `  \n`. 수식 `$..$`/`$$..$$`·코드스팬·
+  링크·이미지·원시HTML태그 `<..>` = **원자 보호 토큰**(편집 불가 칩 `.cm-atom`, 직렬화 시 원본 그대로 복원).
+- WYSIWYG 판정 = 이중 보장: (1) 토크나이저가 안전 노드(문단·텍스트·볼드·하드브레이크·원자)만 인식,
+  (2) `serialize(parse(x))===x` 바이트 동일일 때만 wysiwyg 확정. 위배/구조 포함(헤딩·목록·인용·표·코드펜스·
+  소프트 줄바꿈 `\n`·italic `*..*`·미완결 링크 `[..]`(( 없음)은 literal로 흡수)) → **원시 마크다운 textarea 소스 모드**
+  (`.cm-source`, 무손실). 조용한 재작성 없음.
+- 편집기 값 = 비제어. InlineEditor는 dirty가 아니면 원본 문자열 그대로 반환(무손실), dirty면 WYSIWYG는
+  serializeDom(contentEditable), 소스는 textarea.value. contentEditable 초기 innerHTML은 imperative 1회 주입
+  (React가 편집분을 재조정으로 지우지 않도록 JSX children 없음). Enter=새 문단, Shift+Enter=`<br>`(→`  \n`),
+  Cmd/Ctrl+B=볼드(execCommand), 붙여넣기=평문만. 외부 에디터 라이브러리 미도입.
+- 저장 수집: ConceptEditContext registry(path→getValue). SectionView가 concept 사본(structuredClone)의 현재 섹션에
+  setByPath로 반영 후 전체 문서 PUT. 편집 대상만 렌더-사이트에서 EditableMarkdown/FormulaDisplay(pathPrefix)/
+  CodeIllustration(pathPrefix)로 교체 — 편집 아니면 기존 MarkdownKatex와 완전 동일(학습자·ConceptPane 무변경).
+- 편집 대상 필드(계약 §7.3): flow text/visual `body_md`·code `explanation_md`·formula `note`/`plain`,
+  레거시 `body.body_md`, `summary.one_liner`(소스 모드)·`summary.narrative.*_md`·`summary.formulas[].note/plain`,
+  `code_illustration.explanation_md`. 잠금(1차): `formula.katex`·`code.code`·`visual.viz` — 편집 모드에서 🔒 LockBadge.
+  존재하지 않는 필드는 편집기 미노출(빈 키 오염 방지).
+
+### API·에러 (lib/api.ts)
+- putConcept(lessonId, concept, expectedUpdatedAt?) → authFetch PUT. 성공 시 응답 concept로 상태 갱신 + updated_at을
+  다음 저장 토큰으로 보관 + 편집모드 종료. 낙관적 잠금 토큰 = lesson.metadata.updated_at(신규 optional, 백엔드
+  미노출 시 미포함 동작). 실패는 ApiError(status/code/detail): EDIT_CONFLICT(덮어쓰기 경고·재조회 안내)·
+  EDIT_FORBIDDEN_STATUS·CONCEPT_INVALID(변경분 유지)·FORBIDDEN·LESSON_NOT_FOUND·CONTENT_EXPORT_FAILED를
+  한국어 배너로 구분 표시. 응답 shape는 경계면 검증(isConceptEditResponse).
+
+### 하드브레이크 렌더
+- `  \n`(trailing 2-space)은 CommonMark 네이티브 하드브레이크 → micromark/react-markdown이 `<br>` 렌더
+  (micromark 검증 완료). remark-breaks 불필요 — MarkdownKatex 무변경.
+
+### 검증
+- 왕복 항등: inline-md.ts standalone tsc 컴파일 후 5개 레슨 concept.json 편집대상 전 필드(67개) parse→serialize.
+  결과: WYSIWYG 59 / SOURCE 폴백 8 / **mismatch 0**(wysiwyg 확정 필드는 전부 바이트 동일, 소스 폴백은 구조적
+  근거 — italic·소프트브레이크 term리스트·md 목록). DOM 편집 왕복 e2e는 QA(백엔드 PUT 완성 후).
+- npx tsc --noEmit 통과 + npm run build 성공(10 라우트).
+
+## F-CONTENT-001 슬라이스2 — 인라인 서식(색·크기·정렬) (2026-07-07)
+
+제한 스타일 스팬(content-schema §3.2, 게이트 §8-16)을 슬라이스1 왕복 모델 위에 additive 확장. 계약:
+`<span data-color="primary|emphasis|muted">`·`<span data-size="small|large">`(한 span에 color·size 복수 허용)·
+`<span data-align="left|center|right">`(**문단 전체 단일 래퍼** — `<p>` HTML 블록은 내부 md/KaTeX를 죽이므로 금지,
+decision-inline-editor.md 추보로 정정 확정). 값은 디자인 토큰 enum만(원시 hex·`style=`·`<font>` 금지).
+
+### 왕복 모델 (lib/inline-md.ts)
+- 스타일 스팬을 **1급 편집 노드**로 승격: `Inline`에 `{t:"span", color?, size?, c:Inline[]}` 추가(원자 아님 — matchAtom보다
+  먼저 매칭). 정렬은 **블록 속성**: `Doc = Block[]`, `Block = {align?, nodes:Inline[]}`. 직렬화 정준형 = span 속성 순서
+  `data-color`→`data-size` 고정, 정렬 `left`(기본값) 미직렬화, 정렬 문단은 `<span data-align="…">…</span>` 전체 래핑.
+- 파서: 인라인 span은 `matchStyleSpanInline`(color/size만, data-align 인라인은 소스 폴백), 문단 정렬은 `matchFullAlignWrapper`
+  (블록 전체를 감싼 align-only 래퍼만). `findSpanClose`가 원자(수식·코드) 스킵 + 중첩 span depth 카운트로 매칭 close 탐색.
+  닫힘 없는 스팬·enum 밖 값·비허용 속성(`style=`/`class=`/`data-foo`)은 **소스 폴백**, 그 외 원시 HTML은 슬라이스1대로 원자(literal).
+  왕복 불변식(`serialize(parse(x))===x` 또는 공백 자가치유) 유지 — 비정준(속성 역순 등)은 소스 폴백(무손상).
+
+### DOM 직렬화 (lib/inline-dom.ts)
+- `<span data-color|data-size>`(enum valid) → 정준 markdown span, 무효/부재 style attr span은 unwrap. `<p>`/`<div>`의
+  `data-align`(center|right; left=미직렬화) → 문단 내용을 `<span data-align>`로 래핑. 위생(문단 끝 trailing space·하드브레이크)은
+  **래핑 전 inner에 적용**(trailing space가 `</span>` 안에 갇히지 않게). cm-atom 우선 판정 유지.
+
+### 렌더러 (lib/remark-style-spans.ts + concept/MarkdownKatex.tsx)
+- **전면 rehype-raw 금지.** react-markdown이 원시 HTML을 literal escaped 텍스트로 렌더하는 기존 시맨틱 유지. remark(mdast)
+  단계 플러그인이 계약 3패턴+enum에 정확히 일치하는 `<span data-…>`…`</span>` 쌍만 `hName:"span"`+`hProperties`로 변환
+  (중첩 span depth 매칭·재귀 → 내부 볼드·KaTeX·중첩 스팬 정상). enum 밖·비패턴 HTML은 미변환 → literal 유지(회귀 0).
+  값이 검증된 enum이라 XSS/임의 style 표면 없음. **플러그인은 팩토리 자체를 전달**(`[remarkMath, remarkStyleSpans]`) — 호출 결과를
+  넘기면 transformer가 attach-time에 실행돼 무동작(검증 중 확인한 함정).
+
+### 에디터 툴바 (components/lesson/edit/InlineToolbar.tsx + lib/inline-edit-commands.ts)
+- 각 WYSIWYG 필드 포커스 시 필드 상단에 고정 미니 툴바: [B] · 색(기본·파랑·강조·회색) · 크기(기본·작게·크게) · 정렬(좌·중·우).
+  버튼 mousedown preventDefault로 선택 영역 보존. **execCommand 스타일 명령(foreColor 등) 금지** — Range 기반 직접 DOM 조작:
+  `toggleStyleSpan`(선택 래핑/동일값 토글 해제/타값 리태그)·`clearStyleSpan`·`toggleAlign`(커서 문단 `<p data-align>` 토글, left=해제).
+  볼드만 execCommand('bold')(=`<strong>`, style 속성 아님). active 상태는 selectionchange로 갱신, 붙여넣기 평문 유지.
+
+### CSS (app/globals.css — 토큰만)
+- `.concept-prose [data-color=…]`→var(--color-primary|emphasis|muted), `[data-size=small]`→0.85em/`large`→1.2em,
+  `[data-align]`→display:block+text-align. 학습자 렌더·에디터 공통. 툴바 `.cm-toolbar/.cm-tool` 토큰 기반.
+
+### 검증 (scripts/roundtrip-check.mjs — 재실행 가능)
+- 콘텐츠 코퍼스 **78 프로즈 필드**(원시 HTML 필드 0) 왕복 항등 실패 **0**(wysiwyg 63 / source 15). 기존 콘텐츠에 스팬/HTML이
+  전무하므로 슬라이스2 로직(`<span` 게이트)이 기존 판정에 영향 0 — 회귀 없음.
+- 슬라이스2 스팬 케이스 **20/20**: 색·크기·조합(한 span)·정렬·중첩·볼드+수식·볼드 내 span·다문단 정렬 + 거부(비enum·미닫힘·
+  속성역순·인라인 align·align+color 혼합→소스 폴백; `style=`/`data-foo`/`<div>`→원자 literal 바이트 동일).
+- 렌더러 프로브 **9/9**(react-markdown 실스택): 유효 스팬→요소, `<div>`/`<span style>`/비enum→literal(회귀 0). Korean+
+  fixKoreanEmphasis 경로에서 span 내 볼드·KaTeX 정상 확인.
+- `npx tsc --noEmit` 통과 + `npm run build` 성공(10 라우트).

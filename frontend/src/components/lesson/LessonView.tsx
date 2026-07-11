@@ -1,14 +1,15 @@
-import type { AppliedDoc, ConceptDoc, Lesson, Notebook } from "@/lib/types";
+import type { AppliedDoc, ConceptDoc, Lesson, Notebook, VizBundle } from "@/lib/types";
 import { ConceptPane } from "@/components/concept/ConceptPane";
 import { PracticePane } from "@/components/notebook/PracticePane";
 import { ArchitectureDiagram } from "@/components/architecture/ArchitectureDiagram";
 import { ButtonLink } from "@/components/ui/Button";
+import { CurriculumToc } from "./CurriculumToc";
 
-const TRACK_TITLE: Record<string, string> = {
+export const TRACK_TITLE: Record<string, string> = {
   ml: "기계학습",
   nlp: "자연어처리",
   cv: "컴퓨터 비전",
-  math: "인공지능 필수 수학",
+  math: "수학 for 인공지능",
 };
 
 /**
@@ -21,6 +22,7 @@ export function LessonView({
   concept,
   notebook,
   applied,
+  viz = null,
   previewBadge = false,
 }: {
   lessonId: string;
@@ -28,6 +30,8 @@ export function LessonView({
   concept: ConceptDoc;
   notebook: Notebook | null;
   applied: AppliedDoc | null;
+  /** 섹션 media 시각화(index+에셋) */
+  viz?: VizBundle | null;
   /** 검수 미리보기(미발행 콘텐츠) 표기 */
   previewBadge?: boolean;
 }) {
@@ -36,9 +40,10 @@ export function LessonView({
   const conceptOnly = notebook === null;
 
   return (
-    <div className="bg-canvas">
-      {/* header */}
-      <div className="mx-auto max-w-[1280px] px-6 pt-6">
+    <CurriculumToc lessonId={lessonId}>
+      <div className="bg-canvas">
+        {/* header */}
+        <div className="mx-auto max-w-[1280px] px-6 pt-6">
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-faint">
           <span>딥러닝</span>
           <span>›</span>
@@ -82,14 +87,14 @@ export function LessonView({
       {conceptOnly ? (
         /* concept-only: 개념 단독, 읽기 좋은 본문 폭 (관련 논문·자료 버튼 없음) */
         <div className="mx-auto max-w-[860px] px-6 pb-20 pt-5">
-          <ConceptPane concept={concept} showResources={false} />
+          <ConceptPane concept={concept} viz={viz} showResources={false} />
         </div>
       ) : (
         /* two panes */
         <div className="mx-auto flex max-w-[1280px] flex-col items-start gap-9 px-6 pb-16 pt-5 lg:flex-row">
           {/* LEFT: concept */}
           <div className="ssb-scroll min-w-0 flex-1 self-stretch pr-2 lg:sticky lg:top-4 lg:max-h-[calc(100vh-32px)] lg:self-start lg:overflow-y-auto">
-            <ConceptPane concept={concept} />
+            <ConceptPane concept={concept} viz={viz} />
             {applied && (
               <div className="mt-8 border-t border-hairline pt-6">
                 <h3 className="mb-3 text-[18px] font-bold text-ink">모델 아키텍처</h3>
@@ -104,7 +109,8 @@ export function LessonView({
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </CurriculumToc>
   );
 }
 

@@ -90,6 +90,7 @@ def discover_content_lessons() -> list[dict[str, Any]]:
         if concept is None:  # 저작 진행 중(미완성) 디렉터리 — 스킵
             print(f"seed: {d.name} — concept.json 없음(저작 미완성), 스킵")
             continue
+        viz = _load_optional(d / "visualizations" / "index.json")
         bundles.append(
             {
                 "dir": str(d),
@@ -97,10 +98,81 @@ def discover_content_lessons() -> list[dict[str, Any]]:
                 "concept": concept,
                 "notebook": _load_optional(d / "notebook.json"),
                 "applied": _load_optional(d / "applied.json"),
-                "viz": _load_optional(d / "visualizations" / "index.json"),
+                "viz": viz,
+                "viz_assets": load_viz_assets(d, viz),
             }
         )
     return bundles
+
+
+# 자체완결 위반 검출: 외부 네트워크 참조(스킴 URL) — content-schema §6 게이트
+_VIZ_EXTERNAL_RE = re.compile(
+    r"""(?:src|href)\s*=\s*["']https?://|url\(\s*["']?https?://""", re.I
+)
+
+
+def load_viz_assets(d: Path, viz: dict[str, Any] | None) -> dict[str, str] | None:
+    """visualizations/*.html 적재 + 품질 게이트(외부 참조 금지·sandbox 선언 필수).
+
+    type:"frames"(content-schema §6.1 — 사전 렌더 프레임 이미지)는 HTML이 아니므로
+    viz_assets(0006, text/html 서빙)에 넣지 않는다 — 형식 게이트(§8-14·15)만 검증.
+    프레임 바이너리 서빙은 [향후] GET /lessons/{id}/visualizations/assets/{path}
+    (api-spec §2), MVP 프론트는 mock(public/) 경로로 렌더한다.
+    """
+    if viz is None:
+        return None
+    assets: dict[str, str] = {}
+    for item in viz.get("items", []):
+        viz_id = item.get("id")
+        if item.get("type") == "frames":
+            validate_viz_frames(d, item)
+            continue
+        asset = item.get("asset")
+        sandbox = item.get("sandbox") or {}
+        attrs = sandbox.get("iframe_attrs", "")
+        if not attrs or "allow-same-origin" in attrs:
+            raise RuntimeError(
+                f"{d.name}/{viz_id}: sandbox 선언 누락 또는 allow-same-origin 금지 위반"
+            )
+        html = (d / "visualizations" / asset).read_text(encoding="utf-8")
+        if _VIZ_EXTERNAL_RE.search(html):
+            raise RuntimeError(f"{d.name}/{viz_id}: 외부 네트워크 참조 발견(자체완결 위반)")
+        assets[viz_id] = html
+    if any(p.suffix.lower() == ".gif" for p in (d / "visualizations").rglob("*") if p.is_file()):
+        raise RuntimeError(f"{d.name}: visualizations/에 .gif 존재 — 금지(content-schema §8-15)")
+    return assets
+
+
+def validate_viz_frames(d: Path, item: dict[str, Any]) -> None:
+    """type:"frames" 형식 게이트(content-schema §8-14) — 산출물 실재·정합만 검증(렌더 미실행)."""
+    viz_id = item.get("id")
+    viz_dir = d / "visualizations"
+    frames = item.get("frames") or {}
+    states = frames.get("states") or []
+    if not states:
+        raise RuntimeError(f"{d.name}/{viz_id}: frames.states 비어있음")
+    state_ids = {s.get("id") for s in states}
+    if frames.get("default_state") not in state_ids:
+        raise RuntimeError(f"{d.name}/{viz_id}: default_state가 states에 없음")
+    for s in states:
+        frame = s.get("frame", "")
+        if not frame.endswith((".webp", ".png")):
+            raise RuntimeError(f"{d.name}/{viz_id}/{s.get('id')}: 프레임 확장자 위반(.webp|.png)")
+        if not (viz_dir / frame).is_file():
+            raise RuntimeError(f"{d.name}/{viz_id}/{s.get('id')}: 프레임 파일 미실재 {frame}")
+        if not s.get("alt"):
+            raise RuntimeError(f"{d.name}/{viz_id}/{s.get('id')}: alt 누락")
+        if len(states) >= 2 and not s.get("label"):
+            raise RuntimeError(f"{d.name}/{viz_id}/{s.get('id')}: label 누락(다중 상태)")
+    for clip in frames.get("clips") or []:
+        if clip.get("from") not in state_ids or clip.get("to") not in state_ids:
+            raise RuntimeError(f"{d.name}/{viz_id}: clip from/to가 states에 없음")
+        asset = clip.get("asset", "")
+        if not asset.endswith((".webm", ".mp4")) or not (viz_dir / asset).is_file():
+            raise RuntimeError(f"{d.name}/{viz_id}: clip 에셋 위반/미실재 {asset}")
+    source = frames.get("source", "")
+    if not source or not (viz_dir / source).is_file():
+        raise RuntimeError(f"{d.name}/{viz_id}: frames.source(.py) 미실재 — 렌더 소스 커밋 필수")
 
 
 def load_fixtures() -> dict[str, Any]:
@@ -247,6 +319,7 @@ async def seed_content_lesson(db: AsyncSession, bundle: dict[str, Any]) -> None:
     lesson.concept = bundle["concept"]
     lesson.applied = bundle["applied"]
     lesson.viz_index = bundle["viz"]
+    lesson.viz_assets = bundle["viz_assets"]
     await db.flush()
 
     notebook = await db.scalar(select(Notebook).where(Notebook.lesson_id == lesson.id))
@@ -353,6 +426,30 @@ async def seed_news(db: AsyncSession, doc: dict[str, Any]) -> None:
                 setattr(row, k, v)
 
 
+async def seed_code_dictionary_overrides(db: AsyncSession) -> None:
+    """code-dictionary-overrides.json → 업서트(2026-07-09) — 관리자 사전 편집분 재시드 무손실."""
+    from app.domains.curriculum.models import CodeDictionaryOverride
+
+    path = Path(get_settings().content_dir) / "code-dictionary-overrides.json"
+    if not path.exists():
+        return
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    entries = doc.get("entries") or {}
+    if not isinstance(entries, dict):
+        return
+    existing = {
+        r.dict_key: r
+        for r in (await db.execute(select(CodeDictionaryOverride))).scalars().all()
+    }
+    for key, entry_doc in entries.items():
+        row = existing.get(key)
+        if row is None:
+            db.add(CodeDictionaryOverride(dict_key=key, doc=entry_doc))
+        else:
+            row.doc = entry_doc
+    await db.flush()
+
+
 async def seed_all(db: AsyncSession, fixtures: dict[str, Any] | None = None) -> dict[str, Any]:
     fixtures = fixtures or load_fixtures()
     await seed_users(db)
@@ -360,6 +457,7 @@ async def seed_all(db: AsyncSession, fixtures: dict[str, Any] | None = None) -> 
     for bundle in fixtures["content_lessons"]:
         await seed_content_lesson(db, bundle)
     await seed_news(db, fixtures["news"])
+    await seed_code_dictionary_overrides(db)
     await db.commit()
     return fixtures
 

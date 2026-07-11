@@ -86,7 +86,7 @@ GET  /admin/llm-usage                       # 비용·캐시 지표
 |--------|--------|
 | 사용자/인증 | `users`(role: learner/instructor/admin), `auth_identities`, `sessions` |
 | 구독/결제 | `plans`, `subscriptions`, `payments` |
-| 커리큘럼 | `tracks`(researcher/engineer), `courses`, `lessons`, `cells` |
+| 커리큘럼 | `tracks`(과목 축: ml/nlp/cv/math — 콘텐츠 저장 단위), `courses`, `lessons`, `cells` — 루트(공통 기초→AI 엔지니어/AI 리서치/응용 도메인, 기획서 §5)는 과목 트랙 위의 추천 큐레이션 레이어([향후] routes 모델), 접근 잠금에 사용 금지. `lessons.prerequisites`는 권장 선행(표시용) 메타데이터, 접근 잠금에 사용 금지(커리큘럼 자유 접근 정책; 접근 가드는 발행 상태뿐. 난이도 easy→medium→hard 순차 졸업은 별개 축으로 유지) |
 | 노트북 | `notebooks`, `cells`([MVP] full_solution·slots·block_split·distractors·static_output·reveal_on_complete), [향후 고도화] `golden_outputs`(classification, source, cache_key) |
 | 콘텐츠 라이프사이클 | `content_versions`(이력/롤백/감사), `review_tasks`(검수 큐) — 아래 §4.1 |
 | 학습상태 | `enrollments`, `progress`, `user_cell_state` |

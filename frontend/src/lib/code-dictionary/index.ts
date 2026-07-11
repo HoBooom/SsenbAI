@@ -1,0 +1,91 @@
+/**
+ * 코드 미니 사전 — 조립·공개 표면.
+ *
+ * API_DICTIONARY: canonical 키("numpy.array") → 엔트리 (alias-rooted 조회)
+ * METHOD_INDEX : bare 메소드/속성명("reshape") → 후보 목록 (수신자 미상 조회)
+ * PARAM_DICTIONARY: 공통 파라미터("axis") → 엔트리
+ *
+ * 수신자 타입 키(ndarray.*, Tensor.*, Model.*)는 METHOD_INDEX로,
+ * 모듈 경로 키(numpy.*, torch.* …)는 API_DICTIONARY로 등록된다.
+ */
+
+import type { ApiDictionaryEntry, ParameterEntry } from "./types";
+import { NUMPY_ENTRIES } from "./entries/numpy";
+import { NDARRAY_ENTRIES } from "./entries/ndarray";
+import { PYTORCH_ENTRIES } from "./entries/pytorch";
+import { TENSORFLOW_ENTRIES } from "./entries/tensorflow";
+import { PARAM_ENTRIES } from "./entries/params";
+import { SCIPY_ENTRIES } from "./entries/scipy";
+import type { Dicts } from "./lookup";
+
+export type { ApiDictionaryEntry, ParameterEntry, ResolvedToken, DictKind } from "./types";
+export type { Dicts, DottedPart } from "./lookup";
+export { resolveDotted, resolveBare, resolveKwarg, resolveMethod } from "./lookup";
+export { parseImportAliases, type AliasContext } from "./aliases";
+
+/** 키의 첫 세그먼트가 수신자 타입이면 bare 메소드명으로 색인한다. */
+const RECEIVER_ROOTS = new Set(["ndarray", "Tensor", "Model", "Generator"]);
+
+const ALL_ENTRIES: ApiDictionaryEntry[] = [
+  ...NUMPY_ENTRIES,
+  ...NDARRAY_ENTRIES,
+  ...PYTORCH_ENTRIES,
+  ...TENSORFLOW_ENTRIES,
+  ...SCIPY_ENTRIES,
+];
+
+/**
+ * 사전 조립 — overrides(관리자 편집분, GET /code-dictionary)를 정적 엔트리 위에
+ * 병합한다. 키 규약: "entry:{canonical}"(ApiDictionaryEntry 부분 패치),
+ * "param:{name}"(ParameterEntry 부분 패치). 정적 사전에 없는 키는 무시(안전).
+ */
+export function buildDicts(overrides?: Record<string, unknown>): Dicts {
+  const api = new Map<string, ApiDictionaryEntry>();
+  const methods = new Map<string, ApiDictionaryEntry[]>();
+
+  const patched = (entry: ApiDictionaryEntry): ApiDictionaryEntry => {
+    const doc = overrides?.[`entry:${entry.key}`];
+    return doc && typeof doc === "object"
+      ? { ...entry, ...(doc as Partial<ApiDictionaryEntry>), key: entry.key, kind: entry.kind, library: entry.library }
+      : entry;
+  };
+
+  const register = (key: string, entry: ApiDictionaryEntry) => {
+    const root = key.split(".")[0];
+    if (RECEIVER_ROOTS.has(root)) {
+      const bare = key.split(".").pop()!;
+      const list = methods.get(bare) ?? [];
+      if (!list.includes(entry)) list.push(entry);
+      methods.set(bare, list);
+    } else {
+      if (process.env.NODE_ENV !== "production" && api.has(key)) {
+        console.warn(`[code-dictionary] 중복 키: ${key}`);
+      }
+      api.set(key, entry);
+    }
+  };
+
+  for (const raw of ALL_ENTRIES) {
+    const entry = patched(raw);
+    register(entry.key, entry);
+    for (const alias of entry.aliases ?? []) register(alias, entry);
+  }
+
+  const params = new Map<string, ParameterEntry>();
+  for (const raw of PARAM_ENTRIES) {
+    if (process.env.NODE_ENV !== "production" && params.has(raw.key)) {
+      console.warn(`[code-dictionary] 중복 파라미터 키: ${raw.key}`);
+    }
+    const doc = overrides?.[`param:${raw.key}`];
+    params.set(
+      raw.key,
+      doc && typeof doc === "object"
+        ? { ...raw, ...(doc as Partial<ParameterEntry>), key: raw.key }
+        : raw
+    );
+  }
+
+  return { api, methods, params };
+}
+
+export const CODE_DICTIONARY: Dicts = buildDicts();
