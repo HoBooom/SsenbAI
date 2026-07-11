@@ -53,6 +53,9 @@ colors:
   warning: "#D9730D"
   danger: "#E03E3E"
 typography:
+  font-family: "Inter, Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+  font-family-korean-primary: "Pretendard"          # 한글 1순위 — Inter와 골격이 맞는 페어
+  font-family-korean-fallback: "'Noto Sans KR'"     # Pretendard 미로드 시 폴백
   display-1: { size: 56px, weight: 700, lineHeight: 1.05, letterSpacing: -1.25px }
   display-2: { size: 44px, weight: 700, lineHeight: 1.08, letterSpacing: -0.875px }
   heading-1: { size: 36px, weight: 700, lineHeight: 1.15, letterSpacing: -0.5px }
@@ -183,7 +186,9 @@ Semantic color is derived directly from the deep tag-text values so status never
 
 ### Font Family
 
-Everything is set in **Inter**, with the stack `Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`. One family carries the 56px hero and the 12px tag chip alike — no serif, no display face, no monospace in the visible system. Enable `lnum` lining numerals for tables and pricing.
+Everything is set in **Inter**, with the full stack `{typography.font-family}`: `Inter, Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`. One family carries the 56px hero and the 12px tag chip alike — no serif, no display face, no monospace in the visible system. Enable `lnum` lining numerals for tables and pricing.
+
+**Korean (CJK) pairing — required.** Inter has no Hangul glyphs, so every Korean page MUST load a Korean sans behind Inter in the same stack. The pairing is **Pretendard** first (`{typography.font-family-korean-primary}` — designed on Inter's skeleton, so Latin/Hangul weight and x-height match seamlessly), with **Noto Sans KR** (`{typography.font-family-korean-fallback}`) as the fallback when Pretendard cannot be loaded. Latin text and numerals always render in Inter; Hangul falls through to the Korean family automatically. Load the same four weights (400/500/600/700) for both families, and apply the display-size negative letter-spacing to Korean headlines as well — Pretendard tracks tight without breaking Hangul readability, which is core to the heavy, typeset headline voice.
 
 ### Hierarchy
 
