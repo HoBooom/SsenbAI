@@ -1,0 +1,395 @@
+"use client";
+
+/**
+ * 커리큘럼 (Claude Design "Curriculum.dc.html" 충실 구현, 2026-07-11).
+ * 좌 400px 흐름 맵(단계·과목) + 우 선택 과목 상세(이어서 학습·챕터 접기/펼치기·세부목차·개념·분야 태그).
+ * Paper & Ink 규범. 수학은 실제 레슨(/lessons/math.{slug}/s/{n})으로 링크.
+ */
+import { useState } from "react";
+import Link from "next/link";
+import { CURRICULUM, ALL_SUBJECTS, type CSubject, type CStage } from "@/content/curriculum-data";
+
+const FIELD: Record<string, { bg: string; tx: string }> = {
+  "AI필수": { bg: "#EBECED", tx: "#64645F" },
+  "NLP/LLM": { bg: "#EAE4F2", tx: "#6940A5" },
+  CV: { bg: "#DDEBF1", tx: "#0B6E99" },
+  추천: { bg: "#DDEDEA", tx: "#0F7B6C" },
+  GNN: { bg: "#E9E5E3", tx: "#64473A" },
+  RL: { bg: "#F4DFEB", tx: "#AD1A72" },
+};
+const TAG_TONE = {
+  hot: { bg: "#FBE4E4", tx: "#E03E3E" },
+  info: { bg: "#DDEBF1", tx: "#0B6E99" },
+};
+
+function findStageOf(id: string): CStage {
+  return CURRICULUM.find((st) => st.subjects.some((s) => s.id === id)) ?? CURRICULUM[0];
+}
+
+/* ---- 좌: 과목 카드 ---- */
+function SubjectCard({
+  sj,
+  active,
+  onPick,
+}: {
+  sj: CSubject;
+  active: boolean;
+  onPick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      className="block w-full cursor-pointer rounded-[6px] text-left"
+      style={{
+        background: active ? "#F7F6F3" : "#FFFFFF",
+        border: active ? "1.5px solid #EB5757" : "1px solid #E9E9E7",
+        padding: active ? "13.5px" : "14px",
+      }}
+    >
+      <div className="flex items-start gap-2.5">
+        <span
+          className="mt-px inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] text-[11px] font-bold"
+          style={{
+            background: active ? "#37352F" : "#EBECED",
+            color: active ? "#FFFFFF" : "#64645F",
+          }}
+        >
+          {sj.no}
+        </span>
+        <span className="min-w-0 flex-1 text-left text-[14px] font-bold leading-[1.35] text-ink">
+          {sj.title}
+        </span>
+        {sj.tag && (
+          <span
+            className="inline-block shrink-0 rounded-[3px] px-1.5 py-0.5 text-[10px] font-semibold leading-[1.2]"
+            style={{ background: TAG_TONE[sj.tag.tone].bg, color: TAG_TONE[sj.tag.tone].tx }}
+          >
+            {sj.tag.label}
+          </span>
+        )}
+      </div>
+      <div className="ml-[30px] mt-2 flex flex-wrap gap-[5px]">
+        {sj.chips.map((chip) => (
+          <span
+            key={chip}
+            className="rounded-[3px] px-1.5 py-0.5 text-[11px] font-medium leading-[1.2]"
+            style={{ background: "#EBECED", color: "#64645F" }}
+          >
+            {chip}
+          </span>
+        ))}
+      </div>
+      {typeof sj.progress === "number" && (
+        <div className="ml-[30px] mt-2.5 flex items-center gap-2">
+          <span className="block h-[5px] flex-1 overflow-hidden rounded-[2px]" style={{ background: "#EBECED" }}>
+            <span className="block h-full" style={{ width: `${sj.progress}%`, background: "#219653" }} />
+          </span>
+          <span className="shrink-0 text-[11.5px] font-semibold text-secondary">{sj.progress}%</span>
+        </div>
+      )}
+    </button>
+  );
+}
+
+/* ---- 좌: 흐름 맵 ---- */
+function FlowMap({ selectedId, onPick }: { selectedId: string; onPick: (id: string) => void }) {
+  return (
+    <div>
+      {CURRICULUM.map((st, si) => (
+        <div key={st.key}>
+          <div className="overflow-hidden rounded-[8px] border border-hairline bg-canvas">
+            <div className="border-b border-hairline px-3.5 py-3" style={{ background: "#F7F6F3" }}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[14px] font-bold text-ink">{st.label}</span>
+                <span className="text-[10px] font-semibold tracking-[0.8px] text-faint">{st.sub}</span>
+                <span
+                  className="ml-auto inline-block rounded-[3px] px-2 py-0.5 text-[11px] font-medium leading-[1.2]"
+                  style={
+                    st.required
+                      ? { background: "#DDEBF1", color: "#0B6E99" }
+                      : { background: "#EBECED", color: "#64645F" }
+                  }
+                >
+                  {st.required ? "필수" : "선택"}
+                </span>
+              </div>
+              <p className="mt-1 text-[12px] leading-[1.45] text-muted">{st.note}</p>
+            </div>
+            <div
+              className="grid gap-2.5 p-3"
+              style={{ gridTemplateColumns: st.columns === 2 ? "1fr 1fr" : "1fr" }}
+            >
+              {st.subjects.map((sj) => (
+                <SubjectCard key={sj.id} sj={sj} active={sj.id === selectedId} onPick={() => onPick(sj.id)} />
+              ))}
+            </div>
+          </div>
+          {si < CURRICULUM.length - 1 && (
+            <div className="flex justify-center py-1.5 text-[14px] text-faint">↓</div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---- 우: 챕터 행 (접기/펼치기) ---- */
+function ChapterRow({
+  ch,
+  no,
+  open,
+  onToggle,
+  available,
+  trackId,
+}: {
+  ch: CSubject["chapters"][number];
+  no: number;
+  open: boolean;
+  onToggle: () => void;
+  available: boolean;
+  trackId?: string;
+}) {
+  const doneCount = ch.done || 0;
+  const hasStudying = typeof ch.studyingIdx === "number";
+  const done = doneCount > 0 && doneCount >= (ch.subs || []).length;
+
+  return (
+    <div className="border-b border-hairline">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex w-full cursor-pointer items-baseline gap-3.5 border-none bg-transparent px-1 py-3.5 text-left"
+      >
+        <span className="w-[26px] shrink-0 text-[13px] font-semibold text-faint">
+          {String(no).padStart(2, "0")}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="text-[15px] font-semibold text-ink">{ch.title}</span>
+          {ch.hint && <span className="ml-2 text-[13px] text-muted">{ch.hint}</span>}
+        </span>
+        {done && (
+          <span
+            className="inline-block shrink-0 rounded-[3px] px-[7px] py-0.5 text-[11px] font-medium leading-[1.2]"
+            style={{ background: "#DDEDEA", color: "#0F7B6C" }}
+          >
+            완료
+          </span>
+        )}
+        {hasStudying && (
+          <span
+            className="inline-block shrink-0 rounded-[3px] px-[7px] py-0.5 text-[11px] font-medium leading-[1.2]"
+            style={{ background: "#DDEBF1", color: "#0B6E99" }}
+          >
+            공부 중
+          </span>
+        )}
+        <span
+          className="shrink-0 text-[14px] leading-none text-muted transition-transform"
+          style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}
+        >
+          ⌄
+        </span>
+      </button>
+
+      {open && (
+        <div className="pb-[18px] pl-10 pr-1">
+          {ch.desc && <p className="mb-3 text-[14px] leading-[1.55] text-secondary">{ch.desc}</p>}
+          <div className="flex flex-col gap-0.5">
+            {(ch.subs || []).map((title, j) => {
+              const isDone = j < doneCount;
+              const isStudying = hasStudying && ch.studyingIdx === j;
+              const numBadge = (
+                <span
+                  className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold"
+                  style={{ background: "#EBECED", color: "#64645F" }}
+                >
+                  {j + 1}
+                </span>
+              );
+              if (available && trackId && ch.slug) {
+                return (
+                  <Link
+                    key={j}
+                    href={`/lessons/${trackId}.${ch.slug}/s/${j + 1}`}
+                    className="flex items-center gap-2.5 rounded-[3px] px-2.5 py-[7px] hover:bg-surface-muted"
+                    style={{
+                      color: "#37352F",
+                      background: isStudying ? "#F7F6F3" : "transparent",
+                      fontWeight: isStudying ? 600 : 400,
+                    }}
+                  >
+                    {numBadge}
+                    <span className="min-w-0 flex-1 text-[14px] leading-[1.5]">{title}</span>
+                    {isStudying && <span className="shrink-0 text-[12px] font-semibold" style={{ color: "#0B6E99" }}>학습하기 →</span>}
+                    <span
+                      className="inline-block h-2 w-2 shrink-0 rounded-full"
+                      style={{ background: isDone ? "#0F7B6C" : isStudying ? "#2EAADC" : "#E9E9E7" }}
+                    />
+                  </Link>
+                );
+              }
+              return (
+                <div key={j} className="flex items-center gap-2.5 px-2.5 py-1.5">
+                  {numBadge}
+                  <span className="flex-1 text-[14px] leading-[1.5] text-ink">{title}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {(ch.concepts?.length || ch.links || ch.tags?.length) && (
+            <div className="mt-3.5 border-t border-hairline pt-3.5">
+              {ch.concepts?.length ? (
+                <div className="flex flex-wrap gap-[5px]">
+                  {ch.concepts.map((kc) => (
+                    <span
+                      key={kc}
+                      className="rounded-[3px] border border-hairline px-2 py-[3px] text-[11.5px] font-medium leading-[1.2]"
+                      style={{ background: "#F7F6F3", color: "#64645F" }}
+                    >
+                      {kc}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              {ch.links && (
+                <p className="mt-3 text-[13px] leading-[1.55]">
+                  <span className="font-semibold text-muted">연결되는 AI 개념</span>{" "}
+                  <span className="text-faint">·</span>{" "}
+                  <span className="text-secondary">{ch.links}</span>
+                </p>
+              )}
+              {ch.tags?.length ? (
+                <div className="mt-3 flex flex-wrap gap-[5px]">
+                  {ch.tags.map((t) => {
+                    const f = FIELD[t] || { bg: "#EBECED", tx: "#64645F" };
+                    return (
+                      <span
+                        key={t}
+                        className="inline-block rounded-[3px] px-2 py-[3px] text-[11.5px] font-medium leading-[1.2]"
+                        style={{ background: f.bg, color: f.tx }}
+                      >
+                        #{t}
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---- 우: 과목 상세 ---- */
+function Detail({ subject }: { subject: CSubject }) {
+  const stage = findStageOf(subject.id);
+  const available = subject.status === "available";
+  const [openChapter, setOpenChapter] = useState<number>(available ? 0 : 0);
+
+  return (
+    <div className="rounded-[8px] border border-hairline bg-canvas">
+      {/* 헤더 */}
+      <div className="border-b border-hairline px-8 pb-[22px] pt-[26px]">
+        <span className="mb-2 block text-[12px] font-semibold uppercase tracking-[1px] text-muted">
+          {stage.label} · {stage.sub}
+        </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="m-0 text-[28px] font-bold leading-[1.2] tracking-[-0.25px] text-ink">
+            {subject.title}
+          </h2>
+          {available ? (
+            <span className="inline-block rounded-[3px] px-2 py-0.5 text-[12px] font-medium leading-[1.2]" style={{ background: "#DDEDEA", color: "#0F7B6C" }}>
+              학습 가능
+            </span>
+          ) : (
+            <span className="inline-block rounded-[3px] px-2 py-0.5 text-[12px] font-medium leading-[1.2]" style={{ background: "#EBECED", color: "#64645F" }}>
+              준비 중
+            </span>
+          )}
+        </div>
+        <p className="mt-2.5 text-[15px] leading-[1.55] text-secondary">{subject.oneLiner}</p>
+
+        {available ? (
+          <>
+            <div className="mt-[18px] flex flex-wrap items-center gap-3.5 rounded-[6px] border border-hairline px-[18px] py-3.5" style={{ background: "#F7F6F3" }}>
+              <div className="min-w-[240px] flex-1">
+                <p className="mb-0.5 text-[12px] font-semibold text-muted">공부하던 곳</p>
+                <p className="m-0 text-[14px] font-semibold text-ink">
+                  챕터 2 · 행렬곱과 전치{" "}
+                  <span className="ml-1 inline-block rounded-[3px] px-1.5 py-0.5 text-[11px] font-medium leading-[1.2]" style={{ background: "#DDEBF1", color: "#0B6E99" }}>
+                    공부 중 1/6
+                  </span>
+                </p>
+              </div>
+              <div className="flex gap-2.5">
+                <Link href="/lessons/math.linear-algebra-numerics/s/1" className="inline-block rounded-[4px] px-[18px] py-[11px] text-[14px] font-medium leading-none text-on-dark" style={{ background: "#EB5757" }}>
+                  이어서 학습
+                </Link>
+                <Link href="/lessons/math.data-representation/s/1" className="inline-block rounded-[4px] border px-[17px] py-2.5 text-[14px] font-medium leading-none text-ink" style={{ background: "#FFFFFF", borderColor: "#D3D1CB" }}>
+                  처음부터
+                </Link>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center gap-2.5">
+              <span className="block h-[5px] w-[140px] shrink-0 overflow-hidden rounded-[2px]" style={{ background: "#EBECED" }}>
+                <span className="block h-full" style={{ width: `${subject.progress || 0}%`, background: "#219653" }} />
+              </span>
+              <span className="text-[13px] font-semibold text-ink">{subject.progress}%</span>
+              <span className="text-[13px] text-muted">{subject.progressDetail} · {subject.chapters.length}개 챕터 · 권장 선행 없음</span>
+            </div>
+          </>
+        ) : (
+          <p className="mt-4 rounded-[4px] border border-hairline px-3.5 py-2.5 text-[13px] leading-[1.5] text-muted" style={{ background: "#F7F6F3" }}>
+            콘텐츠 준비 중인 과목입니다 — 아래에서 목차를 미리 볼 수 있습니다.
+          </p>
+        )}
+      </div>
+
+      {/* 챕터 목차 */}
+      <div className="px-8 pb-6 pt-2">
+        {subject.chapters.map((ch, i) => (
+          <ChapterRow
+            key={ch.title}
+            ch={ch}
+            no={i + 1}
+            open={openChapter === i}
+            onToggle={() => setOpenChapter(openChapter === i ? -1 : i)}
+            available={available}
+            trackId={subject.trackId}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function CurriculumV2() {
+  const [selectedId, setSelectedId] = useState<string>("math");
+  const subject = ALL_SUBJECTS.find((s) => s.id === selectedId) ?? ALL_SUBJECTS[0];
+
+  return (
+    <div className="min-h-screen bg-canvas">
+      {/* 페이지 헤더 */}
+      <div className="mx-auto max-w-[1200px] px-6 pb-9 pt-14">
+        <h1 className="m-0 mb-3.5 font-heading text-[44px] font-bold leading-[1.08] tracking-[-0.875px] text-ink">
+          AI 엔지니어 커리큘럼
+        </h1>
+        <p className="m-0 max-w-[620px] text-[16px] leading-[1.55] text-secondary">
+          기초 → 코어 → LLM·에이전트 코어 → 전공 브랜치 → 수렴, 다섯 단계의 흐름입니다. 순서는 추천 경로일 뿐 — 배경이 있다면 원하는 과목부터 자유롭게 시작하세요.
+        </p>
+      </div>
+
+      {/* 흐름 맵 + 상세 */}
+      <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-10 px-6 pb-24 lg:grid-cols-[400px_1fr]">
+        <FlowMap selectedId={selectedId} onPick={setSelectedId} />
+        <div className="lg:sticky lg:top-[81px] lg:max-h-[calc(100vh-97px)] lg:overflow-y-auto">
+          <Detail key={subject.id} subject={subject} />
+        </div>
+      </div>
+    </div>
+  );
+}
