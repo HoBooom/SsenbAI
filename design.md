@@ -1,242 +1,429 @@
-# SsenbAI Design System (v2)
-
-> **문서 성격:** SsenbAI 학습 플랫폼의 시각 시스템 명세 (현행 v2 디자인 기준)
-> **적용 기준 파일:** `SsenbAI v2.dc.html` (홈), 이후 확장되는 모든 학습자용 화면
-> **이전 버전:** v1은 애플식 미니멀(단일 블루·화이트/파치먼트/다크). v2는 **밝고 친근한 코딩 교육 플랫폼** 방향으로 전환 — 무거운 디스플레이 타이포, 파스텔 카드, 손그림 장식, 추상 도형 일러스트.
+---
+name: paper-and-ink
+title: "Paper & Ink — a classic-Notion design language"
+description: >
+  A clean, explicit, slightly-angular design system synthesized from the classic
+  Notion marketing site, the Notion Tasks & Issues board UI, and Hellotime's
+  marketing pages. Monochrome ink on paper, hairline-defined surfaces, tight
+  radii (3–8px, never pills), one coral accent for actions, and color reserved
+  for small tinted tag chips and saturated headline highlight chips.
+colors:
+  primary: "#EB5757"            # coral red — the single marketing action color
+  primary-active: "#D64545"     # pressed coral
+  on-primary: "#FFFFFF"
+  app-accent: "#2EAADC"         # classic Notion app blue — in-app actions only
+  app-accent-active: "#2795C2"
+  ink-solid: "#191919"          # solid black button fill (Hellotime-style CTA)
+  canvas: "#FFFFFF"             # default page canvas
+  canvas-soft: "#F7F6F3"        # warm cream — app/board surfaces, featured tiers
+  surface: "#FFFFFF"            # cards, panels, nav, fields
+  hairline: "#E9E9E7"           # 1px borders and dividers (rgba(15,15,15,0.09))
+  border-input: "#D3D1CB"       # slightly darker field border
+  ink: "#37352F"                # primary text — Notion's warm near-black
+  ink-secondary: "#787774"      # secondary copy (rgba(55,53,47,0.65))
+  ink-muted: "#9B9A97"          # supporting / muted copy
+  ink-faint: "#C4C3C0"          # placeholders, disabled, metadata
+  # --- tinted tag-chip pairs (background / text) — data & metadata only ---
+  tag-gray-bg: "#EBECED"
+  tag-gray-text: "#64645F"
+  tag-brown-bg: "#E9E5E3"
+  tag-brown-text: "#64473A"
+  tag-orange-bg: "#FAEBDD"
+  tag-orange-text: "#D9730D"
+  tag-yellow-bg: "#FBF3DB"
+  tag-yellow-text: "#DFAB01"
+  tag-green-bg: "#DDEDEA"
+  tag-green-text: "#0F7B6C"
+  tag-blue-bg: "#DDEBF1"
+  tag-blue-text: "#0B6E99"
+  tag-purple-bg: "#EAE4F2"
+  tag-purple-text: "#6940A5"
+  tag-pink-bg: "#F4DFEB"
+  tag-pink-text: "#AD1A72"
+  tag-red-bg: "#FBE4E4"
+  tag-red-text: "#E03E3E"
+  # --- saturated highlight-chip / data-bar palette (decorative) ---
+  chip-blue: "#2F80ED"
+  chip-green: "#219653"
+  chip-orange: "#F2994A"
+  chip-red: "#EB5757"
+  chip-purple: "#9B51E0"
+  # --- semantic (derived from the tag palette) ---
+  success: "#0F7B6C"
+  warning: "#D9730D"
+  danger: "#E03E3E"
+typography:
+  display-1: { size: 56px, weight: 700, lineHeight: 1.05, letterSpacing: -1.25px }
+  display-2: { size: 44px, weight: 700, lineHeight: 1.08, letterSpacing: -0.875px }
+  heading-1: { size: 36px, weight: 700, lineHeight: 1.15, letterSpacing: -0.5px }
+  heading-2: { size: 28px, weight: 700, lineHeight: 1.2, letterSpacing: -0.25px }
+  heading-3: { size: 20px, weight: 600, lineHeight: 1.3, letterSpacing: -0.1px }
+  title: { size: 17px, weight: 600, lineHeight: 1.4, letterSpacing: 0px }
+  body-md: { size: 16px, weight: 400, lineHeight: 1.55, letterSpacing: 0px }
+  body-sm: { size: 14px, weight: 400, lineHeight: 1.5, letterSpacing: 0px }
+  button: { size: 14px, weight: 500, lineHeight: 1, letterSpacing: 0px }
+  caption: { size: 13px, weight: 400, lineHeight: 1.45, letterSpacing: 0px }
+  tag: { size: 12px, weight: 500, lineHeight: 1.2, letterSpacing: 0px }
+  eyebrow: { size: 12px, weight: 600, lineHeight: 1.3, letterSpacing: 1px, transform: uppercase }
+spacing:
+  xxs: 4px
+  xs: 8px
+  sm: 12px
+  md: 16px
+  lg: 24px
+  xl: 32px
+  xxl: 48px
+rounded:
+  xs: 3px      # tag chips, kanban cards, tooltips, in-app buttons
+  sm: 4px      # marketing buttons, inputs, small tiles
+  md: 6px      # menus, popovers, headline highlight chips
+  lg: 8px      # marketing cards, screenshot frames, image wells
+  xl: 12px     # large media wells only (rare)
+  full: 9999px # avatars and traffic-light dots ONLY — never buttons or cards
+shadows:
+  card: "rgba(15,15,15,0.06) 0px 0px 0px 1px, rgba(15,15,15,0.06) 0px 2px 4px"
+  raised: "rgba(15,15,15,0.05) 0px 0px 0px 1px, rgba(15,15,15,0.08) 0px 3px 6px, rgba(15,15,15,0.06) 0px 9px 24px"
+  modal: "rgba(15,15,15,0.05) 0px 0px 0px 1px, rgba(15,15,15,0.1) 0px 3px 6px, rgba(15,15,15,0.2) 0px 9px 24px"
+components:
+  nav-bar: { background: "{colors.canvas}", text: "{colors.ink}", typography: "{typography.body-sm}", padding: "{spacing.md} {spacing.lg}", border-bottom: "none" }
+  button-primary: { background: "{colors.primary}", text: "{colors.on-primary}", typography: "{typography.button}", rounded: "{rounded.sm}", padding: "8px 16px" }
+  button-primary-pressed: { background: "{colors.primary-active}", text: "{colors.on-primary}", rounded: "{rounded.sm}" }
+  button-ink: { background: "{colors.ink-solid}", text: "{colors.on-primary}", typography: "{typography.button}", rounded: "{rounded.lg}", padding: "10px 20px" }
+  button-secondary: { background: "{colors.surface}", text: "{colors.ink}", typography: "{typography.button}", rounded: "{rounded.sm}", border: "1px solid {colors.border-input}", padding: "8px 16px" }
+  button-app-accent: { background: "{colors.app-accent}", text: "{colors.on-primary}", typography: "{typography.button}", rounded: "{rounded.xs}", padding: "4px 10px" }
+  tag-chip: { background: "{colors.tag-*-bg}", text: "{colors.tag-*-text}", typography: "{typography.tag}", rounded: "{rounded.xs}", padding: "2px 6px" }
+  status-chip: { background: "{colors.tag-*-bg}", text: "{colors.tag-*-text}", typography: "{typography.tag}", rounded: "{rounded.xs}", padding: "2px 8px" }
+  kanban-card: { background: "{colors.surface}", text: "{colors.ink}", typography: "{typography.body-sm}", rounded: "{rounded.xs}", shadow: "{shadows.card}", padding: "{spacing.xs} 10px" }
+  board-column: { background: "transparent", header-typography: "{typography.body-sm}", count-color: "{colors.ink-muted}", gap: "{spacing.xs}" }
+  feature-card: { background: "{colors.surface}", text: "{colors.ink}", typography: "{typography.body-md}", rounded: "{rounded.lg}", border: "1px solid {colors.hairline}", padding: "{spacing.lg}" }
+  blog-card: { background: "{colors.surface}", rounded: "{rounded.lg}", border: "1px solid {colors.hairline}", title-typography: "{typography.title}", byline-typography: "{typography.caption}", byline-color: "{colors.ink-muted}" }
+  pricing-plan-card: { background: "{colors.surface}", text: "{colors.ink}", rounded: "{rounded.lg}", border: "1px solid {colors.hairline}", padding: "{spacing.lg}" }
+  pricing-plan-card-featured: { background: "{colors.canvas-soft}", text: "{colors.ink}", rounded: "{rounded.lg}", border: "1.5px solid {colors.primary}", padding: "{spacing.lg}" }
+  text-input: { background: "{colors.surface}", text: "{colors.ink}", typography: "{typography.body-sm}", rounded: "{rounded.sm}", border: "1px solid {colors.border-input}", padding: "6px 10px" }
+  screenshot-frame: { background: "{colors.surface}", rounded: "{rounded.lg}", shadow: "{shadows.raised}", chrome: "mac traffic-light bar" }
+  headline-highlight-chip: { background: "{colors.chip-*}", text: "{colors.on-primary}", rounded: "{rounded.md}", padding: "0.05em 0.35em", rotation: "-1deg to 1.5deg" }
+  faq-row: { background: "transparent", border-bottom: "1px solid {colors.hairline}", typography: "{typography.title}", padding: "{spacing.md} 0" }
+  footer: { background: "{colors.canvas}", text: "{colors.ink-secondary}", typography: "{typography.caption}", border-top: "1px solid {colors.hairline}", padding: "{spacing.xxl} {spacing.lg}" }
+  # --- kit-mirror example surfaces ---
+  ex-pricing-tier: { backgroundColor: "{colors.surface}", textColor: "{colors.ink}", borderColor: "{colors.hairline}", rounded: "{rounded.lg}", padding: "{spacing.lg}" }
+  ex-pricing-tier-featured: { backgroundColor: "{colors.canvas-soft}", textColor: "{colors.ink}", borderColor: "{colors.primary}", rounded: "{rounded.lg}", padding: "{spacing.lg}" }
+  ex-product-selector: { backgroundColor: "{colors.surface}", rounded: "{rounded.lg}", padding: "{spacing.lg}" }
+  ex-cart-drawer: { backgroundColor: "{colors.surface}", rounded: "{rounded.lg}", padding: "{spacing.lg}", item-divider: "1px solid {colors.hairline}" }
+  ex-app-shell-row: { backgroundColor: "{colors.canvas-soft}", activeIndicator: "{colors.ink} text + {colors.hairline} fill", rounded: "{rounded.xs}", padding: "{spacing.xxs} {spacing.xs}" }
+  ex-data-table-cell: { headerBackground: "{colors.canvas-soft}", headerTypography: "{typography.eyebrow}", bodyTypography: "{typography.body-sm}", cellPadding: "{spacing.xs} {spacing.sm}", rowBorder: "1px solid {colors.hairline}" }
+  ex-auth-form-card: { backgroundColor: "{colors.surface}", rounded: "{rounded.lg}", padding: "{spacing.xl}" }
+  ex-modal-card: { backgroundColor: "{colors.surface}", rounded: "{rounded.lg}", padding: "{spacing.lg}", shadow: "{shadows.modal}" }
+  ex-empty-state-card: { backgroundColor: "{colors.canvas-soft}", rounded: "{rounded.lg}", padding: "{spacing.xl}", captionTypography: "{typography.caption}" }
+  ex-toast: { backgroundColor: "{colors.surface}", rounded: "{rounded.md}", padding: "{spacing.sm} {spacing.md}", typography: "{typography.body-sm}", shadow: "{shadows.raised}" }
+---
 
 ## Overview
 
-SsenbAI v2는 "GPU 없이 손으로 체화하는 AI 교육"이라는 성격을 **밝고 자신감 있는 부트캠프형 랜딩** 언어로 표현한다. 핵심은 세 가지다.
+Paper & Ink is the classic Notion look: black ink on white paper, organized by hairlines, warmed by one cream surface, and punctuated by exactly one red button. The default canvas is pure white `{colors.canvas}` (#ffffff) — not the tinted wash of later Notion eras — and the application surfaces (kanban boards, sidebars, tables) sit on the warm cream `{colors.canvas-soft}` (#f7f6f3), so marketing pages read as printed paper while product surfaces read as a well-worn desk. Type is warm near-black `{colors.ink}` (#37352f) set in Inter, heavy and tightly tracked at display sizes (`{typography.display-1}` pulls −1.25px at 56px), calm and book-like at body sizes.
 
-1. **무거운 디스플레이 헤드라인** — Black Han Sans의 두꺼운 포스터형 제목이 각 섹션의 앵커. 본문은 Noto Sans KR로 차분하게 받친다.
-2. **파스텔 카드 + 선명한 블루** — 옐로·그린·블루 파스텔 카드가 리듬을 만들고, 단 하나의 선명한 블루(`#3B5BFF`)가 모든 액션을 담당한다.
-3. **친근한 장식** — 손그림 화살표, 추상 "코드 창" 패널, 마일스톤 경로, 플로팅 스탯/칩, 점 텍스처. 저작권 있는 3D 일러스트·사진 대신 **CSS 도형 + 라인 아이콘 + 스켈레톤**으로 느낌을 낸다.
+The geometry is the defining trait, and it is **slightly angular by intention**. Nothing in this system is a pill. Tag chips and kanban cards round at a crisp 3px (`{rounded.xs}`), buttons and inputs at 4px (`{rounded.sm}`), cards and screenshot frames at 8px (`{rounded.lg}`). The corners are softened just enough to feel friendly, but every surface still reads as a rectangle — a card you could pick up, a button you could press. This is what separates the look from generic SaaS softness: radii stay small, borders stay visible, and structure is always explicit.
 
-밀도는 중간. 각 섹션은 넉넉한 여백(상하 84–92px) 위에 헤드라인 → 서브카피 → 카드/도형 순으로 쌓인다. 배경은 섹션마다 부드러운 파스텔 그라데이션 밴드로 전환되며, 이 색 전환이 섹션 구분선을 대신한다.
+Color follows a strict two-tier discipline. **Structural color** is a single coral red, `{colors.primary}` (#eb5757), spent almost entirely on the primary CTA ("Try it free") and rarely anywhere else; inside product UI the action color is the classic app blue `{colors.app-accent}` (#2eaadc, the "New Item" button). **Decorative color** lives in two small systems: tinted tag chips (soft pastel backgrounds with deep matching text — `{colors.tag-pink-bg}`/`{colors.tag-pink-text}`, `{colors.tag-green-bg}`/`{colors.tag-green-text}`, and so on) that label and categorize content, and saturated headline highlight chips (`{colors.chip-blue}`, `{colors.chip-orange}`, `{colors.chip-green}`, `{colors.chip-red}`) that wrap a single word inside a big black headline, often with an emoji, slightly rotated — the one moment of play in an otherwise disciplined page. Everything else is grayscale. Illustration is exclusively black-and-white hand-drawn line art, which keeps personality high and chroma low.
 
-**핵심 특징**
-- 두꺼운 디스플레이 캡스( Black Han Sans ) + 깔끔한 본문( Noto Sans KR )의 2폰트 대비.
-- 단일 액션 블루 `#3B5BFF`. 파스텔(옐로/그린/블루)은 카드 표면색이지 액션색이 아니다.
-- 카드·패널은 큰 라운드(18–30px)와 **부드러운 그림자**. v1과 달리 카드에도 옅은 그림자를 허용한다.
-- 손그림 화살표·점 텍스처·추상 코드창 등 **친근한 장식 모티프**가 브랜드 개성을 만든다.
-- 영문 대문자 아이브로우( `POPULAR LESSONS`, `WHY SSENBAI` )가 한글 제목 위에 얹혀 리듬과 위계를 준다.
+**Key Characteristics:**
 
----
+- Pure white `{colors.canvas}` marketing canvas; warm cream `{colors.canvas-soft}` reserved for app/board surfaces and featured emphasis
+- Warm near-black `{colors.ink}` (#37352f) Inter type — heavy 700 headlines with tight negative tracking, calm 400 body
+- Slightly angular geometry: 3px chips, 4px buttons, 8px cards — **no pill shapes anywhere** except avatars
+- One coral action color `{colors.primary}` for marketing CTAs; classic app blue `{colors.app-accent}` for in-app actions
+- Tinted tag-chip pairs (pastel background + deep text) carry all categorical color in content and UI
+- Saturated headline highlight chips — a colored, slightly-rotated word-block inside a black display headline — as the signature playful gesture
+- Surfaces defined by explicit 1px hairlines `{colors.hairline}` and the compact classic card shadow, never by large soft glows
+- Black-and-white hand-drawn line illustrations; product screenshots framed in mac-window chrome with traffic-light dots
 
 ## Colors
 
+> Source surfaces analysed: the classic Notion homepage ("One workspace. Every team."), the Notion Tasks & Issues kanban board, and Hellotime's About, Blog, Features and Pricing pages. All resolve to one shared system: monochrome structure, one action color, tag-chip categorical color.
+
 ### Brand & Accent
-- **Action Blue** (`primary` — `#3B5BFF`): 유일한 액션색. 모든 버튼·링크·아이브로우·아이콘 강조·포커스·활성 상태. Tweak으로 4종 교체 가능(`#3B5BFF` 기본 / `#4F46E5` 인디고 / `#2563EB` 로열 / `#0EA5A5` 틸).
-- **Deep Blue** (`footer` — `#2B49E6`): 푸터 배경 등 넓은 블루 면.
-- **Blue Panel Gradient**: `linear-gradient(155deg, #3B5BFF, #6E86FF)` — 히어로 제품 패널, 커뮤니티 패널.
-- **Banner Gradient**: `linear-gradient(120deg, #3B5BFF, #5B78F0)` — 하단 CTA 배너.
-- **Logo/Icon Gradient**: `linear-gradient(150deg, #3B5BFF, #7C4DFF)` — 로고 마크, 스파크 아이콘 박스.
 
-### Surface — 파스텔 카드
-- **Card Yellow** (`#FBE7BC`): 파스텔 옐로/피치 카드.
-- **Card Green** (`#D3E8C5`): 파스텔 그린 카드.
-- **Card Blue** (`#D9E6FF`): 파스텔 블루 카드.
-- 세 색은 인기 레슨 정보카드, Why 카드 하단 밴드에서 순환하며 리듬을 만든다.
+- **Coral Red** (`{colors.primary}` — #EB5757): the single marketing action color. Primary CTA fill ("Try it free"), featured-plan border, occasional inline emphasis. If a page shows one colored structural element, it is this.
+- **Pressed Coral** (`{colors.primary-active}` — #D64545): the darker press state of the primary CTA.
+- **App Blue** (`{colors.app-accent}` — #2EAADC): the classic in-product action color ("New Item", links inside app UI). Product context only — never on marketing CTAs alongside coral.
+- **Solid Ink** (`{colors.ink-solid}` — #191919): the black-button fill for secondary marketing CTAs ("Get started for free" in Hellotime style) — a monochrome alternative that never competes with coral.
 
-### Surface — 배경 밴드 (섹션 그라데이션)
-- **Hero**: `linear-gradient(180deg, #E9F0FF 0%, #F3F0FF 46%, #FFFFFF 100%)`
-- **Why**: `linear-gradient(180deg, #FFFFFF, #FBF3E9)` (화이트→크림)
-- **Guidance/Community**: `linear-gradient(180deg, #FBF3E9, #EAF4EE)` (크림→민트)
-- **White** (`#FFFFFF`): 인기 레슨·실력 다지기·후기 섹션의 기본 캔버스.
-- 규칙: 파스텔 밴드와 화이트를 번갈아 배치하고, 색 전환 자체를 섹션 구분으로 쓴다(하드 보더 금지).
+The categorical color lives in **tinted tag-chip pairs** — a soft pastel background with a deep same-hue text color. These label content (statuses, categories, assignees' tags) and never paint actions or layout:
 
-### Surface — 다크 코드 패널
-- **Code Panel** (`#20242E` 기본, 변주 `#1F2430` / `#2B3550` / `#3A2B50`): 사진·일러스트 대신 쓰는 추상 "코드 창" 패널 배경. 상단에 트래픽 도트, 아래로 스켈레톤 바.
+- **Gray** `{colors.tag-gray-bg}` / `{colors.tag-gray-text}` — #EBECED / #64645F
+- **Brown** `{colors.tag-brown-bg}` / `{colors.tag-brown-text}` — #E9E5E3 / #64473A
+- **Orange** `{colors.tag-orange-bg}` / `{colors.tag-orange-text}` — #FAEBDD / #D9730D
+- **Yellow** `{colors.tag-yellow-bg}` / `{colors.tag-yellow-text}` — #FBF3DB / #DFAB01
+- **Green** `{colors.tag-green-bg}` / `{colors.tag-green-text}` — #DDEDEA / #0F7B6C
+- **Blue** `{colors.tag-blue-bg}` / `{colors.tag-blue-text}` — #DDEBF1 / #0B6E99
+- **Purple** `{colors.tag-purple-bg}` / `{colors.tag-purple-text}` — #EAE4F2 / #6940A5
+- **Pink** `{colors.tag-pink-bg}` / `{colors.tag-pink-text}` — #F4DFEB / #AD1A72
+- **Red** `{colors.tag-red-bg}` / `{colors.tag-red-text}` — #FBE4E4 / #E03E3E
+
+A second, **saturated chip palette** exists solely for headline highlight chips and data bars/charts: `{colors.chip-blue}` #2F80ED, `{colors.chip-green}` #219653, `{colors.chip-orange}` #F2994A, `{colors.chip-red}` #EB5757, `{colors.chip-purple}` #9B51E0. These carry white text, appear at most a few per page, and are decorative — never buttons, never links.
+
+### Surface
+
+- **Paper White** (`{colors.canvas}` / `{colors.surface}` — #FFFFFF): the default marketing canvas and every card, panel, nav and field surface.
+- **Warm Cream** (`{colors.canvas-soft}` — #F7F6F3): the app/board background, sidebar fill, table header band, and featured-tier fill. This is the "desk" the white cards sit on — use it to create figure/ground, not as the page default.
+- **Hairline** (`{colors.hairline}` — #E9E9E7): 1px card borders, dividers, table rules. The system's primary structural device.
+- **Input Border** (`{colors.border-input}` — #D3D1CB): the slightly darker border on form fields and secondary buttons.
 
 ### Text
-- **Ink** (`#14161B`): 모든 제목·강조 텍스트.
-- **Body Base** (`#15171C`): 기본 본문 잉크.
-- **Body** (`#2C333F`): 리스트/불릿 본문.
-- **Body Soft** (`#5B6472`): 서브카피·설명.
-- **Muted** (`#6B7280` / `#8A93A3`): 캡션·메타·플레이스홀더.
-- **On-Blue**: `#FFFFFF` 및 `rgba(255,255,255,0.9)` (블루 면 위 서브카피), `rgba(255,255,255,0.6)` (푸터 미세문구).
 
-### Tints — 아이콘 박스 / 칩 배경
-- **Blue Tint** (`#E7ECFF`) + dot `#3B5BFF`
-- **Amber Tint** (`#FBEFD6`) + dot `#E5A83B`
-- **Green Tint** (`#E1F0DA`) + dot `#3FA45B`
-- 불릿 체크 아이콘 박스는 항상 Blue Tint(`#E7ECFF`) 위 블루 체크.
+- **Ink** (`{colors.ink}` — #37352F): headings and body — Notion's warm near-black, never pure #000.
+- **Warm Gray** (`{colors.ink-secondary}` — #787774): secondary copy, subheadlines, footer links.
+- **Stone** (`{colors.ink-muted}` — #9B9A97): bylines, timestamps, column counts, supporting copy.
+- **Ash** (`{colors.ink-faint}` — #C4C3C0): placeholders, disabled states, faint metadata.
 
-### Hairlines & Borders
-- **Nav divider** `#EEF0F4` · **Chip/soft border** `#E3E8F2` · **Pill border** `#DFE4EE` · **Outline button** `#D8DDE8` · **Code chip** `#ECECEC`.
-- 경계는 얇은 헤어라인 1px. 카드 구분은 그림자·표면색으로, 하드 라인은 최소화.
+### Semantic
 
-### 액센트 소품 색
-- **Traffic dots**: `#ff5f57` / `#febc2e` / `#28c840` (코드 창 상단).
-- **Flag/Star**: `#FBBF24` (마일스톤 깃발, 스파크).
-- **Avatar gradients** (겹친 아바타·후기 아바타): `#FF7A59→#FBBF24`, `#3B5BFF→#7C4DFF`, `#28C840→#9DE5A0`, `#F857A6→#FF7A59`.
-
-### 그라데이션 사용 원칙
-v1과 반대로 **그라데이션을 적극 사용**한다. 단, 두 종류만:
-1. **섹션 배경 밴드**(부드러운 파스텔, 세로 방향).
-2. **브랜드 블루 서라이스**(히어로/배너/로고, 사선 방향 `#3B5BFF→#6E86FF/#5B78F0/#7C4DFF`).
-장식용 무지개·과채도 그라데이션은 금지.
-
----
+Semantic color is derived directly from the deep tag-text values so status never introduces new hues: **success** `{colors.success}` #0F7B6C (green tag text), **warning** `{colors.warning}` #D9730D (orange tag text), **danger** `{colors.danger}` #E03E3E (red tag text). Affirmative checklist ticks render in `{colors.success}`; destructive text in `{colors.danger}`.
 
 ## Typography
 
 ### Font Family
-- **Display**: `'Black Han Sans', sans-serif` — 한글/영문 모두 두꺼운 포스터형. 단일 웨이트(400이지만 시각적으로 900급). 히어로·섹션 제목·로고·후기 제목 등 큰 캡스에만.
-- **Body / UI**: `'Noto Sans KR', system-ui, sans-serif` — 웨이트 400/500/700/900. 본문·버튼·서브헤딩·라벨·캡션 전부.
-- **Mono** (코드 모티프): `ui-monospace, SFMono-Regular, Menlo, monospace` — 제품 카드·코드칩·파일명 라벨.
-- 로딩: `https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap`
+
+Everything is set in **Inter**, with the stack `Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`. One family carries the 56px hero and the 12px tag chip alike — no serif, no display face, no monospace in the visible system. Enable `lnum` lining numerals for tables and pricing.
 
 ### Hierarchy
 
-| 토큰 | 폰트 | 크기 | 웨이트 | 행간 | 자간 | 용도 |
-|---|---|---|---|---|---|---|
-| `hero-display` | Black Han Sans | 60px | 400 | 1.08 | -0.5px | 히어로 헤드라인 |
-| `display-lg` | Black Han Sans | 42px | 400 | 1.14 | 0 | Why 대제목 |
-| `display-md` | Black Han Sans | 34–38px | 400 | 1.15 | 0 | 섹션 제목(인기/실력/후기/배너) |
-| `subhead` | Noto Sans KR | 22–26px | 700 | 1.3 | 0 | 서브섹션 헤딩 |
-| `card-title` | Noto Sans KR | 17–19px | 700 | 1.25 | 0 | 카드 제목 |
-| `body` | Noto Sans KR | 15–17px | 400/500 | 1.6 | 0 | 본문·서브카피 |
-| `caption` | Noto Sans KR | 13–14px | 400/500 | 1.5 | 0 | 캡션·메타·카드 설명 |
-| `eyebrow` | Noto Sans KR | 12px | 700 | 1 | 1.5px | 영문 대문자 아이브로우(accent 색) |
-| `button` | Noto Sans KR | 15–16px | 700 | 1 | 0 | 버튼 라벨 |
-| `mono` | ui-monospace | 11.5–12.5px | 400/700 | 1.7 | 0 | 코드·파일명·칩 |
+| Token | Size | Weight | Line Height | Letter Spacing | Use |
+|---|---|---|---|---|---|
+| `{typography.display-1}` | 56px | 700 | 1.05 | −1.25px | Hero headline ("One workspace. Every team.") |
+| `{typography.display-2}` | 44px | 700 | 1.08 | −0.875px | Large section statements, page titles |
+| `{typography.heading-1}` | 36px | 700 | 1.15 | −0.5px | Section headlines ("…so we created Hellotime.") |
+| `{typography.heading-2}` | 28px | 700 | 1.2 | −0.25px | Sub-section headings, doc page titles |
+| `{typography.heading-3}` | 20px | 600 | 1.3 | −0.1px | Card group titles, FAQ questions |
+| `{typography.title}` | 17px | 600 | 1.4 | 0 | Card titles, blog-card titles, feature names |
+| `{typography.body-md}` | 16px | 400 | 1.55 | 0 | Default marketing body copy |
+| `{typography.body-sm}` | 14px | 400 | 1.5 | 0 | App UI text, kanban card titles, nav links, table rows |
+| `{typography.button}` | 14px | 500 | 1 | 0 | Button labels |
+| `{typography.caption}` | 13px | 400 | 1.45 | 0 | Bylines ("Sergio Panagia · Nov 18, 2024"), footnotes |
+| `{typography.tag}` | 12px | 500 | 1.2 | 0 | Tag chips, status chips — sentence case, never uppercase |
+| `{typography.eyebrow}` | 12px | 600 | 1.3 | +1px, UPPERCASE | "TRUSTED BY TEAMS AT" labels, table headers |
 
 ### Principles
-- **디스플레이는 Black Han Sans, 본문은 Noto Sans KR.** 이 경계는 깨지 않는다. 두꺼운 제목이 개성을, 깔끔한 본문이 가독성을 담당.
-- **영문 대문자 아이브로우**를 한글 제목 위에 얹는다(`POPULAR LESSONS`, `WHY SSENBAI`, `REAL-WORLD PRACTICE`, `GUIDANCE`, `COMMUNITY`, `TESTIMONIALS`). 12px / 700 / letter-spacing 1.5px / accent 색.
-- **본문 행간 1.6.** 친근하고 읽기 쉬운 페이스.
-- 강조 단어는 본문 안에서 accent 색 + 700(예: "무료 데모 레슨").
-- 제목 하이라이트: 단어를 accent 배경 박스로 감싼다(예: 왜 `[SsenbAI]` 인가? — 흰 글자 + 블루 라운드 박스).
 
----
+The voice is **declarative and quiet**. Headlines are short sentences set heavy and tight — the negative tracking scales with size so display copy looks typeset, not inflated. Body copy stays at 400/1.55 and reads like a well-set book page. Hierarchy is produced almost entirely by the 700-vs-400 weight contrast plus the gray ramp (`{colors.ink}` → `{colors.ink-secondary}` → `{colors.ink-muted}`); size steps are meaningful but never theatrical. The single uppercase moment is the tracked 12px eyebrow above logo rows and table headers — everything else, including tag chips, stays sentence case.
 
-## Layout & Spacing
+### Note on Font Substitutes
 
-- **Base unit** 4px. 구조는 8/12/16/18/24/44px에 스냅.
-- **Max content width** 1200px, 좌우 패딩 24px (`max-width:1200px;margin:0 auto;padding:0 24px`).
-- **섹션 세로 패딩** 84–92px.
-- **Nav 높이** 72px, sticky, frosted.
-- **카드 그리드**: `display:flex;flex-wrap:wrap;gap:18–44px`, 카드는 `flex:1 1 <basis>`로 반응형(예: `flex:1 1 180px`). 그리드 다중 트랙(`grid-template-columns` 콤마 값)은 DC 컴파일러 이슈로 피하고 flex를 쓴다.
-- **가로 스크롤 행**: 인기 레슨은 `overflow-x:auto`로 카드가 옆으로 흐르며 다음 카드가 살짝 보인다(`flex:0 0 <width>`).
-- **여백 철학**: 각 섹션 제목 위 60px+, 카드 사이 18px, 블록 사이 38–44px. 푸터만 밀도를 높인다.
+Inter is open-source — use it directly. Apply the negative letter-spacing values above explicitly; Inter at default tracking reads noticeably looser than the reference. If Inter is unavailable, system UI stacks (SF Pro, Segoe UI) preserve the feel; avoid geometric fonts (Poppins, Montserrat) which break the document-like tone.
 
----
+## Layout
+
+### Spacing System
+
+- **Base unit**: 4px — the app UI is genuinely dense (2px chip padding, 8px card padding), so the fine grain matters.
+- **Tokens (front matter)**: `{spacing.xxs}` 4px · `{spacing.xs}` 8px · `{spacing.sm}` 12px · `{spacing.md}` 16px · `{spacing.lg}` 24px · `{spacing.xl}` 32px · `{spacing.xxl}` 48px.
+- Marketing cards pad at `{spacing.lg}` (24px); kanban cards at a tight `{spacing.xs}`–10px; buttons at 8px/16px; sections separate by stacked `{spacing.xxl}` multiples (96–144px between major sections).
+
+### Grid & Container
+
+Content centres in a moderate max-width column — roughly 960–1140px — noticeably narrower than modern ultra-wide SaaS layouts, reinforcing the "document" feel. The hero is a two-column split (headline + CTA left, illustration or framed screenshot right). Feature sections alternate a narrow single-column text measure (~640px for prose, as on the About page's letter-style card) with 2-up and 3-up card grids (the blog grid is 3-up). Pricing sets two plan cards side by side with the featured card visually dominant. Kanban boards scroll horizontally with fixed ~280px columns.
+
+### Whitespace Philosophy
+
+Whitespace does the sectioning; hairlines do the bounding. Major sections are separated by large empty bands with no background changes, no divider rules, no alternating tints — the white just continues. Within a section, cards are bounded explicitly by `{colors.hairline}` borders so grouping never depends on shadow. The About-page pattern of a single centred prose card with a hand-signed sign-off is the extreme of this: one bordered rectangle floating in white.
+
+### Responsive Strategy
+
+#### Breakpoints
+
+| Name | Width | Key Changes |
+|---|---|---|
+| Wide | 1280px+ | Full container, 3-up grids, two-column hero |
+| Desktop | 1024–1280px | Standard centred container |
+| Tablet | 768–1024px | Grids collapse to 2-up; hero stacks vertically |
+| Mobile | ≤600px | Single column, hamburger nav, full-width CTAs, board columns swipe horizontally |
+
+#### Touch Targets
+
+Buttons keep ≥44px effective height on touch via vertical padding even though the desktop buttons are compact (32–40px). Kanban cards and FAQ rows are full-row tappable.
+
+#### Collapsing Strategy
+
+Nav condenses to wordmark + hamburger + a persistent compact `button-primary`. Card grids stack to one column with hairlines intact. The pricing pair stacks featured-first. Tables reflow to stacked label/value rows keeping the eyebrow-style headers.
+
+#### Image Behavior
+
+Framed screenshots (`screenshot-frame`) scale fluidly within their column and may bleed slightly past the text measure on wide screens. Black-and-white illustrations are fixed-scale decorative assets that centre and reflow without cropping. Blog-card image wells crop `cover` inside their `{rounded.lg}` top corners.
 
 ## Elevation & Depth
 
-| 레벨 | 처리 | 용도 |
+| Level | Treatment | Use |
 |---|---|---|
-| Flat | 그림자 없음 | 섹션 배경, 텍스트 블록, 파스텔 밴드 |
-| Card soft | `0 10–12px 30px rgba(20,30,60,0.06)` | 흰 카드(Why 카드 등) |
-| Floating chip | `0 8–14px 20–30px rgba(20,30,80,0.10–0.16)` | 플로팅 스탯/정보 칩 |
-| Product card | `0 18px 40px rgba(20,30,80,0.24)` | 히어로 제품 미니카드(블루 패널 위) |
-| Frosted nav | `backdrop-filter: blur(14px) saturate(180%)` + 흰 0.85 + 1px 하단 보더 | 상단 sticky 내비 |
-| Dot texture | `radial-gradient(#fff 1.4px, transparent 1.6px)` `background-size:22–24px`, opacity 0.14–0.18 | 블루 패널/배너 위 미세 질감 |
+| 0 — Flat | 1px `{colors.hairline}` border, no shadow | Default marketing cards, pricing cards, inputs, footer |
+| 1 — Card | `{shadows.card}`: rgba(15,15,15,0.06) 0 0 0 1px + rgba(15,15,15,0.06) 0 2px 4px | Kanban cards, small floating tiles |
+| 2 — Raised | `{shadows.raised}`: hairline ring + 3px and 9px/24px soft layers | Screenshot frames, hovering product panels, toasts |
+| 3 — Modal | `{shadows.modal}`: ring + rgba(15,15,15,0.2) 0 9px 24px | Modals, popovers, menus |
 
-**그림자 철학.** v1의 "그림자 1개" 규칙은 폐기. v2는 카드·칩·제품카드에 **부드럽고 파랗게 tint된 그림자**(`rgba(20,30,60~80,·)`)를 계층적으로 쓴다. 단 과하지 않게, blur 크고 불투명도 낮게.
+The elevation philosophy is **compact and honest**: shadows are small, close, and always paired with (or built from) a 1px ring, so a lifted surface still reads as a bounded rectangle. There are no 40px-blur ambient glows. Most marketing surfaces use Level 0 — the hairline alone — and elevation is reserved for things that genuinely float (a kanban card on a board, a modal over a page).
 
----
+### Decorative Depth
 
-## Shapes — Border Radius
+Depth-as-personality comes from three devices, none of them shadows: **mac-window chrome** around product screenshots (traffic-light dots, title bar) which makes the product feel like a real running app; **black-and-white line illustrations** of people and mascots that sit directly on the white canvas with no frame at all; and **slightly rotated headline highlight chips** whose 1–2° tilt gives flat pages a hand-placed, sticker-like liveliness. Data surfaces add color through chart bars and timeline blocks in the saturated chip palette.
 
-| 토큰 | 값 | 용도 |
+## Shapes
+
+### Border Radius Scale
+
+| Token | Value | Use |
 |---|---|---|
-| `sm` | 7–9px | 코드칩, 카드 CTA 버튼, 아이콘 박스(소) |
-| `md` | 10–11px | 기본 버튼(프라이머리/아웃라인) |
-| `lg` | 16–18px | 카드, 제품 미니카드, 플로팅 칩 |
-| `xl` | 22–30px | 큰 패널(히어로 30, 배너 28, 후기 26, 코드/커뮤니티 패널 22) |
-| `pill` | 9999px | 아이브로우 칩, 필터 필, 아바타 원, 후기 화살표 버튼 |
+| `{rounded.xs}` | 3px | Tag chips, status chips, kanban cards, in-app buttons, tooltips |
+| `{rounded.sm}` | 4px | Marketing buttons, text inputs, small tiles |
+| `{rounded.md}` | 6px | Menus, popovers, headline highlight chips, toasts |
+| `{rounded.lg}` | 8px | Marketing cards, blog cards, pricing cards, screenshot frames |
+| `{rounded.xl}` | 12px | Oversized media wells only — use sparingly |
+| `{rounded.full}` | 9999px | Avatars and traffic-light dots ONLY |
 
-- 큰 라운드가 기본 정서. 각진 모서리는 쓰지 않는다.
-- 아이콘 박스는 정사각 라운드(9–16px), 아바타·필터·화살표 버튼은 완전 원/필.
+The scale is deliberately compressed at the bottom. The signature "slightly angular" feel comes from living in the 3–8px range: corners visibly turn, but every element remains unmistakably rectangular. **There are no pill buttons, no pill badges, no capsule cards in this system.** A fully-rounded element is either an avatar or a mistake.
 
----
+### Photography Geometry
+
+There is essentially no photography. Product screenshots are the imagery, always presented inside `screenshot-frame` mac-window chrome at `{rounded.lg}` with a raised shadow. Blog and feature cards use flat illustrated image wells (white or very light backgrounds with small colored objects — bar charts, timeline blocks, icon grids) clipped to the card's top radius. Avatars are small circles (`{rounded.full}`, 18–24px) that appear inline on kanban cards and byline rows.
 
 ## Components
 
-### Global Nav (`nav-frosted`)
-Sticky 상단바. 배경 `rgba(255,255,255,0.85)` + `backdrop-filter: blur(14px) saturate(180%)`, 높이 72px, 하단 1px `#EEF0F4`. 좌: 그라데이션 로고 마크(11px 라운드) + `SsenbAI`(Black Han Sans 22px). 중앙: 텍스트 링크(Noto 15px/500; 현재 페이지는 accent 색). 우: `시작하기` 프라이머리 버튼.
+> **No hover states documented.** Every spec below documents Default and Active/Pressed states only. Variants live as separate `components:` front-matter entries.
+
+### Navigation
+
+**`nav-bar`** — Top navigation
+
+- White `{colors.canvas}` bar with no bottom border (the white simply continues into the hero); wordmark left, plain `{typography.body-sm}` `{colors.ink}` text links centre-left, and on the right a "Log in" text link plus a compact `button-primary`. Height ~56–64px, padding `{spacing.md}` `{spacing.lg}`. Links carry no underline; the current page's link dims to `{colors.ink-muted}`. Collapses to wordmark + hamburger + CTA below tablet.
 
 ### Buttons
-- **primary**: 배경 `accent`, 흰 글자, radius 10–11px, 패딩 11–14px × 20–24px, 700. 활성 `transform:scale(0.95~0.96)`.
-- **outline**: 흰 배경, 1px `#D8DDE8`, 잉크 글자, radius 11px. (히어로 "커리큘럼 보기")
-- **dark-utility**: 배경 `#14161B`, 흰 글자, radius 9px, 13px/700. (카드 "레슨 시작 →")
-- **on-blue**: 흰 배경 + `accent` 글자. (배너 "무료로 시작하기 →")
-- **text-link**: 배경 없음, 잉크 700, "더 보기 →" 형태.
-- **circle-nav**: 46×46 원형. prev는 흰 배경 + accent 화살표, next는 accent 배경 + 흰 화살표. (후기 캐러셀)
-- 모든 버튼 활성 상태는 `scale` 마이크로 인터랙션.
 
-### Cards
-- **info-card (파스텔)**: 파스텔 배경(옐로/그린/블루), radius 18px, 패딩 20px. 상단 태그 필 + 메타, 하단 제목/서브/CTA. 인기 레슨 정보카드.
-- **image-card (코드창)**: 다크 배경 `#20242E`계열, radius 18px. 트래픽 도트 3개 + 스켈레톤 바 + 좌하단 파일명(mono). 사진·일러스트 대체.
-- **why-card**: 흰 카드, radius 18px, `overflow:hidden`. 상단 다크 코드창(118px) + 하단 파스텔 밴드(제목/설명/더보기). soft 그림자.
-- **feature-chip (플로팅)**: 흰 배경, radius 13px, 패딩 10–13px, floating 그림자. 좌측 tint 아이콘 박스 + 2줄 텍스트(제목 700 / 서브 muted).
-- **stat-card (플로팅)**: 흰 배경, radius 16px. 라벨 + Black Han 수치 + 미니 막대차트(SVG). `v2float` 애니메이션으로 부유.
+**`button-primary`** — Marketing CTA ("Try it free")
 
-### Testimonial (`quote-card`)
-`#E9F1FF` 배경, radius 26px, 패딩 50×60px, 중앙 정렬. 상단 좌측 큰 따옴표(Black Han 76px, `#C7D8FB`). 중앙 상단 그라데이션 아바타 원(66px, 흰 4px 보더). 인용문 20px/이탤릭. 이름 700 + 역할 caption. 좌우 밖으로 튀어나온 원형 화살표(prev 흰/accent, next accent/흰)로 여러 후기 전환.
+- Background `{colors.primary}`, text `{colors.on-primary}`, type `{typography.button}`, radius `{rounded.sm}` (4px — a rectangle, not a pill), padding `8px 16px` (compact nav variant) or `12px 24px` at `16px/500` (hero variant). The only coral element on the page.
+- Pressed state: `button-primary-pressed` (background `{colors.primary-active}`).
 
-### CTA Banner
-블루 그라데이션(`120deg,#3B5BFF→#5B78F0`), radius 28px, 패딩 52×56px, 점 텍스처 오버레이. 좌: 흰 Black Han 제목 + `rgba(255,255,255,0.9)` 서브 + 흰 버튼 + 겹친 아바타 클러스터("15,000+ 학습자와 함께"). 우: 흰 라운드 박스 속 스파크 아이콘(추상 마스코트).
+**`button-ink`** — Solid black CTA ("Get started for free")
 
-### Footer
-배경 `#2B49E6`, 흰 글자, 패딩 50px, 중앙 정렬. 로고(반투명 박스 + Black Han) → 링크 행(`rgba(255,255,255,0.85)`) → 저작권 미세문구(`rgba(255,255,255,0.6)`).
+- Background `{colors.ink-solid}`, text `{colors.on-primary}`, type `{typography.button}` at 15–16px, radius `{rounded.lg}` (8px), padding `10px 20px`. The monochrome CTA used on pages where coral is being rested, and for repeated mid-page CTAs. Never place `button-ink` and `button-primary` in the same CTA pair.
 
----
+**`button-secondary`** — Bordered secondary action ("Get in touch", "Get started")
 
-## Motifs & Decoration (브랜드 개성)
+- White `{colors.surface}` fill, `{colors.ink}` text, 1px `{colors.border-input}` border, radius `{rounded.sm}`, padding `8px 16px`. Pairs beside either primary button.
 
-- **손그림 화살표**: 파란 SVG 곡선 + 화살촉. 히어로·인기 레슨 등에서 시선 유도. Tweak `showDoodles`로 on/off.
-- **추상 코드 창**: 트래픽 도트 + 스켈레톤 바. 모든 "이미지 자리"를 대체(사진·일러스트 금지 정책의 핵심).
-- **마일스톤 경로**: 점선 SVG 패스 + 노드 원 + 깃발. "실력 다지기" 진행 은유.
-- **플로팅 스탯/칩**: 패널 위에 겹쳐 뜨는 정보 카드. 부드러운 부유 애니메이션(`@keyframes v2float`, ±9px, 5s).
-- **점 텍스처**: 블루 면 위 radial-gradient 도트로 질감.
-- **그라데이션 아바타·클러스터**: 사람 사진 대신 다색 그라데이션 원. 겹쳐서 "많은 학습자" 표현.
-- **원칙**: 저작권 있는 3D 일러스트·스톡 사진을 쓰지 않는다. 실제 이미지가 필요하면 `image-slot`(사용자 업로드)로 대체.
+**`button-app-accent`** — In-app action ("New Item")
 
----
+- Background `{colors.app-accent}`, white text, tight radius `{rounded.xs}` (3px), compact padding `4px 10px`, `{typography.button}`. Product-UI context only.
 
-## Voice & Content
+### Cards & Containers
 
-- 한국어, **친근하고 자신감 있는** 코딩 교육 톤. 명령형 헤드라인("이해하고, 배치하고, 완성하라.").
-- 영문 대문자 아이브로우로 섹션 성격을 라벨링.
-- 숫자·통계는 신뢰 신호로만 절제 사용(정확도 84%, 3트랙·17레슨, 15,000+ 학습자). 근거 없는 수치 나열 금지.
-- SsenbAI 고유 개념을 셀링 포인트로: 이중 깊이 개념(Easy·Master), 블록 배치 실습, 결정론 채점(LLM 0), 순차 졸업, GPU 불필요.
+**`kanban-card`** — Board task card
 
----
+- White `{colors.surface}`, radius `{rounded.xs}` (3px), `{shadows.card}`, padding `{spacing.xs}` 10px. Stacks: `{typography.body-sm}` 500-weight title, a wrapping row of `tag-chip`s, then an assignee row of 18px avatars + `{colors.ink-muted}` names and a `{typography.caption}` timestamp. The densest, most angular surface in the system.
+
+**`board-column`** — Kanban column
+
+- Transparent on the cream `{colors.canvas-soft}` board. Header row: a `status-chip` (e.g. "In Progress" on `{colors.tag-purple-bg}`) + `{colors.ink-muted}` count + ghost "⋯"/"+" icon buttons. Cards stack at `{spacing.xs}` gaps; a muted "+ Add an item" ghost row closes the column.
+
+**`feature-card`** — Marketing content card
+
+- White `{colors.surface}`, 1px `{colors.hairline}` border, radius `{rounded.lg}` (8px), padding `{spacing.lg}`, `{typography.title}` heading + `{typography.body-md}` `{colors.ink-secondary}` copy. Flat by default — the border does the work.
+
+**`blog-card`** — Post card
+
+- `feature-card` chrome with a flat illustrated image well clipped to the top corners, then padded `{typography.title}` post title and a `{typography.caption}` `{colors.ink-muted}` byline ("Author · Date"). Entire card is the link target.
+
+**`pricing-plan-card`** — Plan column
+
+- White, hairline border, radius `{rounded.lg}`, padding `{spacing.lg}`. Plan name at `{typography.heading-3}`, price with a large 700-weight numeral, `{colors.success}` check rows at `{typography.body-sm}`, and a full-width `button-secondary` or `button-ink`.
+
+**`pricing-plan-card-featured`** — Highlighted plan
+
+- Same shape with `{colors.canvas-soft}` cream fill and a 1.5px `{colors.primary}` border — surface tint plus the accent ring mark the recommended tier; it may also render slightly larger than its sibling. Its CTA is the page's primary button.
+
+### Inputs & Forms
+
+**`text-input`** — Text / email field
+
+- White `{colors.surface}`, `{colors.ink}` text with `{colors.ink-faint}` placeholder, 1px `{colors.border-input}` border, radius `{rounded.sm}` (4px), padding `6px 10px`, `{typography.body-sm}`. Focus swaps the border to `{colors.app-accent}` (in-app) or `{colors.ink}` (marketing) — no glow rings.
+
+### Signature Components
+
+**`tag-chip`** — Categorical label
+
+- The system's color carrier: `{typography.tag}` sentence-case text on a tinted pair (e.g. `{colors.tag-green-bg}` + `{colors.tag-green-text}`), radius `{rounded.xs}` (3px), padding `2px 6px`. Chips wrap in rows on cards and tables; pick hues by category meaning and keep assignments consistent.
+
+**`headline-highlight-chip`** — Colored word inside a display headline
+
+- A single word (optionally emoji-prefixed) inside `{typography.display-1}`/`display-2}` wrapped in a saturated chip: background from `{colors.chip-*}`, white text, radius `{rounded.md}`, padding `0.05em 0.35em`, rotated −1° to +1.5°. Use 1–4 per headline, each a different hue ("Schedule **People** and **project** in a **simple** and **easy** way"). This is the brand's one loud gesture — never use it in body copy or UI.
+
+**`screenshot-frame`** — Mac-window product screenshot
+
+- Product imagery sits in a white window with a title bar carrying three traffic-light dots (`{rounded.full}`, red/yellow/green), radius `{rounded.lg}`, `{shadows.raised}`. Signals "this is the real app" on every hero and feature section.
+
+**`faq-row`** — Accordion question row
+
+- `{typography.heading-3}`-weight question at 16–17px, right-aligned chevron, `{spacing.md}` vertical padding, 1px `{colors.hairline}` bottom border per row. Expanded answers set in `{typography.body-md}` `{colors.ink-secondary}`. No card chrome — the hairline list is the component.
+
+**`logo-row`** — Social proof strip
+
+- `{typography.eyebrow}` "TRUSTED BY TEAMS AT" label in `{colors.ink-muted}`, then a row of grayscale wordmark logos at matched optical height. Always grayscale — logos never bring color.
+
+**`footer`** — Site footer
+
+- White `{colors.canvas}` with a 1px `{colors.hairline}` top rule; multi-column directory of `{typography.caption}` `{colors.ink-secondary}` links under 600-weight `{colors.ink}` column headers; wordmark + tagline in the first column; a legal hairline row at the very bottom in `{colors.ink-muted}`.
+
+### Examples (illustrative)
+
+> Kit-mirror demonstration surfaces. Each `ex-*` entry references brand-native primitives so downstream consumers (`/preview-design`, `/generate-kit`) re-skin the same 10 surfaces consistently.
+
+**`ex-pricing-tier`** — Default pricing tier card. Re-uses `pricing-plan-card` chrome: white surface, hairline border, `{rounded.lg}`.
+- Properties: `backgroundColor`, `textColor`, `borderColor`, `rounded`, `padding`
+
+**`ex-pricing-tier-featured`** — Featured tier: `{colors.canvas-soft}` fill + `{colors.primary}` border ring (tint + accent ring, not polarity inversion — this system never inverts to dark).
+- Properties: `backgroundColor`, `textColor`, `borderColor`, `rounded`, `padding`
+
+**`ex-product-selector`** — What's-included summary card, re-purposed for SaaS / B2B verticals; check rows use `{colors.success}` ticks.
+- Properties: `backgroundColor`, `rounded`, `padding`
+
+**`ex-cart-drawer`** — Subscription/line-item summary; items divided by `{colors.hairline}` rules, totals in 700-weight `{colors.ink}`.
+- Properties: `backgroundColor`, `rounded`, `padding`, `item-divider`
+
+**`ex-app-shell-row`** — Sidebar nav row on the cream `{colors.canvas-soft}` sidebar; active row gets a `{colors.hairline}`-tone fill at `{rounded.xs}` with 600-weight `{colors.ink}` text (no colored indicator bar).
+- Properties: `backgroundColor`, `activeIndicator`, `rounded`, `padding`
+
+**`ex-data-table-cell`** — Table chrome: `{colors.canvas-soft}` header band with `{typography.eyebrow}` headers, `{typography.body-sm}` body cells, `{colors.hairline}` row rules, tag-chips inline in cells.
+- Properties: `headerBackground`, `headerTypography`, `bodyTypography`, `cellPadding`, `rowBorder`
+
+**`ex-auth-form-card`** — Sign-in card: `feature-card` chrome with `text-input` primitives and a full-width `button-ink`.
+- Properties: `backgroundColor`, `rounded`, `padding`
+
+**`ex-modal-card`** — Modal dialog: `feature-card` chrome lifted by `{shadows.modal}`.
+- Properties: `backgroundColor`, `rounded`, `padding`
+
+**`ex-empty-state-card`** — Empty state: cream `{colors.canvas-soft}` well framing a black-and-white line illustration + `{typography.caption}` explanation.
+- Properties: `backgroundColor`, `rounded`, `padding`, `captionTypography`
+
+**`ex-toast`** — Toast: white surface, `{rounded.md}`, `{shadows.raised}`, `{typography.body-sm}`, optional leading `{colors.success}`/`{colors.danger}` icon.
+- Properties: `backgroundColor`, `rounded`, `padding`, `typography`
 
 ## Do's and Don'ts
 
 ### Do
-- 제목은 Black Han Sans, 본문은 Noto Sans KR로 명확히 분리한다.
-- 액션은 오직 `accent`(`#3B5BFF`) 하나로 통일한다. 파스텔은 표면색일 뿐.
-- 파스텔 배경 밴드와 화이트를 번갈아 쌓고, 색 전환을 섹션 구분으로 쓴다.
-- 이미지 자리는 추상 코드창·도형·스켈레톤으로 채운다(또는 `image-slot`).
-- 카드·칩에는 파랗게 tint된 부드러운 그림자를, 버튼에는 `scale` 활성 상태를 준다.
-- 영문 대문자 아이브로우로 한글 제목에 위계를 얹는다.
+
+- Keep every radius in the 3–8px band: `{rounded.xs}` for chips and kanban cards, `{rounded.sm}` for buttons and inputs, `{rounded.lg}` for cards. The slightly angular corner IS the brand.
+- Bound surfaces with explicit 1px `{colors.hairline}` borders; add shadow only when something genuinely floats, and keep it compact (`{shadows.card}` / `{shadows.raised}`).
+- Spend `{colors.primary}` on one CTA per view; use `{colors.ink-solid}` black buttons for repeated or secondary CTAs and `{colors.app-accent}` only inside product UI.
+- Carry all categorical color in `tag-chip` tinted pairs — pastel background with the matching deep text color, sentence case, 3px corners.
+- Reserve the saturated `{colors.chip-*}` palette for headline highlight chips (with their subtle rotation) and chart/data bars.
+- Set headlines heavy (700) and tight (apply the negative tracking explicitly); keep body at 400/1.55 in warm `{colors.ink}` on white.
+- Frame every product screenshot in `screenshot-frame` mac-window chrome; keep illustrations strictly black-and-white line art.
+- Use cream `{colors.canvas-soft}` for app shells, table headers, empty-state wells and the featured pricing tier — the warm layer under white cards.
 
 ### Don't
-- 두 번째 액션색을 만들지 않는다(파스텔을 버튼색으로 쓰지 않기).
-- 저작권 있는 3D 일러스트·스톡 사진을 넣지 않는다.
-- 장식용 과채도·무지개 그라데이션을 쓰지 않는다(브랜드 블루/파스텔 밴드만).
-- 본문에 Black Han Sans를 쓰지 않는다(디스플레이 전용).
-- 하드한 굵은 보더로 카드를 가르지 않는다(그림자·표면색으로 구분).
-- DC 인라인 스타일에서 `grid-template-columns`의 콤마 다중 트랙(`minmax(0,1fr)`, `repeat(3,1fr)`)을 쓰지 않는다 — flex + `flex:1 1 <basis>`로 대체(컴파일러 콤마 분리 이슈).
 
----
-
-## Responsive
-
-- **Container**: 1200px 락, 좌우 24px. 이상은 마진 흡수.
-- **Flex-wrap 반응형**: 모든 카드/2단 레이아웃은 `flex-wrap:wrap` + `flex:1 1 <basis>`로 자동 줄바꿈. 데스크톱 우선, 좁아지면 세로 스택.
-- **가로 스크롤**: 인기 레슨 카드 행은 좁은 폭에서 스와이프.
-- **터치 타깃**: 버튼·화살표 최소 44×44 확보(원형 nav 46px).
-- **타이포 스케일 다운**(권장): hero 60→40(1024↓)→32(640↓), display 34–42→28–32, 본문 15–17 유지.
-
----
-
-## Known Gaps
-- v2는 **홈(랜딩)** 기준으로 정의됨. 커리큘럼·뉴스·학습(2-pane) 화면의 v2 컴포넌트는 확장 시 이 시스템 위에서 정의한다.
-- 실제 학습 노트북(블록 배치) UI는 v1 명세(개발명세서)의 상호작용을 따르되, 표면·타이포는 이 v2 토큰으로 리스킨한다.
-- 폼 검증/에러 상태, 다크 모드는 아직 미정의.
+- Don't use pill shapes — no `{rounded.full}` buttons, badges, or cards; full rounding belongs to avatars and traffic-light dots only.
+- Don't paint CTAs or links with tag or chip palette colors — categorical color never becomes interactive color.
+- Don't put coral `{colors.primary}` and the app blue `{colors.app-accent}` on the same surface; they belong to different contexts (marketing vs product).
+- Don't replace hairlines with big soft shadows or borderless floating cards — unbounded surfaces break the explicit, paper-like structure.
+- Don't tint the page canvas — marketing pages stay pure white; cream is a component-level surface, not a section background.
+- Don't set tag chips in uppercase or add letter-spacing to them; the only uppercase in the system is the `{typography.eyebrow}` label.
+- Don't use color photography or gradient illustrations; imagery is framed screenshots and monochrome line art.
+- Don't exceed one headline-highlight moment per section — the rotated colored chip loses its charm when it becomes wallpaper.
