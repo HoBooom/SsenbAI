@@ -103,7 +103,7 @@ GET  /admin/llm-usage                       # 비용·캐시 지표
 학습 콘텐츠는 일반 데이터와 달리 *생성→검증→검수→발행* 파이프라인을 거친다. 상세 표준은 `content-pipeline` 스킬이며, 스키마 표준은 다음을 포함한다:
 
 - `courses`/`lessons`/`cells`: `status`(draft/in_review/approved/published), `content_version`(int), `created_by`, `updated_at` 추가. [MVP] 셀 변형은 `full_solution`/`slots`/`block_split`/`distractors`(medium만)/`static_output`/`reveal_on_complete`를 보유(검증=결정론 슬롯 매칭).
-- **[향후 고도화 — AI 컴파일러]** `golden_outputs`: `status, content_version, difficulty(easy/medium/hard), framework(numpy/pytorch/tensorflow), seed` 추가 — 난이도별·프레임워크별·버전별 독립 저장. 캐시 키(`hash(...+difficulty+framework+content_version)`)와 컬럼이 1:1 정합해야 조회 성립(불일치 시 영구 캐시 미스). **MVP는 미사용**(출력=`static_output`).
+- **[향후 고도화 — AI 컴파일러]** `golden_outputs`: `status, content_version, difficulty(easy/medium/hard), framework(numpy/pytorch — tensorflow는 선택, 2026-07-12 기본 탭 제외), seed` 추가 — 난이도별·프레임워크별·버전별 독립 저장. 캐시 키(`hash(...+difficulty+framework+content_version)`)와 컬럼이 1:1 정합해야 조회 성립(불일치 시 영구 캐시 미스). **MVP는 미사용**(출력=`static_output`).
 - `content_versions`(신규): `content_id, content_type, version, git_sha, author_id, summary, committed_at, snapshot_ref` — 이력·롤백·감사.
 - `review_tasks`(신규): `content_id, version, status(pending/approved/rejected/changes_requested), reviewer_id, auto_check_result(jsonb), notes, created_at` — 사람 검수 큐.
 

@@ -1,0 +1,486 @@
+"use client";
+
+/**
+ * 진단 결과 /diagnosis/result (F-DIAG-001) — DiagnosisResult.dc.html 충실 구현.
+ *
+ * 자체 상단 바(미저장=노랑 배지 / 저장됨=그린 배지, 다시 진단하기=Free 1회 안내,
+ * 코랄 결과 저장→/signup) + 준비도 히어로(56px % + 밴드 칩 + 동적 요약) + 영역별
+ * 준비도 6행(서버 areas 순서·라벨) + 문항별 리뷰(오답=크림 해설 카드) + 추천 시작점
+ * (recommended_start, null→커리큘럼 폴백) + 저장 게이트/Pro 2열 + 슬림 푸터.
+ * 세션 없으면 /diagnosis로 리다이렉트. 데이터는 GET …/result 계약 shape만 사용.
+ */
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import type { DiagnosisResult, DiagnosticItemType } from "@/lib/types";
+import { ApiError, getDiagnosisResult, postEvent } from "@/lib/api";
+import { BRAND } from "@/lib/assets";
+import { MarkdownKatex } from "@/components/concept/MarkdownKatex";
+import { TypeChip } from "@/components/diagnosis/chips";
+import { loadDiagSession, markDiagClaimed } from "@/components/diagnosis/session";
+
+/** 결정론 준비도 밴드 — 0~39 기초 다지기 / 40~69 기초 연결 단계 / 70+ 실무 연결 단계 */
+function band(pct: number): { label: string; bg: string; fg: string } {
+  if (pct < 40) return { label: "기초 다지기", bg: "#FBE4E4", fg: "#E03E3E" };
+  if (pct < 70) return { label: "기초 연결 단계", bg: "#FBF3DB", fg: "#DFAB01" };
+  return { label: "실무 연결 단계", bg: "#DDEDEA", fg: "#0F7B6C" };
+}
+
+/** 추천 시작점 카드의 과목 표기(커리큘럼 프레젠테이션 — roadmap.ts와 동일 성격) */
+const TRACK_LABELS: Record<string, string> = {
+  math: "수학 for 인공지능",
+  ml: "기계학습",
+  nlp: "자연어처리",
+  cv: "컴퓨터비전",
+};
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+}
+
+export default function DiagnosisResultView() {
+  const router = useRouter();
+  const [result, setResult] = useState<DiagnosisResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [retryNotice, setRetryNotice] = useState(false);
+
+  useEffect(() => {
+    const ref = loadDiagSession();
+    if (!ref) {
+      router.replace("/diagnosis");
+      return;
+    }
+    let cancelled = false;
+    getDiagnosisResult(ref.sessionId, ref.anonToken)
+      .then((r) => {
+        if (cancelled) return;
+        if (r.claimed && ref.status !== "claimed") markDiagClaimed();
+        setResult(r);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (
+          err instanceof ApiError &&
+          (err.code === "SESSION_NOT_FOUND" || err.code === "SESSION_NOT_COMPLETED")
+        ) {
+          router.replace("/diagnosis");
+          return;
+        }
+        setError(err instanceof Error ? err.message : "결과를 불러오지 못했습니다.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  /** 서버 areas[].label — 리뷰 유형 칩도 이 라벨을 재사용(하드코딩 금지) */
+  const areaLabel = useMemo(() => {
+    const m = new Map<DiagnosticItemType, string>();
+    result?.areas.forEach((a) => m.set(a.item_type, a.label));
+    return m;
+  }, [result]);
+
+  /* ── 로딩·에러 상태 ─────────────────────────────────────────── */
+  if (!result) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white text-[#37352F]">
+        {error ? (
+          <div className="mx-6 max-w-[480px] rounded-[8px] border border-[#E9E9E7] bg-white px-8 py-9 text-center">
+            <p className="m-0 mb-4 text-[15px] leading-[1.6] text-[#37352F]">{error}</p>
+            <Link
+              href="/diagnosis"
+              className="inline-block rounded-[4px] bg-[#EB5757] px-[18px] py-[11px] text-[14px] font-medium leading-none text-white hover:bg-[#D64545] hover:text-white"
+            >
+              진단으로 돌아가기
+            </Link>
+          </div>
+        ) : (
+          <p className="m-0 text-[14px] text-[#9B9A97]">결과를 불러오는 중…</p>
+        )}
+      </div>
+    );
+  }
+
+  const total = result.review.length;
+  const correctCount = result.review.filter((r) => r.correct).length;
+  const wrongCount = total - correctCount;
+  const b = band(result.readiness_pct);
+  const weakAreas = result.areas.filter((a) => a.total > 0 && a.pct < 50);
+  const weakest = [...result.areas]
+    .filter((a) => a.total > 0)
+    .sort((a, z) => a.pct - z.pct)[0];
+  const start = result.recommended_start;
+  const startHref = start ? `/lessons/${start.lesson_id}` : "/curriculum";
+
+  return (
+    <div className="min-h-screen bg-white text-[#37352F]">
+      {/* ── 결과 상단 바 ─────────────────────────────────────────── */}
+      <div className="sticky top-0 z-50 border-b border-[#E9E9E7] bg-white">
+        <div className="mx-auto flex max-w-[920px] items-center gap-3.5 px-6 py-3">
+          <Link href="/" className="flex shrink-0 items-center gap-2">
+            <Image
+              src={BRAND.icon}
+              alt="SsenbAI"
+              width={26}
+              height={26}
+              priority
+              className="h-[26px] w-[26px] rounded-[5px] object-contain"
+            />
+            <span className="text-[16px] font-bold tracking-[-0.3px]">SsenbAI</span>
+          </Link>
+          <span className="hidden text-[14px] font-semibold sm:inline">실력 진단 결과</span>
+          {result.claimed ? (
+            <span className="inline-block rounded-[3px] bg-[#DDEDEA] px-2 py-0.5 text-[12px] font-medium leading-[1.2] text-[#0F7B6C]">
+              저장됨
+            </span>
+          ) : (
+            <span className="inline-block rounded-[3px] bg-[#FBF3DB] px-2 py-0.5 text-[12px] font-medium leading-[1.2] text-[#DFAB01]">
+              임시 결과 · 미저장
+            </span>
+          )}
+          <div className="ml-auto flex items-center gap-3.5">
+            {/* Free 1회 제한 — 시안의 링크는 유지하되 클릭 시 안내(재진단은 Pro 후속) */}
+            <button
+              type="button"
+              onClick={() => setRetryNotice((v) => !v)}
+              className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[#787774] hover:text-[#EB5757]"
+            >
+              다시 진단하기
+            </button>
+            {!result.claimed && (
+              <Link
+                href="/signup"
+                className="rounded-[4px] bg-[#EB5757] px-3.5 py-2 text-[13px] font-medium leading-none text-white transition-colors hover:bg-[#D64545] hover:text-white"
+              >
+                결과 저장
+              </Link>
+            )}
+          </div>
+        </div>
+        {retryNotice && (
+          <div className="border-t border-[#E9E9E7] bg-[#F7F6F3]">
+            <p className="mx-auto my-0 max-w-[920px] px-6 py-2 text-[12.5px] text-[#787774]">
+              무료 진단은 1회 제공됩니다 — 오답 기반 재진단은 Pro에서 준비 중입니다.
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="mx-auto max-w-[920px] px-6 pb-24 pt-12">
+        {/* ── 준비도 히어로 ──────────────────────────────────────── */}
+        <div>
+          <span className="mb-2.5 block text-[12px] font-semibold uppercase tracking-[1px] text-[#9B9A97]">
+            Diagnosis Result
+          </span>
+          <h1 className="m-0 mb-6 text-[30px] font-bold leading-[1.15] tracking-[-0.5px] sm:text-[36px]">
+            진단 완료 — 지금 위치가 확인됐습니다
+          </h1>
+
+          <div className="rounded-[8px] border border-[#E9E9E7] px-6 py-7 sm:px-8">
+            <div className="flex flex-wrap items-baseline gap-3.5">
+              <span className="text-[56px] font-bold leading-none tracking-[-1.25px]">
+                {result.readiness_pct}%
+              </span>
+              <span className="text-[16px] font-semibold">AI 엔지니어 준비도</span>
+              <span
+                className="inline-block rounded-[3px] px-2 py-0.5 text-[12px] font-medium leading-[1.2]"
+                style={{ background: b.bg, color: b.fg }}
+              >
+                {b.label}
+              </span>
+              <span className="ml-auto text-[13px] text-[#9B9A97]">
+                {total}문항 기준 요약 · {formatDate(result.completed_at)}
+              </span>
+            </div>
+            <span className="my-4 mb-5 block h-2 overflow-hidden rounded-[2px] bg-[#EBECED]">
+              <span
+                className="block h-full bg-[#219653]"
+                style={{ width: `${result.readiness_pct}%` }}
+              />
+            </span>
+            <p className="m-0 text-[15px] leading-[1.65]">
+              {total}문항 중 정답은 <strong>{correctCount}개</strong>입니다.{" "}
+              {wrongCount > 0 ? (
+                <>
+                  특히{" "}
+                  <strong>
+                    {(weakAreas.length > 0 ? weakAreas : weakest ? [weakest] : [])
+                      .map((a) => a.label)
+                      .join(", ")}
+                  </strong>{" "}
+                  영역에서 {wrongCount}개의 빈틈이 드러났습니다 — 아래 문항별 리뷰에서
+                  어디서, 왜 틀렸는지 확인하세요.
+                </>
+              ) : (
+                <>모든 영역을 통과했습니다 — 커리큘럼에서 지금 실력을 유지하고 확장하세요.</>
+              )}
+            </p>
+          </div>
+        </div>
+
+        {/* ── 영역별 준비도 ──────────────────────────────────────── */}
+        <div className="mt-4 rounded-[8px] border border-[#E9E9E7] px-6 py-6 sm:px-8">
+          <h2 className="m-0 mb-[18px] text-[17px] font-semibold">영역별 준비도</h2>
+          <div className="flex flex-col gap-3">
+            {result.areas.map((a) => {
+              const weak = a.total > 0 && a.pct < 50;
+              const untested = a.total === 0;
+              return (
+                <div key={a.item_type} className="flex items-center gap-3.5">
+                  <span className="w-[150px] shrink-0 text-[14px]">{a.label}</span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-[#EBECED]">
+                    <span
+                      className="block h-full"
+                      style={{
+                        width: `${untested ? 0 : a.pct}%`,
+                        background: weak ? "#EB5757" : "#219653",
+                      }}
+                    />
+                  </span>
+                  <span
+                    className={`w-10 shrink-0 text-right text-[13px] font-semibold ${
+                      untested ? "text-[#C4C3C0]" : weak ? "text-[#E03E3E]" : "text-[#37352F]"
+                    }`}
+                  >
+                    {untested ? "—" : `${a.pct}%`}
+                  </span>
+                  {weak ? (
+                    <span className="inline-block w-[38px] shrink-0 rounded-[3px] bg-[#FBE4E4] py-0.5 text-center text-[11px] font-medium leading-[1.2] text-[#E03E3E]">
+                      취약
+                    </span>
+                  ) : (
+                    <span className="w-[38px] shrink-0" />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ── 문항별 리뷰 ────────────────────────────────────────── */}
+        <div className="mt-4 rounded-[8px] border border-[#E9E9E7]">
+          <div className="flex flex-wrap items-baseline gap-2.5 px-6 pb-1.5 pt-[22px] sm:px-8">
+            <h2 className="m-0 text-[17px] font-semibold">문항별 리뷰 — 어디서, 왜 틀렸나</h2>
+            <span className="ml-auto text-[13px] text-[#9B9A97]">
+              <strong className="text-[#0F7B6C]">정답 {correctCount}</strong> ·{" "}
+              <strong className="text-[#E03E3E]">오답 {wrongCount}</strong>
+            </span>
+          </div>
+          <div className="px-6 pb-2.5 sm:px-8">
+            {result.review.map((r, i) => {
+              const last = i === result.review.length - 1;
+              const borderCls = last ? "" : "border-b border-[#E9E9E7]";
+              if (r.correct) {
+                return (
+                  <div
+                    key={r.item_id}
+                    className={`flex items-center gap-3 py-[13px] ${borderCls}`}
+                  >
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] bg-[#DDEDEA] text-[12px] font-bold text-[#0F7B6C]">
+                      ✓
+                    </span>
+                    <span className="w-[26px] shrink-0 text-[13px] font-semibold text-[#C4C3C0]">
+                      Q{i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[14px] leading-[1.5]">
+                      {r.stem_md}
+                    </span>
+                    <TypeChip itemType={r.item_type} label={areaLabel.get(r.item_type)} small />
+                  </div>
+                );
+              }
+              return (
+                <div key={r.item_id} className={`py-[13px] pb-4 ${borderCls}`}>
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] bg-[#FBE4E4] text-[12px] font-bold text-[#E03E3E]">
+                      ✗
+                    </span>
+                    <span className="w-[26px] shrink-0 text-[13px] font-semibold text-[#C4C3C0]">
+                      Q{i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold leading-[1.5]">
+                      {r.stem_md}
+                    </span>
+                    <TypeChip itemType={r.item_type} label={areaLabel.get(r.item_type)} small />
+                  </div>
+                  <div className="ml-0 mt-2.5 rounded-[6px] border border-[#E9E9E7] bg-[#F7F6F3] px-[18px] py-3.5 sm:ml-8">
+                    <div className="m-0 mb-2 text-[13.5px] leading-[1.6] text-[#787774]">
+                      <span className="font-bold text-[#E03E3E]">내가 고른 답</span> —{" "}
+                      <span className="inline [&_.concept-prose]:inline [&_p]:inline">
+                        <MarkdownKatex body={r.chosen_option.body_md} inheritSize />
+                      </span>
+                    </div>
+                    <div className="m-0 mb-2.5 text-[13.5px] leading-[1.6] text-[#37352F]">
+                      <span className="font-bold">왜 틀렸나</span> —{" "}
+                      <span className="inline [&_.concept-prose]:inline [&_p]:inline">
+                        <MarkdownKatex body={r.chosen_option.explanation_md} inheritSize />
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[12px] font-semibold text-[#9B9A97]">빈틈</span>
+                      {r.gap_tag && (
+                        <TypeChip itemType={r.item_type} label={r.gap_tag} small />
+                      )}
+                      <Link
+                        href={
+                          r.recommended_lesson
+                            ? `/lessons/${r.recommended_lesson.lesson_id}`
+                            : "/curriculum"
+                        }
+                        className="ml-auto text-[12.5px] font-semibold text-[#0B6E99] hover:text-[#EB5757]"
+                      >
+                        메우기 →{" "}
+                        {r.recommended_lesson
+                          ? r.recommended_lesson.title
+                          : "커리큘럼에서 보기"}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ── 추천 시작점 ────────────────────────────────────────── */}
+        <div className="mt-4 rounded-[8px] border-[1.5px] border-[#EB5757] bg-[#F7F6F3] px-6 py-[26px] sm:px-8">
+          <span className="mb-2 block text-[12px] font-semibold uppercase tracking-[1px] text-[#9B9A97]">
+            추천 학습 시작점
+          </span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="m-0 text-[20px] font-bold tracking-[-0.15px] sm:text-[22px]">
+              {start
+                ? `${TRACK_LABELS[start.track] ?? start.track} · ${start.title}`
+                : "커리큘럼 첫 챕터부터 차근차근"}
+            </h2>
+            <span className="inline-block rounded-[3px] bg-[#DDEDEA] px-2 py-0.5 text-[12px] font-medium leading-[1.2] text-[#0F7B6C]">
+              학습 가능
+            </span>
+          </div>
+          <p className="m-0 mt-2.5 text-[14.5px] leading-[1.6]">
+            {wrongCount > 0 && weakest ? (
+              <>
+                가장 낮은 영역이{" "}
+                <strong>
+                  {weakest.label}({weakest.pct}%)
+                </strong>
+                입니다. 이 시작점에서 개념의 뿌리부터 다시 연결하세요 — 오답으로 드러난
+                빈틈 {wrongCount}개가 이 경로에서 메워집니다.
+              </>
+            ) : (
+              <>
+                모든 문항을 통과했습니다 — 커리큘럼 로드맵에서 다음 단계를 골라 실력을
+                확장하세요.
+              </>
+            )}
+          </p>
+          <p className="m-0 mt-3 text-[13px] text-[#787774]">
+            이후 경로 — 진단 결과에 맞춰 자동 배열{" "}
+            <span className="text-[#9B9A97]">(챕터를 마칠 때마다 준비도가 갱신됩니다)</span>
+          </p>
+          <div className="mt-[18px] flex flex-wrap items-center gap-3">
+            <Link
+              href={startHref}
+              onClick={() =>
+                postEvent("recommended_chapter_start", {
+                  lesson_id: start?.lesson_id ?? null,
+                })
+              }
+              className="inline-block rounded-[4px] bg-[#EB5757] px-[22px] py-[13px] text-[15px] font-medium leading-none text-white transition-colors hover:bg-[#D64545] hover:text-white"
+            >
+              이 챕터부터 학습 시작
+            </Link>
+            <Link
+              href="/curriculum"
+              className="inline-block rounded-[4px] border border-[#D3D1CB] bg-white px-[21px] py-3 text-[15px] font-medium leading-none text-[#37352F] hover:text-[#37352F]"
+            >
+              전체 로드맵에서 보기
+            </Link>
+          </div>
+        </div>
+
+        {/* ── 저장 게이트 + Pro ──────────────────────────────────── */}
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {result.claimed ? (
+            <div className="flex flex-col rounded-[8px] border border-[#E9E9E7] px-[26px] py-[22px]">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-[3px] bg-[#DDEDEA] text-[12px] font-bold text-[#0F7B6C]">
+                  ✓
+                </span>
+                <h2 className="m-0 text-[16px] font-semibold">결과가 계정에 저장되었습니다</h2>
+              </div>
+              <p className="m-0 text-[13.5px] leading-[1.6] text-[#787774]">
+                학습 이력과 함께 관리되고, 챕터를 마칠 때마다 준비도가 갱신됩니다.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col rounded-[8px] border border-[#E9E9E7] px-[26px] py-[22px]">
+              <h2 className="m-0 mb-2 text-[16px] font-semibold">이 결과는 아직 임시입니다</h2>
+              <p className="m-0 mb-4 text-[13.5px] leading-[1.6] text-[#787774]">
+                저장하면 학습 이력과 함께 관리되고, 챕터를 마칠 때마다 준비도가 갱신됩니다.
+              </p>
+              <div className="mt-auto flex flex-wrap items-center gap-3">
+                <Link
+                  href="/signup"
+                  className="inline-block rounded-[8px] bg-[#191919] px-[18px] py-[11px] text-[14px] font-medium leading-none text-white transition-colors hover:bg-[#37352F] hover:text-white"
+                >
+                  무료로 결과 저장하기
+                </Link>
+                <Link
+                  href="/login"
+                  className="border-b border-[#D3D1CB] pb-px text-[13px] text-[#787774]"
+                >
+                  이미 계정이 있어요
+                </Link>
+              </div>
+            </div>
+          )}
+          <div className="flex flex-col rounded-[8px] border border-[#E9E9E7] px-[26px] py-[22px]">
+            <div className="mb-2 flex items-center gap-2">
+              <h2 className="m-0 text-[16px] font-semibold">Pro 상세 진단</h2>
+              <span className="inline-block rounded-[3px] bg-[#EBECED] px-2 py-0.5 text-[12px] font-medium leading-[1.2] text-[#64645F]">
+                잠김
+              </span>
+            </div>
+            <p className="m-0 mb-3 text-[13.5px] leading-[1.6] text-[#787774]">
+              오답 기반 유사 문항 재출제 · 취약 개념 그래프 · 복습 큐 자동 생성 · 면접 전
+              리마인드 점검
+            </p>
+            <div className="mt-auto">
+              <Link
+                href="/pricing"
+                onClick={() => postEvent("pro_cta_click", { placement: "diagnosis_result" })}
+                className="text-[13px] font-semibold text-[#0B6E99] hover:text-[#EB5757]"
+              >
+                Pro 알아보기 →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 슬림 푸터 ────────────────────────────────────────────── */}
+      <div className="border-t border-[#E9E9E7] bg-white">
+        <div className="mx-auto flex max-w-[920px] items-center justify-between px-6 py-6">
+          <span className="text-[13px] text-[#9B9A97]">
+            © SsenbAI · GPU 없이 체화하는 AI 교육
+          </span>
+          <div className="flex gap-4">
+            <Link href="/" className="text-[13px] text-[#787774] hover:text-[#EB5757]">
+              홈
+            </Link>
+            <Link href="/curriculum" className="text-[13px] text-[#787774] hover:text-[#EB5757]">
+              커리큘럼
+            </Link>
+            <Link href="/pricing" className="text-[13px] text-[#787774] hover:text-[#EB5757]">
+              가격
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

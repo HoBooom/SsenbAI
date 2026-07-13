@@ -18,7 +18,7 @@ description: "SsenbAI 학습 콘텐츠 저작·운영 에이전트 팀 오케스
 
 | 팀원 | 타입 | 역할 | 스킬 |
 |------|------|------|------|
-| `curriculum-author` | 커스텀 | [MVP] 레슨 저작(개념 본문: math는 `body.flow` [시각→설명] 블록 + frames 시각자료(Manim 산출물 커밋), 그 외 이중깊이 easy/master + 블록 배치형 셀: full_solution·slots·block_split·distractors(medium만)·static_output·reveal_on_complete·필요시 에러셀·난이도 3변형) | curriculum-authoring(+math는 references/math-track.md) |
+| `curriculum-author` | 커스텀 | [MVP] 레슨 저작(개념 본문: 전 트랙 단일 `body.flow` [시각→설명] 블록 — easy/master 이중깊이 폐지 2026-07-12, math는 frames 시각자료(Manim 산출물 커밋) + 블록 배치형 셀: full_solution·slots·block_split·distractors(medium만)·static_output·reveal_on_complete·필요시 에러셀·난이도 3변형) | curriculum-authoring(+math는 references/math-track.md) |
 | `content-reviewer` | 커스텀 | [MVP] 블록 정합·졸업 가능성·static_output 품질 + 교육 사전 심사 | content-pipeline, curriculum-authoring |
 | `ai-compiler-engineer` | 커스텀 | **[향후 고도화]** 골든 출력 생성(난이도·프레임워크·seed별, 결정론) — MVP 미사용 | ai-compiler-engine |
 
@@ -43,14 +43,14 @@ description: "SsenbAI 학습 콘텐츠 저작·운영 에이전트 팀 오케스
    ```
    TeamCreate(team_name: "ssenbai-content", members: [   // [MVP] 2인 팀
      { name: "curriculum-author", agent_type: "curriculum-author", model: "opus",
-       prompt: "curriculum-authoring 스킬로 요청 주제의 레슨을 저작하라. 개념 본문(math concept-only는 body.flow [시각→설명] 블록 + frames 시각자료 — references/math-track.md 필독, Manim은 로컬 렌더 후 프레임+.py 소스 커밋, 그 외 이중깊이 easy/master) + 블록 배치형 셀(full_solution·slots·block_split·distractors(medium만)·static_output·reveal_on_complete·필요시 에러셀, 난이도 3변형 easy/medium/hard, 3프레임워크). 초안 완성 시 content-reviewer에 검수 요청." },
+       prompt: "curriculum-authoring 스킬로 요청 주제의 레슨을 저작하라. 개념 본문(전 트랙 단일 body.flow [시각→설명] 블록 — easy/master 폐지 2026-07-12, math는 frames 시각자료·references/math-track.md 필독, Manim은 로컬 렌더 후 프레임+.py 소스 커밋) + 블록 배치형 셀(full_solution·slots·block_split·distractors(medium만)·static_output·reveal_on_complete·필요시 에러셀, 난이도 3변형 easy/medium/hard, 프레임워크 numpy·pytorch 필수 2종 — TF는 선택·MVP 기본 탭 제외 2026-07-12). 초안 완성 시 content-reviewer에 검수 요청." },
      { name: "content-reviewer", agent_type: "content-reviewer", model: "opus",
        prompt: "content-pipeline [MVP] 게이트로 블록 정합(full_solution↔block_split, distractors medium만, static_output 존재, 2축 난이도 규칙)·졸업 가능성·교육 품질을 사전 심사하라. 결함은 author에 구체적 반려, 통과분은 사람 검수-준비로 보고." }
    ])
    // [향후 고도화 — AI 컴파일러] 골든 생성 단계 착수 시 `ai-compiler-engineer`(ai-compiler-engine 스킬)를 팀에 추가해 난이도·프레임워크·seed별 골든을 생성·검증한다.
    ```
 2. 작업 등록(TaskCreate), 의존성 명시:
-   - `[author]` 레슨 저작(개념 본문(math=flow+frames, 그 외 easy/master) + 블록 배치형 셀 3변형). math frames는 저작자 로컬에서 렌더(Manim) — 파이프라인은 산출물 실재·정합만 검증한다.
+   - `[author]` 레슨 저작(개념 본문 = 단일 body.flow(+math는 frames) + 블록 배치형 셀 3변형 + 레슨 퀴즈(assessment.v1, 해당 시)). math frames는 저작자 로컬에서 렌더(Manim) — 파이프라인은 산출물 실재·정합만 검증한다.
    - `[reviewer]` 블록 정합·졸업 가능성·교육 사전 심사 (depends_on: 저작)
    - [향후 고도화] `[ai-compiler]` 골든 생성 (depends_on: 저작)
 
@@ -119,7 +119,7 @@ description: "SsenbAI 학습 콘텐츠 저작·운영 에이전트 팀 오케스
 **정상 흐름 (레슨 1개 저작, [MVP]):**
 1. 사용자: "CIFAR-10 CNN 분류 레슨 추가해줘".
 2. Phase 1: 범위 = CV/L3, 블록 배치형 3변형(easy/medium/hard).
-3. Phase 2~3: author가 개념 본문(math=flow+frames, 그 외 easy/master) + 블록 배치형 셀(full_solution·slots·block_split·distractors(medium만)·static_output) 저작 → reviewer가 블록 정합·졸업 가능성·static_output 현실성(정확도 ~80%대) 확인 + 교육 심사.
+3. Phase 2~3: author가 개념 본문(단일 body.flow, math=+frames) + 블록 배치형 셀(full_solution·slots·block_split·distractors(medium만)·static_output) 저작 → reviewer가 블록 정합·졸업 가능성·static_output 현실성(정확도 ~80%대) 확인 + 교육 심사.
 4. Phase 4: 검수-준비 산출 + "사람 검수 필요" 안내.
 5. 예상 결과: `_workspace/content/cv/image-classifier-cnn/` + static_output + 검수 노트, 발행은 사람 승인 대기.
 

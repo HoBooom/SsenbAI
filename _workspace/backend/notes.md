@@ -111,3 +111,30 @@ env: `SSENBAI_OAUTH_{GOOGLE|GITHUB|KAKAO|NAVER}_CLIENT_ID/_CLIENT_SECRET`, `SSEN
   `["sections[intro].body.flow[0].body_md: data-color=\"red\" 비허용 값(emphasis|muted|primary)", "…: style= 속성 금지(<span>)", "…: 원시 hex 색상 리터럴 금지(디자인 토큰 enum만)"]`. 같은 섹션 formula.note의 `$x < y$`는 무위반.
 - **테스트 5+2건 추가**: 허용 스팬 3종(color/size/align) 통과 · style= 반려 · `<font>` 반려 · `data-color="red"`(비enum) 반려 · `data-color="#ff0000"`(hex) 반려 + 수식 오탐 무반려. `cd backend && .venv/bin/python -m pytest tests/ -x -q` → **167 passed**.
 - 검증: pytest **161 passed** + seed 왕복 deep-diff=0 재확인.
+
+## F-DIAG-001 진단 도메인 (2026-07-13)
+
+- **범위**: `app/domains/diagnostics/`(models·schemas·scoring·router·service) + alembic 0010(diagnostic_items/sessions/responses/funnel_events — 계약 db-schema 0010 DDL 그대로) + `core/security.py` 익명 토큰 헬퍼(`new_diagnostic_token`/`verify_diagnostic_token`, refresh 선례: SHA-256 해시 저장·compare_digest) + seed_assessments(게이트 라이트 17~19) + test_diagnostics.py 16건.
+- **엔드포인트(계약 §8.2 그대로)**: `POST /diagnostics/sessions`(OptionalUser, 익명 IP 레이트리밋 5/시간 — `SSENBAI_DIAG_RATE_LIMIT/WINDOW_SEC`) · `POST /diagnostics/sessions/{sid}/responses`(일괄 제출·결정론 채점) · `GET …/result` · `POST …/claim` 🔒 · `POST /events`(prefix 없는 events_router 분리, main.py 별도 등록).
+- **리댁션**: 세션 시작 응답 옵션은 `RedactedOption{id, body_md}` — correct·explanation_md **필드 자체가 모델에 없음**(exclude 아님). 해설은 result.review에서만 노출.
+- **채점(scoring.py 순수 함수)**: `score_session(items, answers)` — DB/IO 0, readiness_pct=round(100*정답/전체) 균등 가중, 6영역 항상 고정(뱅크에 없는 유형 total 0·label 서버 제공), single_choice 정답 정확히 1개 강제(위반 ValueError). recommended_lesson/recommended_start는 레슨 조회가 필요해 service가 enrich.
+- **추천**: recommended_start = 오답 문항 binds_lesson(부재 시 concept_tags↔lessons.key_concepts 매칭 — 태그 `{track}.{slug}`의 slug를 key_concepts 정규화(소문자·공백/`/`→`-`)와 대조, 커리큘럼 순서 최선두) 후보 중 Track.position→Course.position→Lesson.position 최선두. 전부 정답 시 null.
+- **result 영속**: 채점 결과 JSONB 통저장(결과 페이지 단일 read). `claimed`는 저장값이 아니라 **조회 시점 세션 user_id 기준으로 재계산**(claim 후 정합).
+
+### 계약 대비 결정사항 (모호 지점 — tech-lead 확인 요망)
+
+1. **뱅크 멤버십**: `diagnostic_items`에 bank 컬럼이 없어(계약 DDL) MVP 단일 뱅크 `diag-core-v1` = "usage에 diagnostic 포함 + status='published' 문항 전체"로 정의(`service.KNOWN_BANKS` 레지스트리). 미지 slug → 404 BANK_NOT_FOUND. 다중 뱅크 도입 시 스키마 확장 필요.
+2. **published 전용 노출**: 학습자 조회 경로 원칙에 따라 세션 출제는 `status='published'` 문항만. **현재 실뱅크(diag-core-v1.json) 8문항이 전부 in_review → 발행 전까지 세션 시작은 404**(발행 게이트 통과 후 동작). 계약이 상태 필터를 명시하지 않아 원칙 적용.
+3. **출제 순서**: 뱅크 파일 내 순서를 저장할 컬럼이 없어 `item_key` 오름차순으로 고정(결정론·세션 재현은 sessions.item_ids가 보장).
+4. **미완료 세션 claim**: 계약 미규정 — 409 SESSION_NOT_COMPLETED 반환(claim 응답이 result shape이므로 완료 전 귀속 불가로 해석).
+5. **review[].recommended_lesson**: 계약 문언이 정오답 조건을 달지 않아 정답 문항에도 바인딩 매핑을 제공(gap_tag만 정답 시 null).
+6. **completed_at**: `…Z` 서픽스 ISO(계약 예시 형식).
+- **시드**: `seed_assessments`는 `_workspace/content/assessments/*.json`(schema_version==assessment.v1) 발견→item_key 업서트+프룬, seed_curriculum 이후 실행(binds_lesson 실존 검증). 파일 부재 시 경고 후 스킵(병렬 저작 가정). 게이트 라이트: id 유일·enum·concept_tags≥1·single_choice 정답 1개·오답 explanation_md 필수·binds_lesson 실존 — 위반 시 RuntimeError 중단. 실뱅크 8문항 게이트 통과·적재 확인(seed OK, roundtrip deep-diff=0).
+- **검증**: test_diagnostics.py 16 passed + 전체 회귀 183 passed. alembic 0010 head, dev DB upgrade 적용 완료.
+
+## F-DIAG-001 QA 후속 정합 3건 (2026-07-13, QA 리포트 리스크 2~4)
+
+- **gap_tag 뱅크 문안 서빙**: `diagnostic_items.gap_tag varchar(80) NULL` 추가 — **0010 마이그레이션 직접 수정**(브랜치 로컬 전용이라 신규 0011 대신, dev DB는 downgrade 0009→upgrade head→재시드로 적용). seed 업서트 `gap_tag=item.get("gap_tag")`, scoring `review[].gap_tag = 뱅크 gap_tag 문안(부재 시 concept_tags[0] 폴백, 정답 null)`. 계약 동기화: db-schema.sql 0010 섹션(additive 2026-07-13 주석)·api-spec §8.3 예시("data leakage")·§8.4 규칙·shared-types.md·frontend types.ts 주석.
+- **추천 후보 = 학습 가능한 레슨만**: `_curriculum_order`에 `Lesson.status IN _servable_statuses() AND deleted_at IS NULL` 필터 — **문항 서빙 게이트와 동일 게이트 공유**(기본 published만, `SSENBAI_DIAG_INCLUDE_IN_REVIEW=true` 개발 플래그 시 in_review 포함). draft 스텁 레슨(ml.* 등 콘텐츠 미시드)은 항상 제외 → ml 전용 태그 문항 recommended_lesson=null(프론트 /curriculum 폴백). binds_lesson이 비학습가능 레슨을 가리키면 by_key에서 빠져 태그 폴백→null로 동일 적용. 부수 효과: diag-next-prompt-overfit-001(math.overfitting 태그 보유)은 draft ml 레슨 대신 **math.generalization-high-dim**으로 추천됨(정합 — 학습 가능).
+- **mock 실뱅크 동기화(frontend/diag-core-mock.ts)**: item_key 3건(diag-next-prompt-overfit-001·diag-imbalanced-acc-001·diag-drift-first-001), difficulty 4건(leakage·eval-mode→hard, drift→medium, **cosine→easy** — QA 리포트의 3건 외 추가 편차 발견·동기화), gap_tag 8건 뱅크 문안 그대로(코사인 유사도→"cosine similarity"), `concept_tags/binds_lesson` 필드를 `gap_tag/recommended_lesson`(서버 _resolve_lesson 결과 동형)으로 재정의 — 정답 문항에도 recommended_lesson 매핑 제공(서버 동일), ml 전용 4문항은 null. LESSON_RANK/START_META를 학습 가능 math 레슨으로 재구성.
+- **검증**: pytest **185 passed**(기존 184 + 신규 test_recommendation_excludes_unlearnable_lessons — 플래그 True/False 양방향 결정론 단언, 기존 채점 테스트는 monkeypatch로 게이트 명시 고정). dev DB 재시드 후 uvicorn:8002 e2e — 전 오답 제출 시 gap_tag 8건 전부 뱅크 문안, ml 전용 4문항 recommended_lesson=null, recommended_start=math.data-representation(L1); 혼합 제출 시 정답 문항 gap null+추천 매핑 유지, recommended_start=math.information-theory-loss. `npx tsc --noEmit` 0 에러.

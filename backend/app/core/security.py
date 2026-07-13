@@ -77,3 +77,16 @@ def verify_refresh_token(plain: str, hashed: str) -> bool:
 
 def refresh_expiry() -> datetime:
     return datetime.now(UTC) + timedelta(days=get_settings().refresh_token_days)
+
+
+# ---- 진단 익명 토큰 (F-DIAG-001, api-spec §8.1 — refresh 토큰 선례) ----
+# 고엔트로피 불투명 토큰, 서버는 SHA-256 해시만 저장. 재조회 불가(프론트 localStorage 보관).
+
+def new_diagnostic_token() -> tuple[str, str]:
+    """(평문 'dg_…', sha256 해시). 비로그인 진단 세션 시작 시 1회 발급."""
+    plain = "dg_" + secrets.token_urlsafe(32)
+    return plain, _sha256(plain)
+
+
+def verify_diagnostic_token(plain: str, hashed: str) -> bool:
+    return secrets.compare_digest(_sha256(plain), hashed)

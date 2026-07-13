@@ -26,6 +26,10 @@ import type {
   ConceptDoc,
   ConceptEditResponse,
   Curriculum,
+  DiagnosisAnswer,
+  DiagnosisResult,
+  DiagnosisSession,
+  FunnelEventType,
   Lesson,
   NewsDoc,
   Notebook,
@@ -577,6 +581,211 @@ export async function putConcept(
     throw new Error(`API 응답 shape 불일치: ConceptEditResponse (PUT ${path})`);
   }
   return data;
+}
+
+/* -------------------------------------------- diagnostics (F-DIAG-001, §8) */
+
+import {
+  MOCK_DIAG_BANK_SLUG,
+  scoreDiagnosis,
+  toSessionItems,
+} from "@/content/assessments/diag-core-mock";
+
+/** mock 채점 결과 영속 키 — {session_id, result} (새로고침 후 결과 페이지 렌더용) */
+const MOCK_DIAG_RESULT_KEY = "ssenbai:diag.mockResult";
+
+function isDiagnosisSession(d: unknown): d is DiagnosisSession {
+  return (
+    isObj(d) &&
+    typeof d.session_id === "string" &&
+    (d.anon_token === null || typeof d.anon_token === "string") &&
+    Array.isArray(d.items)
+  );
+}
+
+function isDiagnosisResult(d: unknown): d is DiagnosisResult {
+  return (
+    isObj(d) &&
+    typeof d.readiness_pct === "number" &&
+    Array.isArray(d.areas) &&
+    Array.isArray(d.review) &&
+    typeof d.claimed === "boolean" &&
+    typeof d.completed_at === "string"
+  );
+}
+
+/** 익명 세션 접근 헤더 (api-spec §8.1) — anonToken 있을 때만 X-Diagnostic-Token 부착 */
+function diagHeaders(anonToken?: string | null): Record<string, string> {
+  return anonToken ? { "X-Diagnostic-Token": anonToken } : {};
+}
+
+function readMockDiagResult(sessionId: string): DiagnosisResult | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(MOCK_DIAG_RESULT_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as { session_id?: unknown; result?: unknown };
+    if (data.session_id === sessionId && isDiagnosisResult(data.result)) {
+      return data.result;
+    }
+  } catch {
+    /* corrupted entry — treat as absent */
+  }
+  return null;
+}
+
+function writeMockDiagResult(sessionId: string, result: DiagnosisResult): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(
+    MOCK_DIAG_RESULT_KEY,
+    JSON.stringify({ session_id: sessionId, result })
+  );
+}
+
+/**
+ * POST /diagnostics/sessions — 진단 세션 시작(익명 허용, 로그인 시 Bearer 자동 부착).
+ * 403 DIAG_LIMIT_REACHED(Free 1회)·404 BANK_NOT_FOUND는 ApiError로 던진다.
+ * mock: 정적 뱅크(diag-core-v1)로 리댁션 문항 세션을 로컬 생성 — 동일 shape.
+ */
+export async function startDiagnosis(bank?: string): Promise<DiagnosisSession> {
+  if (IS_API) {
+    const res = await authFetch(`${API_BASE_URL}/diagnostics/sessions`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ bank: bank ?? MOCK_DIAG_BANK_SLUG }),
+    });
+    if (!res.ok) throw await readApiError(res);
+    const data: unknown = await res.json();
+    if (!isDiagnosisSession(data)) {
+      throw new Error("API 응답 shape 불일치: DiagnosisSession (POST /diagnostics/sessions)");
+    }
+    return data;
+  }
+  if (bank && bank !== MOCK_DIAG_BANK_SLUG) {
+    throw new ApiError(404, "BANK_NOT_FOUND", `존재하지 않는 뱅크: ${bank}`, null);
+  }
+  const rand = Math.random().toString(36).slice(2, 10);
+  return {
+    session_id: `mock-diag-${Date.now().toString(36)}-${rand}`,
+    anon_token: `dgmock_${rand}`,
+    items: toSessionItems(),
+  };
+}
+
+/**
+ * POST /diagnostics/sessions/{sid}/responses — 전 문항 일괄 제출·결정론 채점.
+ * 익명 세션은 X-Diagnostic-Token 헤더. 200 = DiagnosisResult와 동일 shape.
+ * mock: 로컬 채점 후 localStorage 영속(결과 페이지 새로고침 대응).
+ */
+export async function submitDiagnosisAnswers(
+  sessionId: string,
+  answers: DiagnosisAnswer[],
+  anonToken?: string | null
+): Promise<DiagnosisResult> {
+  if (IS_API) {
+    const path = `/diagnostics/sessions/${encodeURIComponent(sessionId)}/responses`;
+    const res = await authFetch(`${API_BASE_URL}${path}`, {
+      method: "POST",
+      headers: { ...JSON_HEADERS, ...diagHeaders(anonToken) },
+      body: JSON.stringify({ answers }),
+    });
+    if (!res.ok) throw await readApiError(res);
+    const data: unknown = await res.json();
+    if (!isDiagnosisResult(data)) {
+      throw new Error(`API 응답 shape 불일치: DiagnosisResult (POST ${path})`);
+    }
+    return data;
+  }
+  try {
+    const result = scoreDiagnosis(answers);
+    writeMockDiagResult(sessionId, result);
+    return result;
+  } catch {
+    throw new ApiError(422, "ANSWERS_INVALID", "문항 누락 또는 잘못된 응답입니다.", null);
+  }
+}
+
+/**
+ * GET /diagnostics/sessions/{sid}/result — 결과 조회(소유 user 또는 토큰 일치).
+ * mock: 영속된 채점 결과 반환 — 없으면 404 SESSION_NOT_FOUND(은닉과 동일 시맨틱).
+ */
+export async function getDiagnosisResult(
+  sessionId: string,
+  anonToken?: string | null
+): Promise<DiagnosisResult> {
+  if (IS_API) {
+    const path = `/diagnostics/sessions/${encodeURIComponent(sessionId)}/result`;
+    const res = await authFetch(`${API_BASE_URL}${path}`, {
+      headers: diagHeaders(anonToken),
+    });
+    if (!res.ok) throw await readApiError(res);
+    const data: unknown = await res.json();
+    if (!isDiagnosisResult(data)) {
+      throw new Error(`API 응답 shape 불일치: DiagnosisResult (GET ${path})`);
+    }
+    return data;
+  }
+  const result = readMockDiagResult(sessionId);
+  if (!result) {
+    throw new ApiError(404, "SESSION_NOT_FOUND", "진단 세션을 찾을 수 없습니다.", null);
+  }
+  return result;
+}
+
+/**
+ * POST /diagnostics/sessions/{sid}/claim 🔒 — 가입/로그인 직후 익명 세션을 계정에 귀속.
+ * 응답 = DiagnosisResult(claimed: true). mock: 영속 결과의 claimed만 갱신.
+ */
+export async function claimDiagnosis(
+  sessionId: string,
+  anonToken: string
+): Promise<DiagnosisResult> {
+  if (IS_API) {
+    const path = `/diagnostics/sessions/${encodeURIComponent(sessionId)}/claim`;
+    const res = await authFetch(`${API_BASE_URL}${path}`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ anon_token: anonToken }),
+    });
+    if (!res.ok) throw await readApiError(res);
+    const data: unknown = await res.json();
+    if (!isDiagnosisResult(data)) {
+      throw new Error(`API 응답 shape 불일치: DiagnosisResult (POST ${path})`);
+    }
+    return data;
+  }
+  const result = readMockDiagResult(sessionId);
+  if (!result) {
+    throw new ApiError(404, "SESSION_NOT_FOUND", "진단 세션을 찾을 수 없습니다.", null);
+  }
+  const claimed: DiagnosisResult = { ...result, claimed: true };
+  writeMockDiagResult(sessionId, claimed);
+  return claimed;
+}
+
+/**
+ * POST /events — 퍼널 이벤트 적재(익명 허용, 204). fire-and-forget:
+ * 실패는 무음(학습/진단 흐름을 절대 막지 않는다). mock 모드/서버 렌더 = no-op.
+ */
+export function postEvent(
+  eventType: FunnelEventType,
+  properties?: Record<string, unknown>
+): void {
+  if (!IS_API || typeof window === "undefined") return;
+  try {
+    void authFetch(`${API_BASE_URL}/events`, {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        event_type: eventType,
+        ...(properties ? { properties } : {}),
+      }),
+    }).catch(() => {
+      /* silent — funnel telemetry is best-effort */
+    });
+  } catch {
+    /* silent */
+  }
 }
 
 /* --------------------------------------------------- code mini dictionary */

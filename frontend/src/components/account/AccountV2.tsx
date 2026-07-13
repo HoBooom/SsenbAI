@@ -1,0 +1,1091 @@
+"use client";
+
+/**
+ * 마이페이지 (/me) — Claude Design "Paper & Ink" 재설계 (design-ref/Account.dc.html).
+ *
+ * 레이아웃: max-w 760px 컨테이너 · 헤더(아바타 52px + 이름 + 역할칩 + 이메일)
+ *   · 탭 2개(계정 관리 / 일일 활동 기록, active=border-bottom 2px #37352F).
+ * 계정 탭 = 카드 5종(기본정보 / 알림 설정 / 연결된 로그인 / 비밀번호 / 계정 삭제).
+ * 활동 탭 = 히트맵(4단 초록) + 나의 학습(요약·CTA).
+ *
+ * 실제 데이터·로직은 기존 app/me/page.tsx에서 전부 이관·보존:
+ *   프로필 인라인 수정 · 알림 토글(낙관적 PATCH) · 연결된 로그인 · 비밀번호 변경/설정
+ *   · 계정 삭제(+로그아웃) · 활동 히트맵. api 모드 전용, 비로그인 → /login.
+ * 계약: api-spec.md §1 "계정 관리" (lib/account.ts 경유).
+ */
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AUTH_EVENT, getStoredUser, logout, type Role, type StoredUser } from "@/lib/auth";
+import {
+  AccountApiError,
+  deleteAccount,
+  getActivity,
+  getIdentities,
+  getMe,
+  patchProfile,
+  putPassword,
+  type ActivityOut,
+  type DailyActivity,
+  type IdentityOut,
+  type MeOut,
+  type ProfilePatch,
+} from "@/lib/account";
+import { DATA_SOURCE } from "@/lib/config";
+import { GoogleIcon, GitHubIcon, KakaoIcon, NaverIcon } from "@/components/site/BrandIcons";
+
+/* ══════════════════ 공통 스타일 (Paper & Ink 스펙 hex) ══════════════════ */
+
+const cardCls = "rounded-[8px] border border-[#E9E9E7] bg-white";
+const cardHeadCls =
+  "m-0 border-b border-[#E9E9E7] px-6 py-4 text-[17px] font-semibold text-[#37352F]";
+const rowBase = "flex flex-wrap items-center gap-4 px-6";
+/** 행 세로 여백 — 원본: 기본정보·연결된 로그인 = 14px, 알림·나의 학습 = 16px. */
+const rowPadTight = "py-3.5"; // 14px
+const rowPad = "py-4"; // 16px
+const rowBorder = "border-b border-[#E9E9E7]";
+const rowLabelCls = "w-24 shrink-0 text-[13px] font-semibold text-[#9B9A97]";
+const inputCls =
+  "w-full rounded-[4px] border border-[#D3D1CB] bg-white px-3 py-2 text-[14px] text-[#37352F] outline-none transition-colors focus:border-[#37352F]";
+const smallBtnCls =
+  "shrink-0 rounded-[4px] border border-[#D3D1CB] bg-white px-3 py-1.5 text-[13px] font-medium text-[#37352F] transition-colors hover:bg-[#F7F6F3] disabled:opacity-40";
+const primaryBtnCls =
+  "rounded-[4px] bg-[#37352F] px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40";
+const dangerBtnCls =
+  "rounded-[4px] border border-[#E03E3E] bg-white px-3 py-1.5 text-[13px] font-medium text-[#E03E3E] transition-colors hover:bg-[#FDF0F0] disabled:opacity-40";
+const errBannerCls =
+  "m-0 rounded-[4px] border border-[#E03E3E]/40 bg-[#FDF0F0] px-3 py-2 text-[13px] text-[#E03E3E]";
+
+const ROLE_LABELS: Record<Role, string> = {
+  learner: "학습자",
+  instructor: "교수자",
+  org_admin: "기관 관리자",
+  super_admin: "관리자",
+};
+
+const PHONE_RE = /^[\d-]{9,20}$/;
+
+function fmtDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+}
+
+function errText(err: unknown, fallback: string): string {
+  if (err instanceof AccountApiError && err.code === "INVALID_CREDENTIALS") {
+    return "비밀번호가 올바르지 않습니다.";
+  }
+  return err instanceof Error ? err.message : fallback;
+}
+
+function initialOf(me: { name: string; email: string }): string {
+  const src = (me.name || me.email).trim();
+  return src ? src.charAt(0).toUpperCase() : "?";
+}
+
+/* ══════════════════ 아이콘 ══════════════════ */
+
+const iconSvgProps = {
+  width: 16,
+  height: 16,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
+
+function LockIcon() {
+  return (
+    <svg {...iconSvgProps} aria-hidden>
+      <rect x="5" y="10.5" width="14" height="10" rx="2" />
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
+/* ══════════════════ 인라인 수정 행 (이름·학교·전화번호 공용) ══════════════════ */
+
+function EditableRow({
+  label,
+  value,
+  placeholder,
+  note,
+  inputType = "text",
+  maxLength,
+  validate,
+  onSave,
+  last = false,
+}: {
+  label: string;
+  value: string | null;
+  placeholder?: string;
+  note?: string;
+  inputType?: string;
+  maxLength?: number;
+  validate?: (v: string) => string | null;
+  onSave: (v: string) => Promise<void>;
+  last?: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSave(e: FormEvent) {
+    e.preventDefault();
+    const v = draft.trim();
+    const msg = validate?.(v) ?? null;
+    if (msg) {
+      setError(msg);
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave(v);
+      setEditing(false);
+    } catch (err) {
+      setError(errText(err, `${label} 저장에 실패했습니다.`));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className={`${rowBase} ${rowPadTight} ${last ? "" : rowBorder} flex-col !items-stretch sm:!flex-row sm:!items-center`}>
+      <div className="flex flex-wrap items-center gap-4">
+        <span className={rowLabelCls}>{label}</span>
+      </div>
+      {editing ? (
+        <form onSubmit={handleSave} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <input
+            autoFocus
+            type={inputType}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={maxLength}
+            placeholder={placeholder}
+            className={`${inputCls} max-w-[280px] flex-1`}
+            aria-label={label}
+          />
+          <button type="submit" disabled={saving} className={primaryBtnCls}>
+            {saving ? "저장 중…" : "저장"}
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              setEditing(false);
+              setError(null);
+            }}
+            className={smallBtnCls}
+          >
+            취소
+          </button>
+        </form>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+          <span className="min-w-0">
+            <span
+              className={`block truncate text-[14px] ${value ? "text-[#37352F]" : "text-[#C4C3C0]"}`}
+            >
+              {value || "등록되지 않음"}
+            </span>
+            {note && <span className="mt-0.5 block text-[12px] text-[#9B9A97]">{note}</span>}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(value ?? "");
+              setEditing(true);
+              setError(null);
+            }}
+            className={smallBtnCls}
+          >
+            {value ? "수정" : "추가"}
+          </button>
+        </div>
+      )}
+      {error && <p className={`${errBannerCls} w-full`}>{error}</p>}
+    </div>
+  );
+}
+
+/* ══════════════════ 카드1: 기본정보 ══════════════════ */
+
+function StaticRow({
+  label,
+  children,
+  last = false,
+}: {
+  label: string;
+  children: ReactNode;
+  last?: boolean;
+}) {
+  return (
+    <div className={`${rowBase} ${rowPadTight} ${last ? "" : rowBorder}`}>
+      <span className={rowLabelCls}>{label}</span>
+      <div className="flex min-w-0 flex-1 items-center gap-2 text-[14px] text-[#37352F]">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ProfileCard({ me, onSaved }: { me: MeOut; onSaved: (m: MeOut) => void }) {
+  async function save(patch: ProfilePatch): Promise<void> {
+    onSaved(await patchProfile(patch));
+  }
+
+  return (
+    <section className={cardCls}>
+      <h2 className={cardHeadCls}>기본정보</h2>
+
+      <EditableRow
+        label="이름"
+        value={me.name}
+        maxLength={120}
+        validate={(v) =>
+          !v ? "이름을 입력해주세요." : v.length > 120 ? "이름은 120자 이하여야 합니다." : null
+        }
+        onSave={(v) => save({ name: v })}
+      />
+
+      <EditableRow
+        label="학교·소속"
+        value={me.school ?? null}
+        maxLength={120}
+        placeholder="학교·소속 (비우면 삭제)"
+        onSave={(v) => save({ school: v })}
+      />
+
+      <EditableRow
+        label="전화번호"
+        value={me.phone ?? null}
+        inputType="tel"
+        placeholder="010-1234-5678"
+        note="구독 결제 시 필요할 수 있어요"
+        validate={(v) =>
+          v && !PHONE_RE.test(v) ? "전화번호는 숫자와 하이픈(-)으로 9~20자여야 합니다." : null
+        }
+        onSave={(v) => save({ phone: v })}
+      />
+
+      <StaticRow label="이메일" last>
+        <span className="truncate">{me.email}</span>
+        <span className="text-[12px] text-[#9B9A97]">로그인 계정</span>
+      </StaticRow>
+    </section>
+  );
+}
+
+/* ══════════════════ 카드2: 알림 설정 (토글 즉시 PATCH · 낙관적) ══════════════════ */
+
+type NotifKey = "email_notifications" | "marketing_opt_in";
+
+const NOTIF_ROWS: { key: NotifKey; title: string; desc: string }[] = [
+  {
+    key: "email_notifications",
+    title: "이메일 알림",
+    desc: "학습 소식과 중요한 계정 알림을 이메일로 받겠습니다.",
+  },
+  {
+    key: "marketing_opt_in",
+    title: "마케팅 활용 동의 및 광고 수신 동의",
+    desc: "각종 이벤트, 회원 혜택, 할인 행사 등 마케팅 알림을 받겠습니다.",
+  },
+];
+
+/** 토글 스위치 — track 40x22 radius 3px, on #2EAADC / off #D3D1CB, knob 16x16 radius 2px. */
+function ToggleSwitch({
+  checked,
+  disabled,
+  onToggle,
+  label,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onToggle}
+      className={`relative h-[22px] w-10 shrink-0 rounded-[3px] transition-colors duration-150 ${
+        checked ? "bg-[#2EAADC]" : "bg-[#D3D1CB]"
+      } disabled:opacity-50`}
+    >
+      <span
+        aria-hidden
+        className={`absolute top-[3px] h-4 w-4 rounded-[2px] bg-white shadow-[0_1px_2px_rgba(15,15,15,0.1)] transition-[left] duration-150 ${
+          checked ? "left-[21px]" : "left-[3px]"
+        }`}
+      />
+    </button>
+  );
+}
+
+function NotificationsCard({ me, onSaved }: { me: MeOut | null; onSaved: (m: MeOut) => void }) {
+  const [override, setOverride] = useState<Partial<Record<NotifKey, boolean>>>({});
+  const [saving, setSaving] = useState<NotifKey | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function valueOf(key: NotifKey): boolean {
+    const o = override[key];
+    if (o !== undefined) return o;
+    if (!me) return false;
+    return key === "email_notifications"
+      ? me.email_notifications !== false
+      : me.marketing_opt_in === true;
+  }
+
+  async function toggle(key: NotifKey) {
+    if (!me || saving) return;
+    const next = !valueOf(key);
+    setOverride((o) => ({ ...o, [key]: next }));
+    setSaving(key);
+    setError(null);
+    try {
+      const updated = await patchProfile({ [key]: next });
+      onSaved(updated);
+    } catch (err) {
+      setError(errText(err, "알림 설정 저장에 실패했습니다."));
+    } finally {
+      setOverride((o) => {
+        const c = { ...o };
+        delete c[key];
+        return c;
+      });
+      setSaving(null);
+    }
+  }
+
+  return (
+    <section className={cardCls}>
+      <h2 className={cardHeadCls}>알림 설정</h2>
+      {error && <p className={`${errBannerCls} mx-6 mt-4`}>{error}</p>}
+      {!me && <p className="px-6 py-4 text-[14px] text-[#9B9A97]">불러오는 중…</p>}
+      {me &&
+        NOTIF_ROWS.map((row, i) => (
+          <div
+            key={row.key}
+            className={`${rowBase} ${rowPad} ${i < NOTIF_ROWS.length - 1 ? rowBorder : ""}`}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="text-[14px] font-medium text-[#37352F]">{row.title}</div>
+              <p className="m-0 mt-0.5 text-[13px] text-[#787774]">{row.desc}</p>
+            </div>
+            <ToggleSwitch
+              checked={valueOf(row.key)}
+              disabled={saving !== null}
+              onToggle={() => toggle(row.key)}
+              label={row.title}
+            />
+          </div>
+        ))}
+    </section>
+  );
+}
+
+/* ══════════════════ 카드3: 연결된 로그인 (조회 전용) ══════════════════ */
+
+const PROVIDER_META: { provider: string; label: string; tileCls: string; icon: ReactNode }[] = [
+  {
+    provider: "password",
+    label: "이메일 로그인",
+    tileCls: "border border-[#E9E9E7] bg-[#F7F6F3] text-[#787774]",
+    icon: <LockIcon />,
+  },
+  { provider: "google", label: "Google", tileCls: "btn-google", icon: <GoogleIcon /> },
+  { provider: "github", label: "GitHub", tileCls: "btn-github", icon: <GitHubIcon /> },
+  { provider: "kakao", label: "카카오", tileCls: "btn-kakao", icon: <KakaoIcon /> },
+  { provider: "naver", label: "네이버", tileCls: "btn-naver", icon: <NaverIcon /> },
+];
+
+function IdentitiesCard({
+  identities,
+  loading,
+  error,
+}: {
+  identities: IdentityOut[] | null;
+  loading: boolean;
+  error: string | null;
+}) {
+  return (
+    <section className={cardCls}>
+      <h2 className={cardHeadCls}>연결된 로그인</h2>
+      {error && <p className={`${errBannerCls} mx-6 mt-4`}>{error}</p>}
+      {!error && loading && <p className="px-6 py-4 text-[14px] text-[#9B9A97]">불러오는 중…</p>}
+      {!error &&
+        !loading &&
+        identities &&
+        PROVIDER_META.map((meta, i) => {
+          const found = identities.find((it) => it.provider === meta.provider);
+          const connected = found?.connected === true;
+          const since = fmtDate(found?.created_at);
+          return (
+            <div
+              key={meta.provider}
+              className={`${rowBase} ${rowPadTight} !gap-3.5 ${i < PROVIDER_META.length - 1 ? rowBorder : ""}`}
+            >
+              <span
+                className={`${meta.tileCls} flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[4px]`}
+                aria-hidden
+              >
+                {meta.icon}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium text-[#37352F]">{meta.label}</div>
+                {connected && since && <div className="text-[12px] text-[#9B9A97]">{since} 연결</div>}
+              </div>
+              {connected ? (
+                <span className="shrink-0 rounded-[3px] bg-[#DDEDEA] px-2 py-0.5 text-[12px] font-medium text-[#0F7B6C]">
+                  연결됨
+                </span>
+              ) : (
+                <span className="shrink-0 rounded-[3px] bg-[#F1F0EE] px-2 py-0.5 text-[12px] font-medium text-[#9B9A97]">
+                  미연결
+                </span>
+              )}
+            </div>
+          );
+        })}
+    </section>
+  );
+}
+
+/* ══════════════════ 카드4: 비밀번호 ══════════════════ */
+
+function PasswordCard({
+  identities,
+  loading,
+  onPasswordSet,
+}: {
+  identities: IdentityOut[] | null;
+  loading: boolean;
+  onPasswordSet: () => void;
+}) {
+  const hasPassword = identities?.find((it) => it.provider === "password")?.connected === true;
+
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  function resetForm() {
+    setCurrent("");
+    setNext("");
+    setConfirm("");
+    setError(null);
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (next.length < 8) {
+      setError("새 비밀번호는 8자 이상이어야 합니다.");
+      return;
+    }
+    if (next !== confirm) {
+      setError("새 비밀번호 확인이 일치하지 않습니다.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await putPassword(
+        hasPassword ? { current_password: current, new_password: next } : { new_password: next }
+      );
+      setSuccess(hasPassword ? "비밀번호가 변경되었습니다." : "비밀번호가 설정되었습니다.");
+      resetForm();
+      setOpen(false);
+      if (!hasPassword) onPasswordSet();
+    } catch (err) {
+      setError(errText(err, "비밀번호 저장에 실패했습니다."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const showForm = hasPassword ? open : true; // 소셜 전용은 설정 폼 상시 노출
+  const fieldLabelCls = "flex flex-col gap-1.5 text-[13px] font-medium text-[#37352F]";
+
+  return (
+    <section className={cardCls}>
+      <h2 className={cardHeadCls}>비밀번호</h2>
+      <div className="px-6 py-5">
+        {loading && <p className="text-[14px] text-[#9B9A97]">불러오는 중…</p>}
+        {!loading && identities && (
+          <>
+            <p className="m-0 text-[13px] text-[#787774]">
+              {hasPassword
+                ? "이메일 로그인에 사용하는 비밀번호를 변경합니다."
+                : "소셜 로그인 전용 계정입니다 — 비밀번호를 설정하면 이메일로도 로그인할 수 있습니다."}
+            </p>
+
+            {success && (
+              <p className="m-0 mt-4 rounded-[4px] border border-[#DDEDEA] bg-[#EDF6F3] px-3 py-2 text-[13px] font-medium text-[#0F7B6C]">
+                {success}
+              </p>
+            )}
+
+            {hasPassword && !open && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(true);
+                  setSuccess(null);
+                }}
+                className={`${smallBtnCls} mt-4 !px-3.5 !py-2`}
+              >
+                비밀번호 변경
+              </button>
+            )}
+
+            {showForm && (
+              <form onSubmit={handleSubmit} className="mt-4 flex max-w-[360px] flex-col gap-3.5">
+                {hasPassword && (
+                  <label className={fieldLabelCls}>
+                    현재 비밀번호
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={current}
+                      onChange={(e) => setCurrent(e.target.value)}
+                      placeholder="••••••••"
+                      className={inputCls}
+                    />
+                  </label>
+                )}
+                <label className={fieldLabelCls}>
+                  새 비밀번호
+                  <input
+                    type="password"
+                    required
+                    autoComplete="new-password"
+                    value={next}
+                    onChange={(e) => setNext(e.target.value)}
+                    placeholder="8자 이상"
+                    className={inputCls}
+                  />
+                </label>
+                <label className={fieldLabelCls}>
+                  새 비밀번호 확인
+                  <input
+                    type="password"
+                    required
+                    autoComplete="new-password"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                    placeholder="••••••••"
+                    className={inputCls}
+                  />
+                </label>
+
+                {error && <p className={errBannerCls}>{error}</p>}
+
+                <div className="flex gap-2">
+                  <button type="submit" disabled={saving} className={primaryBtnCls}>
+                    {saving ? "저장 중…" : hasPassword ? "비밀번호 변경" : "비밀번호 설정"}
+                  </button>
+                  {hasPassword && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        setOpen(false);
+                        resetForm();
+                      }}
+                      className={smallBtnCls}
+                    >
+                      취소
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ══════════════════ 카드5: 계정 삭제 (위험 영역) ══════════════════ */
+
+function DangerCard({
+  email,
+  identities,
+  loading,
+}: {
+  email: string;
+  identities: IdentityOut[] | null;
+  loading: boolean;
+}) {
+  const router = useRouter();
+  const hasPassword = identities?.find((it) => it.provider === "password")?.connected === true;
+
+  const [open, setOpen] = useState(false);
+  const [confirmValue, setConfirmValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleDelete(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (!hasPassword && confirmValue.trim().toLowerCase() !== email.toLowerCase()) {
+      setError("계정 이메일이 일치하지 않습니다.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteAccount(
+        hasPassword ? { password: confirmValue } : { confirm_email: confirmValue.trim() }
+      );
+      // 서버는 이미 삭제·세션 전체 revoke — logout()은 로컬 클리어가 핵심.
+      await logout();
+      router.replace("/");
+    } catch (err) {
+      if (err instanceof AccountApiError && err.code === "CONFIRM_EMAIL_MISMATCH") {
+        setError("계정 이메일이 일치하지 않습니다.");
+      } else {
+        setError(errText(err, "계정 삭제에 실패했습니다."));
+      }
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-[8px] border border-[#E9E9E7] bg-white">
+      <h2 className="m-0 border-b border-[#E9E9E7] px-6 py-4 text-[17px] font-semibold text-[#E03E3E]">
+        계정 삭제
+      </h2>
+      <div className="px-6 py-5">
+        <p className="m-0 text-[13px] text-[#787774]">
+          삭제하면 학습 기록과 계정 정보가 모두 사라지며 되돌릴 수 없습니다. 연결된 소셜 로그인도
+          모두 해제됩니다.
+        </p>
+
+        {loading && <p className="mt-4 text-[14px] text-[#9B9A97]">불러오는 중…</p>}
+
+        {!loading && !open && (
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              setConfirmValue("");
+              setError(null);
+            }}
+            className={`${dangerBtnCls} mt-4`}
+          >
+            계정 삭제
+          </button>
+        )}
+
+        {!loading && open && (
+          <form onSubmit={handleDelete} className="mt-4 flex max-w-[360px] flex-col gap-3">
+            <p className="m-0 text-[13px] font-medium text-[#37352F]">
+              {hasPassword
+                ? "비밀번호를 입력해 확인해주세요."
+                : "계정 이메일을 입력해 확인해주세요."}
+            </p>
+            <input
+              type={hasPassword ? "password" : "email"}
+              required
+              autoComplete={hasPassword ? "current-password" : "email"}
+              value={confirmValue}
+              onChange={(e) => setConfirmValue(e.target.value)}
+              placeholder={hasPassword ? "••••••••" : email}
+              className={inputCls}
+              aria-label={hasPassword ? "비밀번호 확인" : "계정 이메일 확인"}
+            />
+
+            {error && <p className={errBannerCls}>{error}</p>}
+
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-[4px] bg-[#E03E3E] px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+              >
+                {busy ? "삭제 중…" : "영구 삭제"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false);
+                  setConfirmValue("");
+                  setError(null);
+                }}
+                className={smallBtnCls}
+              >
+                취소
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ══════════════════ 일일 활동 히트맵 (16주 · 4단 초록) ══════════════════ */
+
+function isoOf(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/** 레벨 색 4단: #EBECED(없음) → #DDEDEA → #8FC6BA → #0F7B6C (design-ref 스펙). */
+const TIER_COLORS = ["#EBECED", "#DDEDEA", "#8FC6BA", "#0F7B6C"] as const;
+
+function tierColor(count: number): string {
+  if (count <= 0) return TIER_COLORS[0];
+  if (count <= 2) return TIER_COLORS[1];
+  if (count <= 4) return TIER_COLORS[2];
+  return TIER_COLORS[3];
+}
+
+/** 연속 학습일 — 오늘(또는 오늘 미활동 시 어제)부터 뒤로 count>0 연속. */
+function computeStreak(active: Set<string>): number {
+  let streak = 0;
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  if (!active.has(isoOf(d))) d.setDate(d.getDate() - 1);
+  while (active.has(isoOf(d))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+function HeatmapCard({ daily }: { daily: DailyActivity[] }) {
+  const counts = new Map(daily.map((d) => [d.date, d.count]));
+  const active = new Set(daily.filter((d) => d.count > 0).map((d) => d.date));
+  const streak = computeStreak(active);
+
+  // 최근 16주 창을 주 시작(일요일)에 정렬 — 열=주, 행=요일 7.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(today);
+  start.setDate(start.getDate() - (16 * 7 - 1));
+  start.setDate(start.getDate() - start.getDay());
+
+  const weeks: { iso: string; count: number; inRange: boolean }[][] = [];
+  const cursor = new Date(start);
+  while (cursor.getTime() <= today.getTime()) {
+    const week: (typeof weeks)[number] = [];
+    for (let i = 0; i < 7; i++) {
+      week.push({
+        iso: isoOf(cursor),
+        count: counts.get(isoOf(cursor)) ?? 0,
+        inRange: cursor.getTime() <= today.getTime(),
+      });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    weeks.push(week);
+  }
+
+  const cellBase = "h-[11px] w-[11px] rounded-[2px]";
+
+  return (
+    <section className={`${cardCls} px-6 py-5`}>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="m-0 text-[17px] font-semibold text-[#37352F]">일일 활동 기록</h2>
+        <span className="text-[13px] text-[#9B9A97]">
+          최근 16주 · {streak > 0 ? `연속 ${streak}일 학습 중` : "학습을 시작해 보세요"}
+        </span>
+      </div>
+
+      <div className="ssb-scroll overflow-x-auto pb-1">
+        <div className="flex w-max gap-[3px]">
+          {weeks.map((week, wi) => (
+            <div key={wi} className="flex flex-col gap-[3px]">
+              {week.map((cell) =>
+                cell.inRange ? (
+                  <div
+                    key={cell.iso}
+                    title={`${cell.iso} · ${cell.count}개`}
+                    className={cellBase}
+                    style={{ background: tierColor(cell.count) }}
+                  />
+                ) : (
+                  <div key={cell.iso} className={`${cellBase} opacity-0`} aria-hidden />
+                )
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-3 flex items-center justify-end gap-[5px] text-[11px] text-[#9B9A97]">
+        적음
+        {TIER_COLORS.map((c) => (
+          <span key={c} className={cellBase} style={{ background: c }} />
+        ))}
+        많음
+      </div>
+    </section>
+  );
+}
+
+/* ══════════════════ 나의 학습 (요약 + CTA) ══════════════════ */
+
+function LearningSummaryCard({ activity }: { activity: ActivityOut }) {
+  const lastLearned = fmtDate(activity.last_learned_at);
+  const rows: { label: string; value: string; muted?: boolean }[] = [
+    { label: "완료 레슨", value: `${activity.completed_lessons}개` },
+    { label: "진행 중", value: `${activity.in_progress_lessons}개` },
+    {
+      label: "최근 학습일",
+      value: lastLearned ?? "아직 없음",
+      muted: !lastLearned,
+    },
+  ];
+
+  return (
+    <section className={cardCls}>
+      <h2 className={cardHeadCls}>나의 학습</h2>
+      {rows.map((r, i) => (
+        <div key={r.label} className={`${rowBase} ${rowPad} ${i < rows.length - 1 ? rowBorder : ""}`}>
+          <span className={rowLabelCls}>{r.label}</span>
+          <span className={`flex-1 text-[14px] ${r.muted ? "text-[#C4C3C0]" : "text-[#37352F]"}`}>
+            {r.value}
+          </span>
+        </div>
+      ))}
+      <div className={`${rowBase} ${rowPad} justify-between`}>
+        <p className="m-0 min-w-0 flex-1 text-[13px] text-[#787774]">
+          난이도는 easy → medium → hard 순서로 시스템이 졸업시킵니다.
+        </p>
+        <Link href="/curriculum" className={`${primaryBtnCls} !px-4 !py-2.5 !text-[14px]`}>
+          이어서 학습하기 →
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/* ══════════════════ 활동 탭 ══════════════════ */
+
+function ActivityTab() {
+  const [activity, setActivity] = useState<ActivityOut | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getActivity()
+      .then((a) => {
+        if (alive) setActivity(a);
+      })
+      .catch((err: unknown) => {
+        if (alive) setError(errText(err, "활동 정보를 불러오지 못했습니다."));
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (error) return <p className={errBannerCls}>{error}</p>;
+  if (!activity) return <p className="m-0 text-[14px] text-[#9B9A97]">불러오는 중…</p>;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <HeatmapCard daily={activity.daily} />
+      <LearningSummaryCard activity={activity} />
+    </div>
+  );
+}
+
+/* ══════════════════ 페이지 본문 ══════════════════ */
+
+type Tab = "account" | "activity";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "account", label: "계정 관리" },
+  { id: "activity", label: "일일 활동 기록" },
+];
+
+export default function AccountV2() {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>("account");
+
+  // ---- 세션 가드 (api 모드) — SSR은 로그아웃으로 렌더, 마운트 후 판정 ----
+  const [checked, setChecked] = useState(false);
+  const [user, setUser] = useState<StoredUser | null>(null);
+  useEffect(() => {
+    if (DATA_SOURCE !== "api") return;
+    const sync = () => {
+      const u = getStoredUser();
+      setUser(u);
+      setChecked(true);
+      if (!u) router.replace("/login");
+    };
+    sync();
+    window.addEventListener(AUTH_EVENT, sync);
+    return () => window.removeEventListener(AUTH_EVENT, sync);
+  }, [router]);
+
+  // ---- 데이터: GET /me + GET /me/identities ----
+  const [me, setMe] = useState<MeOut | null>(null);
+  const [meError, setMeError] = useState<string | null>(null);
+  const [identities, setIdentities] = useState<IdentityOut[] | null>(null);
+  const [identitiesLoading, setIdentitiesLoading] = useState(true);
+  const [identitiesError, setIdentitiesError] = useState<string | null>(null);
+
+  const loadIdentities = useCallback(() => {
+    setIdentitiesLoading(true);
+    setIdentitiesError(null);
+    getIdentities()
+      .then(setIdentities)
+      .catch((err: unknown) =>
+        setIdentitiesError(errText(err, "연결된 로그인 정보를 불러오지 못했습니다."))
+      )
+      .finally(() => setIdentitiesLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (DATA_SOURCE !== "api" || !user) return;
+    let alive = true;
+    getMe()
+      .then((m) => {
+        if (alive) setMe(m);
+      })
+      .catch((err: unknown) => {
+        if (alive) setMeError(errText(err, "계정 정보를 불러오지 못했습니다."));
+      });
+    loadIdentities();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, loadIdentities]);
+
+  const handleMeSaved = useCallback((m: MeOut) => {
+    setMe((prev) => ({ ...(prev ?? m), ...m }));
+  }, []);
+
+  // ---- mock 모드: 계정 관리 미지원 안내 ----
+  if (DATA_SOURCE !== "api") {
+    return (
+      <div className="mx-auto max-w-[760px] px-6 pb-24 pt-12">
+        <h1 className="m-0 text-[28px] font-bold tracking-[-0.25px] text-[#37352F]">마이페이지</h1>
+        <div className={`${cardCls} mt-8 px-6 py-8 text-center`}>
+          <p className="m-0 text-[15px] font-semibold text-[#37352F]">
+            mock 모드에서는 계정 관리를 사용할 수 없습니다
+          </p>
+          <p className="mt-2 text-[14px] text-[#9B9A97]">
+            api 모드(
+            <code className="rounded-[4px] bg-[#F1F0EE] px-1 font-mono text-[13px]">
+              NEXT_PUBLIC_DATA_SOURCE=api
+            </code>
+            )에서 로그인 후 이용해주세요.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // 가드 판정 전/리다이렉트 중 — 콘텐츠 플래시 방지
+  if (!checked || !user) {
+    return (
+      <div className="mx-auto max-w-[760px] px-6 pb-24 pt-12">
+        <p className="m-0 text-[14px] text-[#9B9A97]">불러오는 중…</p>
+      </div>
+    );
+  }
+
+  const displayMe: MeOut = me ?? user;
+
+  return (
+    <div className="mx-auto max-w-[760px] px-6 pb-24 pt-12">
+      {/* ---- 헤더: 아바타 + 이름 + 역할칩 + 이메일 ---- */}
+      <header className="flex items-center gap-4">
+        <span
+          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-[#DDEBF1] text-[20px] font-bold text-[#0B6E99]"
+          aria-hidden
+        >
+          {initialOf(displayMe)}
+        </span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="m-0 truncate text-[28px] font-bold tracking-[-0.25px] text-[#37352F]">
+              {displayMe.name}
+            </h1>
+            <span className="rounded-[3px] bg-[#DDEBF1] px-2 py-0.5 text-[12px] font-medium text-[#0B6E99]">
+              {ROLE_LABELS[displayMe.role] ?? displayMe.role}
+            </span>
+          </div>
+          <p className="m-0 mt-0.5 truncate text-[14px] text-[#9B9A97]">{displayMe.email}</p>
+        </div>
+      </header>
+
+      {/* ---- 탭 ---- */}
+      <div
+        className="mb-7 mt-8 flex gap-1 border-b border-[#E9E9E7]"
+        role="tablist"
+        aria-label="마이페이지 메뉴"
+      >
+        {TABS.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.id)}
+              className={`-mb-px border-b-2 px-3.5 py-2.5 text-[14px] transition-colors ${
+                active
+                  ? "border-[#37352F] font-semibold text-[#37352F]"
+                  : "border-transparent font-medium text-[#9B9A97] hover:text-[#37352F]"
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ---- 탭 콘텐츠 ---- */}
+      {tab === "account" ? (
+        <div className="flex flex-col gap-6">
+          {meError && <p className={errBannerCls}>{meError}</p>}
+          <ProfileCard me={displayMe} onSaved={handleMeSaved} />
+          <NotificationsCard me={me} onSaved={handleMeSaved} />
+          <IdentitiesCard
+            identities={identities}
+            loading={identitiesLoading}
+            error={identitiesError}
+          />
+          <PasswordCard
+            identities={identities}
+            loading={identitiesLoading}
+            onPasswordSet={loadIdentities}
+          />
+          <DangerCard
+            email={displayMe.email}
+            identities={identities}
+            loading={identitiesLoading}
+          />
+        </div>
+      ) : (
+        <ActivityTab />
+      )}
+    </div>
+  );
+}

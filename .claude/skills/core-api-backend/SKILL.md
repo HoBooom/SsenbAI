@@ -22,6 +22,7 @@ app/
 │   ├── progress/           # enrollments·progress·user_cell_state
 │   ├── billing/            # plans·subscriptions·payments·webhook
 │   ├── classes/            # classes·assignments·submissions·grades
+│   ├── diagnostics/        # [MVP★ 2026-07-13] 진단 세션·문항·채점·퍼널 이벤트 (0010)
 │   └── execution_proxy/    # 실행 엔진 호출 + 과금 태그 전파
 └── shared/                 # 공통 스키마, 예외, 페이지네이션
 ```
@@ -77,6 +78,17 @@ PG/Stripe 웹훅은 **동일 이벤트 재수신을 항상 가정**한다. 멱�
 - 입력 검증은 Pydantic으로 강제. 시크릿은 환경/시크릿 매니저로만 주입(코드·로그에 노출 금지).
 - 개인정보·결제정보는 암호화 저장, 민감 작업은 `audit_logs` 적재.
 - 셀 코드 등 사용자 입력을 시스템 프롬프트나 쿼리에 직접 보간하지 않는다.
+
+## 8. 진단 도메인(diagnostics) 패턴 (명세 §2.5 · api-spec §8) [MVP★ 2026-07-13]
+
+`backend/app/domains/diagnostics/` — 마이그레이션 0010(`diagnostic_items`/`diagnostic_sessions`/`diagnostic_responses`/`funnel_events`).
+
+- **익명 토큰**: 비회원 진단은 `X-Diagnostic-Token` 헤더로 세션을 식별한다. 서버는 토큰 원문을 저장하지 않고 **SHA-256 해시로 저장**(refresh 토큰 해시 저장 선례와 동일 원칙 — §3).
+- **OptionalUser 의존성**: 진단 라우터는 인증이 있으면 유저, 없으면 익명 토큰으로 동작하는 `OptionalUser` Depends를 쓴다(강제 인증 가드 금지 — 비회원 시작이 퍼널 핵심). 가입 시 `POST /diagnostics/sessions/{sid}/claim`으로 익명 세션을 계정에 귀속.
+- **결정론 채점 = 순수 함수 분리**: 채점 로직은 `scoring.py` 순수 함수 모듈로 분리(현행 균등가중, LLM 0 — 가중치는 열린 결정이라 함수 교체만으로 정책 변경 가능). service는 조회·상태 전이만 담당하고 채점은 scoring을 호출 — 단위 테스트가 쉬워진다.
+- **플랜 가드**: 무료 진단 1회 제한 초과 시 **403 + 에러 코드 `DIAG_LIMIT_REACHED`**(계정/익명 해시 기준).
+- **퍼널 이벤트 수집**: `POST /events`로 퍼널 이벤트 8종을 `funnel_events`에 적재(로드맵 방문~Pro CTA 클릭 — 명세 §9 퍼널 지표의 데이터 근간). 수집은 실패해도 학습 흐름을 막지 않는다(비차단).
+- **시드 게이트**: 문항 뱅크(`_workspace/content/assessments/*.json`) 시드 시 **assessment.v1 라이트 단언**(형식·정답 유일성·오답 해설 존재)을 통과해야 적재한다. 서빙은 `published` 문항만(개발 편의 `DIAG_INCLUDE_IN_REVIEW` 플래그로 in_review 포함 가능 — content-pipeline 상태머신 공유).
 
 ## 구현 우선순위
 

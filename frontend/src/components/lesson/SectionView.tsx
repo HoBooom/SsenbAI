@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ConceptDoc, ConceptFlowBlock, Depth, Lesson, VizBundle } from "@/lib/types";
+import type { ConceptDoc, ConceptFlowBlock, Lesson, VizBundle } from "@/lib/types";
 import { ApiError, getCurriculum, putConcept, putSectionProgress } from "@/lib/api";
 import { DATA_SOURCE } from "@/lib/config";
 import { getStoredUser } from "@/lib/auth";
-import { DepthToggle } from "@/components/concept/DepthToggle";
 import { MarkdownKatex } from "@/components/concept/MarkdownKatex";
 import { VisualizationFrame } from "@/components/concept/VisualizationFrame";
 import { SummaryCard } from "@/components/concept/SummaryCard";
@@ -44,7 +43,6 @@ export function SectionView({
   previewBadge?: boolean;
 }) {
   const router = useRouter();
-  const [depth, setDepth] = useState<Depth>("easy");
   const [concept, setConcept] = useState<ConceptDoc>(initialConcept);
 
   // ---- 인라인 편집 상태 ----
@@ -76,36 +74,36 @@ export function SectionView({
   const prev = idx > 0 ? sections[idx - 1] : null;
   const next = idx < sections.length - 1 ? sections[idx + 1] : null;
 
-  // 챕터의 마지막 섹션 도달 시 다음 챕터 1번 목차로 이어지는 링크(2026-07-09) —
-  // 커리큘럼에서 같은 트랙 내 다음 레슨을 찾아 그 1번 세부 목차로 연결한다.
+  // 커리큘럼에서 현재 챕터 번호(상단 바 브레드크럼)와, 마지막 섹션에서 이어지는
+  // 다음 챕터 1번 목차 링크를 함께 계산한다.
+  const [chapterNo, setChapterNo] = useState<number | null>(null);
   const [nextChapter, setNextChapter] = useState<{ href: string; title: string } | null>(null);
   useEffect(() => {
-    if (next) {
-      setNextChapter(null);
-      return;
-    }
     let alive = true;
-    void getCurriculum().then((curriculum) => {
-      if (!alive) return;
-      const dot = lessonId.indexOf(".");
-      if (dot < 0) return;
-      const trackId = lessonId.slice(0, dot);
-      const slug = lessonId.slice(dot + 1);
-      const track = curriculum.tracks.find((t) => t.id === trackId);
-      const flat = track?.levels.flatMap((lv) => lv.lessons) ?? [];
-      const curIdx = flat.findIndex((ls) => ls.slug === slug);
-      const nextLesson = curIdx >= 0 ? flat[curIdx + 1] : undefined;
-      if (!nextLesson) return;
-      const nextId = `${trackId}.${nextLesson.slug}`;
-      const href = nextLesson.sub_topics?.length
-        ? `/lessons/${nextId}/s/1`
-        : `/lessons/${nextId}`;
-      setNextChapter({ href, title: nextLesson.title });
-    });
+    void getCurriculum()
+      .catch(() => null)
+      .then((curriculum) => {
+        if (!alive || !curriculum) return;
+        const dot = lessonId.indexOf(".");
+        if (dot < 0) return;
+        const trackId = lessonId.slice(0, dot);
+        const slug = lessonId.slice(dot + 1);
+        const track = curriculum.tracks.find((t) => t.id === trackId);
+        const flat = track?.levels.flatMap((lv) => lv.lessons) ?? [];
+        const curIdx = flat.findIndex((ls) => ls.slug === slug);
+        if (curIdx >= 0) setChapterNo(curIdx + 1);
+        const nextLesson = curIdx >= 0 ? flat[curIdx + 1] : undefined;
+        if (!nextLesson) return;
+        const nextId = `${trackId}.${nextLesson.slug}`;
+        const href = nextLesson.sub_topics?.length
+          ? `/lessons/${nextId}/s/1`
+          : `/lessons/${nextId}`;
+        setNextChapter({ href, title: nextLesson.title });
+      });
     return () => {
       alive = false;
     };
-  }, [lessonId, next]);
+  }, [lessonId]);
 
   // 편집 권한/조건은 클라이언트에서만 판정(localStorage 세션 → 하이드레이션 안전).
   useEffect(() => {
@@ -130,8 +128,8 @@ export function SectionView({
 
   if (!section) return null;
 
-  const hasDepth = Boolean(section.depth);
-  const body = section.body ?? section.depth?.[depth];
+  // 전 트랙 단일 본문(이중 깊이 폐지, F-DEPTH-001) — 레거시 depth 데이터는 easy 우선 폴백
+  const body = section.body ?? section.depth?.easy;
   // math 신규 표준: flow 존재 시 렌더 정본(레거시 필드 미렌더, content-schema §3.2)
   const flow = section.body?.flow;
   const legacyBodyMd = section.body?.body_md;
@@ -266,40 +264,85 @@ export function SectionView({
 
   return (
     <CurriculumToc lessonId={lessonId} sectionNo={sectionNo}>
-    <div className="bg-canvas">
-      <div className="mx-auto max-w-[860px] px-6 pb-16 pt-6">
-        {/* breadcrumb */}
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-faint">
-          <span>{TRACK_TITLE[m.track] ?? m.track}</span>
-          <span>›</span>
-          <Link href={`/curriculum`} className="hover:text-primary hover:underline">
+    <div className="min-h-screen bg-canvas">
+      <div className="mx-auto max-w-[820px] px-6 pb-24 pt-6">
+        {/* breadcrumb 행 (시안 학습 상단 바의 내용) — 트랙 / 챕터 N · 챕터명 / 목차 N + 상태 */}
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+          <Link href="/curriculum" className="truncate transition-colors hover:text-ink">
+            {TRACK_TITLE[m.track] ?? m.track}
+          </Link>
+          <span className="text-faint">/</span>
+          <Link href="/curriculum" className="truncate transition-colors hover:text-ink">
+            {chapterNo ? `챕터 ${chapterNo} · ` : ""}
             {m.title}
           </Link>
-          <span>›</span>
-          <span className="font-semibold text-primary">
-            {sectionNo}. {section.title}
-          </span>
-        </div>
-
-        {/* header */}
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <h1 className="m-0 text-[26px] leading-snug text-ink">
-            {sectionNo}. {section.title}
-          </h1>
-          <span className="rounded-pill bg-accent-surface px-3 py-1 text-[12px] font-semibold text-primary">
-            {sectionNo}/{sections.length}
-          </span>
-          {previewBadge && (
-            <span className="rounded-pill border border-primary/40 bg-canvas px-3 py-1 text-[12px] font-semibold text-primary">
-              검수 미리보기 · 미발행
+          <span className="text-faint">/</span>
+          <span className="whitespace-nowrap font-medium text-ink">목차 {sectionNo}</span>
+          <span className="ml-auto flex shrink-0 items-center gap-2.5">
+            {previewBadge && (
+              <span className="rounded-[3px] border border-primary/40 px-2 py-0.5 text-[12px] font-medium leading-[1.2] text-primary">
+                검수 미리보기 · 미발행
+              </span>
+            )}
+            <span className="rounded-[3px] bg-tag-blue-bg px-2 py-0.5 text-[12px] font-medium leading-[1.2] text-tag-blue-text">
+              공부 중
             </span>
-          )}
-
+            <span className="text-[13px] text-muted">
+              {sectionNo} / {sections.length}
+            </span>
+          </span>
         </div>
+
+        {/* header — eyebrow + 제목(시안 Section.dc.html) */}
+        <div className="mt-6">
+          <span className="block text-[12px] font-semibold uppercase tracking-[1px] text-muted">
+            개념 · Section {sectionNo}
+          </span>
+          <h1 className="m-0 mt-2 text-[28px] font-bold leading-[1.25] tracking-[-0.25px] text-ink">
+            {section.title}
+          </h1>
+        </div>
+
+        {/* 스티키 바 — 페이지 어디서든 편집/저장 가능(편집 컨트롤) */}
+        {canEdit && (
+          <div className="sticky top-0 z-[5] mt-5 flex items-center gap-3 border-b border-hairline bg-canvas pb-2.5 pt-2">
+            <span className="text-[13px] font-semibold text-ink">개념</span>
+            <div className="ml-auto flex items-center gap-2">
+              {editing ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={cancelEdit}
+                      disabled={saving}
+                      className="px-1.5 text-[13px] font-medium text-secondary transition-colors hover:text-ink disabled:opacity-50"
+                    >
+                      취소
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onSave}
+                      disabled={saving}
+                      className="rounded-[3px] bg-primary px-3.5 py-[7px] text-[13px] font-medium leading-none text-on-dark transition-colors hover:bg-primary-active disabled:opacity-60"
+                    >
+                      {saving ? "저장 중…" : "저장"}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={startEdit}
+                    className="rounded-[3px] border border-border-input px-3 py-[6px] text-[13px] font-medium leading-none text-ink transition-colors hover:bg-surface-muted"
+                  >
+                    ✏️ 편집
+                  </button>
+                )}
+            </div>
+          </div>
+        )}
 
         {/* 편집 모드 안내 / 에러 배너 */}
         {editing && (
-          <div className="mt-3 rounded-card border border-primary/30 bg-accent-surface px-4 py-2.5 text-[12.5px] text-primary">
+          <div className="mt-4 rounded-card border border-primary/30 bg-accent-surface px-4 py-2.5 text-[12.5px] text-primary">
             편집 모드{" "}
             <span className="rounded-pill bg-canvas px-1.5 py-0.5 text-[10px] font-bold text-faint">
               v4
@@ -314,53 +357,15 @@ export function SectionView({
             잠금(배치만 편집).
           </div>
         )}
-        {/* 스티키 바 — 페이지 어디서든 편집/저장 가능(2026-07-08, 사용자 요청) */}
-        <div className="sticky top-0 z-[2] mt-5 border-b-2 border-ink bg-canvas pb-2.5 pt-1">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="m-0 text-[16px] font-bold text-ink">개념</h2>
-            <div className="flex items-center gap-2">
-              {hasDepth && !editing && <DepthToggle depth={depth} onChange={setDepth} />}
-              {canEdit &&
-                (editing ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={cancelEdit}
-                      disabled={saving}
-                      className="rounded-btn px-3 py-1 text-[13px] font-semibold text-secondary transition-colors hover:text-ink disabled:opacity-50"
-                    >
-                      취소
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onSave}
-                      disabled={saving}
-                      className="rounded-btn border border-primary bg-primary px-4 py-1 text-[13px] font-bold text-on-dark transition-transform active:scale-[0.98] disabled:opacity-60"
-                    >
-                      {saving ? "저장 중…" : "저장"}
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={startEdit}
-                    className="rounded-btn border border-hairline px-3 py-1 text-[13px] font-semibold text-primary transition-colors hover:border-primary"
-                  >
-                    ✏️ 편집
-                  </button>
-                ))}
-            </div>
+        {saveError && (
+          <div className="mt-4 rounded-card border border-err-border bg-err-surface px-4 py-2 text-[12.5px] text-err">
+            {saveError}
           </div>
-          {saveError && (
-            <div className="mt-2 rounded-card border border-err-border bg-err-surface px-4 py-2 text-[12.5px] text-err">
-              {saveError}
-            </div>
-          )}
-        </div>
+        )}
 
         {/* body + viz — flow(신규 정본) 우선, 부재 시 레거시 폴백 */}
         <ConceptEditProvider editing={editing} registryRef={registryRef}>
-          <article className="mt-5">
+          <article className="mt-7">
             {flow?.length ? (
               <ConceptFlow
                 flow={flow}
@@ -381,7 +386,7 @@ export function SectionView({
               />
             ) : (
               <>
-                {/* 상단 정리 카드 — depth 토글과 무관하게 항상 표시(시각자료는 아래 본문 것만 렌더) */}
+                {/* 상단 정리 카드 — 항상 표시(시각자료는 아래 본문 것만 렌더) */}
                 {section.summary && <SummaryCard summary={section.summary} />}
                 {legacyBodyMd !== undefined ? (
                   <EditableMarkdown path="body.body_md" body={legacyBodyMd} />
@@ -394,7 +399,7 @@ export function SectionView({
                   if (!item || !html) return null;
                   return <VisualizationFrame key={vizId} item={item} html={html} />;
                 })}
-                {/* 읽기 전용 예시 코드 셀 — depth 토글과 무관하게 항상 표시 */}
+                {/* 읽기 전용 예시 코드 셀 — 항상 표시 */}
                 {section.code_illustration && (
                   <CodeIllustration
                     code={section.code_illustration}
@@ -406,48 +411,50 @@ export function SectionView({
           </article>
         </ConceptEditProvider>
 
-        {/* prev / next */}
-        <nav className="mt-10 flex items-stretch justify-between gap-3 border-t border-hairline pt-5">
+        {/* 하단 내비 (시안): ← 이전/커리큘럼 · 목차 n/N · 완료하고 다음(앱블루) */}
+        <nav className="mt-11 flex items-center gap-3 border-t border-hairline pt-5">
           {prev ? (
             <Link
               href={`/lessons/${lessonId}/s/${sectionNo - 1}`}
-              className="group flex min-w-0 max-w-[46%] flex-col rounded-card border border-hairline px-4 py-3 transition-colors hover:border-primary"
+              title={prev.title}
+              className="min-w-0 max-w-[40%] truncate rounded-[4px] border border-border-input bg-canvas px-4 py-2.5 text-[14px] font-medium leading-none text-ink transition-colors hover:bg-surface-muted"
             >
-              <span className="text-[11.5px] text-faint">← 이전</span>
-              <span className="truncate text-[13.5px] font-semibold text-ink group-hover:text-primary">
-                {prev.title}
-              </span>
+              ← {prev.title}
             </Link>
           ) : (
-            <span />
+            <Link
+              href="/curriculum"
+              className="rounded-[4px] border border-border-input bg-canvas px-4 py-2.5 text-[14px] font-medium leading-none text-ink transition-colors hover:bg-surface-muted"
+            >
+              ← 커리큘럼
+            </Link>
           )}
+          <span className="ml-auto whitespace-nowrap text-[13px] text-muted">
+            목차 {sectionNo} / {sections.length}
+          </span>
           {next ? (
             <button
               type="button"
               onClick={() => completeAndGo(`/lessons/${lessonId}/s/${sectionNo + 1}`)}
-              className="group flex min-w-0 max-w-[46%] flex-col items-end rounded-card border border-hairline px-4 py-3 text-right transition-colors hover:border-primary"
+              title={next.title}
+              className="min-w-0 max-w-[46%] truncate rounded-[3px] bg-primary px-4 py-2.5 text-[14px] font-medium leading-none text-on-dark transition-colors hover:bg-primary-active"
             >
-              <span className="text-[11.5px] text-faint">다음 →</span>
-              <span className="truncate text-[13.5px] font-semibold text-ink group-hover:text-primary">
-                {next.title}
-              </span>
+              완료하고 다음: {next.title} →
             </button>
           ) : nextChapter ? (
             <button
               type="button"
               onClick={() => completeAndGo(nextChapter.href)}
-              className="group flex min-w-0 max-w-[46%] flex-col items-end rounded-card border border-primary bg-primary px-4 py-3 text-right transition-transform active:scale-[0.98]"
+              title={nextChapter.title}
+              className="min-w-0 max-w-[46%] truncate rounded-[3px] bg-primary px-4 py-2.5 text-[14px] font-medium leading-none text-on-dark transition-colors hover:bg-primary-active"
             >
-              <span className="text-[11.5px] text-white/80">다음 챕터 →</span>
-              <span className="truncate text-[13.5px] font-bold text-on-dark">
-                {nextChapter.title}
-              </span>
+              완료하고 다음 챕터: {nextChapter.title} →
             </button>
           ) : (
             <button
               type="button"
               onClick={() => completeAndGo("/curriculum")}
-              className="rounded-card border border-primary bg-primary px-5 py-3 text-[13.5px] font-bold text-on-dark transition-transform active:scale-[0.98]"
+              className="rounded-[3px] bg-primary px-4 py-2.5 text-[14px] font-medium leading-none text-on-dark transition-colors hover:bg-primary-active"
             >
               챕터 완료 — 커리큘럼으로 ✓
             </button>

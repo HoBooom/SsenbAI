@@ -55,7 +55,7 @@ export default function OAuthCallbackPage() {
   }, [router]);
 
   return (
-    <div className="bg-hero flex min-h-[calc(100vh-72px)] items-center justify-center px-6">
+    <div className="bg-hero flex min-h-[calc(100vh-56px)] items-center justify-center px-6">
       <div
         className="flex flex-col items-center gap-4 rounded-card border border-hairline bg-canvas px-10 py-9 shadow-card-idle"
         role="status"

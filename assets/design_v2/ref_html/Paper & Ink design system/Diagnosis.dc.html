@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실력 진단 — SsenbAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  html, body { margin:0; padding:0; background:#F7F6F3; }
+  body { font-family: Inter, Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color:#37352F; -webkit-font-smoothing: antialiased; word-break: keep-all; }
+  a { color:#37352F; text-decoration:none; }
+  a:hover { color:#EB5757; }
+  button { font-family:inherit; }
+  * { box-sizing:border-box; }
+</style>
+</helmet>
+
+<!-- ══════════ 진단 상단 바 ══════════ -->
+<div data-screen-label="진단 상단 바" style="background:#FFFFFF; border-bottom:1px solid #E9E9E7; position:sticky; top:0; z-index:50;">
+  <div style="max-width:920px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; gap:14px;">
+    <a href="Home.dc.html" style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+      <img src="assets/SsenbAI_logo.png" alt="SsenbAI" style="width:26px; height:26px; border-radius:5px; display:block;">
+      <span style="font-size:16px; font-weight:700; letter-spacing:-0.3px;">SsenbAI</span>
+    </a>
+    <span style="font-size:14px; font-weight:600; color:#37352F;">AI 엔지니어 실력 진단</span>
+    <span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:12px; font-weight:500; line-height:1.2; padding:2px 8px; border-radius:3px;">무료 · 가입 불필요</span>
+    <div style="margin-left:auto; display:flex; align-items:center; gap:14px; flex-shrink:0;">
+      <sc-if value="{{ quizShown }}"><span style="font-size:13px; color:#9B9A97;">문항 {{ qNo }} / 8</span></sc-if>
+      <sc-if value="{{ introShown }}" hint-placeholder-val="{{ true }}"><span style="font-size:13px; color:#9B9A97;">8문항 · 약 5분</span></sc-if>
+      <a href="Home.dc.html" style="font-size:13px; color:#787774;">나가기</a>
+    </div>
+  </div>
+  <span style="display:block; height:3px; background:#EBECED;"><span style="{{ progStyle }}"></span></span>
+</div>
+
+<!-- ══════════ 인트로 ══════════ -->
+<sc-if value="{{ introShown }}" hint-placeholder-val="{{ true }}">
+<div data-screen-label="진단 인트로" style="max-width:920px; margin:0 auto; padding:48px 24px 96px;">
+  <div style="background:#FFFFFF; border:1px solid #E9E9E7; border-radius:8px; padding:44px 48px;">
+    <span style="display:block; font-size:12px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#9B9A97; margin-bottom:10px;">Free Diagnosis</span>
+    <h1 style="margin:0 0 14px; font-size:36px; font-weight:700; line-height:1.15; letter-spacing:-0.5px;">지금 뭘 모르는지,<br>8문항으로 확인하세요</h1>
+    <p style="margin:0 0 24px; font-size:16px; line-height:1.55; color:#787774; max-width:560px;">지식 암기가 아니라 <strong style="color:#37352F;">AI 엔지니어식 판단</strong>을 봅니다 — 수학과 코드를 잇고, AI가 만든 코드의 위험을 찾아내는 문항들입니다. 정답을 몰라도 괜찮습니다. 빈틈을 찾는 것이 목적입니다.</p>
+
+    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:28px;">
+      <span style="display:inline-block; background:#EAE4F2; color:#6940A5; font-size:12px; font-weight:500; line-height:1.2; padding:3px 8px; border-radius:3px;">수학-모델 연결</span>
+      <span style="display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:12px; font-weight:500; line-height:1.2; padding:3px 8px; border-radius:3px;">코드 읽기</span>
+      <span style="display:inline-block; background:#FBE4E4; color:#E03E3E; font-size:12px; font-weight:500; line-height:1.2; padding:3px 8px; border-radius:3px;">AI 코드 검증</span>
+      <span style="display:inline-block; background:#FAEBDD; color:#D9730D; font-size:12px; font-weight:500; line-height:1.2; padding:3px 8px; border-radius:3px;">다음 프롬프트 선택</span>
+      <span style="display:inline-block; background:#FBF3DB; color:#DFAB01; font-size:12px; font-weight:500; line-height:1.2; padding:3px 8px; border-radius:3px;">데이터·평가 판단</span>
+      <span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:12px; font-weight:500; line-height:1.2; padding:3px 8px; border-radius:3px;">실무 파이프라인 판단</span>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:12px;">
+      <button type="button" onClick="{{ startQuiz }}" style="background:#EB5757; border:none; cursor:pointer; color:#FFFFFF; font-size:16px; font-weight:500; line-height:1; padding:14px 26px; border-radius:4px;" style-hover="background:#D64545;">진단 시작하기</button>
+      <a href="Curriculum.dc.html" style="background:#FFFFFF; color:#37352F; font-size:16px; font-weight:500; line-height:1; padding:13px 23px; border-radius:4px; border:1px solid #D3D1CB; display:inline-block;">로드맵 먼저 보기</a>
+    </div>
+    <p style="margin:20px 0 0; font-size:13px; color:#9B9A97;">결과 확인까지 가입이 필요 없습니다 — 결과를 저장할 때만 계정을 만듭니다.</p>
+  </div>
+</div>
+</sc-if>
+
+<!-- ══════════ 문항 ══════════ -->
+<sc-if value="{{ quizShown }}">
+<div data-screen-label="진단 문항" style="max-width:920px; margin:0 auto; padding:40px 24px 96px;">
+  <div style="background:#FFFFFF; border:1px solid #E9E9E7; border-radius:8px; padding:36px 44px;">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+      <span style="font-size:13px; font-weight:600; color:#C4C3C0;">Q{{ qNo }}</span>
+      <span style="{{ qTypeStyle }}">{{ qTypeLabel }}</span>
+    </div>
+    <h2 style="margin:0 0 20px; font-size:20px; font-weight:600; line-height:1.5; letter-spacing:-0.1px;">{{ qText }}</h2>
+    <sc-if value="{{ qHasCode }}">
+      <pre style="margin:0 0 20px; padding:14px 18px; background:#F7F6F3; border:1px solid #E9E9E7; border-radius:4px; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:13px; line-height:1.75; overflow-x:auto;">{{ qCode }}</pre>
+    </sc-if>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <sc-for list="{{ qOpts }}" as="op" hint-placeholder-count="4">
+        <button type="button" onClick="{{ op.pick }}" style="{{ op.style }}">
+          <span style="{{ op.markStyle }}">{{ op.mark }}</span>
+          <span style="flex:1; min-width:0; font-size:15px; line-height:1.55; text-align:left;">{{ op.label }}</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:12px; border-top:1px solid #E9E9E7; margin-top:28px; padding-top:20px;">
+      <sc-if value="{{ hasPrev }}">
+        <button type="button" onClick="{{ prevPick }}" style="background:#FFFFFF; border:1px solid #D3D1CB; cursor:pointer; color:#37352F; font-size:14px; font-weight:500; line-height:1; padding:10px 16px; border-radius:4px;">← 이전</button>
+      </sc-if>
+      <span style="margin-left:auto; font-size:13px; color:#9B9A97;">{{ answeredCount }} / 8 응답</span>
+      <sc-if value="{{ notLast }}">
+        <button type="button" onClick="{{ nextPick }}" style="{{ nextStyle }}">다음 문항 →</button>
+      </sc-if>
+      <sc-if value="{{ lastReady }}">
+        <a href="DiagnosisResult.dc.html" style="background:#EB5757; color:#FFFFFF; font-size:14px; font-weight:500; line-height:1; padding:11px 18px; border-radius:4px; display:inline-block;" style-hover="background:#D64545; color:#FFFFFF;">진단 완료 — 결과 보기</a>
+      </sc-if>
+      <sc-if value="{{ lastNotReady }}">
+        <span style="background:#EBECED; color:#9B9A97; font-size:14px; font-weight:500; line-height:1; padding:11px 18px; border-radius:4px; display:inline-block;">진단 완료 — 결과 보기</span>
+      </sc-if>
+    </div>
+  </div>
+  <p style="margin:16px 4px 0; font-size:12.5px; color:#9B9A97;">응답은 이 브라우저에만 임시 보관됩니다 · 정답과 해설은 결과 저장 후 Pro에서 문항별로 제공됩니다</p>
+</div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;initialStage&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;intro&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;options&quot;: [&quot;intro&quot;, &quot;quiz&quot;], &quot;section&quot;: &quot;진단&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.TYPES = {
+      math: { label: "수학-모델 연결", bg: "#EAE4F2", fg: "#6940A5" },
+      code: { label: "코드 읽기", bg: "#DDEBF1", fg: "#0B6E99" },
+      verify: { label: "AI 코드 검증", bg: "#FBE4E4", fg: "#E03E3E" },
+      prompt: { label: "다음 프롬프트 선택", bg: "#FAEBDD", fg: "#D9730D" },
+      evalj: { label: "데이터·평가 판단", bg: "#FBF3DB", fg: "#DFAB01" },
+      prod: { label: "실무 파이프라인 판단", bg: "#DDEDEA", fg: "#0F7B6C" },
+    };
+    this.QUESTIONS = [
+      {
+        type: "math",
+        q: "문장 128개를 512차원 임베딩으로 표현한 행렬 X가 있습니다. 신경망 한 층 Y = X @ W를 지나면(W의 shape은 (512, 256)), Y의 shape은 무엇일까요?",
+        opts: ["(512, 256)", "(128, 256)", "(128, 512)", "(256, 128)"],
+      },
+      {
+        type: "code",
+        q: "분류 모델의 출력 logits shape이 (32, 10)입니다 — 배치 32개, 클래스 10개. 아래 코드의 문제는 무엇일까요?",
+        code: "probs = F.softmax(logits, dim=0)",
+        opts: [
+          "에러가 난다 — softmax는 2차원 텐서에 쓸 수 없다",
+          "문제 없다 — dim 값은 결과에 영향을 주지 않는다",
+          "배치 축(dim=0)으로 정규화되어, 각 샘플의 클래스 확률이 아니라 배치 간 비율이 계산된다",
+          "logits에 음수가 있으면 확률이 음수로 나온다",
+        ],
+      },
+      {
+        type: "verify",
+        q: "GPT가 만든 전처리 코드입니다. 실행은 잘 됩니다 — 어디가 위험할까요?",
+        code: "scaler = StandardScaler()\nX_scaled = scaler.fit_transform(X)          # 전체 데이터로 fit\nX_train, X_test = train_test_split(X_scaled)",
+        opts: [
+          "StandardScaler 대신 MinMaxScaler를 써야 한다",
+          "split을 먼저 하면 train과 test의 스케일이 달라지므로 이 순서가 맞다",
+          "테스트 데이터의 통계가 스케일러에 새어 들어갔다(leakage) — fit은 train에만 해야 한다",
+          "문제 없다 — sklearn 공식 예제와 같은 순서다",
+        ],
+      },
+      {
+        type: "prompt",
+        q: "train accuracy 98%, validation accuracy 61%. GPT가 작성한 학습 코드는 정상 실행됩니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
+        opts: [
+          "\"정확도를 더 높이는 코드로 다시 짜줘\"",
+          "\"train/validation 격차를 기준으로 overfitting·leakage·split·regularization 관점의 점검 체크리스트와 수정 후보를 제시해줘\"",
+          "\"에폭을 2배로 늘린 코드를 줘\"",
+          "\"더 큰 모델로 바꿔줘\"",
+        ],
+      },
+      {
+        type: "evalj",
+        q: "전체 거래의 0.5%만 사기인 데이터로 만든 탐지 모델이 accuracy 99.5%를 기록했습니다. 옳은 판단은 무엇일까요?",
+        opts: [
+          "99.5%면 충분히 높으니 배포한다",
+          "accuracy가 높으므로 recall도 높을 것이다",
+          "데이터를 더 모으면 자연히 해결된다",
+          "전부 '정상'이라고만 답해도 나오는 수치다 — 혼동행렬과 precision·recall을 봐야 한다",
+        ],
+      },
+      {
+        type: "math",
+        q: "길이가 매우 다른 두 문서의 임베딩 유사도를 비교하려 합니다. 단순 내적 대신 무엇을 쓰는 것이 적절할까요?",
+        opts: [
+          "유클리드 거리 — 항상 내적보다 정확하다",
+          "내적 그대로 — 벡터 길이는 유사도에 영향이 없다",
+          "cosine similarity — norm으로 나눠 크기를 지우고 방향만 비교한다",
+          "두 벡터의 평균을 구해 비교한다",
+        ],
+      },
+      {
+        type: "verify",
+        q: "GPT가 작성한 평가 코드입니다. 실행은 되지만 평가 점수가 돌릴 때마다 조금씩 달라집니다. 원인은 무엇일까요?",
+        code: "model.train()\nwith torch.no_grad():\n    preds = model(x_test)",
+        opts: [
+          "no_grad 블록 안에서는 가중치가 초기화된다",
+          "model.train() 상태라 dropout이 켜진 채 추론된다 — 평가는 model.eval()로 전환해야 한다",
+          "x_test를 GPU로 보내지 않았다",
+          "시드만 고정하면 train 모드여도 무방하다",
+        ],
+      },
+      {
+        type: "prod",
+        q: "배포한 추천 모델의 클릭률이 3개월에 걸쳐 서서히 떨어지고 있습니다. 재학습을 돌리기 전에 먼저 할 일은 무엇일까요?",
+        opts: [
+          "즉시 전체 재학습을 돌린다",
+          "입력 데이터 분포가 학습 시점과 달라졌는지(드리프트) 로그로 확인한다",
+          "더 큰 모델로 교체한다",
+          "추론 서버의 GPU를 증설한다",
+        ],
+      },
+    ];
+    this.state = { stage: props.initialStage ?? "intro", idx: 0, answers: {} };
+  }
+
+  renderVals() {
+    const { stage, idx, answers } = this.state;
+    const intro = stage === "intro";
+    const q = this.QUESTIONS[idx];
+    const picked = answers[idx];
+    const answered = typeof picked === "number";
+    const answeredCount = Object.keys(answers).length;
+    const isLast = idx === this.QUESTIONS.length - 1;
+    const t = this.TYPES[q.type];
+
+    const qOpts = q.opts.map((label, i) => {
+      const isPicked = answered && picked === i;
+      return {
+        mark: String.fromCharCode(65 + i),
+        label,
+        pick: () => this.setState((s) => ({ answers: Object.assign({}, s.answers, { [s.idx]: i }) })),
+        style: {
+          display: "flex", alignItems: "flex-start", gap: "12px", width: "100%",
+          cursor: "pointer", fontFamily: "inherit", color: "#37352F",
+          background: isPicked ? "#F7F6F3" : "#FFFFFF",
+          border: isPicked ? "1.5px solid #37352F" : "1px solid #E9E9E7",
+          borderRadius: "4px",
+          padding: isPicked ? "13.5px 15.5px" : "14px 16px",
+        },
+        markStyle: {
+          flexShrink: 0, width: "22px", height: "22px", display: "inline-flex",
+          alignItems: "center", justifyContent: "center", borderRadius: "3px",
+          fontSize: "11px", fontWeight: 700, marginTop: "1px",
+          background: isPicked ? "#37352F" : "#EBECED",
+          color: isPicked ? "#FFFFFF" : "#64645F",
+        },
+      };
+    });
+
+    const progress = intro ? 0 : ((idx + (answered ? 1 : 0)) / this.QUESTIONS.length) * 100;
+
+    return {
+      introShown: intro,
+      quizShown: !intro,
+      startQuiz: () => this.setState({ stage: "quiz" }),
+      qNo: idx + 1,
+      qTypeLabel: t.label,
+      qTypeStyle: { display: "inline-block", fontSize: "12px", fontWeight: 500, lineHeight: 1.2, padding: "2px 8px", borderRadius: "3px", background: t.bg, color: t.fg },
+      qText: q.q,
+      qHasCode: Boolean(q.code),
+      qCode: q.code || "",
+      qOpts,
+      answeredCount,
+      hasPrev: !intro && idx > 0,
+      prevPick: () => this.setState((s) => ({ idx: Math.max(0, s.idx - 1) })),
+      notLast: !isLast,
+      nextPick: () => { if (answered) this.setState((s) => ({ idx: Math.min(this.QUESTIONS.length - 1, s.idx + 1) })); },
+      nextStyle: {
+        border: "none", cursor: answered ? "pointer" : "default",
+        background: answered ? "#2EAADC" : "#EBECED",
+        color: answered ? "#FFFFFF" : "#9B9A97",
+        fontSize: "14px", fontWeight: 500, lineHeight: 1,
+        padding: "11px 18px", borderRadius: "3px",
+      },
+      lastReady: isLast && answered,
+      lastNotReady: isLast && !answered,
+      progStyle: { display: "block", height: "100%", width: progress + "%", background: "#2EAADC", transition: "width 0.25s" },
+    };
+  }
+}
+</script>
+</body>
+</html>

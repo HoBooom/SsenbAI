@@ -34,6 +34,7 @@ async def create_schema(engine) -> None:
     from app.domains.billing import models as _b  # noqa: F401
     from app.domains.classes import models as _c  # noqa: F401
     from app.domains.curriculum import models as _cu  # noqa: F401
+    from app.domains.diagnostics import models as _d  # noqa: F401
     from app.domains.ops import models as _o  # noqa: F401
     from app.domains.progress import models as _p  # noqa: F401
     from app.domains.users import models as _u  # noqa: F401

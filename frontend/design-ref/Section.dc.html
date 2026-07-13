@@ -1,0 +1,49 @@
+<!-- Claude Design 시안: Section.dc.html — 학습하기(개념 섹션 상세) 정본 레퍼런스. -->
+<!-- 이 페이지는 실제 콘텐츠 파이프라인(ConceptFlow flow 블록 text/visual/formula/code, FrameViewer, FormulaDisplay, PyCode, SectionView)이 렌더. 목표 = 그 컴포넌트들을 아래 Paper & Ink 처리로 재스타일(기능 보존). -->
+
+<!-- ══ 학습 상단바(bg #FFF, border-bottom 1px #E9E9E7, sticky top 0 z-50) ══
+     max-width 1200, padding 12px 24px, flex align-center gap 16px:
+       로고 26x26 radius 5px
+       브레드크럼(13px #9B9A97, gap 8px): 과목 / 챕터명 / 목차N(현재=color #37352F 500 white-space nowrap), 구분자 "/" #C4C3C0
+       우측(margin-left auto gap 12px): 상태칩(공부 중: bg #DDEBF1 color #0B6E99 12px/500 padding 2px 8px radius 3px) + 진도 "N / M" 13px #9B9A97 -->
+
+<!-- ══ 본문 그리드(max-width 1200, margin auto, grid-template-columns 264px 1fr, align-items start) ══
+
+  좌 목차 사이드바(sticky top 53px, height calc(100vh-53px), overflow-y auto, bg #F7F6F3, border-right 1px #E9E9E7, padding 20px 12px 32px):
+    "← 커리큘럼" 12px/600 #787774 padding 4px 10px 12px
+    챕터명 eyebrow 11px/600 letter-spacing 1px uppercase #9B9A97 padding 0 10px margin-bottom 8px
+    목차 리스트(flex col gap 1px): 각 항목 a(flex gap 8px align-baseline padding 6px 10px radius 3px):
+      번호(flex-shrink 0 12px) + 제목(13px line-height 1.45)
+      현재 = bg #E9E9E7, 번호 600 #787774, 제목 600 #37352F; 그 외 = color #787774, hover bg #EFEEEA color #37352F
+
+  우 개념 본문(min-width 0, padding 44px 48px 96px). 내부 max-width 720px margin auto:
+    eyebrow "개념 · Section N" 12px/600 letter-spacing 1px uppercase #9B9A97 margin-bottom 8px
+    h1 제목 28px/700 line-height 1.25 letter-spacing -0.25px margin-bottom 28px
+
+    ── 콘텐츠 블록들(ConceptFlow flow 순서대로) ──
+    · 산문(text): 16px line-height 1.7, 문단 margin-bottom 16~24px. <strong> 볼드(무색). 인라인 코드 = bg #F7F6F3 border 1px #E9E9E7 radius 3px padding 1px 5px SF Mono 14px
+    · 도입 훅 콜아웃: bg #F7F6F3 border 1px #E9E9E7 radius 6px padding 18px 22px, 라벨("왜 배우나요?"/"AI 어디에") = color #EB5757 700, 본문 15px/1.65
+    · 소제목(h3): 20px/700 letter-spacing -0.1px margin-bottom 14px
+    · 한 줄 정리 콜아웃: bg #F7F6F3 border 1px #E9E9E7 radius 6px padding 14px 20px, 라벨 #EB5757 700, 15px/1.6
+    · 섹션 구분선: border-top 1px #E9E9E7 margin 0 0 36px
+    · 시각자료(visual/FrameViewer): 카드(border 1px #E9E9E7 radius 8px overflow hidden):
+        이미지 영역 padding 16px(이미지 width 100% border 1px #E9E9E7 radius 4px)
+        상태 버튼行(있으면): padding 0 16px 14px, "클릭 →" 12px/600 #787774 + 세그먼트(inline-flex gap 3px bg #F7F6F3 border 1px #E9E9E7 radius 4px padding 3px, 각 버튼 12px padding 6px 12px radius 3px, active=700 #37352F bg #FFF 컴팩트그림자 / idle=600 #787774 transparent)
+        해설/캡션(있으면): border-top 1px #E9E9E7 bg #FFF padding 14px 16px, 14.5px/1.65 (단상태면 캡션 13px #9B9A97 padding 0 16px 14px)
+    · 공식 카드(FormulaDisplay): border 1px #E9E9E7 radius 8px padding 24px 28px:
+        수식(가운데, display KaTeX 20px, padding 6px 0 14px)
+        해석 1줄(가운데 14px #787774), "쉽게 말하면 — …"(가운데 14.5px/500 #37352F)
+        기호표(border-top 1px #E9E9E7 padding-top 14px, grid auto 1fr gap 8px 18px align-baseline): 기호 14px + 설명 13.5px #787774
+    · 코드 블록(PyCode 셀): border 1px #E9E9E7 radius 8px overflow hidden:
+        헤더(flex align-center gap 8px padding 10px 16px border-bottom bg #FFF): "코드로 확인" 13px/600 + 언어칩(numpy: bg #DDEBF1 color #0B6E99) + "함수·메소드 클릭시 설명" 배지(margin-left auto 12px #9B9A97)
+        pre: bg #F7F6F3 padding 16px 18px SF Mono 13.5px line-height 1.75 overflow-x auto (구문색: 키워드 #6940A5, 숫자 #D9730D, print/함수 #0B6E99, 주석 #9B9A97)
+        출력(있으면): border-top, "출력" 라벨 11px/600 uppercase #9B9A97, pre 13px #37352F
+        해설(있으면): border-top padding 14px 16px 14.5px/1.65
+    · 불릿 리스트: flex col gap 12px, 각 항목 flex gap 12px, 마커 = 5x5 원형 #9B9A97 margin-top 11px, 텍스트 16px/1.7
+
+    하단 내비게이션(border-top 1px #E9E9E7 padding-top 20px flex align-center gap 12px):
+      "← 커리큘럼" 버튼(bg #FFF color #37352F 14px/500 padding 10px 16px radius 4px border 1px #D3D1CB)
+      "목차 N / M" 13px #9B9A97 (margin-left auto)
+      "완료하고 다음: … →" 버튼(bg #2EAADC color #FFF 14px/500 padding 10px 16px radius 3px, hover #2795C2) ── 진도 업그레이드(studying→completed) 액션 유지 -->
+
+<!-- 핵심: 앱블루 #2EAADC = 인앱 주요 액션(다음/완료), 코랄 #EB5757 = 콜아웃 강조 라벨. 필 금지, 라운드 3~8px. -->

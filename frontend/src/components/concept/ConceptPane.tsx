@@ -1,8 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import type { ConceptDoc, Depth, VizBundle } from "@/lib/types";
-import { DepthToggle } from "./DepthToggle";
+import type { ConceptDoc, VizBundle } from "@/lib/types";
 import { MarkdownKatex } from "./MarkdownKatex";
 import { VisualizationFrame } from "./VisualizationFrame";
 import { SummaryCard } from "./SummaryCard";
@@ -10,8 +8,9 @@ import { CodeIllustration } from "./CodeIllustration";
 import { ConceptFlow } from "./ConceptFlow";
 
 /**
- * Left pane (v2): stacked concept sections (no section-nav) + global Easy/Master
- * depth toggle. Master depth reveals citation lines.
+ * Left pane (v2): stacked concept sections (no section-nav). 단일 본문 렌더 —
+ * Easy/Master 깊이 토글은 폐지(F-DEPTH-001, 전략 v1.1). 레거시 depth 데이터는
+ * easy 우선 폴백으로 표시한다.
  */
 export function ConceptPane({
   concept,
@@ -24,19 +23,16 @@ export function ConceptPane({
   /** 하단 "관련 논문·자료 보기" 노출 여부 — 개념 전용(수학) 레슨은 숨김 */
   showResources?: boolean;
 }) {
-  const [depth, setDepth] = useState<Depth>("easy");
-  const hasAnyDepth = concept.sections.some((s) => Boolean(s.depth));
-
   return (
     <div>
       <div className="sticky top-0 z-[2] flex items-center justify-between gap-3 border-b-2 border-ink bg-canvas px-0 pb-2.5 pt-0.5">
         <h2 className="m-0 text-[18px] font-bold text-ink">개념</h2>
-        {hasAnyDepth && <DepthToggle depth={depth} onChange={setDepth} />}
       </div>
 
       <div className="mt-[22px] flex flex-col gap-[30px]">
         {concept.sections.map((s, i) => {
-          const body = s.body ?? s.depth?.[depth];
+          // 단일 본문(이중 깊이 폐지) — 레거시 depth 데이터는 easy 우선 폴백
+          const body = s.body ?? s.depth?.easy;
           // math 신규 표준: flow 존재 시 렌더 정본(레거시 필드 미렌더, content-schema §3.2)
           const flow = s.body?.flow;
           return (
@@ -49,7 +45,7 @@ export function ConceptPane({
                 <ConceptFlow flow={flow} viz={viz} />
               ) : (
                 <>
-                  {/* 상단 정리 카드 — depth 토글과 무관하게 항상 표시(시각자료는 아래 본문 것만 렌더) */}
+                  {/* 상단 정리 카드 — 항상 표시(시각자료는 아래 본문 것만 렌더) */}
                   {s.summary && <SummaryCard summary={s.summary} />}
                   <MarkdownKatex body={body?.body_md ?? ""} />
                   {/* 섹션에 바인딩된 시각화(media) — sandbox iframe */}
@@ -61,7 +57,7 @@ export function ConceptPane({
                       <VisualizationFrame key={vizId} item={item} html={html} />
                     );
                   })}
-                  {/* 읽기 전용 예시 코드 셀 — depth 토글과 무관하게 항상 표시 */}
+                  {/* 읽기 전용 예시 코드 셀 — 항상 표시 */}
                   {s.code_illustration && (
                     <CodeIllustration code={s.code_illustration} />
                   )}

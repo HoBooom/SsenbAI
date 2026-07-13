@@ -1,26 +1,12 @@
-import { ButtonLink } from "@/components/ui/Button";
+import { AdminV2 } from "@/components/admin/AdminV2";
 
 /**
- * Admin/instructor console stub (F-AUTH-001). Linked from GlobalNav only for
- * instructor/org_admin/super_admin roles in api mode. Full console (learning
- * analytics, content CMS, class management — 명세 §9) is a follow-up feature.
+ * 관리 콘솔 (/admin) — Claude Design "Admin.dc.html" 충실 구현(Paper & Ink, Notion식 보드).
+ * 콘솔 상단바 + 콘텐츠 검수 칸반(초안/검수 중/발행됨) + 최근 편집 표.
+ *
+ * 역할 가드(instructor/org_admin/super_admin)와 정적 대표 데이터 렌더는 AdminV2가 담당
+ * (콘텐츠 상태 목록 API 연결 시 데이터만 교체 가능하도록 데이터/뷰 분리).
  */
 export default function AdminPage() {
-  return (
-    <div className="mx-auto max-w-[680px] px-6 py-24 text-center">
-      <span className="inline-flex items-center rounded-pill border border-hairline bg-canvas px-3 py-1 text-[12px] text-faint">
-        교수자 · 관리자 전용
-      </span>
-      <h1 className="mt-4 text-[30px] text-ink">관리 콘솔 (준비 중)</h1>
-      <p className="mt-3 text-[15px] text-muted">
-        학습 분석·리텐션 대시보드, 콘텐츠 CMS, 반 관리가 이곳에 제공될
-        예정입니다.
-      </p>
-      <div className="mt-8 flex justify-center">
-        <ButtonLink href="/" variant="secondary">
-          홈으로
-        </ButtonLink>
-      </div>
-    </div>
-  );
+  return <AdminV2 />;
 }

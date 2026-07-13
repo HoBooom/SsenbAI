@@ -4,11 +4,11 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "backend",
   "summary": {
-    "not_started": 20,
+    "not_started": 21,
     "in_progress": 1,
     "blocked": 0,
-    "passing": 9,
-    "total": 30
+    "passing": 10,
+    "total": 32
   },
   "tasks": [
     {
@@ -216,7 +216,7 @@
     },
     {
       "feature_id": "F-LEARN-002",
-      "title": "난이도 시스템 순차 졸업(easy→medium→hard, 2축) + 설명 깊이(Easy/Master)",
+      "title": "난이도 시스템 순차 졸업(easy→medium→hard, 2축)",
       "priority": 12,
       "phase": "P1",
       "feature_status": "not_started",
@@ -227,13 +227,39 @@
       "tags": [],
       "layer": {
         "status": "not_started",
-        "scope": "졸업 로직: 현재 단계 통과 시 다음 난이도 해제. GET /lessons/{id}가 사용자 졸업 단계에 맞는 변형 반환(깊이는 개념 응답에 함께).",
+        "scope": "졸업 로직: 현재 단계 통과 시 다음 난이도 해제. GET /lessons/{id}가 사용자 졸업 단계에 맞는 변형 반환.",
         "verification": [
           "[ ] 1. easy 통과 전 medium/hard 미해제",
-          "[ ] 2. 단계 통과 시 다음 단계 자동 해제",
-          "[ ] 3. 깊이 토글은 실행/판정과 무관"
+          "[ ] 2. 단계 통과 시 다음 단계 자동 해제"
         ],
         "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-DIAG-001",
+      "title": "실력 진단 퍼널 — 문항 뱅크·진단 세션·결과 페이지 (MVP Beta 핵심)",
+      "priority": 12,
+      "phase": "P1",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-DATA-001",
+        "F-AUTH-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "POST /diagnostics/sessions(비회원 허용)·/responses(결정론 채점, LLM 0)·GET /result(요약 Free/상세 Pro 게이트)·POST /claim(가입 귀속)·POST /events(퍼널). 결과 = concept_tags 기반 부족 개념→추천 챕터 매핑. 명세서 §2.5·§10 정합.",
+        "verification": [
+          "[✅ 2026-07-13] 1. 채점 결정론(<100ms)·정답 유일성",
+          "[✅ 2026-07-13] 2. 비회원 세션 시작→가입 귀속 e2e",
+          "[✅ 2026-07-13] 3. 결과의 추천 챕터가 concept_tags와 정합",
+          "[✅ 2026-07-13] 4. 퍼널 이벤트(진단 시작/완료/가입) 적재"
+        ],
+        "evidence": [
+          "backend/tests/test_diagnostics.py 17건 + 전체 pytest -q 185 passed (scoring 순수함수 단위 + 익명 e2e + claim + 접근 은닉 + 레이트리밋 + 이벤트 + 시드 게이트 + in_review 게이트 + 학습가능 레슨 추천 필터)",
+          "실서버 e2e(uvicorn, dev DB): 201 세션(리댁션 — 옵션 {id,body_md}만)→200 채점(readiness 38, 6영역 고정)→register→claim(claimed:true, 구 토큰 404 무효화)→재시작 403 DIAG_LIMIT_REACHED→POST /events 204/422 — _workspace/qa/report-diagnostics.md",
+          "Free/Pro 상세 게이트: MVP는 전체 요약 반환(Pro 상세는 Paid MVP 보류 — 계약 병기). 서빙 published 전용 + SSENBAI_DIAG_INCLUDE_IN_REVIEW 개발 플래그(기본 False)"
+        ]
       }
     },
     {
@@ -341,6 +367,26 @@
         "scope": "GET /admin/analytics/retention — 두 지표 분리 반환(달력 재방문 D1/D7, 난이도 진행 깊이).",
         "verification": [
           "[ ] 1. 두 지표가 분리되어 반환"
+        ],
+        "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-QUIZ-001",
+      "title": "레슨 퀴즈(섹션 말미 판단 문제) 렌더 + North Star 이벤트",
+      "priority": 15,
+      "phase": "P1",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-DIAG-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "레슨 assessment.json 서빙(GET /lessons/{id} 응답 편입 또는 별도 엔드포인트)·풀이 기록·판단 문제 완료 이벤트(North Star 집계용).",
+        "verification": [
+          "[ ] 1. bound_section 정합 서빙",
+          "[ ] 2. 완료 이벤트 적재(주간 판단 학습 완료자 집계 가능)"
         ],
         "evidence": []
       }

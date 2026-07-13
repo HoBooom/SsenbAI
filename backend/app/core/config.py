@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     login_rate_limit: int = 10          # attempts
     login_rate_window_sec: int = 60
 
+    # F-DIAG-001 익명 진단 세션 시작 IP 레이트리밋 (api-spec §8.2)
+    diag_rate_limit: int = 5            # sessions
+    diag_rate_window_sec: int = 3600
+    # F-DIAG-001 서빙 게이트 — True면 in_review 문항도 출제(개발 전용,
+    # SSENBAI_DIAG_INCLUDE_IN_REVIEW=true). 기본 False = published만(프로덕션 발행 게이트).
+    diag_include_in_review: bool = False
+
     # OAuth2 소셜 로그인 (api-spec §1) — SSENBAI_OAUTH_{PROVIDER}_CLIENT_ID/SECRET
     oauth_google_client_id: str = ""
     oauth_google_client_secret: str = ""

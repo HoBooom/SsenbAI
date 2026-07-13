@@ -20,8 +20,8 @@
 **구조 단언:**
 - **스키마**: 코스/레슨/셀이 계약(`shared-types.md`)의 필드를 만족. 필수 필드 누락 없음.
 - **AST 파싱**: 모든 코드 셀의 `full_solution`이 파이썬으로 파싱 가능(의도적 버그 셀은 예외 — 메타에 `intentional_error: true` 표식).
-- **3프레임워크 완전성**: 모든 코드 셀에 `numpy`·`pytorch`·`tensorflow` 변형이 모두 존재·비어있지 않음.
-- **개념 본문 완전성 [2026-07-07 개정]**: math concept-only 레슨은 모든 개념 섹션에 `body.flow`(신규 표준, content-schema §3.2)가 비어있지 않거나 `body.body_md`(레거시 유예)가 존재·비어있지 않음. 기존 실습/모델 레슨은 `depth.easy`·`depth.master`가 존재·비어있지 않음. 예외는 `depth_parity:false` 표기 시에만 허용.
+- **필수 프레임워크 완전성 [변경됨 2026-07-12]**: 모든 코드 셀에 `numpy`·`pytorch` 변형이 모두 존재·비어있지 않음. `tensorflow`는 선택(MVP 기본 탭 제외, 사업전략 v1.1) — 존재하면 동일 변형 규칙으로 검증하되 부재는 통과(기존 3종 저작분 보존).
+- **개념 본문 완전성 [2026-07-12 재개정 — 단일 본문]**: 전 트랙 — 모든 개념 섹션에 `body.flow`(신규 표준, content-schema §3.2)가 비어있지 않거나 `body.body_md`(레거시 유예)가 존재·비어있지 않음. **신규 저작에 `depth.easy/master`가 있으면 반려**(이중 깊이 폐지 — 이중학습 방지). 기존 depth 저작분은 레거시 유예 — `body` 없이 `depth`만 있으면 warning(재저작 시 단일 body 이관 대상 플래그). 구 depth_parity 단언 폐기.
 - **viz 샌드박스**: 모든 시각화 에셋이 `sandbox`(allow-scripts, no allow-same-origin) 선언을 갖고, 외부 `http(s)://` 네트워크 참조가 없음.
 - **모델 레슨 정합**: `metadata.is_model_lesson`이면 `applied.json`의 `applied_example`·`architecture`(nodes/edges)가 존재.
 - **개념↔실습 정합**: 레슨에 좌측 개념과 우측 셀이 모두 존재(통합 학습 페이지 단위).
@@ -50,13 +50,23 @@
 
 **[향후 고도화 — AI 컴파일러]** classification 정합: 각 셀의 `classification`(REAL/SIMULATE/HYBRID/DETERMINISTIC)이 AST 기반 자동 분류와 일치, 프레임워크별 `classification`과 `golden_required`가 정합(SIMULATE만 true). MVP 셀에는 적용하지 않는다.
 
+### 문항 단언 (assessment.v1 — 2026-07-12 신설, content-schema §10)
+
+`assessment.json`(레슨 퀴즈) 및 `_workspace/content/assessments/*.json`(진단 뱅크)에 적용:
+
+- **17. 문항 형식**: `id` 전역 유일 · `usage`(diagnostic|lesson_quiz)/`item_type`(6유형)/`answer_format`(single_choice|multi_choice|block_placement)/`difficulty`(easy|medium|hard)가 enum에 실재 · `concept_tags` 1개 이상 + 각 태그가 커리큘럼 개념 사전에 실재 · `stem_md` 비어있지 않음 · 산문 ~습니다체·수식 `$...$` 래핑.
+- **18. 정답 유일성·해설 완결성**: single_choice는 `correct:true` 정확히 1개(multi_choice는 1개 이상 + 문두 "모두 고르세요" 명시) · **모든 오답 option에 `explanation_md` 존재** · 종합 `explanation_md` 존재 · block_placement면 notebook.v1 변형 단언(블록 정합·distractors 규칙) 재사용.
+- **19. 바인딩·자료 정합**: `binds_lesson`/`bound_section`이 있으면 실재 · `usage`에 lesson_quiz 포함 시 `bound_section` 필수 · `stimulus.code`는 파이썬 AST 파싱 가능(`intentional_error: true` 표식 시 예외).
+
+(문항 타당성 — 오답 매력도·변별력·암기형 여부 — 은 자동 단언이 아니라 사전 검수 §5 소관. 저작 표준: curriculum-authoring `references/assessment-authoring.md`.)
+
 ## 2. [향후 고도화 — AI 컴파일러] 단계 3: Golden-Gen (골든 생성)
 
 > AI 컴파일러는 로드맵 최후방 게이트 페이즈다(MVP 제외). **MVP에서는 이 단계를 실행하지 않는다**(출력=`static_output`). 아래는 게이트 착수 시 적용(내용 보존).
 
 `ai-compiler-engine` 엔진을 호출해 골든 출력을 생성한다. **재현성이 핵심** — 같은 입력은 항상 같은 골든을 내야 캐시·검수가 성립한다.
 
-- 프레임워크(numpy/pytorch/tensorflow) × 난이도(easy/medium/hard) × 고정 seed 조합마다 골든 생성. (SIMULATE 셀만 — REAL/DETERMINISTIC은 골든 불필요)
+- 프레임워크(numpy/pytorch — tensorflow는 선택, 2026-07-12 기본 탭 제외) × 난이도(easy/medium/hard) × 고정 seed 조합마다 골든 생성. (SIMULATE 셀만 — REAL/DETERMINISTIC은 골든 불필요)
 - 캐시 키 = `hash(normalize(code)+vks_digest+seed+difficulty+framework+content_version)`로 색인.
 - 결정론 보정 계층을 반드시 통과한 출력만 저장(보정 전 raw LLM 출력 저장 금지).
 - 생성 비용(tokens/cost)을 `llm_usage_logs`에 적재 — 콘텐츠 빌드 원가 가시화.
@@ -105,3 +115,7 @@
 [향후 고도화 — AI 컴파일러] 게이트 착수 시 골든 출력의 수학적 정합성(단계 4 통과)·서술 자연스러움(로그가 실제 학습 로그처럼 읽히는가)도 사전 심사에 추가된다.
 
 사전 심사 결과는 `review_tasks.notes`에 첨부하여 사람 검수자의 부담을 줄인다. **최종 사인오프는 사람**이다(NFR 100% 사람 검수) — 에이전트는 검수 큐 품질을 높일 뿐 사람을 대체하지 않는다.
+
+### 문항(assessment) 사전 검수 추가 항목 (2026-07-12)
+
+암기형 문항(정의 재인만 측정) · 명백히 틀린 오답(변별력 없음) · 정답 티나는 선택지(정답만 유독 길거나 구체적) · 오답 해설 부실(왜 아닌지 없음) · concept_tags 오매핑(추천 정확성 직결) · 진단 뱅크 커버리지(6유형·영역 분포 — assessment-authoring.md §6 대조).

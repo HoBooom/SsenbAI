@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SsenbAI — GPU 없이 체화하는 AI 공부</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  html, body { margin:0; padding:0; background:#FFFFFF; }
+  body { font-family: Inter, Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color:#37352F; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; word-break: keep-all; }
+  a { color:#37352F; text-decoration:none; }
+  a:hover { color:#EB5757; }
+  * { box-sizing:border-box; }
+</style>
+</helmet>
+
+<!-- ══════════ 글로벌 내비게이션 ══════════ -->
+<div data-screen-label="글로벌 내비게이션" style="background:#FFFFFF;">
+  <div style="max-width:1080px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:32px;">
+    <a href="Home.dc.html" style="display:flex; align-items:center; gap:9px; flex-shrink:0;">
+      <img src="assets/SsenbAI_logo.png" alt="SsenbAI" style="width:28px; height:28px; border-radius:6px; display:block;">
+      <span style="font-size:19px; font-weight:700; letter-spacing:-0.4px; color:#37352F;">SsenbAI</span>
+    </a>
+    <div style="display:flex; gap:24px; align-items:center; font-size:14px;">
+      <a href="Home.dc.html" style="color:#9B9A97;">홈</a>
+      <a href="Curriculum.dc.html" style="color:#37352F;">커리큘럼</a>
+      <a href="Section.dc.html" style="color:#37352F;">학습하기</a>
+      <a href="News.dc.html" style="color:#37352F;">Tech 뉴스</a>
+      <a href="Pricing.dc.html" style="color:#37352F;">가격</a>
+    </div>
+    <div style="margin-left:auto; display:flex; align-items:center; gap:18px; flex-shrink:0;">
+      <a href="Login.dc.html" style="font-size:14px; color:#37352F;">로그인</a>
+      <a href="Diagnosis.dc.html" style="background:#EB5757; color:#FFFFFF; font-size:14px; font-weight:500; line-height:1; padding:9px 16px; border-radius:4px;" style-hover="background:#D64545; color:#FFFFFF;">무료 실력 진단</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 히어로 ══════════ -->
+<div data-screen-label="히어로" style="background:#FFFFFF;">
+  <div style="max-width:1080px; margin:0 auto; padding:76px 24px 48px; text-align:center;">
+      <h1 style="margin:0 0 22px; font-size:54px; font-weight:700; line-height:1.14; letter-spacing:-1.2px;">
+        AI 엔지니어가 되고 싶은데,<br>
+        지금 <span ref="{{ heroChipRef }}" style="display:inline-block; transform:rotate(-1deg); background:#2F80ED; color:#FFFFFF; border-radius:6px; padding:0.05em 0.35em; margin-top:0.1em;">뭘 모르는지</span> 알고 있나요?
+      </h1>
+      <p style="margin: 0 auto 28px; font-size: 17px; line-height: 1.6; color: #000000; max-width: 600px">
+        SsenbAI는 수학·모델·코드·실무 사례를 연결해 부족한 개념을 진단하고,<br>
+        AI 엔지니어로 성장할 로드맵을 제시합니다.
+      </p>
+      <div style="display:flex; gap:12px; justify-content:center;">
+        <a href="Diagnosis.dc.html" style="background:#EB5757; color:#FFFFFF; font-size:16px; font-weight:500; line-height:1; padding:14px 24px; border-radius:4px;" style-hover="background:#D64545; color:#FFFFFF;">무료 실력 진단하기</a>
+        <a href="Curriculum.dc.html" style="background:#FFFFFF; color:#37352F; font-size:16px; font-weight:500; line-height:1; padding:13px 23px; border-radius:4px; border:1px solid #D3D1CB;">AI 엔지니어 로드맵 보기</a>
+      </div>
+      <p style="margin:16px 0 0; font-size:13px; color:#9B9A97;">8문항 · 약 5분 · 가입 없이 바로 시작</p>
+  </div>
+
+  <!-- 5:5 — 실력 진단 / 학습 페이지 미리보기 -->
+  <div style="max-width:1080px; margin:0 auto; padding:0 24px 96px; display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:stretch;">
+
+    <!-- 좌: 실력 진단 -->
+    <div style="border:1px solid #E9E9E7; border-radius:8px; background:#FFFFFF; padding:30px 26px; display:flex; flex-direction:column;" data-comment-anchor="c176449ca8-div">
+      <div style="display:flex;">
+        <span style="display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:12px; font-weight:500; line-height:1.2; padding:3px 8px; border-radius:3px;">어디서 시작할지 막막하다면?</span>
+      </div>
+      <h2 style="margin:14px 0 14px; font-size:22px; font-weight:700; letter-spacing:-0.15px;">내 실력, 무료로 진단하고 빈틈 찾기</h2>
+
+      <div style="border:1px solid #E9E9E7; border-radius:6px; padding:14px 16px;">
+        <div style="display:flex; align-items:baseline; gap:10px;">
+          <span style="font-size:30px; font-weight:700; letter-spacing:-0.65px; line-height:1;">42%</span>
+          <span style="font-size:12.5px; font-weight:600;">AI 엔지니어 준비도</span>
+          <span style="margin-left:auto; display:inline-block; background:#FBF3DB; color:#DFAB01; font-size:11px; font-weight:500; line-height:1.2; padding:2px 7px; border-radius:3px;">기초 연결 단계</span>
+        </div>
+        <span style="display:block; height:5px; background:#EBECED; border-radius:2px; overflow:hidden; margin:9px 0 12px;"><span style="display:block; height:100%; width:42%; background:#219653;"></span></span>
+        <div style="display:flex; flex-direction:column; gap:7px; border-top:1px solid #E9E9E7; padding-top:11px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:106px; flex-shrink:0; font-size:12px;">수학-모델 연결</span>
+            <span style="flex:1; height:4px; background:#EBECED; border-radius:2px; overflow:hidden;"><span style="display:block; height:100%; width:55%; background:#219653;"></span></span>
+            <span style="width:50px; flex-shrink:0; font-size:11px; font-weight:600; color:#787774; text-align:right;">55%</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:106px; flex-shrink:0; font-size:12px;">코드 읽기</span>
+            <span style="flex:1; height:4px; background:#EBECED; border-radius:2px; overflow:hidden;"><span style="display:block; height:100%; width:60%; background:#219653;"></span></span>
+            <span style="width:50px; flex-shrink:0; font-size:11px; font-weight:600; color:#787774; text-align:right;">60%</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:106px; flex-shrink:0; font-size:12px;">프롬프트 판단</span>
+            <span style="flex:1; height:4px; background:#EBECED; border-radius:2px; overflow:hidden;"><span style="display:block; height:100%; width:40%; background:#219653;"></span></span>
+            <span style="width:50px; flex-shrink:0; font-size:11px; font-weight:600; color:#787774; text-align:right;">40%</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:106px; flex-shrink:0; font-size:12px;">데이터·평가 판단</span>
+            <span style="flex:1; height:4px; background:#EBECED; border-radius:2px; overflow:hidden;"><span style="display:block; height:100%; width:35%; background:#EB5757;"></span></span>
+            <span style="width:50px; flex-shrink:0; font-size:11px; font-weight:600; color:#E03E3E; text-align:right;">35% 취약</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:106px; flex-shrink:0; font-size:12px;">실무 파이프라인</span>
+            <span style="flex:1; height:4px; background:#EBECED; border-radius:2px; overflow:hidden;"><span style="display:block; height:100%; width:30%; background:#EB5757;"></span></span>
+            <span style="width:50px; flex-shrink:0; font-size:11px; font-weight:600; color:#E03E3E; text-align:right;">30% 취약</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:106px; flex-shrink:0; font-size:12px;">AI 코드 검증</span>
+            <span style="flex:1; height:4px; background:#EBECED; border-radius:2px; overflow:hidden;"><span style="display:block; height:100%; width:28%; background:#EB5757;"></span></span>
+            <span style="width:50px; flex-shrink:0; font-size:11px; font-weight:600; color:#E03E3E; text-align:right;">28% 취약</span>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:4px; border-top:1px solid #E9E9E7; margin-top:11px; padding-top:11px;">
+          <span style="display:inline-block; background:#FBE4E4; color:#E03E3E; font-size:11px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">data leakage</span>
+          <span style="display:inline-block; background:#FAEBDD; color:#D9730D; font-size:11px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">softmax dim</span>
+          <span style="display:inline-block; background:#FBF3DB; color:#DFAB01; font-size:11px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">불균형 지표</span>
+          <span style="display:inline-block; background:#FBE4E4; color:#E03E3E; font-size:11px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">model.eval()</span>
+          <span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:11px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">드리프트 모니터링</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:7px; border-top:1px solid #E9E9E7; margin-top:11px; padding-top:11px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="flex-shrink:0; width:16px; height:16px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#FBE4E4; color:#E03E3E; font-size:10px; font-weight:700;">✗</span>
+            <span style="flex:1; min-width:0; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Q3 · GPT 전처리 코드의 위험 찾기</span>
+            <span style="flex-shrink:0; font-size:10.5px; color:#9B9A97;">leakage 놓침</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="flex-shrink:0; width:16px; height:16px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#FBE4E4; color:#E03E3E; font-size:10px; font-weight:700;">✗</span>
+            <span style="flex:1; min-width:0; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Q7 · 평가 점수가 매번 달라지는 원인</span>
+            <span style="flex-shrink:0; font-size:10.5px; color:#9B9A97;">model.eval()</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="flex-shrink:0; width:16px; height:16px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#DDEDEA; color:#0F7B6C; font-size:10px; font-weight:700;">✓</span>
+            <span style="flex:1; min-width:0; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Q1 · 행렬 X @ W의 출력 shape 계산</span>
+            <span style="flex-shrink:0; font-size:10.5px; color:#9B9A97;">통과</span>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; border: 1px solid #E9E9E7; border-radius: 4px; padding: 9px 12px; margin-top: 11px; background-color: #F7F6F3">
+          <span style="flex:1; min-width:0; font-size:11.5px; line-height:1.45;"><strong>추천 시작점</strong> — 수학 챕터 2 · 행렬곱과 전치</span>
+          <span style="flex-shrink:0; background:#EB5757; color:#FFFFFF; font-size:10.5px; font-weight:500; line-height:1; padding:6px 9px; border-radius:3px;">학습 시작</span>
+        </div>
+        <p style="margin:10px 0 0; font-size:11px; line-height:1.5; color:#9B9A97;">결과를 저장하면 챕터를 마칠 때마다 준비도가 갱신됩니다.</p>
+      </div>
+      <div style="margin-top:auto; padding-top:24px;">
+        <a href="Diagnosis.dc.html" style="display:block; text-align:center; background:#EB5757; color:#FFFFFF; font-size:15px; font-weight:500; line-height:1; padding:13px 0; border-radius:4px;" style-hover="background:#D64545; color:#FFFFFF;">실력 진단해보기 →</a>
+      </div>
+    </div>
+
+    <!-- 우: 학습 페이지 미리보기 -->
+    <div style="border:1px solid #E9E9E7; border-radius:8px; background:#FFFFFF; padding:30px 26px; display:flex; flex-direction:column;" data-comment-anchor="25585519be-div">
+      <div style="display:flex;">
+        <span style="display:inline-block; background:#EAE4F2; color:#6940A5; font-size:12px; font-weight:500; line-height:1.2; padding:3px 8px; border-radius:3px;">전체 그림이 궁금하다면?</span>
+      </div>
+      <h2 style="margin:14px 0 14px; font-size:22px; font-weight:700; letter-spacing:-0.15px;">기초부터 운영까지, AI 엔지니어 로드맵</h2>
+      <div>
+        <div style="border:1px solid #E9E9E7; border-radius:6px; overflow:hidden;">
+          <div style="display:flex; align-items:center; gap:6px; background:#F7F6F3; border-bottom:1px solid #E9E9E7; padding:5px 9px;">
+            <span style="font-size:12px; font-weight:700;">기초</span>
+            <span style="font-size:9.5px; font-weight:600; letter-spacing:0.6px; color:#C4C3C0;">FOUNDATION</span>
+            <span style="margin-left:auto; display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:10.5px; font-weight:500; line-height:1.2; padding:2px 7px; border-radius:3px;">필수</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:6px;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #E9E9E7; border-radius:4px; padding:7px 8px;">
+              <span style="flex-shrink:0; width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#EBECED; color:#64645F; font-size:10px; font-weight:700;">1</span>
+              <span style="min-width:0; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">프로그래밍·데이터</span>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #E9E9E7; border-radius:4px; padding:7px 8px;">
+              <span style="flex-shrink:0; width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#EBECED; color:#64645F; font-size:10px; font-weight:700;">2</span>
+              <span style="min-width:0; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">수학 for 인공지능</span>
+              <span style="flex-shrink:0; width:6px; height:6px; border-radius:9999px; background:#0F7B6C;"></span>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center; color:#C4C3C0; font-size:12px; line-height:1; padding:4px 0;">↓</div>
+        <div style="border:1px solid #E9E9E7; border-radius:6px; overflow:hidden;">
+          <div style="display:flex; align-items:center; gap:6px; background:#F7F6F3; border-bottom:1px solid #E9E9E7; padding:5px 9px;">
+            <span style="font-size:12px; font-weight:700;">코어</span>
+            <span style="font-size:9.5px; font-weight:600; letter-spacing:0.6px; color:#C4C3C0;">CORE</span>
+            <span style="margin-left:auto; display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:10.5px; font-weight:500; line-height:1.2; padding:2px 7px; border-radius:3px;">필수</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:6px;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #E9E9E7; border-radius:4px; padding:7px 8px;">
+              <span style="flex-shrink:0; width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#EBECED; color:#64645F; font-size:10px; font-weight:700;">3</span>
+              <span style="min-width:0; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">머신러닝</span>
+              <span style="flex-shrink:0; width:6px; height:6px; border-radius:9999px; background:#2EAADC;"></span>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #E9E9E7; border-radius:4px; padding:7px 8px;">
+              <span style="flex-shrink:0; width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#EBECED; color:#64645F; font-size:10px; font-weight:700;">4</span>
+              <span style="min-width:0; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">딥러닝</span>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center; color:#C4C3C0; font-size:12px; line-height:1; padding:4px 0;">↓</div>
+        <div style="border:1px solid #E9E9E7; border-radius:6px; overflow:hidden;">
+          <div style="display:flex; align-items:center; gap:6px; background:#F7F6F3; border-bottom:1px solid #E9E9E7; padding:5px 9px;">
+            <span style="font-size:12px; font-weight:700;">LLM·에이전트 코어</span>
+            <span style="display:inline-block; background:#FBE4E4; color:#E03E3E; font-size:10.5px; font-weight:500; line-height:1.2; padding:2px 7px; border-radius:3px;">trend</span>
+            <span style="margin-left:auto; display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:10.5px; font-weight:500; line-height:1.2; padding:2px 7px; border-radius:3px;">필수</span>
+          </div>
+          <div style="padding:6px;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #E9E9E7; border-radius:4px; padding:7px 8px;">
+              <span style="flex-shrink:0; width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#EBECED; color:#64645F; font-size:10px; font-weight:700;">5</span>
+              <span style="min-width:0; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">LLM·에이전트 엔지니어링</span>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center; color:#C4C3C0; font-size:12px; line-height:1; padding:4px 0;">↓</div>
+        <div style="border:1px solid #E9E9E7; border-radius:6px; overflow:hidden;">
+          <div style="display:flex; align-items:center; gap:6px; background:#F7F6F3; border-bottom:1px solid #E9E9E7; padding:5px 9px;">
+            <span style="font-size:12px; font-weight:700;">전공 브랜치</span>
+            <span style="font-size:9.5px; font-weight:600; letter-spacing:0.6px; color:#C4C3C0;">BRANCH</span>
+            <span style="margin-left:auto; display:inline-block; background:#EBECED; color:#64645F; font-size:10.5px; font-weight:500; line-height:1.2; padding:2px 7px; border-radius:3px;">선택</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:6px;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #E9E9E7; border-radius:4px; padding:7px 8px;">
+              <span style="flex-shrink:0; width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#EBECED; color:#64645F; font-size:10px; font-weight:700;">6</span>
+              <span style="min-width:0; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">비전·멀티모달</span>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #E9E9E7; border-radius:4px; padding:7px 8px;">
+              <span style="flex-shrink:0; width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#EBECED; color:#64645F; font-size:10px; font-weight:700;">7</span>
+              <span style="min-width:0; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">생성형 모델링</span>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #E9E9E7; border-radius:4px; padding:7px 8px;">
+              <span style="flex-shrink:0; width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#EBECED; color:#64645F; font-size:10px; font-weight:700;">8</span>
+              <span style="min-width:0; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">강화학습</span>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #E9E9E7; border-radius:4px; padding:7px 8px;">
+              <span style="flex-shrink:0; width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#EBECED; color:#64645F; font-size:10px; font-weight:700;">9</span>
+              <span style="min-width:0; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">추천·GNN</span>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center; color:#C4C3C0; font-size:12px; line-height:1; padding:4px 0;">↓</div>
+        <div style="border:1px solid #E9E9E7; border-radius:6px; overflow:hidden;">
+          <div style="display:flex; align-items:center; gap:6px; background:#F7F6F3; border-bottom:1px solid #E9E9E7; padding:5px 9px;">
+            <span style="font-size:12px; font-weight:700;">수렴</span>
+            <span style="font-size:9.5px; font-weight:600; letter-spacing:0.6px; color:#C4C3C0;">PRODUCTION</span>
+            <span style="margin-left:auto; display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:10.5px; font-weight:500; line-height:1.2; padding:2px 7px; border-radius:3px;">필수</span>
+          </div>
+          <div style="padding:6px;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid #E9E9E7; border-radius:4px; padding:7px 8px;">
+              <span style="flex-shrink:0; width:17px; height:17px; display:inline-flex; align-items:center; justify-content:center; border-radius:3px; background:#EBECED; color:#64645F; font-size:10px; font-weight:700;">10</span>
+              <span style="min-width:0; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">배포·운영 (MLOps / LLMOps)</span>
+            </div>
+          </div>
+        </div>
+        <p style="margin:10px 0 0; font-size:11.5px; color:#9B9A97;"><span style="display:inline-block; width:6px; height:6px; border-radius:9999px; background:#0F7B6C; margin-right:4px;"></span>학습 가능 — 수학 · 챕터 2 공부 중 <span style="display:inline-block; width:6px; height:6px; border-radius:9999px; background:#2EAADC; margin:0 4px 0 10px;"></span>미리보기 — 머신러닝 5.3·5.4</p>
+      </div>
+      <div style="margin-top:auto; padding-top:24px;">
+        <a href="Curriculum.dc.html" style="display:block; text-align:center; background:#FFFFFF; color:#37352F; font-size:15px; font-weight:500; line-height:1; padding:12px 0; border-radius:4px; border:1px solid #D3D1CB;">AI 엔지니어 로드맵 보기 →</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════ 학습 페이지 크게 보기 ══════════ -->
+<div data-screen-label="학습 페이지 소개" style="background:#FFFFFF;">
+  <div style="max-width:1080px; margin:0 auto; padding:0 24px 96px;">
+    <span style="display:block; font-size:12px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#9B9A97; margin-bottom:10px; text-align:center;">Learning</span>
+    <h2 style="margin:0 0 12px; font-size:36px; font-weight:700; line-height:1.15; letter-spacing:-0.5px; text-align:center;">개념을 이해하고, 코드로 확인하고, 문제로 점검합니다.</h2>
+    <p style="margin: 0 auto 32px; font-size: 16px; line-height: 1.55; color: #000000; max-width: 660px; text-align: center">왜 필요한지 이해한 뒤 코드에서 어떻게 쓰이는지 확인하고, 바로 이어지는 문제로 스스로 설명하고 판단할 수 있는지 점검합니다. 수학은 AI에서의 역할부터, 모델은 원리·코드·활용 맥락까지 연결합니다.</p>
+
+    <div style="background:#FFFFFF; border-radius:8px; box-shadow:rgba(15,15,15,0.05) 0px 0px 0px 1px, rgba(15,15,15,0.08) 0px 3px 6px, rgba(15,15,15,0.06) 0px 9px 24px; overflow:hidden;">
+      <div style="display:flex; align-items:center; gap:6px; padding:10px 14px; border-bottom:1px solid #E9E9E7;">
+        <span style="width:10px; height:10px; border-radius:9999px; background:#EB5757;"></span>
+        <span style="width:10px; height:10px; border-radius:9999px; background:#F2C94C;"></span>
+        <span style="width:10px; height:10px; border-radius:9999px; background:#27AE60;"></span>
+        <span style="margin-left:8px; font-size:12px; font-weight:500; color:#9B9A97;">SsenbAI — 머신러닝 · 챕터 5.3 XGBoost의 정규화 — 과적합 제어</span>
+      </div>
+      <div style="display:flex;">
+        <div style="width:44%; flex-shrink:0; border-right:1px solid #E9E9E7; padding:22px 26px 26px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:12px; font-weight:700;">개념</span>
+            <span style="margin-left:auto; display:inline-flex; gap:2px; background:#F7F6F3; border:1px solid #E9E9E7; border-radius:4px; padding:2px;">
+              <span style="font-size:11px; font-weight:700; color:#37352F; background:#FFFFFF; box-shadow:rgba(15,15,15,0.06) 0px 0px 0px 1px, rgba(15,15,15,0.06) 0px 2px 4px; padding:4px 10px; border-radius:3px;">Easy</span>
+              <span style="font-size:11px; font-weight:600; color:#9B9A97; padding:4px 10px;">Master</span>
+            </span>
+          </div>
+          <h3 style="margin:16px 0 8px; font-size:17px; font-weight:700; letter-spacing:-0.1px;">2. 목적함수에 벌점을 더한다</h3>
+          <p style="margin:0 0 14px; font-size:13.5px; line-height:1.65;">XGBoost는 '얼마나 틀렸나(손실)'에 '나무가 얼마나 복잡한가(벌점)'를 더해 최소화합니다. 잎을 하나 늘릴 때마다 벌점 γ를 내야 하므로, 이득이 벌점보다 클 때만 가지를 칩니다.</p>
+          <div style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:4px; padding:12px 14px; text-align:center; margin-bottom:14px;">
+            <div style="font-size:14.5px; letter-spacing:0.2px; font-family:'STIX Two Math','Cambria Math',Georgia,serif;">Obj = Σ l(yᵢ, ŷᵢ) + γT + ½λ‖w‖²</div>
+            <p style="margin:6px 0 0; font-size:11.5px; color:#787774;">쉽게 말하면 — 틀린 만큼 + 복잡한 만큼, 둘 다 벌점</p>
+          </div>
+          <div style="display:flex; gap:10px; align-items:baseline; padding:7px 2px; border-bottom:1px solid #E9E9E7;">
+            <span style="flex-shrink:0; background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 6px; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:11px;">gamma</span>
+            <span style="font-size:12px; line-height:1.5; color:#787774;">분기 최소 이득 — 이보다 작으면 가지를 안 침</span>
+          </div>
+          <div style="display:flex; gap:10px; align-items:baseline; padding:7px 2px;">
+            <span style="flex-shrink:0; background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 6px; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:11px;">reg_lambda</span>
+            <span style="font-size:12px; line-height:1.5; color:#787774;">리프 출력값의 L2 — 예측을 보수적으로</span>
+          </div>
+        </div>
+        <div style="flex:1; min-width:0; padding:22px 26px 26px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:12px; font-weight:700;">실습 · 코드 학습</span>
+            <div style="margin-left:auto; display:flex; gap:4px;">
+              <span style="display:inline-block; font-size:10.5px; font-weight:500; line-height:1; padding:5px 9px; border-radius:3px; background:#F7F6F3; color:#9B9A97; border:1px solid #E9E9E7;">sklearn</span>
+              <span style="display:inline-block; font-size:10.5px; font-weight:700; line-height:1; padding:5px 9px; border-radius:3px; background:#2EAADC; color:#FFFFFF; border:1px solid #2EAADC;">XGBoost</span>
+              <span style="display:inline-block; font-size:10.5px; font-weight:500; line-height:1; padding:5px 9px; border-radius:3px; background:#F7F6F3; color:#9B9A97; border:1px solid #E9E9E7;">LightGBM</span>
+            </div>
+          </div>
+          <p style="margin:16px 0 6px; font-size:12.5px; color:#787774;"><span style="font-family:'SF Mono',Menlo,Consolas,monospace; font-size:11px; color:#0B6E99;">In [2]</span> · 규제를 끈 모델 vs 켠 모델 — train/valid AUC 격차</p>
+          <div style="border:1px solid #E9E9E7; border-radius:4px; overflow:hidden;">
+            <pre style="margin:0; padding:12px 14px; background:#F7F6F3; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:12px; line-height:1.7; overflow-x:auto;">tight = xgb.XGBClassifier(
+    max_depth=4, gamma=1.0,
+    reg_lambda=5.0, subsample=0.8)
+print('규제 ON :', auc_gap(tight))</pre>
+            <div style="border-top:1px solid #E9E9E7;">
+              <p style="margin:0; padding:7px 14px 0; font-size:10px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#9B9A97;">출력</p>
+              <pre style="margin:0; padding:3px 14px 11px; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:12px; line-height:1.65;">규제 OFF : (1.000, 0.871, gap 0.129)
+규제 ON  : (0.941, 0.902, gap 0.039)</pre>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; border-top:1px solid #E9E9E7; margin-top:16px; padding-top:14px;">
+            <span style="background:#2EAADC; color:#FFFFFF; font-size:12.5px; font-weight:500; line-height:1; padding:9px 14px; border-radius:3px;">문제 풀기</span>
+            <span style="font-size:12px; color:#9B9A97;">빈칸 채우기 1문항 — 이 목차의 핵심 파라미터</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:12px; margin-top:24px; justify-content:center;">
+      <a href="SectionML.dc.html" style="background:#191919; color:#FFFFFF; font-size:15px; font-weight:500; line-height:1; padding:12px 20px; border-radius:8px; display:inline-block;" style-hover="background:#37352F; color:#FFFFFF;">커리큘럼 확인하기</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 특징 3카드 ══════════ -->
+<div data-screen-label="특징" style="background:#FFFFFF;">
+  <div style="max-width:1080px; margin:0 auto; padding:0 24px 96px;">
+    <span style="display:block; font-size:12px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#9B9A97; margin-bottom:10px; text-align:center;">Problem</span>
+    <h2 style="margin:0 0 12px; font-size:36px; font-weight:700; line-height:1.15; letter-spacing:-0.5px; text-align:center;">혹시, 이런 상태 아닌가요?</h2>
+    <p style="margin: 0 auto 36px; font-size: 16px; line-height: 1.55; color: #000000; max-width: 560px; text-align: center">SsenbAI는 AI 엔지니어를 준비하는 사람들이 실제로 막히는 세 지점에서 출발했습니다.</p>
+    <!-- 문제 → 답, 한 카드 안 두 구역 · 그리드 행이 높이를 통일 -->
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; align-items:stretch;">
+
+
+
+      <div style="border:1px solid #E9E9E7; border-radius:8px; overflow:hidden; background:#FFFFFF; display:flex; flex-direction:column;">
+        <div style="padding:24px 24px 22px; height:210px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+            <span style="display:inline-block; background:#FBE4E4; color:#E03E3E; font-size:11px; font-weight:600; letter-spacing:0.5px; line-height:1.2; padding:2px 8px; border-radius:3px;">문제 상황</span>
+          </div>
+          <h3 style="margin:0 0 10px; font-size:18px; font-weight:700; line-height:1.45; letter-spacing:-0.2px;">"강의는 다 들었는데,<br>설명은 못 하겠어요"</h3>
+          <p style="margin:0; font-size:14px; line-height:1.65; color:#787774;">완강이 남기는 건 익숙함이지 실력이 아닙니다. 스스로 설명하고 판단할 수 있어야 면접에서도, 실무에서도 내 것입니다.</p>
+        </div>
+        <div style="margin-top: auto; border-top: 1px solid #CDE5DF; padding: 20px 24px; width: 335px; height: 204px; background-color: #F7F6F3">
+          <span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:11px; font-weight:600; letter-spacing:0.5px; line-height:1.2; padding:3px 9px; border-radius:3px; margin-bottom:10px;">SsenbAI의 해결</span>
+          <h4 style="margin:0 0 8px; font-size:15.5px; font-weight:700; line-height:1.45; letter-spacing:-0.1px;">완강이 아니라, 설명 가능성을 기준으로 학습합니다</h4>
+          <p style="margin:0; font-size:13.5px; line-height:1.65; color:#787774;">개념을 읽은 직후 "왜 그런가"를 묻습니다. 답이 막히면 관련 수학·모델·코드 설명으로 되돌아가, 들은 내용을 설명 가능한 지식으로 바꿉니다.</p>
+        </div>
+      </div><div style="border:1px solid #E9E9E7; border-radius:8px; overflow:hidden; background:#FFFFFF; display:flex; flex-direction:column;">
+        <div style="padding:24px 24px 22px; height:210px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+            <span style="display:inline-block; background:#FBE4E4; color:#E03E3E; font-size:11px; font-weight:600; letter-spacing:0.5px; line-height:1.2; padding:2px 8px; border-radius:3px;">문제 상황</span>
+          </div>
+          <h3 style="margin:0 0 10px; font-size:18px; font-weight:700; line-height:1.45; letter-spacing:-0.2px;">"GPT가 짜준 코드,<br>돌아가긴 하는데요"</h3>
+          <p style="margin:0; font-size:14px; line-height:1.65; color:#787774;">돌아가는 코드와 맞는 코드는 다릅니다. data leakage, 평가 지표, 모드 전환 — 오류는 조용히 지나갑니다. 그걸 잡는 눈이 실력입니다.</p>
+        </div>
+        <div style="margin-top: auto; border-top: 1px solid #CDE5DF; padding: 20px 24px; width: 328px; height: 204px; background-color: #F7F6F3">
+          <span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:11px; font-weight:600; letter-spacing:0.5px; line-height:1.2; padding:3px 9px; border-radius:3px; margin-bottom:10px;">SsenbAI의 해결</span>
+          <h4 style="margin:0 0 8px; font-size:15.5px; font-weight:700; line-height:1.45; letter-spacing:-0.1px;">AI가 낸 결과를 보고, 다음 질문을 정하는 힘을 기릅니다</h4>
+          <p style="margin:0; font-size:13.5px; line-height:1.65; color:#787774;">모델이 돌아간 뒤가 진짜 시작입니다. 성능 차이, 오류 패턴, 데이터 문제를 읽고 "무엇을 확인할지"와 "AI에게 무엇을 다시 시킬지"를 상황형 문제로 연습합니다.</p>
+        </div>
+      </div>
+
+      <div style="border:1px solid #E9E9E7; border-radius:8px; overflow:hidden; background:#FFFFFF; display:flex; flex-direction:column;">
+        <div style="padding:24px 24px 22px; height:210px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+            <span style="display:inline-block; background:#FBE4E4; color:#E03E3E; font-size:11px; font-weight:600; letter-spacing:0.5px; line-height:1.2; padding:2px 8px; border-radius:3px;">문제 상황</span>
+          </div>
+          <h3 style="margin:0 0 10px; font-size:18px; font-weight:700; line-height:1.45; letter-spacing:-0.2px;">"뭐부터 해야 할지 몰라<br>기초만 반복해요"</h3>
+          <p style="margin:0; font-size:14px; line-height:1.65; color:#787774;">부족한 건 의지가 아니라 시작점입니다. 내가 모르는 것부터 배우면 같은 자리를 맴돌지 않습니다.</p>
+        </div>
+        <div style="margin-top: auto; border-top: 1px solid #CDE5DF; padding: 20px 24px; width: 326px; height: 204px; background-color: #F7F6F3">
+          <span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:11px; font-weight:600; letter-spacing:0.5px; line-height:1.2; padding:3px 9px; border-radius:3px; margin-bottom:10px;">SsenbAI의 해결</span>
+          <h4 style="margin:0 0 8px; font-size:15.5px; font-weight:700; line-height:1.45; letter-spacing:-0.1px;">처음부터 다시가 아니라, 비어 있는 곳부터 시작합니다</h4>
+          <p style="margin:0; font-size:13.5px; line-height:1.65; color:#787774;">나에게 맞는 진단으로 수학·머신러닝·딥러닝·LLM 중 어디가 막혀 있는지 찾고, 지금 이어서 볼 챕터를 좁혀줍니다.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 뉴스 ══════════ -->
+<sc-if value="{{ showNews }}" hint-placeholder-val="{{ true }}">
+<div data-screen-label="뉴스" style="background:#FFFFFF;">
+  <div style="max-width:1080px; margin:0 auto; padding:0 24px 96px;">
+    <div style="text-align:center; margin-bottom:36px;">
+      <span style="display:block; font-size:12px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#9B9A97; margin-bottom:10px;">News</span>
+      <h2 style="margin:0 0 14px; font-size:36px; font-weight:700; line-height:1.15; letter-spacing:-0.5px;">빠르게 변하는 AI소식도 SsenbAI가 알려줍니다.</h2>
+      <a href="News.dc.html" style="font-size:14px; font-weight:500; color:#37352F; border-bottom:1px solid #37352F; padding-bottom:1px;">전체 보기 →</a>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px;">
+      <a href="News.dc.html" style="display:block; border:1px solid #E9E9E7; border-radius:8px; background:#FFFFFF; padding:24px; color:#37352F;">
+        <div style="display:flex; gap:6px; margin-bottom:14px;">
+          <span style="display:inline-block; background:#EAE4F2; color:#6940A5; font-size:12px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">연구</span>
+          <span style="display:inline-block; background:#FBE4E4; color:#E03E3E; font-size:12px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">심화</span>
+        </div>
+        <h3 style="margin:0 0 8px; font-size:17px; font-weight:600; line-height:1.4;">확산 모델 샘플링, 정류 흐름으로 8배 가속</h3>
+        <p style="margin:0 0 14px; font-size:14px; line-height:1.5; color:#787774;">소수 스텝으로도 품질 손실 없이 이미지를 생성하는 정류 흐름 변형이 보고됐다.</p>
+        <p style="margin:0; font-size:13px; color:#9B9A97;">arXiv 다이제스트 · 6월 30일</p>
+      </a>
+      <a href="News.dc.html" style="display:block; border:1px solid #E9E9E7; border-radius:8px; background:#FFFFFF; padding:24px; color:#37352F;">
+        <div style="display:flex; gap:6px; margin-bottom:14px;">
+          <span style="display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:12px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">산업</span>
+          <span style="display:inline-block; background:#FBF3DB; color:#DFAB01; font-size:12px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">중급</span>
+        </div>
+        <h3 style="margin:0 0 8px; font-size:17px; font-weight:600; line-height:1.4;">온디바이스 추론 칩, 국내 양산 시작</h3>
+        <p style="margin:0 0 14px; font-size:14px; line-height:1.5; color:#787774;">모바일·엣지용 저전력 NPU가 양산 단계에 들어갔다. 4비트 양자화 모델을 실시간 처리한다.</p>
+        <p style="margin:0; font-size:13px; color:#9B9A97;">테크 브리핑 · 6월 29일</p>
+      </a>
+      <a href="News.dc.html" style="display:block; border:1px solid #E9E9E7; border-radius:8px; background:#FFFFFF; padding:24px; color:#37352F;">
+        <div style="display:flex; gap:6px; margin-bottom:14px;">
+          <span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:12px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">오픈소스</span>
+          <span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:12px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">입문</span>
+        </div>
+        <h3 style="margin:0 0 8px; font-size:17px; font-weight:600; line-height:1.4;">경량 비전 백본 "TinyViT-Edge" 공개</h3>
+        <p style="margin:0 0 14px; font-size:14px; line-height:1.5; color:#787774;">CPU에서도 빠른 소형 ViT가 오픈소스로 풀렸다. 사전학습 가중치와 예제를 포함한다.</p>
+        <p style="margin:0; font-size:13px; color:#9B9A97;">오픈소스 위클리 · 6월 28일</p>
+      </a>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ══════════ CTA 밴드 ══════════ -->
+<div data-screen-label="CTA" style="background: #FFFFFF; border-top: 1px solid #E9E9E7; border-style: none">
+  <div style="max-width:1080px; margin:0 auto; padding:72px 24px 96px; text-align:center;">
+    <img src="assets/mascot-web.png" alt="노트북으로 공부하는 SsenbAI 학습자 캐릭터" style="width:212px; display:block; margin:0 auto 16px;">
+    <h2 style="margin:0 0 28px; font-size:44px; font-weight:700; line-height:1.08; letter-spacing:-0.875px;">
+      오늘은 <span style="display:inline-block; transform:rotate(1.2deg); background:#F2994A; color:#FFFFFF; border-radius:6px; padding:0.05em 0.35em;">뭘 모르는지</span>만 알아도 충분합니다
+    </h2>
+    <a href="Diagnosis.dc.html" style="background:#191919; color:#FFFFFF; font-size:15px; font-weight:500; line-height:1; padding:13px 22px; border-radius:8px; display:inline-block;" style-hover="background:#37352F; color:#FFFFFF;">무료 실력 진단하기</a>
+  </div>
+</div>
+
+<!-- ══════════ 푸터 ══════════ -->
+<div data-screen-label="푸터" style="background:#FFFFFF; border-top:1px solid #E9E9E7;">
+  <div style="max-width:1080px; margin:0 auto; padding:48px 24px 0; display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr; gap:32px;">
+    <div>
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+        <img src="assets/SsenbAI_logo.png" alt="" style="width:24px; height:24px; border-radius:5px;">
+        <span style="font-size:17px; font-weight:700; letter-spacing:-0.3px;">SsenbAI</span>
+      </div>
+      <p style="margin:0; font-size:13px; line-height:1.5; color:#787774;">GPU 없이 체화하는<br>AI 교육 플랫폼</p>
+    </div>
+    <div>
+      <p style="margin:0 0 10px; font-size:13px; font-weight:600;">학습</p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <a href="Diagnosis.dc.html" style="font-size:13px; color:#787774;">실력 진단</a>
+        <a href="Curriculum.dc.html" style="font-size:13px; color:#787774;">커리큘럼</a>
+        <a href="Curriculum.dc.html" style="font-size:13px; color:#787774;">수학 for 인공지능</a>
+        <a href="Section.dc.html" style="font-size:13px; color:#787774;">레슨 미리 보기</a>
+        <a href="News.dc.html" style="font-size:13px; color:#787774;">Tech 뉴스</a>
+      </div>
+    </div>
+    <div>
+      <p style="margin:0 0 10px; font-size:13px; font-weight:600;">계정</p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <a href="Login.dc.html" style="font-size:13px; color:#787774;">로그인</a>
+        <a href="Signup.dc.html" style="font-size:13px; color:#787774;">회원가입</a>
+        <a href="Account.dc.html" style="font-size:13px; color:#787774;">마이페이지</a>
+        <a href="Pricing.dc.html" style="font-size:13px; color:#787774;">Pro 가격</a>
+      </div>
+    </div>
+    <div>
+      <p style="margin:0 0 10px; font-size:13px; font-weight:600;">프로토타입</p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <a href="Admin.dc.html" style="font-size:13px; color:#787774;">관리 콘솔</a>
+        <a href="Mobile.dc.html" style="font-size:13px; color:#787774;">모바일 미리보기</a>
+        <a href="Explorations.dc.html" style="font-size:13px; color:#787774;">홈 시안 탐색 (3안)</a>
+      </div>
+    </div>
+  </div>
+  <div style="max-width:1080px; margin:32px auto 0; padding:16px 24px 24px; border-top:1px solid #E9E9E7; display:flex; justify-content:space-between;">
+    <span style="font-size:13px; color:#9B9A97;">© SsenbAI · Seoul, Korea</span>
+    <span style="font-size:13px; color:#9B9A97;">이용약관 · 개인정보처리방침</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;heroChipColor&quot;: {&quot;editor&quot;: &quot;color&quot;, &quot;default&quot;: &quot;#2F80ED&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;options&quot;: [&quot;#2F80ED&quot;, &quot;#219653&quot;, &quot;#F2994A&quot;, &quot;#EB5757&quot;, &quot;#9B51E0&quot;], &quot;section&quot;: &quot;히어로&quot;}, &quot;showNews&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;섹션&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.heroChipEl = null;
+  }
+  applyChip() {
+    if (this.heroChipEl && this.props.heroChipColor) {
+      this.heroChipEl.style.background = this.props.heroChipColor;
+    }
+  }
+  componentDidMount() { this.applyChip(); }
+  componentDidUpdate() { this.applyChip(); }
+  renderVals() {
+    return {
+      showNews: this.props.showNews ?? true,
+      heroChipRef: (el) => { this.heroChipEl = el; this.applyChip(); },
+    };
+  }
+}
+</script>
+</body>
+</html>

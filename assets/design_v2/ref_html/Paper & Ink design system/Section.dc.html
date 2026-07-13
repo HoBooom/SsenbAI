@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>행렬곱과 전치 — SsenbAI 학습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+  html, body { margin:0; padding:0; background:#FFFFFF; }
+  body { font-family: Inter, Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color:#37352F; -webkit-font-smoothing: antialiased; word-break: keep-all; }
+  a { color:#37352F; text-decoration:none; }
+  a:hover { color:#EB5757; }
+  button { font-family:inherit; }
+  * { box-sizing:border-box; }
+</style>
+</helmet>
+
+<!-- ══════════ 학습 상단 바 ══════════ -->
+<div data-screen-label="학습 상단 바" style="background:#FFFFFF; border-bottom:1px solid #E9E9E7; position:sticky; top:0; z-index:50;">
+  <div style="max-width:1200px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; gap:16px;">
+    <a href="Home.dc.html" style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+      <img src="assets/SsenbAI_logo.png" alt="SsenbAI" style="width:26px; height:26px; border-radius:5px; display:block;">
+    </a>
+    <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:#9B9A97; min-width:0;">
+      <a href="Curriculum.dc.html" style="color:#9B9A97;">수학 for 인공지능</a>
+      <span style="color:#C4C3C0;">/</span>
+      <a href="Curriculum.dc.html" style="color:#9B9A97;">챕터 2 · 선형대수 기초와 수치계산</a>
+      <span style="color:#C4C3C0;">/</span>
+      <span style="color:#37352F; font-weight:500; white-space:nowrap;">목차 1</span>
+    </div>
+    <div style="margin-left:auto; display:flex; align-items:center; gap:12px; flex-shrink:0;">
+      <span style="display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:12px; font-weight:500; line-height:1.2; padding:2px 8px; border-radius:3px;">공부 중</span>
+      <span style="font-size:13px; color:#9B9A97;">1 / 6</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 본문 그리드 ══════════ -->
+<div style="max-width:1200px; margin:0 auto; display:grid; grid-template-columns:264px 1fr; gap:0; align-items:start;">
+
+  <!-- 좌: 목차 사이드바 -->
+  <sc-if value="{{ showToc }}" hint-placeholder-val="{{ true }}">
+  <div data-screen-label="목차 사이드바" style="position:sticky; top:53px; height:calc(100vh - 53px); overflow-y:auto; background:#F7F6F3; border-right:1px solid #E9E9E7; padding:20px 12px 32px;">
+    <a href="Curriculum.dc.html" style="display:block; font-size:12px; font-weight:600; color:#787774; padding:4px 10px 12px;">← 커리큘럼</a>
+    <p style="margin:0 0 8px; padding:0 10px; font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#9B9A97;">선형대수 기초와 수치계산</p>
+    <div style="display:flex; flex-direction:column; gap:1px;">
+      <a href="Section.dc.html" style="display:flex; gap:8px; align-items:baseline; padding:6px 10px; border-radius:3px; background:#E9E9E7; color:#37352F;">
+        <span style="flex-shrink:0; font-size:12px; font-weight:600; color:#787774;">1</span>
+        <span style="font-size:13px; font-weight:600; line-height:1.45;">행렬곱과 전치</span>
+      </a>
+      <a href="Section.dc.html" style="display:flex; gap:8px; align-items:baseline; padding:6px 10px; border-radius:3px; color:#787774;" style-hover="background:#EFEEEA; color:#37352F;">
+        <span style="flex-shrink:0; font-size:12px; font-weight:500; color:#9B9A97;">2</span>
+        <span style="font-size:13px; line-height:1.45;">rank와 역행렬</span>
+      </a>
+      <a href="Section.dc.html" style="display:flex; gap:8px; align-items:baseline; padding:6px 10px; border-radius:3px; color:#787774;" style-hover="background:#EFEEEA; color:#37352F;">
+        <span style="flex-shrink:0; font-size:12px; font-weight:500; color:#9B9A97;">3</span>
+        <span style="font-size:13px; line-height:1.45;">broadcasting</span>
+      </a>
+      <a href="Section.dc.html" style="display:flex; gap:8px; align-items:baseline; padding:6px 10px; border-radius:3px; color:#787774;" style-hover="background:#EFEEEA; color:#37352F;">
+        <span style="flex-shrink:0; font-size:12px; font-weight:500; color:#9B9A97;">4</span>
+        <span style="font-size:13px; line-height:1.45;">부동소수점과 수치 안정성</span>
+      </a>
+      <a href="Section.dc.html" style="display:flex; gap:8px; align-items:baseline; padding:6px 10px; border-radius:3px; color:#787774;" style-hover="background:#EFEEEA; color:#37352F;">
+        <span style="flex-shrink:0; font-size:12px; font-weight:500; color:#9B9A97;">5</span>
+        <span style="font-size:13px; line-height:1.45;">condition number</span>
+      </a>
+      <a href="Section.dc.html" style="display:flex; gap:8px; align-items:baseline; padding:6px 10px; border-radius:3px; color:#787774;" style-hover="background:#EFEEEA; color:#37352F;">
+        <span style="flex-shrink:0; font-size:12px; font-weight:500; color:#9B9A97;">6</span>
+        <span style="font-size:13px; line-height:1.45;">AI 연결: GPU 위의 텐서 연산</span>
+      </a>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- 우: 본문 -->
+  <div data-screen-label="개념 본문" style="min-width:0; padding:44px 48px 96px;">
+    <div style="max-width:720px; margin:0 auto;">
+
+      <span style="display:block; font-size:12px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#9B9A97; margin-bottom:8px;">개념 · Section 1</span>
+      <h1 style="margin:0 0 28px; font-size:28px; font-weight:700; line-height:1.25; letter-spacing:-0.25px;">행렬곱과 전치 — 데이터를 한꺼번에 변환하기</h1>
+
+      <!-- 도입 훅 콜아웃 -->
+      <div style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:6px; padding:18px 22px; margin-bottom:32px;">
+        <p style="margin:0 0 12px; font-size:15px; line-height:1.65;"><span style="color:#EB5757; font-weight:700;">왜 배우나요?</span> — AI는 데이터를 한 개씩 다루지 않고 사진 수백 장·문장 수천 개를 한꺼번에 처리합니다. 그 '한꺼번에 변환'을 담당하는 연산이 행렬곱이라, 이걸 모르면 신경망이 무슨 계산을 하는지 읽을 수 없습니다.</p>
+        <p style="margin:0; font-size:15px; line-height:1.65;"><span style="color:#EB5757; font-weight:700;">AI 어디에 쓰이나요?</span> — 신경망의 한 층, GPT·Claude의 핵심인 Transformer의 어텐션이 모두 속을 열면 행렬곱입니다. "딥러닝은 결국 행렬곱을 아주 많이 하는 것"이라는 말이 과장이 아닙니다.</p>
+      </div>
+
+      <!-- §1 행렬곱 -->
+      <h3 style="margin:0 0 14px; font-size:20px; font-weight:700; letter-spacing:-0.1px;">행렬곱 — 데이터를 한꺼번에 변환할 때</h3>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.7;"><strong>행렬곱은 한 표의 행과 다른 표의 열을 짝지어, 곱하고 더해서 새 표를 만드는 연산</strong>입니다.</p>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.7;">왼쪽 행렬의 한 행은 "무엇을 얼마나 반영할지"를 담고 있고, 오른쪽 행렬의 한 열은 "계산에 들어갈 값들"을 담고 있습니다. 이 둘을 같은 위치끼리 곱한 뒤 모두 더하면 결과 행렬의 한 칸이 됩니다.</p>
+      <p style="margin:0 0 24px; font-size:16px; line-height:1.7;">그래서 행렬곱은 단순히 표끼리 곱하는 것이 아니라, 한쪽 표에 들어 있는 규칙을 이용해 다른 쪽 표의 데이터를 새 형태로 바꾸는 연산입니다.</p>
+
+      <!-- 시각자료: 행렬곱의 구조 (3상태) -->
+      <div style="border:1px solid #E9E9E7; border-radius:8px; overflow:hidden; margin-bottom:16px;">
+        <div style="padding:16px 16px 12px;">
+          <img src="{{ mmSrc }}" alt="{{ mmAlt }}" style="width:100%; display:block; border:1px solid #E9E9E7; border-radius:4px;">
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; padding:0 16px 14px;">
+          <span style="font-size:12px; font-weight:600; color:#787774; flex-shrink:0;">클릭 →</span>
+          <div style="display:inline-flex; gap:3px; background:#F7F6F3; border:1px solid #E9E9E7; border-radius:4px; padding:3px;">
+            <sc-for list="{{ mmBtns }}" as="b" hint-placeholder-count="3">
+              <button type="button" onClick="{{ b.pick }}" style="{{ b.style }}">{{ b.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="border-top:1px solid #E9E9E7; background:#FFFFFF; padding:14px 16px;">
+          <p style="margin:0 0 10px; font-size:14.5px; line-height:1.65; color:#37352F;"><strong>[칸 하나]</strong>에서는 결과 <span data-katex="C">C</span>의 첫 칸 하나가 어떻게 만들어지는지 봅니다 — 왼쪽 <span data-katex="A">A</span>의 <strong>1행</strong> <span data-katex="(1,\,2)">(1, 2)</span>과 위쪽 <span data-katex="B">B</span>의 <strong>1열</strong> <span data-katex="(5,\,7)">(5, 7)</span>을 짝지어 곱해 더한 <span data-katex="1\times5+2\times7=19">1×5+2×7=19</span>입니다. 파란 가로 띠와 세로 띠가 만나는 칸이 바로 그 자리입니다.</p>
+          <p style="margin:0 0 10px; font-size:14.5px; line-height:1.65; color:#37352F;"><strong>[행 하나]</strong>로 넘기면 같은 <span data-katex="A">A</span>의 1행을 <span data-katex="B">B</span>의 모든 열에 대고 훑어 <span data-katex="C">C</span>의 1행 전체 <span data-katex="(19,\,22)">(19, 22)</span>가 채워집니다.</p>
+          <p style="margin:0; font-size:14.5px; line-height:1.65; color:#37352F;"><strong>[전체]</strong>에서는 <span data-katex="A">A</span>의 2행까지 똑같이 훑어 네 칸이 모두 차고 <span data-katex="C=\begin{pmatrix}19&amp;22\\43&amp;50\end{pmatrix}">C=[[19,22],[43,50]]</span>이 완성됩니다. '행과 열이 만나 곱해서 더한다' — 이 한 문장이 그림 세 장에 다 들어 있습니다.</p>
+        </div>
+      </div>
+
+      <!-- 한 줄 정리 -->
+      <div style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:6px; padding:14px 20px; margin-bottom:36px;">
+        <p style="margin:0; font-size:15px; line-height:1.6;"><span style="color:#EB5757; font-weight:700;">한 줄 정리</span> — 행렬곱의 각 칸은 왼쪽 행렬의 한 행(row)과 오른쪽 행렬의 한 열(column)을 짝지어 곱해서 더한 값입니다.</p>
+      </div>
+
+      <div style="border-top:1px solid #E9E9E7; margin:0 0 36px;"></div>
+
+      <!-- 공식 카드 -->
+      <div style="border:1px solid #E9E9E7; border-radius:8px; padding:24px 28px; margin-bottom:36px;">
+        <div style="text-align:center; padding:6px 0 14px; font-size:20px;">
+          <span data-katex="C_{ij}=\sum_{t=1}^{k} A_{it}\,B_{tj}" data-display="true">C_ij = Σ A_it B_tj</span>
+        </div>
+        <p style="margin:0 0 4px; text-align:center; font-size:14px; color:#787774;"><span data-katex="C">C</span>의 <span data-katex="i">i</span>행 <span data-katex="j">j</span>열 = <span data-katex="A">A</span>의 <span data-katex="i">i</span>행과 <span data-katex="B">B</span>의 <span data-katex="j">j</span>열의 내적</p>
+        <p style="margin:0 0 18px; text-align:center; font-size:14.5px; font-weight:500; color:#37352F;">쉽게 말하면 — 행과 열을 짝지어 곱해 더한 값</p>
+        <div style="border-top:1px solid #E9E9E7; padding-top:14px; display:grid; grid-template-columns:auto 1fr; gap:8px 18px; align-items:baseline;">
+          <span style="font-size:14px;"><span data-katex="A">A</span></span><span style="font-size:13.5px; color:#787774;">왼쪽 행렬 (<span data-katex="m\times k">m×k</span>)</span>
+          <span style="font-size:14px;"><span data-katex="B">B</span></span><span style="font-size:13.5px; color:#787774;">오른쪽 행렬 (<span data-katex="k\times n">k×n</span>)</span>
+          <span style="font-size:14px;"><span data-katex="C">C</span></span><span style="font-size:13.5px; color:#787774;">곱 결과 <span data-katex="AB">AB</span> (<span data-katex="m\times n">m×n</span>)</span>
+          <span style="font-size:14px;"><span data-katex="k">k</span></span><span style="font-size:13.5px; color:#787774;">안쪽 차원 — <span data-katex="A">A</span>의 열 수 = <span data-katex="B">B</span>의 행 수</span>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid #E9E9E7; margin:0 0 36px;"></div>
+
+      <!-- §2 딥러닝의 엔진 -->
+      <h3 style="margin:0 0 14px; font-size:20px; font-weight:700; letter-spacing:-0.1px;">왜 행렬곱이 딥러닝의 엔진일까</h3>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.7;">행렬곱이 왜 그토록 중요할까요? <strong>신경망의 한 층(layer)이 하는 일이 정확히 이 행렬곱이기 때문입니다.</strong> 완전연결층(FC(fully connected) layer)의 핵심 계산은 <span data-katex="Y = XW + b">Y = XW + b</span>인데, 입력 데이터를 행으로 쌓은 배치 행렬 <span data-katex="X">X</span>에 가중치 행렬 <span data-katex="W">W</span>를 곱하면 수백 개의 샘플이 <strong>동시에</strong> 다음 표현으로 바뀝니다. 데이터를 한 개씩 100번 변환하는 대신, 100개를 쌓아 곱셈 한 번으로 끝내는 것이죠 — 위 그림에서 <span data-katex="A">A</span>의 행이 여러 개였던 것이 바로 이 '여러 데이터'에 해당합니다.</p>
+      <p style="margin:0 0 36px; font-size:16px; line-height:1.7;">요즘 많이 들리는 Transformer의 <strong>어텐션(attention)</strong>도 속을 열어 보면 행렬곱입니다. 토큰들의 질의 행렬 <span data-katex="Q">Q</span>와 키 행렬 <span data-katex="K">K</span>를 곱한 <span data-katex="QK^{T}">QK^T</span> 한 방으로 '어떤 토큰이 어떤 토큰과 얼마나 관련 있는지'를 전부 계산합니다. "딥러닝은 결국 행렬곱을 아주 많이 하는 것"이라는 말이 과장이 아닌 이유입니다.</p>
+
+      <div style="border-top:1px solid #E9E9E7; margin:0 0 36px;"></div>
+
+      <!-- §3 전치 -->
+      <h3 style="margin:0 0 14px; font-size:20px; font-weight:700; letter-spacing:-0.1px;">Transpose(전치) — 행과 열을 뒤집기</h3>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.7;">방금 <span data-katex="QK^{T}">QK^T</span>에서 <span data-katex="K">K</span> 위에 붙은 작은 <span data-katex="T">T</span>를 보셨나요? 이것이 <strong>전치(transpose)</strong>입니다. 전치는 표의 <strong>행과 열을 통째로 뒤집는</strong> 연산입니다. 예를 들어 학생×과목으로 적힌 성적표를 과목×학생 표로 돌려 놓으면, 담긴 점수는 그대로인데 행과 열만 자리를 맞바꿉니다. <span data-katex="A^{T}">A^T</span>라 쓰고, <span data-katex="(A^{T})_{ij}=A_{ji}">(A^T)_ij = A_ji</span> — <span data-katex="i">i</span>행 <span data-katex="j">j</span>열의 값이 <span data-katex="j">j</span>행 <span data-katex="i">i</span>열로 자리를 교체함을 의미합니다.</p>
+      <p style="margin:0 0 24px; font-size:16px; line-height:1.7;">전치가 실무에서 자주 등장하는 이유는 두 가지입니다. 첫째, 행렬곱은 '왼쪽 행렬의 열 수 = 오른쪽 행렬의 행 수'일 때만 성립하는데, 모양이 어긋날 때 한쪽을 전치해 방향을 맞춰 주면 곱이 성립합니다(어텐션의 <span data-katex="K^{T}">K^T</span>가 바로 이 역할입니다). 둘째, 곱과 전치가 만나면 재미있는 규칙이 하나 나옵니다 — <strong>곱을 전치하면 순서가 뒤집힙니다.</strong></p>
+
+      <!-- 공식 카드 2 -->
+      <div style="border:1px solid #E9E9E7; border-radius:8px; padding:24px 28px; margin-bottom:24px;">
+        <div style="text-align:center; padding:6px 0 14px; font-size:20px;">
+          <span data-katex="(AB)^{T}=B^{T}A^{T}" data-display="true">(AB)^T = B^T A^T</span>
+        </div>
+        <p style="margin:0 0 4px; text-align:center; font-size:14px; color:#787774;">곱을 전치하면 각 행렬을 전치하고 <strong>순서를 뒤집는다</strong></p>
+        <p style="margin:0 0 18px; text-align:center; font-size:14.5px; font-weight:500; color:#37352F;">쉽게 말하면 — (AB) 뒤집기 = (B 뒤집기) 곱하기 (A 뒤집기)</p>
+        <div style="border-top:1px solid #E9E9E7; padding-top:14px; display:grid; grid-template-columns:auto 1fr; gap:8px 18px; align-items:baseline;">
+          <span style="font-size:14px;"><span data-katex="A^{T}">A^T</span></span><span style="font-size:13.5px; color:#787774;"><span data-katex="A">A</span>의 전치 — <span data-katex="(A^{T})_{ij}=A_{ji}">(A^T)_ij = A_ji</span></span>
+          <span style="font-size:14px;"><span data-katex="B^{T}">B^T</span></span><span style="font-size:13.5px; color:#787774;"><span data-katex="B">B</span>의 전치</span>
+        </div>
+      </div>
+
+      <!-- 시각자료: 전치 (1상태) -->
+      <div style="border:1px solid #E9E9E7; border-radius:8px; overflow:hidden; margin-bottom:36px;">
+        <div style="padding:16px;">
+          <img src="assets/frames/transpose/flip.webp" alt="2×3 행렬 A의 행과 열을 뒤집으면 3×2 A.T가 되고 파란 행이 파란 열이 됨" style="width:100%; display:block; border:1px solid #E9E9E7; border-radius:4px;">
+        </div>
+        <p style="margin:0; padding:0 16px 14px; font-size:13px; color:#9B9A97;">전치 — 행과 열 뒤집기 · 파란 행이 파란 열이 됩니다</p>
+      </div>
+
+      <div style="border-top:1px solid #E9E9E7; margin:0 0 36px;"></div>
+
+      <!-- §4 표기 -->
+      <h3 style="margin:0 0 14px; font-size:20px; font-weight:700; letter-spacing:-0.1px;">표기</h3>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.7;">코드로 넘어가기 전에 <strong>수학 표기와 코드 표기의 차이</strong>를 짚어 두면 헷갈리지 않습니다. 세 가지만 기억하면 됩니다.</p>
+      <div style="display:flex; flex-direction:column; gap:12px; margin:0 0 16px;">
+        <div style="display:flex; gap:12px;">
+          <span style="flex-shrink:0; width:5px; height:5px; border-radius:9999px; background:#9B9A97; margin-top:11px;"></span>
+          <p style="margin:0; font-size:16px; line-height:1.7;"><strong>곱셈 기호</strong>: 수학에서는 <span data-katex="AB">AB</span>처럼 붙여 쓰거나 <span data-katex="A\times B">A×B</span>, <span data-katex="A\cdot B">A·B</span>로 씁니다. 그런데 코드에서 <code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:14px; font-family:'SF Mono',Menlo,Consolas,monospace;">A * B</code>라고 쓰면 <strong>행렬곱이 아니라</strong> 같은 자리끼리 곱하는 성분별 곱이 되어 버립니다. 진짜 행렬곱은 numpy에서 <strong><code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:14px; font-family:'SF Mono',Menlo,Consolas,monospace;">@</code> 기호</strong>(또는 <code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:14px; font-family:'SF Mono',Menlo,Consolas,monospace;">np.matmul</code>)로 씁니다 — <code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:14px; font-family:'SF Mono',Menlo,Consolas,monospace;">A @ B</code>.</p>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <span style="flex-shrink:0; width:5px; height:5px; border-radius:9999px; background:#9B9A97; margin-top:11px;"></span>
+          <p style="margin:0; font-size:16px; line-height:1.7;"><strong>전치</strong>: 수학의 <span data-katex="A^{T}">A^T</span>는 코드에서 <code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:14px; font-family:'SF Mono',Menlo,Consolas,monospace;">A.T</code>입니다.</p>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <span style="flex-shrink:0; width:5px; height:5px; border-radius:9999px; background:#9B9A97; margin-top:11px;"></span>
+          <p style="margin:0; font-size:16px; line-height:1.7;"><strong>첨자 시작 번호</strong>: 수학은 <span data-katex="C_{11}">C_11</span>처럼 <strong>1부터</strong> 세지만, 코드(파이썬·numpy)는 <strong>0부터</strong> 셉니다. 그래서 수학의 '1행 1열'은 코드에서 <code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:14px; font-family:'SF Mono',Menlo,Consolas,monospace;">C[0, 0]</code>입니다. 위 그림의 <span data-katex="C_{11}=19">C_11=19</span>가 코드에서는 <code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:14px; font-family:'SF Mono',Menlo,Consolas,monospace;">C[0, 0]</code>이라는 뜻이죠.</p>
+        </div>
+      </div>
+      <p style="margin:0 0 24px; font-size:16px; line-height:1.7;">이제 아래 코드로 직접 확인해 봅시다.</p>
+
+      <!-- 코드 블록 -->
+      <div style="border:1px solid #E9E9E7; border-radius:8px; overflow:hidden; margin-bottom:36px;">
+        <div style="display:flex; align-items:center; gap:8px; padding:10px 16px; border-bottom:1px solid #E9E9E7; background:#FFFFFF;">
+          <span style="font-size:13px; font-weight:600; color:#37352F;">코드로 확인</span>
+          <span style="display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:12px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">numpy</span>
+          <span style="margin-left:auto; font-size:12px; color:#9B9A97;">읽기 전용</span>
+        </div>
+        <pre style="margin:0; padding:16px 18px; background:#F7F6F3; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:13.5px; line-height:1.75; overflow-x:auto;"><span style="color:#6940A5;">import</span> numpy <span style="color:#6940A5;">as</span> np
+A = np.array([[<span style="color:#D9730D;">1</span>, <span style="color:#D9730D;">2</span>], [<span style="color:#D9730D;">3</span>, <span style="color:#D9730D;">4</span>]])
+B = np.array([[<span style="color:#D9730D;">5</span>, <span style="color:#D9730D;">6</span>], [<span style="color:#D9730D;">7</span>, <span style="color:#D9730D;">8</span>]])
+<span style="color:#0B6E99;">print</span>(A @ B)          <span style="color:#9B9A97;"># 행렬곱 C = AB  (수학의 A×B ↔ 코드의 @)</span>
+<span style="color:#0B6E99;">print</span>((A @ B).T)      <span style="color:#9B9A97;"># 곱의 전치 (AB)^T  (수학의 ^T ↔ 코드의 .T)</span>
+<span style="color:#0B6E99;">print</span>(B.T @ A.T)      <span style="color:#9B9A97;"># B^T A^T — 순서를 뒤집으면 같은 결과</span></pre>
+        <div style="border-top:1px solid #E9E9E7;">
+          <p style="margin:0; padding:8px 16px 0; font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#9B9A97;">출력</p>
+          <pre style="margin:0; padding:6px 18px 14px; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:13px; line-height:1.7; color:#37352F;">[[19 22]
+ [43 50]]
+[[19 43]
+ [22 50]]
+[[19 43]
+ [22 50]]</pre>
+        </div>
+        <p style="margin:0; padding:14px 16px; border-top:1px solid #E9E9E7; font-size:14.5px; line-height:1.65; color:#37352F;"><code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:13px; font-family:'SF Mono',Menlo,Consolas,monospace;">A @ B</code> 한 줄이 위 공식 <span data-katex="C_{ij}=\sum_t A_{it}B_{tj}">C_ij = Σ_t A_it B_tj</span> 그대로입니다 — 결과의 첫 칸 <code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:13px; font-family:'SF Mono',Menlo,Consolas,monospace;">C[0, 0]</code>은 <span data-katex="1\times5+2\times7=19">1×5+2×7=19</span>로, 그림의 [칸 하나]에서 본 값과 정확히 같습니다. 아래 두 줄은 <span data-katex="(AB)^{T}=B^{T}A^{T}">(AB)^T=B^T A^T</span>를 눈으로 확인합니다: <code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:13px; font-family:'SF Mono',Menlo,Consolas,monospace;">(A @ B).T</code>와 <code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:13px; font-family:'SF Mono',Menlo,Consolas,monospace;">B.T @ A.T</code>가 <strong>똑같은</strong> 행렬을 내므로, 곱을 전치하면 순서가 뒤집힌다는 규칙이 실제로 성립함을 볼 수 있습니다.</p>
+      </div>
+
+      <div style="border-top:1px solid #E9E9E7; margin:0 0 36px;"></div>
+
+      <!-- §5 마무리 -->
+      <h3 style="margin:0 0 14px; font-size:20px; font-weight:700; letter-spacing:-0.1px;">마무리하기</h3>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.7;">데이터를 다룰 때 행렬곱과 전치는 거의 매 순간에 숨어 있습니다.</p>
+      <div style="display:flex; flex-direction:column; gap:12px; margin:0 0 16px;">
+        <div style="display:flex; gap:12px;">
+          <span style="flex-shrink:0; width:5px; height:5px; border-radius:9999px; background:#9B9A97; margin-top:11px;"></span>
+          <p style="margin:0; font-size:16px; line-height:1.7;"><strong>배치 처리</strong>: 이미지 128장을 하나씩 처리하는 대신, 128장을 행으로 쌓은 행렬 <span data-katex="X">X</span>에 가중치 <span data-katex="W">W</span>를 한 번 곱해(<code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:14px; font-family:'SF Mono',Menlo,Consolas,monospace;">X @ W</code>) 전부 동시에 변환합니다. 이렇게 잘게 쪼개지는 곱셈이야말로 GPU가 가장 잘하는 일입니다(이 챕터 마지막 섹션에서 다시 만납니다).</p>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <span style="flex-shrink:0; width:5px; height:5px; border-radius:9999px; background:#9B9A97; margin-top:11px;"></span>
+          <p style="margin:0; font-size:16px; line-height:1.7;"><strong>임베딩 조회</strong>: 단어를 벡터로 바꾸는 임베딩 테이블도 커다란 행렬이고, 문장을 그 행렬에서 뽑아 오면 곧바로 다음 층의 행렬곱으로 들어갑니다.</p>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <span style="flex-shrink:0; width:5px; height:5px; border-radius:9999px; background:#9B9A97; margin-top:11px;"></span>
+          <p style="margin:0; font-size:16px; line-height:1.7;"><strong>shape 맞추기</strong>: 실전에서 가장 흔한 에러가 '모양이 안 맞아 곱이 안 되는' 경우입니다. 이럴 때 어느 한쪽을 <code style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 5px; font-size:14px; font-family:'SF Mono',Menlo,Consolas,monospace;">.T</code>로 전치해 안쪽 차원을 맞추는 일이 일상이죠.</p>
+        </div>
+      </div>
+      <p style="margin:0 0 44px; font-size:16px; line-height:1.7;">기억할 한 문장: <strong>행렬곱은 딥러닝의 엔진이고, 두 행렬의 '안쪽 차원'이 맞는지만 확인하면 대부분의 선형층·어텐션 계산을 읽을 수 있습니다.</strong></p>
+
+      <!-- 하단 내비게이션 -->
+      <div style="border-top:1px solid #E9E9E7; padding-top:20px; display:flex; align-items:center; gap:12px;">
+        <a href="Curriculum.dc.html" style="background:#FFFFFF; color:#37352F; font-size:14px; font-weight:500; line-height:1; padding:10px 16px; border-radius:4px; border:1px solid #D3D1CB;">← 커리큘럼</a>
+        <span style="margin-left:auto; font-size:13px; color:#9B9A97;">목차 1 / 6</span>
+        <a href="Section.dc.html" style="background:#2EAADC; color:#FFFFFF; font-size:14px; font-weight:500; line-height:1; padding:10px 16px; border-radius:3px;" style-hover="background:#2795C2; color:#FFFFFF;">완료하고 다음: rank와 역행렬 →</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;showToc&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;레이아웃&quot;}, &quot;frameDefault&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;one-cell&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;options&quot;: [&quot;one-cell&quot;, &quot;one-row&quot;, &quot;full&quot;], &quot;section&quot;: &quot;시각자료&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.FRAMES = {
+      "one-cell": { src: "assets/frames/matmul/one-cell.webp", alt: "결과 C의 1행 1열 칸 = A의 1행 (1,2)와 B의 1열 (5,7)의 내적 1×5+2×7=19", label: "칸 하나" },
+      "one-row": { src: "assets/frames/matmul/one-row.webp", alt: "A의 1행을 B의 모든 열에 훑어 C의 1행 전체 (19,22)가 채워진 상태", label: "행 하나" },
+      "full": { src: "assets/frames/matmul/full.webp", alt: "A의 2행까지 훑어 C=[[19,22],[43,50]] 네 칸이 모두 채워진 완성 상태", label: "전체" },
+    };
+    this.state = { mm: props.frameDefault ?? "one-cell" };
+    this._katexTimer = null;
+  }
+
+  renderKatex() {
+    if (!window.katex) {
+      this._katexTimer = setTimeout(() => this.renderKatex(), 150);
+      return;
+    }
+    const nodes = document.querySelectorAll("[data-katex]");
+    nodes.forEach((el) => {
+      if (el.getAttribute("data-katex-done") === "1") return;
+      try {
+        window.katex.render(el.getAttribute("data-katex"), el, {
+          throwOnError: false,
+          displayMode: el.hasAttribute("data-display"),
+        });
+        el.setAttribute("data-katex-done", "1");
+      } catch (e) { /* fallback text 유지 */ }
+    });
+  }
+  componentDidMount() { this.renderKatex(); }
+  componentDidUpdate() { this.renderKatex(); }
+  componentWillUnmount() { if (this._katexTimer) clearTimeout(this._katexTimer); }
+
+  renderVals() {
+    const cur = this.FRAMES[this.state.mm] ? this.state.mm : "one-cell";
+    const mmBtns = Object.keys(this.FRAMES).map((id) => {
+      const active = id === cur;
+      return {
+        label: this.FRAMES[id].label,
+        pick: () => this.setState({ mm: id }),
+        style: {
+          border: "none", cursor: "pointer", fontSize: "12px", lineHeight: 1,
+          padding: "6px 12px", borderRadius: "3px",
+          fontWeight: active ? 700 : 600,
+          color: active ? "#37352F" : "#787774",
+          background: active ? "#FFFFFF" : "transparent",
+          boxShadow: active ? "rgba(15,15,15,0.06) 0px 0px 0px 1px, rgba(15,15,15,0.06) 0px 2px 4px" : "none",
+        },
+      };
+    });
+    return {
+      showToc: this.props.showToc ?? true,
+      mmSrc: this.FRAMES[cur].src,
+      mmAlt: this.FRAMES[cur].alt,
+      mmBtns,
+    };
+  }
+}
+</script>
+</body>
+</html>

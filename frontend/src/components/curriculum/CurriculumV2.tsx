@@ -288,7 +288,42 @@ function ChapterRow({
 function Detail({ subject }: { subject: CSubject }) {
   const stage = findStageOf(subject.id);
   const available = subject.status === "available";
-  const [openChapter, setOpenChapter] = useState<number>(available ? 0 : 0);
+  // 원본: 공부 중인 챕터(studyingIdx 보유)를 기본 펼침 — 없으면 첫 챕터. (math → 챕터 2)
+  const initialOpen = Math.max(
+    0,
+    subject.chapters.findIndex((ch) => typeof ch.studyingIdx === "number"),
+  );
+  const [openSet, setOpenSet] = useState<Set<number>>(() => new Set([initialOpen]));
+  const allOpen = openSet.size === subject.chapters.length;
+
+  function toggleChapter(i: number) {
+    setOpenSet((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
+  }
+  function toggleAll() {
+    setOpenSet(allOpen ? new Set() : new Set(subject.chapters.map((_, i) => i)));
+  }
+
+  const toggleAllButton = (
+    <button
+      type="button"
+      onClick={toggleAll}
+      aria-expanded={allOpen}
+      className="flex shrink-0 items-center gap-1.5 rounded-[3px] border border-hairline bg-canvas px-2.5 py-1 text-[12.5px] font-medium text-secondary transition-colors hover:bg-surface-muted hover:text-ink"
+    >
+      {allOpen ? "전체 접기" : "전체 열기"}
+      <span
+        className="text-[12px] leading-none text-muted transition-transform"
+        style={{ transform: allOpen ? "rotate(180deg)" : "rotate(0deg)" }}
+      >
+        ⌄
+      </span>
+    </button>
+  );
 
   return (
     <div className="rounded-[8px] border border-hairline bg-canvas">
@@ -340,24 +375,38 @@ function Detail({ subject }: { subject: CSubject }) {
               </span>
               <span className="text-[13px] font-semibold text-ink">{subject.progress}%</span>
               <span className="text-[13px] text-muted">{subject.progressDetail} · {subject.chapters.length}개 챕터 · 권장 선행 없음</span>
+              <span className="ml-auto">{toggleAllButton}</span>
             </div>
           </>
         ) : (
-          <p className="mt-4 rounded-[4px] border border-hairline px-3.5 py-2.5 text-[13px] leading-[1.5] text-muted" style={{ background: "#F7F6F3" }}>
-            콘텐츠 준비 중인 과목입니다 — 아래에서 목차를 미리 볼 수 있습니다.
-          </p>
+          <>
+            <p className="mt-4 rounded-[4px] border border-hairline px-3.5 py-2.5 text-[13px] leading-[1.5] text-muted" style={{ background: "#F7F6F3" }}>
+              콘텐츠 준비 중인 과목입니다 — 아래에서 목차를 미리 볼 수 있습니다.
+            </p>
+            {subject.id === "machine-learning" && (
+              <Link
+                href="/preview/ml"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-[4px] border border-primary/40 bg-canvas px-3.5 py-2 text-[13px] font-medium text-primary transition-colors hover:bg-accent-surface"
+              >
+                미리보기 — 5.3·5.4 열람 가능 →
+              </Link>
+            )}
+          </>
         )}
       </div>
 
-      {/* 챕터 목차 */}
+      {/* 챕터 목차 — 준비 중 과목은 진도율 행이 없어 목차 상단 우측에 전체 열기/접기 배치 */}
       <div className="px-8 pb-6 pt-2">
+        {!available && (
+          <div className="flex items-center justify-end pb-1 pt-2.5">{toggleAllButton}</div>
+        )}
         {subject.chapters.map((ch, i) => (
           <ChapterRow
             key={ch.title}
             ch={ch}
             no={i + 1}
-            open={openChapter === i}
-            onToggle={() => setOpenChapter(openChapter === i ? -1 : i)}
+            open={openSet.has(i)}
+            onToggle={() => toggleChapter(i)}
             available={available}
             trackId={subject.trackId}
           />
@@ -386,7 +435,7 @@ export function CurriculumV2() {
       {/* 흐름 맵 + 상세 */}
       <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-10 px-6 pb-24 lg:grid-cols-[400px_1fr]">
         <FlowMap selectedId={selectedId} onPick={setSelectedId} />
-        <div className="lg:sticky lg:top-[81px] lg:max-h-[calc(100vh-97px)] lg:overflow-y-auto">
+        <div className="lg:sticky lg:top-[80px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
           <Detail key={subject.id} subject={subject} />
         </div>
       </div>

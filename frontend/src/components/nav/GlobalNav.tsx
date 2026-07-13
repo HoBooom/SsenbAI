@@ -16,7 +16,8 @@ const ITEMS: NavItem[] = [
   { label: "홈", href: "/", match: (p) => p === "/" },
   { label: "커리큘럼", href: "/curriculum", match: (p) => p.startsWith("/curriculum") },
   { label: "학습하기", href: MODEL_LESSON, match: (p) => p.startsWith("/lessons") },
-  { label: "뉴스", href: "/news", match: (p) => p.startsWith("/news") },
+  { label: "가격", href: "/pricing", match: (p) => p.startsWith("/pricing") },
+  { label: "Tech 뉴스", href: "/news", match: (p) => p.startsWith("/news") },
 ];
 
 const ADMIN_ROLES = new Set(["instructor", "org_admin", "super_admin"]);
@@ -24,14 +25,6 @@ const IS_API = DATA_SOURCE === "api";
 
 /* ---- 내 정보 드롭다운 아이콘 (작은 인라인 SVG, 토큰 색상 상속) ---- */
 
-function PersonIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-      <circle cx="12" cy="8" r="3.6" />
-      <path d="M5 20c1.4-3.2 4-4.8 7-4.8s5.6 1.6 7 4.8" />
-    </svg>
-  );
-}
 function GearIcon() {
   // Feather "settings" (MIT) — 표준 패스 사용(수제 패스는 형태 깨짐)
   return (
@@ -73,7 +66,19 @@ function LogoutIcon() {
   );
 }
 
-/** 로그인 후 "내 정보" 드롭다운 — 서비스가 제공하는 항목만 노출한다. */
+/** 시안의 로그인 상태 표시 — 이니셜 아바타 칩(26px, 옅은 블루) + 이름. */
+function AvatarChip({ name }: { name: string }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full bg-tag-blue-bg text-[12px] font-bold text-tag-blue-text">
+        {name.charAt(0) || "학"}
+      </span>
+      <span className="text-[14px] font-medium text-muted">{name}</span>
+    </span>
+  );
+}
+
+/** 로그인 후 "내 정보" 드롭다운 — 트리거는 시안의 아바타 칩+이름, 항목은 서비스 제공분만. */
 function AccountMenu({
   user,
   onNavigate,
@@ -111,16 +116,15 @@ function AccountMenu({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2 rounded-md bg-black px-5 py-[11px] text-[15px] font-bold text-on-dark transition-transform duration-100 active:scale-95"
+        className="flex items-center rounded-md transition-transform duration-100 active:scale-[0.97]"
       >
-        <PersonIcon />
-        내 정보
+        <AvatarChip name={user.name} />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+10px)] w-[264px] rounded-card border border-hairline bg-canvas p-2 shadow-why"
+          className="absolute right-0 top-[calc(100%+12px)] w-[264px] rounded-card border border-hairline bg-canvas p-2 shadow-why"
         >
           {/* 사용자 정보 */}
           <div className="px-3 pb-3 pt-2">
@@ -190,12 +194,23 @@ export function GlobalNav() {
     setConfirmOpen(true);
   }
 
-  const blackPill =
-    "rounded-md bg-black px-5 py-[11px] text-[15px] font-bold text-on-dark transition-transform duration-100 active:scale-95";
+  // 마케팅 CTA(디자인 v3) — 비로그인: 코랄 "무료 실력 진단"(→/diagnosis, 홈 포함 전 페이지 동일).
+  // 로그인(api 모드): 기존 "이어서 학습"(→학습) 유지.
+  const cta =
+    IS_API && user
+      ? { label: "이어서 학습", href: MODEL_LESSON }
+      : { label: "무료 실력 진단", href: "/diagnosis" };
+
+  const linkCls = (active: boolean) =>
+    `whitespace-nowrap text-[14px] transition-colors hover:text-coral ${
+      active ? "text-muted" : "text-ink"
+    }`;
+  const ctaCls =
+    "whitespace-nowrap rounded-[4px] bg-coral px-4 py-[9px] text-[14px] font-medium leading-none text-on-dark transition-colors hover:bg-coral-active";
 
   return (
-    <header className="frosted chrome-enter sticky top-0 z-50 border-b border-border-nav">
-      <nav className="mx-auto flex h-[72px] max-w-[1200px] items-center gap-6 px-4 sm:px-6">
+    <header className="chrome-enter sticky top-0 z-50 bg-canvas">
+      <nav className="mx-auto flex max-w-[1200px] items-center gap-6 px-4 py-3 sm:px-6 md:gap-8 md:py-3.5">
         <Link
           href="/"
           onClick={close}
@@ -204,40 +219,29 @@ export function GlobalNav() {
           <Logo />
         </Link>
 
-        <div className="hidden min-w-0 flex-1 items-center justify-center gap-[26px] md:flex">
-          {ITEMS.map((it) => {
-            const active = it.match(pathname);
-            return (
-              <Link
-                key={it.label}
-                href={it.href}
-                className={`whitespace-nowrap py-1 text-[15px] font-medium transition-transform duration-100 active:scale-[0.96] ${
-                  active ? "text-primary" : "text-ink-nav"
-                }`}
-              >
-                {it.label}
-              </Link>
-            );
-          })}
+        {/* 시안: 링크는 로고 옆 좌측 정렬, 현재 페이지 = muted */}
+        <div className="hidden min-w-0 items-center gap-6 md:flex">
+          {ITEMS.map((it) => (
+            <Link key={it.label} href={it.href} className={linkCls(it.match(pathname))}>
+              {it.label}
+            </Link>
+          ))}
         </div>
 
-        <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+        <div className="ml-auto hidden shrink-0 items-center gap-[18px] md:flex">
           {!IS_API ? (
-            <Link href="/me" className={blackPill}>
+            <Link href="/me" className="text-[14px] text-ink transition-colors hover:text-coral">
               내 정보
             </Link>
           ) : user ? (
             <AccountMenu user={user} onNavigate={close} onLogout={() => setConfirmOpen(true)} />
           ) : (
-            <Link href="/login" className={blackPill}>
+            <Link href="/login" className="text-[14px] text-ink transition-colors hover:text-coral">
               로그인
             </Link>
           )}
-          <Link
-            href={MODEL_LESSON}
-            className="whitespace-nowrap rounded-md bg-coral px-5 py-[11px] text-[15px] font-bold text-on-dark transition-transform duration-100 hover:bg-coral-active active:scale-95"
-          >
-            학습하기
+          <Link href={cta.href} className={ctaCls}>
+            {cta.label}
           </Link>
         </div>
 
@@ -247,7 +251,7 @@ export function GlobalNav() {
           onClick={() => setOpen((o) => !o)}
           aria-label="메뉴"
           aria-expanded={open}
-          className="ml-auto flex h-11 w-11 items-center justify-center rounded-md text-ink-nav transition-transform duration-100 active:scale-95 md:hidden"
+          className="ml-auto flex h-10 w-10 items-center justify-center rounded-md text-ink transition-transform duration-100 active:scale-95 md:hidden"
         >
           <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden>
             {open ? (
@@ -270,7 +274,7 @@ export function GlobalNav() {
       </nav>
 
       {open && (
-        <div className="absolute inset-x-0 top-full border-b border-border-nav bg-canvas md:hidden">
+        <div className="absolute inset-x-0 top-full border-b border-hairline bg-canvas md:hidden">
           <div className="mx-auto flex max-w-[1200px] flex-col px-4 py-3 sm:px-6">
             {ITEMS.map((it) => {
               const active = it.match(pathname);
@@ -279,8 +283,8 @@ export function GlobalNav() {
                   key={it.label}
                   href={it.href}
                   onClick={close}
-                  className={`border-b border-border-soft py-3.5 text-[16px] font-medium ${
-                    active ? "text-primary" : "text-ink-nav"
+                  className={`border-b border-border-soft py-3.5 text-[15px] font-medium ${
+                    active ? "text-muted" : "text-ink"
                   }`}
                 >
                   {it.label}
@@ -290,20 +294,20 @@ export function GlobalNav() {
             {IS_API && user && (
               <>
                 <div className="border-b border-border-soft py-3.5">
-                  <div className="text-[14px] font-semibold text-ink-nav">{user.name}</div>
-                  <div className="text-[12px] font-medium text-faint">{user.email}</div>
+                  <AvatarChip name={user.name} />
+                  <div className="mt-1 text-[12px] font-medium text-faint">{user.email}</div>
                 </div>
                 <Link
                   href="/me"
                   onClick={close}
-                  className="flex items-center gap-2.5 border-b border-border-soft py-3.5 text-[15px] font-medium text-ink-nav"
+                  className="flex items-center gap-2.5 border-b border-border-soft py-3.5 text-[14px] font-medium text-ink"
                 >
                   <GearIcon />계정 설정
                 </Link>
                 <Link
                   href="/curriculum"
                   onClick={close}
-                  className="flex items-center gap-2.5 border-b border-border-soft py-3.5 text-[15px] font-medium text-ink-nav"
+                  className="flex items-center gap-2.5 border-b border-border-soft py-3.5 text-[14px] font-medium text-ink"
                 >
                   <ProgressIcon />내 학습 진도
                 </Link>
@@ -311,7 +315,7 @@ export function GlobalNav() {
                   <Link
                     href="/admin"
                     onClick={close}
-                    className="flex items-center gap-2.5 border-b border-border-soft py-3.5 text-[15px] font-medium text-ink-nav"
+                    className="flex items-center gap-2.5 border-b border-border-soft py-3.5 text-[14px] font-medium text-ink"
                   >
                     <ConsoleIcon />관리 콘솔
                   </Link>
@@ -323,7 +327,7 @@ export function GlobalNav() {
                 <Link
                   href="/me"
                   onClick={close}
-                  className="flex-1 rounded-md bg-black py-[11px] text-center text-[15px] font-bold text-on-dark transition-transform duration-100 active:scale-95"
+                  className="flex-1 rounded-[4px] border border-border-input py-[11px] text-center text-[14px] font-medium text-ink transition-colors hover:bg-surface-muted"
                 >
                   내 정보
                 </Link>
@@ -331,7 +335,7 @@ export function GlobalNav() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex-1 rounded-md bg-black py-[11px] text-center text-[15px] font-bold text-on-dark transition-transform duration-100 active:scale-95"
+                  className="flex-1 rounded-[4px] border border-border-input py-[11px] text-center text-[14px] font-medium text-ink transition-colors hover:bg-surface-muted"
                 >
                   로그아웃
                 </button>
@@ -339,17 +343,17 @@ export function GlobalNav() {
                 <Link
                   href="/login"
                   onClick={close}
-                  className="flex-1 rounded-md bg-black py-[11px] text-center text-[15px] font-bold text-on-dark transition-transform duration-100 active:scale-95"
+                  className="flex-1 rounded-[4px] border border-border-input py-[11px] text-center text-[14px] font-medium text-ink transition-colors hover:bg-surface-muted"
                 >
                   로그인
                 </Link>
               )}
               <Link
-                href={MODEL_LESSON}
+                href={cta.href}
                 onClick={close}
-                className="flex-1 rounded-md bg-coral py-[11px] text-center text-[15px] font-bold text-on-dark transition-transform duration-100 hover:bg-coral-active active:scale-95"
+                className="flex-1 rounded-[4px] bg-coral py-[11px] text-center text-[14px] font-medium text-on-dark transition-colors hover:bg-coral-active"
               >
-                학습하기
+                {cta.label}
               </Link>
             </div>
           </div>

@@ -23,23 +23,25 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 
 ## 2. 레슨 구조
 
-각 레슨 = 개념(좌) + 노트북(우, `Cell[]`). 정확한 JSON 스키마·파일 레이아웃은 **[docs/content-schema.md](../../../docs/content-schema.md)** 가 정본이다. [MVP] 셀 모델: `id, type(code/markdown), intentional_error, learning_objective, frameworks{numpy|pytorch|tensorflow}` → 각 프레임워크는 `variants{easy,medium,hard}`, 각 변형은 `full_solution, slots, block_split, distractors(medium만), static_output, reveal_on_complete, hints`. (`classification`/`golden_required`는 [향후 고도화 — AI 컴파일러] 단계에서만 부활, §3 참조.)
+**[신설 2026-07-12] 문항 저작**: 진단/실력 점검 문항(뱅크)과 레슨 퀴즈(섹션 말미 판단 문제)는 `assessment.v1`(content-schema §10)로 저작한다 — 표준은 **[references/assessment-authoring.md](references/assessment-authoring.md) 필독**. 레슨 저작 시 섹션마다 "이 개념을 확인할 판단 문제가 가능한가"를 검토하고, 가능하면 레슨 `assessment.json`에 1개 이상 저작한다(North Star = 판단 문제 완료).
 
-- **개념(좌)**: 텍스트·수식(KaTeX)·다이어그램. [MVP] 수학 concept-only 레슨은 단일 본문(easy/master 없음) — 신규 저작은 **`body.flow` [시각→설명] 교차 블록 흐름**(content-schema §3.2)으로 저작하며, 상세 표준은 **[references/math-track.md](references/math-track.md) 필독**. 기존 실습/모델 레슨은 `easy`(직관·비유 중심, 수식 최소)와 `master`(대학 전공생·석사 수준의 학문적 깊이 — 수식 유도·논문 인용·내부 구현·엣지케이스) 두 본문을 유지한다. 설명 본문은 렌더 전용이며 실행되지 않으므로 골든·캐시(cache_key)와 무관하다.
+각 레슨 = 개념(좌) + 노트북(우, `Cell[]`). 정확한 JSON 스키마·파일 레이아웃은 **[docs/content-schema.md](../../../docs/content-schema.md)** 가 정본이다. [MVP] 셀 모델: `id, type(code/markdown), intentional_error, learning_objective, frameworks{numpy|pytorch} — 필수 2종(tensorflow는 선택·미렌더, 2026-07-12 MVP 기본 탭 제외)` → 각 프레임워크는 `variants{easy,medium,hard}`, 각 변형은 `full_solution, slots, block_split, distractors(medium만), static_output, reveal_on_complete, hints`. (`classification`/`golden_required`는 [향후 고도화 — AI 컴파일러] 단계에서만 부활, §3 참조.)
+
+- **개념(좌)**: 텍스트·수식(KaTeX)·다이어그램. **[변경됨 2026-07-12] 전 트랙 = `body` 단일 본문 — 이중 깊이(easy/master)는 폐지한다**(타깃이 AI 엔지니어 지망 성인 단일층으로 확정 — 이중 본문은 이중학습·저작 2배 문제). 신규 저작은 **`body.flow` [시각→설명] 교차 블록 흐름**(content-schema §3.2), math 상세 표준은 **[references/math-track.md](references/math-track.md) 필독**. 목표 깊이 = 실무·AI 엔지니어 활용에 충분한 수준(리서치 배제) — 기존 master급 심화는 단일 본문에 필요한 만큼 통합. 기존 easy/master 저작분은 레거시 유예(재저작 시 이관). 설명 본문은 렌더 전용이며 실행되지 않으므로 골든·캐시(cache_key)와 무관하다.
 - **노트북(우)**: 셀을 학습 흐름대로 배열 — `import`/데이터 로딩 → 모델 정의 → 학습 → 평가·시각화. 한 셀은 한 개념. [MVP] 각 코드 셀은 블록 배치형 빈칸 채우기로 저작한다(§4·§4c).
 - **개념↔실습 정합**: 좌측에서 설명한 개념이 우측 셀에서 실제로 실행·관찰되도록 1:1로 잇는다.
 - **개념 전용 레슨(수학 트랙 기본)**: 코드가 등장하지 않는 레슨은 notebook.json·블록 셀을 저작하지 않는다 — concept.json의 단일 `body`로 완결한다. 수학 깊이 기준(리서치 배제·실무 충분·직관 경험)·구성·시각자료 표준은 [references/math-track.md](references/math-track.md).
 
-## 2b. 설명 톤·깊이 기준 (easy/master 공통 원칙 — 일반 실습/모델 레슨)
+## 2b. 설명 톤·깊이 기준 (단일 본문 — 전 트랙 공통) [변경됨 2026-07-12]
 
-독자 페르소나는 **두 깊이 모두 "처음 배우는 고등학생"**이다. easy와 master의 차이는 친절함이 아니라 **비유 밀도와 학문적 깊이**다. (수학 트랙의 깊이 기준은 다르다 — 리서치 배제·실무 충분·직관 경험 중심, [references/math-track.md](references/math-track.md) §1. 아래 공통·어체 원칙은 수학에도 상속된다.)
+독자 = **AI 엔지니어 지망 성인 학습자(입문~초중급, 비전공 포함 — 전략 v1.1 페르소나 A~D: 관련학과 3~4학년 취준생·GPT 의존 독학자·직무 전환 개발자·진입 탐색 초심자)**. 배경지식 없이도 따라올 수 있는 친절함을 유지하되 실무 어휘로 착지한다. 깊이 기준 = **실무·AI 엔지니어 활용에 충분한 수준, 리서치 깊이 배제**(수학 트랙 기준의 전 트랙 확대 — math-track.md §1). 단일 본문 안에서의 깊이 배분: 직관·비유로 열고 → 정확한 정의·수식으로 착지하고 → AI/실무 사용 장면으로 닫는다. 수식 유도·내부 구현·엣지케이스는 엔지니어 실무에 필요한 만큼만.
 
 - **공통**: 친절하고 자세하게. 전문용어는 첫 등장 시 한 줄로 풀어 도입("합성곱(convolution) — 필터를 이미지 위에서 밀며 곱해 더하는 연산")하고, 단계 사이의 논리를 건너뛰지 않는다. "당연히", "자명하게"로 비약하지 않는다.
 - **어체 = ~습니다체 통일(2026-07-06 확정)**: 학습자 노출 산문(body_md·summary one_liner/note/meaning·code_illustration explanation_md·sub_topics summary 등)은 모두 **친절한 ~습니다체(존댓말)**로 쓴다. "~이다/~한다/~해 보자" 반말 서술체 금지("~입니다/~합니다/~해 볼까요?"로). 제목(title)·표·기호 뜻풀이의 간결한 명사형 종결은 허용. 챕터·레슨 간 어체 혼용은 검수 반려 사유.
-- **easy**: 직관·**비유를 더 많이** 넣어 더 쉽게 만든다. 일상 비유·그림·구체 예시가 주 재료, 수식은 최소. 비유 없이 정의만 나열하면 easy가 아니다.
-- **master**: 도달할 깊이는 **대학 전공생·석사 수준**(수식 유도 전 과정, 논문 인용, 내부 구현, 엣지케이스). 단, 깊어질수록 더 친절해져야 한다 — 유도의 각 스텝에 "왜 이 항이 나오는지"를 붙이고, 기호는 처음 쓸 때 정의한다.
-- **나쁜 예(master)**: "역전파는 연쇄법칙에 의해 $\delta^{(l)} = (W^{(l+1)})^T\delta^{(l+1)} \odot \sigma'(z^{(l)})$이다." — 압축·건조, 기호 미정의.
-- **좋은 예(master)**: "출력층의 오차가 앞 층으로 어떻게 전달될까요? 연쇄법칙을 한 층씩 적용해 봅시다. 먼저 $\delta^{(l)}$을 'l층이 최종 손실에 기여한 정도'로 정의하면 … (각 항의 의미를 짚으며 유도) … 이렇게 $(W^{(l+1)})^T$가 곱해지는 이유는 순전파에서 곱했던 가중치를 따라 오차가 거슬러 올라가기 때문입니다."
+- 수식·유도를 다룰 때도 친절함을 유지한다 — 유도의 각 스텝에 "왜 이 항이 나오는지"를 붙이고, 기호는 처음 쓸 때 정의한다.
+- **나쁜 예**: "역전파는 연쇄법칙에 의해 $\delta^{(l)} = (W^{(l+1)})^T\delta^{(l+1)} \odot \sigma'(z^{(l)})$이다." — 압축·건조, 기호 미정의.
+- **좋은 예**: "출력층의 오차가 앞 층으로 어떻게 전달될까요? 연쇄법칙을 한 층씩 적용해 봅시다. 먼저 $\delta^{(l)}$을 'l층이 최종 손실에 기여한 정도'로 정의하면 … (각 항의 의미를 짚으며 유도) … 이렇게 $(W^{(l+1)})^T$가 곱해지는 이유는 순전파에서 곱했던 가중치를 따라 오차가 거슬러 올라가기 때문입니다."
+- (구 easy/master 이중 깊이 규칙은 2026-07-12 폐지 — 비유는 정의 선행·1:1 대응 등 math-track §2b 비유 원칙을 전 트랙 공통으로 따른다.)
 
 ## 2c. 수학 트랙 저작 — [references/math-track.md](references/math-track.md) [2026-07-07 개편]
 
@@ -51,11 +53,11 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 
 > **레거시(2026-07-06 정리 카드 체계) — math 신규 사용 중단**: `summary`(one_liner·formulas·cautions·symbols·narrative)와 `code_illustration`은 수학 신규 저작에서 쓰지 않는다 — 공식 정리는 flow의 `formula` 블록, 코드는 `code` 블록으로 통합(세부 저작 규칙은 이관되어 math-track.md §2에 보존). 기존 데이터는 재저작 시 이관(매핑표: math-track.md §6), 그때까지 렌더 폴백·게이트(§8-11·11-1·12) 유지. 비수학 트랙에서 정리 카드가 필요해지면 content-schema §3.1을 따른다.
 
-## 2a. 코드 3프레임워크 동등 제시
+## 2a. 코드 프레임워크 병기 — numpy·PyTorch 필수 2종 [변경됨 2026-07-12]
 
-모든 코드 셀은 **numpy · PyTorch · TensorFlow 세 프레임워크를 동등 탭으로 항상 병기**한다(`frameworks.{numpy,pytorch,tensorflow}`). 셋은 같은 학습 목표·같은 정답 동작을 갖되 코드는 실제로 다르게(numpy from-scratch / `torch.nn` / `tf.keras`) 작성한다 — 형식적 복붙 금지. 각 프레임워크는 다시 난이도 변형 `variants{easy,medium,hard}`(§4)를 갖는다.
+모든 코드 셀은 **numpy · PyTorch 두 프레임워크를 동등 탭으로 항상 병기**한다(`frameworks.{numpy,pytorch}`). **TensorFlow는 MVP 기본 탭에서 제외한다**(사업전략 v1.1 확정 — 콘텐츠 원칙: 개념/수식 → NumPy 계산 → PyTorch 구현 → 실무 코드 읽기). `frameworks.tensorflow`는 선택 필드 — 기존 저작분은 데이터 보존·미렌더, 신규 저작 의무 없음. 둘은 같은 학습 목표·같은 정답 동작을 갖되 코드는 실제로 다르게(numpy from-scratch / `torch.nn`) 작성한다 — 형식적 복붙 금지. 각 프레임워크는 다시 난이도 변형 `variants{easy,medium,hard}`(§4)를 갖는다.
 
-- [MVP] 프레임워크는 블록셋(`block_split`/`distractors`)만 다르다 — 같은 학습 목표를 numpy/pytorch/tf 세 코드로 각각 분해한다. 검증은 결정론 슬롯 매칭이므로 프레임워크별 골든·cache_key는 만들지 않는다(출력=`static_output`).
+- [MVP] 프레임워크는 블록셋(`block_split`/`distractors`)만 다르다 — 같은 학습 목표를 numpy/pytorch 코드로 각각 분해한다. 검증은 결정론 슬롯 매칭이므로 프레임워크별 골든·cache_key는 만들지 않는다(출력=`static_output`).
 - [향후 고도화 — AI 컴파일러] LLM 시뮬레이션 단계에서 프레임워크가 cache_key 축이 되고 프레임워크별 골든이 따로 생성된다. 그때 프레임워크별 `classification` 오버라이드와 `golden_required`(SIMULATE만 true)가 부활한다(§3).
 
 ## 3. [향후 고도화 — AI 컴파일러] 셀 classification 태깅 (명세 §3.1)
@@ -91,11 +93,11 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 - **셀 변형 저작 필드**(각 변형에 저작): `full_solution`(항상, 빈칸 없는 전체 정답 코드) + `slots`(항상, 빈칸 위치·정답 토큰) + `block_split`(항상, 배치 가능한 정답 블록 분할) + `distractors`(**medium만**, 오답 블록) + `static_output`(항상, 정적 기대출력 LLM 0) + `reveal_on_complete`(항상; easy=`false` 항상 표시, medium/hard=`true` 정답 구성 시 공개) + `hints`(easy 위주). 필드명은 content-schema §4.1과 일치시킨다.
 - 3변형은 **동일한 학습 목표와 동일한 `full_solution` 정답 동작**을 가져야 한다(난이도는 두 축으로만 다름). easy/medium/hard 모두 비어있지 않게 채운다 — 파이프라인 단계 2가 검증한다.
 
-**난이도 운영 = 시스템 순차 졸업**(easy → medium → hard). 단일 학습 경로이며 유저가 임의로 고르는 토글이 아니다. easy는 숙련자가 빠르게 통과하도록 가볍게 설계해 초반 이탈을 줄인다. 이는 개념 본문(`body` 또는 Easy/Master depth)과는 **별개 축**임에 유의한다.
+**난이도 운영 = 시스템 순차 졸업**(easy → medium → hard). 단일 학습 경로이며 유저가 임의로 고르는 토글이 아니다. easy는 숙련자가 빠르게 통과하도록 가볍게 설계해 초반 이탈을 줄인다. 이는 개념 본문(`body`)과는 **별개 축**임에 유의한다.
 
 ### 4-graduation. 졸업 가능(graduation-ready) 저작 원칙
 
-`full_solution` + `slots` + `block_split`을 **항상** 저작하므로, 향후 AI 컴파일러 연동 시 **추가 제작 없이** '블록 배치 → 빈칸 직접 타이핑 → 셀 전체 작성' 모드로 무비용 확장된다. MVP는 블록 배치 모드만 제공한다. 3프레임워크와 개념 본문 계약(math `body` 또는 기존 Easy/Master depth)은 유지한다.
+`full_solution` + `slots` + `block_split`을 **항상** 저작하므로, 향후 AI 컴파일러 연동 시 **추가 제작 없이** '블록 배치 → 빈칸 직접 타이핑 → 셀 전체 작성' 모드로 무비용 확장된다. MVP는 블록 배치 모드만 제공한다. 프레임워크 계약(필수 2종 numpy·pytorch — 2026-07-12)과 개념 본문 계약(`body` 단일 본문 — 2026-07-12)은 유지한다.
 
 ## 4-block. 블록 분해(block decomposition) 가이드 [신규]
 
@@ -120,6 +122,8 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 ## 4b. 응용 예제·아키텍처 (모델 레슨 한정)
 
 `is_model_lesson` 레슨(기초를 넘어선 실제 모델)은 `applied.json`에 **응용 예제 + 시스템 아키텍처**를 저작한다. 기초 레슨은 생략한다.
+
+> **[변경됨 2026-07-12] Production Lens 매핑:** `applied.json`은 사업전략 v1.1의 **Production Lens**(모델이 실제 서비스에서 어떻게 쓰이는지 보여주는 실무 응용 섹션 — XGBoost 신용평가/이탈예측 파이프라인, CNN 전이학습+ONNX/TensorRT 추론, LLM RAG, 추천 배치 추론 등)의 데이터 그릇이다. **모든 챕터에 저작하지 않는다** — 실무 연결이 명확한 챕터에만(콘텐츠 제작 부담 관리, 확정). C++/ONNX/TensorRT 심화는 기본 탭이 아니라 이 축으로만 등장한다. Pro 노출 정책은 렌더/권한 계층 소관.
 
 - `applied_example`: 문제 정의·데이터셋(출처/라이선스/splits)·해결 파이프라인(`pipeline[]`, `ref_cells`로 셀 연결)·`expected_outcome`(현실 지표 범위)·`references`.
 - `architecture`: 구조화 `nodes`/`edges`(정본) + 파생 `mermaid`. 블록빌더 DAG·성능 예측기가 재사용한다.
@@ -146,10 +150,10 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 ## 7. 출력 형식 (검수-준비 산출물)
 
 저작 결과는 `content-pipeline`이 소비할 수 있는 형태로 `_workspace/content/{track}/{lesson_slug}/`에 저장한다(트랙=math/ml/nlp/cv). 정확한 스키마는 [docs/content-schema.md](../../../docs/content-schema.md). 파일 세트:
-- `lesson.json`(매니페스트+메타: track·level L1~L5·prerequisites·tags·`is_model_lesson`·content_version·status), `concept.json`(math concept-only는 단일 `body` — 신규는 `body.flow`, 기존 실습/모델 레슨은 `depth.easy/master`), `notebook.json`(셀×3프레임워크×난이도 변형, 각 변형에 `full_solution`+`slots`+`block_split`+`distractors`(medium만)+`static_output`+`reveal_on_complete`+`hints`), `applied.json`(모델 레슨만), `visualizations/`(index.json + math=frames/·src/, 일반=`.html`), `golden/`([향후 고도화 — AI 컴파일러] 단계 전까지 미사용, `static_output`로 대체), `notes.md`.
+- `lesson.json`(매니페스트+메타: track·level L1~L5·prerequisites·tags·`is_model_lesson`·content_version·status), `concept.json`(전 트랙 단일 `body` — 신규는 `body.flow`; `depth.easy/master`는 2026-07-12 폐지·레거시 유예), `notebook.json`(셀×프레임워크(필수 2종 numpy·pytorch)×난이도 변형, 각 변형에 `full_solution`+`slots`+`block_split`+`distractors`(medium만)+`static_output`+`reveal_on_complete`+`hints`), `applied.json`(모델 레슨만), `visualizations/`(index.json + math=frames/·src/, 일반=`.html`), `golden/`([향후 고도화 — AI 컴파일러] 단계 전까지 미사용, `static_output`로 대체), `notes.md`.
 - 새 레슨은 `_workspace/templates/lesson-template/`를 복사해 시작한다.
 - 정답 셀에는 기대 동작(`static_output`)을 명시하되 비현실적 수치는 박지 않는다(게이트가 검증).
-- 저작 노트(`notes.md`)에 분류·난이도·본문 구조(`flow` 또는 레거시 body_md / easy/master) 설계 의도를 1~2줄로 남기고, 수학 flow 섹션은 **콘텐츠 축 적용/생략 사유를 섹션별 1줄**로 기록한다(math-track.md §3 — 검수자 대조용).
+- 저작 노트(`notes.md`)에 분류·난이도·본문 구조(`flow` 또는 레거시 body_md) 설계 의도를 1~2줄로 남기고, 수학 flow 섹션은 **콘텐츠 축 적용/생략 사유를 섹션별 1줄**로 기록한다(math-track.md §3 — 검수자 대조용).
 
 ## 후속 저작 (유지보수)
 

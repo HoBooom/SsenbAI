@@ -4,6 +4,8 @@
 
 > 이 문서는 "어떻게 콘텐츠를 생성할지의 틀"이다. 실제 콘텐츠 예시는 레퍼런스 레슨 `_workspace/content/cv/image-classifier-cnn/` 참조.
 
+> **[변경됨 2026-07-12 — 사업전략 문서 v1.1 반영]** ① **TensorFlow는 MVP 기본 탭에서 제외** — 프레임워크 필수 축이 `numpy`·`pytorch` 2종으로 축소된다(§0·§4·게이트 단언 1 개정, 기존 3종 저작분은 보존). ② `applied.json`(응용예제+아키텍처)이 **Production Lens**(실무 응용 섹션)의 데이터 그릇이 된다 — 모든 챕터가 아니라 실무 연결이 명확한 챕터에만 저작(§5). ③ **진단·퀴즈 문항 스키마 `assessment.v1` 확정**(§10 — 진단 뱅크 + 레슨 퀴즈 통합, MVP Beta 2026.08 대상). ④ **[2차 개정] 개념 설명 이중 깊이(easy/master) 폐지** — 타깃이 "AI 엔지니어 지망 성인" 단일층으로 확정되어 이중 본문은 이중학습(어느 쪽을 읽어야 할지 혼란)·저작 2배 문제를 낳음. 전 트랙이 수학 선례(2026-07-06 단일 body)를 따라 **`body` 단일 본문 표준**(§3 개정, master급 심화는 단일 본문에 필요한 만큼 통합). 의존 스킬(`curriculum-authoring`·`content-pipeline`/quality-gates·`learner-web-frontend`) 동기화 완료 — 프론트 DepthToggle 제거는 dev-ledger F-DEPTH-001.
+
 ---
 
 ## 0. 설계 원칙: 직교 축과 출력 모델 [변경됨]
@@ -12,9 +14,9 @@
 
 | 축 | 위치 | 값 | [MVP] 검증/출력 | 비고 |
 |----|------|----|------------------|------|
-| **설명 깊이** | 개념(좌) | math MVP=`body`, 일반 레슨=`easy`, `master` | 렌더 토글 또는 단일 렌더, 실행 없음 | 수학 concept-only 레슨은 단일 본문. 기존 실습/모델 레슨은 easy/master 호환 유지. |
+| **설명 본문** | 개념(좌) | **전 트랙 `body` 단일 본문** [변경됨 2026-07-12 — easy/master 폐지] | 단일 렌더, 실행 없음 | 이중 깊이는 이중학습 유발로 폐지. 기존 easy/master 저작분은 레거시 유예(재저작 시 단일 body 이관). |
 | **연습 난이도** | 코드 셀(우) | `easy` → `medium` → `hard` | 슬롯 매칭(결정론) | 2축(빈칸 수·오답 유무), 시스템 순차 졸업(§4.2). |
-| **프레임워크** | 코드 셀(우) | `numpy`, `pytorch`, `tensorflow` | 정적 블록셋 | 셀당 3종 동등 병기. |
+| **프레임워크** | 코드 셀(우) | `numpy`, `pytorch` (**필수 2종**) · `tensorflow`(선택 — MVP 기본 탭 제외, 2026-07-12) | 정적 블록셋 | 콘텐츠 원칙: NumPy 계산 → PyTorch 구현 → 실무 코드 읽기. 기존 tf 저작분은 데이터 보존·미렌더. |
 
 - **[MVP] 어떤 축도 `cache_key`/골든을 만들지 않는다.** 정답 검증 = `full_solution`(또는 `slots` 정답 토큰) 대비 배치 블록 매칭. 출력 = `static_output`(항상 저작, LLM 0).
 - 설명 본문은 실행되지 않으므로 어떤 단계에서도 캐시·골든에 무관하다. [MVP] 수학 concept-only 레슨은 학습자 혼란과 저작 비용을 줄이기 위해 `body` 단일 본문만 렌더한다.
@@ -44,8 +46,9 @@ _workspace/content/
   {track}/                                  # ml | nlp | cv
     {lesson_slug}/
       lesson.json                          # 루트 매니페스트 + metadata (§2)
-      concept.json                         # 개념 섹션(math body 또는 기존 depth, §3)
+      concept.json                         # 개념 섹션(단일 body — 2026-07-12 전 트랙 표준, §3)
       notebook.json                        # 셀 × 프레임워크 × 난이도 (§4)
+      assessment.json                      # 레슨 퀴즈 문항(assessment.v1, 선택 — §10)
       applied.json                         # applied_example + architecture (§5) — 모델 레슨만
       visualizations/
         index.json                         # viz 레지스트리 + 샌드박스/바인딩 (§6)
@@ -84,6 +87,7 @@ _workspace/content/
     "notebook": "notebook.json",
     "applied": "applied.json",                      // is_model_lesson일 때만 존재
     "visualizations": "visualizations/index.json",
+    "assessment": "assessment.json",               // 선택(2026-07-12) — 레슨 퀴즈 문항(§10), 없으면 생략
     "golden": "golden/",
     "notes": "notes.md"
   }
@@ -96,13 +100,13 @@ _workspace/content/
 
 ## 3. `concept.json` — 개념 본문(좌측)
 
-각 섹션은 **단일 순서 아웃라인**을 유지한다. [MVP] 수학 concept-only 레슨은 `body` 단일 본문을 갖고(신규 저작은 **`body.flow` 블록 흐름** — §3.2, 기존 `body_md` 산문은 레거시 유예), 기존 실습/모델 레슨은 `easy`·`master` 두 깊이의 본문을 유지한다. 본문은 markdown+KaTeX 문자열이며 **실행되지 않는다 → 골든 미생성 → cache_key 무관.**
+각 섹션은 **단일 순서 아웃라인**을 유지한다. **[변경됨 2026-07-12] 전 트랙 = `body` 단일 본문**(신규 저작은 **`body.flow` 블록 흐름** — §3.2, 긴 `body_md` 산문은 레거시 유예). **이중 깊이(`depth.easy/master`)는 폐지한다** — 타깃(AI 엔지니어 지망 성인) 단일화로 이중 본문은 이중학습·저작 2배 문제만 남음. 목표 깊이 = **실무·AI 엔지니어 활용에 충분한 수준**(수학 트랙 2026-07-07 기준의 전 트랙 확대) — 기존 master급 심화(수식 유도·핵심 인용·엣지케이스)는 별도 본문이 아니라 **단일 본문에 필요한 만큼 통합**하고 나머지는 덜어낸다. 기존 easy/master 저작분(cv/image-classifier-cnn 레퍼런스)은 레거시 유예 — 재저작 시 단일 body로 이관, 그때까지 렌더 폴백 유지. 본문은 markdown+KaTeX 문자열이며 **실행되지 않는다 → 골든 미생성 → cache_key 무관.**
 
 > **개념 전용(concept-only) 레슨 (2026-07-04 신설, 2026-07-06 MVP 단일 본문 확정)**: 코드가 등장하지 않는 레슨(수학 트랙 기본 유형)은
 > **notebook.json을 저작하지 않는다** — manifest에 `concept`만 존재하고 블록 배치형·퀴즈형 실습 셀이 없다.
 > `binds_cells`도 사용하지 않는다. API는 `GET /lessons/{id}/notebook` → 404 `NOTEBOOK_NOT_FOUND`가 정상
 > 케이스이며, 학습 페이지는 개념 단독 레이아웃으로 렌더한다. 수학 레슨의 세부 목차(sub_topics)가 곧
-> 개념 섹션 골격이 된다. [MVP] 수학 concept-only 레슨은 `depth.easy/master` 없이 `body` 하나만 저작하고, 프론트는 Easy/Master 토글을 숨긴다.
+> 개념 섹션 골격이 된다. [MVP] concept-only 레슨은 `body` 하나만 저작한다. (Easy/Master 토글은 2026-07-12 전면 폐지 — 프론트 DepthToggle 제거는 F-DEPTH-001.)
 > **(2026-07-07 확정)** 수학 신규 저작의 본문 형식은 `body.flow`([시각→설명] 교차 블록 흐름, §3.2)다 — 긴 `body_md` 단일 산문은 레거시(기존 4챕터 유예, 재저작 시 flow로 이관).
 
 ```jsonc
@@ -118,7 +122,7 @@ _workspace/content/
         "media": ["conv-arithmetic"],
         "citations": ["LeCun1998-gradient-based"]
       },
-      "depth": {
+      "depth": {                                       // [레거시 2026-07-12 폐지 — 신규 저작 금지, 재저작 시 body로 이관]
         "easy": {
           "body_md": "필터가 이미지를 훑으며 패턴을 찾는다... (직관/비유)",
           "katex": true,
@@ -141,10 +145,9 @@ _workspace/content/
 - 수학 concept-only 레슨은 `body.flow`(신규 표준, §3.2)가 비어있지 않거나 `body.body_md`(레거시 유예)가 비어있지 않아야 한다.
 - **수학 깊이 기준(2026-07-07 확정)**: **리서치 수준의 깊이는 다루지 않는다.** 목표 깊이 = **실무·AI 엔지니어 활용에 충분한 수준**. 핵심 가치는 **수학적 직관·기하학적 직관을 키우는 경험** — "수학 개념을 쉽게 풀어 설명하는 동영상을 보는 느낌"으로, 시각자료와 그 해설이 교차하며 전개된다(§3.2). 증명 중심 전개는 줄이고 공식·직관·사용 장면을 우선한다.
 - **수학 콘텐츠 축(각 개념마다, 저작 가이드·검수 대상)**: ① 이것이 어떤 개념·내용인지 ② 인공지능과 어떻게 연결되는지 ③ 수학적 표현 vs 코드적(AI 분야) 표현에 차이가 있다면 어떤 차이인지 ④ 코드로 표현되면 코드로도 보여주기 ⑤ 실무에서(데이터를 다룰 때) 어떤 식으로 활용하는지. ③~⑤는 해당할 때만(억지 코드화 금지) — 블록 타입으로 강제하지 않고 저작 체크리스트+검수로 보장한다(curriculum-authoring `references/math-track.md`).
-- 기존 실습/모델 레슨은 `easy`·`master` 양쪽 모두 비어있지 않아야 한다(품질 게이트 단언). 직관==엄밀이 같은 드문 경우 `master`를 생략할 수 있으나 `depth_parity:false`로 표기해 검수자 주의를 받는다.
-- **설명 톤(두 깊이 공통)**: 고등학생도 이해할 수 있는 수준으로 **친절하고 자세하게** 쓴다 — 전문용어는 첫 등장 시 한 줄로 풀어 도입하고, 논리 비약 없이 단계적으로 전개한다. **어체는 ~습니다체(존댓말)로 통일한다(2026-07-06 확정)** — 학습자 노출 산문 전체(body_md·summary·explanation_md·sub_topics summary)에 적용, "~이다/~한다" 반말 서술체 금지(제목·기호표의 간결한 명사형 종결은 허용). 챕터 간 어체 혼용은 검수 반려 사유.
-- `easy`: 직관·**비유를 더 많이** 사용해 이해가 더 쉽게(그림 활용, 수식 최소).
-- `master`: 같은 친절한 문체를 유지하되 **학문적 깊이는 대학 전공생·석사 수준**까지 — 수식 유도, 논문 인용(`citations`), 내부 구현, 엣지케이스. 두 깊이의 차이는 "비유 밀도"와 "학문적 깊이"이지 **불친절함이 아니다**(어렵게 쓰기 ✗, 깊은 내용을 고등학생도 따라오게 풀어내기 ✓).
+- **[변경됨 2026-07-12] 신규 저작은 트랙 무관 `depth` 금지, `body` 단일 본문 필수.** 기존 easy/master 저작분은 레거시 유예(게이트 단언 2 개정 참조) — 재저작 시 단일 body로 이관하며, 통합 기준은 "실무·AI 엔지니어 활용에 충분한 수준"(리서치 깊이 배제).
+- **설명 톤(단일 본문 기준, 2026-07-12 개정)**: 독자 = **AI 엔지니어 지망 성인(비전공 포함 입문~초중급 — 페르소나 A~D)**. 배경지식 없이도 따라올 수 있게 **친절하고 자세하게** 쓰되 실무 어휘로 착지한다 — 전문용어는 첫 등장 시 한 줄로 풀어 도입하고, 논리 비약 없이 단계적으로 전개한다. **어체는 ~습니다체(존댓말)로 통일한다(2026-07-06 확정)** — 학습자 노출 산문 전체(body_md·summary·explanation_md·sub_topics summary)에 적용, "~이다/~한다" 반말 서술체 금지(제목·기호표의 간결한 명사형 종결은 허용). 챕터 간 어체 혼용은 검수 반려 사유.
+- 깊이 배분(단일 본문 안에서): 직관·비유로 열고 → 정확한 정의·수식으로 착지하고 → AI/실무 사용 장면으로 닫는다. 수식 유도·내부 구현·엣지케이스는 **엔지니어 실무에 필요한 만큼만** 포함(리서치 깊이 ✗). `citations`(내부 전용) 규칙은 유지.
 - `citations`는 **내부 전용**(검수·근거 추적용) — 데이터에는 성실히 기록하되 **학습자 화면에는 표시하지 않는다**(출처 표기로 인한 시비·문의 예방, 운영 결정 2026-07-05). 저작 시 근거 논문/교과서 키 기록 규칙은 유지된다.
 - `binds_cells`로 개념과 우측 셀을 1:1로 잇는다. `media`로 viz를 섹션에 바인딩한다.
 
@@ -152,7 +155,7 @@ _workspace/content/
 
 > **⚠ deprecated for math (2026-07-07)**: 수학 신규 저작에서 `summary`(정리 카드·`narrative` 포함)와 `code_illustration`은 **사용을 중단한다** — 공식 정리는 §3.2 `flow`의 `formula` 블록으로, 코드 시연은 `code` 블록으로 흐름 안에 통합한다. 기존 데이터(수학 챕터2 파일럿 등)는 재저작 시 이관하며 그때까지 렌더 폴백을 유지한다. 필드 자체는 삭제하지 않는다(레거시 + 비수학 트랙 보존). `flow`가 있는 섹션에 이 필드들이 공존하면 게이트가 반려한다(§8-13-1).
 
-각 개념 섹션은 본문(`body` 또는 `depth`) 위에 **정리 카드**(`summary`)를, 코드로 표현 가능한 개념이면 본문 아래에 **예시 코드 셀**(`code_illustration`)을 **선택적으로** 가질 수 있다. 둘 다 **섹션 레벨(본문 깊이 비의존)** — 단일 본문/easy/master 토글과 무관하게 항상 노출된다(공식·기호·한줄정리는 공통 참조물이므로). **모든 섹션이 이 둘을 가질 필요는 없다**(모든 개념이 한 줄 공식이나 코드로 환원되진 않는다). 게이트는 "존재하면 형식 검증"만 강제한다(§8-11·12).
+각 개념 섹션은 본문(`body`) 위에 **정리 카드**(`summary`)를, 코드로 표현 가능한 개념이면 본문 아래에 **예시 코드 셀**(`code_illustration`)을 **선택적으로** 가질 수 있다. 둘 다 **섹션 레벨** — 본문과 별개로 항상 노출된다(공식·기호·한줄정리는 공통 참조물이므로). **모든 섹션이 이 둘을 가질 필요는 없다**(모든 개념이 한 줄 공식이나 코드로 환원되진 않는다). 게이트는 "존재하면 형식 검증"만 강제한다(§8-11·12).
 
 > **개념 전용(concept-only) 원칙과 충돌하지 않음:** `code_illustration`은 **읽기 전용 정적 표시**다 — notebook.json·블록 배치형 실습 셀·실행 엔진을 도입하지 않는다. 코드는 하이라이트되어 보이고 출력은 저작 시 확정한 `static_output` 문자열을 그대로 표시한다(LLM 0, 실행 0). 수학 레슨은 여전히 manifest에 `concept`만 갖는다.
 
@@ -195,7 +198,7 @@ _workspace/content/
     "explanation_md": "`@`는 행렬 곱. 각 출력 성분은 W의 한 행과 x의 내적이다.",  // markdown+KaTeX
     "static_output": "[11.  4.]"                        // 선택 — 저작 시 확정한 정적 기대출력(실행 0)
   },
-  "depth": { "easy": { "body_md": "..." }, "master": { "body_md": "..." } }
+  "body": { "body_md": "..." }                  // 단일 본문(2026-07-12) — depth는 레거시
 }
 ```
 
@@ -204,7 +207,7 @@ _workspace/content/
 - **개념서 스타일 원칙(2026-07-06)**: 정리 카드의 모든 텍스트는 **짧아야 한다** — `note`(공식 한 줄 해석)·`plain`·`cautions[]`·`meaning`은 문장이 아닌 **구 단위**(대략 30자 이내 권장, 긴 서술은 본문으로). 카드 구성은 ①단원 제목(카드 밖 섹션 제목이 담당 — 카드 안 중복 금지) ②한 줄 개념 요약(`one_liner`) ③핵심 공식(`katex`) ④공식 한 줄 해석(`note`) + **"쉽게 말하면" 일상어 풀이(`plain`, 예: $A^{-1}A=I$ → "되돌리기 × 변환 = 원래 상태")** ⑤필수 조건·주의점(`cautions`, 0~3개) ⑥기호 정리(`symbols`). `plain`은 공식이 직관 번역될 수 있을 때만(억지 비유 금지). 렌더 정책: **한줄정리·공식·해석·plain은 가운데 정렬**(중요 내용 중앙 배치), cautions·기호표는 좌측 정렬.
 - **`formulas[].note`·`symbols[].meaning`은 markdown+KaTeX로 렌더된다(2026-07-06)** — 산문 속 수식 조각은 반드시 `$...$`로 감싼다(예: `"A의 역행렬 — $AA^{-1}=A^{-1}A=I$"`, 차원은 `($m\times n$)`). 생짜 TeX(`A^{-1}` 등)를 달러 없이 두면 표기가 그대로 노출된다(검수 반려 대상). `symbols[].sym`은 렌더러가 `$`로 감싸므로 순수 식으로 저장.
 - **`summary.narrative` — What·Why·When·How 서사형 카드(2026-07-06 신설, 파일럿: 수학 챕터2 §1·§2)**: 존재 시 렌더러는 표형(grid) 대신 **서사형 세로 흐름**으로 카드를 렌더한다(문답 헤더 + 산문 블록, 표/좌측 라벨 열 없음). 읽기 순서 고정: **What?**(무엇인지, 1~3문장 + 대표 공식 display) → **Why?**(①왜 배우는지(AI·실전 필요) ②이름의 유래·명명 배경 ③공식이 이렇게 생길 수밖에 없는 이유) → **When?**(대표 사용 장면 2~4개, AI/ML 맥락 우선) → **How?**(유도·도출 스케치 — 엄밀 증명 아님, 논리 흐름) → **간략 정리**(`recap_md`, 1~3줄 압축). 산문은 markdown+KaTeX(수식 조각은 `$...$` 래핑), **~습니다체**(§2b), 문답당 **2~5문장 내**(장황 금지 — "구 단위 짧게" 규칙은 서사형에는 적용하지 않되 본문 수준 장문은 반려). `what_formulas[]`는 `formulas[]`와 동일 구조(katex 순수식·vars). `narrative`가 있어도 `one_liner`는 여전히 필수(목록·메타·폴백용)이며 기존 `formulas`/`cautions`/`symbols`는 공존 가능하나 렌더러는 narrative 우선 시 표형 행을 렌더하지 않는다. 파일럿 미적용 섹션은 narrative 없이 기존 표형 카드를 유지한다.
-- `summary.media`는 **1개**(대표 시각자료). 기존 viz 레지스트리(`visualizations/index.json`) id를 재사용하거나 신규 `.html`을 저작해 등록한다. `depth.*.media[]`(본문 보조 시각화)와 **별개**다. **렌더 정책(2026-07-06): 정리 카드는 media를 렌더하지 않는다** — 본문 시각자료와의 중복 노출 방지. 필드는 대표 시각자료 지정 메타데이터로 데이터에만 보존.
+- `summary.media`는 **1개**(대표 시각자료). 기존 viz 레지스트리(`visualizations/index.json`) id를 재사용하거나 신규 `.html`을 저작해 등록한다. `body.media[]`(본문 보조 시각화)와 **별개**다. **렌더 정책(2026-07-06): 정리 카드는 media를 렌더하지 않는다** — 본문 시각자료와의 중복 노출 방지. 필드는 대표 시각자료 지정 메타데이터로 데이터에만 보존.
 - `code_illustration.code`는 **손으로 따라갈 소규모·결정론**(랜덤·파일 I/O·네트워크 금지). `static_output`은 그 코드를 실제로 돌린 출력과 일치해야 한다(검수 대상). `explanation_md`는 코드가 개념을 어떻게 구현하는지 짧게 설명.
 - 두 필드 모두 **저작 톤은 §2b 공통**(고등학생도 이해 가능한 친절·자세함).
 
@@ -280,7 +283,7 @@ _workspace/content/
 
 ## 4. `notebook.json` — 블록 배치형 빈칸 채우기 셀(우측) [변경됨]
 
-[MVP] 실습은 **블록 배치형 빈칸 채우기(Parsons)**다. 셀 코드 일부를 빈칸(슬롯)으로 비우고, 셀 하단에 제시된 코드 **블록**을 클릭/배치해 채운다. 검증은 **슬롯 매칭(결정론, 실행 불필요)**이며 LLM·골든이 필요 없다('객관식/보기 중 택1'이 아니라 블록을 올바른 위치·순서로 배치하는 방식). 각 코드 셀은 `frameworks.{numpy,pytorch,tensorflow}`를 **모두** 가지며(3종 동등 병기), 각 프레임워크는 다시 `variants.{easy,medium,hard}`(연습 난이도)를 갖는다.
+[MVP] 실습은 **블록 배치형 빈칸 채우기(Parsons)**다. 셀 코드 일부를 빈칸(슬롯)으로 비우고, 셀 하단에 제시된 코드 **블록**을 클릭/배치해 채운다. 검증은 **슬롯 매칭(결정론, 실행 불필요)**이며 LLM·골든이 필요 없다('객관식/보기 중 택1'이 아니라 블록을 올바른 위치·순서로 배치하는 방식). **[변경됨 2026-07-12]** 각 코드 셀은 `frameworks.{numpy,pytorch}`를 **모두** 가지며(**필수 2종** — TensorFlow는 MVP 기본 탭 제외, 전략 v1.1 확정), 각 프레임워크는 다시 `variants.{easy,medium,hard}`(연습 난이도)를 갖는다. `frameworks.tensorflow`는 선택 필드다 — 기존 저작분은 보존하되 렌더하지 않으며, 신규 저작 의무가 없다.
 
 ### 4.1 셀 변형(variant) 필드
 
@@ -332,15 +335,15 @@ _workspace/content/
             }
           }
         },
-        "pytorch":    { "variants": { "easy": {}, "medium": {}, "hard": {} } },
-        "tensorflow": { "variants": { "easy": {}, "medium": {}, "hard": {} } }
+        "pytorch":    { "variants": { "easy": {}, "medium": {}, "hard": {} } }
+        // "tensorflow": 선택(2026-07-12 MVP 기본 탭 제외) — 기존 저작분 보존·미렌더, 신규 저작 의무 없음
       }
     }
   ]
 }
 ```
 
-3종 프레임워크는 **동일 학습 목표**를 가지며 블록셋만 다르다. `full_solution`/`slots`/`block_split`/`static_output`은 모든 변형에 **항상** 존재한다.
+필수 2종(numpy·pytorch) 프레임워크는 **동일 학습 목표**를 가지며 블록셋만 다르다. `full_solution`/`slots`/`block_split`/`static_output`은 존재하는 모든 프레임워크 변형에 **항상** 존재한다(tensorflow가 존재하면 동일 규칙 적용).
 
 ### 4.2 두 난이도 축과 순차 졸업 [변경됨]
 
@@ -356,11 +359,11 @@ _workspace/content/
 
 > **주의(오해 방지):** easy·hard에 오답 블록이 없는 것은 **의도된 설계이지 누락이 아니다.** 변별 난이도 축(b)은 medium에서만 작동하고, hard의 난이도는 재구성량 축(a — 셀 전체 빈칸)에서 온다. "hard에 오답이 없다"를 실수로 읽지 말 것.
 
-**난이도 운영 = 시스템 순차 졸업**(easy → medium → hard). 단일 학습 경로이며 유저가 임의로 고르는 토글이 아니다. easy는 숙련자가 빠르게 통과하도록 가볍게 설계해 초반 이탈을 줄인다(이는 개념 본문 `body`/`depth`와는 **별개 축**이다).
+**난이도 운영 = 시스템 순차 졸업**(easy → medium → hard). 단일 학습 경로이며 유저가 임의로 고르는 토글이 아니다. easy는 숙련자가 빠르게 통과하도록 가볍게 설계해 초반 이탈을 줄인다(이는 개념 본문 `body`와는 **별개 축**이다).
 
 ### 4.3 졸업 가능(graduation-ready) 원칙 [신규]
 
-`full_solution` + `slots` + `block_split`을 **항상** 저장하므로, 향후 AI 컴파일러 연동 시 **추가 제작 없이** '블록 배치 → 빈칸 직접 타이핑 → 셀 전체 작성' 모드로 무비용 확장된다. MVP는 블록 배치 모드만 제공한다. 3프레임워크와 개념 본문 계약(math `body` 또는 기존 Easy/Master depth)은 유지된다.
+`full_solution` + `slots` + `block_split`을 **항상** 저장하므로, 향후 AI 컴파일러 연동 시 **추가 제작 없이** '블록 배치 → 빈칸 직접 타이핑 → 셀 전체 작성' 모드로 무비용 확장된다. MVP는 블록 배치 모드만 제공한다. 프레임워크 계약(필수 2종 numpy·pytorch — 2026-07-12)과 개념 본문 계약(`body` 단일 본문 — 2026-07-12)은 유지된다.
 
 ### 4.4 [향후 고도화 — AI 컴파일러] classification·골든
 
@@ -379,9 +382,11 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 
 ---
 
-## 5. `applied.json` — 응용 예제 + 아키텍처 (모델 레슨 한정)
+## 5. `applied.json` — 응용 예제 + 아키텍처 = **Production Lens** (모델 레슨 한정)
 
 `metadata.is_model_lesson == true`일 때만 존재한다(기초 레슨은 생략). 아키텍처는 **구조화된 nodes/edges가 정본**이며 `mermaid`는 파생 렌더, `svg_cache`는 선택적 사전렌더다. 구조화 그래프는 블록빌더 DAG·성능 예측기(`system-architecture` §4)가 재사용한다.
+
+> **[변경됨 2026-07-12] Production Lens 매핑:** 전략 v1.1의 **Production Lens**(모델이 실제 서비스에서 어떻게 쓰이는지 보여주는 실무 응용 섹션 — 예: XGBoost 신용평가/이탈예측 파이프라인, CNN 전이학습+ONNX/TensorRT 추론, LLM RAG, 추천 배치 추론)는 이 `applied.json`을 데이터 그릇으로 사용한다. **모든 챕터에 저작하지 않는다** — 실무 연결이 명확한 챕터에만(콘텐츠 제작 부담 관리, 확정). C++/ONNX/TensorRT 심화도 기본 탭이 아니라 이 축으로만 등장한다. Pro 플랜 노출 정책(Free 미노출)은 렌더/권한 계층 소관이며 스키마는 불변.
 
 ```jsonc
 {
@@ -543,8 +548,8 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 ## 8. 품질 게이트 단언 (요약 — 상세는 content-pipeline/references/quality-gates.md)
 
 단계 2(Validate) 단언:
-1. **3프레임워크 존재**: 모든 코드 셀에 `numpy`·`pytorch`·`tensorflow` 변형이 모두 존재하고 비어있지 않음.
-2. **개념 본문 존재 [2026-07-07 개정]**: math concept-only는 `body.flow`(신규 표준)가 비어있지 않거나 `body.body_md`(레거시 유예)가 비어있지 않음. 기존 실습/모델 레슨은 `depth.easy`·`depth.master`가 존재(예외는 `depth_parity:false` 표기).
+1. **[변경됨 2026-07-12] 필수 프레임워크 존재**: 모든 코드 셀에 `numpy`·`pytorch` 변형이 모두 존재하고 비어있지 않음. `tensorflow`는 선택 — 존재하면 동일 변형 규칙(단언 5~10)으로 검증하되 부재는 통과(MVP 기본 탭 제외, 기존 3종 저작분은 보존).
+2. **개념 본문 존재 [2026-07-12 재개정]**: 전 트랙 — `body.flow`(신규 표준)가 비어있지 않거나 `body.body_md`(레거시 유예)가 비어있지 않음. **신규 저작에 `depth.easy/master`가 있으면 반려**(이중 깊이 폐지). 기존 depth 저작분은 레거시 유예 — `body`가 없고 `depth`만 있으면 warning(재저작 시 단일 body 이관 대상 플래그, 하드 반려 ✗). 구 `depth_parity` 단언은 폐기.
 3. **viz 샌드박스**: 모든 viz 에셋이 `sandbox` 선언을 갖고 외부 네트워크 참조가 없음.
 4. **모델 레슨 정합**: `is_model_lesson`이면 `applied.json`의 `applied_example`·`architecture`가 존재.
 
@@ -577,3 +582,61 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 
 - **[MVP]** 발행 시 `content_version++` → 콘텐츠 재배포(셀 `full_solution`/`block_split`/`static_output` 갱신). 검증이 결정론 슬롯 매칭이므로 골든/캐시 무효화는 불필요하다.
 - **[향후 고도화 — AI 컴파일러]** LLM 시뮬레이션 도입 시: 발행 → `content_version++` → cache_key 변경 → 구 골든 orphan(롤백용 보존, 상세는 `content-pipeline` §5). `golden_outputs` 컬럼 = `cache_key, status, content_version, difficulty, framework, seed, source, content, reviewed_at, reviewer_id`(cache_key 구성요소와 1:1).
+
+---
+
+## 10. 문항 스키마 `assessment.v1` — 진단 뱅크 + 레슨 퀴즈 통합 [확정 2026-07-12, MVP Beta 2026.08 대상]
+
+> 전략 v1.1 확정: 진단은 SsenbAI의 차별화 핵심(MVP Beta 문항 20~30개). **하나의 스키마가 두 용도를 담당한다** — (a) **진단/실력 점검 문항 뱅크**(레슨 독립), (b) **레슨 퀴즈**(섹션 말미 판단 문제 — North Star "판단 문제 1개 완료"의 데이터 그릇). `usage`로 구분하며 한 문항이 겸용 가능하다.
+
+**저장 위치:** 진단 뱅크 = `_workspace/content/assessments/{bank_slug}.json`(레슨 독립) · 레슨 퀴즈 = 레슨 디렉토리 `assessment.json`(manifest `assessment` 참조, 선택).
+
+```jsonc
+{
+  "schema_version": "assessment.v1",
+  "bank_slug": "diag-core-v1",                       // [additive 2026-07-13] 진단 뱅크 파일 루트 필드 — 파일명 `{bank_slug}.json`과 일치(레슨 `assessment.json`은 생략)
+  "items": [
+    {
+      "id": "diag-overfit-prompt-001",              // 전역 유일
+      "usage": ["diagnostic"],                       // "diagnostic" | "lesson_quiz" (겸용 = 둘 다)
+      "item_type": "next_prompt_choice",             // 6유형(아래)
+      "difficulty": "medium",                        // easy | medium | hard
+      "concept_tags": ["ml.overfitting", "ml.train-val-split"],  // 개념 그래프 연결(필수 1개+)
+      "gap_tag": "과적합 진단",                       // 선택 [additive 2026-07-13] — 진단 결과 "빈틈" 칩에 표시할 짧은 문안(부재 시 concept_tags 기반 표시)
+      "binds_lesson": "ml.evaluation-validation",    // 선택 — 추천 시작 챕터 매핑 명시(부재 시 concept_tags로 유도)
+      "bound_section": "eval-overfitting",           // lesson_quiz일 때 — 섹션 말미 삽입 위치
+      "stem_md": "train 정확도 98%, validation 정확도 61%입니다. GPT가 작성한 학습 코드는 정상 실행됩니다. 다음에 AI에게 요청할 가장 적절한 프롬프트는 무엇일까요?",  // ~습니다체·KaTeX $..$
+      "stimulus": {                                  // 선택 — 코드 읽기/검증형 제시 자료
+        "code": "...",                               // 파이썬 AST 파싱 가능(의도적 버그는 intentional_error)
+        "language": "python",
+        "intentional_error": true
+      },
+      "answer_format": "single_choice",              // single_choice | multi_choice | block_placement
+      "options": [                                   // single/multi_choice일 때
+        { "id": "a", "body_md": "정확도 더 높이는 코드 짜줘.", "correct": false,
+          "explanation_md": "원인 진단 없이 개선을 요청하면 같은 문제를 반복합니다 — ..." },   // 오답별 "왜 아닌지" 필수
+        { "id": "b", "body_md": "train/validation 격차 기준으로 overfitting·leakage·split 관점의 점검 체크리스트와 수정 후보를 제시해줘.", "correct": true,
+          "explanation_md": "격차의 원인 가설을 세우고 검증 절차를 요청하는 프롬프트입니다 — ..." }
+      ],
+      "block_placement": null,                       // answer_format=block_placement일 때 — notebook.v1 변형 필드(full_solution·slots·block_split·distractors) 재사용
+      "explanation_md": "...",                       // 종합 해설(정답의 원리 — 검증 역량 훈련 목적)
+      "status": "draft",                             // content-pipeline 상태머신 공유(draft→in_review→approved→published)
+      "content_version": 1
+    }
+  ]
+}
+```
+
+**문항 유형 6종(`item_type`):** `math_model_link`(수학-모델 연결) · `code_reading`(코드 읽기) · `data_eval_judgment`(데이터/평가 판단) · `ai_code_verification`(AI 생성 코드 검증) · `next_prompt_choice`(다음 프롬프트 선택) · `pipeline_judgment`(실무 파이프라인 판단).
+
+규칙:
+- **채점 = 결정론**(선택지 매칭 또는 notebook.v1 슬롯 매칭 재사용 — LLM 0·골든 불요). 콘텐츠 정본 원칙(사람 저작·정적 해설) 동일.
+- **`concept_tags`는 커리큘럼에 실재하는 개념이어야 한다** — 표기는 `{track}.{concept-slug}`. 진단 결과 "부족한 개념 → 추천 시작 챕터" 매핑과 실력 점검·복습 큐 출제의 근간이므로 태그 정합이 곧 제품 정확성이다. 정규 태그 사전은 curriculum.json의 `key_concepts` 승격으로 구축(저작 가이드 참조). *(주석 2026-07-13: `key_concepts`는 한글·영문 혼재 — 현행 대응 규칙은 영문 슬러그가 `key_concepts` 문자열과 일치하거나 대표 번역으로 대응(예: `ml.overfitting` ↔ "과적합"), 정규화(태그 사전 통일) 규칙은 열린 결정.)*
+- **오답 설계가 변별력의 핵심**: 오답은 "그럴듯한 실수"(흔한 오개념·습관)여야 하며, 각 오답에 `explanation_md`("왜 아닌지") 필수 — AI 시대 검증 역량 훈련이 목적이므로 해설이 본체다.
+- 산문 규칙 상속: ~습니다체, KaTeX `$...$` 래핑, `stimulus.code`는 파이썬 AST 파싱 가능(의도적 버그는 `intentional_error: true` 표식).
+- **미확정(열린 결정)**: 영역별 가중치·점수 구간·적응형 출제 — MVP 오답 데이터로 보정(전략 §15.6). 채점 정책은 스키마 밖(백엔드 소관).
+
+**게이트 단언 [2026-07-12 신설 — 단계 2(Validate)]:**
+17. **문항 형식**: `id` 전역 유일 · `usage`/`item_type`/`answer_format`/`difficulty`가 enum에 실재 · `concept_tags` 1개 이상이고 각 태그가 커리큘럼 개념 사전에 실재 · `stem_md` 비어있지 않음 · 산문 ~습니다체·`$...$` 래핑.
+18. **정답 유일성·해설 완결성**: single_choice는 `correct:true`가 정확히 1개(multi는 1개 이상) · **모든 오답 option에 `explanation_md` 존재** · 종합 `explanation_md` 존재 · block_placement면 notebook.v1 변형 단언(5~10) 재사용.
+19. **바인딩 정합**: `binds_lesson`/`bound_section`이 있으면 커리큘럼/레슨에 실재 · `usage`에 `lesson_quiz`가 있으면 `bound_section` 필수 · `stimulus.code`는 AST 파싱 가능(intentional_error 예외).

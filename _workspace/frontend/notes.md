@@ -394,3 +394,23 @@ decision-inline-editor.md 추보로 정정 확정). 값은 디자인 토큰 enum
 - 렌더러 프로브 **9/9**(react-markdown 실스택): 유효 스팬→요소, `<div>`/`<span style>`/비enum→literal(회귀 0). Korean+
   fixKoreanEmphasis 경로에서 span 내 볼드·KaTeX 정상 확인.
 - `npx tsc --noEmit` 통과 + `npm run build` 성공(10 라우트).
+
+## 2026-07-13 — ML 트랙 정적 미리보기(/preview/ml) + DepthToggle 제거(F-DEPTH-001)
+
+**신규 라우트: `/preview/ml`** (qa-integration 통지용)
+- `src/app/preview/ml/page.tsx` → `src/components/preview/MLSectionPreview.tsx` — 시안 SectionML.dc.html 충실 구현.
+  전역 Chrome 없이 자체 3열(좌 272px 크림 코스패널·중앙 개념|실습 2열·우 232px 글로벌 레일, 양쪽 접이식).
+  Chrome의 /preview 전역 내비 숨김 분기는 타 에이전트 담당(이 페이지는 그것을 전제로 풀폭).
+- 데이터: `src/content/ml-preview.ts` — 정적(백엔드 API 소비 없음). TOC 9챕터, SECS 5-3(XGBoost 정규화)·5-4(LightGBM).
+  시안의 easy/master 이중 텍스트는 **단일 body로 통합 저작**(이중 깊이 폐지 반영), 5.3 수식 카드는 상시 노출.
+- 우 레일 링크: 홈(/)·커리큘럼(/curriculum)·학습하기(활성)·Tech 뉴스(/news)·**가격(/pricing — 라우트는 타 에이전트 신설 예정, 현재 미존재)**.
+  로그인 시 아바타+계정 설정(/me)+로그아웃(lib/auth logout()), 비로그인 시 /login·/signup.
+- CurriculumV2: 머신러닝 과목 상세 패널(준비 중 안내 아래)에 "미리보기 — 5.3·5.4 열람 가능 →" 링크 1개 추가.
+
+**DepthToggle 제거(F-DEPTH-001)**
+- SectionView.tsx: depth 상태·DepthToggle 렌더 제거, `body = section.body ?? section.depth?.easy`(레거시 easy 우선 폴백).
+  스티키 바는 canEdit일 때만 렌더(편집 컨트롤 전용). 인라인 편집·진도 기록·FrameViewer 경로 무변경.
+- ConceptPane.tsx: depth 상태·토글 제거, 동일 easy 폴백.
+- DepthToggle.tsx 파일은 미사용 상태로 보존(레저 증거·후속 정리용). `Depth` 타입(types.ts)도 레거시 데이터 폴백용 보존.
+
+**검증**: `npx tsc --noEmit` 통과. dev 스모크 — /preview/ml 200(본문·배지·퀴즈 렌더), /lessons/math.data-representation/s/1 200(배지·하단 CTA 정상, Master 문자열 0), /curriculum 200.

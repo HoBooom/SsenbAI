@@ -93,3 +93,78 @@ type LessonStatus = "draft" | "in_review" | "approved" | "published";
 
 - **1차**: 볼드=`**..**`, 문단=`\n\n`, 강제 줄바꿈=`  \n`(렌더러 `<br>` — remark-breaks/gfm 필수). 수식`$..$`·코드스팬·링크·이미지·원시HTML = 원자 보호 토큰(문자 편집 불가·원본 복원). 안전 노드만이면 WYSIWYG, 아니면 원시 마크다운 소스 모드. 불변식: 미편집 필드 `serialize(parse(x))==x`, 위배 시 소스 모드(조용한 재작성 금지).
 - **2차(계약만)**: `data-*` 제한 인라인 HTML — `<span data-color>`·`<span data-size>`·`<p data-align>`(값=design.md 토큰 enum), rehype-raw + 엄격 허용목록 sanitizer. 원시 hex/`style=` 반려. 1차 원자 토큰이 자동 보호(전방호환).
+
+## 진단(diagnostics) 타입 (신규 — F-DIAG-001, api-spec §8)
+
+정본 = `frontend/src/lib/types.ts`. 백엔드 Pydantic 스키마와 1:1 대응. **문항 리댁션 원칙**: 세션 시작 응답의 `DiagnosisItem.options`에는 `correct`·`explanation_md`가 절대 없다 — 해설은 `DiagnosisResult.review`에서만 노출. mock 모드(`DATA_SOURCE=mock`)는 정적 뱅크+로컬 채점으로 동일 shape를 생성한다.
+
+```ts
+type DiagnosticItemType =
+  | "math_model_link"        // 수학-모델 연결
+  | "code_reading"           // 코드 읽기
+  | "data_eval_judgment"     // 데이터·평가 판단
+  | "ai_code_verification"   // AI 코드 검증
+  | "next_prompt_choice"     // 다음 프롬프트 선택
+  | "pipeline_judgment";     // 실무 파이프라인 판단
+
+interface DiagnosisItem {                       // 세션 시작 응답 문항(리댁션됨)
+  id: string;                                   // diagnostic_items.id(UUID) — DiagnosisAnswer.item_id로 회신
+  item_key: string;                             // assessment.v1 items[].id
+  item_type: DiagnosticItemType;
+  difficulty: Difficulty;                       // "easy" | "medium" | "hard" (기존 타입 재사용)
+  stem_md: string;                              // markdown+KaTeX $..$
+  stimulus: { code: string; language: string; intentional_error?: boolean } | null;
+  options: { id: string; body_md: string }[];   // correct·explanation_md 미포함(리댁션)
+}
+
+interface DiagnosisSession {                    // POST /diagnostics/sessions → 201
+  session_id: string;
+  anon_token: string | null;                    // 비로그인만 1회 발급 — localStorage 보관, 이후 X-Diagnostic-Token 헤더
+  items: DiagnosisItem[];                       // 출제 순서 고정(sessions.item_ids)
+}
+
+interface DiagnosisAnswer {                     // POST …/responses 요청 원소(전 문항 일괄)
+  item_id: string;
+  option_id: string;
+}
+
+interface DiagnosisAreaScore {                  // 6영역 고정(뱅크에 없는 유형은 total:0, pct:0)
+  item_type: DiagnosticItemType;
+  label: string;                                // 한글 영역명(서버 제공 — 프론트 하드코딩 금지)
+  correct: number;
+  total: number;
+  pct: number;                                  // round(100*correct/total)
+}
+
+interface DiagnosisReviewItem {                 // 문항별 리뷰 — 해설 최초 노출 지점
+  item_id: string;
+  item_type: DiagnosticItemType;
+  stem_md: string;
+  correct: boolean;
+  chosen_option: { id: string; body_md: string; explanation_md: string };  // 오답이면 "왜 아닌지"
+  correct_option: { id: string; body_md: string };
+  explanation_md: string;                       // 종합 해설
+  gap_tag: string | null;                       // 오답 문항의 뱅크 gap_tag 문안(부재 시 concept_tags[0] 폴백), 정답이면 null
+  recommended_lesson: { lesson_id: string; title: string } | null;  // 학습 가능한 레슨만(draft 스텁 제외 — 없으면 null)
+}
+
+interface DiagnosisResult {                     // GET …/result = POST …/responses 응답 = claim 응답
+  readiness_pct: number;                        // round(100*정답/전체) 균등 가중(영역 가중치는 열린 결정 — 명세 §17)
+  areas: DiagnosisAreaScore[];                  // 항상 6원소
+  review: DiagnosisReviewItem[];
+  recommended_start: { lesson_id: string; title: string; track: string; level: string } | null;
+                                                // 오답 binds_lesson(폴백 concept_tags→key_concepts) 중 커리큘럼 순서 최선두.
+                                                // 후보는 학습 가능한 레슨만(draft 스텁 제외).
+                                                // 전부 정답이면 null — 프론트는 커리큘럼 첫 레슨 폴백
+  claimed: boolean;                             // user 귀속 여부(가입 유도 UI 분기)
+  completed_at: string;
+}
+
+type FunnelEventType =                          // POST /events — 명세 §9 퍼널 지표 8종
+  | "diag_start" | "diag_complete" | "signup" | "recommended_chapter_start"
+  | "roadmap_visit" | "chapter_complete" | "pro_cta_click" | "payment";
+```
+
+### 에러 코드 (진단 — api-spec §8.5 정본)
+
+`DIAG_LIMIT_REACHED`(403) · `BANK_NOT_FOUND`/`SESSION_NOT_FOUND`(404 — 접근 불일치도 404 은닉) · `SESSION_ALREADY_COMPLETED`/`SESSION_NOT_COMPLETED`/`DIAG_ALREADY_CLAIMED`(409) · `ANSWERS_INVALID`(422) · `RATE_LIMITED`(429)

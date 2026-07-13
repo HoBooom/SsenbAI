@@ -3,12 +3,12 @@
 import { usePathname } from "next/navigation";
 import { GlobalNav } from "@/components/nav/GlobalNav";
 import { SideRail } from "@/components/nav/SideRail";
-import { SubNav } from "@/components/nav/SubNav";
 import { Footer } from "@/components/site/Footer";
 
-/** 커리큘럼·학습 페이지는 상단 내비 대신 우측 사이드 레일(md+)을 쓴다. 모바일은 기존 상단 바 유지. */
+/** 학습(레슨) 페이지는 상단 내비 대신 우측 사이드 레일(md+) + 좌측 드로어 목차를 쓴다.
+    모바일은 상단 바 유지. 커리큘럼은 시안(Curriculum.dc.html)대로 전역 상단 내비를 쓴다. */
 function usesSideRail(pathname: string): boolean {
-  return pathname.startsWith("/curriculum") || pathname.startsWith("/lessons");
+  return pathname.startsWith("/lessons");
 }
 
 export function Chrome({ children }: { children: React.ReactNode }) {
@@ -16,13 +16,26 @@ export function Chrome({ children }: { children: React.ReactNode }) {
   // 푸터(브랜드 마감 영역)는 홈에서만 — 학습/커리큘럼/뉴스 등 기능 페이지에선 숨긴다.
   const showFooter = pathname === "/";
 
+  // 관리 콘솔(자체 콘솔 상단바)·실력 진단(자체 상단 바)·미리보기(자체 레일)는
+  // 독립 화면 — 전역 사이트 내비·푸터를 숨긴다.
+  if (
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/diagnosis") ||
+    pathname.startsWith("/preview")
+  ) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <main className="flex-1">{children}</main>
+      </div>
+    );
+  }
+
   if (usesSideRail(pathname)) {
     return (
       <>
         {/* 모바일(<md)에서는 상단 바 + 햄버거 그대로 */}
         <div className="md:hidden">
           <GlobalNav />
-          <SubNav />
         </div>
         <SideRail />
         {/* 본문은 접힘 레일 폭(60px)만큼 우측 여백 — 펼침은 오버레이 */}
@@ -36,7 +49,6 @@ export function Chrome({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <GlobalNav />
-      <SubNav />
       <main className="flex-1">{children}</main>
       {showFooter && <Footer />}
     </div>

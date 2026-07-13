@@ -104,7 +104,7 @@ export function FrameViewer({
             <ClickIcon className="h-3.5 w-3.5" />
             클릭 →
           </span>
-          <div className="inline-flex flex-wrap justify-center gap-1 rounded-pill border border-hairline bg-surface-code p-1">
+          <div className="inline-flex flex-wrap justify-center gap-[3px] rounded-[4px] border border-hairline bg-surface-muted p-[3px]">
             {states.map((s) => {
               const active = s.id === stateId;
               return (
@@ -113,10 +113,10 @@ export function FrameViewer({
                   type="button"
                   onClick={() => selectState(s.id)}
                   aria-pressed={active}
-                  className={`rounded-pill px-3.5 py-1.5 text-[12px] font-semibold transition-transform duration-100 active:scale-95 ${
+                  className={`rounded-[3px] px-3 py-1.5 text-[12px] transition-transform duration-100 active:scale-95 ${
                     active
-                      ? "bg-primary text-on-dark shadow-sm"
-                      : "text-secondary hover:bg-canvas"
+                      ? "bg-canvas font-bold text-ink shadow-card"
+                      : "font-semibold text-secondary hover:text-ink"
                   }`}
                 >
                   {s.label ?? s.id}

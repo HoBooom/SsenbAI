@@ -183,3 +183,125 @@ lesson_id 형식: `"{track}.{slug}"` (예: `cv.image-classifier-cnn`).
 - **1차(줄바꿈·텍스트·볼드)**: 볼드=`**..**`, 문단=`\n\n`, 강제 줄바꿈=`  \n`(렌더러가 `<br>` 렌더 — remark-breaks/gfm 하드브레이크 필수). 수식`$..$`·코드스팬·링크·이미지·원시HTML은 **원자 보호 토큰**으로 동결(문자 편집 불가, 원본 문자열 복원). 안전 노드만 포함한 필드=WYSIWYG, 그 외=원시 마크다운 소스 모드 폴백. 불변식: 미편집 필드는 `serialize(parse(x))==x`, 위배 시 소스 모드(조용한 재작성 금지).
 - **편집 대상 필드**: flow `text.body_md`·`visual.body_md`·`code.explanation_md`·`formula.note`·`formula.plain`, 레거시 `body.body_md`, `summary.one_liner`·`summary.narrative.*_md`. **비대상(1차 잠금)**: `formula.katex`·`code.code`·`visual.viz`(구조/원본 수식).
 - **2차(폰트 크기·색·정렬) 저장 표현**(계약만, 구현 유예): `data-*` 기반 제한 인라인 HTML — 색 `<span data-color="…">`, 크기 `<span data-size="…">`, 정렬 `<p data-align="…">`(값=design.md 토큰 enum). rehype-raw + 엄격 허용목록 sanitizer(태그 span/p·속성 data-color/size/align만). 원시 hex/`style=`/`<font>` 반려(디자인 시스템 hex 금지 정합). 1차 원자 토큰이 이 스팬을 자동 보호 → 무마이그레이션 전방호환.
+
+## 8. 진단(diagnostics)·퍼널 이벤트 (F-DIAG-001 — MVP Beta 핵심)
+
+근거: 명세 §2.5(진단 명세)·§8(DB)·§10(API), content-schema §10(assessment.v1). 신규 도메인 `backend/app/domains/diagnostics/`. 채점 = **결정론(<100ms, LLM 0)** — 선택지 매칭, 별도 실행 엔진 불요. 비회원 진단 허용(익명 토큰), 가입 시 세션 귀속(claim). **정답(`correct`)·해설(`explanation_md`)은 세션 시작 응답에 절대 미포함** — 채점 완료 후 result에서만 노출.
+
+> **프론트 mock 모드**: `DATA_SOURCE=mock`이면 프론트는 정적 문항 뱅크(`_workspace/content/assessments/diag-core-v1.json` 동형 픽스처)를 로드해 로컬 결정론 채점으로 동일 shape의 result를 생성한다(백엔드 없이 진단 퍼널 e2e 개발 가능). API 전환 시 shape 무변경.
+
+### 8.1 익명 토큰 규약
+
+- 비로그인 세션 시작 시에만 `anon_token`을 **1회 발급**(고엔트로피 불투명 토큰, 서버는 SHA-256 해시만 저장 — refresh 토큰 선례 `core/security.py`). 재조회 불가 — 프론트는 localStorage 보관.
+- 익명 요청(제출·결과 조회·claim)은 `X-Diagnostic-Token: <anon_token>` 헤더로 전달. 해시 불일치 = 404(존재 은닉).
+
+### 8.2 엔드포인트
+
+| 메서드/경로 | 설명 |
+|---|---|
+| `POST /diagnostics/sessions` | 진단 세션 시작. **익명 허용**(OptionalUser). body `{bank?: string}`(기본 `"diag-core-v1"`). 201 = 세션+문항(리댁션). 가입자가 이미 completed/claimed 세션 보유 시 403 `DIAG_LIMIT_REACHED`(무료 진단 1회 — 명세 §2.5.2-4, 재진단은 Pro 후속). 익명은 IP 레이트리밋. 존재하지 않는 bank → 404 `BANK_NOT_FOUND`. |
+| `POST /diagnostics/sessions/{sid}/responses` | 전 문항 **일괄 제출**·결정론 채점. 익명은 `X-Diagnostic-Token`. body `{answers:[{item_id, option_id}]}`. 채점 후 `diagnostic_sessions.result` JSONB 영속, 200 = result와 동일 shape(§8.3). 완료 세션 재제출 → 409 `SESSION_ALREADY_COMPLETED`. 문항 누락/미존재 item_id → 422 `ANSWERS_INVALID`. |
+| `GET /diagnostics/sessions/{sid}/result` | 결과 조회(결과 페이지 <1s — result JSONB 단일 read). 접근 = 소유 user **또는** 토큰 해시 일치, 아니면 404 `SESSION_NOT_FOUND`(은닉). 미완료 세션 → 409 `SESSION_NOT_COMPLETED`. |
+| `POST /diagnostics/sessions/{sid}/claim` 🔒 | 가입/로그인 직후 익명 세션을 계정에 귀속. body `{anon_token}`. 해시 검증 → `user_id` 귀속·`claimed_at` 기록·`anon_token_hash` 무효화(NULL). 해시 불일치 → 404 `SESSION_NOT_FOUND`. 유저가 이미 세션 보유 → 409 `DIAG_ALREADY_CLAIMED`. |
+| `POST /events` | 퍼널 이벤트 적재. **익명 허용**. body `{event_type, anon_id?, session_id?, properties?:{}}`. 204. 잘못된 event_type → 422. 인증 시 user_id 자동 귀속. |
+
+`event_type` enum(8종, 명세 §8·§9 퍼널 지표 정합): `diag_start | diag_complete | signup | recommended_chapter_start | roadmap_visit | chapter_complete | pro_cta_click | payment`
+
+### 8.3 요청/응답 예시
+
+**`POST /diagnostics/sessions`** → 201:
+```jsonc
+// req (비로그인)
+{ "bank": "diag-core-v1" }
+// res 201
+{
+  "session_id": "7f3c…-uuid",
+  "anon_token": "dg_9f2a…",          // 비로그인만 1회 발급 — 로그인 세션은 null
+  "items": [
+    {
+      "id": "a1b2…-uuid",            // diagnostic_items.id — answers.item_id로 회신
+      "item_key": "diag-overfit-prompt-001",
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "stem_md": "train 정확도 98%, validation 정확도 61%입니다. …",
+      "stimulus": { "code": "…", "language": "python" },   // 없으면 null
+      "options": [                    // correct·explanation_md 리댁션(절대 미포함)
+        { "id": "a", "body_md": "정확도 더 높이는 코드 짜줘." },
+        { "id": "b", "body_md": "train/validation 격차 기준으로 … 점검 체크리스트를 제시해줘." }
+      ]
+    }
+    // … item_ids 순서 고정(diagnostic_sessions.item_ids)
+  ]
+}
+```
+
+**`POST /diagnostics/sessions/{sid}/responses`** (익명: `X-Diagnostic-Token: dg_9f2a…`) → 200 = result shape:
+```jsonc
+// req — 전 문항 일괄
+{ "answers": [ { "item_id": "a1b2…-uuid", "option_id": "b" } /* … */ ] }
+```
+
+**`GET /diagnostics/sessions/{sid}/result`** → 200:
+```jsonc
+{
+  "readiness_pct": 62,                       // round(100*정답/전체) — 균등 가중
+  "areas": [                                 // 6영역 고정(item_type 그룹별 정답률)
+    { "item_type": "math_model_link",      "label": "수학-모델 연결",    "correct": 3, "total": 5, "pct": 60 },
+    { "item_type": "code_reading",         "label": "코드 읽기",         "correct": 4, "total": 5, "pct": 80 },
+    { "item_type": "data_eval_judgment",   "label": "데이터·평가 판단",  "correct": 2, "total": 4, "pct": 50 },
+    { "item_type": "ai_code_verification", "label": "AI 코드 검증",      "correct": 3, "total": 4, "pct": 75 },
+    { "item_type": "next_prompt_choice",   "label": "다음 프롬프트 선택","correct": 2, "total": 4, "pct": 50 },
+    { "item_type": "pipeline_judgment",    "label": "실무 파이프라인 판단", "correct": 2, "total": 4, "pct": 50 }
+  ],
+  "review": [                                // 문항별 리뷰(해설은 여기서 최초 노출)
+    {
+      "item_id": "a1b2…-uuid",
+      "item_type": "next_prompt_choice",
+      "stem_md": "…",
+      "correct": false,
+      "chosen_option":  { "id": "a", "body_md": "…", "explanation_md": "원인 진단 없이 …" },  // 왜 아닌지
+      "correct_option": { "id": "b", "body_md": "…" },
+      "explanation_md": "…",                 // 종합 해설
+      "gap_tag": "data leakage",             // 오답 문항의 뱅크 gap_tag 문안(부재 시 concept_tags[0] 폴백, 정답이면 null)
+      "recommended_lesson": { "lesson_id": "ml.evaluation-validation", "title": "평가와 검증" }  // binds_lesson 폴백 매핑, 없으면 null
+    }
+  ],
+  "recommended_start": { "lesson_id": "math.linear-algebra-numerics", "title": "선형대수와 수치", "track": "math", "level": "L1" },  // 전부 정답이면 null
+  "claimed": false,                          // user 귀속 여부(가입 유도 UI 분기)
+  "completed_at": "2026-07-13T02:11:05.000Z"
+}
+```
+
+**`POST /diagnostics/sessions/{sid}/claim`** 🔒 → 200:
+```jsonc
+// req
+{ "anon_token": "dg_9f2a…" }
+// res — result와 동일 shape(claimed: true 반영). 이후 이 세션은 user 소유로만 접근.
+```
+
+**`POST /events`** → 204:
+```jsonc
+{ "event_type": "diag_complete", "anon_id": "fp_3c1d…", "session_id": "7f3c…-uuid",
+  "properties": { "readiness_pct": 62 } }
+```
+
+### 8.4 채점·추천 규칙 (결정론 — backend 정본)
+
+- `readiness_pct = round(100 * 정답 수 / 전체 문항 수)` — **균등 가중**. 영역별 가중치·점수 구간은 명세 §17 열린 결정(오답 데이터로 보정 예정)이라 MVP는 균등 가중 채택.
+- `areas[].pct` = 해당 `item_type` 그룹의 `round(100 * correct / total)`. 뱅크에 없는 유형은 `total: 0, pct: 0`으로 6영역 고정 반환.
+- `recommended_start` = **오답 문항들의 `binds_lesson`**(부재 시 폴백: `concept_tags` → `lessons.key_concepts` 매칭으로 레슨 유도) 후보 중 **커리큘럼 순서 최선두**(Track.position → Course.position → Lesson.position). 전부 정답이면 `null` 허용 — 프론트는 커리큘럼 첫 레슨 폴백.
+- `review[].gap_tag` = 오답 문항의 **뱅크 `gap_tag` 문안**("행렬곱 shape", "data leakage" 등 — 부재 시 `concept_tags[0]` 폴백). 정답 문항은 null. `review[].recommended_lesson` = 해당 문항의 binds_lesson(폴백 동일).
+- **추천 후보 = 학습 가능한 레슨만**: `recommended_lesson`·`recommended_start` 후보(binds_lesson·concept_tags 폴백 모두)는 문항 서빙 게이트와 동일한 lessons.status 필터(`published`, 개발 플래그 시 `in_review` 포함)를 통과한 레슨으로 제한한다 — draft 스텁 레슨은 콘텐츠가 없어 항상 제외. 매칭되는 학습 가능 레슨이 없으면 `recommended_lesson: null`(프론트는 /curriculum 폴백).
+
+### 8.5 에러 코드 (진단)
+
+| 코드 | HTTP | 조건 |
+|---|---|---|
+| `DIAG_LIMIT_REACHED` | 403 | 가입자가 completed/claimed 세션 이미 보유(Free 1회) |
+| `BANK_NOT_FOUND` | 404 | 존재하지 않는 bank slug |
+| `SESSION_NOT_FOUND` | 404 | 세션 부재 **또는** 접근 불일치(소유 user 아님·토큰 해시 불일치 — 존재 은닉) |
+| `SESSION_ALREADY_COMPLETED` | 409 | 완료 세션에 재제출 |
+| `SESSION_NOT_COMPLETED` | 409 | 미완료 세션 result 조회 |
+| `DIAG_ALREADY_CLAIMED` | 409 | claim 시 유저가 이미 진단 세션 보유 |
+| `ANSWERS_INVALID` | 422 | answers 누락/미존재 item_id/중복 |
+| `RATE_LIMITED` | 429 | 익명 세션 시작 IP 레이트리밋 초과 |

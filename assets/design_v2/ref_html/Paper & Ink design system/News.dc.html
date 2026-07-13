@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tech 뉴스 — SsenbAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  html, body { margin:0; padding:0; background:#FFFFFF; }
+  body { font-family: Inter, Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color:#37352F; -webkit-font-smoothing: antialiased; word-break: keep-all; }
+  a { color:#37352F; text-decoration:none; }
+  a:hover { color:#EB5757; }
+  button { font-family:inherit; }
+  * { box-sizing:border-box; }
+</style>
+</helmet>
+
+<!-- ══════════ 글로벌 내비게이션 ══════════ -->
+<div data-screen-label="글로벌 내비게이션" style="background:#FFFFFF; border-bottom:1px solid #E9E9E7; position:sticky; top:0; z-index:50;">
+  <div style="max-width:1200px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:32px;">
+    <a href="Home.dc.html" style="display:flex; align-items:center; gap:9px; flex-shrink:0;">
+      <img src="assets/SsenbAI_logo.png" alt="SsenbAI" style="width:28px; height:28px; border-radius:6px; display:block;">
+      <span style="font-size:19px; font-weight:700; letter-spacing:-0.4px; color:#37352F;">SsenbAI</span>
+    </a>
+    <div style="display:flex; gap:24px; align-items:center; font-size:14px;">
+      <a href="Home.dc.html" style="color:#37352F;">홈</a>
+      <a href="Curriculum.dc.html" style="color:#37352F;">커리큘럼</a>
+      <a href="Section.dc.html" style="color:#37352F;">학습하기</a>
+      <a href="News.dc.html" style="color:#9B9A97;">Tech 뉴스</a>
+    </div>
+    <div style="margin-left:auto; display:flex; align-items:center; gap:18px; flex-shrink:0;">
+      <a href="Login.dc.html" style="font-size:14px; color:#37352F;">로그인</a>
+      <a href="Section.dc.html" style="background:#EB5757; color:#FFFFFF; font-size:14px; font-weight:500; line-height:1; padding:9px 16px; border-radius:4px;" style-hover="background:#D64545; color:#FFFFFF;">이어서 학습</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 헤더 + 필터 ══════════ -->
+<div data-screen-label="Tech 뉴스 헤더" style="background:#FFFFFF;">
+  <div style="max-width:1200px; margin:0 auto; padding:48px 24px 0;">
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <h1 style="margin:0; font-size:44px; font-weight:700; line-height:1.08; letter-spacing:-0.875px;">Tech 뉴스</h1>
+      <span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:12px; font-weight:500; line-height:1.2; padding:2px 8px; border-radius:3px;">매주 화 · 금 업데이트</span>
+    </div>
+    <p style="margin:12px 0 24px; font-size:16px; line-height:1.55; color:#787774; max-width:640px;">AI·테크 소식을 SsenbAI가 자체 카드뉴스로 재구성해 공부거리로 연결합니다. 원문 저작물을 옮기지 않고 핵심만 새로 씁니다.</p>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid #E9E9E7; padding-bottom:18px;">
+      <sc-for list="{{ filters }}" as="f" hint-placeholder-count="5">
+        <button type="button" onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 리스트 + 열람 패널 ══════════ -->
+<div data-screen-label="뉴스 리스트와 열람" style="background:#FFFFFF;">
+  <div style="max-width:1200px; margin:0 auto; padding:24px 24px 96px; display:grid; grid-template-columns:4.5fr 5.5fr; gap:32px; align-items:start;">
+
+    <!-- 좌: 기간 선택 + 뉴스 리스트 -->
+    <div style="min-width:0;">
+      <div style="display:inline-flex; gap:3px; background:#F7F6F3; border:1px solid #E9E9E7; border-radius:4px; padding:3px; margin-bottom:12px;">
+        <sc-for list="{{ periods }}" as="pd" hint-placeholder-count="3">
+          <button type="button" onClick="{{ pd.pick }}" style="{{ pd.style }}">{{ pd.label }}</button>
+        </sc-for>
+      </div>
+      <div style="border:1px solid #E9E9E7; border-radius:8px; overflow:hidden;">
+      <sc-for list="{{ items }}" as="n" hint-placeholder-count="6">
+        <button type="button" onClick="{{ n.pick }}" style="{{ n.rowStyle }}">
+          <span style="flex-shrink:0; width:22px; font-size:13px; font-weight:600; color:#C4C3C0; padding-top:2px;">{{ n.no }}</span>
+          <span style="flex:1; min-width:0;">
+            <span style="display:block; font-size:15px; font-weight:600; line-height:1.4; color:#37352F;">{{ n.title }} <span style="font-weight:400; font-size:12px; color:#9B9A97;">({{ n.source }})</span></span>
+            <span style="display:block; margin-top:3px; font-size:13.5px; line-height:1.5; color:#787774;">{{ n.summary }}</span>
+            <span style="display:flex; align-items:center; gap:6px; margin-top:8px;">
+              <span style="{{ n.catStyle }}">{{ n.catLabel }}</span>
+              <span style="{{ n.lvStyle }}">{{ n.level }}</span>
+              <span style="font-size:12px; color:#9B9A97;">{{ n.date }}</span>
+            </span>
+          </span>
+        </button>
+      </sc-for>
+      <sc-if value="{{ noItems }}">
+        <p style="margin:0; padding:20px 18px; font-size:14px; color:#9B9A97;">이 조건에 해당하는 주요 뉴스가 없습니다.</p>
+      </sc-if>
+      </div>
+    </div>
+
+    <!-- 우: 상시 열람 패널 -->
+    <div style="position:sticky; top:81px;">
+      <div style="border:1px solid #E9E9E7; border-radius:8px; background:#FFFFFF; padding:26px 28px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;">
+          <span style="{{ curCatStyle }}">{{ curCatLabel }}</span>
+          <span style="{{ curLvStyle }}">{{ curLevel }}</span>
+          <span style="display:inline-block; background:#EBECED; color:#64645F; font-size:12px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">SsenbAI 재구성</span>
+        </div>
+        <h2 style="margin:0 0 8px; font-size:22px; font-weight:700; line-height:1.3; letter-spacing:-0.15px;">{{ curTitle }}</h2>
+        <p style="margin:0 0 16px; font-size:13px; color:#9B9A97;">{{ curByline }}</p>
+        <div style="border-top:1px solid #E9E9E7; padding-top:16px; display:flex; flex-direction:column; gap:12px;">
+          <sc-for list="{{ curBody }}" as="p" hint-placeholder-count="2">
+            <p style="margin:0; font-size:14.5px; line-height:1.65; color:#37352F;">{{ p }}</p>
+          </sc-for>
+        </div>
+        <p style="margin:16px 0 0; font-size:12px; line-height:1.5; color:#C4C3C0;">이 카드뉴스는 공개 소식을 SsenbAI가 학습 관점으로 재구성한 자체 콘텐츠로, 원문 저작물을 포함하지 않습니다.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════ 푸터 ══════════ -->
+<div data-screen-label="푸터" style="background:#FFFFFF; border-top:1px solid #E9E9E7;">
+  <div style="max-width:1200px; margin:0 auto; padding:24px; display:flex; justify-content:space-between; align-items:center;">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <img src="assets/SsenbAI_logo.png" alt="" style="width:20px; height:20px; border-radius:4px;">
+      <span style="font-size:13px; color:#9B9A97;">© SsenbAI · GPU 없이 체화하는 AI 교육</span>
+    </div>
+    <div style="display:flex; gap:16px;">
+      <a href="Home.dc.html" style="font-size:13px; color:#787774;">홈</a>
+      <a href="Curriculum.dc.html" style="font-size:13px; color:#787774;">커리큘럼</a>
+      <a href="Login.dc.html" style="font-size:13px; color:#787774;">로그인</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.CATS = {
+      research: { label: "연구", bg: "#EAE4F2", fg: "#6940A5" },
+      industry: { label: "산업", bg: "#DDEBF1", fg: "#0B6E99" },
+      oss: { label: "오픈소스", bg: "#DDEDEA", fg: "#0F7B6C" },
+      policy: { label: "정책", bg: "#EBECED", fg: "#64645F" },
+    };
+    this.LEVELS = {
+      "입문": { bg: "#DDEDEA", fg: "#0F7B6C" },
+      "중급": { bg: "#FBF3DB", fg: "#DFAB01" },
+      "심화": { bg: "#FBE4E4", fg: "#E03E3E" },
+    };
+    // news.v1 실데이터 + SsenbAI 재구성 본문/공부 포인트
+    this.NEWS = [
+      {
+        id: "rectified-flow", cat: "research", level: "심화", date: "6월 30일", source: "arXiv 다이제스트", lesson: true,
+        title: "확산 모델 샘플링, 정류 흐름으로 8배 가속",
+        summary: "소수 스텝으로도 품질 손실 없이 이미지를 생성하는 정류 흐름 변형이 보고됐다.",
+        body: [
+          "확산 모델이 이미지를 만들 때 수십 번 반복하던 노이즈 제거 과정을, 이동 경로를 곧게 펴는 정류 흐름(rectified flow) 변형으로 몇 스텝까지 줄였다는 보고입니다. 품질 손실 없이 추론 비용을 크게 낮춘 것이 핵심입니다.",
+          "학습 안정성도 함께 개선돼, 이미지 생성 서비스의 응답 속도와 GPU 비용 구조가 달라질 수 있는 방향입니다.",
+        ],
+        points: ["diffusion의 reverse 과정이 왜 여러 스텝을 요구하는지 — 수학 챕터 9 '생성형 AI 수학'", "스텝 수 ↔ 품질 트레이드오프는 noise schedule 설계 문제입니다"],
+      },
+      {
+        id: "ondevice-npu", cat: "industry", level: "중급", date: "6월 29일", source: "테크 브리핑", lesson: false,
+        title: "온디바이스 추론 칩, 국내 양산 시작",
+        summary: "모바일·엣지용 저전력 NPU가 양산 단계에 들어갔다. 4비트 양자화 모델을 실시간 처리한다.",
+        body: [
+          "모바일·엣지용 저전력 NPU가 국내에서 양산 단계에 들어갔습니다. 4비트로 양자화한 모델을 클라우드 왕복 없이 기기 안에서 실시간 처리하는 것이 목표입니다.",
+          "프라이버시와 지연 시간 관점에서 온디바이스 추론의 비중은 계속 커지는 추세입니다.",
+        ],
+        points: ["양자화 — 정밀도를 팔아 속도를 얻는 원리(배포·운영 과목 '추론 최적화')", "부동소수점 정밀도 감각 — 수학 챕터 2.4"],
+      },
+      {
+        id: "tinyvit", cat: "oss", level: "입문", date: "6월 28일", source: "오픈소스 위클리", lesson: true,
+        title: "경량 비전 백본 \"TinyViT-Edge\" 공개",
+        summary: "CPU에서도 빠른 소형 ViT가 오픈소스로 풀렸다. 사전학습 가중치와 예제를 포함한다.",
+        body: [
+          "CPU에서도 빠르게 도는 소형 비전 트랜스포머가 오픈소스로 공개됐습니다. CIFAR·ImageNet 사전학습 가중치와 ONNX 익스포트 예제가 포함돼 바로 써볼 수 있습니다.",
+          "GPU 없이도 비전 모델을 실험할 수 있어, 학습용 백본으로도 좋은 선택지입니다.",
+        ],
+        points: ["ViT — 이미지를 토큰으로(수학 챕터 8 · CV 과목)", "전이학습 — 사전학습 가중치를 내 데이터에 얹는 표준 전략"],
+      },
+      {
+        id: "eu-transparency", cat: "policy", level: "중급", date: "6월 27일", source: "정책 모니터", lesson: false,
+        title: "EU, 고위험 AI 투명성 세칙 발표",
+        summary: "학습 데이터 출처와 모델 한계의 고지 의무를 구체화했다.",
+        body: [
+          "고위험 AI에 대해 학습 데이터 출처와 모델 한계를 고지할 의무가 구체화됐습니다. 교육·연구 목적의 예외 조항도 함께 정리됐습니다.",
+          "모델을 만들 때부터 '무엇을 학습했고 어디까지 믿을 수 있는지'를 기록하는 습관이 규제 대응의 출발점이 됩니다.",
+        ],
+        points: ["모델 평가와 배포 판단 — 수학 챕터 11", "가드레일과 안전 — 배포·운영 과목"],
+      },
+      {
+        id: "linear-attention", cat: "research", level: "심화", date: "6월 26일", source: "arXiv 다이제스트", lesson: false,
+        title: "긴 문맥 어텐션의 선형 근사, 손실 1% 미만",
+        summary: "수십만 토큰 문맥에서 메모리를 선형으로 줄이는 근사 기법이 제안됐다.",
+        body: [
+          "수십만 토큰 문맥에서 어텐션 메모리를 선형으로 줄이면서 정확도 저하를 1% 안쪽으로 억제한 근사 기법이 제안됐습니다.",
+          "어텐션의 제곱 비례 비용은 긴 문맥 LLM의 가장 큰 병목이라, 선형 근사 계열의 발전은 컨텍스트 확장 경쟁과 직결됩니다.",
+        ],
+        points: ["scaled dot-product attention의 계산 구조 — 수학 챕터 8", "행렬곱이 왜 병목인지 — 챕터 2.6 'GPU 위의 텐서 연산'"],
+      },
+      {
+        id: "gpu-price", cat: "industry", level: "입문", date: "6월 25일", source: "마켓 노트", lesson: true,
+        title: "클라우드 GPU 가격, 2분기 연속 하락",
+        summary: "공급 확대로 시간당 단가가 다시 내렸다. 학습 1회 비용은 여전히 부담이라는 분석.",
+        body: [
+          "공급 확대로 클라우드 GPU 시간당 단가가 두 분기 연속 내렸습니다. 다만 모델 학습 1회 비용은 여전히 입문자에게 부담이라는 분석입니다.",
+          "그래서 '읽고 이해하는 학습'과 '작게 실험하는 학습'을 나누는 전략이 더 중요해집니다 — SsenbAI가 GPU 없이 개념 체화를 맡는 이유이기도 합니다.",
+        ],
+        points: ["GPU가 잘하는 계산의 정체 — 챕터 2.6", "학습 비용 vs 추론 비용의 감각 — 배포·운영 과목"],
+      },
+      {
+        id: "onnx-runtime", cat: "oss", level: "중급", date: "6월 24일", source: "오픈소스 위클리", lesson: true,
+        title: "ONNX 런타임, CPU 양자화 추론 30% 개선",
+        summary: "정수 연산 커널 최적화로 CPU 추론 처리량이 크게 늘었다.",
+        body: [
+          "정수 연산 커널 최적화로 CPU 추론 처리량이 30% 늘었습니다. 엣지 배포에서 GPU 의존도를 한층 더 낮추는 개선입니다.",
+          "프레임워크에 묶이지 않는 ONNX 표준 덕분에, 학습은 PyTorch로 하고 서빙은 가벼운 런타임으로 하는 분업이 표준이 되고 있습니다.",
+        ],
+        points: ["추론 최적화 — 양자화·ONNX(배포·운영 과목)", "행렬곱 커널 최적화가 처리량을 결정합니다 — 챕터 2.6"],
+      },
+      {
+        id: "augmentation", cat: "research", level: "입문", date: "6월 23일", source: "arXiv 다이제스트", lesson: true,
+        title: "데이터 증강만으로 소형 CNN 정확도 향상 재확인",
+        summary: "기본 증강이 작은 모델에서 여전히 큰 효과를 낸다는 재현 연구가 나왔다.",
+        body: [
+          "random crop·flip 같은 기본 증강만으로 소형 CNN의 정확도가 유의미하게 오른다는 재현 연구입니다. 화려한 기법 이전에, 데이터를 다양하게 불리는 고전적 방법이 여전히 강력합니다.",
+          "모델과 데이터가 작을수록 증강의 효과는 더 큽니다 — 입문 프로젝트에서 가장 먼저 시도할 개선책입니다.",
+        ],
+        points: ["과적합과 일반화 — 증강이 통하는 이유(수학 챕터 11)", "비전 데이터와 증강 — CV 과목 1챕터"],
+      },
+      {
+        id: "edu-guideline", cat: "policy", level: "입문", date: "6월 22일", source: "정책 모니터", lesson: false,
+        title: "교육용 AI 활용 가이드라인 개정",
+        summary: "학습 보조 도구의 출처 표기와 평가 활용 기준이 정리됐다.",
+        body: [
+          "학습 보조 AI 도구의 출처 표기와 평가 활용 기준이 정리됐고, 학생 데이터 보호 항목이 강화됐습니다.",
+          "교육 현장에서 AI를 쓸 때 '무엇을 근거로 답했는지'를 밝히는 관행이 자리 잡는 흐름입니다.",
+        ],
+        points: ["LLM 평가 — 골든셋과 근거(LLM·에이전트 과목)", "가드레일 — PII 보호(배포·운영 과목)"],
+      },
+    ];
+    // 기간별 주요 뉴스 큐레이션 — week=이번 주 전체, month/year=에디터 선정
+    this.PERIOD_IDS = {
+      month: ["rectified-flow", "linear-attention", "ondevice-npu", "tinyvit"],
+      year: ["rectified-flow", "gpu-price", "eu-transparency"],
+    };
+    this.state = { filter: "all", period: "week", selectedId: this.NEWS[0].id };
+  }
+
+  visible() {
+    const pool = this.state.period === "week"
+      ? this.NEWS
+      : this.NEWS.filter((n) => this.PERIOD_IDS[this.state.period].includes(n.id));
+    return pool.filter((n) => this.state.filter === "all" || n.cat === this.state.filter);
+  }
+
+  renderVals() {
+    const chip = (bg, fg) => ({
+      display: "inline-block", fontSize: "12px", fontWeight: 500, lineHeight: 1.2,
+      padding: "2px 6px", borderRadius: "3px", background: bg, color: fg,
+    });
+    const filters = [["all", "전체"], ["research", "연구"], ["industry", "산업"], ["oss", "오픈소스"], ["policy", "정책"]].map(([id, label]) => {
+      const active = this.state.filter === id;
+      return {
+        label,
+        pick: () => {
+          const first = this.NEWS.find((n) => id === "all" || n.cat === id);
+          this.setState({ filter: id, selectedId: first ? first.id : this.state.selectedId });
+        },
+        style: {
+          cursor: "pointer", fontSize: "13px", fontWeight: 500, lineHeight: 1,
+          padding: "7px 14px", borderRadius: "4px",
+          border: active ? "1px solid #37352F" : "1px solid #D3D1CB",
+          background: active ? "#37352F" : "#FFFFFF",
+          color: active ? "#FFFFFF" : "#37352F",
+        },
+      };
+    });
+
+    const periods = [["week", "이번 주 주요 뉴스"], ["month", "이번 달 주요 뉴스"], ["year", "올해 주요 뉴스"]].map(([id, label]) => {
+      const active = this.state.period === id;
+      return {
+        label,
+        pick: () => this.setState({ period: id }),
+        style: {
+          border: "none", cursor: "pointer", fontSize: "12.5px", lineHeight: 1,
+          padding: "7px 12px", borderRadius: "3px",
+          fontWeight: active ? 700 : 600,
+          color: active ? "#37352F" : "#787774",
+          background: active ? "#FFFFFF" : "transparent",
+          boxShadow: active ? "rgba(15,15,15,0.06) 0px 0px 0px 1px, rgba(15,15,15,0.06) 0px 2px 4px" : "none",
+        },
+      };
+    });
+
+    const vis = this.visible();
+    const selId = vis.some((n) => n.id === this.state.selectedId) ? this.state.selectedId : (vis[0] && vis[0].id);
+    const items = vis.map((n, i) => {
+      const active = n.id === selId;
+      return {
+        no: i + 1,
+        title: n.title,
+        source: n.source,
+        summary: n.summary,
+        date: n.date,
+        catLabel: this.CATS[n.cat].label,
+        catStyle: chip(this.CATS[n.cat].bg, this.CATS[n.cat].fg),
+        level: n.level,
+        lvStyle: chip(this.LEVELS[n.level].bg, this.LEVELS[n.level].fg),
+        pick: () => this.setState({ selectedId: n.id }),
+        rowStyle: {
+          display: "flex", gap: "12px", width: "100%", textAlign: "left", cursor: "pointer",
+          padding: "16px 18px", border: "none",
+          borderBottom: i < vis.length - 1 ? "1px solid #E9E9E7" : "none",
+          background: active ? "#F7F6F3" : "#FFFFFF",
+        },
+      };
+    });
+
+    const cur = this.NEWS.find((n) => n.id === selId) || this.NEWS[0];
+    return {
+      filters,
+      periods,
+      items,
+      noItems: vis.length === 0,
+      curTitle: cur.title,
+      curByline: cur.source + " · " + cur.date + " · SsenbAI 에디터가 다시 썼습니다",
+      curCatLabel: this.CATS[cur.cat].label,
+      curCatStyle: chip(this.CATS[cur.cat].bg, this.CATS[cur.cat].fg),
+      curLevel: cur.level,
+      curLvStyle: chip(this.LEVELS[cur.level].bg, this.LEVELS[cur.level].fg),
+      curBody: cur.body,
+      curPoints: cur.points,
+      curHasLesson: cur.lesson,
+    };
+  }
+}
+</script>
+</body>
+</html>

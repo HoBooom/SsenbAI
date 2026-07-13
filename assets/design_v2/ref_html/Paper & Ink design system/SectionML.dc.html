@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XGBoost·LightGBM — SsenbAI 학습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  html, body { margin:0; padding:0; background:#FFFFFF; }
+  body { font-family: Inter, Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color:#37352F; -webkit-font-smoothing: antialiased; word-break: keep-all; }
+  a { color:#37352F; text-decoration:none; }
+  a:hover { color:#EB5757; }
+  button { font-family:inherit; }
+  * { box-sizing:border-box; }
+</style>
+</helmet>
+
+<div style="display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:0; align-items:start;">
+
+  <!-- ══ 좌: 코스 패널 ══ -->
+  <sc-if value="{{ tocShown }}" hint-placeholder-val="{{ true }}">
+  <div data-screen-label="코스 패널" style="width:272px; position:sticky; top:0; height:100vh; overflow-y:auto; background:#F7F6F3; border-right:1px solid #E9E9E7; display:flex; flex-direction:column;">
+    <div style="padding:14px 12px 0;">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <div style="flex:1; display:flex; align-items:center; gap:8px; background:#FFFFFF; border:1px solid #D3D1CB; border-radius:4px; padding:8px 12px;">
+          <span style="flex:1; font-size:13.5px; font-weight:600;">머신러닝</span>
+          <span style="font-size:11px; color:#C4C3C0;">⌄</span>
+        </div>
+        <button type="button" onClick="{{ toggleLeft }}" title="목차 접기" style="flex-shrink:0; background:none; border:none; cursor:pointer; color:#9B9A97; font-size:12px; padding:6px 4px;">◀</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; margin:12px 4px 0;">
+        <span style="display:inline-block; background:#EBECED; color:#64645F; font-size:11px; font-weight:500; line-height:1.2; padding:2px 7px; border-radius:3px;">미리보기 과목</span>
+        <span style="font-size:11.5px; color:#9B9A97;">챕터 5만 공개 · 진도 집계 전</span>
+      </div>
+    </div>
+
+    <div style="flex:1; padding:12px 8px 16px;">
+      <sc-for list="{{ tocChapters }}" as="tc" hint-placeholder-count="9">
+        <button type="button" onClick="{{ tc.toggle }}" style="{{ tc.rowStyle }}">
+          <span style="{{ tc.chevStyle }}">▸</span>
+          <span style="flex:1; min-width:0; text-align:left;">{{ tc.title }}</span>
+        </button>
+        <sc-if value="{{ tc.open }}">
+          <div style="display:flex; flex-direction:column; gap:1px; padding:2px 0 6px;">
+            <sc-for list="{{ tc.subs }}" as="ts" hint-placeholder-count="6">
+              <button type="button" onClick="{{ ts.pick }}" style="{{ ts.rowStyle }}">
+                <span style="flex:1; min-width:0; font-size:13px; line-height:1.45; text-align:left;">{{ ts.title }}</span>
+                <span style="{{ ts.dotStyle }}"></span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </sc-for>
+    </div>
+
+    <div style="position:sticky; bottom:0; background:#F7F6F3; border-top:1px solid #E9E9E7; padding:12px 16px; display:flex; gap:14px;">
+      <a href="Curriculum.dc.html" style="font-size:12.5px; font-weight:600; color:#787774;">커리큘럼 전체 보기 →</a>
+      <a href="Section.dc.html" style="font-size:12.5px; color:#9B9A97;">수학 과목으로</a>
+    </div>
+  </div>
+  </sc-if>
+  <sc-if value="{{ tocCollapsed }}">
+  <div style="width:40px; position:sticky; top:0; height:100vh; background:#F7F6F3; border-right:1px solid #E9E9E7; display:flex; flex-direction:column; align-items:center; padding:12px 0; gap:10px;">
+    <button type="button" onClick="{{ toggleLeft }}" title="목차 펴기" style="background:none; border:none; cursor:pointer; color:#9B9A97; font-size:12px; padding:4px;">▶</button>
+    <span style="font-size:11px; font-weight:600; color:#C4C3C0; writing-mode:vertical-rl;">목차</span>
+  </div>
+  </sc-if>
+
+  <!-- ══ 중앙 ══ -->
+  <div data-screen-label="학습 본문" style="min-width:0;">
+    <div style="display:flex; align-items:center; gap:10px; padding:12px 28px; border-bottom:1px solid #E9E9E7; position:sticky; top:0; background:rgba(255,255,255,0.94); z-index:40;">
+      <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:#9B9A97; min-width:0; white-space:nowrap; overflow:hidden;">
+        <a href="Curriculum.dc.html" style="color:#9B9A97;">머신러닝</a>
+        <span style="color:#C4C3C0;">/</span>
+        <a href="Curriculum.dc.html" style="color:#9B9A97;">챕터 5 · XGBoost·LightGBM</a>
+        <span style="color:#C4C3C0;">/</span>
+        <span style="color:#37352F; font-weight:500;">{{ crumbSec }}</span>
+      </div>
+      <div style="margin-left:auto; display:flex; align-items:center; gap:8px; flex-shrink:0;">
+        <span style="display:inline-block; background:#FBF3DB; color:#DFAB01; font-size:12px; font-weight:500; line-height:1.2; padding:2px 8px; border-radius:3px;">미리보기 · 검수 전</span>
+        <span style="font-size:13px; color:#9B9A97;">{{ secPos }}</span>
+      </div>
+    </div>
+
+    <!-- 타이틀 -->
+    <div style="padding:28px 32px 22px; border-bottom:1px solid #E9E9E7;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <h1 style="margin:0; font-size:27px; font-weight:700; line-height:1.25; letter-spacing:-0.25px;">{{ secTitle }}</h1>
+        <span style="display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:12px; font-weight:500; line-height:1.2; padding:2px 8px; border-radius:3px;">ML · L2</span>
+      </div>
+      <p style="margin:8px 0 0; font-size:14.5px; line-height:1.55; color:#787774; max-width:760px;">{{ secOneLiner }}</p>
+    </div>
+
+    <!-- 2열: 개념 | 노트북 -->
+    <div style="display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);">
+
+      <!-- 개념 -->
+      <div style="border-right:1px solid #E9E9E7; padding:24px 30px 40px; min-width:0;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
+          <h2 style="margin:0; font-size:16px; font-weight:700;">개념</h2>
+          <div style="margin-left:auto; display:inline-flex; gap:3px; background:#F7F6F3; border:1px solid #E9E9E7; border-radius:4px; padding:3px;">
+            <sc-for list="{{ modeBtns }}" as="mb" hint-placeholder-count="2">
+              <button type="button" onClick="{{ mb.pick }}" style="{{ mb.style }}">{{ mb.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <sc-for list="{{ cBlocks }}" as="cb" hint-placeholder-count="3">
+          <div>
+            <h3 style="margin:0 0 10px; font-size:16.5px; font-weight:700; letter-spacing:-0.1px;">{{ cb.h }}</h3>
+            <p style="margin:0 0 18px; font-size:14.5px; line-height:1.7;">{{ cb.text }}</p>
+            <sc-if value="{{ cb.hasNote }}">
+              <div style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:6px; padding:12px 16px; margin:0 0 18px;">
+                <p style="margin:0; font-size:13.5px; line-height:1.6;"><span style="color:#EB5757; font-weight:700;">함께 보기</span> — {{ cb.note }}</p>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+
+        <sc-if value="{{ formulaShown }}">
+          <div style="border:1px solid #E9E9E7; border-radius:8px; padding:20px 22px; margin:4px 0 22px;">
+            <div style="text-align:center; font-size:16.5px; letter-spacing:0.2px; font-family:'STIX Two Math','Cambria Math',Georgia,serif;">{{ formulaMain }}</div>
+            <p style="margin:10px 0 12px; text-align:center; font-size:13px; font-weight:500; color:#37352F;">{{ formulaSub }}</p>
+            <div style="border-top:1px solid #E9E9E7; padding-top:12px; display:flex; flex-direction:column; gap:7px;">
+              <sc-for list="{{ formulaRows }}" as="fr" hint-placeholder-count="3">
+                <div style="display:flex; gap:12px; align-items:baseline;">
+                  <span style="flex-shrink:0; min-width:74px; font-size:13px; font-family:'STIX Two Math','Cambria Math',Georgia,serif;">{{ fr.name }}</span>
+                  <span style="font-size:12.5px; line-height:1.5; color:#787774;">{{ fr.desc }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <h3 style="margin:0 0 4px; font-size:16.5px; font-weight:700; letter-spacing:-0.1px;">핵심 파라미터</h3>
+        <div style="border-top:1px solid #E9E9E7; margin-top:10px;">
+          <sc-for list="{{ paramRows }}" as="pr" hint-placeholder-count="6">
+            <div style="display:flex; gap:14px; align-items:baseline; padding:9px 2px; border-bottom:1px solid #E9E9E7;">
+              <span style="flex-shrink:0; background:#F7F6F3; border:1px solid #E9E9E7; border-radius:3px; padding:1px 6px; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:12px; color:#37352F;">{{ pr.name }}</span>
+              <span style="font-size:13px; line-height:1.55; color:#787774;">{{ pr.desc }}</span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:6px; padding:13px 18px; margin-top:22px;">
+          <p style="margin:0; font-size:14px; line-height:1.6;"><span style="color:#EB5757; font-weight:700;">한 줄 정리</span> — {{ secSummary }}</p>
+        </div>
+      </div>
+
+      <!-- 노트북 -->
+      <div style="padding:24px 28px 40px; min-width:0; background:#FFFFFF;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+          <h2 style="margin:0; font-size:16px; font-weight:700;">실습 · 코드 학습</h2>
+          <div style="margin-left:auto; display:flex; gap:4px;">
+            <sc-for list="{{ fwChips }}" as="fc" hint-placeholder-count="3">
+              <span style="{{ fc.style }}">{{ fc.label }}</span>
+            </sc-for>
+          </div>
+        </div>
+        <p style="margin:0 0 16px; font-size:13px; line-height:1.6; color:#787774;">완성된 코드를 셀 단위로 읽으며 흐름을 익히세요. 다 이해했다면 아래 <strong style="color:#0B6E99;">문제 풀기</strong>로 직접 확인합니다.</p>
+
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <sc-for list="{{ cells }}" as="cl" hint-placeholder-count="4">
+            <div>
+              <sc-if value="{{ cl.isMd }}">
+                <div style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:6px; padding:16px 20px;">
+                  <sc-for list="{{ cl.paras }}" as="pp">
+                    <p style="margin:0 0 8px; font-size:13.5px; line-height:1.65;">{{ pp }}</p>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ cl.isCode }}">
+                <div>
+                  <p style="margin:0 0 6px; font-size:12.5px; line-height:1.5; color:#787774;"><span style="font-family:'SF Mono',Menlo,Consolas,monospace; font-size:11px; color:#0B6E99;">In [{{ cl.n }}]</span> · {{ cl.cap }}</p>
+                  <div style="border:1px solid #E9E9E7; border-radius:4px; overflow:hidden;">
+                    <pre style="margin:0; padding:13px 16px; background:#F7F6F3; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:12.5px; line-height:1.7; overflow-x:auto;">{{ cl.code }}</pre>
+                    <sc-if value="{{ cl.hasOut }}">
+                      <div style="border-top:1px solid #E9E9E7; background:#FFFFFF;">
+                        <p style="margin:0; padding:7px 16px 0; font-size:10px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#9B9A97;">출력</p>
+                        <pre style="margin:0; padding:4px 16px 12px; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:12.5px; line-height:1.65; color:#37352F; overflow-x:auto;">{{ cl.out }}</pre>
+                      </div>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+
+        <!-- 문제 풀기 -->
+        <div style="border-top:1px solid #E9E9E7; margin-top:20px; padding-top:18px;">
+          <sc-if value="{{ quizClosed }}">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <button type="button" onClick="{{ openQuiz }}" style="background:#2EAADC; border:none; cursor:pointer; color:#FFFFFF; font-size:14px; font-weight:500; line-height:1; padding:11px 18px; border-radius:3px;" style-hover="background:#2795C2;">문제 풀기</button>
+              <span style="font-size:13px; color:#9B9A97;">빈칸 채우기 1문항 — 이 목차의 핵심 파라미터</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ quizShownV }}">
+            <div style="border:1px solid #E9E9E7; border-radius:8px; overflow:hidden;">
+              <div style="display:flex; align-items:center; gap:8px; padding:11px 16px; background:#F7F6F3; border-bottom:1px solid #E9E9E7;">
+                <span style="font-size:14px; font-weight:700;">문제 풀기 — 빈칸 채우기</span>
+                <sc-if value="{{ qCorrect }}"><span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:12px; font-weight:500; line-height:1.2; padding:2px 8px; border-radius:3px;">완료</span></sc-if>
+              </div>
+              <div style="padding:16px;">
+                <p style="margin:0 0 12px; font-size:14px; line-height:1.65;">{{ qIntro }}</p>
+                <div style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:4px; padding:13px 16px; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:12.5px; line-height:1.7; display:flex; flex-wrap:wrap; align-items:baseline;">
+                  <span>{{ qBefore }}</span>
+                  <span style="{{ qBlankStyle }}">{{ qBlankText }}</span>
+                  <span>{{ qAfter }}</span>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+                  <sc-for list="{{ qChips }}" as="qc" hint-placeholder-count="3">
+                    <button type="button" onClick="{{ qc.pick }}" style="{{ qc.style }}">{{ qc.label }}</button>
+                  </sc-for>
+                </div>
+                <sc-if value="{{ qAnswered }}">
+                  <div style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:6px; padding:11px 15px; margin-top:12px;">
+                    <p style="margin:0; font-size:13.5px; line-height:1.6;"><span style="{{ qFbLabelStyle }}">{{ qFbLabel }}</span> — {{ qFeedback }}</p>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 내비게이션 -->
+    <div style="border-top:1px solid #E9E9E7; padding:18px 32px 28px; display:flex; align-items:center; gap:12px;">
+      <sc-if value="{{ prevIsLink }}">
+        <button type="button" onClick="{{ prevPick }}" style="background:#FFFFFF; border:1px solid #D3D1CB; cursor:pointer; color:#37352F; font-size:14px; font-weight:500; line-height:1; padding:10px 16px; border-radius:4px;">← {{ prevLabel }}</button>
+      </sc-if>
+      <sc-if value="{{ prevIsPlain }}">
+        <span style="font-size:13px; color:#C4C3C0;">← {{ prevLabel }} (준비 중)</span>
+      </sc-if>
+      <span style="margin-left:auto; font-size:13px; color:#9B9A97;">{{ secPos }}</span>
+      <sc-if value="{{ nextIsLink }}">
+        <button type="button" onClick="{{ nextPick }}" style="background:#2EAADC; border:none; cursor:pointer; color:#FFFFFF; font-size:14px; font-weight:500; line-height:1; padding:11px 16px; border-radius:3px;" style-hover="background:#2795C2;">완료하고 다음: {{ nextLabel }} →</button>
+      </sc-if>
+      <sc-if value="{{ nextIsPlain }}">
+        <span style="font-size:13px; color:#C4C3C0;">다음: {{ nextLabel }} (준비 중) →</span>
+      </sc-if>
+    </div>
+  </div>
+
+  <!-- ══ 우: 글로벌 레일 ══ -->
+  <sc-if value="{{ railShown }}" hint-placeholder-val="{{ true }}">
+  <div data-screen-label="글로벌 레일" style="width:232px; position:sticky; top:0; height:100vh; background:#FFFFFF; border-left:1px solid #E9E9E7; display:flex; flex-direction:column; padding:14px 12px 16px;">
+    <div style="display:flex; align-items:center; gap:2px;">
+      <button type="button" onClick="{{ toggleRight }}" title="레일 접기" style="flex-shrink:0; background:none; border:none; cursor:pointer; color:#9B9A97; font-size:12px; padding:6px 4px;">▶</button>
+      <a href="Home.dc.html" style="display:flex; align-items:center; gap:8px; padding:6px 4px;">
+        <img src="assets/SsenbAI_logo.png" alt="SsenbAI" style="width:26px; height:26px; border-radius:5px; display:block;">
+        <span style="font-size:15px; font-weight:700; letter-spacing:-0.3px;">SsenbAI</span>
+      </a>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:2px; margin-top:14px;">
+      <a href="Home.dc.html" style="display:block; padding:8px 10px; border-radius:3px; font-size:13.5px; color:#37352F;" style-hover="background:#F7F6F3; color:#37352F;">홈</a>
+      <a href="Curriculum.dc.html" style="display:block; padding:8px 10px; border-radius:3px; font-size:13.5px; color:#37352F;" style-hover="background:#F7F6F3; color:#37352F;">커리큘럼</a>
+      <span style="display:block; padding:8px 10px; border-radius:3px; font-size:13.5px; font-weight:600; color:#37352F; background:#F7F6F3;">학습하기</span>
+      <a href="News.dc.html" style="display:block; padding:8px 10px; border-radius:3px; font-size:13.5px; color:#37352F;" style-hover="background:#F7F6F3; color:#37352F;">Tech 뉴스</a>
+      <a href="Pricing.dc.html" style="display:block; padding:8px 10px; border-radius:3px; font-size:13.5px; color:#37352F;" style-hover="background:#F7F6F3; color:#37352F;">가격</a>
+    </div>
+    <div style="margin-top:auto; border-top:1px solid #E9E9E7; padding-top:12px;">
+      <div style="display:flex; align-items:center; gap:8px; padding:0 10px 10px;">
+        <span style="width:26px; height:26px; border-radius:9999px; background:#DDEBF1; color:#0B6E99; font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">학</span>
+        <span style="min-width:0;">
+          <span style="display:block; font-size:12.5px; font-weight:600; line-height:1.3;">김학습</span>
+          <span style="display:block; font-size:11px; color:#9B9A97; line-height:1.3; overflow:hidden; text-overflow:ellipsis;">learner@ssenbai.dev</span>
+        </span>
+      </div>
+      <a href="Account.dc.html" style="display:block; padding:7px 10px; border-radius:3px; font-size:13px; color:#787774;" style-hover="background:#F7F6F3; color:#37352F;">계정 설정</a>
+      <a href="Login.dc.html" style="display:block; padding:7px 10px; border-radius:3px; font-size:13px; color:#787774;" style-hover="background:#F7F6F3; color:#37352F;">로그아웃</a>
+    </div>
+  </div>
+  </sc-if>
+  <sc-if value="{{ railCollapsed }}">
+  <div style="width:40px; position:sticky; top:0; height:100vh; background:#FFFFFF; border-left:1px solid #E9E9E7; display:flex; flex-direction:column; align-items:center; padding:12px 0; gap:10px;">
+    <button type="button" onClick="{{ toggleRight }}" title="레일 펴기" style="background:none; border:none; cursor:pointer; color:#9B9A97; font-size:12px; padding:4px;">◀</button>
+    <img src="assets/SsenbAI_logo.png" alt="" style="width:22px; height:22px; border-radius:4px;">
+  </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;initialSection&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;5-3&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;options&quot;: [&quot;5-3&quot;, &quot;5-4&quot;], &quot;section&quot;: &quot;학습&quot;}, &quot;initialMode&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;easy&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;options&quot;: [&quot;easy&quot;, &quot;master&quot;], &quot;section&quot;: &quot;학습&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.TOC = [
+      { t: "1. 학습이라는 문제" },
+      { t: "2. 선형·로지스틱 회귀" },
+      { t: "3. 단일 모델의 시대 (계보)" },
+      { t: "4. 랜덤포레스트" },
+      { t: "5. XGBoost·LightGBM", subs: [
+        { t: "부스팅 — 앞 모델의 오차를 보정" },
+        { t: "그래디언트 부스팅" },
+        { t: "XGBoost의 정규화 — 과적합 제어", id: "5-3" },
+        { t: "LightGBM — 더 빠르게, 더 크게", id: "5-4" },
+        { t: "조기 종료와 튜닝" },
+        { t: "실무: 이탈 예측·신용 스코어링·수요 예측" },
+      ] },
+      { t: "6. 비지도: k-means·PCA·UMAP" },
+      { t: "7. 평가와 검증" },
+      { t: "8. sklearn 파이프라인·특성공학" },
+      { t: "9. 통합: 정형 ML 엔드투엔드" },
+    ];
+
+    this.SECS = {
+      "5-3": {
+        crumb: "목차 3", pos: "목차 3 / 6", fwActive: 1,
+        title: "XGBoost의 정규화 — 과적합 제어",
+        oneLiner: "부스팅이 훈련 데이터를 암기하지 않도록, 목적함수에 벌점을 넣어 브레이크를 겁니다. 목표 — 규제 전후의 train/valid 격차를 코드로 직접 확인하기.",
+        blocks: [
+          { h: "1. 부스팅은 과적합으로 달려간다",
+            easy: "부스팅은 앞 모델이 틀린 부분을 다음 나무가 계속 보정하는 방식입니다. 그래서 놔두면 훈련 데이터의 노이즈까지 외워버립니다 — 족보를 통째로 암기한 학생처럼, 새 문제(검증 데이터)에서 무너집니다.",
+            master: "부스팅은 잔차(residual)를 반복 적합하므로 라운드가 늘수록 훈련 오차는 단조 감소하지만, 노이즈까지 적합해 일반화 오차는 U자 곡선을 그립니다. 그래서 XGBoost는 학습을 늦추는 장치(규제·서브샘플링·조기 종료)를 목적함수 수준에서 내장했습니다." },
+          { h: "2. 목적함수에 벌점을 더한다",
+            easy: "XGBoost는 '얼마나 틀렸나(손실)'에 '나무가 얼마나 복잡한가(벌점)'를 더해 최소화합니다. 잎을 하나 늘릴 때마다 벌점 γ를 내야 하므로, 이득이 벌점보다 클 때만 가지를 칩니다.",
+            master: "목적함수는 손실과 복잡도 벌점 Ω의 합입니다. Ω(f) = γT + ½λ‖w‖² — T는 리프 개수(γ가 분기 자체에 과금), w는 리프 출력값(λ가 L2로 눌러 예측을 보수적으로 유지). 분기 이득이 γ보다 작으면 그 분기는 채택되지 않습니다 — 사전 가지치기입니다.",
+            note: "우측 셀 2에서 규제를 껐다 켜며 train/valid AUC 격차가 좁혀지는 것을 확인해 보세요." },
+          { h: "3. 무엇을 조이면 되나",
+            easy: "실전에서는 나무를 얕게(max_depth), 잎에 최소 데이터를(min_child_weight), 데이터·피처를 일부만 뽑아(subsample·colsample) 학습을 느리고 신중하게 만듭니다. learning_rate를 낮추고 나무 수를 늘리는 것도 같은 방향의 브레이크입니다.",
+            master: "규제는 세 층위입니다 — ① 구조 규제: max_depth·gamma·min_child_weight, ② 가중치 규제: reg_lambda(L2)·reg_alpha(L1), ③ 확률적 규제: subsample·colsample_bytree. 실무 기본기는 learning_rate↓ + n_estimators↑ + 조기 종료의 조합입니다." },
+        ],
+        formula: {
+          main: "Obj = Σᵢ l(yᵢ, ŷᵢ) + Σₖ [ γT + ½λ‖w‖² ]",
+          sub: "쉽게 말하면 — 틀린 만큼 + 복잡한 만큼, 둘 다 벌점",
+          rows: [
+            { name: "l(yᵢ, ŷᵢ)", desc: "손실 — 예측이 얼마나 틀렸나" },
+            { name: "γT", desc: "리프 개수 벌점 — 분기 자체에 과금 (사전 가지치기)" },
+            { name: "½λ‖w‖²", desc: "리프 출력값의 L2 — 예측을 보수적으로" },
+          ],
+        },
+        params: [
+          { name: "max_depth", desc: "나무 깊이 제한 — 가장 직관적인 브레이크 (3~6부터)" },
+          { name: "gamma", desc: "분기 최소 이득 — 이득이 이보다 작으면 가지를 안 침" },
+          { name: "min_child_weight", desc: "잎이 가져야 할 최소 데이터 양 — 노이즈 잎 방지" },
+          { name: "reg_lambda / reg_alpha", desc: "리프 가중치의 L2 / L1 규제" },
+          { name: "subsample · colsample_bytree", desc: "행·열 일부만 샘플링 — 나무마다 다른 시야" },
+          { name: "learning_rate", desc: "한 걸음 크기 — 낮출수록 신중, 나무 수는 늘려야" },
+        ],
+        summary: "XGBoost의 규제는 후처리가 아니라 목적함수에 내장된 브레이크다 — γ는 분기에, λ는 잎 값에 과금해 '외우는 학습'을 막는다.",
+        cells: [
+          { md: true, paras: [
+            "이 노트북에서는 고객 이탈 데이터(합성, 8,000행)를 만들어 규제 없는 XGBoost와 규제를 건 XGBoost의 train/valid 격차를 비교합니다.",
+            "셀은 위에서 아래로 실행한다고 가정합니다. 다 읽었다면 아래 문제 풀기로 이해를 확인하세요.",
+          ] },
+          { n: 1, cap: "이탈 데이터를 만들고 train/valid로 나눕니다.",
+            code: "import xgboost as xgb\nfrom sklearn.datasets import make_classification\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(n_samples=8000, n_features=20,\n                           n_informative=6, weights=[0.8],\n                           flip_y=0.06, random_state=42)\nX_tr, X_va, y_tr, y_va = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=42)\nX_tr.shape, X_va.shape",
+            out: "((6000, 20), (2000, 20))" },
+          { n: 2, cap: "규제를 끈 모델 vs 켠 모델 — train/valid AUC 격차 비교.",
+            code: "from sklearn.metrics import roc_auc_score\n\ndef auc_gap(model):\n    model.fit(X_tr, y_tr)\n    tr = roc_auc_score(y_tr, model.predict_proba(X_tr)[:, 1])\n    va = roc_auc_score(y_va, model.predict_proba(X_va)[:, 1])\n    return round(tr, 3), round(va, 3), round(tr - va, 3)\n\nloose = xgb.XGBClassifier(max_depth=10, n_estimators=400,\n                          learning_rate=0.3)\ntight = xgb.XGBClassifier(max_depth=4, n_estimators=400,\n                          learning_rate=0.1, gamma=1.0,\n                          reg_lambda=5.0, subsample=0.8,\n                          colsample_bytree=0.8)\nprint('규제 OFF  train/valid/gap:', auc_gap(loose))\nprint('규제 ON   train/valid/gap:', auc_gap(tight))",
+            out: "규제 OFF  train/valid/gap: (1.0, 0.871, 0.129)\n규제 ON   train/valid/gap: (0.941, 0.902, 0.039)" },
+          { n: 3, cap: "gamma를 키우면 분기가 줄어듭니다 — 나무가 실제로 단순해지는지 확인.",
+            code: "for g in [0, 1, 5, 10]:\n    m = xgb.XGBClassifier(max_depth=6, gamma=g,\n                          n_estimators=100).fit(X_tr, y_tr)\n    leaves = sum(t.count('leaf') for t in\n                 m.get_booster().get_dump())\n    va = roc_auc_score(y_va, m.predict_proba(X_va)[:, 1])\n    print(f'gamma={g:>2}  잎 개수={leaves:>5}  valid AUC={va:.3f}')",
+            out: "gamma= 0  잎 개수= 6104  valid AUC=0.883\ngamma= 1  잎 개수= 2311  valid AUC=0.897\ngamma= 5  잎 개수=  704  valid AUC=0.901\ngamma=10  잎 개수=  312  valid AUC=0.894" },
+        ],
+        quiz: {
+          intro: "고객 이탈 모델이 train AUC 0.99 / valid AUC 0.85로 과적합입니다. 리프 출력값을 L2로 눌러 예측을 보수적으로 만들려면 빈칸에 무엇이 들어가야 할까요?",
+          before: "xgb.XGBClassifier(max_depth=4, ", after: "=5.0, subsample=0.8)",
+          chips: [
+            { t: "reg_lambda", ok: true, why: "reg_lambda가 리프 가중치의 L2 규제(수식의 λ)입니다. train/valid 격차를 좁히는 방향의 손잡이입니다." },
+            { t: "gamma", why: "gamma는 분기 이득에 과금하는 구조 규제입니다 — 리프 '출력값'을 누르는 것은 λ(reg_lambda)입니다." },
+            { t: "n_estimators", why: "나무 개수는 규제가 아니라 용량을 키우는 쪽입니다 — 지금 상황에서는 과적합을 더 키울 수 있습니다." },
+          ],
+        },
+      },
+      "5-4": {
+        crumb: "목차 4", pos: "목차 4 / 6", fwActive: 2,
+        title: "LightGBM — 더 빠르게, 더 크게",
+        oneLiner: "같은 부스팅을 수백만 행에서도 돌게 만든 설계 — 히스토그램 분기와 leaf-wise 성장을 이해하고 num_leaves를 조율합니다.",
+        blocks: [
+          { h: "1. 히스토그램 — 연속값을 구간으로",
+            easy: "분기 지점을 찾을 때 모든 값을 일일이 훑는 대신, 값을 255개 구간(bin)으로 묶어 구간 단위로만 살핍니다. 정확도는 거의 그대로, 속도와 메모리는 크게 절약됩니다.",
+            master: "피처를 사전에 max_bin개 히스토그램으로 이산화해 분기 탐색을 O(#data)에서 O(#bin) 수준으로 줄입니다. 부모 히스토그램에서 형제 노드를 빼서 얻는 histogram subtraction도 속도의 한 축입니다." },
+          { h: "2. leaf-wise — 이득이 큰 잎부터",
+            easy: "XGBoost가 층을 맞춰 고르게 자라는 나무라면(level-wise), LightGBM은 지금 가장 이득이 큰 가지 하나를 골라 끝까지 키웁니다(leaf-wise). 같은 잎 개수로 더 많이 배우지만, 한쪽으로 깊게 파고드는 만큼 과적합 위험도 커집니다.",
+            master: "leaf-wise는 동일 리프 수 대비 손실 감소가 최대인 리프를 우선 분할해 수렴이 빠릅니다. 대신 트리가 비대칭·심층화되므로 num_leaves·max_depth·min_data_in_leaf로 반드시 제어합니다. GOSS(기울기 큰 샘플 위주 샘플링)와 EFB(상호 배타적 희소 피처 묶기)가 대용량 최적화를 완성합니다.",
+            note: "우측 셀 1에서 같은 데이터로 XGBoost와 학습 시간을 직접 비교합니다." },
+          { h: "3. num_leaves가 핵심 손잡이",
+            easy: "잎 개수(num_leaves)가 모델의 용량입니다. 크면 똑똑해지지만 외우기 시작합니다 — 보통 31에서 시작해 검증 점수를 보며 조금씩 올립니다. 잎마다 최소 데이터(min_data_in_leaf)를 함께 걸어 주세요.",
+            master: "level-wise 깊이 d와 등가인 용량은 num_leaves ≈ 2^d입니다. num_leaves를 2^max_depth보다 작게 잡는 것이 안전선이고, 데이터가 작을수록 min_data_in_leaf(기본 20)를 크게 잡아 리프당 통계를 확보합니다." },
+        ],
+        formula: null,
+        params: [
+          { name: "num_leaves", desc: "모델 용량의 핵심 — 31부터, 2^max_depth 미만으로" },
+          { name: "min_data_in_leaf", desc: "잎당 최소 샘플 — leaf-wise 과적합의 1차 브레이크" },
+          { name: "max_depth", desc: "leaf-wise 폭주를 막는 안전벨트" },
+          { name: "feature_fraction · bagging_fraction", desc: "열·행 샘플링 — XGBoost의 colsample·subsample 대응" },
+          { name: "learning_rate + n_estimators", desc: "낮추고 늘리기 — 조기 종료와 세트로" },
+        ],
+        summary: "LightGBM = 히스토그램(빠르게) + leaf-wise(똑똑하게). 속도의 대가는 과적합 성향 — num_leaves와 min_data_in_leaf로 반드시 고삐를 잡는다.",
+        cells: [
+          { md: true, paras: [
+            "같은 이탈 데이터(8,000행)를 두 라이브러리로 학습해 속도와 성능을 비교하고, num_leaves가 과적합을 어떻게 움직이는지 확인합니다.",
+          ] },
+          { n: 1, cap: "같은 데이터, 같은 나무 수 — 학습 시간과 valid AUC 비교.",
+            code: "import time, lightgbm as lgb, xgboost as xgb\nfrom sklearn.metrics import roc_auc_score\n\ndef bench(model, name):\n    t0 = time.time()\n    model.fit(X_tr, y_tr)\n    va = roc_auc_score(y_va, model.predict_proba(X_va)[:, 1])\n    print(f'{name:<9} {time.time()-t0:5.2f}s  valid AUC={va:.3f}')\n\nbench(xgb.XGBClassifier(n_estimators=300, max_depth=6), 'XGBoost')\nbench(lgb.LGBMClassifier(n_estimators=300, num_leaves=31), 'LightGBM')",
+            out: "XGBoost    3.41s  valid AUC=0.897\nLightGBM   0.62s  valid AUC=0.899" },
+          { n: 2, cap: "num_leaves 스윕 — 용량이 커지며 train은 오르고 valid는 꺾입니다.",
+            code: "for nl in [15, 31, 63, 255]:\n    m = lgb.LGBMClassifier(n_estimators=300, num_leaves=nl,\n                           min_data_in_leaf=20).fit(X_tr, y_tr)\n    tr = roc_auc_score(y_tr, m.predict_proba(X_tr)[:, 1])\n    va = roc_auc_score(y_va, m.predict_proba(X_va)[:, 1])\n    print(f'num_leaves={nl:>3}  train={tr:.3f}  valid={va:.3f}')",
+            out: "num_leaves= 15  train=0.934  valid=0.896\nnum_leaves= 31  train=0.951  valid=0.899\nnum_leaves= 63  train=0.972  valid=0.897\nnum_leaves=255  train=0.998  valid=0.884" },
+        ],
+        quiz: {
+          intro: "행 50만 개 데이터에서 valid AUC가 train보다 크게 낮습니다(leaf-wise 과적합 의심). 잎 하나가 너무 적은 샘플로 만들어지지 않도록 막는 파라미터는 무엇일까요?",
+          before: "lgb.LGBMClassifier(num_leaves=63, ", after: "=200)",
+          chips: [
+            { t: "min_data_in_leaf", ok: true, why: "잎당 최소 샘플 수를 강제해 노이즈 잎을 막습니다 — leaf-wise 과적합의 1차 브레이크입니다." },
+            { t: "max_bin", why: "max_bin은 히스토그램 구간 수 — 속도·정밀도의 손잡이지, 잎당 샘플 수를 제어하지 않습니다." },
+            { t: "n_jobs", why: "n_jobs는 병렬 스레드 수 — 학습 결과가 아니라 속도에만 영향합니다." },
+          ],
+        },
+      },
+    };
+    this.ORDER = ["5-3", "5-4"];
+    this.state = {
+      sec: props.initialSection ?? "5-3",
+      mode: props.initialMode ?? "easy",
+      leftOpen: true, rightOpen: true, openCh: 4,
+      quizOpen: {}, quizPick: {},
+    };
+  }
+
+  renderVals() {
+    const { sec, mode, leftOpen, rightOpen, openCh } = this.state;
+    const S = this.SECS[sec] || this.SECS["5-3"];
+
+    // 좌측 트리
+    const tocChapters = this.TOC.map((tc, i) => {
+      const hasSubs = Boolean(tc.subs && tc.subs.length);
+      const open = hasSubs && openCh === i;
+      return {
+        title: tc.t,
+        toggle: hasSubs ? () => this.setState({ openCh: open ? -1 : i }) : () => {},
+        open,
+        rowStyle: {
+          display: "flex", alignItems: "center", gap: "6px", width: "100%",
+          background: "none", border: "none", cursor: hasSubs ? "pointer" : "default",
+          padding: "7px 8px", borderRadius: "3px",
+          fontSize: "13px", fontWeight: 600, color: hasSubs ? "#37352F" : "#787774", fontFamily: "inherit",
+        },
+        chevStyle: {
+          flexShrink: 0, width: "12px", fontSize: "10px", lineHeight: 1,
+          color: hasSubs ? "#9B9A97" : "#D9D8D4",
+          transform: open ? "rotate(90deg)" : "rotate(0deg)",
+        },
+        subs: (tc.subs || []).map((sb, j) => {
+          const enabled = Boolean(sb.id);
+          const isCurrent = sb.id === sec;
+          return {
+            title: (j + 1) + ". " + sb.t,
+            pick: enabled ? () => this.setState({ sec: sb.id }) : () => {},
+            rowStyle: {
+              display: "flex", alignItems: "center", gap: "8px", width: "100%",
+              background: isCurrent ? "#E9E9E7" : "none", border: "none",
+              cursor: enabled ? "pointer" : "default", fontFamily: "inherit",
+              padding: "6px 8px 6px 26px", borderRadius: "3px", textAlign: "left",
+              color: isCurrent ? "#37352F" : enabled ? "#787774" : "#C4C3C0",
+              fontWeight: isCurrent ? 600 : 400,
+            },
+            dotStyle: {
+              flexShrink: 0, width: "7px", height: "7px", borderRadius: "9999px",
+              display: "inline-block",
+              background: isCurrent ? "#2EAADC" : enabled ? "#9B9A97" : "#DDDCD8",
+            },
+          };
+        }),
+      };
+    });
+
+    // 개념 모드
+    const modeBtns = [["easy", "Easy"], ["master", "Master"]].map(([id, label]) => {
+      const active = mode === id;
+      return {
+        label,
+        pick: () => this.setState({ mode: id }),
+        style: {
+          border: "none", cursor: "pointer", fontSize: "12px", lineHeight: 1,
+          padding: "6px 12px", borderRadius: "3px",
+          fontWeight: active ? 700 : 600,
+          color: active ? "#37352F" : "#787774",
+          background: active ? "#FFFFFF" : "transparent",
+          boxShadow: active ? "rgba(15,15,15,0.06) 0px 0px 0px 1px, rgba(15,15,15,0.06) 0px 2px 4px" : "none",
+        },
+      };
+    });
+
+    const cBlocks = S.blocks.map((b) => ({
+      h: b.h,
+      text: mode === "master" ? b.master : b.easy,
+      hasNote: Boolean(b.note),
+      note: b.note || "",
+    }));
+
+    // 프레임워크 칩
+    const FW = ["sklearn", "XGBoost", "LightGBM"];
+    const fwChips = FW.map((label, i) => ({
+      label,
+      style: {
+        display: "inline-block", fontSize: "11.5px", fontWeight: i === S.fwActive ? 700 : 500,
+        lineHeight: 1, padding: "5px 10px", borderRadius: "3px",
+        background: i === S.fwActive ? "#2EAADC" : "#F7F6F3",
+        color: i === S.fwActive ? "#FFFFFF" : "#9B9A97",
+        border: i === S.fwActive ? "1px solid #2EAADC" : "1px solid #E9E9E7",
+      },
+    }));
+
+    // 노트북 셀
+    const cells = S.cells.map((c) => ({
+      isMd: Boolean(c.md),
+      paras: c.paras || [],
+      isCode: !c.md,
+      n: c.n || 0,
+      cap: c.cap || "",
+      code: c.code || "",
+      hasOut: Boolean(c.out),
+      out: c.out || "",
+    }));
+
+    // 문제 풀기
+    const qOpen = Boolean(this.state.quizOpen[sec]);
+    const pick = this.state.quizPick[sec];
+    const answered = typeof pick === "number";
+    const correct = answered && Boolean(S.quiz.chips[pick].ok);
+    const qChips = S.quiz.chips.map((c, i) => {
+      const isPicked = pick === i;
+      return {
+        label: c.t,
+        pick: () => this.setState((s) => ({ quizPick: Object.assign({}, s.quizPick, { [sec]: i }) })),
+        style: {
+          cursor: "pointer", fontFamily: "'SF Mono',Menlo,Consolas,monospace",
+          fontSize: "12.5px", lineHeight: 1, padding: "9px 14px", borderRadius: "3px",
+          background: isPicked ? (c.ok ? "#DDEDEA" : "#FBE4E4") : "#FFFFFF",
+          border: isPicked ? ("1.5px solid " + (c.ok ? "#0F7B6C" : "#E03E3E")) : "1px solid #D3D1CB",
+          color: "#37352F",
+        },
+      };
+    });
+
+    // 이전/다음
+    const idx = this.ORDER.indexOf(sec);
+    const prevBuilt = idx > 0;
+    const nextBuilt = idx < this.ORDER.length - 1;
+
+    return {
+      tocShown: leftOpen,
+      tocCollapsed: !leftOpen,
+      toggleLeft: () => this.setState((s) => ({ leftOpen: !s.leftOpen })),
+      railShown: rightOpen,
+      railCollapsed: !rightOpen,
+      toggleRight: () => this.setState((s) => ({ rightOpen: !s.rightOpen })),
+      tocChapters,
+      crumbSec: S.crumb,
+      secPos: S.pos,
+      secTitle: S.title,
+      secOneLiner: S.oneLiner,
+      modeBtns,
+      cBlocks,
+      formulaShown: mode === "master" && Boolean(S.formula),
+      formulaMain: S.formula ? S.formula.main : "",
+      formulaSub: S.formula ? S.formula.sub : "",
+      formulaRows: S.formula ? S.formula.rows : [],
+      paramRows: S.params,
+      secSummary: S.summary,
+      fwChips,
+      cells,
+      quizClosed: !qOpen,
+      quizShownV: qOpen,
+      openQuiz: () => this.setState((s) => ({ quizOpen: Object.assign({}, s.quizOpen, { [sec]: true }) })),
+      qIntro: S.quiz.intro,
+      qBefore: S.quiz.before,
+      qAfter: S.quiz.after,
+      qBlankText: answered ? S.quiz.chips[pick].t : "____",
+      qBlankStyle: {
+        fontWeight: 700, borderBottom: "2px solid " + (answered ? (correct ? "#0F7B6C" : "#E03E3E") : "#9B9A97"),
+        color: answered ? (correct ? "#0F7B6C" : "#E03E3E") : "#9B9A97",
+        padding: "0 2px",
+      },
+      qChips,
+      qAnswered: answered,
+      qCorrect: correct,
+      qFbLabel: correct ? "정답입니다" : "다시 생각해 보세요",
+      qFeedback: answered ? S.quiz.chips[pick].why : "",
+      qFbLabelStyle: { fontWeight: 700, color: correct ? "#0F7B6C" : "#E03E3E" },
+      prevIsLink: prevBuilt,
+      prevIsPlain: !prevBuilt,
+      prevLabel: prevBuilt ? this.SECS[this.ORDER[idx - 1]].title.split(" — ")[0] : "5.2 그래디언트 부스팅",
+      prevPick: () => { if (prevBuilt) this.setState({ sec: this.ORDER[idx - 1] }); },
+      nextIsLink: nextBuilt,
+      nextIsPlain: !nextBuilt,
+      nextLabel: nextBuilt ? this.SECS[this.ORDER[idx + 1]].title.split(" — ")[0] : "5.5 조기 종료와 튜닝",
+      nextPick: () => { if (nextBuilt) this.setState({ sec: this.ORDER[idx + 1] }); },
+    };
+  }
+}
+</script>
+</body>
+</html>

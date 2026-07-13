@@ -445,3 +445,75 @@ CREATE TABLE experiments (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- ============ 진단·퍼널 (0010 — F-DIAG-001, 명세 §2.5/§8, content-schema §10 assessment.v1) ============
+-- 채점 = 결정론(<100ms, LLM 0). 비회원 진단 → 가입 시 claim 귀속(anon_token은 SHA-256 해시만 저장 — refresh 토큰 선례).
+
+CREATE TABLE diagnostic_items (           -- assessment.v1 문항 적재(진단 뱅크 + 레슨 퀴즈 겸용 — usage로 구분)
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_key        varchar(120) NOT NULL UNIQUE,  -- assessment.v1 items[].id (콘텐츠 정본 키)
+  usage           jsonb NOT NULL DEFAULT '["diagnostic"]',  -- ["diagnostic" | "lesson_quiz"]
+  item_type       varchar(40) NOT NULL
+                  CHECK (item_type IN ('math_model_link','code_reading','data_eval_judgment',
+                                       'ai_code_verification','next_prompt_choice','pipeline_judgment')),
+  difficulty      varchar(10) NOT NULL CHECK (difficulty IN ('easy','medium','hard')),
+  concept_tags    jsonb NOT NULL,                -- ["{track}.{concept-slug}", ...] 1개+ — 추천 챕터 매핑 근간
+  gap_tag         varchar(80),                   -- 뱅크 gap_tag 문안("행렬곱 shape" 등) — 결과 review 노출용(부재 시 concept_tags[0] 폴백, additive 2026-07-13)
+  binds_lesson    varchar(120),                  -- 추천 시작 챕터 명시(부재 시 concept_tags→lessons.key_concepts 폴백)
+  stem_md         text NOT NULL,
+  stimulus        jsonb,                         -- {code, language, intentional_error?} — 코드 읽기/검증형 제시 자료
+  answer_format   varchar(20) NOT NULL
+                  CHECK (answer_format IN ('single_choice','multi_choice','block_placement')),
+  options         jsonb,                         -- [{id, body_md, correct, explanation_md}] — API 노출 시 correct·explanation_md 리댁션
+  block_placement jsonb,                         -- answer_format=block_placement일 때(notebook.v1 변형 필드 재사용) — MVP 뱅크는 미사용
+  explanation_md  text,                          -- 종합 해설(결과 페이지에서만 노출)
+  status          varchar(20) NOT NULL DEFAULT 'draft'
+                  CHECK (status IN ('draft','in_review','approved','published')),
+  content_version integer NOT NULL DEFAULT 1,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_diagnostic_items_status_type ON diagnostic_items(status, item_type);
+
+CREATE TABLE diagnostic_sessions (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         uuid REFERENCES users(id) ON DELETE CASCADE,  -- NULL = 익명(claim 전)
+  anon_token_hash varchar(64) UNIQUE,            -- sha256(익명 토큰) — claim 시 NULL로 무효화(core/security.py refresh 선례)
+  bank_slug       varchar(80) NOT NULL,          -- 기본 'diag-core-v1'
+  item_ids        jsonb NOT NULL,                -- [diagnostic_items.id ...] 출제 순서 고정(문항 순서 재현)
+  status          varchar(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','completed')),
+  result          jsonb,                         -- 채점 결과 영속(result shape 통저장 — 결과 페이지 <1s 단일 read)
+  started_at      timestamptz NOT NULL DEFAULT now(),
+  completed_at    timestamptz,
+  claimed_at      timestamptz,                   -- 가입 귀속 시각
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_diagnostic_sessions_user ON diagnostic_sessions(user_id, status);
+
+CREATE TABLE diagnostic_responses (       -- 문항별 응답(문항 분석 — 오답률·변별도, 명세 §9)
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id       uuid NOT NULL REFERENCES diagnostic_sessions(id) ON DELETE CASCADE,
+  item_id          uuid NOT NULL REFERENCES diagnostic_items(id) ON DELETE CASCADE,
+  chosen_option_id varchar(20) NOT NULL,
+  is_correct       boolean NOT NULL,
+  answered_at      timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (session_id, item_id)
+);
+
+CREATE TABLE funnel_events (              -- 퍼널 지표 근간(명세 §9 — 로드맵→진단→가입→학습→Pro 전환 실측)
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_type varchar(40) NOT NULL
+             CHECK (event_type IN ('diag_start','diag_complete','signup','recommended_chapter_start',
+                                   'roadmap_visit','chapter_complete','pro_cta_click','payment')),
+  user_id    uuid REFERENCES users(id) ON DELETE SET NULL,  -- 익명 이벤트는 NULL
+  anon_id    varchar(64),                 -- 익명 핑거프린트(가입 전후 퍼널 연결)
+  session_id uuid,                        -- 진단 세션 연관(FK 아님 — 이벤트는 세션 삭제와 독립 보존)
+  properties jsonb NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_funnel_events_type_time ON funnel_events(event_type, created_at);
+CREATE INDEX ix_funnel_events_user ON funnel_events(user_id);
+
+-- [향후 — Paid MVP] user_concept_state(오답 개념 상태)·review_queue(취약점 복습 큐, 명세 §2.5.2-3/§8)는
+-- Pro 실력 점검·복습 큐 착수 시 정의한다. MVP는 결과 JSONB(review[].gap_tag)로 충분.

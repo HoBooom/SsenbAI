@@ -1,0 +1,40 @@
+<!-- Claude Design 시안: News.dc.html — Tech 뉴스. 전역 nav/footer는 앱 Chrome이 제공하므로 제외. -->
+<!-- ★ 데이터는 시안의 목데이터가 아니라 실제 getNews()(NewsItem: title·category·level·summary·source·date·related_lesson)를 사용. 아래는 레이아웃·색상·상호작용 스펙. -->
+
+<!-- ══ 헤더(max-width 1200, padding 48px 24px 0) ══ -->
+<!-- h1 "Tech 뉴스" 44px/700 line-height 1.08 letter-spacing -0.875px + 옆 chip "매주 화·금 업데이트"(oss칩: bg #DDEDEA color #0F7B6C, 12px/500, padding 2px 8px, radius 3px) -->
+<!-- p 설명 16px #787774 line-height 1.55 max-width 640: "AI·테크 소식을 SsenbAI가 자체 카드뉴스로 재구성해 공부거리로 연결합니다. 원문 저작물을 옮기지 않고 핵심만 새로 씁니다." -->
+<!-- 카테고리 필터 탭(border-bottom 1px #E9E9E7, padding-bottom 18px, gap 6px flex-wrap):
+     [전체 research 산업 오픈소스 정책] 각 button 13px/500 padding 7px 14px radius 4px;
+     active = border 1px #37352F, bg #37352F, color #FFF; idle = border 1px #D3D1CB, bg #FFF, color #37352F -->
+
+<!-- ══ 본문(max-width 1200, padding 24px 24px 96px, display grid grid-template-columns 4.5fr 5.5fr, gap 32px, align-items start) ══ -->
+
+<!-- 좌: min-width 0 -->
+<!--   기간 세그먼트 컨트롤(inline-flex gap 3px, bg #F7F6F3, border 1px #E9E9E7, radius 4px, padding 3px, margin-bottom 12px):
+        [이번 주 주요 뉴스 / 이번 달 주요 뉴스 / 올해 주요 뉴스] 각 button 12.5px padding 7px 12px radius 3px border none;
+        active = font-weight 700 color #37352F bg #FFF box-shadow(rgba(15,15,15,.06) 0 0 0 1px, rgba(15,15,15,.06) 0 2px 4px); idle = 600 color #787774 bg transparent
+        (기간별 큐레이션: week=전체, month/year=에디터 선정 — 실데이터에 period 없으면 최신순 전체로 단순화 가능) -->
+<!--   뉴스 리스트(border 1px #E9E9E7, radius 8px, overflow hidden): 각 행 button(flex gap 12px, width 100%, text-align left, padding 16px 18px, border none, borderBottom 1px #E9E9E7(마지막 제외), 선택시 bg #F7F6F3 아니면 #FFF):
+          - 좌: 번호 22px 폭 13px/600 #C4C3C0
+          - 우(flex 1 min-width 0):
+              제목 15px/600 #37352F line-height 1.4 + " (출처)" 12px/400 #9B9A97
+              요약 13.5px #787774 line-height 1.5 margin-top 3px
+              하단(flex align-center gap 6px margin-top 8px): 카테고리 칩 · 레벨 칩 · 날짜(12px #9B9A97)
+        빈 상태: "이 조건에 해당하는 주요 뉴스가 없습니다." 14px #9B9A97 padding 20px 18px -->
+
+<!-- 우: 상시 열람 패널(position sticky top 81px):
+      카드(border 1px #E9E9E7, radius 8px, bg #FFF, padding 26px 28px):
+        칩줄(flex gap 6px flex-wrap margin-bottom 14px): 카테고리칩 · 레벨칩 · "SsenbAI 재구성"(bg #EBECED color #64645F 12px/500 padding 2px 6px radius 3px)
+        h2 제목 22px/700 line-height 1.3 letter-spacing -0.15px margin-bottom 8px
+        byline "(출처) · (날짜) · SsenbAI 에디터가 다시 썼습니다" 13px #9B9A97
+        본문(border-top 1px #E9E9E7 padding-top 16px, flex col gap 12px): 각 문단 14.5px #37352F line-height 1.65 (실데이터에 body 없으면 summary 사용)
+        관련 레슨 있으면(related_lesson) "관련 레슨 →" 링크 앱블루 #2EAADC
+        고지 12px #C4C3C0 line-height 1.5 margin-top 16px: "이 카드뉴스는 공개 소식을 SsenbAI가 학습 관점으로 재구성한 자체 콘텐츠로, 원문 저작물을 포함하지 않습니다." -->
+
+<!-- ══ 칩 색상표(중요) ══ -->
+<!-- 카테고리 CATS: research 연구 {bg #EAE4F2, fg #6940A5} · industry 산업 {bg #DDEBF1, fg #0B6E99} · oss 오픈소스 {bg #DDEDEA, fg #0F7B6C} · policy 정책 {bg #EBECED, fg #64645F} -->
+<!-- 레벨 LEVELS: 입문 {bg #DDEDEA, fg #0F7B6C} · 중급 {bg #FBF3DB, fg #DFAB01} · 심화 {bg #FBE4E4, fg #E03E3E} -->
+<!-- 칩 공통: inline-block 12px/500 line-height 1.2 padding 2px 6px radius 3px -->
+
+<!-- 상호작용: 리스트 행 클릭 → 우측 패널이 그 뉴스로 교체(선택 상태 bg #F7F6F3). 카테고리 필터/기간 세그먼트 전환 시 리스트 갱신 + 선택은 보이는 목록 첫 항목으로. useState로 filter/period/selectedId 관리. -->

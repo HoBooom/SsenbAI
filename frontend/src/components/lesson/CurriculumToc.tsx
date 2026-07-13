@@ -310,10 +310,10 @@ export function CurriculumToc({
           <aside
             aria-label="커리큘럼 목차"
             style={{ width: "var(--toc-w)" }}
-            className="chrome-enter fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border-nav bg-canvas shadow-why md:flex"
+            className="chrome-enter fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-hairline bg-surface-muted shadow-why md:flex"
           >
             {/* 상단: 교과목 전환 드롭다운 + 접기 */}
-            <div className="relative z-[2] border-b border-border-soft bg-canvas px-3 py-3">
+            <div className="relative z-[2] border-b border-hairline px-3 py-3">
               <div className="flex items-center justify-between gap-2">
                 <div ref={trackMenuRef} className="relative min-w-0 flex-1">
                   <button
@@ -322,7 +322,7 @@ export function CurriculumToc({
                     aria-expanded={trackMenuOpen}
                     aria-haspopup="listbox"
                     title="교과목 전환"
-                    className="flex w-full min-w-0 items-center gap-2 rounded-md border border-hairline bg-surface-muted px-2.5 py-1.5 text-left transition-colors hover:border-primary"
+                    className="flex w-full min-w-0 items-center gap-2 rounded-[4px] border border-hairline bg-canvas px-2.5 py-1.5 text-left transition-colors hover:border-border-input"
                   >
                     <UpDownIcon />
                     <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-ink">
@@ -345,12 +345,12 @@ export function CurriculumToc({
                             aria-selected={on}
                             onClick={() => selectTrack(t.id)}
                             className={`flex w-full items-center gap-2.5 border-b border-border-soft px-3 py-2.5 text-left transition-colors last:border-b-0 ${
-                              on ? "bg-accent-surface" : "hover:bg-surface-muted"
+                              on ? "bg-hairline" : "hover:bg-[#EFEEEA]"
                             }`}
                           >
                             <span className="min-w-0 flex-1">
                               <span
-                                className={`block truncate text-[13px] font-semibold ${on ? "text-primary" : "text-ink"}`}
+                                className={`block truncate text-[13px] font-semibold ${on ? "text-ink" : "text-ink"}`}
                               >
                                 {t.title}
                               </span>
@@ -421,10 +421,10 @@ export function CurriculumToc({
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-label={`${track.title} 진도율`}
-                  className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-surface-muted"
+                  className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-[#EBECED]"
                 >
                   <div
-                    className="h-full rounded-pill bg-primary transition-[width] duration-300"
+                    className="h-full rounded-pill bg-chip-green transition-[width] duration-300"
                     style={{ width: `${progress.pct}%` }}
                   />
                 </div>
@@ -451,7 +451,7 @@ export function CurriculumToc({
                         {i + 1}. {ch.lesson.title}
                       </span>
                       {!ch.openable ? (
-                        <span className="shrink-0 rounded-pill bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-faint">
+                        <span className="shrink-0 rounded-pill bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-faint">
                           준비 중
                         </span>
                       ) : (
@@ -463,11 +463,11 @@ export function CurriculumToc({
                       )}
                     </>
                   );
-                  const rowCls = `flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[13px] leading-snug transition-colors ${
+                  const rowCls = `flex w-full items-center gap-1.5 rounded-[3px] px-2 py-1.5 text-left text-[13px] leading-snug transition-colors ${
                     isCurrent && !sectionNo
-                      ? "bg-accent-surface font-semibold text-primary"
+                      ? "bg-hairline font-semibold text-ink"
                       : ch.openable
-                        ? "font-medium text-ink hover:bg-surface-muted"
+                        ? "font-medium text-ink hover:bg-[#EFEEEA]"
                         : "font-medium text-faint"
                   }`;
                   return (
@@ -515,11 +515,11 @@ export function CurriculumToc({
                                 </span>
                               </>
                             );
-                            const cls = `flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[12.5px] leading-snug transition-colors ${
+                            const cls = `flex w-full items-center gap-2 rounded-[3px] px-2 py-1 text-left text-[12.5px] leading-snug transition-colors ${
                               isActiveSection
-                                ? "bg-accent-surface font-semibold text-primary"
+                                ? "bg-hairline font-semibold text-ink"
                                 : ch.openable
-                                  ? "text-muted hover:bg-surface-muted hover:text-ink"
+                                  ? "text-body-muted hover:bg-[#EFEEEA] hover:text-ink"
                                   : "text-faint"
                             }`;
                             return (
@@ -550,7 +550,7 @@ export function CurriculumToc({
               </ol>
             </nav>
 
-            <div className="border-t border-border-soft bg-canvas px-4 py-3">
+            <div className="border-t border-hairline px-4 py-3">
               <Link
                 href="/curriculum"
                 className="text-[12.5px] font-bold text-primary hover:underline"

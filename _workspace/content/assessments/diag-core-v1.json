@@ -1,0 +1,390 @@
+{
+  "schema_version": "assessment.v1",
+  "bank_slug": "diag-core-v1",
+  "items": [
+    {
+      "id": "diag-shape-matmul-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.matmul",
+        "math.shape"
+      ],
+      "binds_lesson": "math.linear-algebra-numerics",
+      "gap_tag": "행렬곱 shape",
+      "stem_md": "문장 128개를 512차원 임베딩으로 표현한 행렬 X가 있습니다. 신경망 한 층 Y = X @ W를 지나면(W의 shape은 (512, 256)), Y의 shape은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "(512, 256)",
+          "correct": false,
+          "explanation_md": "W의 shape을 그대로 고른 착각입니다. 행렬곱의 결과는 가중치가 아니라 '앞 행렬의 행 수 × 뒤 행렬의 열 수'를 따릅니다 — (128, 512) @ (512, 256)이므로 결과는 (128, 256)입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "(128, 256)",
+          "correct": true,
+          "explanation_md": "행렬곱 $(m, k) @ (k, n) = (m, n)$ 규칙 그대로입니다. 안쪽 차원 512가 맞물려 사라지고, 문장 수 128과 새 차원 256이 남습니다 — 신경망 한 층은 이렇게 각 문장의 512차원 표현을 256차원으로 바꿉니다."
+        },
+        {
+          "id": "c",
+          "body_md": "(128, 512)",
+          "correct": false,
+          "explanation_md": "입력 X의 shape을 그대로 고른 답입니다. 층을 지나면 마지막 차원이 W의 열 수(256)로 바뀝니다 — 표현의 차원을 바꾸는 것이 층의 역할이므로, 출력 shape이 입력과 같을 수 없습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "(256, 128)",
+          "correct": false,
+          "explanation_md": "결과의 행과 열을 뒤집은 값입니다. 전치(transpose)를 따로 하지 않는 한 행렬곱 결과는 (앞 행렬의 행, 뒤 행렬의 열) 순서, 즉 (128, 256)입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "행렬곱 $(m, k) @ (k, n)$의 결과는 $(m, n)$입니다. X는 (128, 512), W는 (512, 256)이므로 Y는 (128, 256)입니다 — 안쪽 차원 512가 서로 맞물려 사라지는 것이 곱이 성립하는 조건이고, 신경망 한 층은 이 규칙으로 각 문장의 512차원 표현을 256차원으로 변환합니다. shape 계산은 딥러닝 코드 에러의 절반을 예방하는 기본기입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-softmax-dim-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.softmax",
+        "math.shape"
+      ],
+      "binds_lesson": "math.information-theory-loss",
+      "gap_tag": "softmax dim",
+      "stem_md": "분류 모델의 출력 logits shape이 (32, 10)입니다 — 배치 32개, 클래스 10개. 아래 코드의 문제는 무엇일까요?",
+      "stimulus": {
+        "code": "probs = F.softmax(logits, dim=0)",
+        "language": "python",
+        "intentional_error": true
+      },
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "에러가 난다 — softmax는 2차원 텐서에 쓸 수 없다",
+          "correct": false,
+          "explanation_md": "softmax는 몇 차원 텐서든 지정한 축 하나를 따라 정규화할 수 있어 에러가 나지 않습니다. 진짜 문제는 에러 없이 조용히 잘못된 축(dim=0)으로 계산된다는 점입니다 — 에러가 안 나는 버그가 가장 위험합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "문제 없다 — dim 값은 결과에 영향을 주지 않는다",
+          "correct": false,
+          "explanation_md": "dim=0은 배치 축으로 정규화합니다. 각 샘플의 클래스 확률이 아니라 '샘플들 사이의 비율'이 계산돼, 에러 없이 잘못된 확률이 나옵니다."
+        },
+        {
+          "id": "c",
+          "body_md": "배치 축(dim=0)으로 정규화되어, 각 샘플의 클래스 확률이 아니라 배치 간 비율이 계산된다",
+          "correct": true,
+          "explanation_md": "dim=0은 32개 샘플이 늘어선 배치 축입니다. 이 축으로 정규화하면 '한 샘플이 각 클래스일 확률'이 아니라 '같은 클래스 자리에서 샘플들끼리 나눠 가진 비율'이 계산됩니다. 클래스 확률을 원하면 클래스 축인 dim=1로 정규화해야 합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "logits에 음수가 있으면 확률이 음수로 나온다",
+          "correct": false,
+          "explanation_md": "softmax는 지수함수 $e^{z}$를 거치므로 입력이 음수여도 출력은 항상 0보다 큰 확률이 됩니다. 음수 logits는 지극히 정상적인 입력이며, 이 코드의 문제는 값의 부호가 아니라 정규화 축입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "softmax의 dim은 '어느 축의 합을 1로 만들 것인가'를 정합니다. (32, 10)에서 각 샘플의 클래스 확률을 원하면 클래스 축인 dim=1로 정규화해야 합니다. dim=0은 배치 축이라 샘플들 사이의 비율이 계산되는데, 결과 shape이 (32, 10) 그대로이고 에러도 없어 가장 발견하기 어려운 종류의 버그입니다 — 축을 지정하는 코드를 읽을 때는 항상 '무엇의 합이 1이 되는가'를 확인하는 습관이 필요합니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-leakage-scaler-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "ai_code_verification",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.data-leakage",
+        "ml.train-test-split"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "data leakage",
+      "stem_md": "GPT가 만든 전처리 코드입니다. 실행은 잘 됩니다 — 어디가 위험할까요?",
+      "stimulus": {
+        "code": "scaler = StandardScaler()\nX_scaled = scaler.fit_transform(X)          # 전체 데이터로 fit\nX_train, X_test = train_test_split(X_scaled)",
+        "language": "python",
+        "intentional_error": true
+      },
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "StandardScaler 대신 MinMaxScaler를 써야 한다",
+          "correct": false,
+          "explanation_md": "스케일러 종류의 선택은 데이터 분포에 따라 달라지는 설계 선택이지 이 코드의 위험이 아닙니다. 진짜 문제는 어떤 스케일러를 쓰든 전체 데이터로 fit하는 순서 — 테스트 정보가 학습 전처리에 새어 들어가는 구조 자체입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "split을 먼저 하면 train과 test의 스케일이 달라지므로 이 순서가 맞다",
+          "correct": false,
+          "explanation_md": "전체 데이터로 fit하면 테스트의 평균·분산이 스케일러에 새어 들어갑니다. 평가 점수가 실제보다 좋게 나오는 조용한 버그입니다 — fit은 train에만, test는 transform만."
+        },
+        {
+          "id": "c",
+          "body_md": "테스트 데이터의 통계가 스케일러에 새어 들어갔다(leakage) — fit은 train에만 해야 한다",
+          "correct": true,
+          "explanation_md": "정확한 진단입니다. fit_transform이 전체 X의 평균·분산을 사용했으므로, 이후에 나눈 test에도 이미 test 자신의 통계가 반영되어 있습니다. 올바른 순서는 split을 먼저 하고, scaler.fit(X_train) 후 X_test에는 transform만 적용하는 것입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "문제 없다 — sklearn 공식 예제와 같은 순서다",
+          "correct": false,
+          "explanation_md": "겉보기에 자연스러워 보이지만 sklearn 공식 가이드는 오히려 이 순서를 leakage의 대표 사례로 경고합니다. 실행 성공과 통계적 올바름은 별개입니다 — 평가 점수가 실제보다 좋게 나오는 조용한 결함이 숨어 있습니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "테스트 데이터는 '미래에 만날 데이터'의 대역이므로, 학습 과정 어디에도 그 정보가 섞이면 안 됩니다. 전체 데이터로 fit한 스케일러는 test의 평균·분산을 이미 알고 있어, 평가 점수가 실제 배포 성능보다 좋게 나옵니다(data leakage). 올바른 순서는 split → scaler.fit(X_train) → X_test에는 transform만 — AI가 만든 코드가 정상 실행되더라도, 데이터가 흐르는 순서는 사람이 검증해야 합니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-next-prompt-overfit-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.overfitting",
+        "ml.train-val-split",
+        "math.overfitting"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "overfitting 진단",
+      "stem_md": "train accuracy 98%, validation accuracy 61%. GPT가 작성한 학습 코드는 정상 실행됩니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"정확도를 더 높이는 코드로 다시 짜줘\"",
+          "correct": false,
+          "explanation_md": "원인 진단 없이 개선만 요청하는 습관입니다. train 98% 대 validation 61%는 이미 과적합 신호이므로, 무작정 정확도를 올려 달라고 하면 train 쪽만 더 높아지고 격차는 그대로이거나 오히려 커집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"train/validation 격차를 기준으로 overfitting·leakage·split·regularization 관점의 점검 체크리스트와 수정 후보를 제시해줘\"",
+          "correct": true,
+          "explanation_md": "격차라는 증상에서 원인 가설(overfitting·leakage·split·regularization)을 세우고, AI에게 검증 절차와 수정 후보를 요구하는 프롬프트입니다. 문제를 좁혀 주면 AI의 답도 사람이 검증할 수 있는 형태로 돌아옵니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"에폭을 2배로 늘린 코드를 줘\"",
+          "correct": false,
+          "explanation_md": "학습을 더 오래 시키면 train 정확도는 오르지만, 이미 벌어진 train/validation 격차는 보통 더 커집니다. 과적합 상황에서 에폭 증가는 증상을 악화시키는 방향의 요청입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"더 큰 모델로 바꿔줘\"",
+          "correct": false,
+          "explanation_md": "모델 용량을 키우면 훈련 데이터를 '외울' 수 있는 여지가 더 커져 과적합이 심해지기 쉽습니다. 격차의 원인을 진단하기 전에 구조부터 바꾸는 것은 문제를 키우는 선택입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "train과 validation의 큰 격차는 전형적인 과적합(또는 leakage·잘못된 split) 신호입니다. AI와 협업할 때의 핵심은 '더 좋게 해줘'가 아니라, 증상을 근거로 원인 후보를 나열하고 점검 절차를 요청하는 것입니다 — 그래야 AI의 답을 검증 가능한 형태로 받게 되고, 같은 문제의 반복을 끊을 수 있습니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-imbalanced-acc-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.imbalanced-data",
+        "ml.precision-recall"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "불균형 지표",
+      "stem_md": "전체 거래의 0.5%만 사기인 데이터로 만든 탐지 모델이 accuracy 99.5%를 기록했습니다. 옳은 판단은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "99.5%면 충분히 높으니 배포한다",
+          "correct": false,
+          "explanation_md": "사기가 0.5%뿐이면 전부 '정상'이라 답해도 accuracy는 99.5%입니다. 이 모델이 사기를 한 건이라도 잡는지는 혼동행렬과 precision·recall이 말해줍니다."
+        },
+        {
+          "id": "b",
+          "body_md": "accuracy가 높으므로 recall도 높을 것이다",
+          "correct": false,
+          "explanation_md": "불균형 데이터에서 accuracy와 recall은 함께 움직이지 않습니다. 전부 '정상'이라고만 답하는 모델은 accuracy가 99.5%이지만 사기를 하나도 잡지 못해 recall은 0%입니다 — 두 지표는 별개로 확인해야 합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "데이터를 더 모으면 자연히 해결된다",
+          "correct": false,
+          "explanation_md": "같은 0.5% 비율로 데이터가 늘어나면 불균형 구조는 그대로 남습니다. 지금 필요한 것은 데이터의 양이 아니라 지표를 바꿔 모델이 실제로 무엇을 맞히고 있는지 확인하는 일입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "전부 '정상'이라고만 답해도 나오는 수치다 — 혼동행렬과 precision·recall을 봐야 한다",
+          "correct": true,
+          "explanation_md": "정확한 판단입니다. accuracy는 다수 클래스에 좌우되므로, 혼동행렬로 사기 클래스의 예측 내역을 뜯어보고 precision(잡은 것 중 진짜 비율)·recall(진짜 중 잡은 비율)을 확인해야 이 모델의 쓸모를 알 수 있습니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "클래스가 극도로 불균형하면 accuracy는 '아무것도 안 하는 모델'도 높게 받는 지표가 됩니다. 전부 정상이라고만 답해도 99.5%가 나오는 상황이므로, 혼동행렬로 소수 클래스(사기)의 예측 내역을 확인하고 precision·recall(필요하면 F1과 PR 곡선)로 평가해야 합니다 — 지표의 선택이 곧 '이 모델이 무엇을 잘해야 하는가'의 정의입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-cosine-similarity-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.similarity",
+        "math.norm"
+      ],
+      "binds_lesson": "math.data-representation",
+      "gap_tag": "cosine similarity",
+      "stem_md": "길이가 매우 다른 두 문서의 임베딩 유사도를 비교하려 합니다. 단순 내적 대신 무엇을 쓰는 것이 적절할까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "유클리드 거리 — 항상 내적보다 정확하다",
+          "correct": false,
+          "explanation_md": "유클리드 거리도 벡터의 크기에 영향을 받습니다. 긴 문서의 임베딩이 큰 norm을 가지면 내용이 비슷해도 멀게 측정됩니다 — '항상 더 정확한' 만능 거리는 없으며, 무엇을 지우고 무엇을 남길지가 선택의 기준입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "내적 그대로 — 벡터 길이는 유사도에 영향이 없다",
+          "correct": false,
+          "explanation_md": "내적은 두 벡터의 방향뿐 아니라 크기(norm)에도 비례합니다. 길이가 긴 문서의 임베딩은 norm이 커지는 경향이 있어, 내용과 무관하게 내적 값이 부풀 수 있습니다 — 길이의 영향을 지우는 장치가 필요합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "cosine similarity — norm으로 나눠 크기를 지우고 방향만 비교한다",
+          "correct": true,
+          "explanation_md": "cosine similarity는 내적을 두 벡터의 norm으로 나눠 크기 정보를 지우고 방향의 닮음만 비교합니다. 문서 길이처럼 벡터 크기에 스며드는 요인을 제거해야 할 때의 표준 선택입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "두 벡터의 평균을 구해 비교한다",
+          "correct": false,
+          "explanation_md": "두 벡터의 평균은 둘 사이의 중간 지점을 만드는 연산이지, 둘이 얼마나 닮았는지를 재는 점수가 아닙니다. 유사도는 내적·거리·코사인처럼 두 벡터를 하나의 숫자로 요약하는 함수여야 합니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "내적은 $x \\cdot y = \\|x\\|\\|y\\|\\cos\\theta$이므로 방향이 같아도 크기가 크면 값이 커집니다. cosine similarity는 이 내적을 $\\|x\\|\\|y\\|$로 나눠 크기를 지우고 $\\cos\\theta$, 즉 방향의 닮음만 남깁니다 — 문서 길이가 임베딩 크기에 스며드는 상황에서 검색·추천 시스템이 코사인을 기본 유사도로 쓰는 이유입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-eval-mode-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "ai_code_verification",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.dropout",
+        "ml.train-eval-mode"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "model.eval()",
+      "stem_md": "GPT가 작성한 평가 코드입니다. 실행은 되지만 평가 점수가 돌릴 때마다 조금씩 달라집니다. 원인은 무엇일까요?",
+      "stimulus": {
+        "code": "model.train()\nwith torch.no_grad():\n    preds = model(x_test)",
+        "language": "python",
+        "intentional_error": true
+      },
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "no_grad 블록 안에서는 가중치가 초기화된다",
+          "correct": false,
+          "explanation_md": "torch.no_grad()는 gradient 계산과 기록만 끄는 장치로, 가중치는 전혀 건드리지 않습니다. 점수가 흔들리는 원인은 no_grad가 아니라 모델이 아직 train 모드라는 데 있습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "model.train() 상태라 dropout이 켜진 채 추론된다 — 평가는 model.eval()로 전환해야 한다",
+          "correct": true,
+          "explanation_md": "model.train() 상태에서는 dropout이 추론 중에도 뉴런을 무작위로 꺼서 같은 입력에도 출력이 매번 달라집니다. 평가 전 model.eval()로 전환하면 dropout이 꺼지고 batch norm도 저장된 통계를 사용해 점수가 결정적으로 나옵니다."
+        },
+        {
+          "id": "c",
+          "body_md": "x_test를 GPU로 보내지 않았다",
+          "correct": false,
+          "explanation_md": "model.train() 상태에서는 dropout이 추론 중에도 뉴런을 무작위로 끕니다. 그래서 돌릴 때마다 점수가 달라집니다 — 평가 전 model.eval() 전환이 규칙입니다. 모델이 GPU에 있는데 x_test만 CPU에 있다면 조용히 값이 흔들리는 것이 아니라 device 불일치 에러가 즉시 나므로, '돌릴 때마다 달라진다'는 증상은 장치 문제가 아니라 켜져 있는 dropout을 가리킵니다."
+        },
+        {
+          "id": "d",
+          "body_md": "시드만 고정하면 train 모드여도 무방하다",
+          "correct": false,
+          "explanation_md": "시드를 고정하면 매번 같은 숫자가 나오게 만들 수는 있지만, dropout이 켜진 채 추론한다는 사실은 변하지 않습니다 — 재현되는 잘못된 점수를 얻을 뿐입니다. 평가의 규칙은 시드가 아니라 model.eval() 전환입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "PyTorch 모듈에는 train/eval 두 모드가 있고, dropout·batch norm 같은 층은 모드에 따라 동작이 달라집니다. model.train() 상태로 추론하면 dropout이 뉴런을 무작위로 꺼서 같은 입력에도 점수가 흔들립니다. torch.no_grad()는 gradient 기록만 끄는 별개의 장치이므로, 평가 코드는 model.eval()과 torch.no_grad()를 함께 갖춰야 합니다 — '점수가 매번 달라진다'는 증상을 보면 모드 전환부터 의심하는 것이 검증의 순서입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-drift-first-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.data-drift",
+        "ml.model-monitoring"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "드리프트 모니터링",
+      "stem_md": "배포한 추천 모델의 클릭률이 3개월에 걸쳐 서서히 떨어지고 있습니다. 재학습을 돌리기 전에 먼저 할 일은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "즉시 전체 재학습을 돌린다",
+          "correct": false,
+          "explanation_md": "원인을 모른 채 재학습하면 비용만 쓰고 같은 문제가 재발할 수 있습니다. 입력 분포가 변했는지(드리프트) 로그로 먼저 확인하는 것이 순서입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "입력 데이터 분포가 학습 시점과 달라졌는지(드리프트) 로그로 확인한다",
+          "correct": true,
+          "explanation_md": "배포 모델의 성능이 서서히 떨어지는 가장 흔한 원인은 모델이 아니라 세상이 변한 것 — 입력 데이터 분포의 드리프트입니다. 로그로 학습 시점과 현재의 분포를 비교해 원인을 확정한 뒤에야 재학습·피처 수정 같은 처방이 근거를 갖습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "더 큰 모델로 교체한다",
+          "correct": false,
+          "explanation_md": "3개월에 걸친 점진적 하락은 모델 용량 부족의 증상이 아니라 데이터가 변하고 있다는 신호에 가깝습니다. 원인 진단 없이 모델을 키우면 비용은 늘고, 변한 분포라는 원인은 그대로 남습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "추론 서버의 GPU를 증설한다",
+          "correct": false,
+          "explanation_md": "GPU 증설은 응답 속도·처리량 같은 인프라 문제의 처방입니다. 클릭률 하락은 예측 품질의 문제이므로 인프라가 아니라 데이터와 모델 쪽에서 원인을 찾아야 합니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "배포된 모델의 성능이 서서히 떨어지는 전형적 원인은 데이터 드리프트 — 입력 분포가 학습 시점과 달라지는 현상입니다. 실무 파이프라인의 원칙은 '처방 전에 진단'입니다. 로그로 입력 분포와 예측 분포의 변화를 확인해 원인을 좁힌 뒤에 재학습의 여부와 범위를 정해야 하며, 원인 불명의 재학습은 비용을 쓰고도 같은 하락을 반복하게 만듭니다 — 이 판단을 상시화한 것이 드리프트 모니터링입니다.",
+      "status": "in_review",
+      "content_version": 1
+    }
+  ]
+}

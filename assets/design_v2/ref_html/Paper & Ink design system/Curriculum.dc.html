@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>커리큘럼 — SsenbAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  html, body { margin:0; padding:0; background:#FFFFFF; }
+  body { font-family: Inter, Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color:#37352F; -webkit-font-smoothing: antialiased; word-break: keep-all; }
+  a { color:#37352F; text-decoration:none; }
+  a:hover { color:#EB5757; }
+  button { font-family: inherit; }
+  * { box-sizing:border-box; }
+</style>
+</helmet>
+
+<!-- ══════════ 글로벌 내비게이션 ══════════ -->
+<div data-screen-label="글로벌 내비게이션" style="background:#FFFFFF; position:sticky; top:0; z-index:50; border-bottom:1px solid #E9E9E7;">
+  <div style="max-width:1200px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:32px;">
+    <a href="Home.dc.html" style="display:flex; align-items:center; gap:9px; flex-shrink:0;">
+      <img src="assets/SsenbAI_logo.png" alt="SsenbAI" style="width:28px; height:28px; border-radius:6px; display:block;">
+      <span style="font-size:19px; font-weight:700; letter-spacing:-0.4px; color:#37352F;">SsenbAI</span>
+    </a>
+    <div style="display:flex; gap:24px; align-items:center; font-size:14px;">
+      <a href="Home.dc.html" style="color:#37352F;">홈</a>
+      <a href="Curriculum.dc.html" style="color:#9B9A97;">커리큘럼</a>
+      <a href="Section.dc.html" style="color:#37352F;">학습하기</a>
+      <a href="News.dc.html" style="color:#37352F;">Tech 뉴스</a>
+    </div>
+    <div style="margin-left:auto; display:flex; align-items:center; gap:18px; flex-shrink:0;">
+      <a href="Login.dc.html" style="font-size:14px; color:#37352F;">로그인</a>
+      <a href="Section.dc.html" style="background:#EB5757; color:#FFFFFF; font-size:14px; font-weight:500; line-height:1; padding:9px 16px; border-radius:4px;" style-hover="background:#D64545; color:#FFFFFF;">이어서 학습</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 페이지 헤더 ══════════ -->
+<div data-screen-label="커리큘럼 헤더" style="background:#FFFFFF;">
+  <div style="max-width:1200px; margin:0 auto; padding:56px 24px 36px;">
+    <h1 style="margin:0 0 14px; font-size:44px; font-weight:700; line-height:1.08; letter-spacing:-0.875px;">AI 엔지니어 커리큘럼</h1>
+    <p style="margin:0; font-size:16px; line-height:1.55; color:#787774; max-width:620px;">기초 → 코어 → LLM·에이전트 코어 → 전공 브랜치 → 수렴, 다섯 단계의 흐름입니다. 순서는 추천 경로일 뿐 — 배경이 있다면 원하는 과목부터 자유롭게 시작하세요.</p>
+  </div>
+</div>
+
+<!-- ══════════ 흐름 맵 + 과목 상세 ══════════ -->
+<div data-screen-label="흐름 맵과 목차" style="background:#FFFFFF;">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px 96px; display:grid; grid-template-columns:400px 1fr; gap:40px; align-items:start;">
+
+    <!-- 좌: 흐름 맵 — 단계별 컨테이너 -->
+    <div>
+      <sc-for list="{{ stages }}" as="st" hint-placeholder-count="5">
+        <div>
+          <div style="border:1px solid #E9E9E7; border-radius:8px; background:#FFFFFF; overflow:hidden;">
+            <div style="background:#F7F6F3; border-bottom:1px solid #E9E9E7; padding:12px 14px;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:14px; font-weight:700; color:#37352F;">{{ st.label }}</span>
+                <span style="font-size:10px; font-weight:600; letter-spacing:0.8px; color:#C4C3C0;">{{ st.sub }}</span>
+                <span style="{{ st.reqStyle }}">{{ st.reqLabel }}</span>
+              </div>
+              <p style="margin:4px 0 0; font-size:12px; line-height:1.45; color:#9B9A97;">{{ st.note }}</p>
+            </div>
+            <div style="{{ st.gridStyle }}">
+              <sc-for list="{{ st.subjects }}" as="sj" hint-placeholder-count="2">
+                <button type="button" onClick="{{ sj.pick }}" style="{{ sj.cardStyle }}">
+                  <div style="display:flex; align-items:flex-start; gap:10px;">
+                    <span style="{{ sj.numStyle }}">{{ sj.no }}</span>
+                    <span style="flex:1; min-width:0; font-size:14px; font-weight:700; line-height:1.35; color:#37352F; text-align:left;">{{ sj.title }}</span>
+                    <sc-if value="{{ sj.hasTag }}"><span style="{{ sj.tagStyle }}">{{ sj.tagLabel }}</span></sc-if>
+                  </div>
+                  <div style="display:flex; flex-wrap:wrap; gap:5px; margin:8px 0 0 30px;">
+                    <sc-for list="{{ sj.chips }}" as="c" hint-placeholder-count="4">
+                      <span style="background:#EBECED; color:#64645F; font-size:11px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px;">{{ c }}</span>
+                    </sc-for>
+                  </div>
+                  <sc-if value="{{ sj.hasProgress }}">
+                    <div style="display:flex; align-items:center; gap:8px; margin:10px 0 0 30px;">
+                      <span style="flex:1; height:5px; background:#EBECED; border-radius:2px; overflow:hidden; display:block;"><span style="{{ sj.barStyle }}"></span></span>
+                      <span style="flex-shrink:0; font-size:11.5px; font-weight:600; color:#787774;">{{ sj.progressLabel }}</span>
+                    </div>
+                  </sc-if>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+          <sc-if value="{{ st.hasArrow }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex; justify-content:center; padding:6px 0; color:#C4C3C0; font-size:14px;">↓</div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <!-- 우: 선택 과목 상세 -->
+    <div style="position:sticky; top:81px; max-height:calc(100vh - 97px); overflow-y:auto;">
+      <div style="border:1px solid #E9E9E7; border-radius:8px; background:#FFFFFF;">
+
+        <!-- 과목 헤더 -->
+        <div style="padding:26px 32px 22px; border-bottom:1px solid #E9E9E7;">
+          <span style="display:block; font-size:12px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#9B9A97; margin-bottom:8px;">{{ detailStage }}</span>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h2 style="margin:0; font-size:28px; font-weight:700; line-height:1.2; letter-spacing:-0.25px;">{{ detailTitle }}</h2>
+            <sc-if value="{{ detailAvailable }}"><span style="display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:12px; font-weight:500; line-height:1.2; padding:2px 8px; border-radius:3px;">학습 가능</span></sc-if>
+            <sc-if value="{{ detailPreview }}"><span style="display:inline-block; background:#EBECED; color:#64645F; font-size:12px; font-weight:500; line-height:1.2; padding:2px 8px; border-radius:3px;">준비 중</span></sc-if>
+          </div>
+          <p style="margin:10px 0 0; font-size:15px; line-height:1.55; color:#787774;">{{ detailOneLiner }}</p>
+
+          <!-- 이어서 학습 — 사용자 로그 기반 진입점 -->
+          <sc-if value="{{ detailAvailable }}">
+            <div style="background:#F7F6F3; border:1px solid #E9E9E7; border-radius:6px; padding:14px 18px; margin-top:18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+              <div style="flex:1; min-width:240px;">
+                <p style="margin:0 0 2px; font-size:12px; font-weight:600; color:#9B9A97;">공부하던 곳</p>
+                <p style="margin:0; font-size:14px; font-weight:600; color:#37352F;">챕터 2 · 행렬곱과 전치 <span style="display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:11px; font-weight:500; line-height:1.2; padding:2px 6px; border-radius:3px; margin-left:4px;">공부 중 1/6</span></p>
+              </div>
+              <div style="display:flex; gap:10px;">
+                <a href="Section.dc.html" style="background:#EB5757; color:#FFFFFF; font-size:14px; font-weight:500; line-height:1; padding:11px 18px; border-radius:4px; display:inline-block;" style-hover="background:#D64545; color:#FFFFFF;">이어서 학습</a>
+                <a href="Section.dc.html" style="background:#FFFFFF; color:#37352F; font-size:14px; font-weight:500; line-height:1; padding:10px 17px; border-radius:4px; border:1px solid #D3D1CB; display:inline-block;">처음부터</a>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; margin:12px 0 0;">
+              <span style="flex:0 0 140px; height:5px; background:#EBECED; border-radius:2px; overflow:hidden; display:block;"><span style="display:block; height:100%; width:9%; background:#219653;"></span></span>
+              <span style="font-size:13px; font-weight:600; color:#37352F;">9%</span>
+              <span style="font-size:13px; color:#9B9A97;">6/66 완료 · 11개 챕터 · 권장 선행 없음</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ detailPreview }}">
+            <p style="margin:16px 0 0; font-size:13px; line-height:1.5; color:#9B9A97; background:#F7F6F3; border:1px solid #E9E9E7; border-radius:4px; padding:10px 14px;">콘텐츠 준비 중인 과목입니다 — 아래에서 목차를 미리 볼 수 있습니다.</p>
+          </sc-if>
+        </div>
+
+        <!-- 챕터 목차 -->
+        <div style="padding:8px 32px 24px;">
+          <sc-for list="{{ detailChapters }}" as="ch" hint-placeholder-count="8">
+            <div style="border-bottom:1px solid #E9E9E7;">
+              <button type="button" onClick="{{ ch.toggle }}" style="display:flex; align-items:baseline; gap:14px; width:100%; background:none; border:none; padding:14px 4px; cursor:pointer; text-align:left;">
+                <span style="flex-shrink:0; width:26px; font-size:13px; font-weight:600; color:#C4C3C0;">{{ ch.no }}</span>
+                <span style="flex:1; min-width:0;">
+                  <span style="font-size:15px; font-weight:600; color:#37352F;">{{ ch.title }}</span>
+                  <span style="margin-left:8px; font-size:13px; color:#9B9A97;">{{ ch.hint }}</span>
+                </span>
+                <sc-if value="{{ ch.done }}"><span style="flex-shrink:0; display:inline-block; background:#DDEDEA; color:#0F7B6C; font-size:11px; font-weight:500; line-height:1.2; padding:2px 7px; border-radius:3px;">완료</span></sc-if>
+                <sc-if value="{{ ch.studying }}"><span style="flex-shrink:0; display:inline-block; background:#DDEBF1; color:#0B6E99; font-size:11px; font-weight:500; line-height:1.2; padding:2px 7px; border-radius:3px;">공부 중</span></sc-if>
+                <span style="{{ ch.chevStyle }}">⌄</span>
+              </button>
+              <sc-if value="{{ ch.open }}">
+                <div style="padding:0 4px 18px 40px;">
+                  <sc-if value="{{ ch.hasDesc }}">
+                    <p style="margin:0 0 12px; font-size:14px; line-height:1.55; color:#787774;">{{ ch.desc }}</p>
+                  </sc-if>
+                  <div style="display:flex; flex-direction:column; gap:2px;">
+                    <sc-for list="{{ ch.subs }}" as="sb" hint-placeholder-count="4">
+                      <sc-if value="{{ sb.linked }}">
+                        <a href="Section.dc.html" style="{{ sb.rowStyle }}" style-hover="background:#F7F6F3; color:#37352F;">
+                          <span style="{{ sb.noStyle }}">{{ sb.no }}</span>
+                          <span style="flex:1; min-width:0; font-size:14px; line-height:1.5;">{{ sb.title }}</span>
+                          <sc-if value="{{ sb.studying }}"><span style="flex-shrink:0; font-size:12px; font-weight:600; color:#0B6E99;">학습하기 →</span></sc-if>
+                          <span style="{{ sb.dotStyle }}"></span>
+                        </a>
+                      </sc-if>
+                      <sc-if value="{{ sb.plain }}">
+                        <div style="display:flex; align-items:center; gap:10px; padding:6px 10px;">
+                          <span style="{{ sb.noStyle }}">{{ sb.no }}</span>
+                          <span style="flex:1; font-size:14px; line-height:1.5; color:#37352F;">{{ sb.title }}</span>
+                        </div>
+                      </sc-if>
+                    </sc-for>
+                  </div>
+                  <sc-if value="{{ ch.hasMeta }}">
+                    <div style="border-top:1px solid #E9E9E7; margin-top:14px; padding-top:14px;">
+                      <sc-if value="{{ ch.hasConcepts }}">
+                        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                          <sc-for list="{{ ch.concepts }}" as="kc">
+                            <span style="background:#F7F6F3; border:1px solid #E9E9E7; color:#64645F; font-size:11.5px; font-weight:500; line-height:1.2; padding:3px 8px; border-radius:3px;">{{ kc }}</span>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ ch.hasLinks }}">
+                        <p style="margin:12px 0 0; font-size:13px; line-height:1.55;"><span style="font-weight:600; color:#9B9A97;">연결되는 AI 개념</span> <span style="color:#C4C3C0;">·</span> <span style="color:#787774;">{{ ch.links }}</span></p>
+                      </sc-if>
+                      <sc-if value="{{ ch.hasTags }}">
+                        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:12px;">
+                          <sc-for list="{{ ch.tags }}" as="tg">
+                            <span style="{{ tg.style }}">{{ tg.label }}</span>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════ 푸터 ══════════ -->
+<div data-screen-label="푸터" style="background:#FFFFFF; border-top:1px solid #E9E9E7;">
+  <div style="max-width:1200px; margin:0 auto; padding:24px; display:flex; justify-content:space-between; align-items:center;">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <img src="assets/SsenbAI_logo.png" alt="" style="width:20px; height:20px; border-radius:4px;">
+      <span style="font-size:13px; color:#9B9A97;">© SsenbAI · GPU 없이 체화하는 AI 교육</span>
+    </div>
+    <div style="display:flex; gap:16px;">
+      <a href="Home.dc.html" style="font-size:13px; color:#787774;">홈</a>
+      <a href="News.dc.html" style="font-size:13px; color:#787774;">Tech 뉴스</a>
+      <a href="Login.dc.html" style="font-size:13px; color:#787774;">로그인</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;initialSubject&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;math&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;options&quot;: [&quot;programming-data&quot;, &quot;math&quot;, &quot;machine-learning&quot;, &quot;deep-learning&quot;, &quot;llm-agent&quot;, &quot;cv-multimodal&quot;, &quot;generative&quot;, &quot;reinforcement&quot;, &quot;recsys-gnn&quot;, &quot;mlops&quot;], &quot;section&quot;: &quot;커리큘럼&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // c(title, hint, subs?, extra?) — extra: { desc, links, concepts, tags, done(완료 수), studyingIdx }
+    const c = (title, hint, subs, extra) => Object.assign({ title, hint, subs: subs || [] }, extra || {});
+    const T6 = ["AI필수", "NLP/LLM", "CV", "추천", "GNN", "RL"];
+    this.DATA = [
+      {
+        key: "foundation", label: "기초", sub: "FOUNDATION", required: true, columns: 2,
+        note: "AI를 다루는 데 필요한 도구와 수학을 손에 익힙니다.",
+        subjects: [
+          {
+            no: 1, id: "programming-data", title: "프로그래밍·데이터 for 인공지능",
+            oneLiner: "데이터를 다루는 파이썬·pandas·SQL을 압축해서 손에 익힙니다.",
+            chips: ["파이썬", "numpy", "pandas", "SQL", "시각화·EDA"], status: "preview",
+            chapters: [
+              c("파이썬 브리지", "데이터에 필요한 파이썬만 압축", ["리스트와 딕셔너리 — 데이터를 담는 두 그릇", "함수와 반환 — 코드를 부품으로", "컴프리헨션 — 반복문을 한 줄로", "에러 메시지 읽기 — 원인을 찾기", "AI 연결: AI가 쓴 데이터 코드 검증하기"]),
+              c("numpy와 텐서 감각", "shape로 세상을 읽는 눈", ["배열 생성과 dtype — 숫자의 그릇 고르기", "인덱싱·슬라이싱 — 원하는 조각만", "shape와 축(axis) — 덩어리의 모양 읽기", "브로드캐스팅 — 모양이 다른 배열 계산 규칙", "벡터화 — 반복문 없이 한 방에", "실무: shape 버그 사냥 · 벡터화 리팩터링"]),
+              c("pandas I — 불러오고 자르기", "어떤 파일이든 DataFrame으로", ["Series와 DataFrame — 표를 다루는 두 단위", "csv·excel·json 로딩", "인덱싱과 필터링 — 조건으로 행 고르기", "정렬과 요약 — 데이터의 첫인상", "AI 연결: 학습 데이터셋의 최소 요건"]),
+              c("pandas II — 다듬기", "정제가 성능의 절반", ["결측치 — 비어있음 처리하기", "이상치 — 튀는 값의 탐지·판단", "groupby — 집단으로 묶어 요약", "병합(merge·concat) — 흩어진 테이블 합치기", "시계열 기초 — 시간 축으로 다루기", "실무: 로그 → 학습 테이블 파이프라인"]),
+              c("SQL for AI", "데이터는 DB에 산다", ["SELECT와 WHERE — 필요한 것만", "JOIN — 테이블과 테이블 잇기", "집계와 GROUP BY — DB에서 바로 요약", "서브쿼리 — 질의 속의 질의", "AI 연결: 서비스 DB → 피처 추출 쿼리"]),
+              c("시각화와 EDA", "그려봐야 보인다", ["matplotlib 기본기 — 축·범례·서브플롯", "분포 보기 — 히스토그램·박스플롯", "관계 보기 — 산점도·상관", "범주 비교 — 막대·히트맵", "AI 연결: EDA 리포트 → 모델링 의사결정"]),
+              c("개발자 기본기", "가상환경·JSON·API 기초", ["가상환경과 패키지 — 프로젝트마다 다른 방", "JSON — 시스템들의 공용어", "HTTP와 API 기초 — 요청과 응답", "AI 연결: LLM API 호출 한 번 뜯어보기"]),
+              c("통합: 데이터 파이프라인", "수집→적재→정제→검증→EDA"),
+            ],
+          },
+          {
+            no: 2, id: "math", title: "수학 for 인공지능",
+            oneLiner: "GPU 없이 체화하는 AI 수학 — 데이터 표현부터 트랜스포머 수학까지.",
+            tag: { label: "학습 가능", tone: "info" },
+            chips: ["선형대수", "미분", "확률·통계", "최적화"], status: "available",
+            progress: 9, progressDetail: "6/66 완료",
+            chapters: [
+              c("데이터의 수학적 표현", "벡터·행렬·텐서로 담는 출발점",
+                ["집합과 데이터 — 수학의 언어로 담기", "스칼라·벡터·행렬·텐서", "shape — 데이터 덩어리의 모양 읽기", "norm과 거리 — 크기와 멀고 가까움", "유사도(similarity) — 두 데이터는 얼마나 닮았나", "AI 연결: 모든 것이 벡터가 된다 — 임베딩의 세계"],
+                { desc: "현실 데이터를 벡터, 행렬, 텐서로 바꾸어 모델 입력으로 다루는 출발점입니다.", links: "텍스트 임베딩 · 이미지/음성 데이터 · 추천 후보 표현 · 그래프 노드 특징 · 상태 표현", concepts: ["집합", "스칼라", "벡터", "행렬", "텐서", "norm", "거리", "similarity", "shape"], tags: T6, done: 6 }),
+              c("선형대수 기초와 수치계산", "행렬곱·rank·수치 안정성",
+                ["행렬곱과 전치 — 데이터를 한꺼번에 변환하기", "rank와 역행렬 — 변환을 되돌릴 수 있을까", "broadcasting — 모양이 다른 배열끼리 계산하는 규칙", "부동소수점과 수치 안정성 — 컴퓨터 계산의 함정", "condition number — 계산이 민감해지는 순간", "AI 연결: GPU 위의 텐서 연산 — 딥러닝은 행렬곱 기계"],
+                { desc: "행렬 연산으로 데이터를 변환하고, 실제 계산에서 생기는 수치 문제를 함께 이해합니다.", links: "딥러닝 텐서 연산 · GPU 연산 · 모델 파라미터 계산 · log-sum-exp 안정화", concepts: ["행렬곱", "전치", "rank", "역행렬", "condition number", "broadcasting", "수치 안정성"], tags: T6, studyingIdx: 0 }),
+              c("함수와 미분", "연쇄법칙에서 backprop까지",
+                ["모델은 함수다 — 입력에서 출력까지", "합성함수와 연쇄법칙 (chain rule)", "편미분과 gradient — 어느 방향으로 움직일까", "Jacobian과 Hessian — 미분을 행렬로 확장하기", "gradient check — 내 미분이 맞는지 검산하기", "AI 연결: backpropagation — 연쇄법칙이 신경망을 가르친다"],
+                { desc: "모델을 함수로 보고, 오차를 줄이기 위한 변화율과 기울기 계산을 배웁니다.", links: "backpropagation · activation · loss · parameter update · gradient check", concepts: ["합성함수", "편미분", "gradient", "Jacobian", "Hessian", "matrix calculus"], tags: T6 }),
+              c("최적화", "경사하강법부터 AdamW까지",
+                ["경사하강법 — 기울기를 따라 산 내려가기", "SGD와 mini-batch — 전부 보지 않고도 배우는 법", "Momentum과 Adam/AdamW — 더 빠르고 안정적인 걸음", "learning rate schedule과 gradient clipping", "regularization — 과하게 외우지 않게 브레이크 걸기", "AI 연결: LLM fine-tuning부터 diffusion까지 — 옵티마이저의 실전"],
+                { desc: "손실을 줄이는 방향으로 파라미터를 갱신하며 모델이 학습되는 원리를 다룹니다.", links: "신경망 학습 · LLM fine-tuning · diffusion 학습 · GNN 학습 · policy optimization", concepts: ["SGD", "mini-batch", "Momentum", "Adam/AdamW", "lr schedule", "gradient clipping", "regularization"], tags: T6 }),
+              c("확률과 통계", "불확실함을 함수로",
+                ["확률변수와 분포 — 불확실함을 함수로 그리기", "기대값과 분산 — 분포를 요약하는 두 숫자", "조건부확률과 Bayes 정리", "MLE와 MAP — 데이터에 가장 잘 맞는 답 고르기", "sampling — 분포에서 표본 뽑기", "AI 연결: 분류 확률부터 생성 모델까지"],
+                { desc: "불확실한 데이터와 예측 결과를 확률로 표현하고 추론하는 기본 틀을 익힙니다.", links: "분류 · 예측 · 베이지안 추론 · 생성 모델 · 정책의 행동 확률", concepts: ["조건부확률", "Bayes", "확률변수", "분포", "기대값", "분산", "MLE/MAP", "sampling"], tags: T6 }),
+              c("정보이론과 손실함수", "entropy에서 RLHF까지",
+                ["entropy — 놀라움을 숫자로 재기", "cross-entropy — 예측과 정답 사이의 벌점", "KL divergence와 mutual information", "softmax와 log-sum-exp — 점수를 확률로 바꾸는 안전한 방법", "calibration — 자신감이 정확한 모델", "AI 연결: 분류 손실에서 distillation·RLHF까지"],
+                { desc: "예측의 불확실성과 오류를 정보량으로 측정해 학습 목표로 연결합니다.", links: "분류 손실 · language modeling loss · distillation · RLHF · diffusion objective", concepts: ["entropy", "cross-entropy", "KL divergence", "mutual information", "calibration", "softmax", "log-sum-exp"], tags: ["AI필수", "NLP/LLM", "CV", "RL"] }),
+              c("고급 선형대수와 차원축소", "고유값·SVD·PCA",
+                ["vector space와 basis — 공간을 이루는 축들", "고유값과 고유벡터 (eigenvalue / eigenvector)", "SVD (특이값 분해) — 어떤 행렬이든 세 조각으로", "PCA — 데이터에서 가장 중요한 방향 찾기", "low-rank approximation — 큰 행렬을 작게 요약하기", "AI 연결: 추천시스템·모델 압축·LoRA·그래프 스펙트럼"],
+                { desc: "고차원 데이터를 중요한 축과 낮은 차원의 구조로 요약하는 방법을 배웁니다.", links: "LSA · 추천시스템 · 모델 압축 · feature space 해석 · graph spectral method", concepts: ["vector space", "basis", "eigenvalue/eigenvector", "SVD", "PCA", "low-rank approximation"], tags: ["AI필수", "NLP/LLM", "CV", "추천", "GNN"] }),
+              c("트랜스포머 수학", "어텐션의 수식 전체",
+                ["embedding과 positional encoding — 토큰에 좌표와 순서 주기", "Q·K·V — 질문, 열쇠, 값의 역할 나누기", "scaled dot-product attention — 관련도를 점수로, 점수를 가중평균으로", "multi-head attention — 여러 관점으로 동시에 보기", "residual과 layer norm — 깊게 쌓아도 무너지지 않게", "AI 연결: LLM·ViT·추천·그래프 — 하나의 수식, 여러 분야"],
+                { desc: "토큰, 패치, 노드 사이의 관계를 attention으로 계산하는 현대 AI의 핵심 구조를 다룹니다.", links: "LLM · vision transformer · multimodal AI · sequential recommendation · graph attention", concepts: ["embedding", "positional encoding", "Q/K/V", "scaled dot-product attention", "multi-head", "residual", "layer norm"], tags: ["NLP/LLM", "CV", "추천", "GNN"] }),
+              c("생성형 AI 수학", "VAE·diffusion의 수학",
+                ["분포를 배운다는 것 — 생성 모델의 목표와 latent variable", "VAE와 ELBO — 압축했다 되살리며 분포 배우기", "GAN 개요 — 위조범과 감별사의 게임", "diffusion과 noise schedule — 노이즈를 걷어내며 그리기", "score matching과 SDE/ODE 직관", "AI 연결: 텍스트·이미지·영상·음성 생성의 공통 수학"],
+                { desc: "데이터의 분포를 학습하고 새로운 샘플을 만들어내는 생성 모델의 수학을 봅니다.", links: "텍스트/이미지/영상/음성 생성 · diffusion model · latent representation", concepts: ["latent variable", "VAE", "GAN 개요", "ELBO", "diffusion", "noise schedule", "score matching", "SDE/ODE 직관"], tags: ["NLP/LLM", "CV"] }),
+              c("강화학습과 선호 최적화", "MDP에서 DPO까지",
+                ["MDP — 상태·행동·보상으로 세상 모델링하기", "value function과 Bellman equation", "policy gradient — 정책을 직접 미분하기", "Actor-Critic과 PPO", "reward model과 RLHF/DPO — 사람의 선호로 배우기", "AI 연결: 게임 AI에서 LLM alignment까지"],
+                { desc: "상태에서 행동을 선택하고 보상 또는 선호 신호를 통해 정책을 개선하는 수학을 익힙니다.", links: "에이전트 · 로봇 · 게임 AI · LLM alignment · preference optimization", concepts: ["MDP", "value function", "Bellman equation", "policy gradient", "Actor-Critic", "PPO", "reward model", "RLHF/DPO"], tags: ["RL", "NLP/LLM"] }),
+              c("일반화와 고차원 데이터", "overfitting과 scaling law",
+                ["overfitting — 외우기와 이해하기의 차이", "bias-variance tradeoff — 단순함과 복잡함 사이", "regularization과 normalization — 일반화를 돕는 장치들", "고차원의 저주와 집중 현상 (curse of dimensionality)", "scaling law 직관 — 데이터와 모델 크기, 성능의 관계", "AI 연결: 평가와 배포 판단 — 언제 모델을 믿을 수 있나"],
+                { desc: "훈련 데이터 밖에서도 잘 작동하는 모델을 만들기 위한 일반화와 과적합 문제를 다룹니다.", links: "모델 평가 · 과적합 방지 · 데이터/모델 크기 선택 · 안정적인 배포 판단", concepts: ["bias-variance", "overfitting", "regularization", "normalization", "concentration", "curse of dimensionality", "scaling law 직관"], tags: T6 }),
+            ],
+          },
+        ],
+      },
+      {
+        key: "core", label: "코어", sub: "CORE", required: true, columns: 2,
+        note: "정형 데이터의 머신러닝과 신경망의 기본기를 세웁니다.",
+        subjects: [
+          {
+            no: 3, id: "machine-learning", title: "머신러닝",
+            oneLiner: "정형 데이터 실무의 표준 — 베이스라인부터 부스팅·비지도까지.",
+            chips: ["회귀", "랜덤포레스트", "XGBoost·LightGBM", "k-means·PCA", "평가·검증"], status: "preview",
+            chapters: [
+              c("학습이라는 문제", "과적합·일반화·편향-분산", ["지도와 비지도 — 정답이 있는/없는 학습", "학습/검증/테스트 분할", "과적합과 일반화 — 외운 모델 vs 이해한 모델", "편향-분산 트레이드오프", "AI 연결: 새 데이터에서도 될까"]),
+              c("선형·로지스틱 회귀", "실무의 영원한 베이스라인", ["선형회귀 — 직선 하나로 예측", "손실과 경사하강 — 오차를 줄이는 방향", "로지스틱 회귀 — 직선으로 확률 만들기", "규제(릿지·라쏘) — 과적합 브레이크", "실무: 베이스라인 파이프라인 · 확률 스코어"]),
+              c("단일 모델의 시대 (계보)", "kNN·나이브베이즈·SVM·결정트리", ["kNN — 비슷한 것끼리, 차원의 저주", "나이브베이즈 — 독립 가정의 힘과 한계", "SVM — 마진 최대화", "결정트리 — 읽을 수 있는 규칙", "아이디어 생존 지도 — RAG·부스팅으로"]),
+              c("랜덤포레스트", "여러 그루의 투표", ["배깅 — 흔들어 뽑아 여러 모델", "랜덤포레스트 — 트리들의 앙상블", "OOB와 검증 — 공짜 검증 데이터", "피처 중요도 — 무엇을 보고 있나", "실무: 해석 가능한 ML 리포트"]),
+              c("XGBoost·LightGBM", "정형 데이터 실무의 심장", ["부스팅 — 앞 모델의 오차를 보정", "그래디언트 부스팅", "XGBoost의 정규화 — 과적합 제어", "LightGBM — 더 빠르게, 더 크게", "조기 종료와 튜닝", "실무: 이탈 예측·신용 스코어링·수요 예측"]),
+              c("비지도: k-means·PCA·UMAP", "정답 없이 구조 찾기", ["k-means — 할당과 갱신의 반복", "군집 개수와 한계", "PCA — 분산이 큰 방향으로 요약", "t-SNE·UMAP — 고차원을 2D로", "실무: 세그먼테이션 · 이상 탐지 전처리"]),
+              c("평가와 검증", "숫자 하나로 속지 않기", ["혼동행렬 — 맞음과 틀림의 네 얼굴", "정밀도와 재현율", "F1과 ROC-AUC", "교차검증 — 운에 속지 않는 평가", "하이퍼파라미터 튜닝", "AI 연결: 불균형 데이터의 지표 함정"]),
+              c("sklearn 파이프라인·특성공학", "누수를 막는 순서", ["인코딩과 스케일링", "파이프라인 — 전처리와 모델을 하나로", "데이터 누수 — 미래를 훔쳐보는 실수", "특성 선택 — 덜어내서 좋아지는 경우", "AI 연결: 프로덕션 전처리 파이프라인"]),
+              c("통합: 정형 ML 엔드투엔드", "전처리→베이스라인→부스팅→평가"),
+            ],
+          },
+          {
+            no: 4, id: "deep-learning", title: "딥러닝",
+            oneLiner: "퍼셉트론에서 트랜스포머까지 — 현대 AI의 공용 엔진을 조립합니다.",
+            chips: ["MLP", "PyTorch", "CNN·ResNet", "Transformer", "임베딩"], status: "preview",
+            chapters: [
+              c("퍼셉트론에서 신경망으로 (계보)", "선형의 벽과 층의 발견", ["퍼셉트론 — 뉴런을 수학으로", "XOR 문제 — 직선 하나로 안 되는 것", "층을 쌓다 — 비선형과 표현력", "한계와 계승 — 그래서 MLP로"]),
+              c("MLP", "순전파와 역전파를 손으로", ["순전파 — 입력이 출력이 되기까지", "손실 함수 — 얼마나 틀렸나", "역전파 — 틀린 만큼 거꾸로", "활성화 함수 — 꺾어야 배운다", "numpy로 MLP 조립", "실무: 모든 모델의 마지막 층"]),
+              c("PyTorch 학습 루프", "학습 코드의 표준 구조", ["텐서와 autograd", "nn.Module — 모델을 부품으로", "Dataset과 DataLoader", "학습 루프 조립 — 순전파→손실→역전파→갱신", "실무: AI가 쓴 학습 코드 검증"]),
+              c("학습 안정화", "초기화·배치정규화·드롭아웃", ["가중치 초기화 — 시작점이 운명", "배치 정규화 — 분포를 고르게", "드롭아웃 — 일부러 빼먹으며 배우기", "learning rate와 스케줄", "AI 연결: 과적합 진단 시나리오"]),
+              c("CNN과 ResNet", "공간을 읽는 눈, 잔차 연결", ["합성곱 — 필터가 훑으며 특징 찾기", "풀링과 수용영역", "shape 추적 — 층마다 모양 계산", "깊이의 벽 — 그냥 쌓으면 나빠진다", "잔차 연결(ResNet)", "실무: 전이학습 · 백본 선택"]),
+              c("RNN·LSTM — 순서의 문제 (계보)", "상태 전달의 발명과 병목", ["순서가 있는 데이터", "상태 전달 — 이전 기억을 다음으로", "LSTM 게이트 — 잊을 것과 남길 것", "한계와 계승 — 그래서 어텐션으로"]),
+              c("Transformer", "어텐션 — 현대 AI의 공용 엔진", ["어텐션의 직관 — 어디를 볼지 배우기", "Q·K·V — 질의, 열쇠, 값", "scaled dot-product attention", "multi-head — 여러 관점으로", "positional encoding — 순서 주입", "residual과 layer norm", "실무: GPT 디코더 · 확장 지도(ViT·SASRec)"]),
+              c("토크나이저·임베딩", "의미를 공간으로", ["토큰화와 BPE", "임베딩 공간 — 의미가 거리로", "사전학습→파인튜닝", "스케일링 법칙", "실무: RAG·추천·시맨틱 캐시"]),
+              c("통합: 미니 언어모델", "토크나이저→임베딩→블록→헤드→샘플링"),
+            ],
+          },
+        ],
+      },
+      {
+        key: "llm-core", label: "LLM·에이전트 코어", sub: "LLM · AGENT CORE", required: true, columns: 1,
+        note: "완성된 LLM을 시스템으로 부리는 기술 — 이 커리큘럼의 척추.",
+        subjects: [
+          {
+            no: 5, id: "llm-agent", title: "LLM·에이전트 엔지니어링",
+            oneLiner: "프롬프트 → 컨텍스트 → 하네스 → 루프. LLM을 시스템으로 만드는 척추.",
+            tag: { label: "trend", tone: "hot" },
+            chips: ["컨텍스트 엔지니어링", "RAG", "하네스 설계", "루프 엔지니어링", "LoRA·QLoRA"], status: "preview",
+            chapters: [
+              c("임베딩과 사전학습의 진화 (계보)", "word2vec에서 챗봇까지", ["word2vec — 단어를 벡터로", "BERT — 양방향 문맥, 생성 불가", "GPT 계열 — 다음 토큰 예측", "인스트럭션 튜닝과 RLHF", "생존 지도: BERT는 리랭커·분류로"]),
+              c("LLM 다루기", "샘플링·컨텍스트·구조화 출력", ["모델 계열과 선택 기준", "샘플링 파라미터 — temperature·top-p", "컨텍스트 윈도우", "구조화 출력 — JSON으로 받기", "실무: 비용·로깅 내장 호출 · 모델 티어링"]),
+              c("컨텍스트 엔지니어링", "무엇을 보여줄 것인가", ["프롬프트 구조 — 지시·컨텍스트·형식", "few-shot과 CoT", "컨텍스트 소스 — 검색·메모리·도구 출력", "컨텍스트 예산 — 요약·컴팩션", "방어적 설계 — 인젝션 대비", "실무: 버전 관리 · 컨텍스트 조립기"]),
+              c("도구 연결 프로토콜", "tool calling·MCP·권한", ["tool calling — 모델이 도구를 고르게", "function schema — 지킬 계약서", "MCP — 현재의 표준 사례", "권한과 보안 모델", "AI 연결: 자연어 → 정형 API 게이트웨이"]),
+              c("RAG", "모델 밖 지식을 붙이는 표준", ["왜 RAG인가 — 환각·최신성", "청킹과 인덱싱", "임베딩 검색과 벡터DB", "하이브리드 검색 — BM25+벡터", "리랭킹 — BERT 계보의 부활", "실무: 사내 Q&A · 시맨틱 캐시 · 검색 평가"]),
+              c("하네스 설계", "도구·권한·가드레일·상태", ["하네스란 — 모델과 세계의 안전한 접점", "도구 설계 — 쥐여줄 손 고르기", "메모리와 상태", "가드레일 — 실행 전 확인·후 검증", "권한 경계 — 도구별 분리", "실무: 고객지원 에이전트 · 휴먼 체크포인트"]),
+              c("루프 엔지니어링", "reason-act에서 검증 루프까지", ["reason-act 루프", "ReAct와 계획", "검증 루프 — 스스로 확인·수정", "멀티에이전트 — 역할을 나눈 루프", "평가 인 더 루프", "실무: 리서치 에이전트 · 실패 모드 설계"]),
+              c("오픈 웨이트 LLM·자체 호스팅", "내 모델을 내 서버에서", ["오픈 웨이트 생태계·라이선스", "로컬 추론", "AI 연결: API vs 자체 호스팅 의사결정"]),
+              c("LoRA·QLoRA 커스터마이징", "얇게 덧대어 고치기", ["의사결정: 프롬프트 vs RAG vs 파인튜닝", "LoRA — 저랭크 어댑터의 원리", "QLoRA와 양자화", "학습 데이터셋 구축", "실무: 도메인 파인튜닝 파이프라인"]),
+              c("LLM 평가", "생성물 품질을 재는 법", ["골든셋 — 평가의 출발점", "LLM-as-judge와 그 한계", "페어와이즈와 Elo", "RAG·에이전트 평가", "AI 연결: 산출물에 평가 파이프라인 부착"]),
+              c("통합: 도메인 Q&A 에이전트 서비스", "컨텍스트+하네스+루프+평가를 서비스로"),
+            ],
+          },
+        ],
+      },
+      {
+        key: "branch", label: "전공 브랜치", sub: "BRANCH", required: false, columns: 1,
+        note: "관심 분야를 골라 심화합니다 — 순서는 자유.",
+        subjects: [
+          {
+            no: 6, id: "cv-multimodal", title: "컴퓨터비전·멀티모달",
+            oneLiner: "이미지를 읽고, 오려내고, 언어와 잇습니다.",
+            chips: ["전이학습", "YOLO", "ViT", "SAM", "CLIP", "VLM·VLA"], status: "preview",
+            chapters: [
+              c("비전 데이터와 증강", "모델보다 데이터가 먼저", ["이미지의 표현 — 픽셀·채널·해상도", "전처리와 정규화", "데이터 증강 — 하나를 열처럼", "AI 연결: 데이터셋 구축 전략"]),
+              c("수작업 특징에서 CNN으로 (계보)", "특징을 학습하는 전환", ["SIFT·HOG — 사람이 만든 특징", "한계 — 도메인마다 다시 설계", "계승 — 특징을 학습하는 CNN으로"]),
+              c("분류와 전이학습", "사전학습 백본 위에서", ["백본의 계보 — AlexNet→ResNet→ViT", "전이학습 전략 — 얼리고·녹이고·다듬기", "파인튜닝 실전 — 작은 데이터로 큰 성능", "실무: 제조 불량 검사 · 의료·문서 분류"]),
+              c("객체 탐지: R-CNN에서 YOLO로", "무엇이 어디에, 실시간으로", ["R-CNN 계열 (계보) — 정확하지만 느림", "IoU와 NMS", "YOLO — 한 번 보고 전부 찾기", "앵커와 그리드", "실무: CCTV 탐지 · 엣지 배포"]),
+              c("SAM과 분할", "픽셀 단위로 오려내기", ["분할의 종류 — 시맨틱·인스턴스", "SAM — 프롬프트로 오려내는 파운데이션", "실무: SAM 기반 라벨링 자동화"]),
+              c("ViT", "이미지를 토큰으로", ["패치 임베딩 — 이미지를 단어처럼", "CNN vs ViT — 귀납 편향과 데이터 크기", "실무: 백본 결정 구조"]),
+              c("CLIP과 멀티모달 임베딩", "이미지와 텍스트가 한 공간에", ["대조학습 — 짝을 가깝게", "제로샷 분류 — 학습 없이 새 클래스", "실무: 이미지 검색 · 제로샷 태깅"]),
+              c("VLM·VLA", "보고, 말하고, 움직이다", ["멀티모달 LLM — 이미지가 컨텍스트로", "VLM 활용 — 이미지 Q&A·문서 이해", "VLA — 비전-언어-행동", "실무: 로봇 제어 스택에서 VLA의 위치"]),
+              c("통합: 매장 영상 분석 서비스", "탐지+분할+검색+리포트"),
+            ],
+          },
+          {
+            no: 7, id: "generative", title: "생성형 모델링",
+            oneLiner: "분류가 아니라 창조 — 분포를 배워 새로 뽑습니다.",
+            chips: ["VAE", "DDPM", "Latent Diffusion", "ControlNet", "Flow Matching"], status: "preview",
+            chapters: [
+              c("생성이라는 문제", "경계 긋기 vs 세계 그리기", ["판별과 생성", "latent variable — 보이지 않는 손잡이", "AI 연결: 생성 모델 계보 한눈에"]),
+              c("AE에서 VAE로", "잠재공간에 확률을 입히다", ["AE (계보) — 압축은 되지만 생성은 안 됨", "VAE — 잠재공간을 확률로", "잠재공간 보간", "실무: Latent Diffusion의 압축기로 현역"]),
+              c("GAN (계보)", "적대가 만든 선명함", ["생성자와 판별자 — 위조범과 감별사", "모드 붕괴와 학습 불안정", "계승 — 안정적인 확산모델로"]),
+              c("DDPM", "노이즈를 걷어내며 그리기", ["forward — 이미지를 노이즈로", "reverse — 노이즈에서 이미지로", "샘플링 스텝 — 품질과 속도", "실무: 이미지·오디오·분자 설계"]),
+              c("Latent Diffusion", "텍스트에서 이미지로", ["왜 latent에서 — 압축 공간에서 확산", "텍스트 인코더 — 프롬프트가 조건으로", "파이프라인 — 인코더→UNet→VAE", "실무: 생성 서비스 · 파라미터 튜닝"]),
+              c("ControlNet과 제어 생성", "정확히 이렇게", ["조건 주입 — 스케치·포즈·깊이", "실무: 스케치→시안 생성"]),
+              c("Flow Matching과 최신 동향", "더 적은 스텝, 곧은 경로", ["확산 vs 플로우", "영상 생성 — 시간 축이 추가되면", "AI 연결: 영상 생성 서비스의 구조·비용"]),
+              c("생성물 평가와 안전", "내보내도 되는가", ["생성물 평가 — FID·CLIP score·인간 평가", "안전 필터 — 입력·출력 이중 차단", "저작권과 워터마킹", "실무: 이중 필터 생성 서비스"]),
+              c("통합: 생성 서비스 전체 흐름", "제어→생성→평가·안전"),
+            ],
+          },
+          {
+            no: 8, id: "reinforcement", title: "강화학습",
+            oneLiner: "정답 대신 보상으로 배우는 세계 — RLHF까지.",
+            chips: ["MDP", "DQN", "PPO", "RLHF", "DPO"], status: "preview",
+            chapters: [
+              c("MDP와 보상", "행동하고, 받고, 배우고", ["에이전트와 환경", "MDP — 상태·행동·보상", "가치함수와 벨만 방정식", "탐험과 활용", "AI 연결: 그리드월드 손계산"]),
+              c("가치 학습: Q-테이블에서 DQN으로", "가치를 표로, 표가 터지면 신경망", ["Q-learning (계보)", "상태 공간 폭발", "DQN — Q함수를 신경망으로", "경험 재생과 타깃 네트워크", "실무: 시뮬레이션 최적화"]),
+              c("REINFORCE (계보)", "정책을 직접 미분하다", ["policy gradient", "분산 폭발 — 왜 그대로는 못 쓰나", "계승 — baseline·critic으로"]),
+              c("Actor-Critic과 PPO", "실무 RL의 기본기", ["actor-critic — 정책과 가치의 분업", "신뢰영역 — 한 번에 너무 많이 바꾸지 않기", "PPO — 클리핑으로 안전하게", "실무: 로보틱스·제어 · RLHF의 엔진"]),
+              c("RLHF", "사람의 선호가 모델을 길들이다", ["선호 데이터 — 더 나은 답", "보상 모델 — 선호를 점수로", "PPO 정렬", "실무: 챗봇 정렬 파이프라인 · 보상 해킹"]),
+              c("DPO", "보상 모델 없이 선호를 직접", ["RLHF의 단순화", "DPO 손실 — 선호 쌍에서 바로", "실무: 선호 데이터셋 구축"]),
+              c("통합: LLM 후학습 파이프라인", "선호 수집→정렬→평가"),
+            ],
+          },
+          {
+            no: 9, id: "recsys-gnn", title: "추천·GNN",
+            oneLiner: "클릭과 관계에서 취향을 배웁니다.",
+            chips: ["행렬분해", "Two-Tower", "시퀀스 추천", "GNN"], status: "preview",
+            chapters: [
+              c("추천이라는 문제", "상호작용 데이터의 문법", ["명시적과 암묵적 피드백", "희소성 — 대부분의 칸은 비어있다", "콜드 스타트", "AI 연결: 추천 평가의 함정"]),
+              c("이웃 기반 CF (계보)", "나와 비슷한 사람이 산 것", ["유저 기반과 아이템 기반", "한계 — 유저가 늘면 계산 폭발", "계승 — 잠재 요인(MF)으로"]),
+              c("행렬분해(MF)", "빈칸을 두 행렬로", ["잠재 요인 — 취향을 숨은 축으로", "행렬분해 학습", "임베딩 내적 — 궁합 점수", "실무: 죽지 않는 베이스라인"]),
+              c("NCF — 딥러닝 추천 1세대 (계보)", "내적의 일반화", ["MLP로 상호작용 학습", "한계와 계승 — Two-Tower로"]),
+              c("Two-Tower", "수억 개 중에서 수백 개로", ["유저 타워와 아이템 타워", "근사 최근접 검색(ANN)", "실무: 커머스 후보 생성 · 임베딩 검색 삼형제"]),
+              c("시퀀스 추천", "방금 본 것이 다음을 말한다", ["세션과 시퀀스", "SASRec — 어텐션으로 다음 아이템", "실무: 세션 기반 실시간 추천"]),
+              c("GNN", "관계 그 자체를 배우기", ["그래프 표현 — 노드·엣지·이웃", "메시지 패싱", "GraphSAGE·LightGCN", "실무: 그래프 추천 · 이상 거래 탐지"]),
+              c("통합: 실서비스 추천 시스템", "후보 생성→랭킹→재랭킹→피드백"),
+            ],
+          },
+        ],
+      },
+      {
+        key: "production", label: "수렴", sub: "PRODUCTION", required: true, columns: 1,
+        note: "만든 모델을 살아있는 서비스로 배포·운영합니다.",
+        subjects: [
+          {
+            no: 10, id: "mlops", title: "배포·운영 (MLOps / LLMOps)",
+            oneLiner: "잘 만든 모델과 잘 돌아가는 서비스 사이의 거리를 좁힙니다.",
+            chips: ["FastAPI 서빙", "Docker", "실험 관리", "추론 최적화", "관측·모니터링", "가드레일"], status: "preview",
+            chapters: [
+              c("서빙이라는 문제", "지연·처리량·비용", ["수동 배포에서 컨테이너로 (계보)", "배치와 실시간", "지연·처리량·비용 — 서빙의 세 지표", "AI 연결: 내 브랜치 결과물을 서비스로"]),
+              c("Git·CLI와 협업 기본기", "코드가 팀과 서버로", ["CLI 감각", "Git — add→commit→push", "브랜치와 PR", "테스트와 디버깅 감각", "AI 연결: AI가 쓴 코드 리뷰 PR"]),
+              c("FastAPI 모델 서빙", "모델을 API로 감싸기", ["추론 API의 구조", "직렬화 — 모델을 파일로", "비동기 처리", "실무: 배치 vs 실시간 의사결정"]),
+              c("Docker와 환경 재현", "내 컴퓨터에선 됐는데를 없애기", ["컨테이너 — 환경째로 포장", "이미지 레이어", "실무: 학습≠서빙 문제 해결"]),
+              c("실험·모델 계보 관리", "재현성이 절반", ["실험 추적 — MLflow·W&B", "모델 레지스트리", "데이터·모델 버전관리", "워크플로 오케스트레이션", "feature store", "실무: 감사 가능한 ML 조직"]),
+              c("추론 최적화", "양자화·ONNX·vLLM", ["양자화 — 정밀도를 팔아 속도를", "ONNX — 프레임워크를 벗어나", "TensorRT — GPU에 딱 맞게", "vLLM — 연속 배칭·KV 캐시", "실무: LLM 서빙 · 엣지 배포 · 벤치마크"]),
+              c("관측과 모니터링", "서비스는 조용히 나빠진다", ["로깅과 tracing", "드리프트 — 세상이 변하면 모델은 늙는다", "운영 중 평가", "실무: 로깅→드리프트 알림→재학습 루프"]),
+              c("가드레일과 안전", "해서는 안 되는 일을 구조로 막기", ["입출력 필터", "PII 보호", "프롬프트 인젝션 방어", "AI 연결: 필터를 아키텍처 어디에"]),
+              c("운영 자동화", "CI/CD·재학습·A/B", ["CI/CD — 코드가 스스로 배포", "재학습 파이프라인", "A/B 테스트"]),
+              c("통합: 풀 사이클 (졸업)", "학습→실험추적→서빙→관측→개선"),
+            ],
+          },
+        ],
+      },
+    ];
+    this.state = { selectedId: props.initialSubject ?? "math", openChapter: 1 };
+  }
+
+  findSubject(id) {
+    for (const st of this.DATA) {
+      const hit = st.subjects.find((s) => s.id === id);
+      if (hit) return { subject: hit, stage: st };
+    }
+    return { subject: this.DATA[0].subjects[1], stage: this.DATA[0] };
+  }
+
+  renderVals() {
+    const sel = this.state.selectedId;
+    const TAG_TONE = {
+      hot: { background: "#FBE4E4", color: "#E03E3E" },
+      info: { background: "#DDEBF1", color: "#0B6E99" },
+    };
+    // 분야 태그 색 — tag-chip 페어
+    const FIELD = {
+      "AI필수": { background: "#EBECED", color: "#64645F" },
+      "NLP/LLM": { background: "#EAE4F2", color: "#6940A5" },
+      "CV": { background: "#DDEBF1", color: "#0B6E99" },
+      "추천": { background: "#DDEDEA", color: "#0F7B6C" },
+      "GNN": { background: "#E9E5E3", color: "#64473A" },
+      "RL": { background: "#F4DFEB", color: "#AD1A72" },
+    };
+    const stages = this.DATA.map((st, si) => ({
+      label: st.label,
+      sub: st.sub,
+      note: st.note,
+      reqLabel: st.required ? "필수" : "선택",
+      reqStyle: {
+        display: "inline-block", fontSize: "11px", fontWeight: 500, lineHeight: 1.2,
+        padding: "2px 8px", borderRadius: "3px", marginLeft: "auto",
+        background: st.required ? "#DDEBF1" : "#EBECED",
+        color: st.required ? "#0B6E99" : "#64645F",
+      },
+      gridStyle: {
+        display: "grid",
+        gridTemplateColumns: st.columns === 2 ? "1fr 1fr" : "1fr",
+        gap: "10px", padding: "12px",
+      },
+      hasArrow: si < this.DATA.length - 1,
+      subjects: st.subjects.map((sj) => {
+        const active = sj.id === sel;
+        return {
+          no: sj.no,
+          title: sj.title,
+          oneLiner: sj.oneLiner,
+          chips: sj.chips,
+          hasTag: Boolean(sj.tag),
+          tagLabel: sj.tag ? sj.tag.label : "",
+          tagStyle: Object.assign(
+            { flexShrink: 0, display: "inline-block", fontSize: "10px", fontWeight: 600, lineHeight: 1.2, padding: "2px 6px", borderRadius: "3px" },
+            sj.tag ? TAG_TONE[sj.tag.tone] : {}
+          ),
+          hasProgress: typeof sj.progress === "number",
+          progressLabel: typeof sj.progress === "number" ? sj.progress + "%" : "",
+          barStyle: {
+            display: "block", height: "100%", background: "#219653",
+            width: (sj.progress || 0) + "%",
+          },
+          pick: () => this.setState({ selectedId: sj.id, openChapter: sj.id === "math" ? 1 : 0 }),
+          cardStyle: {
+            display: "block", width: "100%", textAlign: "left", cursor: "pointer",
+            background: active ? "#F7F6F3" : "#FFFFFF",
+            border: active ? "1.5px solid #EB5757" : "1px solid #E9E9E7",
+            borderRadius: "6px", padding: active ? "13.5px 13.5px" : "14px 14px",
+          },
+          numStyle: {
+            flexShrink: 0, width: "20px", height: "20px", display: "inline-flex",
+            alignItems: "center", justifyContent: "center", borderRadius: "3px",
+            fontSize: "11px", fontWeight: 700, marginTop: "1px",
+            background: active ? "#37352F" : "#EBECED",
+            color: active ? "#FFFFFF" : "#64645F",
+          },
+        };
+      }),
+    }));
+
+    const { subject, stage } = this.findSubject(sel);
+    const available = subject.status === "available";
+    const detailChapters = subject.chapters.map((ch, i) => {
+      const open = this.state.openChapter === i;
+      const doneCount = ch.done || 0;
+      const hasStudying = typeof ch.studyingIdx === "number";
+      return {
+        no: String(i + 1).padStart(2, "0"),
+        title: ch.title,
+        hint: ch.hint || "",
+        open,
+        done: doneCount > 0 && doneCount >= (ch.subs || []).length,
+        studying: hasStudying,
+        hasDesc: Boolean(ch.desc),
+        desc: ch.desc || "",
+        hasMeta: Boolean((ch.concepts && ch.concepts.length) || ch.links || (ch.tags && ch.tags.length)),
+        hasConcepts: Boolean(ch.concepts && ch.concepts.length),
+        concepts: ch.concepts || [],
+        hasLinks: Boolean(ch.links),
+        links: ch.links || "",
+        hasTags: Boolean(ch.tags && ch.tags.length),
+        tags: (ch.tags || []).map((t) => ({
+          label: "#" + t,
+          style: Object.assign(
+            { display: "inline-block", fontSize: "11.5px", fontWeight: 500, lineHeight: 1.2, padding: "3px 8px", borderRadius: "3px" },
+            FIELD[t] || { background: "#EBECED", color: "#64645F" }
+          ),
+        })),
+        toggle: () => this.setState({ openChapter: open ? -1 : i }),
+        chevStyle: {
+          flexShrink: 0, fontSize: "14px", color: "#9B9A97", lineHeight: 1,
+          transform: open ? "rotate(180deg)" : "rotate(0deg)",
+        },
+        subs: (ch.subs || []).map((raw, j) => {
+          const title = typeof raw === "string" ? raw : raw.t;
+          const isDone = j < doneCount;
+          const isStudying = hasStudying && ch.studyingIdx === j;
+          return {
+            no: j + 1,
+            title,
+            linked: available,
+            plain: !available,
+            studying: isStudying,
+            rowStyle: {
+              display: "flex", alignItems: "center", gap: "10px",
+              padding: "7px 10px", borderRadius: "3px", color: "#37352F",
+              background: isStudying ? "#F7F6F3" : "transparent",
+              fontWeight: isStudying ? 600 : 400,
+            },
+            noStyle: {
+              flexShrink: 0, width: "18px", height: "18px", display: "inline-flex",
+              alignItems: "center", justifyContent: "center", borderRadius: "9999px",
+              fontSize: "10.5px", fontWeight: 600,
+              background: "#EBECED", color: "#64645F",
+            },
+            dotStyle: {
+              flexShrink: 0, width: "8px", height: "8px", borderRadius: "9999px",
+              display: "inline-block",
+              background: isDone ? "#0F7B6C" : isStudying ? "#2EAADC" : "#E9E9E7",
+            },
+          };
+        }),
+      };
+    });
+
+    return {
+      stages,
+      detailStage: stage.label + " · " + stage.sub,
+      detailTitle: subject.title,
+      detailOneLiner: subject.oneLiner,
+      detailAvailable: available,
+      detailPreview: !available,
+      detailChapters,
+    };
+  }
+}
+</script>
+</body>
+</html>

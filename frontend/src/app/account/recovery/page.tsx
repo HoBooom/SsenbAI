@@ -4,7 +4,7 @@ import { Logo } from "@/components/site/Logo";
 /** ID/비밀번호 찾기 — 이메일 발송 인프라 도입 전 안내 페이지 (후속 기능). */
 export default function AccountRecoveryPage() {
   return (
-    <div className="bg-hero flex min-h-[calc(100vh-72px)] items-start justify-center px-6 py-16">
+    <div className="bg-hero flex min-h-[calc(100vh-56px)] items-start justify-center px-6 py-16">
       <div className="w-full max-w-[420px] rounded-card border border-hairline bg-canvas px-8 py-10 text-center shadow-card-idle">
         <div className="flex justify-center">
           <Logo />

@@ -426,6 +426,141 @@ async def seed_news(db: AsyncSession, doc: dict[str, Any]) -> None:
                 setattr(row, k, v)
 
 
+# ---------- 진단 뱅크 (F-DIAG-001, assessment.v1 — content-schema §10) ----------
+
+ASSESSMENT_USAGES = {"diagnostic", "lesson_quiz"}
+ASSESSMENT_ITEM_TYPES = {
+    "math_model_link", "code_reading", "data_eval_judgment",
+    "ai_code_verification", "next_prompt_choice", "pipeline_judgment",
+}
+ASSESSMENT_DIFFICULTIES = {"easy", "medium", "hard"}
+ASSESSMENT_ANSWER_FORMATS = {"single_choice", "multi_choice", "block_placement"}
+ASSESSMENT_STATUSES = {"draft", "in_review", "approved", "published"}
+
+
+def discover_assessment_banks() -> list[dict[str, Any]]:
+    """`_workspace/content/assessments/*.json`(assessment.v1) 스캔.
+
+    뱅크 파일은 병렬 저작 중일 수 있다 — 디렉토리/파일 부재는 경고 후 스킵(에러 금지).
+    """
+    d = CONTENT_DIR / "assessments"
+    if not d.is_dir():
+        print("seed: _workspace/content/assessments/ 없음 — 진단 뱅크 시드 스킵(저작 진행 중)")
+        return []
+    banks: list[dict[str, Any]] = []
+    for path in sorted(d.glob("*.json")):
+        doc = _load(path)
+        if doc.get("schema_version") != "assessment.v1":
+            print(f"seed: assessments/{path.name} — schema_version != assessment.v1, 스킵")
+            continue
+        banks.append(doc)
+    if not banks:
+        print("seed: assessments/에 assessment.v1 파일 없음 — 진단 뱅크 시드 스킵")
+    return banks
+
+
+def validate_assessment_items(
+    items: list[dict[str, Any]], existing_lesson_ids: set[str]
+) -> None:
+    """게이트 라이트 단언(content-schema §10 게이트 17~19 발췌) — 위반 시 명확한 에러로 중단."""
+    seen_ids: set[str] = set()
+    for item in items:
+        key = item.get("id") or "<no-id>"
+
+        def fail(msg: str) -> None:
+            raise RuntimeError(f"assessment 게이트 위반 [{key}]: {msg}")
+
+        if not item.get("id"):
+            fail("id 누락")
+        if key in seen_ids:
+            fail("id 중복 — 전역 유일 위반 (게이트 17)")
+        seen_ids.add(key)
+
+        usage = item.get("usage") or []
+        if not usage or not set(usage) <= ASSESSMENT_USAGES:
+            fail(f"usage enum 위반: {usage} (게이트 17)")
+        if item.get("item_type") not in ASSESSMENT_ITEM_TYPES:
+            fail(f"item_type enum 위반: {item.get('item_type')} (게이트 17)")
+        if item.get("difficulty") not in ASSESSMENT_DIFFICULTIES:
+            fail(f"difficulty enum 위반: {item.get('difficulty')} (게이트 17)")
+        if item.get("answer_format") not in ASSESSMENT_ANSWER_FORMATS:
+            fail(f"answer_format enum 위반: {item.get('answer_format')} (게이트 17)")
+        if item.get("status", "draft") not in ASSESSMENT_STATUSES:
+            fail(f"status enum 위반: {item.get('status')} (게이트 17)")
+        if not item.get("concept_tags"):
+            fail("concept_tags 1개 이상 필수 (게이트 17)")
+        if not (item.get("stem_md") or "").strip():
+            fail("stem_md 비어있음 (게이트 17)")
+
+        options = item.get("options") or []
+        if item["answer_format"] == "single_choice":
+            corrects = [o for o in options if o.get("correct") is True]
+            if len(corrects) != 1:
+                fail(f"single_choice 정답이 {len(corrects)}개 — 정확히 1개 필수 (게이트 18)")
+            for o in options:
+                if not o.get("correct") and not (o.get("explanation_md") or "").strip():
+                    fail(f"오답 옵션 '{o.get('id')}'에 explanation_md 누락 (게이트 18)")
+
+        binds = item.get("binds_lesson")
+        if binds and binds not in existing_lesson_ids:
+            fail(f"binds_lesson 미실존 레슨: {binds} (게이트 19)")
+
+
+async def seed_assessments(db: AsyncSession, banks: list[dict[str, Any]] | None = None) -> None:
+    """assessment.v1 뱅크 → diagnostic_items 업서트(item_key 기준) + 프룬.
+
+    seed_curriculum 이후 실행 필수(binds_lesson 실존 검증이 lessons를 참조).
+    banks 미지정 시 디스크에서 발견 — 파일 부재는 경고 후 스킵(병렬 저작 중 가정).
+    """
+    from app.domains.diagnostics.models import DiagnosticItem
+
+    if banks is None:
+        banks = discover_assessment_banks()
+    if not banks:
+        return
+
+    all_items = [item for bank in banks for item in bank.get("items", [])]
+    existing_lesson_ids = set((await db.scalars(select(Lesson.lesson_id))).all())
+    validate_assessment_items(all_items, existing_lesson_ids)
+
+    fixture_keys = {item["id"] for item in all_items}
+    for item in all_items:
+        values = dict(
+            usage=item.get("usage") or ["diagnostic"],
+            item_type=item["item_type"],
+            difficulty=item["difficulty"],
+            concept_tags=item["concept_tags"],
+            gap_tag=item.get("gap_tag"),  # 뱅크 문안(부재 시 채점이 concept_tags[0] 폴백)
+            binds_lesson=item.get("binds_lesson"),
+            stem_md=item["stem_md"],
+            stimulus=item.get("stimulus"),
+            answer_format=item["answer_format"],
+            options=item.get("options"),
+            block_placement=item.get("block_placement"),
+            explanation_md=item.get("explanation_md"),
+            status=item.get("status", "draft"),
+            content_version=item.get("content_version", 1),
+        )
+        row = await db.scalar(
+            select(DiagnosticItem).where(DiagnosticItem.item_key == item["id"])
+        )
+        if row is None:
+            db.add(DiagnosticItem(item_key=item["id"], **values))
+        else:
+            for k, v in values.items():
+                setattr(row, k, v)
+
+    await db.flush()
+    stale = (
+        await db.scalars(
+            select(DiagnosticItem).where(DiagnosticItem.item_key.not_in(fixture_keys))
+        )
+    ).all()
+    for row in stale:
+        await db.delete(row)
+    print(f"seed: diagnostic items={len(all_items)} (banks={len(banks)}, pruned={len(stale)})")
+
+
 async def seed_code_dictionary_overrides(db: AsyncSession) -> None:
     """code-dictionary-overrides.json → 업서트(2026-07-09) — 관리자 사전 편집분 재시드 무손실."""
     from app.domains.curriculum.models import CodeDictionaryOverride
@@ -457,6 +592,7 @@ async def seed_all(db: AsyncSession, fixtures: dict[str, Any] | None = None) -> 
     for bundle in fixtures["content_lessons"]:
         await seed_content_lesson(db, bundle)
     await seed_news(db, fixtures["news"])
+    await seed_assessments(db)  # seed_curriculum 이후(binds_lesson 실존 검증)
     await seed_code_dictionary_overrides(db)
     await db.commit()
     return fixtures

@@ -453,3 +453,72 @@ export interface ProgressUpdate {
   difficulty: Difficulty;
   correct: true;
 }
+
+/* ---------- 진단(diagnostics) — F-DIAG-001 (shared-types.md · api-spec §8) ----------
+   문항 리댁션 원칙: 세션 시작 응답의 DiagnosisItem.options에는 correct·explanation_md가
+   절대 없다 — 해설은 DiagnosisResult.review에서만 노출. */
+
+export type DiagnosticItemType =
+  | "math_model_link"        // 수학-모델 연결
+  | "code_reading"           // 코드 읽기
+  | "data_eval_judgment"     // 데이터·평가 판단
+  | "ai_code_verification"   // AI 코드 검증
+  | "next_prompt_choice"     // 다음 프롬프트 선택
+  | "pipeline_judgment";     // 실무 파이프라인 판단
+
+export interface DiagnosisItem {                // 세션 시작 응답 문항(리댁션됨)
+  id: string;                                   // diagnostic_items.id(UUID) — DiagnosisAnswer.item_id로 회신
+  item_key: string;                             // assessment.v1 items[].id
+  item_type: DiagnosticItemType;
+  difficulty: Difficulty;                       // "easy" | "medium" | "hard" (기존 타입 재사용)
+  stem_md: string;                              // markdown+KaTeX $..$
+  stimulus: { code: string; language: string; intentional_error?: boolean } | null;
+  options: { id: string; body_md: string }[];   // correct·explanation_md 미포함(리댁션)
+}
+
+export interface DiagnosisSession {             // POST /diagnostics/sessions → 201
+  session_id: string;
+  anon_token: string | null;                    // 비로그인만 1회 발급 — localStorage 보관, 이후 X-Diagnostic-Token 헤더
+  items: DiagnosisItem[];                       // 출제 순서 고정(sessions.item_ids)
+}
+
+export interface DiagnosisAnswer {              // POST …/responses 요청 원소(전 문항 일괄)
+  item_id: string;
+  option_id: string;
+}
+
+export interface DiagnosisAreaScore {           // 6영역 고정(뱅크에 없는 유형은 total:0, pct:0)
+  item_type: DiagnosticItemType;
+  label: string;                                // 한글 영역명(서버 제공 — 프론트 하드코딩 금지)
+  correct: number;
+  total: number;
+  pct: number;                                  // round(100*correct/total)
+}
+
+export interface DiagnosisReviewItem {          // 문항별 리뷰 — 해설 최초 노출 지점
+  item_id: string;
+  item_type: DiagnosticItemType;
+  stem_md: string;
+  correct: boolean;
+  chosen_option: { id: string; body_md: string; explanation_md: string };  // 오답이면 "왜 아닌지"
+  correct_option: { id: string; body_md: string };
+  explanation_md: string;                       // 종합 해설
+  gap_tag: string | null;                       // 오답 문항의 뱅크 gap_tag 문안(부재 시 concept_tags[0] 폴백), 정답이면 null
+  recommended_lesson: { lesson_id: string; title: string } | null;  // 학습 가능한 레슨만(draft 스텁 제외 — 없으면 null)
+}
+
+export interface DiagnosisResult {              // GET …/result = POST …/responses 응답 = claim 응답
+  readiness_pct: number;                        // round(100*정답/전체) 균등 가중(영역 가중치는 열린 결정 — 명세 §17)
+  areas: DiagnosisAreaScore[];                  // 항상 6원소
+  review: DiagnosisReviewItem[];
+  recommended_start: { lesson_id: string; title: string; track: string; level: string } | null;
+                                                // 오답 binds_lesson(폴백 concept_tags→key_concepts) 중 커리큘럼 순서 최선두.
+                                                // 후보는 학습 가능한 레슨만(draft 스텁 제외).
+                                                // 전부 정답이면 null — 프론트는 커리큘럼 첫 레슨 폴백
+  claimed: boolean;                             // user 귀속 여부(가입 유도 UI 분기)
+  completed_at: string;
+}
+
+export type FunnelEventType =                   // POST /events — 명세 §9 퍼널 지표 8종
+  | "diag_start" | "diag_complete" | "signup" | "recommended_chapter_start"
+  | "roadmap_visit" | "chapter_complete" | "pro_cta_click" | "payment";
