@@ -414,3 +414,19 @@ decision-inline-editor.md 추보로 정정 확정). 값은 디자인 토큰 enum
 - DepthToggle.tsx 파일은 미사용 상태로 보존(레저 증거·후속 정리용). `Depth` 타입(types.ts)도 레거시 데이터 폴백용 보존.
 
 **검증**: `npx tsc --noEmit` 통과. dev 스모크 — /preview/ml 200(본문·배지·퀴즈 렌더), /lessons/math.data-representation/s/1 200(배지·하단 CTA 정상, Master 문자열 0), /curriculum 200.
+
+## 2026-07-13 — 관리 콘솔 "진단 문항" 검수 뷰 (AdminV2 확장)
+
+**뷰 전환**: AdminV2 콘솔 상단바에 세그먼트 탭("콘텐츠 검수" ↔ "진단 문항") — 기본은 기존 칸반 뷰.
+- 신규 컴포넌트: `src/components/admin/DiagItemsPanel.tsx` (기존 칸반·최근편집·역할 가드 무변경, Console에 뷰 상태만 추가).
+
+**소비 계약(backend-engineer 병렬 구현분 — shape 그대로)**
+- `GET /admin/diagnostics/items?status=&item_type=&q=` (authFetch, `{items}` 래핑 unwrap + 경계면 shape 검증) → `getAdminDiagItems(filters)` (lib/api.ts).
+- `PUT /admin/diagnostics/items/{item_key}/status` body `{status}` → `putAdminDiagItemStatus(itemKey, status)`; 무효 전이 409는 ApiError로 받아 상세 패널 인라인 에러 표시.
+- 타입: `AdminDiagnosticItem` (lib/types.ts — 비리댁션: options[].correct·explanation_md 포함).
+
+**UI**: 요약 스트립(상태 4칩 카운트 + 전체 + 6유형 커버리지 — TYPE_STYLE 재사용), 필터 바(상태·유형 셀렉트 + q 디바운스 300ms 서버사이드), 헤어라인 목록 테이블(item_key 모노·유형/난이도/상태 칩·gap_tag·수정일), 행 클릭 → 하단 확장 상세(stem/선택지/해설 MarkdownKatex, stimulus 크림 pre, 정답 그린 ✓+보더, concept_tags·binds_lesson·content_version 메타), 상태 전이 버튼은 유효 전이만(draft→검수요청 / in_review→승인·반려 / approved→발행·반려 / published→회수 confirm). 전이 성공 시 items+allItems 로컬 패치로 목록·카운트 즉시 반영.
+
+**mock/api 분기**: mock(DATA_SOURCE=mock)은 diag-core-v1 뱅크 사상(read-only, status=published 고정, 정답·해설 포함) — 전이 버튼 비활성 + "API 모드에서 사용 가능" 캡션. **mock 모드 /admin 정책 변경**: 기존 "콘솔 미제공" 안내 카드 → 읽기 전용 콘솔 렌더(상단바 배지 "mock · 읽기 전용"). api 모드 역할 가드(instructor/org_admin/super_admin)는 기존 그대로.
+
+**검증**: `npx tsc --noEmit`·`npm run build` 통과. 신규 라우트 없음(/admin 내 뷰) — qa-integration은 mock 정책 변경분과 admin diagnostics 경계면 확인 요망.

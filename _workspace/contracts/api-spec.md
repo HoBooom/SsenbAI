@@ -305,3 +305,32 @@ lesson_id 형식: `"{track}.{slug}"` (예: `cv.image-classifier-cnn`).
 | `DIAG_ALREADY_CLAIMED` | 409 | claim 시 유저가 이미 진단 세션 보유 |
 | `ANSWERS_INVALID` | 422 | answers 누락/미존재 item_id/중복 |
 | `RATE_LIMITED` | 429 | 익명 세션 시작 IP 레이트리밋 초과 |
+
+### 8.6 관리 콘솔 진단 문항 (F-CONTENT-001 검수 큐 슬라이스, 2026-07-13)
+
+관리 콘솔 검수·발행 API. **RBAC = `content.edit`(instructor/org_admin/super_admin)** — 인라인 콘텐츠 편집(§7)과 동일 가드. 발행 전용 상위 권한은 permissions.py에 부재하여 published 전이도 동일 권한(도입 시 이 항만 교체). 무토큰 401 `UNAUTHORIZED`, learner 403 `FORBIDDEN`.
+
+| 엔드포인트 | 설명 |
+|---|---|
+| `GET /admin/diagnostics/items` 🔒 | 검수 큐 목록 — **상태 무관 전체**, `item_key` 오름차순. 쿼리: `status?`(enum)·`item_type?`(enum)·`q?`(stem_md 부분 검색, 대소문자 무시). **관리자 뷰**: options에 `correct`·`explanation_md` 포함(학습자 세션 리댁션 스키마와 별도 out 모델 — 재사용 금지). |
+| `PUT /admin/diagnostics/items/{item_key}/status` 🔒 | 상태 전이. body `{"status": "..."}`. 응답 200 `{"item_key", "status"}`. |
+
+**목록 응답 shape** (200):
+
+```json
+{ "items": [ { "id": "uuid", "item_key": "diag-…-001", "item_type": "…", "difficulty": "…",
+  "status": "in_review", "usage": ["diagnostic"], "concept_tags": ["…"], "gap_tag": "…"|null,
+  "binds_lesson": "…"|null, "stem_md": "…", "stimulus": {…}|null, "answer_format": "single_choice",
+  "options": [ {"id":"a","body_md":"…","correct":true|false,"explanation_md":"…"} ],
+  "explanation_md": "…", "content_version": 1, "updated_at": "…Z" } ] }
+```
+
+**상태 전이 맵** (content-pipeline 상태머신 — 전이 맵 외 전부 409 `INVALID_STATUS_TRANSITION`, detail `{from, to}`):
+
+```
+전진: draft→in_review→approved→published · 반려: in_review|approved→draft · 회수: published→draft
+```
+
+**git dual-write**: 전이 성공 시 `_workspace/content/assessments/diag-core-v1.json`의 해당 `id` 항목 `status`를 동기 갱신(원자적 재작성, 키 순서·직렬화 규약 보존 → status 한 줄만 diff). 파일 또는 항목 부재(draft-parts 병렬 저작분)는 **스킵 + 경고 로그**(DB 전이는 수행). 파일 쓰기 실패는 DB 롤백 + 507 `CONTENT_EXPORT_FAILED`(§7 concept 편집과 동일 규약). `draft-parts/` 등 다른 파일은 절대 수정하지 않는다. 전이는 `audit_logs`(`diagnostic_item.status_changed`, detail `{from,to}`) 적재.
+
+**에러 코드 (§8.6)**: `ITEM_NOT_FOUND`(404 — 미존재 item_key) · `INVALID_STATUS_TRANSITION`(409) · `CONTENT_EXPORT_FAILED`(507)

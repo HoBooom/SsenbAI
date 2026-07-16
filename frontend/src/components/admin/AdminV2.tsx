@@ -10,8 +10,12 @@
  * 데이터: 콘텐츠 상태 목록 API가 아직 없어 시안과 동일한 대표 데이터를 컴포넌트 상수로 두고
  *         정적 렌더한다(데이터/뷰 분리 — 추후 content-pipeline 상태머신 API 연결 가능).
  *
+ * 뷰 전환: 콘솔 상단바 세그먼트 — "콘텐츠 검수"(기본, 현 칸반) ↔ "진단 문항"(DiagItemsPanel,
+ *          GET/PUT /admin/diagnostics/items 소비).
+ *
  * 가드: instructor/org_admin/super_admin만 접근. 비로그인 → /login, 권한 없음 → / (홈으로).
- *       mock 모드는 안내 카드(me 페이지와 동일 정책).
+ *       mock 모드는 세션이 없어 읽기 전용 콘솔로 렌더(진단 문항 뷰 = diag-core-v1 뱅크
+ *       읽기 전용, 상태 전이 버튼 비활성).
  */
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -19,6 +23,7 @@ import { useRouter } from "next/navigation";
 import { AUTH_EVENT, getStoredUser, type Role, type StoredUser } from "@/lib/auth";
 import { BRAND } from "@/lib/assets";
 import { DATA_SOURCE } from "@/lib/config";
+import { DiagItemsPanel } from "./DiagItemsPanel";
 
 const ADMIN_ROLES = new Set<Role>(["instructor", "org_admin", "super_admin"]);
 
@@ -194,8 +199,61 @@ function Tag({ t }: { t: TagRef }) {
 
 /* ══════════════════ 콘솔 상단바 ══════════════════ */
 
-function ConsoleBar({ user }: { user: StoredUser }) {
-  const roleTone = ROLE_CHIP[user.role];
+/** 콘솔 뷰 — content = 콘텐츠 검수 칸반(기본), diag = 진단 문항 검수 */
+type ConsoleView = "content" | "diag";
+const VIEW_LABEL: Record<ConsoleView, string> = { content: "콘텐츠 검수", diag: "진단 문항" };
+
+function ViewSegment({
+  view,
+  onChange,
+}: {
+  view: ConsoleView;
+  onChange: (v: ConsoleView) => void;
+}) {
+  return (
+    <div
+      className="flex items-center"
+      style={{ background: "#F1F0EE", borderRadius: 4, padding: 2, gap: 2, marginLeft: 6 }}
+      role="tablist"
+      aria-label="콘솔 뷰 전환"
+    >
+      {(["content", "diag"] as const).map((v) => {
+        const active = view === v;
+        return (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(v)}
+            className="rounded-[3px] text-[13px] font-medium leading-none"
+            style={{
+              padding: "5px 10px",
+              background: active ? "#FFFFFF" : "transparent",
+              color: active ? "#37352F" : "#787774",
+              boxShadow: active
+                ? "rgba(15,15,15,0.06) 0 0 0 1px, rgba(15,15,15,0.04) 0 1px 2px"
+                : "none",
+            }}
+          >
+            {VIEW_LABEL[v]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ConsoleBar({
+  user,
+  view,
+  onViewChange,
+}: {
+  user: StoredUser | null; // null = mock 모드(세션 없음 — 읽기 전용)
+  view: ConsoleView;
+  onViewChange: (v: ConsoleView) => void;
+}) {
+  const roleTone = user ? ROLE_CHIP[user.role] : TAG.neutral;
   return (
     <div
       className="sticky top-0 z-50"
@@ -218,8 +276,9 @@ function ConsoleBar({ user }: { user: StoredUser }) {
           className="inline-flex items-center rounded-[3px] text-[12px] font-medium leading-none"
           style={{ background: roleTone.bg, color: roleTone.tx, padding: "2px 8px" }}
         >
-          {user.role}
+          {user ? user.role : "mock · 읽기 전용"}
         </span>
+        <ViewSegment view={view} onChange={onViewChange} />
         <div className="ml-auto flex items-center" style={{ gap: 14 }}>
           <a href="/me" className="text-[13px]" style={{ color: "#787774" }}>
             내 계정
@@ -417,26 +476,33 @@ function RecentEdits() {
 
 /* ══════════════════ 콘솔 본문 ══════════════════ */
 
-function Console({ user }: { user: StoredUser }) {
+function Console({ user }: { user: StoredUser | null }) {
+  const [view, setView] = useState<ConsoleView>("content"); // 기본 = 기존 콘텐츠 검수 뷰
   return (
     <div style={{ background: "#F7F6F3", minHeight: "100%" }}>
-      <ConsoleBar user={user} />
-      <BoardHeader />
-      {/* 칸반 보드 */}
-      <div
-        className="mx-auto grid max-w-[1200px]"
-        style={{
-          padding: "20px 24px 40px",
-          gridTemplateColumns: "repeat(3, 1fr)",
-          gap: 20,
-          alignItems: "start",
-        }}
-      >
-        {BOARD.map((col) => (
-          <BoardColumn key={col.status} column={col} />
-        ))}
-      </div>
-      <RecentEdits />
+      <ConsoleBar user={user} view={view} onViewChange={setView} />
+      {view === "content" ? (
+        <>
+          <BoardHeader />
+          {/* 칸반 보드 */}
+          <div
+            className="mx-auto grid max-w-[1200px]"
+            style={{
+              padding: "20px 24px 40px",
+              gridTemplateColumns: "repeat(3, 1fr)",
+              gap: 20,
+              alignItems: "start",
+            }}
+          >
+            {BOARD.map((col) => (
+              <BoardColumn key={col.status} column={col} />
+            ))}
+          </div>
+          <RecentEdits />
+        </>
+      ) : (
+        <DiagItemsPanel />
+      )}
       {/* 로컬 hover 스타일 — 전역 globals.css 수정 없이 컴포넌트 스코프 */}
       <style>{`
         .tb-item:hover { background: #F7F6F3; }
@@ -470,19 +536,10 @@ export function AdminV2() {
     return () => window.removeEventListener(AUTH_EVENT, sync);
   }, [router]);
 
-  // mock 모드 — 세션 개념이 없어 콘솔 미제공(me 페이지와 동일 정책)
+  // mock 모드 — 세션 개념이 없어 읽기 전용 콘솔로 렌더(진단 문항 뷰 = 정적 뱅크
+  // 목록 표시, 상태 전이 버튼 비활성 — "API 모드에서 사용 가능")
   if (DATA_SOURCE !== "api") {
-    return (
-      <div className="mx-auto max-w-[680px] px-6 py-24 text-center">
-        <h1 className="text-[30px]" style={{ color: "#37352F" }}>
-          관리 콘솔
-        </h1>
-        <p className="mt-3 text-[15px]" style={{ color: "#787774" }}>
-          mock 모드에서는 관리 콘솔을 사용할 수 없습니다. api 모드에서 관리자 권한으로 로그인 후
-          이용해주세요.
-        </p>
-      </div>
-    );
+    return <Console user={null} />;
   }
 
   // 가드 판정 전 / 리다이렉트 중 — 콘텐츠 플래시 방지

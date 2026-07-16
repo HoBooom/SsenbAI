@@ -101,7 +101,8 @@ function AccountMenu({
   }, [open]);
 
   const itemCls =
-    "flex w-full items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-[14px] font-medium text-ink transition-colors hover:bg-surface-muted";
+    "group flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-left text-[14px] font-medium text-ink transition-colors hover:bg-surface-muted";
+  const iconCls = "flex shrink-0 items-center text-muted transition-colors group-hover:text-ink";
 
   function closeAnd(fn?: () => void) {
     setOpen(false);
@@ -124,43 +125,55 @@ function AccountMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+12px)] w-[264px] rounded-card border border-hairline bg-canvas p-2 shadow-why"
+          className="absolute right-0 top-[calc(100%+10px)] w-[264px] rounded-[6px] border border-hairline bg-canvas p-1.5 shadow-why"
         >
-          {/* 사용자 정보 */}
-          <div className="px-3 pb-3 pt-2">
-            <div className="truncate text-[16px] font-bold text-ink">{user.name}</div>
-            <div className="truncate text-[13px] text-faint">{user.email}</div>
+          {/* 사용자 정보 — 아바타 + 이름/이메일 (Notion식 계정 헤더) */}
+          <div className="flex items-center gap-3 px-2.5 pb-3 pt-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-tag-blue-bg text-[15px] font-bold text-tag-blue-text">
+              {user.name.charAt(0) || "학"}
+            </span>
+            <div className="min-w-0">
+              <div className="truncate text-[14px] font-semibold leading-tight text-ink">
+                {user.name}
+              </div>
+              <div className="mt-0.5 truncate text-[12px] leading-tight text-muted">
+                {user.email}
+              </div>
+            </div>
           </div>
 
-          <div className="mx-1 border-t border-border-soft" />
+          <div className="mx-2.5 border-t border-hairline" />
 
           <div className="py-1.5">
             <Link href="/me" role="menuitem" className={itemCls} onClick={() => closeAnd()}>
-              <GearIcon />계정 설정
+              <span className={iconCls}><GearIcon /></span>계정 설정
             </Link>
             <Link href="/curriculum" role="menuitem" className={itemCls} onClick={() => closeAnd()}>
-              <ProgressIcon />내 학습 진도
+              <span className={iconCls}><ProgressIcon /></span>내 학습 진도
             </Link>
             {ADMIN_ROLES.has(user.role) && (
               <Link href="/admin" role="menuitem" className={itemCls} onClick={() => closeAnd()}>
-                <ConsoleIcon />관리 콘솔
+                <span className={iconCls}><ConsoleIcon /></span>관리 콘솔
               </Link>
             )}
             <Link href="/" role="menuitem" className={itemCls} onClick={() => closeAnd()}>
-              <HomeIcon />홈페이지로 가기
+              <span className={iconCls}><HomeIcon /></span>홈페이지로 가기
             </Link>
           </div>
 
-          <div className="mx-1 border-t border-border-soft" />
+          <div className="mx-2.5 border-t border-hairline" />
 
           <div className="pt-1.5">
             <button
               type="button"
               role="menuitem"
               onClick={() => closeAnd(onLogout)}
-              className={itemCls}
+              className="group flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-left text-[14px] font-medium text-ink transition-colors hover:bg-[#FCF3F3] hover:text-[#D64545]"
             >
-              <LogoutIcon />로그아웃
+              <span className="flex shrink-0 items-center text-muted transition-colors group-hover:text-[#D64545]">
+                <LogoutIcon />
+              </span>
+              로그아웃
             </button>
           </div>
         </div>

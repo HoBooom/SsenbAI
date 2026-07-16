@@ -343,9 +343,10 @@ body {
   color: #6940a5;
 }
 /* 코드 미니 사전 토큰(2026-07-09) — 평소엔 다른 코드와 똑같이 보이고(무장식),
-   hover/포커스 시에만 클릭 힌트(점선 밑줄+포인터). 발견성은 코드 셀 우상단
-   "함수·메소드 클릭" 배지가 담당한다(2026-07-10 사용자 확정 — 토큰 자체는 평시 무장식).
-   button 요소지만 pre의 공백 정렬을 깨지 않도록 전면 리셋. */
+   hover/포커스/팝오버 열림 시에만 앱블루 채움 박스(흰 글자)로 명확히 표시.
+   발견성은 코드 셀 우상단 "함수·메소드 클릭" 배지가 담당한다(2026-07-10 사용자 확정 — 토큰 자체는 평시 무장식).
+   button 요소지만 pre의 공백 정렬을 깨지 않도록 전면 리셋 — 박스는 padding이 아닌
+   box-shadow 스프레드로 확장해 레이아웃 시프트 없음. */
 .tok-dict {
   appearance: none;
   background: none;
@@ -360,11 +361,14 @@ body {
   cursor: text;
 }
 .tok-dict:hover,
-.tok-dict:focus-visible {
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
+.tok-dict:focus-visible,
+.tok-dict[aria-expanded="true"] {
   cursor: pointer;
-  color: var(--color-primary);
+  color: #fff;
+  background: var(--color-primary);
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px var(--color-primary);
+  text-decoration: none;
 }
 
 /* ---- 활동 잔디 (마이페이지 일일 활동 히트맵) — 초록 3단계, hex는 이 파일에만 허용 ---- */

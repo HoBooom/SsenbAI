@@ -19,18 +19,18 @@
 
 **구조 단언:**
 - **스키마**: 코스/레슨/셀이 계약(`shared-types.md`)의 필드를 만족. 필수 필드 누락 없음.
-- **AST 파싱**: 모든 코드 셀의 `full_solution`이 파이썬으로 파싱 가능(의도적 버그 셀은 예외 — 메타에 `intentional_error: true` 표식).
-- **필수 프레임워크 완전성 [변경됨 2026-07-12]**: 모든 코드 셀에 `numpy`·`pytorch` 변형이 모두 존재·비어있지 않음. `tensorflow`는 선택(MVP 기본 탭 제외, 사업전략 v1.1) — 존재하면 동일 변형 규칙으로 검증하되 부재는 통과(기존 3종 저작분 보존).
+- **AST 파싱**: 모든 코드 셀의 `full_solution`이 해당 스택 문법으로 검증 가능 — python 계열 스택은 AST 파싱, `sql`은 SQL 파서, `dockerfile`/`yaml`/`cli`는 구문 린트(의도적 버그 셀은 예외 — `intentional_error: true` 표식).
+- **구현 배열 정합 [3차 개정 2026-07-12]**: 모든 코드 셀에 `implementations[]` 1개 이상 존재·비어있지 않음 · 각 구현 `stack`이 등록 enum(content-schema §4.0)에 실재 · `role`이 `practice|scratch` · 구현 2개(탭 병기)면 **warning + notes.md 사유 존재**(셀 단위 1:1 판단은 검수) · 구현 3개+ 반려 · scratch 구현은 원리 화이트리스트 개념에만(위반 시 반려 — subjects/ 가이드 소유표 기준). 구 frameworks 키만 있으면 warning(이관 대상).
 - **개념 본문 완전성 [2026-07-12 재개정 — 단일 본문]**: 전 트랙 — 모든 개념 섹션에 `body.flow`(신규 표준, content-schema §3.2)가 비어있지 않거나 `body.body_md`(레거시 유예)가 존재·비어있지 않음. **신규 저작에 `depth.easy/master`가 있으면 반려**(이중 깊이 폐지 — 이중학습 방지). 기존 depth 저작분은 레거시 유예 — `body` 없이 `depth`만 있으면 warning(재저작 시 단일 body 이관 대상 플래그). 구 depth_parity 단언 폐기.
 - **viz 샌드박스**: 모든 시각화 에셋이 `sandbox`(allow-scripts, no allow-same-origin) 선언을 갖고, 외부 `http(s)://` 네트워크 참조가 없음.
 - **모델 레슨 정합**: `metadata.is_model_lesson`이면 `applied.json`의 `applied_example`·`architecture`(nodes/edges)가 존재.
 - **개념↔실습 정합**: 레슨에 좌측 개념과 우측 셀이 모두 존재(통합 학습 페이지 단위).
 
 **블록 배치형 단언(content-schema §8과 동일):**
-- **`full_solution` 존재**: 모든 코드 셀의 모든 변형(easy/medium/hard)에 `full_solution`이 존재·비어있지 않음.
+- **`full_solution` 존재 [3차 개정]**: 모든 구현의 존재하는 모든 변형에 `full_solution` 존재·비어있지 않음. 변형 수: `role:"practice"`=3변형 필수, `role:"scratch"`=easy·medium 필수(hard 생략 허용 — notes 기록, medium 폴백 서빙).
 - **`block_split` ↔ `full_solution` 정합**: `block_split.blocks`를 정답 순서로 결합하면 `slots` 정답 토큰을 포함해 `full_solution`을 재구성함(불일치 시 반려).
 - **`distractors`는 medium만**: easy·hard 변형에는 `distractors`가 없고 정답 블록만 존재. medium은 오답 수 = 정답 블록 수(총 2N).
-- **`static_output` 존재**: 모든 코드 셀의 모든 변형에 `static_output`과 `reveal_on_complete`가 존재(easy=`false`, medium/hard=`true`).
+- **`static_output`·출력 규격 [3차 개정]**: 모든 구현·변형에 `static_output`+`reveal_on_complete` 존재(easy=false, medium/hard=true) · `image` 출력은 에셋 실재+`.webp|.png`+`alt` · 수치·이미지 출력의 재현 소스(스크립트/notes 커맨드) 존재(§4.5) · `is_illustrative`는 boolean(LLM 응답류 출력에 필수 — subjects/05).
 - **2축 난이도 규칙**: easy=일부 빈칸·오답 없음, medium=빈칸 증가·오답 2N, hard=전체 빈칸·오답 없음·힌트 없음. (easy/hard 오답 없음은 정상 — 변별 축은 medium만, hard는 재구성량 축.)
 - **졸업 가능성**: `full_solution`+`slots`+`block_split`이 모든 변형에 항상 존재(타이핑 모드 확장 보장).
 
@@ -56,7 +56,7 @@
 
 - **17. 문항 형식**: `id` 전역 유일 · `usage`(diagnostic|lesson_quiz)/`item_type`(6유형)/`answer_format`(single_choice|multi_choice|block_placement)/`difficulty`(easy|medium|hard)가 enum에 실재 · `concept_tags` 1개 이상 + 각 태그가 커리큘럼 개념 사전에 실재 · `stem_md` 비어있지 않음 · 산문 ~습니다체·수식 `$...$` 래핑.
 - **18. 정답 유일성·해설 완결성**: single_choice는 `correct:true` 정확히 1개(multi_choice는 1개 이상 + 문두 "모두 고르세요" 명시) · **모든 오답 option에 `explanation_md` 존재** · 종합 `explanation_md` 존재 · block_placement면 notebook.v1 변형 단언(블록 정합·distractors 규칙) 재사용.
-- **19. 바인딩·자료 정합**: `binds_lesson`/`bound_section`이 있으면 실재 · `usage`에 lesson_quiz 포함 시 `bound_section` 필수 · `stimulus.code`는 파이썬 AST 파싱 가능(`intentional_error: true` 표식 시 예외).
+- **19. 바인딩·커버리지 정합**: `binds_lesson`/`bound_section`이 있으면 실재 · `usage`에 lesson_quiz 포함 시 `bound_section` 필수 · `stimulus.code`는 AST 파싱 가능(`intentional_error` 예외) · **diagnostic 문항의 `concept_tags`·`binds_lesson`은 발행 콘텐츠 범위 내**(미발행 과목 태그 반려 — 추천 챕터 404 방지, MVP Beta=수학+①③④).
 
 (문항 타당성 — 오답 매력도·변별력·암기형 여부 — 은 자동 단언이 아니라 사전 검수 §5 소관. 저작 표준: curriculum-authoring `references/assessment-authoring.md`.)
 
@@ -107,6 +107,7 @@
 - **에러 셀의 교육 가치**: 의도적 에러 셀의 정적 에러 출력이 디버깅 학습에 유효한 형태인가(진짜 트레이스백 형태).
 - **수학 flow 구성 품질(§3.2, 2026-07-07 신설)**: ① **[시각→설명] 교차 리듬** — 긴 text 블록 연속(글 벽)·visual 블록 연속(시각 벽)은 반려, 시각자료마다 아래 해설이 그 시각자료를 **실제로** 해설하는가(무관한 산문이면 반려) ② **깊이 적정** — 리서치 수준 전개(엄밀 증명·논문 세부)는 반려, 실무·엔지니어 활용에 충분한 깊이 + 수학적·기하학적 직관 경험이 담겼는가("쉽게 풀어주는 동영상을 보는 느낌") ③ **콘텐츠 축 커버리지** — ①개념 ②AI 연결 ③수학 vs 코드 표기 차이 ④코드 시연 ⑤실무 데이터 활용이 해당하는 만큼 다뤄졌는가, 생략된 축은 `notes.md`의 섹션별 사유와 대조(사유 없는 누락 반려, 억지 적용도 반려) ④ formula/code 블록이 §3.1 이관 규칙(구 단위·`$...$` 래핑·소규모 결정론·static_output 실제 실행 일치)을 지키는가.
 - **수학 가독성 리듬(math-track §2b, 2026-07-09 신설 — readability-pilot 확정)**: ① **도입 훅** — 섹션 첫 블록이 `> <span data-color="emphasis">**왜 배우나요?**</span> …` + `**AI 어디에 쓰이나요?**` 콜아웃인가(누락 반려, 라벨 emphasis 스팬 누락은 warning) ② **소제목 분할** — 본문이 `### 소제목` 독립 블록으로 2~4개 의미 단위로 나뉘는가(소제목 없는 장문 연속 = 글 벽 반려), 소제목이 비유에 기대지 않고 개념 중심인가 ③ **구간 정리** — `> **한 줄 정리**` 콜아웃이 핵심 단위에 2개 내외(종합 섹션 0~1, 남발 반려) ④ **블록 분리** — 산문 text 블록에 `###`/`>` 혼입 시 반려(독립 블록 강제 — 인라인 편집성) ⑤ **비유 원칙** — 정의 선행(비유가 정의 대체 시 반려), 섹션당 비유 1개·1~2문장(이중 비유 반려), 1:1 대응 명시 + 수학 용어 착지 문장, 의인화·이야기 확장 반려 ⑥ 분량 — 리듬 도입이 분량 증가로 이어졌는지(중복 정리 여부) 확인.
+- **섹션 구성 표준(math-track §2, 2026-07-16 신설)**: ① "수학 표기 vs 코드 표기" 식 혼합 소제목 반려 — 개념(정의·공식) 소제목 선행 + `### 코드로 확인하기` 분리 구성인가 ② 코드 블록이 개념 파지에 실제로 기여하는가 — 서사·연결 섹션의 억지 코드 반려, **코드 0개 섹션은 허용**(반려 아님) ③ 시각자료가 소제목 단위 난점마다 배치됐는가 — "섹션당 1개" 기계 배치는 난점 스캔(§4.0 notes.md) 부실 신호, 설명 진전마다 필요한 만큼 0~N개(2.5 레퍼런스: 한 섹션 3개).
 - **시각자료 설계-우선·디자인 스펙(math-track §4, 2026-07-09 신설)**: ① 렌더 전 설계(학습자 난점 진단·표현 선택+근거·스토리보드)가 notes.md에 있는가 ② 표현이 유형에 맞는가(§4.1 매핑 — 행렬곱=숫자 격자 계산구조 O / 공간 shear X, 텐서=실제 숫자 블록 O / 추상 벡터 X, 기하 변환은 정말 최선일 때만) ③ 디자인 스펙(§4.2·tools/viz/DESIGN.md) 준수 — **프레임 안 한글 없음**(있으면 반려, ASCII·mathtext만), 각진 형태(둥근 모서리 반려), 정사각 격자, 고대비 굵은 테두리, 강조 위계, **가운데 정렬**(콘텐츠가 프레임 좌우로 치우치면 반려 — xlim/ylim을 주 그래픽 중심 대칭으로, 잉크 bbox 좌우 여백 대칭 확인) ④ 수학 정확도(Python 계산값·실제 반복·참 밀도 등, 손그림 근사 반려) ⑤ vizstyle 모듈 사용(일관 팔레트).
 - **frames 시각자료 품질(§6.1, 2026-07-07 신설)**: 상태 설계가 학습 포인트(비교·전환·겹침)를 담는가(불필요한 다중 상태·상태 1개로 충분한데 쪼갬은 반려), `label`이 상태를 명확히 말하는가, 프레임이 `src/*.py` 소스와 정합하는가(소스 없는 프레임·소스와 다른 프레임 반려), 디자인 정합(화이트 캔버스·ink `#1d1d1f`·단일 블루 `#0066cc` — 렌더 이미지는 육안 확인), **math 신규 HTML viz(interactive 등)는 반려**(notes.md 사유+검수 승인 예외만 허용).
 - **정리 카드 품질(수학 §3.1) [레거시 데이터 한정]**: `one_liner`가 개념을 정확히 1문장으로 담는가, `formulas`가 본문 핵심 공식과 정합하는가, `symbols`가 본문에 실제 등장한 기호만인가(과잉·누락 없음), `media` 대표 시각자료가 그 개념을 잘 나타내는가. (math 신규 저작에서 summary/narrative 발견 시 반려 — flow로 통합할 것.)

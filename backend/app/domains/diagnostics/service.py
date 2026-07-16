@@ -6,7 +6,12 @@
 
 from __future__ import annotations
 
+import json
+import logging
+import os
+import tempfile
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -24,8 +29,11 @@ from app.domains.diagnostics.models import (
     FunnelEvent,
 )
 from app.domains.diagnostics.schemas import FunnelEventIn
+from app.domains.ops.models import AuditLog
 from app.domains.users.models import User
 from app.shared.errors import ApiError
+
+logger = logging.getLogger(__name__)
 
 # 뱅크 레지스트리 — diagnostic_items에 bank 컬럼이 없어(계약 DDL) MVP 단일 뱅크는
 # "usage에 diagnostic 포함 + published 문항 전체"로 정의한다(_workspace/backend/notes.md 참조).
@@ -323,6 +331,152 @@ async def claim_session(
     session.anon_token_hash = None  # 익명 토큰 무효화
     await db.commit()
     return {**session.result, "claimed": True}
+
+
+# ---------- 관리 콘솔: 문항 검수·발행 (F-CONTENT-001 슬라이스 — api-spec §8.6) ----------
+
+# content-pipeline 상태머신(§1) — 전진: draft→in_review→approved→published,
+# 반려: in_review|approved→draft, 회수: published→draft. 그 외 전이는 409.
+STATUS_TRANSITIONS: dict[str, frozenset[str]] = {
+    "draft": frozenset({"in_review"}),
+    "in_review": frozenset({"approved", "draft"}),
+    "approved": frozenset({"published", "draft"}),
+    "published": frozenset({"draft"}),
+}
+
+# git dual-write 대상은 정본 뱅크 파일 하나뿐 — draft-parts/ 등 병렬 저작 파일은
+# 절대 건드리지 않는다(해당 id가 정본에 없으면 스킵 + 경고 로그).
+_DUAL_WRITE_BANK_FILENAME = "diag-core-v1.json"
+
+
+def _bank_file_path() -> Path:
+    return Path(get_settings().content_dir) / "assessments" / _DUAL_WRITE_BANK_FILENAME
+
+
+def _dual_write_item_status(item_key: str, status: str) -> None:
+    """뱅크 파일의 해당 id status 동기 갱신(원자적 재작성, 최소 diff).
+
+    json.load는 삽입 순서를 보존하고 뱅크 파일은 dumps(indent=2, ensure_ascii=False)
+    직렬화와 바이트 왕복이 확인돼(2026-07-13 실측) status 값 한 줄만 diff가 난다.
+    파일/항목 부재는 경고 후 스킵 — 저작 진행 중(draft-parts) 문항일 수 있다.
+    """
+    path = _bank_file_path()
+    if not path.is_file():
+        logger.warning("diag dual-write 스킵: %s 없음 (item=%s)", path, item_key)
+        return
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    target = next(
+        (i for i in doc.get("items", []) if isinstance(i, dict) and i.get("id") == item_key),
+        None,
+    )
+    if target is None:
+        logger.warning(
+            "diag dual-write 스킵: %s에 항목 없음 (item=%s — 병렬 저작분일 수 있음)",
+            path.name,
+            item_key,
+        )
+        return
+    target["status"] = status
+    payload = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".diag-bank-", suffix=".json.tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(payload)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _admin_item_out(item: DiagnosticItem) -> dict[str, Any]:
+    """관리자 뷰 직렬화 — correct·explanation_md 포함(리댁션 스키마와 별도)."""
+    return {
+        "id": str(item.id),
+        "item_key": item.item_key,
+        "item_type": item.item_type,
+        "difficulty": item.difficulty,
+        "status": item.status,
+        "usage": item.usage,
+        "concept_tags": item.concept_tags,
+        "gap_tag": item.gap_tag,
+        "binds_lesson": item.binds_lesson,
+        "stem_md": item.stem_md,
+        "stimulus": item.stimulus,
+        "answer_format": item.answer_format,
+        "options": item.options or [],
+        "explanation_md": item.explanation_md,
+        "content_version": item.content_version,
+        "updated_at": item.updated_at.isoformat().replace("+00:00", "Z"),
+    }
+
+
+def _escape_like(q: str) -> str:
+    return q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+async def admin_list_items(
+    db: AsyncSession,
+    status: str | None = None,
+    item_type: str | None = None,
+    q: str | None = None,
+) -> dict[str, Any]:
+    """GET /admin/diagnostics/items — 상태 무관 전체(검수 큐), item_key 오름차순."""
+    stmt = select(DiagnosticItem).order_by(DiagnosticItem.item_key)
+    if status is not None:
+        stmt = stmt.where(DiagnosticItem.status == status)
+    if item_type is not None:
+        stmt = stmt.where(DiagnosticItem.item_type == item_type)
+    if q:
+        stmt = stmt.where(DiagnosticItem.stem_md.ilike(f"%{_escape_like(q)}%", escape="\\"))
+    items = (await db.scalars(stmt)).all()
+    return {"items": [_admin_item_out(i) for i in items]}
+
+
+async def admin_update_item_status(
+    db: AsyncSession, item_key: str, new_status: str, user: User
+) -> dict[str, Any]:
+    """PUT /admin/diagnostics/items/{item_key}/status — 전이 가드 + git dual-write + 감사."""
+    item = await db.scalar(select(DiagnosticItem).where(DiagnosticItem.item_key == item_key))
+    if item is None:
+        raise ApiError(404, "ITEM_NOT_FOUND", f"진단 문항을 찾을 수 없습니다: {item_key}")
+
+    if new_status not in STATUS_TRANSITIONS.get(item.status, frozenset()):
+        raise ApiError(
+            409,
+            "INVALID_STATUS_TRANSITION",
+            f"'{item.status}' → '{new_status}' 전이는 허용되지 않습니다",
+            detail={"from": item.status, "to": new_status},
+        )
+
+    previous = item.status
+    item.status = new_status
+    await db.flush()
+
+    # git dual-write — 파일/항목 부재는 내부에서 스킵+경고, 쓰기 실패는 저장 취소(507)
+    try:
+        _dual_write_item_status(item_key, new_status)
+    except Exception as e:  # noqa: BLE001
+        await db.rollback()
+        raise ApiError(
+            507,
+            "CONTENT_EXPORT_FAILED",
+            "뱅크 파일 내보내기에 실패해 상태 변경을 취소했습니다.",
+            detail={"reason": str(e)},
+        ) from e
+
+    db.add(
+        AuditLog(
+            actor_id=user.id,
+            action="diagnostic_item.status_changed",
+            resource=f"diagnostic-item:{item_key}",
+            detail={"from": previous, "to": new_status},
+        )
+    )
+    await db.commit()
+    return {"item_key": item_key, "status": new_status}
 
 
 # ---------- 퍼널 이벤트 ----------

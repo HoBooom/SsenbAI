@@ -38,15 +38,17 @@ src/
 
 좌측 개념 / 우측 실습 2-pane.
 
-- 좌: 마크다운/수식(KaTeX)/다이어그램 렌더. 관련 논문 바로가기. **[변경됨 2026-07-12] 전 트랙 개념 = 단일 `body` 본문 — Easy/Master 깊이 토글은 폐지**(이중학습 방지, 전략 v1.1). **[완료 2026-07-13, F-DEPTH-001]** DepthToggle 렌더·상태는 SectionView·ConceptPane에서 제거됨 — 단일 `body` 렌더가 표준이고 레거시 depth 레슨은 easy 본문 폴백 렌더, `DepthToggle.tsx` 파일은 미사용 보존(재도입 금지).
+- 좌: 마크다운/수식(KaTeX)/다이어그램 렌더. 관련 논문 바로가기. **[변경됨 2026-07-12] 전 트랙 개념 = 단일 `body` 본문 — Easy/Master 깊이 토글은 폐지**(이중학습 방지, 전략 v1.1). DepthToggle 컴포넌트 제거는 dev-ledger F-DEPTH-001, 그때까지 레거시 depth 레슨은 easy 우선 폴백 렌더.
 - **math flow 렌더(2026-07-07 확정)**: 섹션에 `body.flow`가 있으면 **ConceptFlow가 렌더 정본** — [시각→설명] 교차 블록을 순서대로 렌더(text=MarkdownKatex / visual=FrameViewer(frames) 또는 iframe(레거시 html)+아래 해설 / formula=FormulaDisplay 중앙 display 패널 / code=CodeIllustration 재사용)하고, 레거시 필드(SummaryCard·body_md·media·code_illustration)는 그 섹션에서 렌더하지 않는다. flow가 없는 섹션은 기존 경로 폴백(기존 4챕터 회귀 0). **FrameViewer**: `type:"frames"` viz의 상태 버튼 유사 인터랙션 — default_state로 시작, 버튼 클릭 시 미리 렌더된 프레임(이미지 src) 즉시 교체(mount 시 전 상태 프리로드로 깜빡임 제거·임의 순서 점프), (from→to) 전환 클립이 있으면 `<video muted playsInline autoPlay>` 1회 재생 후 프레임 정지(`prefers-reduced-motion` 시 클립 생략), `aspect_ratio` 고정 박스(레이아웃 시프트 방지). 실시간 인터랙션(슬라이더·rAF) 신설 금지. frames 에셋 해석은 `VizBundle.assetBaseUrl` 기준 상대 경로 — 현재는 mock/api 모드 공통 `/content/{track}/{slug}/visualizations`(sync 스크립트가 public/으로 복사; frames는 결정론 정적 에셋이라 데이터 소스 무관). [향후] 백엔드 `GET /lessons/{id}/visualizations/assets/{path}`(api-spec §2 — 확장자 content-type·traversal 가드) 구현 시 api 모드만 해당 엔드포인트로 전환(`vizAssetBaseUrl` 한 함수 수정).
 - - **구조 편집 v4(2026-07-09)**: 편집 모드에서 flow 블록을 주피터식으로 관리 — 블록 사이 삽입선의 `+ 텍스트`/`+ 시각자료`(이 목차에 묶인 자료(viz `bound_section` == 현재 section id) 중 미배치분만 썸네일 picker로 선택 배치 — 목차별로 정리된 자료만 노출), 블록 우상단 `↑ ↓` 상하 이동, `✕ 삭제`(텍스트)·`🙈 숨김`(시각자료). **시각자료 숨김은 삭제가 아님** — viz 에셋은 index.json에 상시 보존되므로 picker에 다시 나타나 재배치 가능하고, 세션 내에서는 hiddenViz 풀이 작성한 body_md까지 보존해 재배치 시 복원. 안정 키(k)라 이동/추가/삭제가 registry(flow.{k}.field) 편집과 어긋나지 않는다. 저장 시 빈 텍스트 블록만 드롭, visual.body_md는 게이트(비어있지 않음) 위해 신규 배치 시 viz 제목으로 시드. 시각자료 블록의 **caption(시각자료 하단 파란 설명)**도 body_md와 함께 그 자리 편집 가능(EditableMarkdown, 경로 flow.{k}.caption).
+- - **코드 셀 숨김/재배치(2026-07-16)**: 코드 셀(type: "code")도 시각자료와 동일한 숨김 모델 — 블록 컨트롤 `🙈 숨김`으로 세션 내 hiddenCode 풀에 보관(편집 중 explanation_md까지 registry에서 수집·보존), 삽입선 `+ 코드` 픽커(코드 앞 3줄 미리보기 + framework 칩)에서 선택해 재배치 시 복원. 코드 셀은 외부 id가 없어 보관 시의 안정 키(k)로 식별. **신규 코드 셀 작성은 미지원**(코드 본문 잠금 정책 유지 — 사용자 확정). 저장/취소 시 풀 초기화.
+- - **frames 상태 내부 step 버튼(2026-07-16, viz.v1 additive)**: `states[].steps`([{id,label,frame,alt?}]) 존재 시 FrameViewer 컨트롤이 2줄 — 윗줄 = 각 상태 열 위의 step 버튼(클릭 = 상태 전환+해당 스텝 표시), 아랫줄 = 상태 버튼. steps 없는 viz는 종전 단일 세그먼트 컨트롤 그대로. 상태 버튼 = 굵은 축(CPU/GPU), steps = 세밀 진행(CPU step 20→21→22 = 한 스텝에 픽셀 1칸, GPU 발사 전→발사 — cpu-vs-gpu-painting). `frame`은 steps[0].frame 폴백, 전 스텝 프레임 mount 프리로드.
 - **가독성 리듬 렌더(2026-07-09, math-track §2b)**: flow text 블록 안의 `>` 콜아웃은 `.concept-prose blockquote` 강조 카드(accent-surface 배경·라운드·파란 좌측 보더 — 도입 훅·한 줄 정리용), `###`는 `.concept-prose h3` 구간 소제목(19px/700·상단 여백 확대 = 쉬는 구간). `strong`(볼드)은 색을 강제하지 않는다(2026-07-09 사용자 결정 — 붉은 강조는 명시적 `data-color="emphasis"` 스팬만). 코드 박스(CodeIllustration)의 "코드로 보기 · NumPy" 헤더 라벨은 제거됨.
 - **코드 미니 사전(2026-07-09)**: 읽기 전용 코드(PyCode — CodeIllustration·StudyView)에서 사전 등록 토큰(NumPy/PyTorch/TF 함수·메소드·속성·kwarg)을 클릭하면 설명 팝오버(DictPopover — 이름·라이브러리/종류·요약·signature·파라미터·반환·예시·주의·공식문서 링크). 데이터·조회는 `lib/code-dictionary/`(로컬 해시맵, 외부 API 없음 — aliasMap과 apiDictionary 분리, import alias 파싱+관용 기본값, dotted-path 최장 접두 매치, 괄호 스택 kwarg 판정). 평소엔 평범한 코드·hover 시에만 밑줄 힌트(.tok-dict), 사전에 없는 토큰·주석/문자열 내부는 클릭 불가, Esc/바깥클릭/닫기버튼/스크롤로 닫힘, 페이지당 1개. 실습 캔버스(CodeSkeleton)는 슬롯 클릭 충돌로 미적용(후속 후보). 챕터별 맥락 해설 없음 — 전역 사전. **관리자 편집(2026-07-09)**: content.edit 권한이면 팝오버 우상단 편집/저장 — `PUT /code-dictionary/{key}`(0009 오버라이드 테이블, git dual-write `_workspace/content/code-dictionary-overrides.json`, 시드 업서트 무손실), `GET /code-dictionary` 오버라이드를 `lib/code-dictionary/store`(useSyncExternalStore)가 정적 사전 위에 병합. 정체성 필드(key/kind/library)는 편집 불가, 필드를 비우면 정적 값 복원. 팝오버는 스크롤 시 닫히지 않고 토큰 추적(닫기 = ×·Esc·토글).
 - 수학 레거시 섹션(flow 부재)의 정리 카드(SummaryCard — `narrative` 존재 시 서사형)·읽기 전용 예시 코드(CodeIllustration + `static_output`)는 content-schema §3.1 렌더 규칙 유지(재저작 시 flow로 이관).
 - 우: 블록 배치형 실습(아래 §4). 진행률·북마크 상태는 `user_cell_state` API와 동기화.
 - **개념 전용 레슨(수학 트랙 기본)**: `GET /lessons/{id}/notebook` 404(`NOTEBOOK_NOT_FOUND`)가 정상 케이스 — 개념 단독 레이아웃으로 렌더한다. 섹션 상세 페이지 `/lessons/{lessonId}/s/{no}`에서 섹션 단위 학습을 제공하고, 섹션 진도는 `PUT /me/progress` 섹션 갱신(`{lesson_id, section_id, state}` — `studying`은 `completed`를 강등하지 않는 업그레이드 전용)으로 저장하며 전 섹션 completed 시 레슨 완료 처리된다(api-spec §4).
-- **연습 난이도 = 시스템 순차 졸업**(easy → medium → hard, 단일 학습 경로). 유저가 임의로 고르는 토글이 아니라 시스템이 졸업시킨다. easy는 가볍게 통과하도록 설계해 초반 이탈을 줄인다. (좌측 개념은 2026-07-12부터 단일 본문 — Easy/Master 토글은 폐지, DepthToggle 제거 완료 F-DEPTH-001 2026-07-13.)
+- **연습 난이도 = 시스템 순차 졸업**(easy → medium → hard, 단일 학습 경로). 유저가 임의로 고르는 토글이 아니라 시스템이 졸업시킨다. easy는 가볍게 통과하도록 설계해 초반 이탈을 줄인다. (좌측 개념은 2026-07-12부터 단일 본문 — Easy/Master 토글은 폐지, DepthToggle 제거는 dev-ledger F-DEPTH-001.)
 - **커리큘럼 접근 = 자유 접근 [2026-07-06 확정]**: 발행(published)된 레슨은 순서와 무관하게 누구나 접근 가능하다. `prerequisites`는 "권장 선행" 참고 정보로만 렌더하고, 잠금 배지·클릭 차단·접근 게이트 UI를 만들지 않는다. 접근 자유는 위 난이도 순차 졸업과 별개 축 — 졸업 잠금(GraduationBar)은 유지한다.
 - **인라인 콘텐츠 편집(F-CONTENT-001, 2026-07-07)**: 검수 권한(instructor+)·api 모드·draft/in_review에서 SectionView 헤더에 편집/저장 — 자체 경량 WYSIWYG(`lib/inline-md.ts` 왕복 모델: 볼드·문단·하드브레이크·원자 토큰(수식/코드스팬)·제한 스타일 스팬, 구조 포함 필드는 MD 소스 폴백, 불변식 serialize(parse(x))≡x + 공백 자가치유). 저장 = `PUT /lessons/{id}/concept`(낙관적 잠금, git dual-write). 서식은 **제한 스타일 스팬만**(content-schema §3.2 — data-color/size/align 토큰 enum, 렌더는 `remark-style-spans` 표적 변환·전면 rehype-raw 금지). 외부 에디터 라이브러리·execCommand 스타일 명령(foreColor 등) 도입 금지.
 
@@ -55,7 +57,7 @@ src/
 [MVP] 실습은 **블록 배치형 빈칸 채우기(Parsons)**다. 셀 코드에 빈칸(슬롯)을 두고, 셀 하단의 코드 **블록 팔레트**에서 블록을 **클릭/드래그로 슬롯에 배치**한다('객관식/보기 중 택1'이 아니라 블록을 올바른 위치·순서로 배치하는 방식 — 이 표현을 쓰지 말 것).
 
 - **캔버스**: 셀 코드 골격(빈칸 표시) + 하단 블록 팔레트. CodeMirror는 읽기 전용 코드 렌더에만 쓰고, 슬롯/블록은 별도 인터랙션 레이어로 구현. 셀 변형 데이터: `full_solution, slots, block_split.blocks, distractors(medium만), static_output, reveal_on_complete, hints`.
-- **블록 팔레트**: `block_split.blocks`(정답 블록) + medium이면 `distractors`(오답 블록)를 섞어 제시. easy/hard는 정답 블록만. easy는 `hints`(빈칸별 주석)를 표시, medium은 축소, hard는 없음.
+- **블록 팔레트**: `block_split.blocks`(정답 블록) + medium이면 `distractors`(오답 블록)를 섞어 제시. easy/hard는 정답 블록만. easy는 `hints`(빈칸별 주석)를 표시, medium은 축소, hard는 없음. **[3차 개정 2026-07-12]** 셀은 `implementations[]` 기반 — 구현 1개=단일 렌더, 2개=탭 병기 렌더(자동 분기). `image` 출력 타입·`is_illustrative` 예시 배지 렌더는 스키마 §4.5(구현은 백로그 — F-DIAG-001 이후).
 - **검증**: `POST`로 배치 결과(슬롯→블록 매핑)를 보내 **슬롯 매칭(결정론)** 결과를 동기로 받는다. 실행이 아니다. 틀린 슬롯을 시각적으로 표시.
 - **출력 표시(static_output)**: 검증 결과에 포함된 `static_output`을 출력 영역에 렌더. 노출 타이밍은 `reveal_on_complete`: easy=`false`(항상 표시), medium/hard=`true`(정답 블록 구성 완료 시 공개). 출력 타입별 컴포넌트(`stream`/`chart`/`table`/`error`)는 `static_output`을 동일하게 렌더한다 — `error`는 정적 트레이스백을 가독성 있게.
 - 셀 상태: 대기/배치중/정답/오답.
@@ -83,15 +85,6 @@ src/
 
 - 모든 `href`/`router.push()`/`redirect()`가 실제 존재하는 App Router 경로를 가리키도록 파일 구조와 교차 확인한다. route group `(group)`은 URL에서 제거됨에 유의.
 - 모든 데이터 화면에 로딩·에러·빈 상태를 둔다. [MVP] 블록 검증 대기·오답 배치를 명시적으로 처리. [향후 고도화] 셀 실행 대기·실패·골든미스 처리.
-
-## 8. 진단 퍼널·가격·미리보기 라우트 (F-DIAG-001·F-UX-HOME-001, 2026-07-13)
-
-- **`/diagnosis` · `/diagnosis/result`**: 진단 퍼널 페이지 — **자체 크롬**(Chrome이 `/diagnosis` 경로에서 전역 nav/footer를 숨기고 페이지가 자체 상단 바 렌더), 앱블루 진행바. 결과 페이지 구성 = 준비도 요약 / 6영역 스코어 / 문항 리뷰 / 추천 시작점 / 저장 게이트(비로그인 결과 저장 시 가입 유도) + Pro 카드. 익명 세션은 `X-Diagnostic-Token` 헤더 기반이며 프론트는 localStorage `ssenbai:diag`에 보관 — LoginV2/SignupV2가 로그인·가입 성공 후 **claim 훅**으로 세션을 계정에 귀속한다. 계약 정본 = `_workspace/contracts/api-spec.md` §8.
-- **`lib/api.ts` 진단 함수 5종 + mock 시임**: 세션 시작·문항 조회·응답 제출·결과·claim(+퍼널 `POST /events`). 백엔드 부재/실패 시 `content/assessments/diag-core-mock.ts` mock 폴백으로 프론트 단독 개발·데모가 성립한다(다른 mock 시임과 동일 패턴).
-- **`/pricing`**(`components/pricing/PricingV2`): Free / Pro 월간 ₩12,900 / Pro 연간 ₩109,000 — **UI만**(실 결제는 F-BILL-001 보류), Pro 버튼은 `pro_cta_click` 퍼널 이벤트만 발신.
-- **`/preview/ml`**(`components/preview/MLSectionPreview` + `content/ml-preview.ts` 정적 데이터): ML 챕터 5.3 XGBoost·5.4 LightGBM **3열 정적 미리보기** — 개념 단일 본문(깊이 토글 없음), 빈칸 퀴즈는 로컬 채점(API 없음). CurriculumV2 ML 패널에서 링크.
-- **Chrome 분기 규칙(갱신)**: 전역 크롬 숨김 = `/admin` · `/s/`(학습 섹션) · **`/diagnosis` · `/preview`**(자체 크롬).
-- **GlobalNav CTA 상태 분기**: 비로그인 = 코랄 CTA **"무료 실력 진단" → `/diagnosis`** + "가격" 링크 노출, 로그인 = "이어서 학습" → 학습 복귀. Footer에도 실력 진단·Pro 가격 링크.
 
 ## 출력
 

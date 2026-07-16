@@ -1,7 +1,7 @@
 {
   "project": "SsenbAI",
   "schema_version": "dev-ledger.v1",
-  "last_updated": "2026-07-13",
+  "last_updated": "2026-07-12",
   "description": "SsenbAI 플랫폼 개발 기능 관리 레저. 단일 진실원천(기능별 + 레이어 중첩, Option A: data/backend/engine/frontend/cloud). 직군별 작업은 by-discipline/ 파생 뷰로 자동 생성한다.",
   "rules": {
     "single_active_feature": true,
@@ -27,9 +27,9 @@
   "layers": {
     "data": "PostgreSQL 스키마/마이그레이션(pgvector·ltree), ORM 모델.",
     "backend": "Python FastAPI Core API — 라우트/스키마/인증/RBAC/비즈니스 로직.",
-    "engine": "[MVP] 블록 배치 실습 검증 엔진(독립 서비스) — 결정론 슬롯 매칭·static_output 반환, REAL 셀 샌드박스 실행. [향후 고도화] AI 컴파일러(분류·VKS·보정·골든·SIMULATE 라우팅)는 P-Gate.",
+    "engine": "[MVP] 블록 배치 실습 검증 엔진(독립 서비스) — 결정론 슬롯 매칭·static_output 반환. [재개정 2026-07-12] 실행 계층 전면 STATIC — REAL 셀 샌드박스 실행은 P-Gate로 이동(F-EXEC-001·F-SECURITY-002). [향후 고도화] AI 컴파일러(분류·VKS·보정·골든·SIMULATE 라우팅)는 P-Gate.",
     "frontend": "Next.js/TypeScript UI — 학습 페이지(블록 배치 캔버스)/노트북/콘솔/빌더. Apple 디자인 시스템.",
-    "cloud": "DevOps·SRE — Redis·오브젝트 스토리지·샌드박스·CI/CD·관측·배포 등 클라우드/인프라."
+    "cloud": "DevOps·SRE — Redis·오브젝트 스토리지·CI/CD·관측·배포 등 클라우드/인프라."
   },
   "disciplines": {
     "_note": "직군 = layer 키와 1:1(frontend/backend/data/engine/cloud). security·QA는 별도 큐가 아니라 횡단 태그.",
@@ -120,20 +120,22 @@
       ]
     },
     {
-      "priority": 7,
+      "priority": 33,
       "id": "F-EXEC-001",
       "status": "not_started",
       "depends_on": [
         "F-CORE-002"
-      ]
+      ],
+      "deferred_to": "P-Gate"
     },
     {
-      "priority": 8,
+      "priority": 34,
       "id": "F-SECURITY-002",
       "status": "not_started",
       "depends_on": [
         "F-EXEC-001"
-      ]
+      ],
+      "deferred_to": "P-Gate"
     },
     {
       "priority": 9,
@@ -170,8 +172,7 @@
       "depends_on": [
         "F-DATA-001",
         "F-BLOCK-001"
-      ],
-      "note": "2026-07-13 활성 복귀(F-DIAG-001 passing) — 남은 작업: data/engine 레이어"
+      ]
     },
     {
       "priority": 12,
@@ -204,17 +205,16 @@
     {
       "priority": 12,
       "id": "F-DIAG-001",
-      "status": "passing",
+      "status": "not_started",
       "depends_on": [
         "F-DATA-001",
         "F-AUTH-001"
-      ],
-      "note": "2026-07-13 전 레이어 passing — 잔여: 뱅크 사람 검수·발행, 문항 확충(→20~30)"
+      ]
     },
     {
       "priority": 13,
       "id": "F-UX-HOME-001",
-      "status": "passing",
+      "status": "not_started",
       "depends_on": [
         "F-DIAG-001"
       ]
@@ -222,12 +222,20 @@
     {
       "priority": 14,
       "id": "F-DEPTH-001",
-      "status": "passing",
+      "status": "not_started",
       "depends_on": []
     },
     {
       "priority": 15,
       "id": "F-QUIZ-001",
+      "status": "not_started",
+      "depends_on": [
+        "F-DIAG-001"
+      ]
+    },
+    {
+      "priority": 16,
+      "id": "F-REFVIEW-001",
       "status": "not_started",
       "depends_on": [
         "F-DIAG-001"

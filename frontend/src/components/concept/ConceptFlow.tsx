@@ -11,14 +11,18 @@ import { EditableMarkdown } from "@/components/lesson/edit/EditableMarkdown";
 import { useConceptEdit } from "@/components/lesson/edit/ConceptEditContext";
 import { LockBadge } from "@/components/lesson/edit/LockBadge";
 
-/** 구조 편집 초안(주피터식 블록 추가/삭제·이동·시각자료 배치, 2026-07-08/09) — SectionView가 소유. */
+/** 구조 편집 초안(주피터식 블록 추가/삭제·이동·시각자료/코드 배치, 2026-07-08/09/16) — SectionView가 소유. */
 export interface FlowDraftEditor {
   entries: Array<{ k: string; block: ConceptFlowBlock }>;
+  /** 숨긴 코드 셀 보관 풀(세션 내) — "+ 코드" 픽커의 재배치 후보 */
+  hiddenCode: Array<{ k: string; block: Extract<ConceptFlowBlock, { type: "code" }> }>;
   /** index 위치에 새 텍스트 블록 삽입 */
   onAdd: (index: number) => void;
   /** index 위치에 시각자료(viz) 블록 삽입 — 현재 챕터의 미배치 자료 선택 */
   onAddVisual: (index: number, vizId: string) => void;
-  /** index 블록 삭제(텍스트=삭제, 시각자료=숨김/보관) */
+  /** index 위치에 숨겼던 코드 셀 복원 — 보관 시의 안정 키(hiddenKey)로 식별 */
+  onAddCode: (index: number, hiddenKey: string) => void;
+  /** index 블록 삭제(텍스트=삭제, 시각자료·코드=숨김/보관) */
   onDelete: (index: number) => void;
   /** index 블록을 위(-1)/아래(+1)로 이동 */
   onMove: (index: number, dir: -1 | 1) => void;
@@ -83,8 +87,10 @@ export function ConceptFlow({
           <InsertBar
             available={available}
             viz={viz}
+            hiddenCode={editor.hiddenCode}
             onAddText={() => editor.onAdd(i)}
             onAddVisual={(id) => editor.onAddVisual(i, id)}
+            onAddCode={(k) => editor.onAddCode(i, k)}
           />
           <BlockControls
             index={i}
@@ -99,15 +105,17 @@ export function ConceptFlow({
       <InsertBar
         available={available}
         viz={viz}
+        hiddenCode={editor.hiddenCode}
         always
         onAddText={() => editor.onAdd(editor.entries.length)}
         onAddVisual={(id) => editor.onAddVisual(editor.entries.length, id)}
+        onAddCode={(k) => editor.onAddCode(editor.entries.length, k)}
       />
     </div>
   );
 }
 
-/** 블록 우상단 컨트롤 — 위/아래 이동 + 삭제(텍스트)·숨김(시각자료). hover 시 표시. */
+/** 블록 우상단 컨트롤 — 위/아래 이동 + 삭제(텍스트)·숨김(시각자료·코드). hover 시 표시. */
 function BlockControls({
   index,
   total,
@@ -121,8 +129,9 @@ function BlockControls({
   onMove: (index: number, dir: -1 | 1) => void;
   onDelete: (index: number) => void;
 }) {
-  const removable = block.type === "text" || block.type === "visual";
-  const isVisual = block.type === "visual";
+  const removable =
+    block.type === "text" || block.type === "visual" || block.type === "code";
+  const hideNotDelete = block.type === "visual" || block.type === "code";
   return (
     <div className="absolute right-0 top-1 z-[3] flex items-center gap-0.5 rounded-md border border-hairline bg-canvas px-0.5 py-0.5 opacity-0 shadow-card-idle transition-opacity group-hover/blk:opacity-100">
       <IconBtn
@@ -144,13 +153,15 @@ function BlockControls({
           type="button"
           onClick={() => onDelete(index)}
           title={
-            isVisual
+            block.type === "visual"
               ? "이 시각자료를 숨김 — 자료는 보관되어 다시 배치할 수 있습니다"
-              : "이 텍스트 박스 삭제"
+              : block.type === "code"
+                ? "이 코드 셀을 숨김 — 보관되어 다시 배치할 수 있습니다"
+                : "이 텍스트 박스 삭제"
           }
           className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-faint transition-colors hover:bg-err-surface hover:text-err"
         >
-          {isVisual ? "🙈 숨김" : "✕ 삭제"}
+          {hideNotDelete ? "🙈 숨김" : "✕ 삭제"}
         </button>
       )}
     </div>
@@ -182,30 +193,34 @@ function IconBtn({
   );
 }
 
-/** 블록 사이 삽입선 — [+ 텍스트] · [+ 시각자료]. 평소엔 투명, hover/열림 시 표시(주피터식). */
+/** 블록 사이 삽입선 — [+ 텍스트] · [+ 시각자료] · [+ 코드]. 평소엔 투명, hover/열림 시 표시(주피터식). */
 function InsertBar({
   available,
   viz,
+  hiddenCode,
   always = false,
   onAddText,
   onAddVisual,
+  onAddCode,
 }: {
   available: VizItem[];
   viz: VizBundle | null;
+  hiddenCode: FlowDraftEditor["hiddenCode"];
   always?: boolean;
   onAddText: () => void;
   onAddVisual: (vizId: string) => void;
+  onAddCode: (hiddenKey: string) => void;
 }) {
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [picker, setPicker] = useState<"viz" | "code" | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!pickerOpen) return;
+    if (!picker) return;
     const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setPickerOpen(false);
+      if (!ref.current?.contains(e.target as Node)) setPicker(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPickerOpen(false);
+      if (e.key === "Escape") setPicker(null);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -213,9 +228,15 @@ function InsertBar({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [pickerOpen]);
+  }, [picker]);
 
-  const visible = always || pickerOpen;
+  const visible = always || picker !== null;
+  const pillCls = (active: boolean) =>
+    `rounded-pill border bg-canvas px-2.5 py-0.5 text-[11px] font-bold transition-all ${
+      active
+        ? "border-primary text-primary"
+        : "border-hairline text-faint hover:border-primary hover:text-primary"
+    }`;
   return (
     <div
       ref={ref}
@@ -241,24 +262,37 @@ function InsertBar({
         </button>
         <button
           type="button"
-          onClick={() => setPickerOpen((o) => !o)}
-          aria-expanded={pickerOpen}
-          className={`rounded-pill border bg-canvas px-2.5 py-0.5 text-[11px] font-bold transition-all ${
-            pickerOpen
-              ? "border-primary text-primary"
-              : "border-hairline text-faint hover:border-primary hover:text-primary"
-          }`}
+          onClick={() => setPicker((p) => (p === "viz" ? null : "viz"))}
+          aria-expanded={picker === "viz"}
+          className={pillCls(picker === "viz")}
         >
           + 시각자료
         </button>
+        <button
+          type="button"
+          onClick={() => setPicker((p) => (p === "code" ? null : "code"))}
+          aria-expanded={picker === "code"}
+          className={pillCls(picker === "code")}
+        >
+          + 코드
+        </button>
       </div>
-      {pickerOpen && (
+      {picker === "viz" && (
         <VizPicker
           available={available}
           viz={viz}
           onPick={(id) => {
             onAddVisual(id);
-            setPickerOpen(false);
+            setPicker(null);
+          }}
+        />
+      )}
+      {picker === "code" && (
+        <CodePicker
+          hiddenCode={hiddenCode}
+          onPick={(k) => {
+            onAddCode(k);
+            setPicker(null);
           }}
         />
       )}
@@ -331,6 +365,54 @@ function VizPicker({
               </button>
             );
           })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 숨긴 코드 셀 선택 패널 — 코드 앞 3줄 미리보기 + framework 칩. 삽입선 아래로 드롭.
+ *  풀은 세션 내 보관(숨김)분만 — 신규 코드 셀 작성은 미지원(코드 본문 잠금 정책). */
+function CodePicker({
+  hiddenCode,
+  onPick,
+}: {
+  hiddenCode: FlowDraftEditor["hiddenCode"];
+  onPick: (hiddenKey: string) => void;
+}) {
+  return (
+    <div className="absolute left-1/2 top-full z-[20] mt-1 w-[min(440px,92vw)] -translate-x-1/2 rounded-card border border-hairline bg-canvas p-3 shadow-float">
+      <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.06em] text-faint">
+        숨긴 코드 셀 — 다시 배치할 셀 선택
+      </div>
+      {hiddenCode.length === 0 ? (
+        <p className="m-0 px-1 py-3 text-center text-[12.5px] text-faint">
+          숨긴 코드 셀이 없습니다.
+          <br />
+          (코드 셀의 🙈 숨김으로 보관한 셀을 여기서 다시 배치할 수 있습니다.)
+        </p>
+      ) : (
+        <div className="ssb-scroll flex max-h-[280px] flex-col gap-2 overflow-y-auto">
+          {hiddenCode.map(({ k, block }) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => onPick(k)}
+              className="flex flex-col overflow-hidden rounded-md border border-hairline text-left transition-colors hover:border-primary"
+            >
+              <pre className="m-0 max-h-[64px] overflow-hidden bg-surface-code px-2.5 py-2 font-mono text-[11px] leading-relaxed text-secondary">
+                {block.code.split("\n").slice(0, 3).join("\n")}
+              </pre>
+              <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+                <span className="min-w-0 truncate text-[11.5px] font-semibold text-ink">
+                  {block.code.split("\n")[0] || "코드 셀"}
+                </span>
+                <span className="shrink-0 rounded-pill bg-accent-surface px-1.5 py-0.5 text-[9.5px] font-bold text-primary">
+                  {block.framework ?? "code"}
+                </span>
+              </div>
+            </button>
+          ))}
         </div>
       )}
     </div>

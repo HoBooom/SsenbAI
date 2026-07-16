@@ -6,39 +6,11 @@ def base(ax,xr,yr):
     for g in range(yr[0],yr[1]+1): ax.axhline(g,color=FAINT,lw=1.0,zorder=0)
     ax.axhline(0,color=MUTED,lw=1.8,zorder=1); ax.axvline(0,color=MUTED,lw=1.8,zorder=1)
 
-# ===== §1 activation-necessity-states : linear / relu / compare =====
-def act(state):
-    f,ax=fig(9.5,7); ax.set_xlim(-3.2,3.2); ax.set_ylim(-1.2,3.4); base(ax,(-3,3),(-1,3))
-    x=np.linspace(-3,3,200)
-    if state=="linear":
-        ax.plot(x,0.6*x+0.4,color=PRIMARY,lw=4); ax.text(0,3.1,"stack linear layers  ->  still ONE straight line",ha="center",fontsize=13.5,color=PRIMARY,fontweight="bold")
-    elif state=="relu":
-        ax.plot(x,np.maximum(0,0.6*x+0.4),color=ORANGE,lw=4); ax.text(0,3.1,"add ReLU  ->  the line can BEND",ha="center",fontsize=13.5,color=ORANGE,fontweight="bold")
-    else:
-        ax.plot(x,0.6*x+0.4,color=PRIMARY,lw=3.5,alpha=0.9)
-        ax.plot(x,np.maximum(0,x+0.5)-np.maximum(0,x-0.5)*1.6+0.3,color=ORANGE,lw=4)
-        ax.text(0,3.1,"nonlinearity lets a network bend to fit real data",ha="center",fontsize=13.5,color=INK,fontweight="bold")
-    save(f,out("activation-necessity-states",state))
-for s in ["linear","relu","compare"]: act(s)
+# ===== §1 activation-necessity-states =====
+# 2026-07-16 전용 스크립트로 이관 — src/activation-necessity-states.py 가 유일 렌더러(수식 in-frame·진짜 3층).
 
-# ===== §2 chain-rule-relay-states : stage1 / stage2 / total =====
-def chain(state):
-    f,ax=fig(12.5,5); ax.set_aspect("auto"); ax.set_xlim(0,13); ax.set_ylim(0,5.5)
-    # x --f--> y --g--> z ,  f'=2, g'(y)=3  => dz/dx=6
-    for cx,lab in [(2,"x"),(6.5,"y"),(11,"z")]:
-        ax.add_patch(Rectangle((cx-0.55,2.3),1.1,1.1,fc="#fff",ec=INK,lw=2.6)); ax.text(cx,2.85,lab,ha="center",va="center",fontsize=24,color=INK,fontweight="bold")
-    ax.annotate("",xy=(5.9,2.85),xytext=(2.6,2.85),arrowprops=dict(arrowstyle="-|>",color=INK,lw=2.6))
-    ax.annotate("",xy=(10.4,2.85),xytext=(7.1,2.85),arrowprops=dict(arrowstyle="-|>",color=INK,lw=2.6))
-    ax.text(4.25,3.25,"f",ha="center",fontsize=18,color=MUTED,fontweight="bold")
-    ax.text(8.75,3.25,"g",ha="center",fontsize=18,color=MUTED,fontweight="bold")
-    if state in ("stage1","total"):
-        ax.text(4.25,1.9,"dy/dx = 2",ha="center",fontsize=18,color=PRIMARY,fontweight="bold")
-    if state in ("stage2","total"):
-        ax.text(8.75,1.9,"dz/dy = 3",ha="center",fontsize=18,color=ORANGE,fontweight="bold")
-    if state=="total":
-        ax.text(6.5,0.7,"dz/dx = (dz/dy) x (dy/dx) = 3 x 2 = 6",ha="center",fontsize=20,color=INK,fontweight="bold")
-    save(f,out("chain-rule-relay-states",state))
-for s in ["stage1","stage2","total"]: chain(s)
+# ===== §2 chain-rule-relay-states =====
+# 2026-07-16 전용 스크립트로 이관 — src/chain-rule-relay-states.py 가 유일 렌더러(x→g→u→f→y, 본문 표기 정합).
 
 # ===== §3 gradient-direction-states : east / north / gradient =====
 def grad(state):

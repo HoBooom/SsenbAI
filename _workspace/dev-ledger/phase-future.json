@@ -16,6 +16,73 @@
   },
   "features": [
     {
+      "id": "F-EXEC-001",
+      "priority": 7,
+      "phase": "P-Gate",
+      "area": "execution-engine",
+      "title": "샌드박스 런타임(REAL 셀)",
+      "user_visible_behavior": "학습자가 numpy 등 REAL 셀을 실행하면 실제 커널 출력이 1~2초 내에 표시된다.",
+      "status": "not_started",
+      "depends_on": [
+        "F-CORE-002"
+      ],
+      "layers": {
+        "engine": {
+          "status": "not_started",
+          "scope": "[MVP] REAL 셀 전용 커널 스폰, 라이브러리 화이트리스트(numpy/pandas/matplotlib), 리소스/시간 제한. SIMULATE 라우팅 없음(REAL 전용).",
+          "verification": [
+            "[ ] 1. import numpy; np.array(...) 실제 출력 반환",
+            "[ ] 2. 시간/메모리 상한 초과 시 안전 종료"
+          ],
+          "evidence": []
+        },
+        "cloud": {
+          "status": "not_started",
+          "scope": "커널 풀/컨테이너 런타임.",
+          "verification": [
+            "[ ] 1. 커널 풀에서 격리 실행 성공"
+          ],
+          "evidence": []
+        }
+      },
+      "notes": "[MVP] REAL(비-GPU 스택)만 실제 실행. GPU 스택(torch/tf) SIMULATE 라우팅은 [향후 고도화] AI 컴파일러(F-CORE-001)로 이동. [이동 2026-07-12] 실행 계층 전면 STATIC 확정(실습 구성 체계)으로 REAL 셀 샌드박스가 MVP에서 제거됨 — Phase G(타이핑 모드·AI 컴파일러)와 동반 재검토. 착수 조건: P-Gate 게이트와 동일."
+    },
+    {
+      "id": "F-SECURITY-002",
+      "priority": 8,
+      "phase": "P-Gate",
+      "area": "foundation/security",
+      "title": "샌드박스 격리(gVisor/Firecracker)",
+      "user_visible_behavior": "REAL 셀이 샌드박스를 탈출하거나 비밀정보 접근·DoS를 일으킬 수 없다.",
+      "status": "not_started",
+      "tags": [
+        "security"
+      ],
+      "depends_on": [
+        "F-EXEC-001"
+      ],
+      "layers": {
+        "cloud": {
+          "status": "not_started",
+          "scope": "네트워크 화이트리스트, 읽기전용 베이스 FS, 리소스 쿼터, 시스콜 필터.",
+          "verification": [
+            "[ ] 1. 네트워크 차단 확인",
+            "[ ] 2. FS 쓰기 차단·리소스 쿼터 적용 확인"
+          ],
+          "evidence": []
+        },
+        "engine": {
+          "status": "not_started",
+          "scope": "격리 런타임 연동(gVisor/Firecracker 선택은 명세 §17 열린질문).",
+          "verification": [
+            "[ ] 1. 격리 런타임에서 REAL 셀 정상 실행"
+          ],
+          "evidence": []
+        }
+      },
+      "notes": "명세 §13. 런타임 기술 선택 확정 필요. [이동 2026-07-12] 실행 계층 전면 STATIC 확정(실습 구성 체계)으로 REAL 셀 샌드박스가 MVP에서 제거됨 — Phase G(타이핑 모드·AI 컴파일러)와 동반 재검토. 착수 조건: P-Gate 게이트와 동일."
+    },
+    {
       "id": "F-CORE-003",
       "priority": 29,
       "phase": "P-Gate",

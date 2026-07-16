@@ -164,6 +164,20 @@ def validate_viz_frames(d: Path, item: dict[str, Any]) -> None:
             raise RuntimeError(f"{d.name}/{viz_id}/{s.get('id')}: alt 누락")
         if len(states) >= 2 and not s.get("label"):
             raise RuntimeError(f"{d.name}/{viz_id}/{s.get('id')}: label 누락(다중 상태)")
+        # [additive 2026-07-16] 상태 내부 세부 스텝(상태 버튼 윗줄 step 버튼) —
+        # 배열≥2 · 각 step {id,label,frame} · 프레임 실재·확장자 · steps[0].frame == frame(폴백)
+        steps = s.get("steps")
+        if steps is not None:
+            if not isinstance(steps, list) or len(steps) < 2:
+                raise RuntimeError(f"{d.name}/{viz_id}/{s.get('id')}: steps는 2개 이상 배열")
+            if steps[0].get("frame") != frame:
+                raise RuntimeError(f"{d.name}/{viz_id}/{s.get('id')}: steps[0].frame != frame(폴백 불일치)")
+            for st in steps:
+                if not st.get("id") or not st.get("label"):
+                    raise RuntimeError(f"{d.name}/{viz_id}/{s.get('id')}: step id/label 누락")
+                sf = st.get("frame", "")
+                if not sf.endswith((".webp", ".png")) or not (viz_dir / sf).is_file():
+                    raise RuntimeError(f"{d.name}/{viz_id}/{s.get('id')}: step 프레임 위반/미실재 {sf}")
     for clip in frames.get("clips") or []:
         if clip.get("from") not in state_ids or clip.get("to") not in state_ids:
             raise RuntimeError(f"{d.name}/{viz_id}: clip from/to가 states에 없음")

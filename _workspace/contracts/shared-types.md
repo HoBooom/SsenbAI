@@ -168,3 +168,40 @@ type FunnelEventType =                          // POST /events — 명세 §9 �
 ### 에러 코드 (진단 — api-spec §8.5 정본)
 
 `DIAG_LIMIT_REACHED`(403) · `BANK_NOT_FOUND`/`SESSION_NOT_FOUND`(404 — 접근 불일치도 404 은닉) · `SESSION_ALREADY_COMPLETED`/`SESSION_NOT_COMPLETED`/`DIAG_ALREADY_CLAIMED`(409) · `ANSWERS_INVALID`(422) · `RATE_LIMITED`(429)
+
+## 관리 콘솔 진단 문항 타입 (F-CONTENT-001 검수 큐 슬라이스 — api-spec §8.6, 2026-07-13)
+
+**관리자 뷰 전용** — `DiagnosisItem`(리댁션 스키마)과 별도 타입. options에 `correct`·`explanation_md`를 포함한다. RBAC = `content.edit`(instructor+).
+
+```ts
+type AssessmentItemStatus = "draft" | "in_review" | "approved" | "published";
+                                                // content-pipeline 상태머신. 전이:
+                                                // draft→in_review→approved→published,
+                                                // 반려 in_review|approved→draft, 회수 published→draft
+
+interface AdminDiagnosticItem {                 // GET /admin/diagnostics/items → { items: AdminDiagnosticItem[] }
+  id: string;                                   // diagnostic_items.id(UUID)
+  item_key: string;                             // assessment.v1 items[].id — PUT 경로 파라미터
+  item_type: DiagnosticItemType;
+  difficulty: Difficulty;
+  status: AssessmentItemStatus;
+  usage: string[];                              // ["diagnostic" | "lesson_quiz"]
+  concept_tags: string[];
+  gap_tag: string | null;
+  binds_lesson: string | null;
+  stem_md: string;
+  stimulus: { code: string; language: string; intentional_error?: boolean } | null;
+  answer_format: "single_choice" | "multi_choice" | "block_placement";
+  options: { id: string; body_md: string; correct: boolean; explanation_md: string | null }[];
+  explanation_md: string | null;                // 종합 해설
+  content_version: number;
+  updated_at: string;                           // ISO …Z
+}
+
+// PUT /admin/diagnostics/items/{item_key}/status
+// 요청: { status: AssessmentItemStatus } → 200: { item_key: string; status: AssessmentItemStatus }
+```
+
+### 에러 코드 (관리 콘솔 진단 문항 — api-spec §8.6 정본)
+
+`ITEM_NOT_FOUND`(404) · `INVALID_STATUS_TRANSITION`(409, detail `{from, to}`) · `CONTENT_EXPORT_FAILED`(507 — dual-write 쓰기 실패, DB 롤백)

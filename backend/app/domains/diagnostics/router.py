@@ -1,6 +1,7 @@
 """F-DIAG-001 진단 라우터 (api-spec §8.2) — 익명 허용 + X-Diagnostic-Token.
 
-/events는 prefix 없는 별도 라우터(events_router) — main.py에서 둘 다 등록.
+/events는 prefix 없는 별도 라우터(events_router), 관리 콘솔 검수·발행은
+admin_router(/admin/diagnostics, api-spec §8.6) — main.py에서 셋 다 등록.
 """
 
 from typing import Annotated
@@ -10,22 +11,34 @@ from fastapi import APIRouter, Header, Request, Response
 
 from app.core.config import get_settings
 from app.core.deps import CurrentUser, DbSession, OptionalUser, RedisDep
+from app.domains.auth.permissions import require_permission
 from app.domains.diagnostics import service
 from app.domains.diagnostics.schemas import (
+    AdminItemListOut,
+    AdminStatusUpdateIn,
+    AdminStatusUpdateOut,
     ClaimIn,
     DiagnosisResultOut,
     DiagnosisSessionOut,
+    DiagnosticItemType,
     FunnelEventIn,
+    ItemStatus,
     StartSessionIn,
     SubmitAnswersIn,
 )
+from app.domains.users.models import User
 from app.shared import ratelimit
 from app.shared.errors import ApiError
 
 router = APIRouter(prefix="/diagnostics", tags=["diagnostics"])
 events_router = APIRouter(tags=["events"])
+admin_router = APIRouter(prefix="/admin/diagnostics", tags=["admin"])
 
 DiagToken = Annotated[str | None, Header(alias="X-Diagnostic-Token")]
+
+# 관리 콘솔 검수 권한 — 기존 검수/인라인 편집 가드(content.edit: instructor+)와 동일 체계.
+# 발행 전용 상위 권한은 permissions.py에 부재 → published 전이도 동일 권한(notes.md 기록).
+ContentEditor = Annotated[User, require_permission("content", "edit")]
 
 
 @router.post("/sessions", response_model=DiagnosisSessionOut, status_code=201)
@@ -84,3 +97,25 @@ async def claim_session(sid: UUID, body: ClaimIn, db: DbSession, user: CurrentUs
 async def record_event(body: FunnelEventIn, db: DbSession, user: OptionalUser):
     await service.record_event(db, user, body)
     return Response(status_code=204)
+
+
+# ---------- 관리 콘솔: 문항 검수·발행 (F-CONTENT-001 슬라이스 — api-spec §8.6) ----------
+
+@admin_router.get("/items", response_model=AdminItemListOut)
+async def admin_list_items(
+    db: DbSession,
+    user: ContentEditor,
+    status: ItemStatus | None = None,
+    item_type: DiagnosticItemType | None = None,
+    q: str | None = None,
+):
+    """검수 큐 목록 — 상태 무관 전체, correct·해설 포함(관리자 뷰), item_key 오름차순."""
+    return await service.admin_list_items(db, status=status, item_type=item_type, q=q)
+
+
+@admin_router.put("/items/{item_key}/status", response_model=AdminStatusUpdateOut)
+async def admin_update_item_status(
+    item_key: str, body: AdminStatusUpdateIn, db: DbSession, user: ContentEditor
+):
+    """상태 전이(content-pipeline 상태머신) + diag-core-v1.json git dual-write."""
+    return await service.admin_update_item_status(db, item_key, body.status, user)

@@ -20,15 +20,18 @@
  * API responses are shape-checked at the boundary (no blind `as T` casting).
  */
 import type {
+  AdminDiagnosticItem,
   AppliedDoc,
   BlockVerifyResponse,
   CodeCell,
   ConceptDoc,
   ConceptEditResponse,
+  ContentStatus,
   Curriculum,
   DiagnosisAnswer,
   DiagnosisResult,
   DiagnosisSession,
+  DiagnosticItemType,
   FunnelEventType,
   Lesson,
   NewsDoc,
@@ -587,6 +590,7 @@ export async function putConcept(
 
 import {
   MOCK_DIAG_BANK_SLUG,
+  MOCK_DIAG_ITEMS,
   scoreDiagnosis,
   toSessionItems,
 } from "@/content/assessments/diag-core-mock";
@@ -814,4 +818,116 @@ export async function putCodeDictEntry(
     body: JSON.stringify({ doc }),
   });
   if (!res.ok) throw await readApiError(res);
+}
+
+/* ---------------------------------- admin diagnostics (진단 문항 검수 콘솔) */
+
+export interface AdminDiagItemFilters {
+  status?: ContentStatus;
+  item_type?: DiagnosticItemType;
+  q?: string; // stem 부분 일치
+}
+
+function isAdminDiagItem(d: unknown): d is AdminDiagnosticItem {
+  return (
+    isObj(d) &&
+    typeof d.id === "string" &&
+    typeof d.item_key === "string" &&
+    typeof d.item_type === "string" &&
+    typeof d.difficulty === "string" &&
+    typeof d.status === "string" &&
+    typeof d.stem_md === "string" &&
+    Array.isArray(d.options) &&
+    typeof d.content_version === "number" &&
+    typeof d.updated_at === "string"
+  );
+}
+
+/**
+ * mock 뱅크(diag-core-v1) → 관리 항목 사상 — 검수 콘솔의 mock(읽기 전용) 목록.
+ * 학습자용과 달리 correct·explanation_md를 포함(비리댁션). 실서비스 중인 뱅크이므로
+ * status=published 고정, concept_tags는 mock 뱅크 미보유 필드라 빈 배열.
+ */
+function mockAdminDiagItems(): AdminDiagnosticItem[] {
+  return MOCK_DIAG_ITEMS.map((it) => ({
+    id: it.id,
+    item_key: it.item_key,
+    item_type: it.item_type,
+    difficulty: it.difficulty,
+    status: "published" as const,
+    usage: ["diagnostic"],
+    concept_tags: [],
+    gap_tag: it.gap_tag,
+    binds_lesson: it.recommended_lesson?.lesson_id ?? null,
+    stem_md: it.stem_md,
+    stimulus: it.stimulus,
+    answer_format: "single_choice" as const,
+    options: it.options.map((o) => ({
+      id: o.id,
+      body_md: o.body_md,
+      correct: o.id === it.correct_option_id,
+      explanation_md: o.explanation_md,
+    })),
+    explanation_md: it.explanation_md,
+    content_version: 1,
+    updated_at: "2026-07-12T00:00:00Z",
+  }));
+}
+
+/**
+ * GET /admin/diagnostics/items?status=&item_type=&q= 🔒 — 진단 문항 관리 목록(관리 역할).
+ * 응답 `{items}` 래핑을 unwrap해 배열로 반환. mock: 정적 뱅크에 동일 필터 시맨틱 적용.
+ */
+export async function getAdminDiagItems(
+  filters: AdminDiagItemFilters = {}
+): Promise<AdminDiagnosticItem[]> {
+  if (IS_API) {
+    const params = new URLSearchParams();
+    if (filters.status) params.set("status", filters.status);
+    if (filters.item_type) params.set("item_type", filters.item_type);
+    if (filters.q) params.set("q", filters.q);
+    const qs = params.toString();
+    const path = `/admin/diagnostics/items${qs ? `?${qs}` : ""}`;
+    const res = await authFetch(`${API_BASE_URL}${path}`, { cache: "no-store" });
+    if (!res.ok) throw await readApiError(res);
+    const data: unknown = await res.json();
+    if (!isObj(data) || !Array.isArray(data.items) || !data.items.every(isAdminDiagItem)) {
+      throw new Error(`API 응답 shape 불일치: {items: AdminDiagnosticItem[]} (GET ${path})`);
+    }
+    return data.items as AdminDiagnosticItem[];
+  }
+  const q = filters.q?.trim().toLowerCase();
+  return mockAdminDiagItems().filter(
+    (it) =>
+      (!filters.status || it.status === filters.status) &&
+      (!filters.item_type || it.item_type === filters.item_type) &&
+      (!q || it.stem_md.toLowerCase().includes(q))
+  );
+}
+
+/**
+ * PUT /admin/diagnostics/items/{item_key}/status 🔒 — 문항 상태 전이.
+ * 허용 전이: draft→in_review, in_review→approved, approved→published,
+ * 반려(in_review|approved→draft), 회수(published→draft). 무효 전이 = 409(ApiError).
+ * mock: 읽기 전용 — MOCK_MODE ApiError.
+ */
+export async function putAdminDiagItemStatus(
+  itemKey: string,
+  status: ContentStatus
+): Promise<{ item_key: string; status: ContentStatus }> {
+  if (!IS_API) {
+    throw new ApiError(0, "MOCK_MODE", "문항 상태 전이는 API 모드에서만 가능합니다.", null);
+  }
+  const path = `/admin/diagnostics/items/${encodeURIComponent(itemKey)}/status`;
+  const res = await authFetch(`${API_BASE_URL}${path}`, {
+    method: "PUT",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) throw await readApiError(res);
+  const data: unknown = await res.json();
+  if (!isObj(data) || typeof data.item_key !== "string" || typeof data.status !== "string") {
+    throw new Error(`API 응답 shape 불일치: {item_key, status} (PUT ${path})`);
+  }
+  return { item_key: data.item_key, status: data.status as ContentStatus };
 }

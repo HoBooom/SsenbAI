@@ -6,6 +6,8 @@
 
 > **[변경됨 2026-07-12 — 사업전략 문서 v1.1 반영]** ① **TensorFlow는 MVP 기본 탭에서 제외** — 프레임워크 필수 축이 `numpy`·`pytorch` 2종으로 축소된다(§0·§4·게이트 단언 1 개정, 기존 3종 저작분은 보존). ② `applied.json`(응용예제+아키텍처)이 **Production Lens**(실무 응용 섹션)의 데이터 그릇이 된다 — 모든 챕터가 아니라 실무 연결이 명확한 챕터에만 저작(§5). ③ **진단·퀴즈 문항 스키마 `assessment.v1` 확정**(§10 — 진단 뱅크 + 레슨 퀴즈 통합, MVP Beta 2026.08 대상). ④ **[2차 개정] 개념 설명 이중 깊이(easy/master) 폐지** — 타깃이 "AI 엔지니어 지망 성인" 단일층으로 확정되어 이중 본문은 이중학습(어느 쪽을 읽어야 할지 혼란)·저작 2배 문제를 낳음. 전 트랙이 수학 선례(2026-07-06 단일 body)를 따라 **`body` 단일 본문 표준**(§3 개정, master급 심화는 단일 본문에 필요한 만큼 통합). 의존 스킬(`curriculum-authoring`·`content-pipeline`/quality-gates·`learner-web-frontend`) 동기화 완료 — 프론트 DepthToggle 제거는 dev-ledger F-DEPTH-001.
 
+> **[3차 개정 2026-07-12 — 실습(코드) 구성 체계 확정]** ⑤ **프레임워크 고정 축 → 구현(implementation) 배열**(§4 재개정): 셀 = 구현 1개 이상, 스택은 등록 enum(§4.0), 탭 병기는 "셀 단위 1:1 대응"일 때만(원리 셀 vs 실무 셀은 별도 셀 순차 배치). "numpy·pytorch 필수 2종"(2차 개정)은 딥러닝 계열에만 맞는 계약이었으므로 폐기·일반화. ⑥ **실행 계층 전면 STATIC** — REAL 셀 샌드박스 실행은 MVP 제거([향후 검토 — Phase G 동반]). ⑦ **출력 규격 확장**: `image` 타입·`is_illustrative` 플래그·출력 재현성 규칙(§4.5). ⑧ **난이도 변형 정책 차등**: 실무 셀 3변형 / 원리 셀 2변형 허용(§4.2). ⑨ 과목별 저작 표준 분리: `curriculum-authoring/references/subjects/`(9과목 — 스택 프로파일·원리 소유·문항 포인트).
+
 ---
 
 ## 0. 설계 원칙: 직교 축과 출력 모델 [변경됨]
@@ -16,7 +18,7 @@
 |----|------|----|------------------|------|
 | **설명 본문** | 개념(좌) | **전 트랙 `body` 단일 본문** [변경됨 2026-07-12 — easy/master 폐지] | 단일 렌더, 실행 없음 | 이중 깊이는 이중학습 유발로 폐지. 기존 easy/master 저작분은 레거시 유예(재저작 시 단일 body 이관). |
 | **연습 난이도** | 코드 셀(우) | `easy` → `medium` → `hard` | 슬롯 매칭(결정론) | 2축(빈칸 수·오답 유무), 시스템 순차 졸업(§4.2). |
-| **프레임워크** | 코드 셀(우) | `numpy`, `pytorch` (**필수 2종**) · `tensorflow`(선택 — MVP 기본 탭 제외, 2026-07-12) | 정적 블록셋 | 콘텐츠 원칙: NumPy 계산 → PyTorch 구현 → 실무 코드 읽기. 기존 tf 저작분은 데이터 보존·미렌더. |
+| **구현(스택)** | 코드 셀(우) | **구현 배열 1개+** — 스택은 등록 enum(§4.0) [3차 개정 2026-07-12] | 정적 블록셋 | 과목별 실무 스택(subjects/ 가이드). 구현 2개 = 탭 병기(셀 단위 1:1일 때만), 기본은 구현 1개·순차 배치. 기존 frameworks 저작분은 이관 규칙(§4.0). |
 
 - **[MVP] 어떤 축도 `cache_key`/골든을 만들지 않는다.** 정답 검증 = `full_solution`(또는 `slots` 정답 토큰) 대비 배치 블록 매칭. 출력 = `static_output`(항상 저작, LLM 0).
 - 설명 본문은 실행되지 않으므로 어떤 단계에서도 캐시·골든에 무관하다. [MVP] 수학 concept-only 레슨은 학습자 혼란과 저작 비용을 줄이기 위해 `body` 단일 본문만 렌더한다.
@@ -47,7 +49,8 @@ _workspace/content/
     {lesson_slug}/
       lesson.json                          # 루트 매니페스트 + metadata (§2)
       concept.json                         # 개념 섹션(단일 body — 2026-07-12 전 트랙 표준, §3)
-      notebook.json                        # 셀 × 프레임워크 × 난이도 (§4)
+      notebook.json                        # 셀 × 구현(스택) × 난이도 (§4)
+      outputs/                             # static_output image 에셋(.webp/.png) + 재현 소스 (§4.5)
       assessment.json                      # 레슨 퀴즈 문항(assessment.v1, 선택 — §10)
       applied.json                         # applied_example + architecture (§5) — 모델 레슨만
       visualizations/
@@ -283,7 +286,19 @@ _workspace/content/
 
 ## 4. `notebook.json` — 블록 배치형 빈칸 채우기 셀(우측) [변경됨]
 
-[MVP] 실습은 **블록 배치형 빈칸 채우기(Parsons)**다. 셀 코드 일부를 빈칸(슬롯)으로 비우고, 셀 하단에 제시된 코드 **블록**을 클릭/배치해 채운다. 검증은 **슬롯 매칭(결정론, 실행 불필요)**이며 LLM·골든이 필요 없다('객관식/보기 중 택1'이 아니라 블록을 올바른 위치·순서로 배치하는 방식). **[변경됨 2026-07-12]** 각 코드 셀은 `frameworks.{numpy,pytorch}`를 **모두** 가지며(**필수 2종** — TensorFlow는 MVP 기본 탭 제외, 전략 v1.1 확정), 각 프레임워크는 다시 `variants.{easy,medium,hard}`(연습 난이도)를 갖는다. `frameworks.tensorflow`는 선택 필드다 — 기존 저작분은 보존하되 렌더하지 않으며, 신규 저작 의무가 없다.
+[MVP] 실습은 **블록 배치형 빈칸 채우기(Parsons)**다. 셀 코드 일부를 빈칸(슬롯)으로 비우고, 셀 하단에 제시된 코드 **블록**을 클릭/배치해 채운다. 검증은 **슬롯 매칭(결정론, 실행 불필요)**이며 LLM·골든·샌드박스가 필요 없다 — **[3차 개정 2026-07-12] 실행 계층은 전면 STATIC**(REAL 셀 실제 실행은 MVP 제거, [향후 검토 — Phase G 동반]).
+
+### 4.0 구현(implementation) 배열 [3차 개정 2026-07-12 — frameworks 고정 축 폐기]
+
+각 코드 셀은 `implementations[]` **1개 이상**을 갖는다. 각 구현 = `{stack, role, variants{...}}`.
+
+- **`stack`(등록 enum)**: `python, numpy, pandas, sql, matplotlib, sklearn, xgboost, pytorch, torchvision, transformers, openai_compat_api, diffusers, gymnasium, dockerfile, yaml, cli, onnx, cpp(Production Lens 전용)`. 미등록 스택은 게이트 반려. 과목별 사용 스택은 `curriculum-authoring/references/subjects/` 가이드가 정본.
+- **`role`**: `"practice"`(실무 — 기본) | `"scratch"`(원리). 원리 구현은 **결정적 개념 화이트리스트**(subjects/ 가이드의 소유표)에만 허용 — 억지 스크래치(실무 라이브러리의 from-scratch 재현) 반려.
+- **구현 1개 = 순차 배치형 셀(기본)**. 원리와 실무는 학습 목표가 다르므로 **별도 셀로 순차 배치**한다.
+- **구현 2개 = 탭 병기형 셀** — 허용 기준은 **셀 단위 1:1 대응**: 두 구현이 같은 학습 목표·같은 입출력 의미의 셀을 각자 완결되게 표현할 때만(예: ④DL 학습 루프 numpy↔pytorch, ①벡터화 python↔numpy). 줄 단위 대응은 요구하지 않음. 렌더러는 구현 개수로 자동 분기(모드 플래그 없음). 탭 셀은 notes.md에 사유 기록 + 게이트 warning + 검수 승인(math HTML viz 예외와 동일 패턴).
+- **기존 `frameworks{numpy,pytorch,tensorflow}` 저작분 이관 규칙**: `frameworks.X.variants` → `implementations[]`의 `{stack:"X", role:(numpy면 "scratch" 판단, 그 외 "practice"), variants}`로 기계 변환. 이관 전 데이터는 렌더 폴백 유지, tensorflow 구현은 보존·미렌더.
+
+각 구현은 `variants.{easy,medium,hard}`(연습 난이도)를 갖는다 — 변형 수 정책은 §4.2.
 
 ### 4.1 셀 변형(variant) 필드
 
@@ -306,8 +321,8 @@ _workspace/content/
       "type": "code",                         // "code" | "markdown"
       "intentional_error": false,
       "learning_objective": "학습 루프 구성(블록 배치)",
-      "frameworks": {
-        "numpy": {
+      "implementations": [
+        { "stack": "numpy", "role": "scratch",          // 구현 배열(§4.0) — 구 frameworks 폐기(이관 규칙 참조)
           "variants": {
             "easy": {
               "full_solution": "for epoch in range(N):\n    grad = backward(loss)\n    w -= lr * grad",
@@ -335,15 +350,16 @@ _workspace/content/
             }
           }
         },
-        "pytorch":    { "variants": { "easy": {}, "medium": {}, "hard": {} } }
-        // "tensorflow": 선택(2026-07-12 MVP 기본 탭 제외) — 기존 저작분 보존·미렌더, 신규 저작 의무 없음
-      }
+        },
+        { "stack": "pytorch", "role": "practice", "variants": { "easy": {}, "medium": {}, "hard": {} } }
+        // 구현 2개 = 탭 병기(셀 단위 1:1 대응일 때만 — §4.0). 기본은 구현 1개(순차 배치).
+      ]
     }
   ]
 }
 ```
 
-필수 2종(numpy·pytorch) 프레임워크는 **동일 학습 목표**를 가지며 블록셋만 다르다. `full_solution`/`slots`/`block_split`/`static_output`은 존재하는 모든 프레임워크 변형에 **항상** 존재한다(tensorflow가 존재하면 동일 규칙 적용).
+탭 병기 셀의 두 구현은 **동일 학습 목표**를 가지며(§4.0 셀 단위 1:1), 코드는 실제로 달라야 한다(형식적 복붙 반려). `full_solution`/`slots`/`block_split`/`static_output`은 존재하는 모든 구현·변형에 **항상** 존재한다.
 
 ### 4.2 두 난이도 축과 순차 졸업 [변경됨]
 
@@ -361,9 +377,11 @@ _workspace/content/
 
 **난이도 운영 = 시스템 순차 졸업**(easy → medium → hard). 단일 학습 경로이며 유저가 임의로 고르는 토글이 아니다. easy는 숙련자가 빠르게 통과하도록 가볍게 설계해 초반 이탈을 줄인다(이는 개념 본문 `body`와는 **별개 축**이다).
 
+**변형 수 정책 [3차 개정 2026-07-12 — 역할별 차등]:** `role:"practice"`(실무) 구현 = **3변형 필수**(순차 졸업의 본체). `role:"scratch"`(원리) 구현 = **easy·medium 2변형까지 허용**(hard 생략 가능 — hard 회차에는 medium 폴백 서빙). 근거: 원리 구현의 목적은 개념 확인이라 전체 재구성(hard)의 훈련 가치가 낮고 저작 비용은 최대 — "억지 hard" 방지. 생략 시 notes.md에 기록.
+
 ### 4.3 졸업 가능(graduation-ready) 원칙 [신규]
 
-`full_solution` + `slots` + `block_split`을 **항상** 저장하므로, 향후 AI 컴파일러 연동 시 **추가 제작 없이** '블록 배치 → 빈칸 직접 타이핑 → 셀 전체 작성' 모드로 무비용 확장된다. MVP는 블록 배치 모드만 제공한다. 프레임워크 계약(필수 2종 numpy·pytorch — 2026-07-12)과 개념 본문 계약(`body` 단일 본문 — 2026-07-12)은 유지된다.
+`full_solution` + `slots` + `block_split`을 **항상** 저장하므로, 향후 AI 컴파일러 연동 시 **추가 제작 없이** '블록 배치 → 빈칸 직접 타이핑 → 셀 전체 작성' 모드로 무비용 확장된다. MVP는 블록 배치 모드만 제공한다. 구현 배열 계약(§4.0 — 2026-07-12 3차)과 개념 본문 계약(`body` 단일 본문 — 2026-07-12)은 유지된다.
 
 ### 4.4 [향후 고도화 — AI 컴파일러] classification·골든
 
@@ -505,6 +523,7 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 - 파일 레이아웃: `visualizations/frames/{viz_id}/{state_id}.webp` · `visualizations/frames/{viz_id}/{from}__{to}.webm`(클립) · `visualizations/src/{viz_id}.py`(**소스 커밋 필수**).
 - **Manim 정책**: 저작자가 로컬에서 렌더 → 프레임 + `.py` 소스를 함께 커밋. **파이프라인·게이트는 Manim을 실행하지 않는다** — 파일 실재·확장자·참조 정합만 검증(§8-14). 렌더 이미지에는 토큰 주입이 불가하므로 디자인 정합(화이트 캔버스·`#1d1d1f` ink·단일 블루 `#0066cc`)은 저작 표준(math-track.md 팔레트 상수)으로 강제하고 검수가 육안 확인한다.
 - `alt`는 모든 프레임에 필수(접근성 — 그 상태가 무엇을 보여주는지 1문장).
+- **[additive 2026-07-16] `states[].steps`** — 상태 **내부** 세부 스텝 배열(`[{id,label,frame,alt?}]`, 2개 이상). 렌더러(FrameViewer)가 컨트롤을 **2줄**로 구성한다 — **윗줄 = 각 상태 열 위의 step 버튼, 아랫줄 = 상태 버튼**. step 버튼 클릭 = 그 상태로 전환 + 해당 스텝 프레임 표시. 상태 버튼은 굵은 축(예: CPU/GPU), steps는 그 안의 세밀한 진행(예: CPU step 20→21→22 = 한 스텝에 픽셀 1칸, GPU 발사 전→발사)일 때 사용. `frame`은 반드시 `steps[0].frame`과 동일(미지원 렌더러 폴백), step `alt` 생략 시 상태 alt 사용. 게이트: 배열 2개 이상 · 각 step `id`/`label` 존재 · 전 프레임 실재·`.webp|.png` · `steps[0].frame==frame`(§8-14 확장). 여전히 사전 렌더 정적 이미지만 사용(인터랙티브 HTML 아님).
 - 개념 섹션과의 바인딩은 기존과 동일(`bound_section` + §3.2 `visual.viz` 참조).
 
 ---
@@ -594,7 +613,6 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 ```jsonc
 {
   "schema_version": "assessment.v1",
-  "bank_slug": "diag-core-v1",                       // [additive 2026-07-13] 진단 뱅크 파일 루트 필드 — 파일명 `{bank_slug}.json`과 일치(레슨 `assessment.json`은 생략)
   "items": [
     {
       "id": "diag-overfit-prompt-001",              // 전역 유일
@@ -602,7 +620,6 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
       "item_type": "next_prompt_choice",             // 6유형(아래)
       "difficulty": "medium",                        // easy | medium | hard
       "concept_tags": ["ml.overfitting", "ml.train-val-split"],  // 개념 그래프 연결(필수 1개+)
-      "gap_tag": "과적합 진단",                       // 선택 [additive 2026-07-13] — 진단 결과 "빈틈" 칩에 표시할 짧은 문안(부재 시 concept_tags 기반 표시)
       "binds_lesson": "ml.evaluation-validation",    // 선택 — 추천 시작 챕터 매핑 명시(부재 시 concept_tags로 유도)
       "bound_section": "eval-overfitting",           // lesson_quiz일 때 — 섹션 말미 삽입 위치
       "stem_md": "train 정확도 98%, validation 정확도 61%입니다. GPT가 작성한 학습 코드는 정상 실행됩니다. 다음에 AI에게 요청할 가장 적절한 프롬프트는 무엇일까요?",  // ~습니다체·KaTeX $..$
@@ -631,7 +648,7 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 
 규칙:
 - **채점 = 결정론**(선택지 매칭 또는 notebook.v1 슬롯 매칭 재사용 — LLM 0·골든 불요). 콘텐츠 정본 원칙(사람 저작·정적 해설) 동일.
-- **`concept_tags`는 커리큘럼에 실재하는 개념이어야 한다** — 표기는 `{track}.{concept-slug}`. 진단 결과 "부족한 개념 → 추천 시작 챕터" 매핑과 실력 점검·복습 큐 출제의 근간이므로 태그 정합이 곧 제품 정확성이다. 정규 태그 사전은 curriculum.json의 `key_concepts` 승격으로 구축(저작 가이드 참조). *(주석 2026-07-13: `key_concepts`는 한글·영문 혼재 — 현행 대응 규칙은 영문 슬러그가 `key_concepts` 문자열과 일치하거나 대표 번역으로 대응(예: `ml.overfitting` ↔ "과적합"), 정규화(태그 사전 통일) 규칙은 열린 결정.)*
+- **`concept_tags`는 커리큘럼에 실재하는 개념이어야 한다** — 표기는 `{track}.{concept-slug}`. 진단 결과 "부족한 개념 → 추천 시작 챕터" 매핑과 실력 점검·복습 큐 출제의 근간이므로 태그 정합이 곧 제품 정확성이다. 정규 태그 사전은 curriculum.json의 `key_concepts` 승격으로 구축(저작 가이드 참조).
 - **오답 설계가 변별력의 핵심**: 오답은 "그럴듯한 실수"(흔한 오개념·습관)여야 하며, 각 오답에 `explanation_md`("왜 아닌지") 필수 — AI 시대 검증 역량 훈련이 목적이므로 해설이 본체다.
 - 산문 규칙 상속: ~습니다체, KaTeX `$...$` 래핑, `stimulus.code`는 파이썬 AST 파싱 가능(의도적 버그는 `intentional_error: true` 표식).
 - **미확정(열린 결정)**: 영역별 가중치·점수 구간·적응형 출제 — MVP 오답 데이터로 보정(전략 §15.6). 채점 정책은 스키마 밖(백엔드 소관).
@@ -639,4 +656,4 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 **게이트 단언 [2026-07-12 신설 — 단계 2(Validate)]:**
 17. **문항 형식**: `id` 전역 유일 · `usage`/`item_type`/`answer_format`/`difficulty`가 enum에 실재 · `concept_tags` 1개 이상이고 각 태그가 커리큘럼 개념 사전에 실재 · `stem_md` 비어있지 않음 · 산문 ~습니다체·`$...$` 래핑.
 18. **정답 유일성·해설 완결성**: single_choice는 `correct:true`가 정확히 1개(multi는 1개 이상) · **모든 오답 option에 `explanation_md` 존재** · 종합 `explanation_md` 존재 · block_placement면 notebook.v1 변형 단언(5~10) 재사용.
-19. **바인딩 정합**: `binds_lesson`/`bound_section`이 있으면 커리큘럼/레슨에 실재 · `usage`에 `lesson_quiz`가 있으면 `bound_section` 필수 · `stimulus.code`는 AST 파싱 가능(intentional_error 예외).
+19. **바인딩·커버리지 정합**: `binds_lesson`/`bound_section`이 있으면 커리큘럼/레슨에 실재 · `usage`에 `lesson_quiz`가 있으면 `bound_section` 필수 · `stimulus.code`는 AST 파싱 가능(intentional_error 예외) · **[커버리지 제약 2026-07-12] `usage`에 `diagnostic`이 있으면 `concept_tags`·`binds_lesson`이 발행(published) 콘텐츠 범위 내여야 함** — 추천 시작 챕터가 미발행 과목을 가리키면 진단 결과 페이지(전환 핵심)가 깨진다(MVP Beta = 수학+①③④ 범위).

@@ -67,3 +67,48 @@
 
 ### 2026-07-09 시각자료 새 디자인 재생성 + §6 채움
 기존 5개(matmul-structure·rank-collapse·broadcast-stamp·precision-loss·condition-number) 새 디자인 스펙(각진·정사각·고대비·프레임 내 한글 없음·수학정확)으로 재렌더, 상태 구조 유지. 신규 2개: transpose-flip(§1 전치, 2개째), matmul-engine-states(§6 ai-tensor-gpu — 기존 viz 없던 섹션에 "한 층=행렬곱 / GPU 병렬" 2상태). 소스 src/ch2-a.py·ch2-b.py. 레거시 HTML(matmul-stepper·broadcasting-viz·condition-number) 미배치. in-page 6섹션 렌더 검증 통과.
+
+### 2026-07-16 §5 condition-number 시각자료 재설계(교차 장면 가시화)
+- **문제**: 기존 프레임(ch2-b.py 간이 구현)은 기울기 1.0/1.12 두 직선의 교점이 (−5, −4.7)로 **캔버스 밖** — 교차·교점 이동이 화면에 전혀 안 보였고, 본문 수치(x+y=2 / x+1.0001y=2.0001→2.0002, 해 (1,1)→(0,2))와도 불일치. 캡션은 확대창·화살표 등 미구현 요소를 서술(렌더-설명 괴리). 사용자 지적으로 재설계.
+- **설계(설계-우선)**: 기울기 차 1e-4는 어떤 등축척에서도 안 보임 → 2패널. 왼쪽=실제 축척(두 직선이 한 몸으로 겹침 + 교점 도트만 (1,1)→(0,2) 점프, overlay 화살표, perturbed는 이전 자리 유령 점). 오른쪽=확대창: 첫 직선과의 세로 편차 ×10⁴(선형 재척도라 수학정확, 교차 x 보존) — line 1은 수평선, line 2는 또렷한 사선이 되어 **실제 교차와 교차점 이동(x=1→x=0)이 보임**.
+- **렌더**: `src/condition-number-sensitivity.py` 전면 재작성(vizstyle 팔레트·프레임 내 한글 0·3상태 공통 캔버스 고정). np.linalg.solve로 좌표 assert(가짜 데이터 아님), cond(A)=40002. ch2-b.py의 중복 cond() 제거(전용 스크립트가 유일 렌더러 — 프로버넌스 단일화).
+- **캡션·설명**: visual 블록 body_md를 실제 렌더와 1:1로 재저작(패널 2개 안내·버튼 순서·유령 점·κ≈40,000), index.json alt 3종 갱신. concept.json 캡션 "실제 교차 장면은 오른쪽 확대창에서" 추가.
+- **검증**: 프레임 3종 육안 확인, sync-viz-assets(공개 경로 200), seed 재실행(roundtrip deep-diff=0), 프론트 mock 픽스처 concept.json 동기화(스테일 — 사용자 UI 편집분 포함), tsc 통과, /lessons/math.linear-algebra-numerics/s/5 200.
+
+### 2026-07-16 §5 condition-number 시각자료 2차 개편(3상태→2상태, 확대창 제거)
+- **사용자 확정 구조**: ① `solution-jump` — 실제 좌표계 한 화면(세 직선이 한 줄로 겹침 + 원래 해 (1,1) 파란 점 + 변경 후 해 (0,2) 주황 점 + 화살표 — "직선은 거의 그대로인데 교점은 크게 이동"), ② `input-vs-output` — 같은 눈금 위 크기 비교(입력 변화 0.0001 = 보이지 않는 눈금 vs 해의 이동 √2≈1.41 = 화면 가로지르는 화살표, ×14,000 증폭 표기). 직전 개편의 세로 편차 ×10⁴ 확대창 패널은 제거(사용자 — 핵심 메시지에 불필요).
+- **렌더**: 전용 스크립트 재작성, 두 상태 공통 캔버스 3:2(840×567 동일 — aspect equal 통일로 상태 전환 시 크기 고정). ×14,000 = |Δx|/|Δb| = 1.4142/0.0001 실측(κ=40,002는 상한으로 본문에서 구분 서술).
+- **설명**: visual 블록 body_md 2버튼 구조로 재저작(겹침=조건수 큰 문제의 얼굴 → 크기 비교=증폭 배율 체감 → κ 연결), 캡션 갱신, index.json 2상태·라벨·alt·default_state·aspect_ratio 3:2 갱신.
+- **검증**: 프레임 2종 육안·크기 동일 확인, sync(구 3상태 파일 public 정리 — 404 확인), seed(roundtrip deep-diff=0), mock 픽스처 동기화, API 2상태 응답·섹션 페이지 200.
+
+### 2026-07-16 §5 재구성 — 수학 정의 소제목 신설 + 3D 손실 지형 viz + 코드 확인 분리
+- **flow 재구성(19→27블록, 사용자 지시)**: ① "### 조건수의 수학적 정의 — 카파 κ" 신설, "부동소수점 오차와 만나면" **앞**에 배치 — 구 "수학 표기 vs 코드 표기" 블록의 수학 절반을 재저작(σmax/σmin 격차·뭉개진 방향과 그림 연결) + 정의 formula 신규(κ(A)=‖A‖‖A⁻¹‖=σmax/σmin, vars·note·plain) ② 상대오차 부등식 formula는 부동소수점 소제목 아래 유지 ③ AI 지그재그 단락(구 블록9 둘째 단락)을 "### AI 연결: 길쭉한 골짜기와 지그재그 하강"으로 독립 ④ 구 "수학 표기 vs 코드 표기"의 코드 절반은 "### 코드로 확인하기"로 분리 재저작(κ↔np.linalg.cond, solve 안내), 코드 블록 유지.
+- **신규 3D viz `loss-landscape-conditioning`(2상태, matplotlib 3D)**: AI 단락 바로 아래 배치. `round-bowl`(h=(1,1)·κ=1·η=0.35 — 등고선 동심원, 경로 일직선으로 min 도달) vs `narrow-valley`(h=(0.08,2)·κ=25·η=0.95 — w2 계수 −0.9 부호 교대=지그재그 assert, 벽 사이 튕기며 min 미도달). 경로는 실제 GD 반복 계산(가짜 아님), 바닥 등고선으로 둥긂/길쭉함 대비, 공통 캔버스(bbox None, 1056×792 동일)·동일 시점(elev48/azim−60)·프레임 내 한글 0. 캡션·body_md 2버튼 구조로 저작.
+- **검증**: 프레임 육안·public 200, index.json 등록(4:3·renderer matplotlib·source), seed(roundtrip deep-diff=0), mock 픽스처 동기화, API 27블록·viz 2종·소제목 6종 응답, 섹션 페이지 200, tsc 통과.
+
+### 2026-07-16 §5 정의 구간 3D viz 추가 — 단위 공 → 타원체(condition-number-ellipsoid)
+- "조건수의 수학적 정의" 소제목 아래(정의 산문과 κ 공식 사이)에 **2상태 3D viz** 삽입(사용자 요청 — 정의도 직관화). `balanced`(σ=(1.4,1.2,1.0), κ=1.4 — 회색 그물 단위 공이 파란 거의-공으로) vs `squashed`(σ=(2.5,1.2,0.1), κ=25 — 종잇장 원반, "almost crushed flat"). σmax 주황·σmin 검정 화살표+수치 라벨, 하단 범례(gray net=입력/blue=A 통과 후).
+- **서사 연결**: κ=25는 같은 섹션 loss-landscape viz와 수치 일치, 눌린 방향=본문 '뭉개지는 방향', σmin→0이면 2.2 rank 붕괴로 회귀(body_md에 0.1로 나눠 10배 뻥튀기 산술 포함). 축 정렬 타원체(회전 없음 — 배율만 보이도록).
+- **렌더**: matplotlib 3D, 풀블리드 axes+box_aspect zoom 1.35(여백 축소), 공통 캔버스(bbox None 1056×792)·동일 시점(elev20/azim−56)·프레임 내 한글 0.
+- **검증**: 프레임 육안·public 200, index 등록, seed(roundtrip deep-diff=0), mock 픽스처 동기화, API 28블록·viz 3종(sensitivity→ellipsoid→loss-landscape 순) 응답, 섹션 페이지 200.
+
+### 2026-07-16 §5 용어 통일 + §6 재저작·CPU/GPU viz 교체
+- **§5 용어**: 본문·공식 기호표·viz index의 "조건수" 20+4곳 → "condition number" 통일(사용자 지시 "모두"). 첫 언급 용어 풀이 "condition number(조건수)" 2곳(훅·도입 — 사용자 저작 관례)만 유지.
+- **§6 "챕터의 조각들이 제자리를 찾는다" 재저작(사용자 개선안)**: 구 1블록 → 도입 텍스트 + formula(Y=XW+b, note·plain) + 본문 텍스트(배치 처리→broadcasting→rank/LoRA→수치 안정성(fp16/bf16)→LSE·loss scaling, "실무 언어" 마무리). 사용자 딕테이션 보존, 핵심어 볼드·수식 $ 래핑·condition number 표기만 하네스 표준 적용.
+- **§6 시각자료 교체**: matmul-engine-states → 신규 `cpu-vs-gpu-painting`(2상태) — 엔비디아 물감총 시연(Mythbusters) 재현: `cpu`(노즐 1개가 픽셀을 래스터 순서로 하나씩, 진행 칸 강조) vs `gpu`(모든 열 위 노즐 동시 발사, 12×10 스마일 픽셀아트 완성). 캡션·body_md 재저작(독립 계산=행렬곱 병렬성 연결). matmul-engine-states는 index 보존(미배치 풀 — 편집기에서 재배치 가능). 공통 캔버스 1056×792(bbox None), 프레임 내 한글 0.
+- **검증**: 프레임 육안·크기 동일·public 200, seed(roundtrip deep-diff=0), mock 픽스처 동기화, 섹션 페이지(s/6) 200.
+
+### 2026-07-16 §6 cpu-vs-gpu-painting 2차 — 가운데 정렬 + 스텝 진행형 5상태(사용자 지시)
+- 2상태(cpu/gpu) → **5상태 스텝 진행형**: CPU ①7칸 → ②41칸 → ③87칸(버튼을 눌러도 여전히 미완성 — 순차의 한계 체감, 하단 n/120 카운터) / GPU ①총구 정렬(빈 캔버스, 픽셀마다 전담 코어) → ②한 방에 120/120 완성. default=cpu-1.
+- **가운데 정렬**: xlim 좌우 대칭(±2.6)으로 격자 중앙 배치, 코어 라벨은 상단 중앙/노즐 옆으로 이동(우측 치우침 제거). 5상태 공통 캔버스 1056×792(bbox 미사용).
+- body_md 버튼 순서 안내형 재저작, index 5상태·alt 갱신, 구 cpu/gpu.webp 삭제(public 404 확인). seed roundtrip=0, mock 픽스처 동기화, s/6 200.
+
+### 2026-07-16 §6 cpu-vs-gpu-painting 3차 — 상태 2개 + 이미지 클릭 시퀀스(클릭당 1칸)
+- 상태 버튼을 다시 **CPU/GPU 2개**로 줄이고, 진행은 **그림 자체 클릭**으로: CPU = cpu-000..120 **121프레임 시퀀스**(클릭당 정확히 한 칸, 120클릭이면 "finally done"), GPU = gpu-0(총구 정렬)→gpu-1(한 방에 완성) 2프레임. 총 123프레임 1.7MB, 공통 캔버스 1056×792.
+- **viz.v1 additive `states[].sequence`** 신설: FrameViewer가 시퀀스 존재 시 이미지를 클릭 버튼화(전진·순환, "그림 클릭 = 다음 단계 · n/N" 칩, 다음 프레임 프리로드, 상태 전환 시 리셋), `frame`=sequence[0] 폴백. content-schema §6.1 additive 서술 + seed 게이트(§8-14 확장: 배열≥2·실재·확장자·sequence[0]==frame) + learner-web-frontend 스킬 동기화.
+- body_md "버튼으로 CPU/GPU 선택 → 그림 직접 클릭" 안내로 재저작. tsc 통과, seed roundtrip=0, public 143파일 200, s/6 200. 구 5상태(step) 프레임 삭제.
+
+### 2026-07-16 §6 cpu-vs-gpu-painting 4차 — 2줄 버튼(steps) 구조(사용자 지시: 이미지 클릭 힌트 미인지)
+- 이미지 클릭 시퀀스(3차) 철회 → **컨트롤 2줄**: 윗줄 = 각 상태 열 위의 step 버튼(CPU: step 20·21·22 — 한 스텝에 정확히 한 칸 / GPU: 발사 전·발사!), 아랫줄 = CPU/GPU 상태 버튼. step 클릭 = 상태 전환+해당 프레임.
+- **스키마 교체**: `states[].sequence`(경로 배열) → `states[].steps`([{id,label,frame,alt?}]) — content-schema §6.1·seed 게이트(§8-14 확장: 배열≥2·id/label·실재·steps[0].frame==frame)·types(VizFrameStep)·learner-web-frontend 스킬 동기화. steps 없는 기존 viz는 종전 단일 세그먼트 컨트롤 그대로(렌더 분기).
+- 프레임 5장만 유지(cpu-020/021/022·gpu-0/1, 121장 시퀀스 삭제 — public 404 확인), 렌더 소스 CPU_STEPS=[20,21,22]. body_md "버튼으로 CPU/GPU 선택 → 위 step 버튼 차례로" 재저작. tsc 통과, seed roundtrip=0, API steps 응답, s/6 200.

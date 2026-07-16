@@ -138,3 +138,29 @@ env: `SSENBAI_OAUTH_{GOOGLE|GITHUB|KAKAO|NAVER}_CLIENT_ID/_CLIENT_SECRET`, `SSEN
 - **추천 후보 = 학습 가능한 레슨만**: `_curriculum_order`에 `Lesson.status IN _servable_statuses() AND deleted_at IS NULL` 필터 — **문항 서빙 게이트와 동일 게이트 공유**(기본 published만, `SSENBAI_DIAG_INCLUDE_IN_REVIEW=true` 개발 플래그 시 in_review 포함). draft 스텁 레슨(ml.* 등 콘텐츠 미시드)은 항상 제외 → ml 전용 태그 문항 recommended_lesson=null(프론트 /curriculum 폴백). binds_lesson이 비학습가능 레슨을 가리키면 by_key에서 빠져 태그 폴백→null로 동일 적용. 부수 효과: diag-next-prompt-overfit-001(math.overfitting 태그 보유)은 draft ml 레슨 대신 **math.generalization-high-dim**으로 추천됨(정합 — 학습 가능).
 - **mock 실뱅크 동기화(frontend/diag-core-mock.ts)**: item_key 3건(diag-next-prompt-overfit-001·diag-imbalanced-acc-001·diag-drift-first-001), difficulty 4건(leakage·eval-mode→hard, drift→medium, **cosine→easy** — QA 리포트의 3건 외 추가 편차 발견·동기화), gap_tag 8건 뱅크 문안 그대로(코사인 유사도→"cosine similarity"), `concept_tags/binds_lesson` 필드를 `gap_tag/recommended_lesson`(서버 _resolve_lesson 결과 동형)으로 재정의 — 정답 문항에도 recommended_lesson 매핑 제공(서버 동일), ml 전용 4문항은 null. LESSON_RANK/START_META를 학습 가능 math 레슨으로 재구성.
 - **검증**: pytest **185 passed**(기존 184 + 신규 test_recommendation_excludes_unlearnable_lessons — 플래그 True/False 양방향 결정론 단언, 기존 채점 테스트는 monkeypatch로 게이트 명시 고정). dev DB 재시드 후 uvicorn:8002 e2e — 전 오답 제출 시 gap_tag 8건 전부 뱅크 문안, ml 전용 4문항 recommended_lesson=null, recommended_start=math.data-representation(L1); 혼합 제출 시 정답 문항 gap null+추천 매핑 유지, recommended_start=math.information-theory-loss. `npx tsc --noEmit` 0 에러.
+
+## F-CONTENT-001 진단 문항 검수·발행 API (2026-07-13, api-spec §8.6)
+
+관리 콘솔용 `GET /admin/diagnostics/items` + `PUT /admin/diagnostics/items/{item_key}/status`. 라우터는 diagnostics 도메인 내 `admin_router`(prefix `/admin/diagnostics`)로 분리해 main.py 등록 — 학습자 라우터(익명 허용)와 가드 체계가 달라 섞지 않음.
+
+### 구현 결정
+
+- **RBAC = `content.edit`(instructor/org_admin/super_admin)**: 목록·전이 모두 curriculum 인라인 편집(PUT concept)과 동일한 `require_permission("content", "edit")` 재사용. **발행 전용 상위 권한은 permissions.py에 부재**(admin.console은 super_admin 콘솔 접근용이지 콘텐츠 발행 권한이 아님)하여 계약 지침대로 published 전이도 동일 권한 채택 — content-pipeline §7의 author/reviewer/publisher 분리가 도입되면 published 전이 가드만 교체하면 됨(tech-lead 인지 요망).
+- **관리자 out 모델 분리**: `AdminDiagnosticItemOut`/`AdminOptionOut` 신설 — 학습자 리댁션 스키마(`RedactedOption` 등)와 재사용 금지 원칙. options의 `correct`·`explanation_md` 포함, `stimulus`는 원본 JSONB 무손실 패스스루(학습자용 StimulusOut의 키 생략 직렬화와 달리 관리자 뷰는 원본 그대로).
+- **상태 전이 맵**(`service.STATUS_TRANSITIONS`): 전진 draft→in_review→approved→published, 반려 in_review|approved→draft, 회수 published→draft. 그 외 409 `INVALID_STATUS_TRANSITION`(detail {from,to}). 자기 전이(draft→draft)도 맵 외라 409.
+- **git dual-write**: 대상은 `{content_dir}/assessments/diag-core-v1.json` **하나뿐**(draft-parts/ 등 병렬 저작 파일 불가침). json.load 순서 보존 + status 값만 in-place 치환 + `dumps(ensure_ascii=False, indent=2)+"\n"` 원자적 재작성(mkstemp→os.replace, concept 편집과 동일 규약). 실뱅크 파일이 이 직렬화와 **바이트 왕복 동일함을 실측**(2026-07-13) — diff는 status 한 줄. 파일/항목 부재는 `logger.warning` 후 스킵(DB 전이는 수행 — 계약 지침), 쓰기 실패는 rollback + 507 `CONTENT_EXPORT_FAILED`.
+- **감사**: 전이 성공 시 `audit_logs`에 `diagnostic_item.status_changed`, resource `diagnostic-item:{item_key}`, detail {from,to}.
+- **q 검색**: `stem_md ILIKE %q%`(escape 처리 — `%`/`_`/`\` 리터럴 매칭). 정렬 item_key 오름차순 고정(계약).
+- **시드와의 상호작용 주의**: `seed_assessments`는 뱅크 파일 status를 그대로 업서트하므로 **발행 후 재시드해도 정합**(dual-write가 파일도 갱신했기 때문). dual-write가 스킵된 문항(파일에 없는 경우)은 재시드 시 DB 상태가 파일 기준으로 되돌아갈 수 있음 — 정본 파일 밖 문항의 상태 전이는 저작 병합 후 재수행 필요.
+
+### 검증
+
+- `tests/test_admin_diagnostics.py` 신설 21건: 권한(401/403/200)·목록 shape/정렬/관리자 필드·필터(status/item_type/q/복합/무결과/enum 422)·유효 전이 체인(draft→…→published→draft 회수)·반려 2종·무효 전이 6종 파라미터라이즈(409+DB 미반영)·감사 로그·dual-write(파일 반영 바이트 단언·항목 부재 스킵·파일 부재 스킵)·404. dual-write는 tmp content_dir 픽스처로 실파일 미오염.
+- 전체 회귀 **206 passed**(기존 185 + 신규 21).
+
+### 엔드포인트 준비됨 (frontend-engineer·qa-integration 통지용)
+
+| 엔드포인트 | 응답 shape |
+|---|---|
+| GET /admin/diagnostics/items 🔒content.edit | `{items: AdminDiagnosticItem[]}` (shared-types.md — correct·explanation_md 포함, item_key asc) |
+| PUT /admin/diagnostics/items/{item_key}/status 🔒content.edit | `{item_key, status}` / 409 INVALID_STATUS_TRANSITION / 404 ITEM_NOT_FOUND / 507 CONTENT_EXPORT_FAILED |

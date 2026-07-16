@@ -66,6 +66,11 @@ export function SectionView({
   const [hiddenViz, setHiddenViz] = useState<
     Array<{ k: string; block: Extract<ConceptFlowBlock, { type: "visual" }> }>
   >([]);
+  // 숨긴 코드 셀 보관 풀(세션 내, 2026-07-16) — 시각자료와 동일 모델. 코드 셀은 외부
+  // id가 없어 보관 시의 안정 키(k)로 식별하고, 재배치 시 편집한 설명까지 복원한다.
+  const [hiddenCode, setHiddenCode] = useState<
+    Array<{ k: string; block: Extract<ConceptFlowBlock, { type: "code" }> }>
+  >([]);
 
   const m = lesson.metadata;
   const sections = concept.sections;
@@ -147,6 +152,7 @@ export function SectionView({
     setSaveError(null);
     registryRef.current.clear();
     setHiddenViz([]);
+    setHiddenCode([]);
     // flow 섹션이면 구조 편집 초안 구성(안정 키 부여)
     if (flow?.length) {
       setDraftFlow(flow.map((block, i) => ({ k: `b${i}`, block })));
@@ -159,6 +165,7 @@ export function SectionView({
     setSaveError(null);
     setDraftFlow(null);
     setHiddenViz([]);
+    setHiddenCode([]);
     registryRef.current.clear();
   }
 
@@ -184,6 +191,13 @@ export function SectionView({
         const body_md = getter ? getter() : vblock.body_md;
         setHiddenViz((h) => [...h, { k: entry.k, block: { ...vblock, body_md } }]);
       }
+      // 코드 셀도 동일 — 편집 중인 설명(explanation_md)까지 보관 풀로.
+      if (entry && entry.block.type === "code") {
+        const cblock = entry.block;
+        const getter = registryRef.current.get(`flow.${entry.k}.explanation_md`);
+        const explanation_md = getter ? getter() : cblock.explanation_md;
+        setHiddenCode((h) => [...h, { k: entry.k, block: { ...cblock, explanation_md } }]);
+      }
       return prev.filter((_, i) => i !== index);
     });
   }
@@ -201,6 +215,20 @@ export function SectionView({
           body_md: item?.title ?? "이 시각자료에 대한 설명을 작성하세요.",
         };
     if (hidden) setHiddenViz((h) => h.filter((x) => x.block.viz !== vizId));
+    setDraftFlow((prev) => {
+      if (!prev) return prev;
+      const next = [...prev];
+      next.splice(index, 0, { k: `n${draftKeyRef.current++}`, block });
+      return next;
+    });
+  }
+  /** 숨긴 코드 셀 재배치 — 보관 시의 안정 키(hiddenKey)로 식별, 편집한 설명까지 복원.
+   *  (신규 코드 셀 작성은 미지원 — 코드 본문 잠금 정책 유지, 2026-07-16 사용자 확정) */
+  function addCodeBlock(index: number, hiddenKey: string) {
+    const hidden = hiddenCode.find((h) => h.k === hiddenKey);
+    if (!hidden) return;
+    const block = structuredClone(hidden.block);
+    setHiddenCode((h) => h.filter((x) => x.k !== hiddenKey));
     setDraftFlow((prev) => {
       if (!prev) return prev;
       const next = [...prev];
@@ -376,8 +404,10 @@ export function SectionView({
                   editing && draftFlow
                     ? {
                         entries: draftFlow,
+                        hiddenCode,
                         onAdd: addTextBlock,
                         onAddVisual: addVisualBlock,
+                        onAddCode: addCodeBlock,
                         onDelete: deleteBlock,
                         onMove: moveBlock,
                       }

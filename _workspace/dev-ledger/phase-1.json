@@ -34,7 +34,8 @@
           ],
           "evidence": [
             "backend/tests/test_concept_edit.py 14건 포함 pytest 161 passed(오케스트레이터 독립 재실행) · QA 라이브 e2e 24단언 중 24 PASS(FINDING-1 수정 후 B14 포함, _workspace/qa/report-inline-edit.md) · 재시드 보존 실측(마커 편집→seed→DB 보존) · alembic head=0008",
-            "[슬라이스2] §8-16 단언(_restricted_span_violations) pytest 167 통과 + QA 라이브 422 4종 실측 · 수식 오탐 무반려 회귀 포함"
+            "[슬라이스2] §8-16 단언(_restricted_span_violations) pytest 167 통과 + QA 라이브 422 4종 실측 · 수식 오탐 무반려 회귀 포함",
+            "2026-07-13 진단 문항 검수 슬라이스: GET /admin/diagnostics/items(비리댁션·필터 status/item_type/q) + PUT /admin/diagnostics/items/{item_key}/status(상태머신 전이 가드·git dual-write diag-core-v1.json·감사 로그, RBAC content.edit) — tests/test_admin_diagnostics.py 21건 + 회귀 206 passed"
           ]
         },
         "engine": {
@@ -56,12 +57,12 @@
           ],
           "evidence": [
             "QA B6/B8(권한·토큰 가시성)·B11~13(저장·dual-write·미편집 필드 보존)·재시드 보존 — _workspace/qa/report-inline-edit.md · FE 왕복 항등 실측: 5개 레슨 편집대상 67필드 parse→serialize mismatch 0(WYSIWYG 59·소스 폴백 8) · tsc/npm run build 통과 · 구현: frontend/src/lib/inline-{md,dom}.ts + components/lesson/edit/* + SectionView 편집 흐름",
-            "[슬라이스2] QA 12/12 PASS(_workspace/qa/report-inline-edit.md 슬라이스2 절) — enum 6소스 문자 단위 정합·라이브 e2e(정준형 3종 200+바이트 보존+git 반영, 금지형 4종 422)·렌더 프로브(정준형→요소, style=/<div>→literal)·roundtrip-check.mjs corpus 78필드 0회귀+신규 20/20 · tsc/build 통과 · 구현: inline-md/inline-dom/remark-style-spans/inline-edit-commands/InlineToolbar"
+            "[슬라이스2] QA 12/12 PASS(_workspace/qa/report-inline-edit.md 슬라이스2 절) — enum 6소스 문자 단위 정합·라이브 e2e(정준형 3종 200+바이트 보존+git 반영, 금지형 4종 422)·렌더 프로브(정준형→요소, style=/<div>→literal)·roundtrip-check.mjs corpus 78필드 0회귀+신규 20/20 · tsc/build 통과 · 구현: inline-md/inline-dom/remark-style-spans/inline-edit-commands/InlineToolbar",
+            "2026-07-13 AdminV2 '진단 문항' 뷰(DiagItemsPanel): 상태 4칩+6유형 커버리지, 필터/검색, 테이블+상세(정답·해설·stimulus), 상태 전이 버튼(승인/발행/반려/회수), mock=읽기 전용 — tsc·build 통과"
           ]
         }
       },
-      "notes": "[변경됨] golden-gen 단계 제거 → static_output 저작. 코드(시스템) 구현은 이 기능, 실제 콘텐츠 저작은 ssenbai-content. content-pipeline 표준 공유. [2026-07-07] 슬라이스1 = 학습 페이지 인라인 텍스트 편집+저장(사용자 요청 — 에이전트 경유 JSON 편집이 느림). CMS 전체(제출·전이 UI)는 후속 슬라이스. [2026-07-07] 슬라이스1 완료(backend PUT+정준 정규화·frontend 인라인 에디터, QA 24/24 PASS). backend 레이어는 상태머신 전이·발행 API 잔여로 in_progress 유지.",
-      "note": " | 2026-07-13 일시 중지 — F-DIAG-001 활성 전환(사용자 지시). 남은 레이어 재개 시 in_progress 복귀 | 2026-07-13 F-DIAG-001 passing으로 활성 복귀(재개)"
+      "notes": "[변경됨] golden-gen 단계 제거 → static_output 저작. 코드(시스템) 구현은 이 기능, 실제 콘텐츠 저작은 ssenbai-content. content-pipeline 표준 공유. [2026-07-07] 슬라이스1 = 학습 페이지 인라인 텍스트 편집+저장(사용자 요청 — 에이전트 경유 JSON 편집이 느림). CMS 전체(제출·전이 UI)는 후속 슬라이스. [2026-07-07] 슬라이스1 완료(backend PUT+정준 정규화·frontend 인라인 에디터, QA 24/24 PASS). backend 레이어는 상태머신 전이·발행 API 잔여로 in_progress 유지."
     },
     {
       "id": "F-LEARN-002",
@@ -195,8 +196,7 @@
           "evidence": []
         }
       },
-      "notes": "core-api-backend 결제 웹훅 멱등 패턴.",
-      "note": " | 2026-07-13 pricing 페이지 UI 선반영(/pricing, PricingV2 — Free/Pro 월간·연간, 실 결제·구독 API는 본 기능 몫)"
+      "notes": "core-api-backend 결제 웹훅 멱등 패턴."
     },
     {
       "id": "F-ANALYTICS-001",
@@ -320,57 +320,46 @@
       "area": "diagnostics",
       "title": "실력 진단 퍼널 — 문항 뱅크·진단 세션·결과 페이지 (MVP Beta 핵심)",
       "user_visible_behavior": "방문자가 비회원으로 무료 실력 진단(20~30문항, 6유형)을 시작·완료하면 결과 페이지에서 부족한 개념·영역별 준비도·추천 시작 챕터를 확인하고, 결과 저장/상세 보기 시점에 가입을 요구받는다(가입 시 익명 세션 귀속).",
-      "status": "passing",
+      "status": "not_started",
       "depends_on": [
         "F-DATA-001",
         "F-AUTH-001"
       ],
       "layers": {
         "data": {
-          "status": "passing",
+          "status": "not_started",
           "scope": "assessment.v1(content-schema §10) 적재: diagnostic_items(6유형·concept_tags[]·options·해설)·diagnostic_sessions(익명 토큰→가입 귀속)·diagnostic_responses·user_concept_state·funnel_events. 개념 태그 사전(curriculum key_concepts 승격).",
           "verification": [
-            "[✅ 2026-07-13] 1. 문항·세션·응답·퍼널 이벤트 테이블 동작(익명→계정 귀속 포함)"
+            "[ ] 1. 문항·세션·응답·퍼널 이벤트 테이블 동작(익명→계정 귀속 포함)"
           ],
           "evidence": [
-            "alembic 0010_diagnostics.py — diagnostic_items(+gap_tag)/diagnostic_sessions/diagnostic_responses/funnel_events, downgrade 0009→upgrade head 재적용 확인",
-            "scripts/seed.py seed_assessments — _workspace/content/assessments/diag-core-v1.json 8문항 게이트(17~19 라이트) 통과 적재, gap_tag 8건 psql 실측",
-            "user_concept_state/review_queue는 Paid MVP 보류(계약 api-spec §8 병기)",
-            "개념 태그: math.* 6종 기존 key_concepts 실재, ml.* 10종 curriculum.json ml 레슨 3개에 등재(2026-07-13)"
+            "2026-07-13 뱅크 확충: diag-core-v1.json 30문항(신규 22 — 게이트 17~19 독립 재검증 PASS, 사실 오류 0, 신규 개념 6종 curriculum.json 등재), seed 재실행 diagnostic items=30·roundtrip deep-diff=0"
           ]
         },
         "backend": {
-          "status": "passing",
+          "status": "not_started",
           "scope": "POST /diagnostics/sessions(비회원 허용)·/responses(결정론 채점, LLM 0)·GET /result(요약 Free/상세 Pro 게이트)·POST /claim(가입 귀속)·POST /events(퍼널). 결과 = concept_tags 기반 부족 개념→추천 챕터 매핑. 명세서 §2.5·§10 정합.",
           "verification": [
-            "[✅ 2026-07-13] 1. 채점 결정론(<100ms)·정답 유일성",
-            "[✅ 2026-07-13] 2. 비회원 세션 시작→가입 귀속 e2e",
-            "[✅ 2026-07-13] 3. 결과의 추천 챕터가 concept_tags와 정합",
-            "[✅ 2026-07-13] 4. 퍼널 이벤트(진단 시작/완료/가입) 적재"
+            "[ ] 1. 채점 결정론(<100ms)·정답 유일성",
+            "[ ] 2. 비회원 세션 시작→가입 귀속 e2e",
+            "[ ] 3. 결과의 추천 챕터가 concept_tags와 정합",
+            "[ ] 4. 퍼널 이벤트(진단 시작/완료/가입) 적재"
           ],
-          "evidence": [
-            "backend/tests/test_diagnostics.py 17건 + 전체 pytest -q 185 passed (scoring 순수함수 단위 + 익명 e2e + claim + 접근 은닉 + 레이트리밋 + 이벤트 + 시드 게이트 + in_review 게이트 + 학습가능 레슨 추천 필터)",
-            "실서버 e2e(uvicorn, dev DB): 201 세션(리댁션 — 옵션 {id,body_md}만)→200 채점(readiness 38, 6영역 고정)→register→claim(claimed:true, 구 토큰 404 무효화)→재시작 403 DIAG_LIMIT_REACHED→POST /events 204/422 — _workspace/qa/report-diagnostics.md",
-            "Free/Pro 상세 게이트: MVP는 전체 요약 반환(Pro 상세는 Paid MVP 보류 — 계약 병기). 서빙 published 전용 + SSENBAI_DIAG_INCLUDE_IN_REVIEW 개발 플래그(기본 False)"
-          ]
+          "evidence": []
         },
         "frontend": {
-          "status": "passing",
+          "status": "not_started",
           "scope": "진단 시작(로드맵/홈 CTA 연결)·문항 풀이 화면(진행률·영역 구분·예상 소요시간)·결과 페이지(영역별 준비도 시각화·몰랐던 개념 카드·추천 시작 챕터 딥링크 CTA·가입 유도). Paper & Ink 정합.",
           "verification": [
-            "[✅ 2026-07-13] 1. 비회원 진단 완주 e2e",
-            "[✅ 2026-07-13] 2. 결과 페이지 → 추천 챕터 딥링크 진입",
-            "[✅ 2026-07-13] 3. 결과 저장 시점 가입 요구(진단 시작 전 ✗)"
+            "[ ] 1. 비회원 진단 완주 e2e",
+            "[ ] 2. 결과 페이지 → 추천 챕터 딥링크 진입",
+            "[ ] 3. 결과 저장 시점 가입 요구(진단 시작 전 ✗)"
           ],
-          "evidence": [
-            "/diagnosis·/diagnosis/result 신설(DiagnosisFlow·DiagnosisResultView, Diagnosis/DiagnosisResult.dc.html 정합) — tsc 0에러·next build 통과(518kB 라우트 생성)",
-            "mock e2e: 시안 오답 패턴 재현(정답3→38%·gap_tag 5종·recommended_start=math 레슨), api 모드 shape guard — qa-integration 경계면 6/6 PASS(_workspace/qa/report-diagnostics.md)",
-            "가입 게이트: 인트로 '가입 불필요' 배지, 결과 저장 CTA→/signup, LoginV2/SignupV2 성공 훅 claimDiagnosis→저장됨 배지 전이"
-          ]
+          "evidence": []
         }
       },
       "notes": "전략 v1.1 핵심 차별점 — MVP Beta(2026.08) 최우선. 문항 콘텐츠 저작은 ssenbai-content 하네스(assessment-authoring.md), 이 기능은 시스템 구현. 명세서 v1.1 §2.5 정본.",
-      "note": " | 2026-07-13 활성화 — Claude Design v3 진단 퍼널 풀스택 구현 착수(문항 뱅크 diag-core-v1 + 0010 + /diagnostics API + 프론트 /diagnosis·/diagnosis/result) | 2026-07-13 전 레이어 passing — 잔여: 뱅크 8문항 사람 검수·발행(in_review, DIAG_INCLUDE_IN_REVIEW dev 플래그로 개발 동작), 뱅크 20~30문항 확충, Pro 상세·user_concept_state는 Paid MVP"
+      "note": " | 2026-07-13 뱅크 8→30문항 확충(6유형×5, easy7/medium15/hard8, 병렬 저작 2인+전량 검수+정답 길이 편중 보정 12/30, 전건 in_review) — 시드 30건 적재"
     },
     {
       "id": "F-UX-HOME-001",
@@ -379,27 +368,23 @@
       "area": "learner-web",
       "title": "홈·내비 진단 중심 개편 — 히어로/CTA/섹션 재배열",
       "user_visible_behavior": "첫 화면이 강의 소개가 아니라 'AI 엔지니어가 되고 싶은데, 지금 뭘 모르는지 알고 있나요?' 질문과 [무료 실력 진단하기] CTA로 시작한다. 내비 코랄 CTA가 상태 기반(미진단='무료 실력 진단'→진단, 완료='이어서 학습'→학습)으로 동작한다.",
-      "status": "passing",
+      "status": "not_started",
       "depends_on": [
         "F-DIAG-001"
       ],
       "layers": {
         "frontend": {
-          "status": "passing",
+          "status": "not_started",
           "scope": "HomeV2 히어로 교체(확정 H1·CTA 2종)·섹션 재배열(진단 문항 유형 6종 소개→결과 페이지 미리보기→로드맵→학습 경험→Pro='실력 관리'→뉴스)·GlobalNav 상태 기반 CTA·카피 금지어 정비(강의/수강 → 진단/경로/점검). 커리큘럼 페이지 미진단자 배너('진단하고 내 시작점 찾기')·진단 완료자 추천 배지 오버레이.",
           "verification": [
-            "[✅ 2026-07-13] 1. H1·CTA가 전략 §6.2 확정 카피와 일치",
-            "[✅ 2026-07-13] 2. 내비 CTA 상태 분기(비로그인/미진단/완료)",
-            "[✅ 2026-07-13] 3. 금지어(강의 무제한·수강 등) 부재 스윕"
+            "[ ] 1. H1·CTA가 전략 §6.2 확정 카피와 일치",
+            "[ ] 2. 내비 CTA 상태 분기(비로그인/미진단/완료)",
+            "[ ] 3. 금지어(강의 무제한·수강 등) 부재 스윕"
           ],
-          "evidence": [
-            "HomeV2 전면 재작성(Home.dc.html v3 — 진단 히어로+하이라이트 칩·5:5 진단/로드맵 카드·학습 미리보기 mac창·문제/해결 3카드·실뉴스 3건·마스코트 CTA), GlobalNav '가격' 링크+비로그인 코랄 CTA '무료 실력 진단'→/diagnosis, Footer 실력 진단·Pro 가격 링크, Chrome /diagnosis·/preview 분기",
-            "next build 통과·SSR 스모크(구 CTA '무료로 시작하기' 0건, '수강' 0건, Easy/Master 0건) — 열린 결정(히어로 형태·IA)은 Claude Design v3 시안으로 확정"
-          ]
+          "evidence": []
         }
       },
-      "notes": "전략 §14.4 '강의 사이트처럼 보이는 위험' 대응. 열린 결정: 히어로 비주얼 형태(미니 진단 티저 vs 결과 리포트 목업 vs 스크린샷 유지 — 사용자 확정 대기), 진단의 내비 IA(탭 신설 vs CTA만).",
-      "note": " | 2026-07-13 Claude Design v3 반영 완료"
+      "notes": "전략 §14.4 '강의 사이트처럼 보이는 위험' 대응. 열린 결정: 히어로 비주얼 형태(미니 진단 티저 vs 결과 리포트 목업 vs 스크린샷 유지 — 사용자 확정 대기), 진단의 내비 IA(탭 신설 vs CTA만)."
     },
     {
       "id": "F-DEPTH-001",
@@ -408,23 +393,20 @@
       "area": "learner-web",
       "title": "개념 깊이(Easy/Master) 토글 제거 — 단일 본문 렌더 정리",
       "user_visible_behavior": "모든 레슨의 개념이 단일 본문으로 렌더된다. Easy/Master 전환 토글이 사라진다(이중학습 제거).",
-      "status": "passing",
+      "status": "not_started",
       "depends_on": [],
       "layers": {
         "frontend": {
-          "status": "passing",
+          "status": "not_started",
           "scope": "DepthToggle 컴포넌트·depth 상태 제거, ConceptPane/SectionView 단일 body 렌더 정리(레거시 depth 데이터는 easy 우선 폴백 렌더), 관련 타입 정리.",
           "verification": [
-            "[✅ 2026-07-13] 1. 전 레슨 토글 미노출·단일 본문 렌더",
-            "[✅ 2026-07-13] 2. 레거시 depth 레슨(cv 레퍼런스) 폴백 렌더 회귀 없음"
+            "[ ] 1. 전 레슨 토글 미노출·단일 본문 렌더",
+            "[ ] 2. 레거시 depth 레슨(cv 레퍼런스) 폴백 렌더 회귀 없음"
           ],
-          "evidence": [
-            "SectionView·ConceptPane에서 DepthToggle 렌더·depth 상태 제거, 단일 body(레거시 depth=easy 폴백), DepthToggle.tsx 미사용 보존 — tsc·build 통과, /lessons/math.data-representation/s/1 SSR에서 'Master' 문자열 0건"
-          ]
+          "evidence": []
         }
       },
-      "notes": "content-schema §3 2026-07-12 개정(depth 폐지) 정합. cv/image-classifier-cnn 단일 body 재저작은 ssenbai-content 하네스 소관(코드 아님).",
-      "note": " | 2026-07-13 완료(Claude Design v3 작업에 포함)"
+      "notes": "content-schema §3 2026-07-12 개정(depth 폐지) 정합. cv/image-classifier-cnn 단일 body 재저작은 ssenbai-content 하네스 소관(코드 아님)."
     },
     {
       "id": "F-QUIZ-001",
@@ -458,6 +440,38 @@
         }
       },
       "notes": "assessment.v1 usage=lesson_quiz. North Star Metric(주간 판단 학습 완료자 수)의 제품 측 전제."
+    },
+    {
+      "id": "F-REFVIEW-001",
+      "priority": 16,
+      "phase": "P1",
+      "area": "learner-web",
+      "title": "교차 참조 학습(멀티뷰) — 개념 그래프 기반 참조 링크·분할 패널",
+      "user_visible_behavior": "학습 중 걸침 개념(어텐션·합성곱·경사하강 등)을 만나면, 1단계: 본문 참조 배지 클릭 → 소유 과목의 원본 섹션 딥링크+돌아오기. 2단계: 우측 실습 패널의 '참조' 탭에서 해당 섹션을 읽기 전용 인라인으로 열람(왼쪽 LLM ↔ 오른쪽 DL 어텐션).",
+      "status": "not_started",
+      "depends_on": [
+        "F-DIAG-001"
+      ],
+      "layers": {
+        "backend": {
+          "status": "not_started",
+          "scope": "개념 태그 그래프(F-DIAG-001 concept_tags 사전 재사용) 기반 참조 해석 API — 섹션의 참조 개념 → 소유 레슨/섹션 매핑 반환.",
+          "verification": [
+            "[ ] 1. 참조 개념 → 소유 섹션 해석 정합"
+          ],
+          "evidence": []
+        },
+        "frontend": {
+          "status": "not_started",
+          "scope": "1단계: 본문 개념 용어 참조 배지 + 딥링크·돌아오기. 2단계: 우측 패널 '참조' 탭 — SectionView 읽기 전용 재사용 인라인 렌더. 원칙: 읽기 전용·요청 시(on-demand)만 — 자동 상시 노출 금지(이중학습 방지).",
+          "verification": [
+            "[ ] 1. 참조 배지→딥링크→돌아오기 e2e",
+            "[ ] 2. 분할 패널 읽기 전용·on-demand 동작"
+          ],
+          "evidence": []
+        }
+      },
+      "notes": "2026-07-12 실습 구성 체계 논의에서 확정. 원리 소유표(subjects/ 가이드)와 concept_tags가 데이터 전제 — 진단 인프라 재사용으로 추가 데이터 작업 없음. 1단계는 v1 목표, 2단계는 이후."
     }
   ]
 }

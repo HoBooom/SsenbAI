@@ -8,6 +8,7 @@ from app.core.db import get_sessionmaker
 from app.core.redis import redis_healthy
 from app.domains.auth.router import router as auth_router
 from app.domains.curriculum.router import router as curriculum_router
+from app.domains.diagnostics.router import admin_router as diagnostics_admin_router
 from app.domains.diagnostics.router import events_router
 from app.domains.diagnostics.router import router as diagnostics_router
 from app.domains.execution_proxy.router import router as validate_router
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
     app.include_router(curriculum_router)
     app.include_router(progress_router)
     app.include_router(diagnostics_router)
+    app.include_router(diagnostics_admin_router)
     app.include_router(events_router)
     app.include_router(validate_router)
 

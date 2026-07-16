@@ -43,7 +43,7 @@ description: "SsenbAI 학습 콘텐츠 저작·운영 에이전트 팀 오케스
    ```
    TeamCreate(team_name: "ssenbai-content", members: [   // [MVP] 2인 팀
      { name: "curriculum-author", agent_type: "curriculum-author", model: "opus",
-       prompt: "curriculum-authoring 스킬로 요청 주제의 레슨을 저작하라. 개념 본문(전 트랙 단일 body.flow [시각→설명] 블록 — easy/master 폐지 2026-07-12, math는 frames 시각자료·references/math-track.md 필독, Manim은 로컬 렌더 후 프레임+.py 소스 커밋) + 블록 배치형 셀(full_solution·slots·block_split·distractors(medium만)·static_output·reveal_on_complete·필요시 에러셀, 난이도 3변형 easy/medium/hard, 프레임워크 numpy·pytorch 필수 2종 — TF는 선택·MVP 기본 탭 제외 2026-07-12). 초안 완성 시 content-reviewer에 검수 요청." },
+       prompt: "curriculum-authoring 스킬로 요청 주제의 레슨을 저작하라. 개념 본문(전 트랙 단일 body.flow [시각→설명] 블록 — easy/master 폐지 2026-07-12, math는 frames 시각자료·references/math-track.md 필독, Manim은 로컬 렌더 후 프레임+.py 소스 커밋) + 블록 배치형 셀(구현 배열 — 과목별 실무 스택+원리 셀, content-schema §4.0. full_solution·slots·block_split·distractors(medium만)·static_output(+image·is_illustrative)·reveal_on_complete·필요시 에러셀, practice 3변형·scratch 2변형). **저작 전 해당 과목 가이드(curriculum-authoring references/subjects/) 필독.** 초안 완성 시 content-reviewer에 검수 요청." },
      { name: "content-reviewer", agent_type: "content-reviewer", model: "opus",
        prompt: "content-pipeline [MVP] 게이트로 블록 정합(full_solution↔block_split, distractors medium만, static_output 존재, 2축 난이도 규칙)·졸업 가능성·교육 품질을 사전 심사하라. 결함은 author에 구체적 반려, 통과분은 사람 검수-준비로 보고." }
    ])

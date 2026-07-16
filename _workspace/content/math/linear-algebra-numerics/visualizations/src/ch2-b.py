@@ -25,25 +25,10 @@ def rank(state):
     save(f,out("rank-collapse-states",state))
 for s in ["full-rank","rank-deficient"]: rank(s)
 
-# ===== §5 condition-number-sensitivity : original / perturbed / overlay =====
-def cond(state):
-    f,ax=fig(9.5,7.4); ax.set_xlim(-0.6,5.4); ax.set_ylim(-0.6,5.4); axes(ax,(0,5),(0,5))
-    # 거의 평행한 두 직선(조건수 큼) — 교점이 입력 작은 변화에 크게 움직임
-    def draw(b2,col,lab,ls="-"):
-        xs=np.array([-0.5,5.5])
-        ax.plot(xs, 1.0*xs+0.3, color=INK, lw=2.4, ls=ls, alpha=0.9)   # line1 고정
-        ax.plot(xs, 1.12*xs+b2, color=col, lw=3, ls=ls)                 # line2 (기울기 살짝 다름)
-        # 교점
-        x=(b2-0.3)/(1.0-1.12); y=1.0*x+0.3
-        ax.add_patch(Circle((x,y),0.13,fc=col,ec=INK,lw=1.5,zorder=6))
-    if state in ("original","overlay"): draw(0.9,PRIMARY,"orig")
-    if state in ("perturbed","overlay"): draw(1.02,ORANGE,"perturbed",ls=(0,(5,3)))
-    note={"original":"two near-parallel lines -> one solution",
-          "perturbed":"tiny change in a line...",
-          "overlay":"...moves the solution a LOT  (ill-conditioned)"}[state]
-    ax.text(2.4,5.05,note,ha="center",fontsize=13.5,color=INK,fontweight="bold")
-    save(f,out("condition-number-sensitivity",state))
-for s in ["original","perturbed","overlay"]: cond(s)
+# ===== §5 condition-number-sensitivity =====
+# 2026-07-16 전용 스크립트로 이관 — src/condition-number-sensitivity.py 가 유일한 렌더러.
+# (여기 있던 간이 구현은 교점 (-5,-4.7)이 캔버스 밖이라 교차 장면이 안 보였고,
+#  본문 수치 x+y=2 / x+1.0001y=2.0001→2.0002, 해 (1,1)→(0,2) 와도 불일치했다.)
 
 # ===== §6 ai-tensor-gpu (신규) : 딥러닝=행렬곱 엔진 / GPU 병렬 =====
 def engine(state):

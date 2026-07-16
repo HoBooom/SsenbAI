@@ -89,6 +89,19 @@ export interface VizFrameState {
   /** index.json 기준 상대 경로 (예: "frames/{viz_id}/{state_id}.webp") */
   frame: string;
   alt: string;
+  /** [additive 2026-07-16] 상태 내부 세부 스텝 — 상태 버튼 **윗줄**에 작은 step
+   *  버튼으로 렌더(예: CPU step 20→21→22 = 한 스텝에 정확히 한 칸).
+   *  frame은 steps[0].frame과 동일(미지원 렌더러 폴백). */
+  steps?: VizFrameStep[];
+}
+
+/** frames 상태의 세부 스텝 하나 — 상태 버튼 위에 놓이는 작은 진행 버튼 */
+export interface VizFrameStep {
+  id: string;
+  label: string;
+  frame: string;
+  /** 생략 시 상태의 alt 사용 */
+  alt?: string;
 }
 
 /** 상태쌍별 짧은 전환 클립(선택) — 없으면 즉시 교체 */
@@ -517,6 +530,27 @@ export interface DiagnosisResult {              // GET …/result = POST …/res
                                                 // 전부 정답이면 null — 프론트는 커리큘럼 첫 레슨 폴백
   claimed: boolean;                             // user 귀속 여부(가입 유도 UI 분기)
   completed_at: string;
+}
+
+/** 진단 문항 관리(검수 콘솔) — GET /admin/diagnostics/items 원소.
+    비리댁션: 학습자 세션과 달리 correct·explanation_md를 포함한다(관리 역할 전용). */
+export interface AdminDiagnosticItem {
+  id: string;                                   // diagnostic_items.id(UUID)
+  item_key: string;                             // assessment.v1 items[].id — 상태 전이 경로 키
+  item_type: DiagnosticItemType;
+  difficulty: Difficulty;
+  status: ContentStatus;                        // draft → in_review → approved → published
+  usage: string[];                              // 예: ["diagnostic"]
+  concept_tags: string[];
+  gap_tag: string | null;
+  binds_lesson: string | null;
+  stem_md: string;                              // markdown+KaTeX $..$
+  stimulus: { code: string; language: string; intentional_error?: boolean } | null;
+  answer_format: "single_choice";
+  options: { id: string; body_md: string; correct: boolean; explanation_md: string }[];
+  explanation_md: string;                       // 종합 해설
+  content_version: number;
+  updated_at: string;
 }
 
 export type FunnelEventType =                   // POST /events — 명세 §9 퍼널 지표 8종

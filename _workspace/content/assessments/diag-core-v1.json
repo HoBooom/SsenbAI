@@ -385,6 +385,1046 @@
       "explanation_md": "배포된 모델의 성능이 서서히 떨어지는 전형적 원인은 데이터 드리프트 — 입력 분포가 학습 시점과 달라지는 현상입니다. 실무 파이프라인의 원칙은 '처방 전에 진단'입니다. 로그로 입력 분포와 예측 분포의 변화를 확인해 원인을 좁힌 뒤에 재학습의 여부와 범위를 정해야 하며, 원인 불명의 재학습은 비용을 쓰고도 같은 하락을 반복하게 만듭니다 — 이 판단을 상시화한 것이 드리프트 모니터링입니다.",
       "status": "in_review",
       "content_version": 1
+    },
+    {
+      "id": "diag-broadcast-bias-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.broadcasting",
+        "math.shape"
+      ],
+      "binds_lesson": "math.linear-algebra-numerics",
+      "gap_tag": "broadcasting",
+      "stem_md": "선형 층의 출력 Z = X @ W의 shape이 (64, 256)입니다. 여기에 shape (256,)인 bias 벡터 b를 더하는 코드 Z + b는 어떻게 동작할까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "shape이 달라 에러가 난다 — 행렬 덧셈은 두 피연산자의 차원 수와 크기가 완전히 같아야 하므로 (64, 256)과 (256,)은 더할 수 없다",
+          "correct": false,
+          "explanation_md": "브로드캐스팅 규칙은 뒤에서부터 차원을 맞춰 비교합니다. (64, 256)과 (256,)은 마지막 차원 256이 일치하므로 b가 64개 행에 자동으로 확장되어 더해집니다 — 에러 없이 성립하는 것이 브로드캐스팅의 핵심입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "b가 첫 번째 행에만 더해지고 나머지 행은 그대로다",
+          "correct": false,
+          "explanation_md": "넘파이·파이토치의 브로드캐스팅은 부족한 차원을 '복제'해 shape을 맞추므로, b는 특정 행이 아니라 64개 행 전부에 같은 값으로 더해집니다. 일부 행에만 적용되는 동작은 존재하지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "브로드캐스팅으로 b가 64개 행 각각에 더해진다 — 모든 샘플이 같은 bias를 공유한다",
+          "correct": true,
+          "explanation_md": "(64, 256) + (256,)은 마지막 차원이 일치하므로 b가 행 방향으로 확장되어 각 샘플에 더해집니다. 선형 층의 bias가 벡터 하나로 저장되고도 배치 전체에 적용되는 이유가 바로 이 규칙입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "b를 (1, 256)으로 reshape하지 않으면 더할 수 없다",
+          "correct": false,
+          "explanation_md": "(1, 256)으로 명시해도 되지만 필수는 아닙니다 — 브로드캐스팅이 (256,)을 자동으로 (1, 256)처럼 취급해 확장하므로 Z + b는 그대로 성립합니다. reshape 없이 되는 것이 이 규칙이 주는 편의입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "브로드캐스팅은 두 배열의 shape을 뒤 차원부터 비교해, 크기가 같거나 한쪽이 1(또는 차원이 없음)이면 자동으로 확장해 연산하는 규칙입니다. (64, 256) + (256,)에서는 b가 64개 행 전부에 복제되어 더해지므로, 배치의 모든 샘플이 같은 bias를 공유합니다 — 신경망 층이 X @ W + b 한 줄로 쓰이는 것은 이 규칙 덕분이며, shape을 읽고 어느 축으로 확장되는지 판단하는 것이 텐서 코드 독해의 기본기입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-lr-divergence-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.sgd",
+        "math.gradient"
+      ],
+      "binds_lesson": "math.optimization",
+      "gap_tag": "learning rate",
+      "stem_md": "학습 중 loss가 몇 스텝 줄어들다가 갑자기 커지기 시작하더니 결국 NaN이 되었습니다. 경사하강법의 수학과 가장 맞닿은 원인은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "층이 깊은 신경망에서 gradient가 0에 가까워져 파라미터가 거의 갱신되지 못하고 학습이 멈췄다(vanishing gradient)",
+          "correct": false,
+          "explanation_md": "gradient가 0에 가까우면 파라미터가 거의 움직이지 않아 loss가 '정체'합니다. 지금 증상은 정체가 아니라 폭주입니다 — loss가 커지다 NaN까지 가는 것은 스텝이 너무 커서 최솟값을 지나쳐 더 높은 곳으로 튀는 발산의 신호입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "learning rate가 너무 커서 스텝이 최솟값을 지나치고, 갈수록 더 높은 지점으로 튀며 발산한다",
+          "correct": true,
+          "explanation_md": "경사하강법의 한 스텝 크기는 $\\eta \\cdot \\nabla L$입니다. $\\eta$가 너무 크면 골짜기 바닥을 지나쳐 반대편 더 가파른 곳에 착지하고, 그곳의 gradient는 더 커서 다음 스텝이 더 멀리 튑니다 — 이 증폭이 반복되면 값이 폭발해 NaN에 도달합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "batch size가 작아 gradient 추정에 노이즈가 섞여 생기는 자연스러운 흔들림이므로 기다리면 회복된다",
+          "correct": false,
+          "explanation_md": "작은 batch는 loss를 위아래로 '흔들리게' 할 수는 있지만, 방향성 있게 커지다 NaN이 되는 것은 노이즈가 아니라 발산입니다. 발산은 기다려도 회복되지 않으며 learning rate를 줄이거나 gradient clipping으로 스텝 크기를 제한해야 합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "loss 함수에 log가 들어 있으면 원래 NaN이 자주 나는 것이 정상이다",
+          "correct": false,
+          "explanation_md": "log 자체가 NaN의 원인은 아닙니다 — $\\log(0)$ 같은 극단 입력이 문제일 수는 있지만, 그 극단 입력을 만든 것이 바로 발산으로 커진 파라미터입니다. '줄다가 커지며 NaN'이라는 시간 순서가 스텝 크기 문제를 가리킵니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "경사하강법은 $\\theta \\leftarrow \\theta - \\eta \\nabla L$로 파라미터를 갱신하며, learning rate $\\eta$는 '한 걸음의 크기'입니다. $\\eta$가 너무 크면 최솟값을 지나쳐 반대편 더 가파른 지점에 착지하고, 커진 gradient가 다음 스텝을 더 키우는 증폭 고리가 만들어져 loss가 폭발합니다 — '줄다가 커지며 NaN'은 이 발산의 전형적 궤적입니다. 처방은 $\\eta$ 축소, warmup 같은 learning rate schedule, gradient clipping이며, 원인을 수학으로 읽을 수 있어야 처방의 근거가 생깁니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-log-prob-underflow-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "hard",
+      "concept_tags": [
+        "math.log-sum-exp",
+        "math.numerical-stability"
+      ],
+      "binds_lesson": "math.information-theory-loss",
+      "gap_tag": "log 확률",
+      "stem_md": "언어모델이 500토큰 문장의 확률을 토큰 확률의 곱 $p_1 \\times p_2 \\times \\cdots \\times p_{500}$으로 계산했더니, 어떤 문장이든 결과가 전부 0.0으로 나옵니다. 올바른 진단은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "모델이 모든 문장을 사실상 불가능하다고 판단해 확률 0을 준 것이다 — 출력된 0.0은 실제 확률을 그대로 반영한 값이다",
+          "correct": false,
+          "explanation_md": "각 토큰 확률이 0.1 안팎이기만 해도 500개의 곱은 $10^{-500}$ 수준입니다. 모델의 판단과 무관하게 float64가 표현할 수 있는 하한(약 $10^{-308}$)보다 작아 0으로 무너진 것(underflow)입니다 — 계산 결과가 0이라고 확률이 0인 것은 아닙니다."
+        },
+        {
+          "id": "b",
+          "body_md": "float64는 float32보다 표현 범위가 훨씬 넓으므로 자료형만 float64로 바꾸면 해결된다 — log 확률의 사용은 필수가 아니라 구현 취향의 문제다",
+          "correct": false,
+          "explanation_md": "float64로 넓혀도 표현 하한은 약 $10^{-308}$입니다 — 500토큰이면 여전히 부족하고, 문장이 길어질수록 어떤 고정 정밀도도 뚫립니다. log 확률의 합은 정밀도를 올리는 임시방편이 아니라 곱을 합으로 바꿔 문제 자체를 없애는 구조적 해법입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "곱셈이 덧셈보다 느리기 때문에 생기는 속도 문제일 뿐, 값 자체는 맞다",
+          "correct": false,
+          "explanation_md": "속도 차이는 부수적이고, 지금은 값 자체가 틀렸습니다. 작은 확률 500개의 곱이 float 표현 하한 아래로 내려가 0이 되는 underflow가 원인입니다 — log를 취하면 $10^{-500}$이 $-500 \\times \\ln 10 \\approx -1151$ 정도의 평범한 수가 되어 안전하게 다뤄집니다."
+        },
+        {
+          "id": "d",
+          "body_md": "작은 확률들의 곱이 float 하한 아래로 내려가 0이 된 것(underflow)이다 — log를 취해 곱을 합으로 바꿔야 한다",
+          "correct": true,
+          "explanation_md": "정확한 진단입니다. $\\log(p_1 p_2 \\cdots p_n) = \\log p_1 + \\cdots + \\log p_n$이므로, $10^{-500}$처럼 표현 불가능한 값도 log 공간에서는 $-1151$ 정도의 평범한 수로 계산됩니다. cross-entropy와 log-likelihood가 전부 log 확률로 정의되는 실무적 이유입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "컴퓨터의 float는 표현할 수 있는 가장 작은 양수에 하한이 있어, 작은 확률을 수백 번 곱하면 값이 그 하한 아래로 내려가 0이 됩니다(underflow). log를 취하면 곱이 합으로 바뀌어 $10^{-500}$ 같은 값도 $-1151$ 정도의 다루기 쉬운 수가 되므로, 언어모델의 문장 log-likelihood·cross-entropy loss·log-sum-exp trick이 전부 log 공간에서 정의됩니다 — '결과가 0.0'을 모델의 판단으로 읽지 않고 수치 표현의 한계로 진단하는 것이 수학과 구현을 잇는 감각입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-axis-mean-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.shape",
+        "math.tensor"
+      ],
+      "binds_lesson": "math.data-representation",
+      "gap_tag": "axis 평균",
+      "stem_md": "X는 (4, 3) 행렬 — 4개 샘플, 3개 특성입니다. 아래 코드의 출력은 무엇일까요?",
+      "stimulus": {
+        "code": "X = np.arange(12).reshape(4, 3)\nm = X.mean(axis=0)\nprint(m.shape)",
+        "language": "python",
+        "intentional_error": false
+      },
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "(3,) — 샘플 축(axis=0)이 접혀 특성별 평균 3개가 남는다",
+          "correct": true,
+          "explanation_md": "axis는 '남길 축'이 아니라 '접어서 없앨 축'입니다. axis=0은 4개 샘플을 따라 평균을 내므로 그 축이 사라지고, 특성 3개 각각의 평균이 담긴 (3,)이 남습니다 — 특성별 통계(평균·표준편차)를 구하는 표준 패턴입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "(4,) — axis=0은 첫 번째 축을 남기라는 뜻이므로 각 샘플의 평균 4개가 남는다",
+          "correct": false,
+          "explanation_md": "각 샘플의 평균을 원할 때의 결과지만, 그것은 axis=1(특성 축을 접기)입니다. axis=0은 반대로 샘플 축을 접어 특성별 평균 (3,)을 만듭니다 — 'axis = 사라지는 축'으로 기억하면 헷갈리지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "(4, 3) — 평균은 원소 값을 요약할 뿐 배열의 shape은 바꾸지 않는다",
+          "correct": false,
+          "explanation_md": "축을 지정한 평균은 그 축을 접어 차원을 하나 줄입니다. shape이 유지되는 것은 keepdims=True를 명시했을 때뿐이며, 기본 동작에서는 (4, 3)에서 axis=0이 사라진 (3,)이 됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "() — 전체 평균 스칼라 하나가 남는다",
+          "correct": false,
+          "explanation_md": "전체 평균 스칼라는 axis를 지정하지 않은 X.mean()의 결과입니다. axis=0을 지정하면 그 축만 접히므로 나머지 축(특성 3개)이 남아 (3,)이 됩니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "축 지정 연산(mean·sum·max 등)에서 axis는 '그 방향으로 훑어서 접는 축'입니다. (4, 3)에서 axis=0은 샘플 방향으로 평균을 내 특성별 평균 (3,)을 남기고, axis=1은 특성 방향으로 접어 샘플별 평균 (4,)를 남깁니다 — 결과 shape은 원래 shape에서 지정한 축을 지운 것과 같습니다. 데이터 전처리(특성별 표준화)부터 loss 집계까지 매일 쓰이는 규칙이므로, 코드를 보고 '무엇이 사라지는가'를 즉시 읽을 수 있어야 합니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-zero-grad-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.zero-grad",
+        "math.gradient"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "zero_grad",
+      "stem_md": "PyTorch 학습 루프입니다. 에러 없이 잘 돌지만 학습이 갈수록 불안정해집니다. 이 코드가 실제로 하는 일은 무엇일까요?",
+      "stimulus": {
+        "code": "for x, y in loader:\n    loss = criterion(model(x), y)\n    loss.backward()\n    optimizer.step()",
+        "language": "python",
+        "intentional_error": true
+      },
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "backward()가 호출될 때마다 계산 그래프 전체에서 gradient를 새로 계산해 각 파라미터의 이전 .grad 값을 덮어쓰므로, 이 루프는 문제 없이 올바르게 학습된다",
+          "correct": false,
+          "explanation_md": "PyTorch의 backward()는 gradient를 덮어쓰지 않고 각 파라미터의 .grad에 '더합니다'(accumulate). 그래서 zero_grad()로 매 스텝 비워 주지 않으면 이전 배치들의 gradient가 계속 쌓입니다 — 문제 없어 보이는 것이 이 버그의 함정입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "step()이 두 번 이상 호출될 때만 문제가 생긴다",
+          "correct": false,
+          "explanation_md": "step() 호출 횟수와 무관하게, 문제는 backward()가 호출될 때마다 .grad에 값이 누적된다는 데 있습니다. 루프의 두 번째 배치부터 이미 첫 배치의 gradient가 섞인 방향으로 업데이트가 일어납니다."
+        },
+        {
+          "id": "c",
+          "body_md": "optimizer.zero_grad()가 없어 배치마다 gradient가 .grad에 누적되고, 갈수록 커진 gradient로 업데이트된다",
+          "correct": true,
+          "explanation_md": "backward()는 .grad에 값을 '더하는' 연산이므로, 매 스텝 zero_grad()로 비우지 않으면 과거 배치의 gradient가 전부 합쳐집니다. 스텝이 점점 커지고 방향도 오염되어 학습이 불안정해집니다 — 루프 시작에 optimizer.zero_grad() 한 줄이 필요합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "loss를 변수에 담아 두면 이전 배치의 계산 그래프가 재사용되어 틀린 gradient가 나온다",
+          "correct": false,
+          "explanation_md": "loss를 변수에 담는 것은 지극히 정상적인 코드이고, 그래프는 forward마다 새로 만들어지므로 재사용 문제도 아닙니다. 이 루프의 결함은 그래프가 아니라 .grad 버퍼 — backward()가 누적한 gradient를 비우는 zero_grad() 호출이 빠졌다는 점입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "PyTorch의 backward()는 gradient를 .grad에 '누적'하도록 설계되어 있습니다(여러 미니배치의 gradient를 모아 한 번에 갱신하는 gradient accumulation 기법을 지원하기 위해서입니다). 따라서 일반적인 학습 루프는 zero_grad() → backward() → step()의 3박자를 지켜야 하며, zero_grad()가 빠지면 과거 배치의 gradient가 섞여 스텝이 커지고 방향이 오염됩니다 — 에러 없이 도는 코드가 조용히 잘못 학습하는 대표 사례이므로, 루프를 읽을 때 이 3박자부터 확인하는 습관이 필요합니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-detach-grad-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.gradient"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "gap_tag": "detach",
+      "stem_md": "아래 코드에서 backward()가 실행된 뒤, gradient는 어디까지 흘러갈까요?",
+      "stimulus": {
+        "code": "z = encoder(x)\nz_fixed = z.detach()\nout = head(z_fixed)\nloss = criterion(out, y)\nloss.backward()",
+        "language": "python",
+        "intentional_error": false
+      },
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "detach()는 값을 복사만 할 뿐이므로 encoder와 head 모두에 gradient가 흘러 함께 학습된다",
+          "correct": false,
+          "explanation_md": "detach()가 없다면 맞는 설명입니다. 하지만 z.detach()는 z와 같은 값을 갖되 계산 그래프에서 잘려 나온 텐서를 만들므로, backward()의 gradient는 z_fixed에서 멈추고 encoder까지 거슬러 가지 못합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "head까지만 흐른다 — detach()가 계산 그래프를 끊어 encoder는 gradient를 받지 못한다",
+          "correct": true,
+          "explanation_md": "detach()는 값은 공유하되 그래프 연결을 끊은 텐서를 반환합니다. loss에서 출발한 gradient는 head를 지나 z_fixed에서 멈추므로 encoder의 파라미터는 .grad를 받지 못합니다 — 사전학습된 인코더를 고정하고 head만 학습하는 전형적 패턴입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "detach()는 텐서를 CPU로 복사하는 함수라서 GPU 학습이 느려질 뿐이다",
+          "correct": false,
+          "explanation_md": "CPU로 옮기는 것은 .cpu()이고, detach()는 장치를 바꾸지 않습니다. detach()의 역할은 메모리 이동이 아니라 계산 그래프의 절단 — gradient가 그 지점을 거슬러 올라가지 못하게 만드는 것입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "backward()에서 에러가 난다 — 계산 그래프가 중간에 끊긴 텐서로 만든 loss는 미분 경로를 되짚어 갈 수 없기 때문이다",
+          "correct": false,
+          "explanation_md": "에러가 나지 않습니다. z_fixed는 head 입장에서 '입력 데이터'처럼 취급될 뿐이고, head부터 loss까지는 새 그래프가 정상적으로 만들어집니다. backward()는 그 새 그래프를 따라 head까지만 gradient를 전달합니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "자동미분은 연산의 연결(계산 그래프)을 따라 chain rule로 gradient를 거슬러 보내는데, detach()는 그 연결을 특정 지점에서 자르는 스위치입니다. 잘린 지점 이후(head)는 정상 학습되고 이전(encoder)은 gradient를 받지 못하므로, 사전학습 모델 고정(freeze), GAN의 판별자 학습 시 생성자 고정, 강화학습의 타깃 고정처럼 '이 부분은 이번 업데이트에서 건드리지 않겠다'는 의도를 코드로 표현할 때 쓰입니다 — detach의 위치를 읽으면 그 학습 코드의 의도가 읽힙니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-view-copy-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "hard",
+      "concept_tags": [
+        "math.view-vs-copy",
+        "math.tensor"
+      ],
+      "binds_lesson": "math.data-representation",
+      "gap_tag": "view vs copy",
+      "stem_md": "아래 코드의 출력은 무엇일까요?",
+      "stimulus": {
+        "code": "a = np.arange(6).reshape(2, 3)   # [[0, 1, 2], [3, 4, 5]]\nb = a[0]        # 기본 슬라이싱\nc = a[a > 2]    # 불리언 인덱싱\nb[0] = 100\nc[0] = 200\nprint(a[0, 0], a[1, 0])",
+        "language": "python",
+        "intentional_error": false
+      },
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "0 3 — 인덱싱은 방식과 무관하게 항상 새 배열을 복사해 돌려주므로, b와 c를 어떻게 수정해도 원본 a는 변하지 않는다",
+          "correct": false,
+          "explanation_md": "기본 슬라이싱 a[0]은 복사본이 아니라 원본 메모리를 공유하는 view입니다. 따라서 b[0] = 100은 a[0, 0]을 직접 바꿉니다. 반면 불리언 인덱싱은 복사본이라 c의 수정은 a에 닿지 않습니다 — 두 인덱싱 방식의 차이가 이 문제의 핵심입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "100 200 — 넘파이는 성능을 위해 복사를 피하므로 b와 c 모두 원본 메모리를 공유하고, 수정이 a에 그대로 반영된다",
+          "correct": false,
+          "explanation_md": "불리언 인덱싱 a[a > 2]는 조건에 맞는 원소들을 '새 배열로 복사'합니다. 선택되는 원소가 메모리에 연속으로 놓여 있다는 보장이 없어 view를 만들 수 없기 때문입니다. 따라서 c[0] = 200은 a[1, 0]에 반영되지 않고 3이 그대로 출력됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "100 3 — 기본 슬라이싱(view)의 수정만 원본에 반영되고, 불리언 인덱싱(copy)의 수정은 반영되지 않는다",
+          "correct": true,
+          "explanation_md": "a[0]은 원본 메모리를 공유하는 view라서 b[0] = 100이 a[0, 0]을 바꾸고, a[a > 2]는 새로 복사된 배열이라서 c[0] = 200은 원본과 무관합니다. '수정이 원본에 반영되는가'는 그 인덱싱이 view를 주는지 copy를 주는지에 달려 있습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "에러가 난다 — view로 만든 배열은 읽기 전용이라 원소에 값을 대입할 수 없다",
+          "correct": false,
+          "explanation_md": "view는 읽기 전용이 아니라 원본 메모리를 공유하는 '쓰기 가능한 창'입니다 — 수정하면 원본이 함께 바뀝니다. 읽기 전용이 되는 것은 writeable 플래그를 직접 끈 특수한 경우뿐이며, 이 코드는 에러 없이 100 3을 출력합니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "넘파이의 기본 슬라이싱(a[0], a[:, 1:] 등)은 데이터를 복사하지 않고 원본 메모리를 공유하는 view를 돌려주고, 불리언·정수 배열 인덱싱(fancy indexing)은 새 배열로 복사합니다. 그래서 view를 수정하면 원본이 함께 바뀌고(의도치 않은 원본 오염), copy를 수정하면 원본에 반영되지 않습니다(의도한 수정의 증발) — 양쪽 모두 에러 없이 조용히 일어나는 것이 위험한 지점입니다. 전처리 코드에서 배열을 잘라 수정할 때는 지금 손에 든 것이 view인지 copy인지부터 판단해야 하며, 명시적 복사가 필요하면 .copy()를 씁니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-timeseries-split-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "ai_code_verification",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.data-leakage",
+        "ml.train-test-split"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "시계열 split",
+      "stem_md": "GPT가 만든 주가 예측용 데이터 분할 코드입니다. 실행도 되고 test 점수도 잘 나옵니다 — 어디가 위험할까요?",
+      "stimulus": {
+        "code": "df = load_stock_prices()          # 2019~2025 일별 시세\nX, y = make_features(df)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, shuffle=True, random_state=42\n)",
+        "language": "python",
+        "intentional_error": true
+      },
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "random_state를 고정하면 안 된다 — 매번 다른 split이 필요하다",
+          "correct": false,
+          "explanation_md": "random_state 고정은 실험 재현을 위한 좋은 습관입니다. 문제는 시드가 아니라 shuffle 자체 — 시간 순서가 있는 데이터를 무작위로 섞으면 미래의 시세가 train에 들어가, 모델이 '미래를 본 상태'로 과거를 예측하게 됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "test_size=0.2는 너무 작다 — 절반은 test로 남겨야 한다",
+          "correct": false,
+          "explanation_md": "20% test는 통상적인 비율이며 크기 자체는 위험이 아닙니다. 진짜 위험은 shuffle=True — 시계열을 무작위로 섞으면 train 곳곳에 미래 시점이 섞여 들어가, 평가 점수가 배포 성능보다 부풀려집니다."
+        },
+        {
+          "id": "c",
+          "body_md": "문제 없다 — shuffle은 train과 test의 분포를 고르게 맞춰 평가를 안정시키므로 오히려 권장되는 옵션이다",
+          "correct": false,
+          "explanation_md": "순서가 없는 데이터라면 맞는 말이지만, 시계열에서는 shuffle이 곧 미래 유출입니다. 2024년의 시세로 학습한 모델이 2021년을 '예측'하는 식의 평가가 되어, 실전에서는 재현될 수 없는 점수가 나옵니다."
+        },
+        {
+          "id": "d",
+          "body_md": "시계열을 무작위로 섞어 미래 데이터가 train에 유출됐다 — 시점 기준으로 잘라야 한다",
+          "correct": true,
+          "explanation_md": "정확한 진단입니다. 배포된 모델은 언제나 과거로 미래를 예측하므로 평가도 같은 방향이어야 합니다. 특정 시점 이전을 train, 이후를 test로 자르거나 TimeSeriesSplit 같은 순서 보존 분할을 써야 합니다 — 'test 점수가 잘 나온다'는 사실 자체가 유출의 경고 신호일 수 있습니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "train_test_split의 기본 shuffle은 '샘플 간 순서가 무의미하다'는 가정 위에 서 있습니다. 시계열에서는 이 가정이 깨집니다 — 무작위로 섞는 순간 미래의 데이터가 train에 들어가고, 모델은 평가 시점의 답을 간접적으로 이미 본 상태가 됩니다(temporal leakage). 올바른 분할은 시점 기준 절단(과거=train, 미래=test) 또는 TimeSeriesSplit이며, AI가 생성한 코드가 매끄럽게 돌고 점수까지 좋을 때일수록 데이터의 시간 구조를 사람이 확인해야 합니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-stratify-missing-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "ai_code_verification",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.imbalanced-data",
+        "ml.train-test-split"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "stratify",
+      "stem_md": "GPT가 만든 불량 탐지 학습·평가 코드입니다(양성 비율 2%, 총 5,000건). 실행은 잘 되는데 random_state를 바꿀 때마다 recall이 크게 출렁입니다. 숨은 위험은 무엇일까요?",
+      "stimulus": {
+        "code": "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.1, random_state=42\n)\nmodel.fit(X_train, y_train)\nprint(recall_score(y_test, model.predict(X_test)))",
+        "language": "python",
+        "intentional_error": true
+      },
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "stratify=y가 없어 test에 양성이 몇 건 안 들어가고, 그 몇 건에 recall이 통째로 좌우된다",
+          "correct": true,
+          "explanation_md": "양성 2%면 test 500건에 양성은 기대값 10건 안팎이고, stratify 없이는 이보다 훨씬 적거나 치우치게 들어갈 수 있습니다. 양성 6건짜리 test에서는 한 건의 정오가 recall을 17%p씩 흔듭니다 — stratify=y로 클래스 비율을 보존해야 평가가 안정됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "recall은 원래 출렁임이 큰 지표이므로, accuracy로 바꿔 보고하면 출렁임이 사라진다",
+          "correct": false,
+          "explanation_md": "accuracy는 98%를 차지하는 음성에 좌우되어 안정적으로 '보일' 뿐, 불량을 얼마나 잡는지는 말해 주지 않습니다. 지표를 바꿔 증상을 가리는 것이 아니라 출렁임의 원인 — test의 양성 표본이 너무 적고 비율이 보존되지 않는 분할 — 을 고쳐야 합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "test_size를 0.5로 늘려 test에 들어가는 양성 표본 수 자체를 키우면 해결된다",
+          "correct": false,
+          "explanation_md": "test를 키우면 양성 수가 늘어 출렁임이 다소 줄지만, 학습 데이터를 절반이나 포기하는 비싼 처방이고 분할마다 비율이 치우치는 문제 자체는 남습니다. 데이터를 잃지 않고 원인을 고치는 방법은 stratify=y로 분할 시 클래스 비율을 보존하는 것입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "recall 출렁임은 모델 학습의 무작위성이 원인이므로, 같은 데이터로 model.fit을 여러 번 반복해 점수의 평균을 내면 안정된다",
+          "correct": false,
+          "explanation_md": "같은 split에서 fit을 반복해도 test에 담긴 양성 표본이 적다는 사실은 변하지 않습니다. 출렁임의 근원은 모델의 무작위성이 아니라 분할의 무작위성입니다 — stratify로 비율을 고정하고, 필요하면 교차검증으로 여러 분할의 결과를 평균하는 것이 올바른 방향입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "불균형 데이터에서 무작위 분할은 소수 클래스의 표본 수를 운에 맡기는 일입니다. 양성 2%·test 500건이면 양성은 10건 안팎인데, 이 작은 표본에서는 한두 건의 결과가 recall 같은 소수 클래스 지표를 크게 흔듭니다 — 'random_state를 바꾸면 점수가 출렁인다'는 증상이 그 신호입니다. train_test_split에 stratify=y를 주면 train과 test의 클래스 비율이 보존되어 평가가 안정되며, 더 견고하게는 StratifiedKFold 교차검증으로 여러 분할을 평균합니다. AI가 만든 분할 코드에서 stratify 유무는 사람이 확인해야 할 단골 검증 포인트입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-test-early-stopping-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "ai_code_verification",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.data-leakage",
+        "ml.train-val-split"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "test로 모델 선택",
+      "stem_md": "GPT가 만든 학습 코드입니다. model.eval()과 no_grad도 갖췄고 실행도 완벽합니다 — 그런데 마지막에 출력되는 '최종 성능'을 그대로 보고하면 왜 위험할까요?",
+      "stimulus": {
+        "code": "best_acc = 0.0\nfor epoch in range(100):\n    train_one_epoch(model, train_loader)\n    acc = evaluate(model, test_loader)   # 매 에폭 test로 평가\n    if acc > best_acc:\n        best_acc = acc\n        torch.save(model.state_dict(), \"best.pt\")\nprint(f\"최종 성능: {best_acc:.3f}\")",
+        "language": "python",
+        "intentional_error": true
+      },
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "best가 갱신될 때마다 torch.save를 호출하므로 학습이 길어지면 디스크 공간이 부족해질 수 있다",
+          "correct": false,
+          "explanation_md": "같은 경로에 덮어쓰므로 디스크는 문제가 되지 않습니다. 위험은 저장 방식이 아니라 선택 기준 — 100번의 에폭 중 test 점수가 가장 좋은 순간을 test 자신으로 골랐다는 사실이, test를 더 이상 공정한 심판이 아니게 만듭니다."
+        },
+        {
+          "id": "b",
+          "body_md": "test로 best 모델을 '선택'했으므로 test가 이미 모델 결정에 쓰였다 — best_acc는 낙관적으로 부풀려진 추정치다",
+          "correct": true,
+          "explanation_md": "100개의 후보(에폭) 중 test 점수가 최고인 것을 고르면, 그 최고점에는 실력과 함께 '우연히 test에 잘 맞은 운'이 섞여 들어갑니다. 선택은 validation set으로 하고 test는 최종 확정 후 단 한 번만 — 그래야 보고하는 숫자가 배포 성능의 공정한 추정치가 됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "에폭마다 평가하면 학습이 느려지므로 10에폭마다 평가해야 한다",
+          "correct": false,
+          "explanation_md": "평가 주기는 속도의 문제일 뿐 통계적 위험이 아닙니다. 주기를 10에폭으로 늘려도 'test 점수로 모델을 고른다'는 구조가 남아 있는 한, 보고되는 best_acc는 여전히 test에 맞춰 선택된 낙관적 수치입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "문제 없다 — test는 evaluate에만 쓰였고 학습의 gradient 계산(backward)에는 한 번도 들어가지 않았으므로 leakage에 해당하지 않는다",
+          "correct": false,
+          "explanation_md": "gradient에 닿지 않아도 '어느 모델을 최종으로 삼을지'라는 결정에 test가 쓰이면 그것도 유출입니다. 100번의 시도 중 test 최고점을 고르는 순간 test는 '미래 데이터의 대역'이라는 자격을 잃습니다 — 선택용 데이터는 validation이어야 합니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "leakage는 gradient를 타고만 일어나는 것이 아닙니다. early stopping·하이퍼파라미터 튜닝·best 모델 저장처럼 '여러 후보 중 하나를 고르는 결정'에 test가 쓰이면, 최종 점수에는 우연히 test에 잘 맞은 후보를 골라낸 선택 편향이 섞여 실제 배포 성능보다 좋게 보고됩니다. 올바른 구조는 train/validation/test 3분할 — validation으로 선택(early stopping·튜닝)하고, test는 모든 결정이 끝난 뒤 단 한 번 측정합니다. 형식(eval 모드·no_grad)이 완벽한 AI 생성 코드일수록, 데이터가 '어떤 결정'에 쓰이는지를 사람이 추적해야 합니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-deprecated-api-prompt-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.error-message-reading"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "에러 컨텍스트 전달",
+      "stem_md": "GPT가 만들어 준 데이터 전처리 코드를 실행했더니 `AttributeError: 'DataFrame' object has no attribute 'append'` 에러가 났습니다 — 제거된 옛 pandas API를 쓴 코드였습니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"코드가 안 돌아가고 에러가 나. 전처리 로직을 처음부터 다시 짜줘\"",
+          "correct": false,
+          "explanation_md": "무엇이 왜 실패했는지 정보가 없으면 AI는 학습 데이터에서 흔했던 옛 API로 또 짤 가능성이 높습니다. 같은 실패를 반복하지 않으려면 에러 메시지와 실행 환경을 함께 전달해야 합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"append 부분에서만 에러가 나니까 그 줄을 try/except로 감싸서 에러 없이 조용히 넘어가게 해줘\"",
+          "correct": false,
+          "explanation_md": "try/except는 에러 메시지를 숨길 뿐, append가 실행되지 않는다는 사실은 그대로입니다 — 전처리 결과가 조용히 비어 있는 더 나쁜 상태가 됩니다. 에러는 감출 대상이 아니라 AI에게 전달할 가장 좋은 단서입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"에러 메시지 전문과 내 pandas 버전(2.2)을 줄게. 현재 버전의 권장 API로 수정해줘\"",
+          "correct": true,
+          "explanation_md": "AI는 학습 시점의 API를 기억하므로, 지금 내 환경(라이브러리 버전)과 실제 에러 전문이 있어야 정확한 수정(예: `pd.concat`으로 교체)을 내놓을 수 있습니다. 에러 메시지 + 환경 정보 + 원하는 결과 — AI 협업의 기본 컨텍스트 3종입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"pandas를 이 코드가 돌아가던 옛 버전으로 되돌리는 명령을 알려줘\"",
+          "correct": false,
+          "explanation_md": "코드 한 조각을 위해 라이브러리를 다운그레이드하면 다른 코드·의존 패키지와 충돌하고, 보안 패치도 잃습니다. 환경을 코드에 맞추는 것이 아니라 코드를 현재 환경에 맞추는 것이 기본 방향입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "AI가 낸 코드가 에러를 내면, 가장 좋은 다음 요청은 '다시 해줘'가 아니라 **에러 메시지 전문 + 내 환경 정보(라이브러리 버전) + 원하는 결과**를 함께 주는 것입니다. AI는 학습 시점까지의 API를 기억하므로 버전 정보가 없으면 같은 옛 API를 반복하기 쉽습니다 — 에러 메시지는 감추거나 우회할 대상이 아니라, 문제를 한 번에 좁혀 주는 가장 값싼 단서입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-loss-nan-prompt-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.gradient-clipping",
+        "math.numerical-stability"
+      ],
+      "binds_lesson": "math.optimization",
+      "gap_tag": "loss NaN 진단",
+      "stem_md": "학습을 시작하고 몇십 step 만에 loss가 점점 커지더니 `nan`이 되었습니다. GPT가 작성한 학습 코드는 문법적으로 문제가 없습니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"loss가 커지다 nan이 된 로그를 줄게. learning rate·gradient 폭주·log(0) 순으로 점검해줘\"",
+          "correct": true,
+          "explanation_md": "loss가 '점점 커지다' nan이 되는 것은 발산의 전형적 인과 사슬 — learning rate가 커서 gradient가 폭주하고, 커진 값이 exp/log를 지나며 overflow·log(0)로 무너지는 경로입니다. 증상 로그와 원인 가설의 우선순위를 함께 주면 AI의 답이 검증 가능한 점검 코드로 돌아옵니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"loss가 nan이 된 배치는 그냥 건너뛰고 다음 배치로 넘어가서 학습이 계속 진행되게 코드를 고쳐줘\"",
+          "correct": false,
+          "explanation_md": "nan 배치를 건너뛰어도 발산의 원인(과대한 learning rate, 수치 불안정)은 그대로라 다음 배치에서 또 나옵니다. 증상을 우회하는 요청은 문제를 미룰 뿐, 원인의 점검 절차를 요청하는 것이 순서입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"지금 쓰는 loss 함수가 수치적으로 불안정한 것 같아. 더 안정적인 손실 함수로 바꿔서 다시 학습해줘\"",
+          "correct": false,
+          "explanation_md": "손실 함수가 원인일 수도 있지만, 진단 없이 부품부터 교체하는 요청입니다. learning rate가 과대한 상태라면 어떤 손실 함수로 바꿔도 같은 발산이 재현됩니다 — 교체는 원인이 좁혀진 뒤의 처방입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"가중치 초기화 운이 나빴던 것 같아. 시드를 바꿔 다시 초기화해서 한 번 더 돌려줘\"",
+          "correct": false,
+          "explanation_md": "재시도는 운에 맡기는 선택입니다. 초기화 운이 좋아 몇 step 더 버틸 수는 있어도, 과대한 learning rate나 log(0) 같은 구조적 원인이 있으면 결국 같은 자리에서 무너집니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "loss가 nan이 되는 흔한 경로는 (1) learning rate 과대 → loss 증가·발산, (2) gradient 폭주(clipping 부재), (3) $\\log(0)$·overflow 같은 수치 불안정입니다. '점점 커지다 nan'이라는 증상은 이 인과 사슬을 가리키므로, AI에게는 증상 로그와 함께 **원인 후보의 점검 순서**를 요청하는 것이 가장 좋습니다 — 우회(배치 건너뛰기)·교체(손실 함수)·재시도(재초기화)는 모두 진단을 건너뛴 요청입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-single-class-prompt-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.imbalanced-data",
+        "ml.precision-recall"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "단일 클래스 예측",
+      "stem_md": "3개 클래스 분류 모델을 학습했는데, 어떤 입력을 넣어도 예측이 전부 클래스 0으로만 나옵니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"예측이 한 클래스로 몰리지 않게 출력에 무작위성을 섞어줘\"",
+          "correct": false,
+          "explanation_md": "무작위성을 섞으면 예측이 다양해 보일 뿐, 모델이 배운 것은 그대로입니다 — 예측이 아니라 주사위가 됩니다. 몰림 자체가 증상이므로 왜 몰리는지(데이터 쏠림·학습 실패)를 진단하는 요청이 먼저입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"모델이 너무 단순해서 그런 것 같아. 층수를 늘려 더 큰 모델로 다시 학습해줘\"",
+          "correct": false,
+          "explanation_md": "용량 부족으로 단정한 요청입니다. 학습 데이터가 클래스 0에 쏠려 있다면, '전부 0'이라고 답하는 것이 손실을 가장 쉽게 낮추는 길이라 큰 모델도 똑같이 행동합니다 — 원인이 데이터에 있으면 모델을 키워도 증상은 남습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"learning rate를 낮춰서 처음부터 다시 돌려줘\"",
+          "correct": false,
+          "explanation_md": "가능한 원인 후보 하나를 골라 찍는 요청입니다. learning rate 문제라면 보통 loss 발산 같은 다른 증상이 함께 나타납니다 — '전부 한 클래스'라는 증상에서 가장 먼저 세울 가설은 하이퍼파라미터가 아니라 데이터의 클래스 분포입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"학습 데이터의 클래스 분포와 혼동행렬을 뽑는 진단 코드를 먼저 만들어줘\"",
+          "correct": true,
+          "explanation_md": "'전부 한 클래스'의 가장 흔한 원인은 학습 데이터가 그 클래스에 쏠려 있는 것입니다. 클래스 분포로 쏠림을 확인하고 혼동행렬·클래스별 precision·recall로 나머지 클래스가 정말 전멸인지 확인하면, 다음 처방(리샘플링·클래스 가중치·손실 조정)이 근거를 갖습니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "모델이 한 클래스만 내놓는 증상의 1순위 가설은 **학습 데이터의 클래스 쏠림**입니다 — 다수 클래스만 답해도 평균 손실이 충분히 낮아지기 때문입니다. 따라서 좋은 다음 요청은 모델을 바꾸거나 출력을 꾸미는 것이 아니라, 클래스 분포와 혼동행렬·클래스별 지표를 뽑아 증상의 원인을 확정하는 진단 코드입니다. 원인이 확인된 뒤에야 클래스 가중치·리샘플링 같은 처방이 의미를 갖습니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-score-jump-prompt-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.data-leakage",
+        "ml.train-test-split"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "점수 급등 의심",
+      "stem_md": "GPT에게 새 피처를 만들어 달라고 했더니 validation AUC가 0.74에서 0.99로 단숨에 뛰었습니다. 코드는 정상 실행됩니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"성능이 확인됐으니 이 피처들을 포함해서 배포용 추론 코드로 정리해줘\"",
+          "correct": false,
+          "explanation_md": "0.74에서 0.99로의 급등은 축하가 아니라 의심의 신호입니다. 실전에서는 예측 시점에 존재하지 않는 정보(타깃 이후의 기록)가 피처에 섞였을 때 이런 점수가 나옵니다 — 배포하면 그 정보가 없어 성능이 무너집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"새 피처 각각의 생성 시점·집계 범위·split 이전 계산 여부를 추적해 leakage를 점검해줘\"",
+          "correct": true,
+          "explanation_md": "갑작스러운 점수 급등의 1순위 용의자는 leakage입니다. 피처가 타깃 이후 시점의 정보로 만들어졌는지, 집계가 전체 데이터(validation 포함) 기준인지, 전처리가 split 이전에 수행됐는지 — 데이터가 흐른 경로를 피처 단위로 추적하는 것이 leakage를 잡는 유일한 방법입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"효과가 좋으니 같은 방식으로 피처를 더 만들어서 1.0까지 올려줘\"",
+          "correct": false,
+          "explanation_md": "leakage로 부풀려진 점수라면 같은 방식의 피처는 부풀림을 더 키울 뿐입니다. 점수가 완벽에 가까워질수록 배포 후의 낙차만 커집니다 — 재현 방법을 늘리기 전에 점수의 출처를 검증해야 합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"아직 안 쓴 test셋이 있으니 거기서도 점수를 재서 이 성능이 진짜인지 교차 확인해줘\"",
+          "correct": false,
+          "explanation_md": "그럴듯하지만 함정입니다. 피처 생성·집계가 전체 데이터 기준으로 수행됐다면 test셋에도 이미 같은 정보가 새어 들어가 있어, test 점수도 함께 부풀어 '진짜'처럼 보입니다. leakage는 다른 데이터로 점수를 다시 재는 것이 아니라 데이터 흐름을 추적해야 잡힙니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "실무에서 점수가 갑자기 크게 뛰면 가장 먼저 세울 가설은 '모델이 좋아졌다'가 아니라 **'답이 새어 들어갔다(leakage)'**입니다. 점검 축은 세 가지 — (1) 피처 생성 시점: 예측 시점에 존재할 수 없는 미래 정보인가, (2) 집계 범위: 통계가 validation·test까지 포함해 계산됐는가, (3) 처리 순서: split 이전에 전체 데이터로 전처리했는가. 다른 셋에서 점수를 다시 재는 것으로는 잡히지 않는 경우가 많아(같은 오염 공유), 데이터 흐름 추적을 요청하는 것이 올바른 다음 프롬프트입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-cancer-recall-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.precision-recall"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "recall 우선 판단",
+      "stem_md": "암 1차 선별 검사 모델을 평가합니다. 놓친 환자는 치료 시기를 잃고, 양성 판정을 받은 사람은 정밀 검사를 한 번 더 받습니다. 어떤 지표를 우선해야 할까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "precision — 양성 판정이 얼마나 정확한지가 우선이다",
+          "correct": false,
+          "explanation_md": "precision을 올리려면 확실한 경우에만 양성이라 답하게 되어, 애매한 환자를 놓치게 됩니다. 이 상황에서 놓침의 비용(치료 시기 상실)은 오탐의 비용(정밀 검사 한 번)보다 압도적으로 크므로 방향이 반대입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "recall — 실제 환자를 놓치지 않는 것이 우선이다",
+          "correct": true,
+          "explanation_md": "recall은 '실제 환자 중 몇 %를 잡아냈는가'입니다. 1차 선별의 역할은 환자를 놓치지 않고 정밀 검사로 넘기는 것이고, 오탐의 비용은 추가 검사 한 번으로 흡수됩니다 — 오류 비용이 비대칭이면 비용이 큰 쪽의 오류를 줄이는 지표를 우선합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "accuracy — 전체 정답률이 가장 종합적인 지표다",
+          "correct": false,
+          "explanation_md": "환자가 소수인 선별 검사에서 accuracy는 전부 '정상'이라고 답해도 높게 나오는 지표입니다. 종합적으로 보이지만 정작 '환자를 몇 명 놓쳤는가'라는 이 문제의 핵심 질문에는 답하지 못합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "precision과 recall은 함께 오르므로 어느 쪽을 봐도 결과는 같다",
+          "correct": false,
+          "explanation_md": "두 지표는 판정 문턱(threshold)을 사이에 두고 반대로 움직이는 트레이드오프 관계입니다. 문턱을 낮추면 recall이 오르는 대신 precision이 내려갑니다 — 함께 오르지 않기 때문에 상황의 비용 구조에 따라 어느 쪽을 우선할지 골라야 합니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "지표 선택은 오류 비용의 번역입니다. 이 상황은 놓침(false negative)의 비용이 오탐(false positive)의 비용보다 훨씬 크므로, '실제 환자 중 몇 %를 잡았는가'인 recall을 우선하고 판정 문턱을 낮게 잡습니다 — 오탐의 부담은 2차 정밀 검사가 흡수합니다. 반대로 스팸 필터처럼 오탐(중요 메일 차단)의 비용이 큰 문제라면 precision을 우선합니다. 같은 모델이라도 문제의 비용 구조가 지표를 결정합니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-val-deploy-gap-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.train-val-split",
+        "ml.data-leakage"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "시간 기준 분할",
+      "stem_md": "수요 예측 모델이 validation에서는 오차가 작았는데, 배포 첫 주부터 성능이 눈에 띄게 나쁩니다. 확인해 보니 validation 데이터는 전체 기간에서 무작위로 뽑아 만든 것이었습니다. 가장 가능성 높은 원인은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "무작위 분할이 '미래를 예측하는' 배포 상황을 재현하지 못했다 — 시간 기준 분할로 검증해야 한다",
+          "correct": true,
+          "explanation_md": "무작위로 뽑으면 validation 각 시점의 앞뒤 데이터가 학습에 들어가 있어, 모델이 사실상 '전후 상황을 알고' 맞히는 셈이 됩니다. 배포에서는 과거만 알고 미래를 맞혀야 하므로 점수가 낙관적으로 부풀었던 것입니다 — 과거로 학습하고 가장 최근 구간으로 검증하는 시간 기준 분할이 배포 상황의 올바른 리허설입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "배포 서버의 하드웨어와 라이브러리 버전이 학습 환경과 달라 예측값이 어긋났다 — 서빙 인프라 구성부터 점검해야 한다",
+          "correct": false,
+          "explanation_md": "같은 모델에 같은 입력이 들어가면 서버가 달라도 출력은 같습니다(결정론적 추론). 서버 문제라면 무작위한 오동작으로 나타나지, '첫 주부터 일관되게 나쁨'이라는 체계적 하락은 데이터·검증 설계 쪽 원인을 가리킵니다."
+        },
+        {
+          "id": "c",
+          "body_md": "validation 표본이 너무 커서 점수가 낙관적으로 과대평가되었다",
+          "correct": false,
+          "explanation_md": "표본이 크면 점수의 추정이 오히려 안정적이고 정확해집니다. 문제는 표본의 크기가 아니라 구성 방식 — 어떤 시점의 데이터를 어느 쪽에 넣었는가입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "모델이 너무 단순해서 실서비스의 복잡한 수요 패턴을 감당하지 못했다 — 더 큰 모델이 필요하다",
+          "correct": false,
+          "explanation_md": "용량 부족이 원인이라면 validation에서도 오차가 컸을 것입니다. validation만 좋고 배포에서 나쁜 괴리는 모델의 능력이 아니라 검증이 배포 상황을 닮지 않았다는 신호입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "시간이 흐르는 데이터(수요·주가·클릭)에서 무작위 분할은 각 validation 시점의 전후 데이터를 학습에 넣어 주는, 일종의 **시간 방향 leakage**입니다. 모델은 검증에서 '미래를 조금 아는' 채점을 받아 점수가 부풀고, 배포에서 처음으로 진짜 미래를 만나며 무너집니다. 검증의 원칙은 배포 상황의 리허설 — 예측 시점 이전 데이터로만 학습하고 이후 구간으로 검증하는 시간 기준 분할이 이런 문제의 표준 답입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-mae-rmse-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.regression-metrics"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "MAE vs RMSE",
+      "stem_md": "배달 시간 예측 모델을 평가합니다. 대부분의 주문은 오차가 몇 분 이내지만, 폭우가 온 날의 소수 주문은 1시간 이상 어긋납니다. '평소 주문에서 전형적으로 몇 분 틀리는지'를 보고하려면 어떤 지표가 적절할까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "RMSE — 오차를 제곱해 반영하므로 어떤 상황에서든 더 정밀한 표준 지표다",
+          "correct": false,
+          "explanation_md": "제곱은 정밀함이 아니라 큰 오차에 대한 민감함을 만듭니다. 1시간짜리 오차 하나가 제곱되면 5분짜리 오차 144개와 맞먹어, 소수의 폭우 주문이 지표 전체를 지배합니다 — '전형적인 오차'와는 멀어집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "accuracy — 오차 5분 이내를 정답으로 세어 정답률로 보고한다",
+          "correct": false,
+          "explanation_md": "문턱 기반 정답률은 실무에서 실제로 쓰는 보조 지표이지만, '몇 분 틀리는지'라는 크기 정보가 사라집니다. 6분과 60분이 똑같이 오답 하나로 세어져, 질문이 요구하는 전형적 오차의 크기를 답하지 못합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "MAE — 절댓값 평균이라 소수의 극단 오차에 덜 휘둘려 전형적 오차를 대표한다",
+          "correct": true,
+          "explanation_md": "MAE는 오차의 절댓값을 그대로 평균 내므로 1시간짜리 오차도 딱 그 크기만큼만 기여합니다. 극단값이 지표를 지배하지 않아 '평소 몇 분 틀리는가'라는 질문에 맞는 대표값이 됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "RMSE — 큰 오차일수록 사용자 불만이 크므로 큰 실수에 벌점을 더 주는 것이 맞다",
+          "correct": false,
+          "explanation_md": "'큰 실수를 특히 벌하고 싶다'는 목적이라면 타당한 선택입니다 — 하지만 지금 질문은 전형적 오차의 보고입니다. 목적이 다르면 지표도 달라집니다. 실무에서는 MAE(전형)와 RMSE(극단 민감)를 함께 보고 두 목적을 모두 확인하는 경우가 많습니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "MAE는 $\\frac{1}{n}\\sum|y-\\hat{y}|$로 모든 오차가 크기 그대로 기여해 '전형적 오차'를 대표하고, RMSE는 $\\sqrt{\\frac{1}{n}\\sum(y-\\hat{y})^2}$로 제곱 때문에 큰 오차에 훨씬 민감합니다. 이상치가 섞인 데이터에서 전형적 성능을 말하려면 MAE, 큰 실수를 특히 벌하고 싶으면 RMSE — 지표는 우열이 아니라 '무엇을 중요하게 볼 것인가'라는 목적의 수학적 번역입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-ab-early-stop-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.ab-testing"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "A/B 조기 종료",
+      "stem_md": "새 추천 모델의 A/B 테스트를 2주 계획으로 시작했습니다 — 필요한 표본 수는 사전에 계산해 두었습니다. 3일째에 대시보드의 p값이 0.03으로 떨어지자 동료가 \"유의하니 지금 종료하고 전면 배포하자\"고 합니다. 옳은 판단은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "p < 0.05로 이미 통계적으로 유의하다 — 지금 종료해도 2주 뒤와 결론은 같다",
+          "correct": false,
+          "explanation_md": "p값의 5% 보장은 '정해진 시점에 한 번 검정한다'는 전제 위의 약속입니다. 매일 들여다보다가 유의해진 순간 멈추면(peeking) 우연히 p가 잠깐 내려간 순간을 골라잡게 되어, 실제 위양성률은 5%를 훌쩍 넘습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "표본은 많을수록 좋으니 계획보다 길게, 차이가 유의해질 때까지 돌린다",
+          "correct": false,
+          "explanation_md": "'유의해질 때까지'는 조기 종료와 반대 방향의 같은 오류입니다. 종료 조건을 결과에 맞춰 움직이면 아무 효과가 없어도 언젠가는 우연히 p < 0.05가 나오는 순간이 옵니다 — 종료 규칙은 결과를 보기 전에 고정되어야 합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "무작위 배정이 그룹 간 편향을 이미 제거해 주므로 3일치 데이터로도 판정에 충분하다",
+          "correct": false,
+          "explanation_md": "무작위 배정이 없애 주는 것은 두 그룹 사이의 구성 차이입니다. 3일이라는 기간이 주말·급여일 같은 시간 패턴을 대표하지 못하는 문제는 배정이 아니라 기간이 해결해야 합니다 — 두 장치의 역할이 다릅니다."
+        },
+        {
+          "id": "d",
+          "body_md": "계획한 표본 수와 기간을 채운 뒤 판정한다 — 유의해 보여도 조기 종료는 위양성을 부풀린다",
+          "correct": true,
+          "explanation_md": "옳은 판단입니다. 사전에 계산한 표본 수는 검정력과 위양성률을 함께 보장하는 설계이고, 이를 채우기 전의 p값은 노이즈로 자주 출렁입니다. 중간 결과를 보고 멈추는 행위 자체가 검정의 전제를 깨뜨립니다 — 조기 종료가 꼭 필요한 서비스라면 그에 맞는 순차 검정 절차를 처음부터 설계에 넣어야 합니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "A/B 테스트에서 p값을 매일 확인하다 유의해진 순간 종료하는 것을 peeking이라 합니다. 검정을 여러 번 반복하는 셈이라, 각 검정의 위양성률이 5%여도 '한 번이라도 유의하게 보일 확률'은 훨씬 커집니다 — 효과가 없는 모델이 승자로 배포되는 경로입니다. 원칙은 사전에 고정한 표본 수·기간·지표를 채운 뒤 한 번 판정하는 것이고, 빠른 의사결정이 필요하면 반복 확인을 허용하도록 설계된 순차 검정(sequential testing)을 처음부터 채택합니다. 평가 계획은 결과를 보기 전에 고정한다 — 오프라인 실험의 test셋 원칙과 같은 원리입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-rollback-first-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.model-monitoring"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "롤백 우선",
+      "stem_md": "추천 모델의 새 버전을 전면 배포한 지 1시간 만에 핵심 지표(클릭률)가 40% 급락했고 사용자 불만이 접수되고 있습니다. 가장 먼저 할 일은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "이전 버전으로 즉시 롤백해 서비스를 복구하고, 원인 분석은 그다음에 한다",
+          "correct": true,
+          "explanation_md": "운영의 제1원칙은 복구 먼저입니다. 검증된 이전 버전이 있으므로 롤백은 가장 빠르고 안전한 복구 수단이고, 분석에 필요한 로그·요청 기록은 롤백 후에도 남아 있습니다 — 원인 분석은 피해가 멈춘 뒤에 시작해도 늦지 않습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "새 버전을 유지한 채 원인을 먼저 디버깅한다 — 롤백하면 원인의 단서가 사라진다",
+          "correct": false,
+          "explanation_md": "그럴듯한 걱정이지만, 요청 로그·예측 기록·배포 아티팩트는 롤백해도 그대로 남아 재현·분석이 가능합니다. 반면 디버깅하는 몇 시간 동안 사용자 피해는 계속 쌓입니다 — 단서는 사라지지 않고, 피해는 사라지지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "원인으로 의심되는 부분을 핫픽스로 즉석 수정해 새 버전을 곧바로 재배포한다",
+          "correct": false,
+          "explanation_md": "원인도 모른 채 급히 고친 코드는 두 번째 장애의 유력 후보입니다. 장애 중의 무검증 배포는 위험을 겹쳐 쌓는 선택이고, 검증된 이전 버전이라는 더 빠르고 확실한 복구 수단이 이미 있습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "배포 직후에는 지표가 출렁일 수 있으니 하루 더 지켜본 뒤 판단한다",
+          "correct": false,
+          "explanation_md": "관찰은 하락 폭이 작거나 원인이 불확실할 때의 선택입니다. 배포 직후 40% 급락에 사용자 불만까지 겹친 상황은 새 버전이 원인일 개연성이 매우 높은 명확한 이상 신호이므로, 기다림은 피해를 하루 더 쌓는 결정입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "배포 직후의 급락은 새 버전이 원인일 개연성이 가장 높고, 이때의 우선순위는 진단이 아니라 **복구**입니다 — 검증된 이전 버전으로 즉시 롤백해 피해를 멈추고, 남아 있는 로그로 원인을 분석한 뒤 고쳐서 다시 배포합니다. 이 판단이 가능하려면 파이프라인에 두 가지 장치가 미리 있어야 합니다: 이전 버전을 즉시 되살릴 수 있는 모델 버전 관리, 그리고 급락을 1시간 안에 알아차리게 한 지표 모니터링입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-retrain-trigger-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.data-drift",
+        "ml.model-monitoring"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "재학습 트리거",
+      "stem_md": "배포된 이탈 예측 모델의 재학습 정책을 정하려 합니다. 데이터가 얼마나 빨리 변하는지는 아직 파악되지 않았고, 재학습 1회의 비용은 상당합니다. 가장 합리적인 운영 방식은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "매일 자동으로 재학습한다 — 자주 할수록 항상 최신이라 손해가 없다",
+          "correct": false,
+          "explanation_md": "분포가 변하지 않은 기간의 재학습은 비용만 쓰고 성능 이득이 없습니다. 게다가 재학습마다 새 모델로 교체된다면, 검증이 소홀해질 경우 나쁜 모델이 매일 배포될 위험도 함께 커집니다 — '자주'가 곧 '안전'은 아닙니다."
+        },
+        {
+          "id": "b",
+          "body_md": "성능이 문제 되면 그때 수동으로 돌린다 — 자동화는 필요해진 뒤의 일이다",
+          "correct": false,
+          "explanation_md": "'문제 되면'을 알아차릴 장치가 없으면 하락을 사용자 불만으로 먼저 알게 됩니다. 기준 없는 수동 대응은 대응이 아니라 방치에 가깝습니다 — 최소한 무엇을 지켜보다가 언제 움직일지의 기준선은 먼저 있어야 합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "성능·입력 분포 지표를 모니터링하고, 정해 둔 기준선을 넘으면 재학습이 트리거되게 한다",
+          "correct": true,
+          "explanation_md": "합리적인 정책입니다. 데이터 변화 속도를 모르는 상태에서는 고정 주기가 과잉(비용 낭비)일지 과소(성능 방치)일지 알 수 없으므로, 변화 자체를 지표로 감지해 필요할 때만 재학습하는 트리거 방식이 비용과 성능의 균형점입니다 — 운영하며 쌓인 지표는 적정 주기를 찾는 근거도 됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "처음부터 용량이 큰 모델을 배포해 재학습 없이도 오래 버티게 설계한다",
+          "correct": false,
+          "explanation_md": "모델 용량은 '지금 분포를 얼마나 잘 배우는가'의 문제이고, 시간이 지나 분포 자체가 변하는 것은 용량으로 막을 수 없습니다. 세상이 변하면 큰 모델도 똑같이 낡습니다 — 재학습을 대체하는 것이 아니라 비용만 키우는 선택입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "재학습 정책의 핵심 질문은 '얼마나 자주'가 아니라 '무엇을 보고 결정하는가'입니다. 고정 주기는 데이터 변화 속도를 알아야 적정선을 잡을 수 있는데 그 정보가 없는 상태이므로, 성능 지표와 입력 분포의 변화(드리프트)를 모니터링하다 기준선을 넘으면 재학습을 트리거하는 방식이 출발점으로 가장 합리적입니다. 모니터링이 먼저 있어야 트리거가 가능하다는 점에서, 재학습 정책은 결국 모니터링 설계의 문제입니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-gpu-cost-first-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.model-monitoring"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "비용 귀속",
+      "stem_md": "서비스의 월 GPU 추론 비용이 한 달 사이 3배로 뛰었습니다. 같은 기간 트래픽은 그만큼 늘지 않았습니다. 가장 먼저 할 일은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "모델을 양자화(경량화)해 요청 한 건당 GPU 추론 비용을 낮춘다",
+          "correct": false,
+          "explanation_md": "양자화는 좋은 절감 수단이지만, 어디서 새는지 모른 채 쓰면 엉뚱한 곳을 고칠 수 있습니다. 트래픽이 그대로인데 비용이 3배라면 요청당 비용이 아니라 낭비되는 호출(중복 호출·폭주 배치 잡)이 원인일 가능성이 높습니다 — 그 경우 양자화로는 문제가 남습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "비용을 엔드포인트·모델·작업 단위로 분해해 어디서 늘었는지부터 계측한다",
+          "correct": true,
+          "explanation_md": "비용도 지표입니다. 트래픽 증가 없는 비용 3배는 구조적 낭비 — 재시도 폭주, 캐시 미스, 잊힌 배치 잡, 중복 호출 버그 — 를 가리키는 신호이므로, 단위별로 분해해 원인을 귀속(attribution)하는 것이 첫 조치입니다. 원인이 특정되면 처방(버그 수정·캐싱·경량화)은 대부분 자명해집니다."
+        },
+        {
+          "id": "c",
+          "body_md": "GPU 인스턴스 수를 즉시 절반으로 줄여 상한을 강제한다",
+          "correct": false,
+          "explanation_md": "원인을 모른 채 자원부터 줄이면 정상 트래픽이 몰리는 시간대에 지연·장애가 납니다. 비용 문제를 가용성 문제로 바꾸는 선택입니다 — 상한·알림 설정은 필요하지만, 급격한 축소는 원인 파악 뒤의 일입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "GPU 단가가 더 저렴한 클라우드로 인프라 전체를 이전한다",
+          "correct": false,
+          "explanation_md": "이전은 몇 달이 걸리는 프로젝트이고, 원인이 중복 호출 같은 구조적 낭비라면 새 클라우드에서도 똑같이 3배가 됩니다. 단가를 낮추기 전에 낭비를 없애는 것이 순서입니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "비용 급증의 첫 조치는 절감 액션이 아니라 **귀속(attribution)** — 비용을 엔드포인트·모델·작업 단위로 분해해 무엇이 언제부터 늘었는지 특정하는 것입니다. 트래픽이 그대로인데 비용만 뛰었다면 재시도 폭주·캐시 미스·잊힌 배치 잡·중복 호출 버그 같은 구조적 낭비가 전형적 원인이고, 이런 문제는 양자화·자원 축소·클라우드 이전으로는 해결되지 않습니다. 성능 지표처럼 비용도 단위별로 모니터링·귀속되어야 이런 진단이 몇 분 만에 끝납니다.",
+      "status": "in_review",
+      "content_version": 1
+    },
+    {
+      "id": "diag-serving-skew-001",
+      "usage": [
+        "diagnostic"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.training-serving-skew",
+        "ml.model-monitoring"
+      ],
+      "binds_lesson": null,
+      "gap_tag": "학습-서빙 skew",
+      "stem_md": "사기 탐지 모델이 최근 한 달 데이터로 돌린 오프라인 평가에서는 훌륭한데, 실서빙에서는 눈에 띄게 나쁩니다. 학습·평가용 피처는 데이터 웨어하우스에서 배치로 집계했고, 서빙 피처는 실시간 코드로 따로 계산합니다. 가장 먼저 확인할 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "실서빙으로 들어오는 입력 트래픽의 분포가 학습 시점과 달라졌는지(데이터 드리프트) 대시보드로 확인한다",
+          "correct": false,
+          "explanation_md": "그럴듯한 1순위 후보처럼 보이지만, 드리프트가 원인이라면 최근 한 달 데이터로 돌린 오프라인 평가에서도 성능이 떨어졌어야 합니다. 같은 시기 데이터에서 오프라인만 좋고 서빙만 나쁘다면, 데이터가 변한 것이 아니라 두 경로가 다른 피처를 만들고 있다는 신호입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "모델이 과적합됐는지 train/validation 격차를 확인한다",
+          "correct": false,
+          "explanation_md": "과적합이라면 학습에 쓰지 않은 데이터로 하는 오프라인 평가에서 이미 성능이 나빴을 것입니다. 오프라인 평가가 훌륭하다는 사실이 과적합 가설을 이미 반박하고 있습니다 — 남는 용의자는 서빙 경로 고유의 문제입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "서빙 트래픽에 모델이 처음 보는 새로운 어뷰징(공격) 패턴이 섞였는지 확인한다",
+          "correct": false,
+          "explanation_md": "사기 탐지에서 실제로 흔한 일이지만, 서빙 트래픽은 결국 저장되어 오프라인 데이터가 됩니다 — 새 공격 패턴이 원인이라면 최근 한 달 오프라인 평가에도 그 패턴이 포함되어 성능이 함께 나빠졌어야 합니다. 오프라인과 서빙의 괴리는 데이터의 내용이 아니라 피처 계산 경로의 차이를 가리킵니다."
+        },
+        {
+          "id": "d",
+          "body_md": "같은 요청에 대해 배치 파이프라인과 서빙 코드의 피처 값이 일치하는지 로깅해 비교한다",
+          "correct": true,
+          "explanation_md": "정확한 진단 절차입니다. 피처를 만드는 코드가 둘(배치 집계 vs 실시간 계산)이면 집계 기간, 결측 처리, 시점 기준이 미묘하게 어긋나기 쉽고, 모델은 학습 때 본 피처와 다른 값을 서빙에서 받게 됩니다(training-serving skew). 서빙 피처를 로깅해 같은 요청의 배치 재계산 값과 대조하면 어긋난 피처가 바로 드러납니다."
+        }
+      ],
+      "block_placement": null,
+      "explanation_md": "같은 시기 데이터에서 '오프라인 평가는 좋고 서빙만 나쁘다'는 괴리는 드리프트(a)·과적합(b)·데이터 오염(c)으로는 설명되지 않습니다 — 그 원인들이라면 오프라인 점수도 함께 나빠야 하기 때문입니다. 남는 용의자는 **학습-서빙 피처 불일치(training-serving skew)**: 피처 계산 코드가 배치와 실시간 두 벌로 존재하면 집계 창·결측 처리·시점 기준이 어긋나며, 모델은 배포된 순간부터 학습 때와 다른 입력을 받습니다. 진단은 서빙 피처 로깅 후 배치 재계산 값과 대조, 예방은 피처 정의를 한 곳으로 단일화(피처 스토어)하는 것입니다.",
+      "status": "in_review",
+      "content_version": 1
     }
   ]
 }

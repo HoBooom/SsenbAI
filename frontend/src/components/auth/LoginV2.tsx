@@ -73,7 +73,7 @@ export default function LoginV2() {
     <div className="flex min-h-[calc(100vh-57px)] items-start justify-center bg-white px-6 pt-16 pb-24">
       <div className="w-full max-w-[420px] rounded-[8px] border border-[#E9E9E7] bg-white px-8 py-10">
         {/* 헤더: 아이콘 + 워드마크 */}
-        <div className="mb-1.5 flex items-center justify-center gap-[9px]">
+        <div className="mb-8 flex items-center justify-center gap-[9px]">
           <Image
             src={BRAND.icon}
             alt="SsenbAI"
@@ -86,9 +86,6 @@ export default function LoginV2() {
             SsenbAI
           </span>
         </div>
-        <p className="mb-7 text-center text-[14px] text-[#787774]">
-          다시 만나서 반갑습니다
-        </p>
 
         {DATA_SOURCE === "mock" && (
           <p className="mb-5 rounded-[4px] border border-[#E9E9E7] bg-[#F7F6F3] px-3 py-2 text-[12px] text-[#9B9A97]">

@@ -25,7 +25,7 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 
 **[신설 2026-07-12] 문항 저작**: 진단/실력 점검 문항(뱅크)과 레슨 퀴즈(섹션 말미 판단 문제)는 `assessment.v1`(content-schema §10)로 저작한다 — 표준은 **[references/assessment-authoring.md](references/assessment-authoring.md) 필독**. 레슨 저작 시 섹션마다 "이 개념을 확인할 판단 문제가 가능한가"를 검토하고, 가능하면 레슨 `assessment.json`에 1개 이상 저작한다(North Star = 판단 문제 완료).
 
-각 레슨 = 개념(좌) + 노트북(우, `Cell[]`). 정확한 JSON 스키마·파일 레이아웃은 **[docs/content-schema.md](../../../docs/content-schema.md)** 가 정본이다. [MVP] 셀 모델: `id, type(code/markdown), intentional_error, learning_objective, frameworks{numpy|pytorch} — 필수 2종(tensorflow는 선택·미렌더, 2026-07-12 MVP 기본 탭 제외)` → 각 프레임워크는 `variants{easy,medium,hard}`, 각 변형은 `full_solution, slots, block_split, distractors(medium만), static_output, reveal_on_complete, hints`. (`classification`/`golden_required`는 [향후 고도화 — AI 컴파일러] 단계에서만 부활, §3 참조.)
+각 레슨 = 개념(좌) + 노트북(우, `Cell[]`). 정확한 JSON 스키마·파일 레이아웃은 **[docs/content-schema.md](../../../docs/content-schema.md)** 가 정본이다. [MVP] 셀 모델 **[3차 개정 2026-07-12]**: `id, type(code/markdown), intentional_error, learning_objective, implementations[]` — 각 구현 = `{stack(등록 enum), role(practice|scratch), variants{easy,medium,hard}}`, 각 변형은 `full_solution, slots, block_split, distractors(medium만), static_output(+image·is_illustrative), reveal_on_complete, hints`. 구현 1개=순차 배치(기본), 2개=탭 병기(셀 단위 1:1 대응일 때만). 정본은 content-schema §4.0·§4.5. (`classification`/`golden_required`는 [향후 고도화 — AI 컴파일러] 단계에서만 부활, §3 참조.)
 
 - **개념(좌)**: 텍스트·수식(KaTeX)·다이어그램. **[변경됨 2026-07-12] 전 트랙 = `body` 단일 본문 — 이중 깊이(easy/master)는 폐지한다**(타깃이 AI 엔지니어 지망 성인 단일층으로 확정 — 이중 본문은 이중학습·저작 2배 문제). 신규 저작은 **`body.flow` [시각→설명] 교차 블록 흐름**(content-schema §3.2), math 상세 표준은 **[references/math-track.md](references/math-track.md) 필독**. 목표 깊이 = 실무·AI 엔지니어 활용에 충분한 수준(리서치 배제) — 기존 master급 심화는 단일 본문에 필요한 만큼 통합. 기존 easy/master 저작분은 레거시 유예(재저작 시 이관). 설명 본문은 렌더 전용이며 실행되지 않으므로 골든·캐시(cache_key)와 무관하다.
 - **노트북(우)**: 셀을 학습 흐름대로 배열 — `import`/데이터 로딩 → 모델 정의 → 학습 → 평가·시각화. 한 셀은 한 개념. [MVP] 각 코드 셀은 블록 배치형 빈칸 채우기로 저작한다(§4·§4c).
@@ -53,12 +53,30 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 
 > **레거시(2026-07-06 정리 카드 체계) — math 신규 사용 중단**: `summary`(one_liner·formulas·cautions·symbols·narrative)와 `code_illustration`은 수학 신규 저작에서 쓰지 않는다 — 공식 정리는 flow의 `formula` 블록, 코드는 `code` 블록으로 통합(세부 저작 규칙은 이관되어 math-track.md §2에 보존). 기존 데이터는 재저작 시 이관(매핑표: math-track.md §6), 그때까지 렌더 폴백·게이트(§8-11·11-1·12) 유지. 비수학 트랙에서 정리 카드가 필요해지면 content-schema §3.1을 따른다.
 
-## 2a. 코드 프레임워크 병기 — numpy·PyTorch 필수 2종 [변경됨 2026-07-12]
+## 2a. 실습(코드) 구성 체계 — 구현 배열·역할 3층·과목별 스택 [3차 개정 2026-07-12]
 
-모든 코드 셀은 **numpy · PyTorch 두 프레임워크를 동등 탭으로 항상 병기**한다(`frameworks.{numpy,pytorch}`). **TensorFlow는 MVP 기본 탭에서 제외한다**(사업전략 v1.1 확정 — 콘텐츠 원칙: 개념/수식 → NumPy 계산 → PyTorch 구현 → 실무 코드 읽기). `frameworks.tensorflow`는 선택 필드 — 기존 저작분은 데이터 보존·미렌더, 신규 저작 의무 없음. 둘은 같은 학습 목표·같은 정답 동작을 갖되 코드는 실제로 다르게(numpy from-scratch / `torch.nn`) 작성한다 — 형식적 복붙 금지. 각 프레임워크는 다시 난이도 변형 `variants{easy,medium,hard}`(§4)를 갖는다.
+**고정 축은 프레임워크가 아니라 역할 3층이다**: 원리(scratch, 결정적 개념만) / 실무 표준 스택(practice, 과목별) / Production Lens(응용 섹션). "numpy·pytorch 고정 병기"(구 계약)는 딥러닝 계열에만 맞으므로 폐기 — 셀은 `implementations[]` 1개 이상을 갖는다(content-schema §4.0 정본).
 
-- [MVP] 프레임워크는 블록셋(`block_split`/`distractors`)만 다르다 — 같은 학습 목표를 numpy/pytorch 코드로 각각 분해한다. 검증은 결정론 슬롯 매칭이므로 프레임워크별 골든·cache_key는 만들지 않는다(출력=`static_output`).
-- [향후 고도화 — AI 컴파일러] LLM 시뮬레이션 단계에서 프레임워크가 cache_key 축이 되고 프레임워크별 골든이 따로 생성된다. 그때 프레임워크별 `classification` 오버라이드와 `golden_required`(SIMULATE만 true)가 부활한다(§3).
+- **순차 배치가 기본**: 원리 셀과 실무 셀은 학습 목표가 다르므로 **별도 셀**로 흐름 속에 순서대로 배치한다(원리 → 실무). 구현 1개짜리 셀.
+- **탭 병기는 셀 단위 1:1 대응일 때만**: 두 구현이 같은 학습 목표·같은 입출력 의미의 셀을 각자 완결되게 표현할 때(예: ④DL 학습 루프 numpy↔pytorch, ①벡터화 python↔numpy). 코드는 실제로 다르게 — 형식적 복붙 금지. 탭 셀은 notes.md 사유 기록 + 검수 승인(게이트 warning).
+- **원리(scratch) 구현은 결정적 개념 화이트리스트에만**: 벡터화(①)·경사하강/손실(③)·역전파/학습 루프/어텐션(④)·reparam/noise schedule(⑦)·Q-learning(⑧ — 원리 비중 예외 과목)·행렬분해(⑨). 소유 과목 외 중복 저작 금지(참조로 연결 — 멀티뷰/F-REFVIEW-001). 억지 스크래치(sklearn 재현 등)는 반려.
+- **스택은 등록 enum**(content-schema §4.0). 과목별 사용 스택·셀 구성·문항 포인트는 **과목 가이드 필독**:
+
+| 과목 | 가이드 |
+|------|--------|
+| ① 프로그래밍·데이터 | [references/subjects/01-programming-data.md](references/subjects/01-programming-data.md) |
+| ② 수학 | [references/math-track.md](references/math-track.md) (기존) |
+| ③ 머신러닝 | [references/subjects/03-machine-learning.md](references/subjects/03-machine-learning.md) |
+| ④ 딥러닝 | [references/subjects/04-deep-learning.md](references/subjects/04-deep-learning.md) |
+| ⑤ LLM·에이전트 | [references/subjects/05-llm-agents.md](references/subjects/05-llm-agents.md) |
+| ⑥ CV·멀티모달 | [references/subjects/06-cv-multimodal.md](references/subjects/06-cv-multimodal.md) |
+| ⑦ 생성형 | [references/subjects/07-generative.md](references/subjects/07-generative.md) |
+| ⑧ 강화학습 | [references/subjects/08-reinforcement-learning.md](references/subjects/08-reinforcement-learning.md) |
+| ⑨ 추천·GNN | [references/subjects/09-recsys-gnn.md](references/subjects/09-recsys-gnn.md) |
+| ⑩ 배포·운영 | [references/subjects/10-deploy-ops.md](references/subjects/10-deploy-ops.md) |
+
+- **실행 계층 전면 STATIC**(REAL 셀 MVP 제거 — 2026-07-12b): 모든 출력은 `static_output`. **출력 재현성 규칙** — 수치·이미지·테이블은 시드 고정 실측값 + 재현 소스 커밋(스키마 §4.5). 비결정론 출력(LLM 응답)은 `is_illustrative: true` 필수. 시각화·증강·생성 샘플은 `image` 타입(.webp/.png, GIF 금지).
+- [향후 고도화 — AI 컴파일러] LLM 시뮬레이션 단계에서 stack이 cache_key 축이 되고 골든이 부활한다(§3).
 
 ## 3. [향후 고도화 — AI 컴파일러] 셀 classification 태깅 (명세 §3.1)
 
@@ -91,13 +109,13 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 > **주의(오해 방지):** easy·hard에 오답 블록이 없는 것은 **의도된 설계이지 누락이 아니다.** 변별 난이도 축(b)은 medium에서만 작동하고, hard의 난이도는 재구성량 축(a — 셀 전체 빈칸)에서 온다. "hard에 오답이 없다"를 실수로 읽지 말 것.
 
 - **셀 변형 저작 필드**(각 변형에 저작): `full_solution`(항상, 빈칸 없는 전체 정답 코드) + `slots`(항상, 빈칸 위치·정답 토큰) + `block_split`(항상, 배치 가능한 정답 블록 분할) + `distractors`(**medium만**, 오답 블록) + `static_output`(항상, 정적 기대출력 LLM 0) + `reveal_on_complete`(항상; easy=`false` 항상 표시, medium/hard=`true` 정답 구성 시 공개) + `hints`(easy 위주). 필드명은 content-schema §4.1과 일치시킨다.
-- 3변형은 **동일한 학습 목표와 동일한 `full_solution` 정답 동작**을 가져야 한다(난이도는 두 축으로만 다름). easy/medium/hard 모두 비어있지 않게 채운다 — 파이프라인 단계 2가 검증한다.
+- 변형은 **동일한 학습 목표와 동일한 `full_solution` 정답 동작**을 가져야 한다(난이도는 두 축으로만 다름). **변형 수 정책(2026-07-12)**: `role:"practice"` 구현 = 3변형 필수, `role:"scratch"` 구현 = easy·medium 2변형까지 허용(hard 생략 시 notes 기록, 서빙은 medium 폴백) — 파이프라인 단계 2가 검증한다.
 
 **난이도 운영 = 시스템 순차 졸업**(easy → medium → hard). 단일 학습 경로이며 유저가 임의로 고르는 토글이 아니다. easy는 숙련자가 빠르게 통과하도록 가볍게 설계해 초반 이탈을 줄인다. 이는 개념 본문(`body`)과는 **별개 축**임에 유의한다.
 
 ### 4-graduation. 졸업 가능(graduation-ready) 저작 원칙
 
-`full_solution` + `slots` + `block_split`을 **항상** 저작하므로, 향후 AI 컴파일러 연동 시 **추가 제작 없이** '블록 배치 → 빈칸 직접 타이핑 → 셀 전체 작성' 모드로 무비용 확장된다. MVP는 블록 배치 모드만 제공한다. 프레임워크 계약(필수 2종 numpy·pytorch — 2026-07-12)과 개념 본문 계약(`body` 단일 본문 — 2026-07-12)은 유지한다.
+`full_solution` + `slots` + `block_split`을 **항상** 저작하므로, 향후 AI 컴파일러 연동 시 **추가 제작 없이** '블록 배치 → 빈칸 직접 타이핑 → 셀 전체 작성' 모드로 무비용 확장된다. MVP는 블록 배치 모드만 제공한다. 구현 배열 계약(content-schema §4.0)과 개념 본문 계약(`body` 단일 본문)은 유지한다.
 
 ## 4-block. 블록 분해(block decomposition) 가이드 [신규]
 
@@ -150,7 +168,7 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 ## 7. 출력 형식 (검수-준비 산출물)
 
 저작 결과는 `content-pipeline`이 소비할 수 있는 형태로 `_workspace/content/{track}/{lesson_slug}/`에 저장한다(트랙=math/ml/nlp/cv). 정확한 스키마는 [docs/content-schema.md](../../../docs/content-schema.md). 파일 세트:
-- `lesson.json`(매니페스트+메타: track·level L1~L5·prerequisites·tags·`is_model_lesson`·content_version·status), `concept.json`(전 트랙 단일 `body` — 신규는 `body.flow`; `depth.easy/master`는 2026-07-12 폐지·레거시 유예), `notebook.json`(셀×프레임워크(필수 2종 numpy·pytorch)×난이도 변형, 각 변형에 `full_solution`+`slots`+`block_split`+`distractors`(medium만)+`static_output`+`reveal_on_complete`+`hints`), `applied.json`(모델 레슨만), `visualizations/`(index.json + math=frames/·src/, 일반=`.html`), `golden/`([향후 고도화 — AI 컴파일러] 단계 전까지 미사용, `static_output`로 대체), `notes.md`.
+- `lesson.json`(매니페스트+메타: track·level L1~L5·prerequisites·tags·`is_model_lesson`·content_version·status), `concept.json`(전 트랙 단일 `body` — 신규는 `body.flow`; `depth.easy/master`는 2026-07-12 폐지·레거시 유예), `notebook.json`(셀×구현 배열(§2a — stack·role)×난이도 변형, 각 변형에 `full_solution`+`slots`+`block_split`+`distractors`(medium만)+`static_output`(+image·is_illustrative)+`reveal_on_complete`+`hints`), `applied.json`(모델 레슨만), `visualizations/`(index.json + math=frames/·src/, 일반=`.html`), `golden/`([향후 고도화 — AI 컴파일러] 단계 전까지 미사용, `static_output`로 대체), `notes.md`.
 - 새 레슨은 `_workspace/templates/lesson-template/`를 복사해 시작한다.
 - 정답 셀에는 기대 동작(`static_output`)을 명시하되 비현실적 수치는 박지 않는다(게이트가 검증).
 - 저작 노트(`notes.md`)에 분류·난이도·본문 구조(`flow` 또는 레거시 body_md) 설계 의도를 1~2줄로 남기고, 수학 flow 섹션은 **콘텐츠 축 적용/생략 사유를 섹션별 1줄**로 기록한다(math-track.md §3 — 검수자 대조용).

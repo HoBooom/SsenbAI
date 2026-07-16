@@ -33,6 +33,10 @@ FunnelEventType = Literal[
 
 Difficulty = Literal["easy", "medium", "hard"]
 
+ItemStatus = Literal["draft", "in_review", "approved", "published"]
+
+AnswerFormat = Literal["single_choice", "multi_choice", "block_placement"]
+
 
 # ---- 세션 시작 ----
 
@@ -150,3 +154,46 @@ class FunnelEventIn(BaseModel):
     anon_id: str | None = Field(default=None, max_length=64)
     session_id: UUID | None = None  # 진단 세션 연관(FK 아님)
     properties: dict[str, Any] = Field(default_factory=dict)
+
+
+# ---- 관리 콘솔 (F-CONTENT-001 진단 문항 검수·발행 — api-spec §8.6) ----
+# 관리자 뷰 전용 out 모델 — 학습자 리댁션 스키마(RedactedOption 등)와 재사용 금지.
+# correct·explanation_md를 그대로 포함한다(검수자는 정답·해설을 봐야 한다).
+
+class AdminOptionOut(BaseModel):
+    id: str
+    body_md: str
+    correct: bool
+    explanation_md: str | None = None  # 실뱅크는 전 옵션 보유 — 부재 시 null
+
+
+class AdminDiagnosticItemOut(BaseModel):
+    id: str  # diagnostic_items.id(UUID)
+    item_key: str  # assessment.v1 items[].id
+    item_type: DiagnosticItemType
+    difficulty: Difficulty
+    status: ItemStatus
+    usage: list[str]
+    concept_tags: list[str]
+    gap_tag: str | None
+    binds_lesson: str | None
+    stem_md: str
+    stimulus: dict[str, Any] | None  # 원본 JSONB 그대로(무손실 관리자 뷰)
+    answer_format: AnswerFormat
+    options: list[AdminOptionOut]
+    explanation_md: str | None  # 종합 해설
+    content_version: int
+    updated_at: str  # ISO …Z
+
+
+class AdminItemListOut(BaseModel):
+    items: list[AdminDiagnosticItemOut]
+
+
+class AdminStatusUpdateIn(BaseModel):
+    status: ItemStatus
+
+
+class AdminStatusUpdateOut(BaseModel):
+    item_key: str
+    status: ItemStatus

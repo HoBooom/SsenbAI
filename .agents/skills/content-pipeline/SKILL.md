@@ -29,15 +29,13 @@ draft ──submit──▶ in_review ──approve──▶ approved ──publ
 
 상태 전이는 명시적 전이 맵으로 관리한다 — 무단 전이·죽은 전이를 QA(`integration-qa`)가 검증한다. 전이 코드는 모두 전이 맵에 정의돼야 한다.
 
-**[2026-07-13]** 진단 문항 뱅크(`_workspace/content/assessments/*.json`, assessment.v1)도 동일 상태머신을 적용한다 — 진단 API 서빙(출제)은 `published` 문항 전용이며, 개발 편의용 `DIAG_INCLUDE_IN_REVIEW` 플래그로만 in_review 포함 가능.
-
 ## 2. 품질 게이트 (CI/CD)
 
 **[MVP] 파이프라인**(골든 생성·자동 정합성 단계 없음 — 검증은 결정론 슬롯 매칭):
 
 ```
 1. Author        CMS UI(DB draft) 또는 git PR(markdown + notebook JSON)
-2. Validate(CI)  스키마 검증 · AST 파싱 · 블록 정합(full_solution↔block_split) · distractors medium만 · static_output+reveal_on_complete 존재 · 2축 난이도 규칙(easy/hard 오답 없음·medium 2N) · 졸업 가능성(full_solution+slots+block_split 항상) · 필수 프레임워크(numpy·pytorch) 완전성 — tensorflow 선택(2026-07-12 MVP 기본 탭 제외) · 개념 본문 완전성(전 트랙 단일 `body` — flow 또는 레거시 body_md; depth.easy/master는 2026-07-12 폐지·신규 반려) · math flow 형식·flow-레거시 배타(§3.2) · frames 형식·GIF 금지(§6.1) · 섹션 정리 카드·예시 코드 형식(§3.1 — 레거시 한정) · viz 샌드박스·외부 네트워크 금지 · 모델 레슨 응용/아키텍처 정합 · **문항 단언 17~19**(assessment.v1 — 형식·정답 유일성·오답 해설 완결·태그/바인딩 정합, 2026-07-12 신설)
+2. Validate(CI)  스키마 검증 · AST 파싱 · 블록 정합(full_solution↔block_split) · distractors medium만 · static_output+reveal_on_complete 존재 · 2축 난이도 규칙(easy/hard 오답 없음·medium 2N) · 변형 수 정책(practice 3변형·scratch 2변형 허용) · 출력 규격(image 에셋·재현 소스·is_illustrative) · 졸업 가능성(full_solution+slots+block_split 항상) · 구현 배열 정합(implementations 1개+ · 스택 enum · scratch 화이트리스트 · 탭=warning+notes, 3차 개정 2026-07-12) · 개념 본문 완전성(전 트랙 단일 `body` — flow 또는 레거시 body_md; depth.easy/master는 2026-07-12 폐지·신규 반려) · math flow 형식·flow-레거시 배타(§3.2) · frames 형식·GIF 금지(§6.1) · 섹션 정리 카드·예시 코드 형식(§3.1 — 레거시 한정) · viz 샌드박스·외부 네트워크 금지 · 모델 레슨 응용/아키텍처 정합 · **문항 단언 17~19**(assessment.v1 — 형식·정답 유일성·오답 해설 완결·태그/바인딩 정합, 2026-07-12 신설)
 3. Human Review   검수 큐(review_tasks). NFR: 표준 콘텐츠 100% 사람 승인. content-reviewer 사전 심사(블록 정합·졸업 가능성·static_output 품질)
 4. Publish(CD)    status→published · content_version++ · 콘텐츠 재배포 · staging→prod
 5. Observe        빌드 상태 · 검수 백로그 · 리텐션(D1/D7·난이도 진행 깊이)
