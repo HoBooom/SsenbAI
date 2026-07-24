@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>label 상태 기계 — 라벨은 즉시 확정되지 않고 상태를 거친다</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b;
+    --ok: #2e7d5b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 var(--s2); align-items: center; }
+  .controls .lbl { font-size: 11px; color: var(--muted); margin-right: 4px; }
+  button { font-family: inherit; font-size: 12px; padding: 6px 12px; border: 1px solid var(--hairline);
+    background: var(--canvas); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  button.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+  button.reset { color: var(--muted); }
+  svg { display: block; }
+  .status { font-size: 12px; margin-top: var(--s1); min-height: 18px; color: var(--ink); }
+  .status b { color: var(--primary); }
+  table.a11y { border-collapse: collapse; font-size: 12px; margin-top: var(--s2); width: 100%; }
+  table.a11y caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  table.a11y th, table.a11y td { border: 1px solid var(--hairline); padding: 5px 8px; text-align: left; }
+  table.a11y th { font-weight: 600; background: rgba(0,0,0,0.02); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>label 상태 기계</h1>
+  <p class="sub">label은 즉시 확정되는 값이 아니라 <b>unlabeled → proposed → disputed → adjudicated → approved</b> 상태를 거칩니다. 이벤트 버튼을 누르면 현재 상태가 정해진 전이 규칙대로 이동합니다. guideline이 바뀌면 <b>approved라도 disputed로 되돌아갑니다.</b></p>
+
+  <div class="controls" role="group" aria-label="라벨 이벤트">
+    <span class="lbl">이벤트</span>
+    <button id="e-agree">합의</button>
+    <button id="e-hold">보류</button>
+    <button id="e-guide">guideline 변경</button>
+    <button id="e-reset" class="reset">초기화</button>
+  </div>
+
+  <svg id="viz" width="720" height="210" viewBox="0 0 720 210" role="img"
+       aria-label="unlabeled proposed disputed adjudicated approved 5개 상태 다이어그램과 전이 화살표">
+    <!-- forward arrows -->
+    <defs>
+      <marker id="arw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+        <path d="M0,0 L6,3 L0,6 Z" fill="#7a7a7a"/>
+      </marker>
+      <marker id="arwBack" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+        <path d="M0,0 L6,3 L0,6 Z" fill="#b23b3b"/>
+      </marker>
+    </defs>
+    <line x1="118" y1="80" x2="150" y2="80" stroke="#7a7a7a" stroke-width="1.4" marker-end="url(#arw)"/>
+    <line x1="258" y1="80" x2="290" y2="80" stroke="#7a7a7a" stroke-width="1.4" marker-end="url(#arw)"/>
+    <line x1="398" y1="80" x2="430" y2="80" stroke="#7a7a7a" stroke-width="1.4" marker-end="url(#arw)"/>
+    <line x1="538" y1="80" x2="570" y2="80" stroke="#7a7a7a" stroke-width="1.4" marker-end="url(#arw)"/>
+    <!-- forward arrow labels -->
+    <text x="134" y="72" text-anchor="middle" font-size="9.5" fill="#7a7a7a">제안</text>
+    <text x="274" y="72" text-anchor="middle" font-size="9.5" fill="#7a7a7a">보류</text>
+    <text x="414" y="72" text-anchor="middle" font-size="9.5" fill="#7a7a7a">재심</text>
+    <text x="554" y="72" text-anchor="middle" font-size="9.5" fill="#7a7a7a">승인</text>
+    <!-- backward arrow: approved -> disputed (guideline 변경) -->
+    <path d="M640 104 C640 160, 330 160, 330 104" stroke="#b23b3b" stroke-width="1.4" fill="none" stroke-dasharray="5 3" marker-end="url(#arwBack)"/>
+    <text x="485" y="155" text-anchor="middle" font-size="10" fill="#b23b3b">guideline 변경 → 재검수</text>
+    <!-- nodes -->
+    <g id="nodes"></g>
+  </svg>
+
+  <div id="status" class="status">현재 상태: <b>unlabeled</b> — 아직 라벨 제안이 없습니다. "합의" 또는 "보류"로 제안을 시작하세요.</div>
+
+  <table class="a11y">
+    <caption>상태별 전이 조건과 필요한 역할·기록 필드</caption>
+    <thead><tr><th>상태</th><th>들어오는 조건</th><th>나가는 전이</th><th>필요 역할 · 기록</th></tr></thead>
+    <tbody>
+      <tr><td>unlabeled</td><td>항목 수집됨</td><td>제안 시 → proposed</td><td>수집 파이프라인 · item_id</td></tr>
+      <tr><td>proposed</td><td>annotator 제안 제출</td><td>합의 → adjudicated · 보류 → disputed</td><td>annotator · proposed_by, ts</td></tr>
+      <tr><td>disputed</td><td>보류/불일치/재검수 트리거</td><td>재심 → adjudicated</td><td>reviewer · dispute_reason</td></tr>
+      <tr><td>adjudicated</td><td>재심 판정 완료</td><td>승인 → approved</td><td>adjudicator · decision, ts</td></tr>
+      <tr><td>approved</td><td>사람 승인 완료</td><td>guideline 변경 → disputed(되돌림)</td><td>approver · guideline_ver</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  var STATES = ['unlabeled', 'proposed', 'disputed', 'adjudicated', 'approved'];
+  var CX = { unlabeled: 58, proposed: 204, disputed: 344, adjudicated: 484, approved: 640 };
+  var NW = { unlabeled: 60, proposed: 54, disputed: 54, adjudicated: 66, approved: 56 };
+
+  // 상태별 이벤트 → 다음 상태 (결정론적 전이표)
+  var TRANS = {
+    unlabeled:   { agree: 'proposed',    hold: 'proposed',    guide: 'unlabeled' },
+    proposed:    { agree: 'adjudicated', hold: 'disputed',    guide: 'disputed' },
+    disputed:    { agree: 'adjudicated', hold: 'disputed',    guide: 'disputed' },
+    adjudicated: { agree: 'approved',    hold: 'disputed',    guide: 'disputed' },
+    approved:    { agree: 'approved',    hold: 'approved',    guide: 'disputed' }
+  };
+  var MSG = {
+    unlabeled: '아직 라벨 제안이 없습니다. "합의" 또는 "보류"로 제안을 시작하세요.',
+    proposed: 'annotator가 라벨을 제안했습니다. 합의면 재심으로, 보류면 disputed로 갑니다.',
+    disputed: '불일치/보류 상태입니다. reviewer의 재심(합의)이 필요합니다.',
+    adjudicated: '재심 판정이 끝났습니다. 사람 승인(합의)으로 approved가 됩니다.',
+    approved: '사람 승인 완료. 다만 guideline이 바뀌면 disputed로 되돌아가 재검수합니다.'
+  };
+
+  var cur = 'unlabeled';
+
+  function drawNodes() {
+    var s = '';
+    for (var i = 0; i < STATES.length; i++) {
+      var st = STATES[i], x = CX[st], w = NW[st], active = st === cur;
+      var fill = active ? '#0066cc' : '#ffffff';
+      var fo = active ? '1' : '0.06';
+      var stroke = active ? '#0066cc' : '#7a7a7a';
+      var tcol = active ? '#ffffff' : '#1d1d1f';
+      s += '<rect x="' + (x - w) + '" y="58" width="' + (w * 2) + '" height="44" rx="6" fill="' + (active ? '#0066cc' : '#ffffff') + '" ' +
+           (active ? '' : 'fill-opacity="1" ') + 'stroke="' + stroke + '" stroke-width="' + (active ? '1.6' : '1.1') + '"/>';
+      s += '<text x="' + x + '" y="84" text-anchor="middle" font-size="11" font-weight="' + (active ? '700' : '500') + '" fill="' + tcol + '">' + st + '</text>';
+    }
+    document.getElementById('nodes').innerHTML = s;
+  }
+
+  function apply(ev) {
+    var next = TRANS[cur][ev];
+    cur = next;
+    drawNodes();
+    var note = '';
+    if (ev === 'guide' && next === 'disputed') note = ' (guideline 변경으로 재검수 상태로 되돌림)';
+    document.getElementById('status').innerHTML = '현재 상태: <b>' + cur + '</b> — ' + MSG[cur] + note;
+  }
+
+  document.getElementById('e-agree').onclick = function () { apply('agree'); };
+  document.getElementById('e-hold').onclick = function () { apply('hold'); };
+  document.getElementById('e-guide').onclick = function () { apply('guide'); };
+  document.getElementById('e-reset').onclick = function () {
+    cur = 'unlabeled'; drawNodes();
+    document.getElementById('status').innerHTML = '현재 상태: <b>unlabeled</b> — ' + MSG.unlabeled;
+  };
+
+  drawNodes();
+</script>
+</body>
+</html>

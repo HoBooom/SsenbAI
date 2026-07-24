@@ -1,0 +1,2566 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "nb-s1-md-read",
+      "type": "markdown",
+      "source": "## 코드로 이해하기\n\n### 작은 주문 데이터를 타입과 함께 읽습니다\n\n아래 표는 파이썬 문법 학습을 위해 만든 합성 주문 데이터입니다. 파일에서 막 읽은 상황을 재현하려고 `quantity`, `unit_price`, `is_paid`를 문자열로 두었습니다.\n\n| order_id | user_id | item | quantity | unit_price | is_paid |\n|---|---|---|---:|---:|---|\n| O-1001 | U-01 | mug | `\"2\"` | `\"12000\"` | `\"true\"` |\n| O-1002 | U-02 | notebook | `\"1\"` | `\"8000\"` | `\"false\"` |\n| O-1003 | U-01 | pen | `\"3\"` | `\"1500\"` | `\"true\"` |\n| O-1004 | U-03 | pouch | `\"1\"` | `\"18000\"` | `\"false\"` |\n\n세 줄을 실행하면 모두 문법상 정상이지만 업무 의미는 모두 틀립니다. 어디가 어떻게 틀렸는지 출력으로 확인해 보세요."
+    },
+    {
+      "id": "nb-s1-read",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "문자열 필드로 읽은 주문에서 곱셈·덧셈·bool이 조용히 틀리는 것을 관찰한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 값이 전부 문자열(\"2\",\"12000\",\"true\")로 들어온 원본 주문\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": \"2\", \"unit_price\": \"12000\", \"is_paid\": \"true\"},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": \"1\", \"unit_price\": \"8000\", \"is_paid\": \"false\"},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": \"3\", \"unit_price\": \"1500\", \"is_paid\": \"true\"},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": \"1\", \"unit_price\": \"18000\", \"is_paid\": \"false\"},\n]\n\nfirst = orders[0]\n# 문자열에 곱셈·덧셈·bool을 쓰면 숫자처럼 동작하지 않는다\nprint(first[\"quantity\"] * 2)\nprint(first[\"unit_price\"] + \"500\")\nprint(bool(orders[1][\"is_paid\"]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(first[\"quantity\"] * 2)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(bool(orders[1][\"is_paid\"]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(first[\"quantity\"] * 2)",
+                  "print(bool(orders[1][\"is_paid\"]))"
+                ]
+              },
+              "static_output": "22\n12000500\nTrue",
+              "reveal_on_complete": false,
+              "hints": [
+                "수량이 문자열이면 `* 2`는 두 배가 아니라 글자 반복이 됩니다.",
+                "`\"false\"`도 비어 있지 않은 문자열이라 `bool()`이 `True`가 됩니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 값이 전부 문자열(\"2\",\"12000\",\"true\")로 들어온 원본 주문\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": \"2\", \"unit_price\": \"12000\", \"is_paid\": \"true\"},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": \"1\", \"unit_price\": \"8000\", \"is_paid\": \"false\"},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": \"3\", \"unit_price\": \"1500\", \"is_paid\": \"true\"},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": \"1\", \"unit_price\": \"18000\", \"is_paid\": \"false\"},\n]\n\nfirst = orders[0]\n# 문자열에 곱셈·덧셈·bool을 쓰면 숫자처럼 동작하지 않는다\nprint(first[\"quantity\"] * 2)\nprint(first[\"unit_price\"] + \"500\")\nprint(bool(orders[1][\"is_paid\"]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "first = orders[0]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(first[\"quantity\"] * 2)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(first[\"unit_price\"] + \"500\")"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(bool(orders[1][\"is_paid\"]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "first = orders[0]",
+                  "print(first[\"quantity\"] * 2)",
+                  "print(first[\"unit_price\"] + \"500\")",
+                  "print(bool(orders[1][\"is_paid\"]))"
+                ]
+              },
+              "distractors": [
+                "first = orders[1]",
+                "print(int(first[\"quantity\"]) * 2)",
+                "print(int(first[\"unit_price\"]) + 500)",
+                "print(orders[1][\"is_paid\"] == \"true\")"
+              ],
+              "static_output": "22\n12000500\nTrue",
+              "reveal_on_complete": true,
+              "hints": [
+                "변환하지 않은 문자열에 `* 2`나 `+ \"500\"`을 하면 값이 조용히 틀립니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 값이 전부 문자열(\"2\",\"12000\",\"true\")로 들어온 원본 주문\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": \"2\", \"unit_price\": \"12000\", \"is_paid\": \"true\"},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": \"1\", \"unit_price\": \"8000\", \"is_paid\": \"false\"},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": \"3\", \"unit_price\": \"1500\", \"is_paid\": \"true\"},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": \"1\", \"unit_price\": \"18000\", \"is_paid\": \"false\"},\n]\n\nfirst = orders[0]\n# 문자열에 곱셈·덧셈·bool을 쓰면 숫자처럼 동작하지 않는다\nprint(first[\"quantity\"] * 2)\nprint(first[\"unit_price\"] + \"500\")\nprint(bool(orders[1][\"is_paid\"]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 값이 전부 문자열(\"2\",\"12000\",\"true\")로 들어온 원본 주문\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": \"2\", \"unit_price\": \"12000\", \"is_paid\": \"true\"},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": \"1\", \"unit_price\": \"8000\", \"is_paid\": \"false\"},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": \"3\", \"unit_price\": \"1500\", \"is_paid\": \"true\"},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": \"1\", \"unit_price\": \"18000\", \"is_paid\": \"false\"},\n]\n\nfirst = orders[0]\n# 문자열에 곱셈·덧셈·bool을 쓰면 숫자처럼 동작하지 않는다\nprint(first[\"quantity\"] * 2)\nprint(first[\"unit_price\"] + \"500\")\nprint(bool(orders[1][\"is_paid\"]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 값이 전부 문자열(\"2\",\"12000\",\"true\")로 들어온 원본 주문\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": \"2\", \"unit_price\": \"12000\", \"is_paid\": \"true\"},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": \"1\", \"unit_price\": \"8000\", \"is_paid\": \"false\"},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": \"3\", \"unit_price\": \"1500\", \"is_paid\": \"true\"},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": \"1\", \"unit_price\": \"18000\", \"is_paid\": \"false\"},\n]\n\n",
+                  "first = orders[0]\n# 문자열에 곱셈·덧셈·bool을 쓰면 숫자처럼 동작하지 않는다\nprint(first[\"quantity\"] * 2)\nprint(first[\"unit_price\"] + \"500\")\nprint(bool(orders[1][\"is_paid\"]))"
+                ]
+              },
+              "static_output": "22\n12000500\nTrue",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s1-md-empty",
+      "type": "markdown",
+      "source": "수량은 두 배가 아니라 글자가 두 번 반복됐고, 가격은 500원이 더해진 것이 아니라 글자가 붙었으며, `\"false\"`는 비어 있지 않아 참이 됐습니다. 세 출력 모두 에러 없이 나온 조용한 오답입니다.\n\n변환을 시작하기 전에, 빈 문자열을 숫자로 바꾸면 어떻게 되는지 먼저 봅니다. 다음은 **의도적으로 실패하는 셀**입니다."
+    },
+    {
+      "id": "nb-s1-err-empty",
+      "type": "code",
+      "intentional_error": true,
+      "learning_objective": "빈 문자열을 int()로 바꿀 때 나는 ValueError를 관찰한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "raw_quantity = \"\"\nquantity = int(raw_quantity)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "quantity = int(raw_quantity)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "quantity = int(raw_quantity)"
+                ]
+              },
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/convert_empty.py\", line 2, in <module>\n    quantity = int(raw_quantity)\nValueError: invalid literal for int() with base 10: ''\n",
+              "reveal_on_complete": false,
+              "hints": [
+                "빈 문자열에는 바꿀 숫자가 없어 `int()`가 실패합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "raw_quantity = \"\"\nquantity = int(raw_quantity)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "raw_quantity = \"\""
+                },
+                {
+                  "id": "s2",
+                  "answer": "quantity = int(raw_quantity)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "raw_quantity = \"\"",
+                  "quantity = int(raw_quantity)"
+                ]
+              },
+              "distractors": [
+                "raw_quantity = \"0\"",
+                "quantity = raw_quantity"
+              ],
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/convert_empty.py\", line 2, in <module>\n    quantity = int(raw_quantity)\nValueError: invalid literal for int() with base 10: ''\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "빈 문자열은 `0`으로 조용히 변환되지 않고 오류를 냅니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "raw_quantity = \"\"\nquantity = int(raw_quantity)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "raw_quantity = \"\"\nquantity = int(raw_quantity)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "raw_quantity = \"\"\n",
+                  "quantity = int(raw_quantity)"
+                ]
+              },
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/convert_empty.py\", line 2, in <module>\n    quantity = int(raw_quantity)\nValueError: invalid literal for int() with base 10: ''\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s1-md-clean",
+      "type": "markdown",
+      "source": "이 에러를 보자마자 빈 값을 0으로 바꾸면 안 됩니다. 수량 0과 수량 미입력은 업무적으로 다를 수 있기 때문입니다.\n\n### 필요한 타입만 명시적으로 바꿉니다\n\n빈 수량은 건너뛰고, 나머지 필드만 명시적으로 변환합니다. `is_paid`는 `bool()`이 아니라 허용 문자열과 비교합니다."
+    },
+    {
+      "id": "nb-s1-clean",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "빈 수량은 제외하고 필요한 필드만 명시적으로 변환한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "clean_orders = []\n\n# 빈 수량 행은 건너뛰고, 나머지는 문자열을 숫자·불리언으로 바꿔 담는다\nfor order in orders:\n    raw_quantity = order[\"quantity\"]\n    # 수량 미입력은 0으로 채우지 않고 이 행을 통째로 뺀다(의미가 다르다)\n    if raw_quantity == \"\":\n        continue\n\n    clean_orders.append(\n        {\n            \"order_id\": order[\"order_id\"],\n            \"user_id\": order[\"user_id\"],\n            \"item\": order[\"item\"],\n            \"quantity\": int(raw_quantity),\n            \"unit_price\": int(order[\"unit_price\"]),\n            \"is_paid\": order[\"is_paid\"].lower() == \"true\",\n        }\n    )\n\n# 정제된 행으로 금액과 결제 여부를 확인한다\nfor order in clean_orders:\n    print(order[\"order_id\"], order[\"quantity\"] * order[\"unit_price\"], order[\"is_paid\"])\n\nprint(\"rows:\", len(orders), \"->\", len(clean_orders))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    if raw_quantity == \"\":"
+                },
+                {
+                  "id": "s2",
+                  "answer": "            \"is_paid\": order[\"is_paid\"].lower() == \"true\","
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    if raw_quantity == \"\":",
+                  "            \"is_paid\": order[\"is_paid\"].lower() == \"true\","
+                ]
+              },
+              "static_output": "O-1001 24000 True\nO-1002 8000 False\nO-1003 4500 True\nO-1004 18000 False\nrows: 4 -> 4",
+              "reveal_on_complete": false,
+              "hints": [
+                "빈 수량 문자열이면 `continue`로 건너뜁니다.",
+                "`is_paid`는 `bool()` 대신 `.lower() == \"true\"`로 비교합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "clean_orders = []\n\n# 빈 수량 행은 건너뛰고, 나머지는 문자열을 숫자·불리언으로 바꿔 담는다\nfor order in orders:\n    raw_quantity = order[\"quantity\"]\n    # 수량 미입력은 0으로 채우지 않고 이 행을 통째로 뺀다(의미가 다르다)\n    if raw_quantity == \"\":\n        continue\n\n    clean_orders.append(\n        {\n            \"order_id\": order[\"order_id\"],\n            \"user_id\": order[\"user_id\"],\n            \"item\": order[\"item\"],\n            \"quantity\": int(raw_quantity),\n            \"unit_price\": int(order[\"unit_price\"]),\n            \"is_paid\": order[\"is_paid\"].lower() == \"true\",\n        }\n    )\n\n# 정제된 행으로 금액과 결제 여부를 확인한다\nfor order in clean_orders:\n    print(order[\"order_id\"], order[\"quantity\"] * order[\"unit_price\"], order[\"is_paid\"])\n\nprint(\"rows:\", len(orders), \"->\", len(clean_orders))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    raw_quantity = order[\"quantity\"]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    if raw_quantity == \"\":"
+                },
+                {
+                  "id": "s3",
+                  "answer": "            \"quantity\": int(raw_quantity),"
+                },
+                {
+                  "id": "s4",
+                  "answer": "            \"is_paid\": order[\"is_paid\"].lower() == \"true\","
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    raw_quantity = order[\"quantity\"]",
+                  "    if raw_quantity == \"\":",
+                  "            \"quantity\": int(raw_quantity),",
+                  "            \"is_paid\": order[\"is_paid\"].lower() == \"true\","
+                ]
+              },
+              "distractors": [
+                "    raw_quantity = order[\"quantity\"] * 2",
+                "    if not raw_quantity:",
+                "            \"quantity\": raw_quantity,",
+                "            \"is_paid\": bool(order[\"is_paid\"]),"
+              ],
+              "static_output": "O-1001 24000 True\nO-1002 8000 False\nO-1003 4500 True\nO-1004 18000 False\nrows: 4 -> 4",
+              "reveal_on_complete": true,
+              "hints": [
+                "변환은 `int()`로, 불리언은 허용 문자열 비교로 명시해야 값이 정확합니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "clean_orders = []\n\n# 빈 수량 행은 건너뛰고, 나머지는 문자열을 숫자·불리언으로 바꿔 담는다\nfor order in orders:\n    raw_quantity = order[\"quantity\"]\n    # 수량 미입력은 0으로 채우지 않고 이 행을 통째로 뺀다(의미가 다르다)\n    if raw_quantity == \"\":\n        continue\n\n    clean_orders.append(\n        {\n            \"order_id\": order[\"order_id\"],\n            \"user_id\": order[\"user_id\"],\n            \"item\": order[\"item\"],\n            \"quantity\": int(raw_quantity),\n            \"unit_price\": int(order[\"unit_price\"]),\n            \"is_paid\": order[\"is_paid\"].lower() == \"true\",\n        }\n    )\n\n# 정제된 행으로 금액과 결제 여부를 확인한다\nfor order in clean_orders:\n    print(order[\"order_id\"], order[\"quantity\"] * order[\"unit_price\"], order[\"is_paid\"])\n\nprint(\"rows:\", len(orders), \"->\", len(clean_orders))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "clean_orders = []\n\n# 빈 수량 행은 건너뛰고, 나머지는 문자열을 숫자·불리언으로 바꿔 담는다\nfor order in orders:\n    raw_quantity = order[\"quantity\"]\n    # 수량 미입력은 0으로 채우지 않고 이 행을 통째로 뺀다(의미가 다르다)\n    if raw_quantity == \"\":\n        continue\n\n    clean_orders.append(\n        {\n            \"order_id\": order[\"order_id\"],\n            \"user_id\": order[\"user_id\"],\n            \"item\": order[\"item\"],\n            \"quantity\": int(raw_quantity),\n            \"unit_price\": int(order[\"unit_price\"]),\n            \"is_paid\": order[\"is_paid\"].lower() == \"true\",\n        }\n    )\n\n# 정제된 행으로 금액과 결제 여부를 확인한다\nfor order in clean_orders:\n    print(order[\"order_id\"], order[\"quantity\"] * order[\"unit_price\"], order[\"is_paid\"])\n\nprint(\"rows:\", len(orders), \"->\", len(clean_orders))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "clean_orders = []\n\n",
+                  "# 빈 수량 행은 건너뛰고, 나머지는 문자열을 숫자·불리언으로 바꿔 담는다\nfor order in orders:\n    raw_quantity = order[\"quantity\"]\n    # 수량 미입력은 0으로 채우지 않고 이 행을 통째로 뺀다(의미가 다르다)\n    if raw_quantity == \"\":\n        continue\n\n",
+                  "    clean_orders.append(\n        {\n            \"order_id\": order[\"order_id\"],\n            \"user_id\": order[\"user_id\"],\n            \"item\": order[\"item\"],\n            \"quantity\": int(raw_quantity),\n            \"unit_price\": int(order[\"unit_price\"]),\n            \"is_paid\": order[\"is_paid\"].lower() == \"true\",\n        }\n    )\n\n",
+                  "# 정제된 행으로 금액과 결제 여부를 확인한다\nfor order in clean_orders:\n    print(order[\"order_id\"], order[\"quantity\"] * order[\"unit_price\"], order[\"is_paid\"])\n\n",
+                  "print(\"rows:\", len(orders), \"->\", len(clean_orders))"
+                ]
+              },
+              "static_output": "O-1001 24000 True\nO-1002 8000 False\nO-1003 4500 True\nO-1004 18000 False\nrows: 4 -> 4",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s1-md-verify",
+      "type": "markdown",
+      "source": "이 작은 입력에는 빈 수량이 없어 네 행이 모두 숫자로 변환됐습니다. 실제 입력에서 빈 수량을 만나면 앞의 의도적 에러처럼 변환이 멈추므로, 제외·보완·결측 유지 중 어떤 정책을 쓸지 별도로 정해야 합니다.\n\n### 타입과 업무 규칙을 함께 검증합니다\n\n타입 검증만으로는 충분하지 않습니다. `is_paid`가 모두 `bool`이어도 `\"false\"`를 잘못 `True`로 바꿨다면 결과는 틀립니다. 결제 완료 주문 ID와 합계처럼 업무 의미가 드러나는 값도 함께 확인합니다."
+    },
+    {
+      "id": "nb-s1-verify",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "타입 검증과 업무 의미(결제 완료 ID·합계)를 함께 확인한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 개수뿐 아니라 각 값의 타입까지 확인한다(숫자로 잘 바뀌었는지)\nassert len(clean_orders) == 4\nassert all(type(order[\"quantity\"]) is int for order in clean_orders)\nassert all(type(order[\"unit_price\"]) is int for order in clean_orders)\nassert [order[\"order_id\"] for order in clean_orders if order[\"is_paid\"]] == [\"O-1001\", \"O-1003\"]\n\n# 결제된 주문만 골라 금액 합을 구하고 기대값과 대조한다\npaid_total = sum(\n    order[\"quantity\"] * order[\"unit_price\"]\n    for order in clean_orders\n    if order[\"is_paid\"]\n)\nassert paid_total == 28_500\nprint(\"paid total:\", paid_total)\nprint(\"type and meaning checks passed\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert [order[\"order_id\"] for order in clean_orders if order[\"is_paid\"]] == [\"O-1001\", \"O-1003\"]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert paid_total == 28_500"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert [order[\"order_id\"] for order in clean_orders if order[\"is_paid\"]] == [\"O-1001\", \"O-1003\"]",
+                  "assert paid_total == 28_500"
+                ]
+              },
+              "static_output": "paid total: 28500\ntype and meaning checks passed",
+              "reveal_on_complete": false,
+              "hints": [
+                "결제 완료 주문 ID가 `[\"O-1001\", \"O-1003\"]`인지 확인합니다.",
+                "결제 완료 합계가 `28_500`인지 확인합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 개수뿐 아니라 각 값의 타입까지 확인한다(숫자로 잘 바뀌었는지)\nassert len(clean_orders) == 4\nassert all(type(order[\"quantity\"]) is int for order in clean_orders)\nassert all(type(order[\"unit_price\"]) is int for order in clean_orders)\nassert [order[\"order_id\"] for order in clean_orders if order[\"is_paid\"]] == [\"O-1001\", \"O-1003\"]\n\n# 결제된 주문만 골라 금액 합을 구하고 기대값과 대조한다\npaid_total = sum(\n    order[\"quantity\"] * order[\"unit_price\"]\n    for order in clean_orders\n    if order[\"is_paid\"]\n)\nassert paid_total == 28_500\nprint(\"paid total:\", paid_total)\nprint(\"type and meaning checks passed\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert len(clean_orders) == 4"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert [order[\"order_id\"] for order in clean_orders if order[\"is_paid\"]] == [\"O-1001\", \"O-1003\"]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert paid_total == 28_500"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"paid total:\", paid_total)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert len(clean_orders) == 4",
+                  "assert [order[\"order_id\"] for order in clean_orders if order[\"is_paid\"]] == [\"O-1001\", \"O-1003\"]",
+                  "assert paid_total == 28_500",
+                  "print(\"paid total:\", paid_total)"
+                ]
+              },
+              "distractors": [
+                "assert len(clean_orders) == 3",
+                "assert [order[\"order_id\"] for order in clean_orders] == [\"O-1001\", \"O-1003\"]",
+                "assert paid_total == 30_000",
+                "print(\"paid total:\", paid_total_wrong)"
+              ],
+              "static_output": "paid total: 28500\ntype and meaning checks passed",
+              "reveal_on_complete": true,
+              "hints": [
+                "행 수·결제 완료 ID·합계를 실제 값과 맞춰야 검증이 의미를 가집니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 개수뿐 아니라 각 값의 타입까지 확인한다(숫자로 잘 바뀌었는지)\nassert len(clean_orders) == 4\nassert all(type(order[\"quantity\"]) is int for order in clean_orders)\nassert all(type(order[\"unit_price\"]) is int for order in clean_orders)\nassert [order[\"order_id\"] for order in clean_orders if order[\"is_paid\"]] == [\"O-1001\", \"O-1003\"]\n\n# 결제된 주문만 골라 금액 합을 구하고 기대값과 대조한다\npaid_total = sum(\n    order[\"quantity\"] * order[\"unit_price\"]\n    for order in clean_orders\n    if order[\"is_paid\"]\n)\nassert paid_total == 28_500\nprint(\"paid total:\", paid_total)\nprint(\"type and meaning checks passed\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 개수뿐 아니라 각 값의 타입까지 확인한다(숫자로 잘 바뀌었는지)\nassert len(clean_orders) == 4\nassert all(type(order[\"quantity\"]) is int for order in clean_orders)\nassert all(type(order[\"unit_price\"]) is int for order in clean_orders)\nassert [order[\"order_id\"] for order in clean_orders if order[\"is_paid\"]] == [\"O-1001\", \"O-1003\"]\n\n# 결제된 주문만 골라 금액 합을 구하고 기대값과 대조한다\npaid_total = sum(\n    order[\"quantity\"] * order[\"unit_price\"]\n    for order in clean_orders\n    if order[\"is_paid\"]\n)\nassert paid_total == 28_500\nprint(\"paid total:\", paid_total)\nprint(\"type and meaning checks passed\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 개수뿐 아니라 각 값의 타입까지 확인한다(숫자로 잘 바뀌었는지)\nassert len(clean_orders) == 4\nassert all(type(order[\"quantity\"]) is int for order in clean_orders)\nassert all(type(order[\"unit_price\"]) is int for order in clean_orders)\nassert [order[\"order_id\"] for order in clean_orders if order[\"is_paid\"]] == [\"O-1001\", \"O-1003\"]\n\n",
+                  "# 결제된 주문만 골라 금액 합을 구하고 기대값과 대조한다\npaid_total = sum(\n    order[\"quantity\"] * order[\"unit_price\"]\n    for order in clean_orders\n    if order[\"is_paid\"]\n)\nassert paid_total == 28_500\nprint(\"paid total:\", paid_total)\nprint(\"type and meaning checks passed\")"
+                ]
+              },
+              "static_output": "paid total: 28500\ntype and meaning checks passed",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s1-md-card",
+      "type": "markdown",
+      "source": "타입이 모두 맞고 합계도 `28500`으로 나왔습니다. 이제 관찰한 값과 아직 확정하지 못한 규칙을 카드로 분리합니다.\n\n### 타입과 업무 의미를 관찰 카드로 분리합니다\n\n| 파이썬 타입 | 원문 값 | 업무 의미 | 아직 미확정 |\n|---|---|---|---|\n| `str` | `\"2\"` | 주문 수량 후보 | 빈 문자열·소수·음수 허용 여부 |\n| `str` | `\"12000\"` | 원 단위 가격 후보 | 쉼표·통화기호가 섞일 수 있는지 |\n| `str` | `\"true\"` | 결제 완료 표식으로 관찰됨 | 대소문자·`1`·`yes` 허용 여부 |\n| `str` | `\"false\"` | 미결제 표식으로 관찰됨 | `pending`과 같은 제3 상태 존재 여부 |\n\n이 카드는 변환 규칙이 아니라 관찰 결과입니다. 현재 네 행에서는 `true`와 `false`만 보였지만, 그것만으로 실제 입력 계약 전체를 확정할 수는 없습니다. 다음 요청도 schema를 서둘러 만들기보다 실제 범주를 먼저 드러내게 합니다.\n\n> 네 값에서 파이썬 타입과 업무 의미가 다른 지점만 표시하고, 실제 값 범주를 먼저 보고해 주세요. 아직 schema는 만들지 마세요."
+    },
+    {
+      "id": "nb-s1-outro",
+      "type": "markdown",
+      "source": "> **이 절의 결론**: 파이썬에서 값은 화면에 보이는 모양이 아니라 타입과 의미로 읽어야 합니다. 특히 문자열을 숫자나 참거짓으로 바꿀 때는 변환 함수가 아니라 허용 값과 결측 정책부터 정해야 합니다. 다음 절에서는 이 값들을 리스트·딕셔너리로 묶어 여러 주문 행을 표현합니다.\n\n### 데이터 출처\n\n이 절의 주문 데이터는 파이썬 타입과 변환 규칙을 설명하기 위해 만든 합성 데이터입니다. 실제 고객 정보나 외부 데이터셋을 사용하지 않았습니다."
+    },
+    {
+      "id": "nb-s2-md-key",
+      "type": "markdown",
+      "source": "## 코드로 이해하기\n\n### 없는 키를 대괄호로 읽으면 어떻게 되는지 봅니다\n\n선택 키인지 필수 키인지 판단하기 전에, 없는 키를 대괄호로 꺼내면 무슨 일이 나는지 먼저 관찰합니다. 다음은 **의도적으로 실패하는 셀**입니다."
+    },
+    {
+      "id": "nb-s2-keyerror",
+      "type": "code",
+      "intentional_error": true,
+      "learning_objective": "필수 키를 대괄호로 읽을 때 나는 KeyError를 관찰한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "order = {\"order_id\": \"O-1001\", \"item\": \"mug\"}\nprint(order[\"coupon_code\"])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(order[\"coupon_code\"])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(order[\"coupon_code\"])"
+                ]
+              },
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/order_record.py\", line 2, in <module>\n    print(order[\"coupon_code\"])\n          ~~~~~^^^^^^^^^^^^^^^\nKeyError: 'coupon_code'\n",
+              "reveal_on_complete": false,
+              "hints": [
+                "`coupon_code`는 이 주문에 없어 대괄호 조회가 실패합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "order = {\"order_id\": \"O-1001\", \"item\": \"mug\"}\nprint(order[\"coupon_code\"])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "order = {\"order_id\": \"O-1001\", \"item\": \"mug\"}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(order[\"coupon_code\"])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "order = {\"order_id\": \"O-1001\", \"item\": \"mug\"}",
+                  "print(order[\"coupon_code\"])"
+                ]
+              },
+              "distractors": [
+                "order = {\"order_id\": \"O-1001\", \"item\": \"mug\", \"coupon_code\": None}",
+                "print(order.get(\"coupon_code\"))"
+              ],
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/order_record.py\", line 2, in <module>\n    print(order[\"coupon_code\"])\n          ~~~~~^^^^^^^^^^^^^^^\nKeyError: 'coupon_code'\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "필수 키는 `.get()`으로 숨기지 말고 오류로 드러냅니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "order = {\"order_id\": \"O-1001\", \"item\": \"mug\"}\nprint(order[\"coupon_code\"])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "order = {\"order_id\": \"O-1001\", \"item\": \"mug\"}\nprint(order[\"coupon_code\"])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "order = {\"order_id\": \"O-1001\", \"item\": \"mug\"}\n",
+                  "print(order[\"coupon_code\"])"
+                ]
+              },
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/order_record.py\", line 2, in <module>\n    print(order[\"coupon_code\"])\n          ~~~~~^^^^^^^^^^^^^^^\nKeyError: 'coupon_code'\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s2-md-bad",
+      "type": "markdown",
+      "source": "이 에러는 키 이름을 잘못 썼는지, 실제로 없는지 확인하라는 신호입니다. 선택 필드라면 `.get()`으로 받고, 필수 필드라면 이렇게 빠르게 실패하게 둡니다.\n\n### 원본 주문을 보존하며 검토 상태를 붙입니다\n\n목표는 `pending` 주문에 `needs_review=True`를 붙이되 원본 `orders`는 바꾸지 않는 것입니다. 먼저 흔한 실수를 봅니다. `reviewed = orders.copy()`로 새 리스트를 만들었으니 안전할 것 같지만, 출력을 확인해 보세요."
+    },
+    {
+      "id": "nb-s2-bad",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "얕은 복사가 안쪽 딕셔너리를 공유해 원본까지 바뀌는 반례를 관찰한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"status\": \"paid\", \"amount\": 24000},\n    {\"order_id\": \"O-1002\", \"status\": \"pending\", \"amount\": 8000},\n    {\"order_id\": \"O-1003\", \"status\": \"paid\", \"amount\": 4500},\n]\n\n# .copy()는 바깥 리스트만 새로 만든다 — 안의 딕셔너리는 원본과 공유된다\nreviewed = orders.copy()\nreviewed[1][\"needs_review\"] = True\n\n# 그래서 사본을 고쳤는데 원본 orders[1]에도 needs_review가 생긴다\nprint(orders[1])\nprint(reviewed is orders)\nprint(reviewed[1] is orders[1])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "reviewed = orders.copy()"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(reviewed[1] is orders[1])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "reviewed = orders.copy()",
+                  "print(reviewed[1] is orders[1])"
+                ]
+              },
+              "static_output": "{'order_id': 'O-1002', 'status': 'pending', 'amount': 8000, 'needs_review': True}\nFalse\nTrue",
+              "reveal_on_complete": false,
+              "hints": [
+                "`orders.copy()`는 바깥 리스트만 새로 만듭니다.",
+                "두 번째 행이 같은 객체인지 `is`로 확인합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"status\": \"paid\", \"amount\": 24000},\n    {\"order_id\": \"O-1002\", \"status\": \"pending\", \"amount\": 8000},\n    {\"order_id\": \"O-1003\", \"status\": \"paid\", \"amount\": 4500},\n]\n\n# .copy()는 바깥 리스트만 새로 만든다 — 안의 딕셔너리는 원본과 공유된다\nreviewed = orders.copy()\nreviewed[1][\"needs_review\"] = True\n\n# 그래서 사본을 고쳤는데 원본 orders[1]에도 needs_review가 생긴다\nprint(orders[1])\nprint(reviewed is orders)\nprint(reviewed[1] is orders[1])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "reviewed = orders.copy()"
+                },
+                {
+                  "id": "s2",
+                  "answer": "reviewed[1][\"needs_review\"] = True"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(reviewed is orders)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(reviewed[1] is orders[1])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "reviewed = orders.copy()",
+                  "reviewed[1][\"needs_review\"] = True",
+                  "print(reviewed is orders)",
+                  "print(reviewed[1] is orders[1])"
+                ]
+              },
+              "distractors": [
+                "reviewed = orders",
+                "reviewed[1][\"needs_review\"] == True",
+                "print(reviewed == orders)",
+                "print(reviewed[1] == orders[1])"
+              ],
+              "static_output": "{'order_id': 'O-1002', 'status': 'pending', 'amount': 8000, 'needs_review': True}\nFalse\nTrue",
+              "reveal_on_complete": true,
+              "hints": [
+                "바깥 리스트는 새것이어도 안쪽 딕셔너리는 같은 객체라 원본이 바뀝니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"status\": \"paid\", \"amount\": 24000},\n    {\"order_id\": \"O-1002\", \"status\": \"pending\", \"amount\": 8000},\n    {\"order_id\": \"O-1003\", \"status\": \"paid\", \"amount\": 4500},\n]\n\n# .copy()는 바깥 리스트만 새로 만든다 — 안의 딕셔너리는 원본과 공유된다\nreviewed = orders.copy()\nreviewed[1][\"needs_review\"] = True\n\n# 그래서 사본을 고쳤는데 원본 orders[1]에도 needs_review가 생긴다\nprint(orders[1])\nprint(reviewed is orders)\nprint(reviewed[1] is orders[1])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "orders = [\n    {\"order_id\": \"O-1001\", \"status\": \"paid\", \"amount\": 24000},\n    {\"order_id\": \"O-1002\", \"status\": \"pending\", \"amount\": 8000},\n    {\"order_id\": \"O-1003\", \"status\": \"paid\", \"amount\": 4500},\n]\n\n# .copy()는 바깥 리스트만 새로 만든다 — 안의 딕셔너리는 원본과 공유된다\nreviewed = orders.copy()\nreviewed[1][\"needs_review\"] = True\n\n# 그래서 사본을 고쳤는데 원본 orders[1]에도 needs_review가 생긴다\nprint(orders[1])\nprint(reviewed is orders)\nprint(reviewed[1] is orders[1])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "orders = [\n    {\"order_id\": \"O-1001\", \"status\": \"paid\", \"amount\": 24000},\n    {\"order_id\": \"O-1002\", \"status\": \"pending\", \"amount\": 8000},\n    {\"order_id\": \"O-1003\", \"status\": \"paid\", \"amount\": 4500},\n]\n\n",
+                  "# .copy()는 바깥 리스트만 새로 만든다 — 안의 딕셔너리는 원본과 공유된다\nreviewed = orders.copy()\nreviewed[1][\"needs_review\"] = True\n\n",
+                  "# 그래서 사본을 고쳤는데 원본 orders[1]에도 needs_review가 생긴다\nprint(orders[1])\nprint(reviewed is orders)\nprint(reviewed[1] is orders[1])"
+                ]
+              },
+              "static_output": "{'order_id': 'O-1002', 'status': 'pending', 'amount': 8000, 'needs_review': True}\nFalse\nTrue",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s2-md-good",
+      "type": "markdown",
+      "source": "바깥 리스트 `reviewed`는 새것이지만 두 번째 딕셔너리는 원본과 같은 객체입니다. 그래서 원본 주문에도 `needs_review`가 생겼습니다. \"새 리스트를 만들었다\"만으로 원본 보존을 보장할 수 없습니다.\n\n각 딕셔너리를 새로 만들면 원본과 결과가 분리됩니다."
+    },
+    {
+      "id": "nb-s2-good",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "각 행 딕셔너리를 따로 복사해 원본 행을 보호한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"status\": \"paid\", \"amount\": 24000},\n    {\"order_id\": \"O-1002\", \"status\": \"pending\", \"amount\": 8000},\n    {\"order_id\": \"O-1003\", \"status\": \"paid\", \"amount\": 4500},\n]\n\nreviewed = []\n# 행마다 사본을 따로 떠서 새 필드를 붙인다 — 원본은 그대로 둔다\nfor order in orders:\n    new_order = order.copy()\n    new_order[\"needs_review\"] = order[\"status\"] == \"pending\"\n    reviewed.append(new_order)\n\n# 원본에는 needs_review가 없고, 사본에만 생겼는지 확인한다\nprint(orders[1])\nprint(reviewed[1])\nprint(reviewed[1] is orders[1])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    new_order = order.copy()"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    new_order[\"needs_review\"] = order[\"status\"] == \"pending\""
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    new_order = order.copy()",
+                  "    new_order[\"needs_review\"] = order[\"status\"] == \"pending\""
+                ]
+              },
+              "static_output": "{'order_id': 'O-1002', 'status': 'pending', 'amount': 8000}\n{'order_id': 'O-1002', 'status': 'pending', 'amount': 8000, 'needs_review': True}\nFalse",
+              "reveal_on_complete": false,
+              "hints": [
+                "각 행을 `order.copy()`로 따로 복사합니다.",
+                "`needs_review`는 상태가 `pending`인지로 정합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"status\": \"paid\", \"amount\": 24000},\n    {\"order_id\": \"O-1002\", \"status\": \"pending\", \"amount\": 8000},\n    {\"order_id\": \"O-1003\", \"status\": \"paid\", \"amount\": 4500},\n]\n\nreviewed = []\n# 행마다 사본을 따로 떠서 새 필드를 붙인다 — 원본은 그대로 둔다\nfor order in orders:\n    new_order = order.copy()\n    new_order[\"needs_review\"] = order[\"status\"] == \"pending\"\n    reviewed.append(new_order)\n\n# 원본에는 needs_review가 없고, 사본에만 생겼는지 확인한다\nprint(orders[1])\nprint(reviewed[1])\nprint(reviewed[1] is orders[1])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "reviewed = []"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    new_order = order.copy()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    new_order[\"needs_review\"] = order[\"status\"] == \"pending\""
+                },
+                {
+                  "id": "s4",
+                  "answer": "    reviewed.append(new_order)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "reviewed = []",
+                  "    new_order = order.copy()",
+                  "    new_order[\"needs_review\"] = order[\"status\"] == \"pending\"",
+                  "    reviewed.append(new_order)"
+                ]
+              },
+              "distractors": [
+                "reviewed = orders.copy()",
+                "    new_order = order",
+                "    new_order[\"needs_review\"] = order[\"status\"]",
+                "    reviewed.append(order)"
+              ],
+              "static_output": "{'order_id': 'O-1002', 'status': 'pending', 'amount': 8000}\n{'order_id': 'O-1002', 'status': 'pending', 'amount': 8000, 'needs_review': True}\nFalse",
+              "reveal_on_complete": true,
+              "hints": [
+                "새 리스트에 각 행의 복사본을 담아야 원본이 보존됩니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"status\": \"paid\", \"amount\": 24000},\n    {\"order_id\": \"O-1002\", \"status\": \"pending\", \"amount\": 8000},\n    {\"order_id\": \"O-1003\", \"status\": \"paid\", \"amount\": 4500},\n]\n\nreviewed = []\n# 행마다 사본을 따로 떠서 새 필드를 붙인다 — 원본은 그대로 둔다\nfor order in orders:\n    new_order = order.copy()\n    new_order[\"needs_review\"] = order[\"status\"] == \"pending\"\n    reviewed.append(new_order)\n\n# 원본에는 needs_review가 없고, 사본에만 생겼는지 확인한다\nprint(orders[1])\nprint(reviewed[1])\nprint(reviewed[1] is orders[1])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "orders = [\n    {\"order_id\": \"O-1001\", \"status\": \"paid\", \"amount\": 24000},\n    {\"order_id\": \"O-1002\", \"status\": \"pending\", \"amount\": 8000},\n    {\"order_id\": \"O-1003\", \"status\": \"paid\", \"amount\": 4500},\n]\n\nreviewed = []\n# 행마다 사본을 따로 떠서 새 필드를 붙인다 — 원본은 그대로 둔다\nfor order in orders:\n    new_order = order.copy()\n    new_order[\"needs_review\"] = order[\"status\"] == \"pending\"\n    reviewed.append(new_order)\n\n# 원본에는 needs_review가 없고, 사본에만 생겼는지 확인한다\nprint(orders[1])\nprint(reviewed[1])\nprint(reviewed[1] is orders[1])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "orders = [\n    {\"order_id\": \"O-1001\", \"status\": \"paid\", \"amount\": 24000},\n    {\"order_id\": \"O-1002\", \"status\": \"pending\", \"amount\": 8000},\n    {\"order_id\": \"O-1003\", \"status\": \"paid\", \"amount\": 4500},\n]\n\n",
+                  "reviewed = []\n# 행마다 사본을 따로 떠서 새 필드를 붙인다 — 원본은 그대로 둔다\nfor order in orders:\n    new_order = order.copy()\n    new_order[\"needs_review\"] = order[\"status\"] == \"pending\"\n    reviewed.append(new_order)\n\n",
+                  "# 원본에는 needs_review가 없고, 사본에만 생겼는지 확인한다\nprint(orders[1])\nprint(reviewed[1])\nprint(reviewed[1] is orders[1])"
+                ]
+              },
+              "static_output": "{'order_id': 'O-1002', 'status': 'pending', 'amount': 8000}\n{'order_id': 'O-1002', 'status': 'pending', 'amount': 8000, 'needs_review': True}\nFalse",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s2-md-doc",
+      "type": "markdown",
+      "source": "이번 `orders`는 2.1의 변환 결과를 이어받은 변수가 아니라, 가변성만 고립해 보기 위해 새로 만든 독립 합성 fixture입니다. 반복되는 레코드 설명은 다음 정적 문서 조각으로 옮길 수 있습니다.\n\n```markdown\n# docs/order-record.md\n\n- 필수 키: order_id, status, amount\n- 선택 키: coupon_code\n- 중첩 키: tags는 문자열 리스트입니다.\n- 필수 키 누락은 기본값으로 숨기지 않고 오류로 드러냅니다.\n- 검토 결과는 새 리스트와 새 행 딕셔너리로 만듭니다.\n- tags를 수정할 때는 내부 리스트도 새로 만듭니다.\n- 입력 레코드는 변경하지 않습니다.\n```\n\n이 문서는 파이썬 객체가 실제로 분리됐는지 대신 증명하지 않습니다. 문서의 마지막 두 주장을 객체 수준에서 직접 확인합니다."
+    },
+    {
+      "id": "nb-s2-obj",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "바깥 행과 내부 tags 리스트가 각각 분리됐는지 id로 확인한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# id()로 두 행이 정말 다른 객체인지 확인한다\nprint(\"row objects differ:\", all(id(old) != id(new) for old, new in zip(orders, reviewed)))\noriginal = orders\nprint(\"second row differs:\", id(original[1]) != id(reviewed[1]))\n\n# 중첩 리스트(tags)는 얕은 복사로도 여전히 공유된다 — 한 겹 더 복사해야 분리된다\nnested_original = [\n    {\"order_id\": \"O-2001\", \"status\": \"pending\", \"amount\": 3000, \"tags\": [\"gift\"]}\n]\nnested_shallow = [row.copy() for row in nested_original]\nnested_independent = [\n    {**row, \"tags\": list(row[\"tags\"])} for row in nested_original\n]\n\nprint(\"shallow tags shared:\", nested_shallow[0][\"tags\"] is nested_original[0][\"tags\"])\nprint(\"independent tags shared:\", nested_independent[0][\"tags\"] is nested_original[0][\"tags\"])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(\"row objects differ:\", all(id(old) != id(new) for old, new in zip(orders, reviewed)))"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(\"independent tags shared:\", nested_independent[0][\"tags\"] is nested_original[0][\"tags\"])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(\"row objects differ:\", all(id(old) != id(new) for old, new in zip(orders, reviewed)))",
+                  "print(\"independent tags shared:\", nested_independent[0][\"tags\"] is nested_original[0][\"tags\"])"
+                ]
+              },
+              "static_output": "row objects differ: True\nsecond row differs: True\nshallow tags shared: True\nindependent tags shared: False",
+              "reveal_on_complete": false,
+              "hints": [
+                "바깥 행이 다른 객체인지 `id`로 비교합니다.",
+                "`{**row, \"tags\": list(...)}`로 만든 tags는 원본과 분리됩니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# id()로 두 행이 정말 다른 객체인지 확인한다\nprint(\"row objects differ:\", all(id(old) != id(new) for old, new in zip(orders, reviewed)))\noriginal = orders\nprint(\"second row differs:\", id(original[1]) != id(reviewed[1]))\n\n# 중첩 리스트(tags)는 얕은 복사로도 여전히 공유된다 — 한 겹 더 복사해야 분리된다\nnested_original = [\n    {\"order_id\": \"O-2001\", \"status\": \"pending\", \"amount\": 3000, \"tags\": [\"gift\"]}\n]\nnested_shallow = [row.copy() for row in nested_original]\nnested_independent = [\n    {**row, \"tags\": list(row[\"tags\"])} for row in nested_original\n]\n\nprint(\"shallow tags shared:\", nested_shallow[0][\"tags\"] is nested_original[0][\"tags\"])\nprint(\"independent tags shared:\", nested_independent[0][\"tags\"] is nested_original[0][\"tags\"])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "nested_shallow = [row.copy() for row in nested_original]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(\"shallow tags shared:\", nested_shallow[0][\"tags\"] is nested_original[0][\"tags\"])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"independent tags shared:\", nested_independent[0][\"tags\"] is nested_original[0][\"tags\"])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "nested_shallow = [row.copy() for row in nested_original]",
+                  "print(\"shallow tags shared:\", nested_shallow[0][\"tags\"] is nested_original[0][\"tags\"])",
+                  "print(\"independent tags shared:\", nested_independent[0][\"tags\"] is nested_original[0][\"tags\"])"
+                ]
+              },
+              "distractors": [
+                "nested_shallow = list(nested_original)",
+                "print(\"shallow tags shared:\", nested_shallow[0][\"tags\"] == nested_original[0][\"tags\"])",
+                "print(\"independent tags shared:\", nested_independent[0][\"tags\"] == nested_original[0][\"tags\"])"
+              ],
+              "static_output": "row objects differ: True\nsecond row differs: True\nshallow tags shared: True\nindependent tags shared: False",
+              "reveal_on_complete": true,
+              "hints": [
+                "얕은 복사는 tags를 공유하고, 내부 리스트까지 새로 만들어야 분리됩니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# id()로 두 행이 정말 다른 객체인지 확인한다\nprint(\"row objects differ:\", all(id(old) != id(new) for old, new in zip(orders, reviewed)))\noriginal = orders\nprint(\"second row differs:\", id(original[1]) != id(reviewed[1]))\n\n# 중첩 리스트(tags)는 얕은 복사로도 여전히 공유된다 — 한 겹 더 복사해야 분리된다\nnested_original = [\n    {\"order_id\": \"O-2001\", \"status\": \"pending\", \"amount\": 3000, \"tags\": [\"gift\"]}\n]\nnested_shallow = [row.copy() for row in nested_original]\nnested_independent = [\n    {**row, \"tags\": list(row[\"tags\"])} for row in nested_original\n]\n\nprint(\"shallow tags shared:\", nested_shallow[0][\"tags\"] is nested_original[0][\"tags\"])\nprint(\"independent tags shared:\", nested_independent[0][\"tags\"] is nested_original[0][\"tags\"])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# id()로 두 행이 정말 다른 객체인지 확인한다\nprint(\"row objects differ:\", all(id(old) != id(new) for old, new in zip(orders, reviewed)))\noriginal = orders\nprint(\"second row differs:\", id(original[1]) != id(reviewed[1]))\n\n# 중첩 리스트(tags)는 얕은 복사로도 여전히 공유된다 — 한 겹 더 복사해야 분리된다\nnested_original = [\n    {\"order_id\": \"O-2001\", \"status\": \"pending\", \"amount\": 3000, \"tags\": [\"gift\"]}\n]\nnested_shallow = [row.copy() for row in nested_original]\nnested_independent = [\n    {**row, \"tags\": list(row[\"tags\"])} for row in nested_original\n]\n\nprint(\"shallow tags shared:\", nested_shallow[0][\"tags\"] is nested_original[0][\"tags\"])\nprint(\"independent tags shared:\", nested_independent[0][\"tags\"] is nested_original[0][\"tags\"])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# id()로 두 행이 정말 다른 객체인지 확인한다\nprint(\"row objects differ:\", all(id(old) != id(new) for old, new in zip(orders, reviewed)))\noriginal = orders\nprint(\"second row differs:\", id(original[1]) != id(reviewed[1]))\n\n",
+                  "# 중첩 리스트(tags)는 얕은 복사로도 여전히 공유된다 — 한 겹 더 복사해야 분리된다\nnested_original = [\n    {\"order_id\": \"O-2001\", \"status\": \"pending\", \"amount\": 3000, \"tags\": [\"gift\"]}\n]\nnested_shallow = [row.copy() for row in nested_original]\nnested_independent = [\n    {**row, \"tags\": list(row[\"tags\"])} for row in nested_original\n]\n\n",
+                  "print(\"shallow tags shared:\", nested_shallow[0][\"tags\"] is nested_original[0][\"tags\"])\nprint(\"independent tags shared:\", nested_independent[0][\"tags\"] is nested_original[0][\"tags\"])"
+                ]
+              },
+              "static_output": "row objects differ: True\nsecond row differs: True\nshallow tags shared: True\nindependent tags shared: False",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s2-md-verify",
+      "type": "markdown",
+      "source": "`id(old) != id(new)`은 바깥 행 딕셔너리가 다른 객체라는 증거이고, 마지막 출력은 내부 `tags` 리스트까지 분리됐는지 별도로 확인해야 함을 보여 줍니다.\n\n### 구조와 원본 보존을 검증합니다\n\n행 수가 같다는 것만으로는 원본 보존을 확인할 수 없습니다. 원본에 새 키가 생기지 않았는지, 결과 행과 원본 행이 서로 다른 딕셔너리인지도 확인합니다."
+    },
+    {
+      "id": "nb-s2-verify",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "행 수·원본 불변·행 객체 분리를 함께 검증한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 원본은 오염되지 않고 사본만 바뀌었는지 단언으로 못 박는다\nassert len(reviewed) == len(orders) == 3\nassert all(\"needs_review\" not in order for order in orders)\nassert [order[\"order_id\"] for order in reviewed if order[\"needs_review\"]] == [\"O-1002\"]\nassert all(new is not old for new, old in zip(reviewed, orders))\n\n# 원본·사본 행 수를 함께 찍어 눈으로도 확인한다\nprint(\"input rows:\", len(orders))\nprint(\"review rows:\", len(reviewed))\nprint(\"original preserved\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert all(\"needs_review\" not in order for order in orders)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert all(new is not old for new, old in zip(reviewed, orders))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert all(\"needs_review\" not in order for order in orders)",
+                  "assert all(new is not old for new, old in zip(reviewed, orders))"
+                ]
+              },
+              "static_output": "input rows: 3\nreview rows: 3\noriginal preserved",
+              "reveal_on_complete": false,
+              "hints": [
+                "원본 `orders`에는 `needs_review` 키가 없어야 합니다.",
+                "결과 행과 원본 행이 서로 다른 객체인지 `is not`으로 확인합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 원본은 오염되지 않고 사본만 바뀌었는지 단언으로 못 박는다\nassert len(reviewed) == len(orders) == 3\nassert all(\"needs_review\" not in order for order in orders)\nassert [order[\"order_id\"] for order in reviewed if order[\"needs_review\"]] == [\"O-1002\"]\nassert all(new is not old for new, old in zip(reviewed, orders))\n\n# 원본·사본 행 수를 함께 찍어 눈으로도 확인한다\nprint(\"input rows:\", len(orders))\nprint(\"review rows:\", len(reviewed))\nprint(\"original preserved\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert len(reviewed) == len(orders) == 3"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert all(\"needs_review\" not in order for order in orders)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert [order[\"order_id\"] for order in reviewed if order[\"needs_review\"]] == [\"O-1002\"]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "assert all(new is not old for new, old in zip(reviewed, orders))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert len(reviewed) == len(orders) == 3",
+                  "assert all(\"needs_review\" not in order for order in orders)",
+                  "assert [order[\"order_id\"] for order in reviewed if order[\"needs_review\"]] == [\"O-1002\"]",
+                  "assert all(new is not old for new, old in zip(reviewed, orders))"
+                ]
+              },
+              "distractors": [
+                "assert len(reviewed) == 3",
+                "assert all(\"needs_review\" in order for order in orders)",
+                "assert [order[\"order_id\"] for order in reviewed] == [\"O-1002\"]",
+                "assert all(new is old for new, old in zip(reviewed, orders))"
+              ],
+              "static_output": "input rows: 3\nreview rows: 3\noriginal preserved",
+              "reveal_on_complete": true,
+              "hints": [
+                "행 수뿐 아니라 원본 불변과 행 객체 분리까지 확인해야 보존이 증명됩니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 원본은 오염되지 않고 사본만 바뀌었는지 단언으로 못 박는다\nassert len(reviewed) == len(orders) == 3\nassert all(\"needs_review\" not in order for order in orders)\nassert [order[\"order_id\"] for order in reviewed if order[\"needs_review\"]] == [\"O-1002\"]\nassert all(new is not old for new, old in zip(reviewed, orders))\n\n# 원본·사본 행 수를 함께 찍어 눈으로도 확인한다\nprint(\"input rows:\", len(orders))\nprint(\"review rows:\", len(reviewed))\nprint(\"original preserved\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 원본은 오염되지 않고 사본만 바뀌었는지 단언으로 못 박는다\nassert len(reviewed) == len(orders) == 3\nassert all(\"needs_review\" not in order for order in orders)\nassert [order[\"order_id\"] for order in reviewed if order[\"needs_review\"]] == [\"O-1002\"]\nassert all(new is not old for new, old in zip(reviewed, orders))\n\n# 원본·사본 행 수를 함께 찍어 눈으로도 확인한다\nprint(\"input rows:\", len(orders))\nprint(\"review rows:\", len(reviewed))\nprint(\"original preserved\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 원본은 오염되지 않고 사본만 바뀌었는지 단언으로 못 박는다\nassert len(reviewed) == len(orders) == 3\nassert all(\"needs_review\" not in order for order in orders)\nassert [order[\"order_id\"] for order in reviewed if order[\"needs_review\"]] == [\"O-1002\"]\nassert all(new is not old for new, old in zip(reviewed, orders))\n\n",
+                  "# 원본·사본 행 수를 함께 찍어 눈으로도 확인한다\nprint(\"input rows:\", len(orders))\nprint(\"review rows:\", len(reviewed))\nprint(\"original preserved\")"
+                ]
+              },
+              "static_output": "input rows: 3\nreview rows: 3\noriginal preserved",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s2-outro",
+      "type": "markdown",
+      "source": "다음 요청에서는 반복 레코드 규칙과 실제 객체 검사를 함께 남깁니다.\n\n> 필수·선택 키와 중첩 `tags`, 원본 변경 금지를 `docs/order-record.md`에 기록하고 새 리스트 내부 객체 공유 여부도 출력해 주세요.\n\n> **이 절의 결론**: 리스트와 딕셔너리를 읽을 때는 순서와 키뿐 아니라 어떤 객체를 공유하는지도 봐야 합니다. 새 변수나 새 바깥 리스트를 만들었다고 내부 데이터까지 복사된 것은 아닙니다. 다음 절에서는 이 주문 목록을 순회하며 모든 행을 포함 또는 사유별 제외로 분류합니다.\n\n### 데이터 출처\n\n이 절의 주문 데이터는 리스트·딕셔너리 구조와 가변성을 설명하기 위해 만든 합성 데이터입니다. 실제 고객 정보나 외부 데이터셋을 사용하지 않았습니다."
+    },
+    {
+      "id": "nb-s3-md-classify",
+      "type": "markdown",
+      "source": "## 코드로 이해하기\n\n### 주문을 행별로 판단하고 제외 사유를 셉니다\n\n아래 합성 데이터에서는 결제 완료이고, 수량이 양수이며, 테스트 주문이 아닌 행만 매출에 포함합니다.\n\n| order_id | user_id | item | quantity | unit_price | status | is_test |\n|---|---|---|---:|---:|---|---|\n| O-1001 | U-01 | mug | 2 | 12000 | paid | False |\n| O-1002 | U-02 | notebook | 1 | 8000 | pending | False |\n| O-1003 | U-01 | pen | 3 | 1500 | paid | False |\n| O-1004 | U-03 | pouch | 1 | 18000 | cancelled | False |\n| O-1005 | U-04 | tumbler | 2 | 15000 | paid | True |\n| O-1006 | U-02 | sticker | 0 | 2000 | paid | False |\n\n누적값 세 개를 반복 밖에서 초기화한 뒤, 각 행을 첫 제외 사유 하나에만 집계합니다."
+    },
+    {
+      "id": "nb-s3-classify",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "조건 순서대로 각 행을 첫 제외 사유 하나에만 집계하고 통과 행만 누적한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"is_test\": True},\n    {\"order_id\": \"O-1006\", \"user_id\": \"U-02\", \"item\": \"sticker\", \"quantity\": 0, \"unit_price\": 2000, \"status\": \"paid\", \"is_test\": False},\n]\n\npaid_total = 0\nkept_ids = []\nexcluded = {\"not_paid\": 0, \"test\": 0, \"non_positive\": 0}\n\n# 각 주문을 순서대로 판단해 제외 사유별로 세거나 매출에 더한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        excluded[\"not_paid\"] += 1\n        continue\n    if order[\"is_test\"]:\n        excluded[\"test\"] += 1\n        continue\n    if order[\"quantity\"] <= 0:\n        excluded[\"non_positive\"] += 1\n        continue\n\n    # 세 관문을 모두 통과한 주문만 여기 도달한다\n    amount = order[\"quantity\"] * order[\"unit_price\"]\n    paid_total += amount\n    kept_ids.append(order[\"order_id\"])\n\nprint(\"kept:\", kept_ids)\nprint(\"excluded:\", excluded)\nprint(\"paid total:\", paid_total)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    if order[\"status\"] != \"paid\":"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    if order[\"quantity\"] <= 0:"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    if order[\"status\"] != \"paid\":",
+                  "    if order[\"quantity\"] <= 0:"
+                ]
+              },
+              "static_output": "kept: ['O-1001', 'O-1003']\nexcluded: {'not_paid': 2, 'test': 1, 'non_positive': 1}\npaid total: 28500",
+              "reveal_on_complete": false,
+              "hints": [
+                "첫 관문은 결제 상태가 `paid`가 아닌 행을 거릅니다.",
+                "세 번째 관문은 수량이 0 이하인 행을 거릅니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"is_test\": True},\n    {\"order_id\": \"O-1006\", \"user_id\": \"U-02\", \"item\": \"sticker\", \"quantity\": 0, \"unit_price\": 2000, \"status\": \"paid\", \"is_test\": False},\n]\n\npaid_total = 0\nkept_ids = []\nexcluded = {\"not_paid\": 0, \"test\": 0, \"non_positive\": 0}\n\n# 각 주문을 순서대로 판단해 제외 사유별로 세거나 매출에 더한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        excluded[\"not_paid\"] += 1\n        continue\n    if order[\"is_test\"]:\n        excluded[\"test\"] += 1\n        continue\n    if order[\"quantity\"] <= 0:\n        excluded[\"non_positive\"] += 1\n        continue\n\n    # 세 관문을 모두 통과한 주문만 여기 도달한다\n    amount = order[\"quantity\"] * order[\"unit_price\"]\n    paid_total += amount\n    kept_ids.append(order[\"order_id\"])\n\nprint(\"kept:\", kept_ids)\nprint(\"excluded:\", excluded)\nprint(\"paid total:\", paid_total)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "paid_total = 0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    if order[\"status\"] != \"paid\":"
+                },
+                {
+                  "id": "s3",
+                  "answer": "        excluded[\"not_paid\"] += 1"
+                },
+                {
+                  "id": "s4",
+                  "answer": "    paid_total += amount"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "paid_total = 0",
+                  "    if order[\"status\"] != \"paid\":",
+                  "        excluded[\"not_paid\"] += 1",
+                  "    paid_total += amount"
+                ]
+              },
+              "distractors": [
+                "paid_total = []",
+                "    if order[\"status\"] == \"paid\":",
+                "        excluded[\"not_paid\"] = 1",
+                "    paid_total = amount"
+              ],
+              "static_output": "kept: ['O-1001', 'O-1003']\nexcluded: {'not_paid': 2, 'test': 1, 'non_positive': 1}\npaid total: 28500",
+              "reveal_on_complete": true,
+              "hints": [
+                "누적값은 반복 밖에서 0으로 시작하고, 제외 건수는 `+= 1`로 누적해야 합니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"is_test\": True},\n    {\"order_id\": \"O-1006\", \"user_id\": \"U-02\", \"item\": \"sticker\", \"quantity\": 0, \"unit_price\": 2000, \"status\": \"paid\", \"is_test\": False},\n]\n\npaid_total = 0\nkept_ids = []\nexcluded = {\"not_paid\": 0, \"test\": 0, \"non_positive\": 0}\n\n# 각 주문을 순서대로 판단해 제외 사유별로 세거나 매출에 더한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        excluded[\"not_paid\"] += 1\n        continue\n    if order[\"is_test\"]:\n        excluded[\"test\"] += 1\n        continue\n    if order[\"quantity\"] <= 0:\n        excluded[\"non_positive\"] += 1\n        continue\n\n    # 세 관문을 모두 통과한 주문만 여기 도달한다\n    amount = order[\"quantity\"] * order[\"unit_price\"]\n    paid_total += amount\n    kept_ids.append(order[\"order_id\"])\n\nprint(\"kept:\", kept_ids)\nprint(\"excluded:\", excluded)\nprint(\"paid total:\", paid_total)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"is_test\": True},\n    {\"order_id\": \"O-1006\", \"user_id\": \"U-02\", \"item\": \"sticker\", \"quantity\": 0, \"unit_price\": 2000, \"status\": \"paid\", \"is_test\": False},\n]\n\npaid_total = 0\nkept_ids = []\nexcluded = {\"not_paid\": 0, \"test\": 0, \"non_positive\": 0}\n\n# 각 주문을 순서대로 판단해 제외 사유별로 세거나 매출에 더한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        excluded[\"not_paid\"] += 1\n        continue\n    if order[\"is_test\"]:\n        excluded[\"test\"] += 1\n        continue\n    if order[\"quantity\"] <= 0:\n        excluded[\"non_positive\"] += 1\n        continue\n\n    # 세 관문을 모두 통과한 주문만 여기 도달한다\n    amount = order[\"quantity\"] * order[\"unit_price\"]\n    paid_total += amount\n    kept_ids.append(order[\"order_id\"])\n\nprint(\"kept:\", kept_ids)\nprint(\"excluded:\", excluded)\nprint(\"paid total:\", paid_total)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"is_test\": True},\n    {\"order_id\": \"O-1006\", \"user_id\": \"U-02\", \"item\": \"sticker\", \"quantity\": 0, \"unit_price\": 2000, \"status\": \"paid\", \"is_test\": False},\n]\n\n",
+                  "paid_total = 0\nkept_ids = []\nexcluded = {\"not_paid\": 0, \"test\": 0, \"non_positive\": 0}\n\n",
+                  "# 각 주문을 순서대로 판단해 제외 사유별로 세거나 매출에 더한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        excluded[\"not_paid\"] += 1\n        continue\n    if order[\"is_test\"]:\n        excluded[\"test\"] += 1\n        continue\n    if order[\"quantity\"] <= 0:\n        excluded[\"non_positive\"] += 1\n        continue\n\n",
+                  "    # 세 관문을 모두 통과한 주문만 여기 도달한다\n    amount = order[\"quantity\"] * order[\"unit_price\"]\n    paid_total += amount\n    kept_ids.append(order[\"order_id\"])\n\n",
+                  "print(\"kept:\", kept_ids)\nprint(\"excluded:\", excluded)\nprint(\"paid total:\", paid_total)"
+                ]
+              },
+              "static_output": "kept: ['O-1001', 'O-1003']\nexcluded: {'not_paid': 2, 'test': 1, 'non_positive': 1}\npaid total: 28500",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s3-md-verify",
+      "type": "markdown",
+      "source": "조건을 순서대로 적용했기 때문에 각 행은 첫 제외 사유 하나에만 집계됩니다. `pending`과 `cancelled`는 `not_paid`, 테스트 주문은 `test`, 수량 0은 `non_positive`이고, 통과한 두 주문만 합계에 들어갑니다.\n\n### 처리 보존식을 검증합니다\n\n남은 행만 확인하면 제외된 행이 왜 사라졌는지 알 수 없습니다. 통과 행 수와 사유별 제외 행 수의 합이 입력 행 수와 같은지 봅니다."
+    },
+    {
+      "id": "nb-s3-verify",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "통과 행 수와 제외 행 수의 합이 입력 행 수와 같은 보존식을 확인한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 사유별 제외 건수를 모두 더한다\nexcluded_count = sum(excluded.values())\n\n# 통과 수 + 제외 수 = 입력 수여야 모든 행이 정확히 한 번 판단된 것이다\nassert len(kept_ids) + excluded_count == len(orders)\nassert kept_ids == [\"O-1001\", \"O-1003\"]\nassert excluded == {\"not_paid\": 2, \"test\": 1, \"non_positive\": 1}\nassert paid_total == 28_500\n\nprint(\"input:\", len(orders))\nprint(\"accounted for:\", len(kept_ids) + excluded_count)\nprint(\"all rows accounted for\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert len(kept_ids) + excluded_count == len(orders)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert paid_total == 28_500"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert len(kept_ids) + excluded_count == len(orders)",
+                  "assert paid_total == 28_500"
+                ]
+              },
+              "static_output": "input: 6\naccounted for: 6\nall rows accounted for",
+              "reveal_on_complete": false,
+              "hints": [
+                "통과 행 수와 제외 행 수의 합이 입력 행 수와 같아야 합니다.",
+                "결제 완료 합계가 `28_500`인지 확인합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 사유별 제외 건수를 모두 더한다\nexcluded_count = sum(excluded.values())\n\n# 통과 수 + 제외 수 = 입력 수여야 모든 행이 정확히 한 번 판단된 것이다\nassert len(kept_ids) + excluded_count == len(orders)\nassert kept_ids == [\"O-1001\", \"O-1003\"]\nassert excluded == {\"not_paid\": 2, \"test\": 1, \"non_positive\": 1}\nassert paid_total == 28_500\n\nprint(\"input:\", len(orders))\nprint(\"accounted for:\", len(kept_ids) + excluded_count)\nprint(\"all rows accounted for\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "excluded_count = sum(excluded.values())"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert len(kept_ids) + excluded_count == len(orders)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert excluded == {\"not_paid\": 2, \"test\": 1, \"non_positive\": 1}"
+                },
+                {
+                  "id": "s4",
+                  "answer": "assert paid_total == 28_500"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "excluded_count = sum(excluded.values())",
+                  "assert len(kept_ids) + excluded_count == len(orders)",
+                  "assert excluded == {\"not_paid\": 2, \"test\": 1, \"non_positive\": 1}",
+                  "assert paid_total == 28_500"
+                ]
+              },
+              "distractors": [
+                "excluded_count = len(excluded)",
+                "assert len(kept_ids) == len(orders)",
+                "assert excluded == {\"not_paid\": 1, \"test\": 1, \"non_positive\": 1}",
+                "assert paid_total == 43_500"
+              ],
+              "static_output": "input: 6\naccounted for: 6\nall rows accounted for",
+              "reveal_on_complete": true,
+              "hints": [
+                "`sum(excluded.values())`로 제외 총계를 구하고 보존식과 사유별 건수를 함께 확인합니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 사유별 제외 건수를 모두 더한다\nexcluded_count = sum(excluded.values())\n\n# 통과 수 + 제외 수 = 입력 수여야 모든 행이 정확히 한 번 판단된 것이다\nassert len(kept_ids) + excluded_count == len(orders)\nassert kept_ids == [\"O-1001\", \"O-1003\"]\nassert excluded == {\"not_paid\": 2, \"test\": 1, \"non_positive\": 1}\nassert paid_total == 28_500\n\nprint(\"input:\", len(orders))\nprint(\"accounted for:\", len(kept_ids) + excluded_count)\nprint(\"all rows accounted for\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 사유별 제외 건수를 모두 더한다\nexcluded_count = sum(excluded.values())\n\n# 통과 수 + 제외 수 = 입력 수여야 모든 행이 정확히 한 번 판단된 것이다\nassert len(kept_ids) + excluded_count == len(orders)\nassert kept_ids == [\"O-1001\", \"O-1003\"]\nassert excluded == {\"not_paid\": 2, \"test\": 1, \"non_positive\": 1}\nassert paid_total == 28_500\n\nprint(\"input:\", len(orders))\nprint(\"accounted for:\", len(kept_ids) + excluded_count)\nprint(\"all rows accounted for\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 사유별 제외 건수를 모두 더한다\nexcluded_count = sum(excluded.values())\n\n",
+                  "# 통과 수 + 제외 수 = 입력 수여야 모든 행이 정확히 한 번 판단된 것이다\nassert len(kept_ids) + excluded_count == len(orders)\nassert kept_ids == [\"O-1001\", \"O-1003\"]\nassert excluded == {\"not_paid\": 2, \"test\": 1, \"non_positive\": 1}\nassert paid_total == 28_500\n\n",
+                  "print(\"input:\", len(orders))\nprint(\"accounted for:\", len(kept_ids) + excluded_count)\nprint(\"all rows accounted for\")"
+                ]
+              },
+              "static_output": "input: 6\naccounted for: 6\nall rows accounted for",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s3-md-set",
+      "type": "markdown",
+      "source": "통과 행 수와 사유별 제외 행 수의 합이 입력 행 수와 같으므로 모든 행이 정확히 한 번 판단됐습니다.\n\n### 주문 ID의 합집합과 교집합으로 한 번 더 검산합니다\n\n건수만 같아도 같은 행을 두 번 세고 다른 행을 놓칠 수 있습니다. 포함·제외 ID 집합을 직접 대조합니다."
+    },
+    {
+      "id": "nb-s3-set",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "포함·제외 ID 집합의 합집합·교집합으로 모든 주문이 정확히 한 결정에 속하는지 검산한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "reason_by_id = {}\n\n# 이번엔 세지 않고 주문마다 결정을 하나씩 딕셔너리에 기록한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        reason_by_id[order[\"order_id\"]] = \"not_paid\"\n    elif order[\"is_test\"]:\n        reason_by_id[order[\"order_id\"]] = \"test\"\n    elif order[\"quantity\"] <= 0:\n        reason_by_id[order[\"order_id\"]] = \"non_positive\"\n    else:\n        reason_by_id[order[\"order_id\"]] = \"kept\"\n\n# 집합 연산으로 포함·제외가 겹치지 않고 입력을 정확히 덮는지 확인한다\ninput_ids = {order[\"order_id\"] for order in orders}\nincluded_ids = {order_id for order_id, reason in reason_by_id.items() if reason == \"kept\"}\nexcluded_ids = {order_id for order_id, reason in reason_by_id.items() if reason != \"kept\"}\nreason_counts = {\n    reason: list(reason_by_id.values()).count(reason)\n    for reason in [\"kept\", \"not_paid\", \"test\", \"non_positive\"]\n}\n\nprint(\"reason counts:\", reason_counts)\nprint(\"union:\", sorted(included_ids | excluded_ids))\nprint(\"intersection:\", sorted(included_ids & excluded_ids))\nprint(\"matches input:\", included_ids | excluded_ids == input_ids)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "input_ids = {order[\"order_id\"] for order in orders}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(\"matches input:\", included_ids | excluded_ids == input_ids)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "input_ids = {order[\"order_id\"] for order in orders}",
+                  "print(\"matches input:\", included_ids | excluded_ids == input_ids)"
+                ]
+              },
+              "static_output": "reason counts: {'kept': 2, 'not_paid': 2, 'test': 1, 'non_positive': 1}\nunion: ['O-1001', 'O-1002', 'O-1003', 'O-1004', 'O-1005', 'O-1006']\nintersection: []\nmatches input: True",
+              "reveal_on_complete": false,
+              "hints": [
+                "입력 ID는 집합 컴프리헨션 `{... for order in orders}`로 모읍니다.",
+                "합집합이 입력 ID와 같은지 `|`와 `==`로 확인합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "reason_by_id = {}\n\n# 이번엔 세지 않고 주문마다 결정을 하나씩 딕셔너리에 기록한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        reason_by_id[order[\"order_id\"]] = \"not_paid\"\n    elif order[\"is_test\"]:\n        reason_by_id[order[\"order_id\"]] = \"test\"\n    elif order[\"quantity\"] <= 0:\n        reason_by_id[order[\"order_id\"]] = \"non_positive\"\n    else:\n        reason_by_id[order[\"order_id\"]] = \"kept\"\n\n# 집합 연산으로 포함·제외가 겹치지 않고 입력을 정확히 덮는지 확인한다\ninput_ids = {order[\"order_id\"] for order in orders}\nincluded_ids = {order_id for order_id, reason in reason_by_id.items() if reason == \"kept\"}\nexcluded_ids = {order_id for order_id, reason in reason_by_id.items() if reason != \"kept\"}\nreason_counts = {\n    reason: list(reason_by_id.values()).count(reason)\n    for reason in [\"kept\", \"not_paid\", \"test\", \"non_positive\"]\n}\n\nprint(\"reason counts:\", reason_counts)\nprint(\"union:\", sorted(included_ids | excluded_ids))\nprint(\"intersection:\", sorted(included_ids & excluded_ids))\nprint(\"matches input:\", included_ids | excluded_ids == input_ids)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "input_ids = {order[\"order_id\"] for order in orders}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "included_ids = {order_id for order_id, reason in reason_by_id.items() if reason == \"kept\"}"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"intersection:\", sorted(included_ids & excluded_ids))"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"matches input:\", included_ids | excluded_ids == input_ids)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "input_ids = {order[\"order_id\"] for order in orders}",
+                  "included_ids = {order_id for order_id, reason in reason_by_id.items() if reason == \"kept\"}",
+                  "print(\"intersection:\", sorted(included_ids & excluded_ids))",
+                  "print(\"matches input:\", included_ids | excluded_ids == input_ids)"
+                ]
+              },
+              "distractors": [
+                "input_ids = [order[\"order_id\"] for order in orders]",
+                "included_ids = {order_id for order_id, reason in reason_by_id.items() if reason != \"kept\"}",
+                "print(\"intersection:\", sorted(included_ids | excluded_ids))",
+                "print(\"matches input:\", included_ids & excluded_ids == input_ids)"
+              ],
+              "static_output": "reason counts: {'kept': 2, 'not_paid': 2, 'test': 1, 'non_positive': 1}\nunion: ['O-1001', 'O-1002', 'O-1003', 'O-1004', 'O-1005', 'O-1006']\nintersection: []\nmatches input: True",
+              "reveal_on_complete": true,
+              "hints": [
+                "포함은 `== \"kept\"`, 교집합은 `&`로 구해야 검산이 성립합니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "reason_by_id = {}\n\n# 이번엔 세지 않고 주문마다 결정을 하나씩 딕셔너리에 기록한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        reason_by_id[order[\"order_id\"]] = \"not_paid\"\n    elif order[\"is_test\"]:\n        reason_by_id[order[\"order_id\"]] = \"test\"\n    elif order[\"quantity\"] <= 0:\n        reason_by_id[order[\"order_id\"]] = \"non_positive\"\n    else:\n        reason_by_id[order[\"order_id\"]] = \"kept\"\n\n# 집합 연산으로 포함·제외가 겹치지 않고 입력을 정확히 덮는지 확인한다\ninput_ids = {order[\"order_id\"] for order in orders}\nincluded_ids = {order_id for order_id, reason in reason_by_id.items() if reason == \"kept\"}\nexcluded_ids = {order_id for order_id, reason in reason_by_id.items() if reason != \"kept\"}\nreason_counts = {\n    reason: list(reason_by_id.values()).count(reason)\n    for reason in [\"kept\", \"not_paid\", \"test\", \"non_positive\"]\n}\n\nprint(\"reason counts:\", reason_counts)\nprint(\"union:\", sorted(included_ids | excluded_ids))\nprint(\"intersection:\", sorted(included_ids & excluded_ids))\nprint(\"matches input:\", included_ids | excluded_ids == input_ids)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "reason_by_id = {}\n\n# 이번엔 세지 않고 주문마다 결정을 하나씩 딕셔너리에 기록한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        reason_by_id[order[\"order_id\"]] = \"not_paid\"\n    elif order[\"is_test\"]:\n        reason_by_id[order[\"order_id\"]] = \"test\"\n    elif order[\"quantity\"] <= 0:\n        reason_by_id[order[\"order_id\"]] = \"non_positive\"\n    else:\n        reason_by_id[order[\"order_id\"]] = \"kept\"\n\n# 집합 연산으로 포함·제외가 겹치지 않고 입력을 정확히 덮는지 확인한다\ninput_ids = {order[\"order_id\"] for order in orders}\nincluded_ids = {order_id for order_id, reason in reason_by_id.items() if reason == \"kept\"}\nexcluded_ids = {order_id for order_id, reason in reason_by_id.items() if reason != \"kept\"}\nreason_counts = {\n    reason: list(reason_by_id.values()).count(reason)\n    for reason in [\"kept\", \"not_paid\", \"test\", \"non_positive\"]\n}\n\nprint(\"reason counts:\", reason_counts)\nprint(\"union:\", sorted(included_ids | excluded_ids))\nprint(\"intersection:\", sorted(included_ids & excluded_ids))\nprint(\"matches input:\", included_ids | excluded_ids == input_ids)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "reason_by_id = {}\n\n",
+                  "# 이번엔 세지 않고 주문마다 결정을 하나씩 딕셔너리에 기록한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        reason_by_id[order[\"order_id\"]] = \"not_paid\"\n    elif order[\"is_test\"]:\n        reason_by_id[order[\"order_id\"]] = \"test\"\n    elif order[\"quantity\"] <= 0:\n        reason_by_id[order[\"order_id\"]] = \"non_positive\"\n    else:\n        reason_by_id[order[\"order_id\"]] = \"kept\"\n\n",
+                  "# 집합 연산으로 포함·제외가 겹치지 않고 입력을 정확히 덮는지 확인한다\ninput_ids = {order[\"order_id\"] for order in orders}\nincluded_ids = {order_id for order_id, reason in reason_by_id.items() if reason == \"kept\"}\nexcluded_ids = {order_id for order_id, reason in reason_by_id.items() if reason != \"kept\"}\nreason_counts = {\n    reason: list(reason_by_id.values()).count(reason)\n    for reason in [\"kept\", \"not_paid\", \"test\", \"non_positive\"]\n}\n\n",
+                  "print(\"reason counts:\", reason_counts)\nprint(\"union:\", sorted(included_ids | excluded_ids))\nprint(\"intersection:\", sorted(included_ids & excluded_ids))\nprint(\"matches input:\", included_ids | excluded_ids == input_ids)"
+                ]
+              },
+              "static_output": "reason counts: {'kept': 2, 'not_paid': 2, 'test': 1, 'non_positive': 1}\nunion: ['O-1001', 'O-1002', 'O-1003', 'O-1004', 'O-1005', 'O-1006']\nintersection: []\nmatches input: True",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s3-outro",
+      "type": "markdown",
+      "source": "합집합이 입력 ID와 같고 교집합이 비어 있으므로 모든 주문이 정확히 한 가지 결정에 속합니다.\n\n> 각 반복 회차의 포함·제외 이유와 처리 보존식만 설명해 주세요. 새 스킬이나 hook은 만들지 마세요.\n\n> **이 절의 결론**: 반복문은 단순히 같은 코드를 여러 번 실행하는 문법이 아닙니다. 시작 전에 누적값을 초기화하고, 각 행을 한 번 판단하며, 통과와 제외를 모두 설명할 수 있게 만드는 데이터 처리의 기본 골격입니다. 다음 절에서는 같은 행 처리 규칙을 함수 경계로 묶습니다.\n\n### 데이터 출처\n\n이 절의 주문 데이터는 반복·조건·누적 동작을 설명하기 위해 만든 합성 데이터입니다. 실제 고객 정보나 외부 데이터셋을 사용하지 않았습니다."
+    },
+    {
+      "id": "nb-s4-md-mean",
+      "type": "markdown",
+      "source": "## 코드로 이해하기\n\n### 빈 입력에서 실패하는 함수를 먼저 봅니다\n\n평균처럼 분모가 생기는 함수는 빈 입력에서 멈춥니다. 다음은 **의도적으로 실패하는 셀**입니다."
+    },
+    {
+      "id": "nb-s4-mean-empty",
+      "type": "code",
+      "intentional_error": true,
+      "learning_objective": "빈 리스트로 평균을 계산할 때 나는 ZeroDivisionError를 관찰한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "def mean(values: list[float]) -> float:  # 빈 입력 방어가 없는 평균 함수 — 곧 문제가 된다\n    return sum(values) / len(values)\n\nprint(mean([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    return sum(values) / len(values)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    return sum(values) / len(values)"
+                ]
+              },
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/mean.py\", line 4, in <module>\n    print(mean([]))\n          ~~~~^^^^\n  File \"/home/user/project/mean.py\", line 2, in mean\n    return sum(values) / len(values)\n           ~~~~~~~~~~~~^~~~~~~~~~~~~\nZeroDivisionError: division by zero\n",
+              "reveal_on_complete": false,
+              "hints": [
+                "빈 리스트는 길이가 0이라 나눗셈에서 실패합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "def mean(values: list[float]) -> float:  # 빈 입력 방어가 없는 평균 함수 — 곧 문제가 된다\n    return sum(values) / len(values)\n\nprint(mean([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    return sum(values) / len(values)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(mean([]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    return sum(values) / len(values)",
+                  "print(mean([]))"
+                ]
+              },
+              "distractors": [
+                "    return sum(values) // len(values)",
+                "print(mean([0]))"
+              ],
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/mean.py\", line 4, in <module>\n    print(mean([]))\n          ~~~~^^^^\n  File \"/home/user/project/mean.py\", line 2, in mean\n    return sum(values) / len(values)\n           ~~~~~~~~~~~~^~~~~~~~~~~~~\nZeroDivisionError: division by zero\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "빈 입력의 분모가 0이 되어 `ZeroDivisionError`가 납니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "def mean(values: list[float]) -> float:  # 빈 입력 방어가 없는 평균 함수 — 곧 문제가 된다\n    return sum(values) / len(values)\n\nprint(mean([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "def mean(values: list[float]) -> float:  # 빈 입력 방어가 없는 평균 함수 — 곧 문제가 된다\n    return sum(values) / len(values)\n\nprint(mean([]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "def mean(values: list[float]) -> float:  # 빈 입력 방어가 없는 평균 함수 — 곧 문제가 된다\n    return sum(values) / len(values)\n\n",
+                  "print(mean([]))"
+                ]
+              },
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/mean.py\", line 4, in <module>\n    print(mean([]))\n          ~~~~^^^^\n  File \"/home/user/project/mean.py\", line 2, in mean\n    return sum(values) / len(values)\n           ~~~~~~~~~~~~^~~~~~~~~~~~~\nZeroDivisionError: division by zero\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s4-md-meanfix",
+      "type": "markdown",
+      "source": "빈 입력에 무엇을 반환할지는 데이터 의미에 따라 정합니다. 계산 불가를 나타내려면 `None`을 반환할 수 있습니다."
+    },
+    {
+      "id": "nb-s4-mean-fixed",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "빈 입력을 None으로 처리해 '평균 0원'과 '계산 불가'를 구분한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "def mean(values: list[float]) -> float | None:\n    # 빈 입력이면 계산 불가를 None으로 알린다(0으로 나누지 않는다)\n    if not values:\n        return None\n    return sum(values) / len(values)\n\n# 정상 입력과 빈 입력을 함께 넣어 계약을 확인한다\nprint(mean([24000, 4500]))\nprint(mean([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    if not values:"
+                },
+                {
+                  "id": "s2",
+                  "answer": "        return None"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    if not values:",
+                  "        return None"
+                ]
+              },
+              "static_output": "14250.0\nNone",
+              "reveal_on_complete": false,
+              "hints": [
+                "빈 입력이면 계산 전에 걸러냅니다.",
+                "계산 불가는 `None`으로 돌려줍니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "def mean(values: list[float]) -> float | None:\n    # 빈 입력이면 계산 불가를 None으로 알린다(0으로 나누지 않는다)\n    if not values:\n        return None\n    return sum(values) / len(values)\n\n# 정상 입력과 빈 입력을 함께 넣어 계약을 확인한다\nprint(mean([24000, 4500]))\nprint(mean([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    if not values:"
+                },
+                {
+                  "id": "s2",
+                  "answer": "        return None"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(mean([24000, 4500]))"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(mean([]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    if not values:",
+                  "        return None",
+                  "print(mean([24000, 4500]))",
+                  "print(mean([]))"
+                ]
+              },
+              "distractors": [
+                "    if values == 0:",
+                "        return 0",
+                "print(mean(24000, 4500))",
+                "print(mean(0))"
+              ],
+              "static_output": "14250.0\nNone",
+              "reveal_on_complete": true,
+              "hints": [
+                "빈 입력을 먼저 걸러 `None`을 반환하면 평균 0원과 계산 불가가 섞이지 않습니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "def mean(values: list[float]) -> float | None:\n    # 빈 입력이면 계산 불가를 None으로 알린다(0으로 나누지 않는다)\n    if not values:\n        return None\n    return sum(values) / len(values)\n\n# 정상 입력과 빈 입력을 함께 넣어 계약을 확인한다\nprint(mean([24000, 4500]))\nprint(mean([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "def mean(values: list[float]) -> float | None:\n    # 빈 입력이면 계산 불가를 None으로 알린다(0으로 나누지 않는다)\n    if not values:\n        return None\n    return sum(values) / len(values)\n\n# 정상 입력과 빈 입력을 함께 넣어 계약을 확인한다\nprint(mean([24000, 4500]))\nprint(mean([]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "def mean(values: list[float]) -> float | None:\n    # 빈 입력이면 계산 불가를 None으로 알린다(0으로 나누지 않는다)\n    if not values:\n        return None\n    return sum(values) / len(values)\n\n",
+                  "# 정상 입력과 빈 입력을 함께 넣어 계약을 확인한다\nprint(mean([24000, 4500]))\nprint(mean([]))"
+                ]
+              },
+              "static_output": "14250.0\nNone",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s4-md-net",
+      "type": "markdown",
+      "source": "### 주문 금액 계산 규칙을 함수 하나로 묶습니다\n\n아래 합성 주문에서 결제 완료이며 테스트가 아닌 주문만 계산합니다. 쿠폰 할인율은 주문마다 다릅니다.\n\n| order_id | item | quantity | unit_price | status | discount_rate | is_test |\n|---|---|---:|---:|---|---:|---|\n| O-1001 | mug | 2 | 12000 | paid | 0.10 | False |\n| O-1002 | notebook | 1 | 8000 | pending | 0.00 | False |\n| O-1003 | pen | 3 | 1500 | paid | 0.00 | False |\n| O-1004 | pouch | 1 | 18000 | cancelled | 0.05 | False |\n| O-1005 | tumbler | 2 | 15000 | paid | 0.20 | True |\n\n함수는 포함할 주문에는 정수 금액을, 제외할 주문에는 `None`을 반환합니다. 출력과 반환을 섞지 않았습니다."
+    },
+    {
+      "id": "nb-s4-net",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "결제·테스트·수량·할인율을 함수 하나의 계약으로 묶고 제외 주문은 None을 반환한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "def net_amount(order: dict) -> int | None:\n    if order[\"status\"] != \"paid\" or order[\"is_test\"]:\n        return None\n\n    quantity = order[\"quantity\"]\n    unit_price = order[\"unit_price\"]\n    discount_rate = order[\"discount_rate\"]\n\n    if quantity <= 0:\n        raise ValueError(\"quantity must be positive\")\n    if not 0 <= discount_rate <= 1:  # 할인율은 0~1 범위만 허용한다\n        raise ValueError(\"discount_rate must be between 0 and 1\")\n\n    gross = quantity * unit_price  # 할인 전 총액\n    return int(gross * (1 - discount_rate))\n\n# 결제/미결제·테스트·취소가 섞인 주문들로 계약을 시험한다\norders = [\n    {\"order_id\": \"O-1001\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"discount_rate\": 0.10, \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"discount_rate\": 0.00, \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"discount_rate\": 0.00, \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"discount_rate\": 0.05, \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"discount_rate\": 0.20, \"is_test\": True},\n]\n\n# 매출 대상이 아니면 None, 대상이면 할인 반영 금액이 찍힌다\nfor order in orders:\n    print(order[\"order_id\"], net_amount(order))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    if order[\"status\"] != \"paid\" or order[\"is_test\"]:"
+                },
+                {
+                  "id": "s2",
+                  "answer": "        raise ValueError(\"quantity must be positive\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    if order[\"status\"] != \"paid\" or order[\"is_test\"]:",
+                  "        raise ValueError(\"quantity must be positive\")"
+                ]
+              },
+              "static_output": "O-1001 21600\nO-1002 None\nO-1003 4500\nO-1004 None\nO-1005 None",
+              "reveal_on_complete": false,
+              "hints": [
+                "미결제이거나 테스트 주문이면 계산하지 않습니다.",
+                "수량이 0 이하이면 조용히 계산하지 않고 오류로 멈춥니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "def net_amount(order: dict) -> int | None:\n    if order[\"status\"] != \"paid\" or order[\"is_test\"]:\n        return None\n\n    quantity = order[\"quantity\"]\n    unit_price = order[\"unit_price\"]\n    discount_rate = order[\"discount_rate\"]\n\n    if quantity <= 0:\n        raise ValueError(\"quantity must be positive\")\n    if not 0 <= discount_rate <= 1:  # 할인율은 0~1 범위만 허용한다\n        raise ValueError(\"discount_rate must be between 0 and 1\")\n\n    gross = quantity * unit_price  # 할인 전 총액\n    return int(gross * (1 - discount_rate))\n\n# 결제/미결제·테스트·취소가 섞인 주문들로 계약을 시험한다\norders = [\n    {\"order_id\": \"O-1001\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"discount_rate\": 0.10, \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"discount_rate\": 0.00, \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"discount_rate\": 0.00, \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"discount_rate\": 0.05, \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"discount_rate\": 0.20, \"is_test\": True},\n]\n\n# 매출 대상이 아니면 None, 대상이면 할인 반영 금액이 찍힌다\nfor order in orders:\n    print(order[\"order_id\"], net_amount(order))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    if order[\"status\"] != \"paid\" or order[\"is_test\"]:"
+                },
+                {
+                  "id": "s2",
+                  "answer": "        return None"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    if quantity <= 0:"
+                },
+                {
+                  "id": "s4",
+                  "answer": "    return int(gross * (1 - discount_rate))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    if order[\"status\"] != \"paid\" or order[\"is_test\"]:",
+                  "        return None",
+                  "    if quantity <= 0:",
+                  "    return int(gross * (1 - discount_rate))"
+                ]
+              },
+              "distractors": [
+                "    if order[\"status\"] == \"paid\" and order[\"is_test\"]:",
+                "        return 0",
+                "    if quantity < 0:",
+                "    return gross * (1 - discount_rate)"
+              ],
+              "static_output": "O-1001 21600\nO-1002 None\nO-1003 4500\nO-1004 None\nO-1005 None",
+              "reveal_on_complete": true,
+              "hints": [
+                "제외 주문은 `None`을, 잘못된 수량은 `ValueError`를 내야 계약이 분명해집니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "def net_amount(order: dict) -> int | None:\n    if order[\"status\"] != \"paid\" or order[\"is_test\"]:\n        return None\n\n    quantity = order[\"quantity\"]\n    unit_price = order[\"unit_price\"]\n    discount_rate = order[\"discount_rate\"]\n\n    if quantity <= 0:\n        raise ValueError(\"quantity must be positive\")\n    if not 0 <= discount_rate <= 1:  # 할인율은 0~1 범위만 허용한다\n        raise ValueError(\"discount_rate must be between 0 and 1\")\n\n    gross = quantity * unit_price  # 할인 전 총액\n    return int(gross * (1 - discount_rate))\n\n# 결제/미결제·테스트·취소가 섞인 주문들로 계약을 시험한다\norders = [\n    {\"order_id\": \"O-1001\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"discount_rate\": 0.10, \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"discount_rate\": 0.00, \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"discount_rate\": 0.00, \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"discount_rate\": 0.05, \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"discount_rate\": 0.20, \"is_test\": True},\n]\n\n# 매출 대상이 아니면 None, 대상이면 할인 반영 금액이 찍힌다\nfor order in orders:\n    print(order[\"order_id\"], net_amount(order))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "def net_amount(order: dict) -> int | None:\n    if order[\"status\"] != \"paid\" or order[\"is_test\"]:\n        return None\n\n    quantity = order[\"quantity\"]\n    unit_price = order[\"unit_price\"]\n    discount_rate = order[\"discount_rate\"]\n\n    if quantity <= 0:\n        raise ValueError(\"quantity must be positive\")\n    if not 0 <= discount_rate <= 1:  # 할인율은 0~1 범위만 허용한다\n        raise ValueError(\"discount_rate must be between 0 and 1\")\n\n    gross = quantity * unit_price  # 할인 전 총액\n    return int(gross * (1 - discount_rate))\n\n# 결제/미결제·테스트·취소가 섞인 주문들로 계약을 시험한다\norders = [\n    {\"order_id\": \"O-1001\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"discount_rate\": 0.10, \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"discount_rate\": 0.00, \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"discount_rate\": 0.00, \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"discount_rate\": 0.05, \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"discount_rate\": 0.20, \"is_test\": True},\n]\n\n# 매출 대상이 아니면 None, 대상이면 할인 반영 금액이 찍힌다\nfor order in orders:\n    print(order[\"order_id\"], net_amount(order))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "def net_amount(order: dict) -> int | None:\n    if order[\"status\"] != \"paid\" or order[\"is_test\"]:\n        return None\n\n",
+                  "    quantity = order[\"quantity\"]\n    unit_price = order[\"unit_price\"]\n    discount_rate = order[\"discount_rate\"]\n\n",
+                  "    if quantity <= 0:\n        raise ValueError(\"quantity must be positive\")\n    if not 0 <= discount_rate <= 1:  # 할인율은 0~1 범위만 허용한다\n        raise ValueError(\"discount_rate must be between 0 and 1\")\n\n",
+                  "    gross = quantity * unit_price  # 할인 전 총액\n    return int(gross * (1 - discount_rate))\n\n",
+                  "# 결제/미결제·테스트·취소가 섞인 주문들로 계약을 시험한다\norders = [\n    {\"order_id\": \"O-1001\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"discount_rate\": 0.10, \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"discount_rate\": 0.00, \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"discount_rate\": 0.00, \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"discount_rate\": 0.05, \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"discount_rate\": 0.20, \"is_test\": True},\n]\n\n",
+                  "# 매출 대상이 아니면 None, 대상이면 할인 반영 금액이 찍힌다\nfor order in orders:\n    print(order[\"order_id\"], net_amount(order))"
+                ]
+              },
+              "static_output": "O-1001 21600\nO-1002 None\nO-1003 4500\nO-1004 None\nO-1005 None",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s4-md-verify",
+      "type": "markdown",
+      "source": "### 정상 입력과 경계 입력을 검증합니다\n\n계산값뿐 아니라 원본 보존까지 함수 계약에 포함합니다. 마지막 검증은 함수 호출 전후의 입력 주문 전체가 같은지 확인합니다."
+    },
+    {
+      "id": "nb-s4-verify",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "정상·제외 반환값과 합계, 그리고 호출 전후 원본 불변을 함께 검증한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 원본을 미리 복사해 두고, 함수가 원본을 바꾸지 않았는지 나중에 대조한다\nbefore = [order.copy() for order in orders]\namounts = [net_amount(order) for order in orders]\nusable_amounts = [amount for amount in amounts if amount is not None]\n\n# 정상·제외·경계 입력의 반환값과 합계를 계약대로 확인한다\nassert net_amount(orders[0]) == 21_600\nassert net_amount(orders[1]) is None\nassert net_amount(orders[4]) is None\nassert usable_amounts == [21_600, 4_500]\nassert sum(usable_amounts) == 26_100\nassert orders == before\n\nprint(\"usable amounts:\", usable_amounts)\nprint(\"total:\", sum(usable_amounts))\nprint(\"function contract passed\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "before = [order.copy() for order in orders]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert orders == before"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "before = [order.copy() for order in orders]",
+                  "assert orders == before"
+                ]
+              },
+              "static_output": "usable amounts: [21600, 4500]\ntotal: 26100\nfunction contract passed",
+              "reveal_on_complete": false,
+              "hints": [
+                "원본과 비교하려면 각 행을 복사해 스냅샷을 만듭니다.",
+                "호출 전후 `orders`가 스냅샷과 같은지 확인합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 원본을 미리 복사해 두고, 함수가 원본을 바꾸지 않았는지 나중에 대조한다\nbefore = [order.copy() for order in orders]\namounts = [net_amount(order) for order in orders]\nusable_amounts = [amount for amount in amounts if amount is not None]\n\n# 정상·제외·경계 입력의 반환값과 합계를 계약대로 확인한다\nassert net_amount(orders[0]) == 21_600\nassert net_amount(orders[1]) is None\nassert net_amount(orders[4]) is None\nassert usable_amounts == [21_600, 4_500]\nassert sum(usable_amounts) == 26_100\nassert orders == before\n\nprint(\"usable amounts:\", usable_amounts)\nprint(\"total:\", sum(usable_amounts))\nprint(\"function contract passed\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "before = [order.copy() for order in orders]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert net_amount(orders[0]) == 21_600"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert sum(usable_amounts) == 26_100"
+                },
+                {
+                  "id": "s4",
+                  "answer": "assert orders == before"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "before = [order.copy() for order in orders]",
+                  "assert net_amount(orders[0]) == 21_600",
+                  "assert sum(usable_amounts) == 26_100",
+                  "assert orders == before"
+                ]
+              },
+              "distractors": [
+                "before = orders",
+                "assert net_amount(orders[0]) == 24_000",
+                "assert sum(usable_amounts) == 28_500",
+                "assert orders != before"
+              ],
+              "static_output": "usable amounts: [21600, 4500]\ntotal: 26100\nfunction contract passed",
+              "reveal_on_complete": true,
+              "hints": [
+                "첫 주문 금액 21600, 합계 26100, 원본 불변까지 맞아야 계약이 지켜집니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 원본을 미리 복사해 두고, 함수가 원본을 바꾸지 않았는지 나중에 대조한다\nbefore = [order.copy() for order in orders]\namounts = [net_amount(order) for order in orders]\nusable_amounts = [amount for amount in amounts if amount is not None]\n\n# 정상·제외·경계 입력의 반환값과 합계를 계약대로 확인한다\nassert net_amount(orders[0]) == 21_600\nassert net_amount(orders[1]) is None\nassert net_amount(orders[4]) is None\nassert usable_amounts == [21_600, 4_500]\nassert sum(usable_amounts) == 26_100\nassert orders == before\n\nprint(\"usable amounts:\", usable_amounts)\nprint(\"total:\", sum(usable_amounts))\nprint(\"function contract passed\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 원본을 미리 복사해 두고, 함수가 원본을 바꾸지 않았는지 나중에 대조한다\nbefore = [order.copy() for order in orders]\namounts = [net_amount(order) for order in orders]\nusable_amounts = [amount for amount in amounts if amount is not None]\n\n# 정상·제외·경계 입력의 반환값과 합계를 계약대로 확인한다\nassert net_amount(orders[0]) == 21_600\nassert net_amount(orders[1]) is None\nassert net_amount(orders[4]) is None\nassert usable_amounts == [21_600, 4_500]\nassert sum(usable_amounts) == 26_100\nassert orders == before\n\nprint(\"usable amounts:\", usable_amounts)\nprint(\"total:\", sum(usable_amounts))\nprint(\"function contract passed\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 원본을 미리 복사해 두고, 함수가 원본을 바꾸지 않았는지 나중에 대조한다\nbefore = [order.copy() for order in orders]\namounts = [net_amount(order) for order in orders]\nusable_amounts = [amount for amount in amounts if amount is not None]\n\n",
+                  "# 정상·제외·경계 입력의 반환값과 합계를 계약대로 확인한다\nassert net_amount(orders[0]) == 21_600\nassert net_amount(orders[1]) is None\nassert net_amount(orders[4]) is None\nassert usable_amounts == [21_600, 4_500]\nassert sum(usable_amounts) == 26_100\nassert orders == before\n\n",
+                  "print(\"usable amounts:\", usable_amounts)\nprint(\"total:\", sum(usable_amounts))\nprint(\"function contract passed\")"
+                ]
+              },
+              "static_output": "usable amounts: [21600, 4500]\ntotal: 26100\nfunction contract passed",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s4-md-bad",
+      "type": "markdown",
+      "source": "### 잘못된 입력은 조용히 계산하지 않습니다\n\n> **의도적 에러 셀**: 수량 0이 조용히 0원으로 계산되지 않고 계약 위반으로 중단되는지 관찰합니다. 원인은 `quantity <= 0`이며, 바로 다음 셀에서 유효한 수량으로 복구합니다."
+    },
+    {
+      "id": "nb-s4-bad",
+      "type": "code",
+      "intentional_error": true,
+      "learning_objective": "수량 0을 넣어 계약 위반이 조용한 0원이 아니라 ValueError로 드러나는지 관찰한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "bad_order = {  # 수량 0 — 계약이 막아야 하는 위반 주문\n    \"order_id\": \"O-9999\",\n    \"item\": \"mug\",\n    \"quantity\": 0,\n    \"unit_price\": 12000,\n    \"status\": \"paid\",\n    \"discount_rate\": 0.10,\n    \"is_test\": False,\n}\n\nprint(net_amount(bad_order))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(net_amount(bad_order))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(net_amount(bad_order))"
+                ]
+              },
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/net_amount.py\", line 27, in <module>\n    print(net_amount(bad_order))\n          ~~~~~~~~~~^^^^^^^^^^^\n  File \"/home/user/project/net_amount.py\", line 10, in net_amount\n    raise ValueError(\"quantity must be positive\")\nValueError: quantity must be positive\n",
+              "reveal_on_complete": false,
+              "hints": [
+                "수량 0인 주문을 함수에 넘기면 계약 위반으로 멈춥니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "bad_order = {  # 수량 0 — 계약이 막아야 하는 위반 주문\n    \"order_id\": \"O-9999\",\n    \"item\": \"mug\",\n    \"quantity\": 0,\n    \"unit_price\": 12000,\n    \"status\": \"paid\",\n    \"discount_rate\": 0.10,\n    \"is_test\": False,\n}\n\nprint(net_amount(bad_order))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    \"quantity\": 0,"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(net_amount(bad_order))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    \"quantity\": 0,",
+                  "print(net_amount(bad_order))"
+                ]
+              },
+              "distractors": [
+                "    \"quantity\": 1,",
+                "print(net_amount(bad_order) or 0)"
+              ],
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/net_amount.py\", line 27, in <module>\n    print(net_amount(bad_order))\n          ~~~~~~~~~~^^^^^^^^^^^\n  File \"/home/user/project/net_amount.py\", line 10, in net_amount\n    raise ValueError(\"quantity must be positive\")\nValueError: quantity must be positive\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "수량 0은 0원으로 조용히 계산되지 않고 `ValueError`로 드러납니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "bad_order = {  # 수량 0 — 계약이 막아야 하는 위반 주문\n    \"order_id\": \"O-9999\",\n    \"item\": \"mug\",\n    \"quantity\": 0,\n    \"unit_price\": 12000,\n    \"status\": \"paid\",\n    \"discount_rate\": 0.10,\n    \"is_test\": False,\n}\n\nprint(net_amount(bad_order))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "bad_order = {  # 수량 0 — 계약이 막아야 하는 위반 주문\n    \"order_id\": \"O-9999\",\n    \"item\": \"mug\",\n    \"quantity\": 0,\n    \"unit_price\": 12000,\n    \"status\": \"paid\",\n    \"discount_rate\": 0.10,\n    \"is_test\": False,\n}\n\nprint(net_amount(bad_order))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "bad_order = {  # 수량 0 — 계약이 막아야 하는 위반 주문\n    \"order_id\": \"O-9999\",\n    \"item\": \"mug\",\n    \"quantity\": 0,\n    \"unit_price\": 12000,\n    \"status\": \"paid\",\n    \"discount_rate\": 0.10,\n    \"is_test\": False,\n}\n\n",
+                  "print(net_amount(bad_order))"
+                ]
+              },
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/net_amount.py\", line 27, in <module>\n    print(net_amount(bad_order))\n          ~~~~~~~~~~^^^^^^^^^^^\n  File \"/home/user/project/net_amount.py\", line 10, in net_amount\n    raise ValueError(\"quantity must be positive\")\nValueError: quantity must be positive\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s4-md-recovered",
+      "type": "markdown",
+      "source": "수량 0을 0원 주문으로 조용히 포함하지 않고 입력 규칙 위반으로 멈췄습니다. 오류를 숨기기 위해 예외를 제거하지 않습니다. 입력을 수량 1로 바로잡으면 같은 함수가 정상 경로로 복구됩니다."
+    },
+    {
+      "id": "nb-s4-recovered",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "잘못된 입력을 유효한 수량으로 바로잡으면 같은 함수가 정상 경로로 복구됨을 확인한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 위반 필드(수량)만 고치면 같은 함수가 정상 계산한다\nrecovered_order = {**bad_order, \"quantity\": 1}\nprint(\"recovered amount:\", net_amount(recovered_order))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "recovered_order = {**bad_order, \"quantity\": 1}"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "recovered_order = {**bad_order, \"quantity\": 1}"
+                ]
+              },
+              "static_output": "recovered amount: 10800",
+              "reveal_on_complete": false,
+              "hints": [
+                "`{**bad_order, \"quantity\": 1}`로 수량만 바꾼 새 주문을 만듭니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 위반 필드(수량)만 고치면 같은 함수가 정상 계산한다\nrecovered_order = {**bad_order, \"quantity\": 1}\nprint(\"recovered amount:\", net_amount(recovered_order))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "recovered_order = {**bad_order, \"quantity\": 1}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(\"recovered amount:\", net_amount(recovered_order))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "recovered_order = {**bad_order, \"quantity\": 1}",
+                  "print(\"recovered amount:\", net_amount(recovered_order))"
+                ]
+              },
+              "distractors": [
+                "recovered_order = bad_order",
+                "print(\"recovered amount:\", net_amount(bad_order))"
+              ],
+              "static_output": "recovered amount: 10800",
+              "reveal_on_complete": true,
+              "hints": [
+                "원본을 두고 수량만 1로 바꾼 새 딕셔너리를 만들어 다시 계산합니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 위반 필드(수량)만 고치면 같은 함수가 정상 계산한다\nrecovered_order = {**bad_order, \"quantity\": 1}\nprint(\"recovered amount:\", net_amount(recovered_order))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 위반 필드(수량)만 고치면 같은 함수가 정상 계산한다\nrecovered_order = {**bad_order, \"quantity\": 1}\nprint(\"recovered amount:\", net_amount(recovered_order))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 위반 필드(수량)만 고치면 같은 함수가 정상 계산한다\nrecovered_order = {**bad_order, \"quantity\": 1}\nprint(\"recovered amount:\", net_amount(recovered_order))"
+                ]
+              },
+              "static_output": "recovered amount: 10800",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s4-md-tests",
+      "type": "markdown",
+      "source": "반복할 함수 계약은 다음 정적 테스트 파일 조각으로 옮깁니다. 아래 로그는 라이브 테스트 실행을 요구하지 않으며, 코드와 기대 결과를 검토하기 위한 기록입니다.\n\n```python\n# tests/test_order_amount.py\ndef test_full_price_order():\n    order = {**orders[0], \"discount_rate\": 0.0}\n    assert net_amount(order) == 24_000\n\ndef test_discounted_order_and_input_preservation():\n    order = orders[0].copy()\n    before = order.copy()\n    assert net_amount(order) == 21_600\n    assert order == before\n\ndef test_excluded_order_returns_none():\n    assert net_amount(orders[1]) is None\n\ndef test_empty_order_collection_stays_empty():\n    assert [net_amount(order) for order in []] == []\n\ndef test_non_positive_quantity_raises():\n    try:\n        net_amount(bad_order)\n        raise AssertionError(\"ValueError was not raised\")\n    except ValueError as error:\n        assert str(error) == \"quantity must be positive\"\n```\n\n```text\ndraft contract: 1 failed, 4 passed\n- test_non_positive_quantity_raises\n\nfixed contract: 5 passed\n```\n\n수정 전 초안이 수량 0을 0원으로 반환했다면 마지막 검사가 실패합니다. 현재 함수는 즉시 `ValueError`를 내므로 다섯 검사가 통과합니다.\n\n> 입력·반환·예외·원본 불변을 테스트로 옮기고, 이 함수와 대응 테스트만 바꾸는 최소 diff를 제시해 주세요."
+    },
+    {
+      "id": "nb-s4-outro",
+      "type": "markdown",
+      "source": "> **이 절의 결론**: 함수의 핵심은 코드를 짧게 만드는 것이 아니라 입력, 반환값, 오류, 원본 변경 여부를 한 곳의 약속으로 묶는 것입니다. `print`로 보인 값이 아니라 `return`으로 받은 값만 다음 계산과 검증의 재료가 됩니다. 다음 절에서는 같은 반복과 조건을 컴프리헨션으로 줄여 쓰더라도 값·순서·길이·중복 키가 보존되는지 대조합니다.\n\n### 데이터 출처\n\n이 절의 주문 데이터는 함수·반환·경계 입력을 설명하기 위해 만든 합성 데이터입니다. 실제 고객 정보나 외부 데이터셋을 사용하지 않았습니다."
+    },
+    {
+      "id": "nb-s5-md-paidrows",
+      "type": "markdown",
+      "source": "## 코드로 이해하기\n\n### 주문 목록에서 학습용 요약을 만듭니다\n\n아래 합성 데이터에서 결제 완료이고 테스트가 아닌 주문만 남겨 `order_id`, `user_id`, `amount` 세 필드의 새 딕셔너리로 바꿉니다.\n\n| order_id | user_id | item | quantity | unit_price | status | is_test |\n|---|---|---|---:|---:|---|---|\n| O-1001 | U-01 | mug | 2 | 12000 | paid | False |\n| O-1002 | U-02 | notebook | 1 | 8000 | pending | False |\n| O-1003 | U-01 | pen | 3 | 1500 | paid | False |\n| O-1004 | U-03 | pouch | 1 | 18000 | cancelled | False |\n| O-1005 | U-04 | tumbler | 2 | 15000 | paid | True |\n\n이 표현은 여러 줄이지만 하나의 컴프리헨션입니다. 한 줄로 압축하지 않고 결과 딕셔너리의 세 필드를 세로로 보여 줘 읽기 쉽게 유지했습니다."
+    },
+    {
+      "id": "nb-s5-paidrows",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "결제·비테스트 주문만 남겨 세 필드 딕셔너리로 바꾸는 컴프리헨션을 읽는다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"is_test\": True},\n]\n\n# 컴프리헨션 한 덩어리로 결제·비테스트 주문만 골라 필요한 필드만 남긴다\npaid_rows = [\n    {\n        \"order_id\": order[\"order_id\"],\n        \"user_id\": order[\"user_id\"],\n        \"amount\": order[\"quantity\"] * order[\"unit_price\"],\n    }\n    for order in orders\n    if order[\"status\"] == \"paid\" and not order[\"is_test\"]\n]\n\nprint(paid_rows)\n# 5행 → 2행: 걸러진 행 수를 눈으로 확인한다\nprint(\"rows:\", len(orders), \"->\", len(paid_rows))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "        \"amount\": order[\"quantity\"] * order[\"unit_price\"],"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    if order[\"status\"] == \"paid\" and not order[\"is_test\"]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "        \"amount\": order[\"quantity\"] * order[\"unit_price\"],",
+                  "    if order[\"status\"] == \"paid\" and not order[\"is_test\"]"
+                ]
+              },
+              "static_output": "[{'order_id': 'O-1001', 'user_id': 'U-01', 'amount': 24000}, {'order_id': 'O-1003', 'user_id': 'U-01', 'amount': 4500}]\nrows: 5 -> 2",
+              "reveal_on_complete": false,
+              "hints": [
+                "금액은 수량 × 단가입니다.",
+                "뒤쪽 `if`로 결제 완료이면서 테스트가 아닌 주문만 남깁니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"is_test\": True},\n]\n\n# 컴프리헨션 한 덩어리로 결제·비테스트 주문만 골라 필요한 필드만 남긴다\npaid_rows = [\n    {\n        \"order_id\": order[\"order_id\"],\n        \"user_id\": order[\"user_id\"],\n        \"amount\": order[\"quantity\"] * order[\"unit_price\"],\n    }\n    for order in orders\n    if order[\"status\"] == \"paid\" and not order[\"is_test\"]\n]\n\nprint(paid_rows)\n# 5행 → 2행: 걸러진 행 수를 눈으로 확인한다\nprint(\"rows:\", len(orders), \"->\", len(paid_rows))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "        \"order_id\": order[\"order_id\"],"
+                },
+                {
+                  "id": "s2",
+                  "answer": "        \"amount\": order[\"quantity\"] * order[\"unit_price\"],"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    for order in orders"
+                },
+                {
+                  "id": "s4",
+                  "answer": "    if order[\"status\"] == \"paid\" and not order[\"is_test\"]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "        \"order_id\": order[\"order_id\"],",
+                  "        \"amount\": order[\"quantity\"] * order[\"unit_price\"],",
+                  "    for order in orders",
+                  "    if order[\"status\"] == \"paid\" and not order[\"is_test\"]"
+                ]
+              },
+              "distractors": [
+                "        \"order_id\": order[\"user_id\"],",
+                "        \"amount\": order[\"unit_price\"],",
+                "    for order in paid_rows",
+                "    if order[\"status\"] == \"paid\" or not order[\"is_test\"]"
+              ],
+              "static_output": "[{'order_id': 'O-1001', 'user_id': 'U-01', 'amount': 24000}, {'order_id': 'O-1003', 'user_id': 'U-01', 'amount': 4500}]\nrows: 5 -> 2",
+              "reveal_on_complete": true,
+              "hints": [
+                "필드는 원본 키에서 뽑고, 뒤쪽 `if`는 `and`로 두 조건을 함께 걸어야 합니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"is_test\": True},\n]\n\n# 컴프리헨션 한 덩어리로 결제·비테스트 주문만 골라 필요한 필드만 남긴다\npaid_rows = [\n    {\n        \"order_id\": order[\"order_id\"],\n        \"user_id\": order[\"user_id\"],\n        \"amount\": order[\"quantity\"] * order[\"unit_price\"],\n    }\n    for order in orders\n    if order[\"status\"] == \"paid\" and not order[\"is_test\"]\n]\n\nprint(paid_rows)\n# 5행 → 2행: 걸러진 행 수를 눈으로 확인한다\nprint(\"rows:\", len(orders), \"->\", len(paid_rows))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"is_test\": True},\n]\n\n# 컴프리헨션 한 덩어리로 결제·비테스트 주문만 골라 필요한 필드만 남긴다\npaid_rows = [\n    {\n        \"order_id\": order[\"order_id\"],\n        \"user_id\": order[\"user_id\"],\n        \"amount\": order[\"quantity\"] * order[\"unit_price\"],\n    }\n    for order in orders\n    if order[\"status\"] == \"paid\" and not order[\"is_test\"]\n]\n\nprint(paid_rows)\n# 5행 → 2행: 걸러진 행 수를 눈으로 확인한다\nprint(\"rows:\", len(orders), \"->\", len(paid_rows))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"status\": \"pending\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"status\": \"paid\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"status\": \"cancelled\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"status\": \"paid\", \"is_test\": True},\n]\n\n",
+                  "# 컴프리헨션 한 덩어리로 결제·비테스트 주문만 골라 필요한 필드만 남긴다\npaid_rows = [\n    {\n        \"order_id\": order[\"order_id\"],\n        \"user_id\": order[\"user_id\"],\n        \"amount\": order[\"quantity\"] * order[\"unit_price\"],\n    }\n    for order in orders\n    if order[\"status\"] == \"paid\" and not order[\"is_test\"]\n]\n\n",
+                  "print(paid_rows)\n# 5행 → 2행: 걸러진 행 수를 눈으로 확인한다\nprint(\"rows:\", len(orders), \"->\", len(paid_rows))"
+                ]
+              },
+              "static_output": "[{'order_id': 'O-1001', 'user_id': 'U-01', 'amount': 24000}, {'order_id': 'O-1003', 'user_id': 'U-01', 'amount': 4500}]\nrows: 5 -> 2",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s5-md-long",
+      "type": "markdown",
+      "source": "### 같은 처리를 풀어 쓰고 결과를 대조합니다\n\n짧은 표현을 믿는 대신 같은 동작으로 풀어 설명하고 대조합니다. 컴프리헨션과 풀어 쓴 코드가 같은 결과를 내는지, 통과한 주문 ID와 합계가 예상과 같은지 확인합니다."
+    },
+    {
+      "id": "nb-s5-long",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "컴프리헨션을 for문으로 풀어 값·ID·합계가 같은지 대조한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "paid_rows_long = []\n\n# 같은 결과를 평범한 반복문으로 풀어 컴프리헨션과 대조한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        continue\n    if order[\"is_test\"]:\n        continue\n    paid_rows_long.append(\n        {\n            \"order_id\": order[\"order_id\"],\n            \"user_id\": order[\"user_id\"],\n            \"amount\": order[\"quantity\"] * order[\"unit_price\"],\n        }\n    )\n\n# 두 방식의 값·순서·길이가 같은지 단언으로 확인한다\nassert paid_rows_long == paid_rows\nassert [row[\"order_id\"] for row in paid_rows] == [\"O-1001\", \"O-1003\"]\nassert sum(row[\"amount\"] for row in paid_rows) == 28_500\nassert len(orders) == 5\n\nprint(\"same result:\", paid_rows_long == paid_rows)\nprint(\"paid total:\", sum(row[\"amount\"] for row in paid_rows))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    if order[\"is_test\"]:"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert paid_rows_long == paid_rows"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    if order[\"is_test\"]:",
+                  "assert paid_rows_long == paid_rows"
+                ]
+              },
+              "static_output": "same result: True\npaid total: 28500",
+              "reveal_on_complete": false,
+              "hints": [
+                "테스트 주문은 건너뜁니다.",
+                "풀어 쓴 결과가 컴프리헨션 결과와 같은지 확인합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "paid_rows_long = []\n\n# 같은 결과를 평범한 반복문으로 풀어 컴프리헨션과 대조한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        continue\n    if order[\"is_test\"]:\n        continue\n    paid_rows_long.append(\n        {\n            \"order_id\": order[\"order_id\"],\n            \"user_id\": order[\"user_id\"],\n            \"amount\": order[\"quantity\"] * order[\"unit_price\"],\n        }\n    )\n\n# 두 방식의 값·순서·길이가 같은지 단언으로 확인한다\nassert paid_rows_long == paid_rows\nassert [row[\"order_id\"] for row in paid_rows] == [\"O-1001\", \"O-1003\"]\nassert sum(row[\"amount\"] for row in paid_rows) == 28_500\nassert len(orders) == 5\n\nprint(\"same result:\", paid_rows_long == paid_rows)\nprint(\"paid total:\", sum(row[\"amount\"] for row in paid_rows))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    if order[\"status\"] != \"paid\":"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    if order[\"is_test\"]:"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert paid_rows_long == paid_rows"
+                },
+                {
+                  "id": "s4",
+                  "answer": "assert sum(row[\"amount\"] for row in paid_rows) == 28_500"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    if order[\"status\"] != \"paid\":",
+                  "    if order[\"is_test\"]:",
+                  "assert paid_rows_long == paid_rows",
+                  "assert sum(row[\"amount\"] for row in paid_rows) == 28_500"
+                ]
+              },
+              "distractors": [
+                "    if order[\"status\"] == \"paid\":",
+                "    if not order[\"is_test\"]:",
+                "assert paid_rows_long != paid_rows",
+                "assert sum(row[\"amount\"] for row in paid_rows) == 26_100"
+              ],
+              "static_output": "same result: True\npaid total: 28500",
+              "reveal_on_complete": true,
+              "hints": [
+                "미결제·테스트를 각각 `continue`로 거르고, 값과 합계가 컴프리헨션과 같은지 확인합니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "paid_rows_long = []\n\n# 같은 결과를 평범한 반복문으로 풀어 컴프리헨션과 대조한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        continue\n    if order[\"is_test\"]:\n        continue\n    paid_rows_long.append(\n        {\n            \"order_id\": order[\"order_id\"],\n            \"user_id\": order[\"user_id\"],\n            \"amount\": order[\"quantity\"] * order[\"unit_price\"],\n        }\n    )\n\n# 두 방식의 값·순서·길이가 같은지 단언으로 확인한다\nassert paid_rows_long == paid_rows\nassert [row[\"order_id\"] for row in paid_rows] == [\"O-1001\", \"O-1003\"]\nassert sum(row[\"amount\"] for row in paid_rows) == 28_500\nassert len(orders) == 5\n\nprint(\"same result:\", paid_rows_long == paid_rows)\nprint(\"paid total:\", sum(row[\"amount\"] for row in paid_rows))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "paid_rows_long = []\n\n# 같은 결과를 평범한 반복문으로 풀어 컴프리헨션과 대조한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        continue\n    if order[\"is_test\"]:\n        continue\n    paid_rows_long.append(\n        {\n            \"order_id\": order[\"order_id\"],\n            \"user_id\": order[\"user_id\"],\n            \"amount\": order[\"quantity\"] * order[\"unit_price\"],\n        }\n    )\n\n# 두 방식의 값·순서·길이가 같은지 단언으로 확인한다\nassert paid_rows_long == paid_rows\nassert [row[\"order_id\"] for row in paid_rows] == [\"O-1001\", \"O-1003\"]\nassert sum(row[\"amount\"] for row in paid_rows) == 28_500\nassert len(orders) == 5\n\nprint(\"same result:\", paid_rows_long == paid_rows)\nprint(\"paid total:\", sum(row[\"amount\"] for row in paid_rows))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "paid_rows_long = []\n\n",
+                  "# 같은 결과를 평범한 반복문으로 풀어 컴프리헨션과 대조한다\nfor order in orders:\n    if order[\"status\"] != \"paid\":\n        continue\n    if order[\"is_test\"]:\n        continue\n    paid_rows_long.append(\n        {\n            \"order_id\": order[\"order_id\"],\n            \"user_id\": order[\"user_id\"],\n            \"amount\": order[\"quantity\"] * order[\"unit_price\"],\n        }\n    )\n\n",
+                  "# 두 방식의 값·순서·길이가 같은지 단언으로 확인한다\nassert paid_rows_long == paid_rows\nassert [row[\"order_id\"] for row in paid_rows] == [\"O-1001\", \"O-1003\"]\nassert sum(row[\"amount\"] for row in paid_rows) == 28_500\nassert len(orders) == 5\n\n",
+                  "print(\"same result:\", paid_rows_long == paid_rows)\nprint(\"paid total:\", sum(row[\"amount\"] for row in paid_rows))"
+                ]
+              },
+              "static_output": "same result: True\npaid total: 28500",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s5-md-equiv",
+      "type": "markdown",
+      "source": "### 축약 전후의 값·순서·길이와 중복 키를 함께 봅니다\n\n앞의 세 `True`는 리스트 컴프리헨션이 풀어 쓴 반복문과 동등하다는 증거이고, 마지막 두 출력은 딕셔너리 컴프리헨션이 중복 키를 조용히 덮는 별도 위험을 보여 줍니다."
+    },
+    {
+      "id": "nb-s5-equiv",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "값·순서·길이 동등성과 딕셔너리 컴프리헨션의 중복 키 손실을 함께 확인한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 컴프리헨션이 값·순서·길이를 모두 보존했는지 확인한다\nsame_values = paid_rows_long == paid_rows\nsame_order = (\n    [row[\"order_id\"] for row in paid_rows_long]\n    == [row[\"order_id\"] for row in paid_rows]\n)\nsame_length = len(paid_rows_long) == len(paid_rows)\n\n# dict 컴프리헨션은 같은 키가 있으면 뒤 값으로 덮어써 행이 조용히 사라진다\nduplicate_orders = [\n    {\"order_id\": \"O-1001\", \"amount\": 24000},\n    {\"order_id\": \"O-1001\", \"amount\": 21600},\n    {\"order_id\": \"O-1002\", \"amount\": 8000},\n]\nlookup = {order[\"order_id\"]: order[\"amount\"] for order in duplicate_orders}\nduplicate_keys = len(duplicate_orders) - len(lookup)\n\nprint(\"same_values:\", same_values)\nprint(\"same_order:\", same_order)\nprint(\"same_length:\", same_length)\nprint(\"duplicate_keys:\", duplicate_keys)\nprint(\"rows -> keys:\", len(duplicate_orders), \"->\", len(lookup))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "same_values = paid_rows_long == paid_rows"
+                },
+                {
+                  "id": "s2",
+                  "answer": "duplicate_keys = len(duplicate_orders) - len(lookup)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "same_values = paid_rows_long == paid_rows",
+                  "duplicate_keys = len(duplicate_orders) - len(lookup)"
+                ]
+              },
+              "static_output": "same_values: True\nsame_order: True\nsame_length: True\nduplicate_keys: 1\nrows -> keys: 3 -> 2",
+              "reveal_on_complete": false,
+              "hints": [
+                "값 동등성은 두 리스트를 `==`로 비교합니다.",
+                "중복 키 수는 원본 행 수에서 딕셔너리 키 수를 뺍니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 컴프리헨션이 값·순서·길이를 모두 보존했는지 확인한다\nsame_values = paid_rows_long == paid_rows\nsame_order = (\n    [row[\"order_id\"] for row in paid_rows_long]\n    == [row[\"order_id\"] for row in paid_rows]\n)\nsame_length = len(paid_rows_long) == len(paid_rows)\n\n# dict 컴프리헨션은 같은 키가 있으면 뒤 값으로 덮어써 행이 조용히 사라진다\nduplicate_orders = [\n    {\"order_id\": \"O-1001\", \"amount\": 24000},\n    {\"order_id\": \"O-1001\", \"amount\": 21600},\n    {\"order_id\": \"O-1002\", \"amount\": 8000},\n]\nlookup = {order[\"order_id\"]: order[\"amount\"] for order in duplicate_orders}\nduplicate_keys = len(duplicate_orders) - len(lookup)\n\nprint(\"same_values:\", same_values)\nprint(\"same_order:\", same_order)\nprint(\"same_length:\", same_length)\nprint(\"duplicate_keys:\", duplicate_keys)\nprint(\"rows -> keys:\", len(duplicate_orders), \"->\", len(lookup))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "same_values = paid_rows_long == paid_rows"
+                },
+                {
+                  "id": "s2",
+                  "answer": "same_length = len(paid_rows_long) == len(paid_rows)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "lookup = {order[\"order_id\"]: order[\"amount\"] for order in duplicate_orders}"
+                },
+                {
+                  "id": "s4",
+                  "answer": "duplicate_keys = len(duplicate_orders) - len(lookup)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "same_values = paid_rows_long == paid_rows",
+                  "same_length = len(paid_rows_long) == len(paid_rows)",
+                  "lookup = {order[\"order_id\"]: order[\"amount\"] for order in duplicate_orders}",
+                  "duplicate_keys = len(duplicate_orders) - len(lookup)"
+                ]
+              },
+              "distractors": [
+                "same_values = paid_rows_long is paid_rows",
+                "same_length = len(paid_rows_long) != len(paid_rows)",
+                "lookup = {order[\"amount\"]: order[\"order_id\"] for order in duplicate_orders}",
+                "duplicate_keys = len(lookup) - len(duplicate_orders)"
+              ],
+              "static_output": "same_values: True\nsame_order: True\nsame_length: True\nduplicate_keys: 1\nrows -> keys: 3 -> 2",
+              "reveal_on_complete": true,
+              "hints": [
+                "딕셔너리 컴프리헨션은 ID를 키로 만들고, 사라진 행 수는 행 수−키 수로 드러납니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 컴프리헨션이 값·순서·길이를 모두 보존했는지 확인한다\nsame_values = paid_rows_long == paid_rows\nsame_order = (\n    [row[\"order_id\"] for row in paid_rows_long]\n    == [row[\"order_id\"] for row in paid_rows]\n)\nsame_length = len(paid_rows_long) == len(paid_rows)\n\n# dict 컴프리헨션은 같은 키가 있으면 뒤 값으로 덮어써 행이 조용히 사라진다\nduplicate_orders = [\n    {\"order_id\": \"O-1001\", \"amount\": 24000},\n    {\"order_id\": \"O-1001\", \"amount\": 21600},\n    {\"order_id\": \"O-1002\", \"amount\": 8000},\n]\nlookup = {order[\"order_id\"]: order[\"amount\"] for order in duplicate_orders}\nduplicate_keys = len(duplicate_orders) - len(lookup)\n\nprint(\"same_values:\", same_values)\nprint(\"same_order:\", same_order)\nprint(\"same_length:\", same_length)\nprint(\"duplicate_keys:\", duplicate_keys)\nprint(\"rows -> keys:\", len(duplicate_orders), \"->\", len(lookup))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 컴프리헨션이 값·순서·길이를 모두 보존했는지 확인한다\nsame_values = paid_rows_long == paid_rows\nsame_order = (\n    [row[\"order_id\"] for row in paid_rows_long]\n    == [row[\"order_id\"] for row in paid_rows]\n)\nsame_length = len(paid_rows_long) == len(paid_rows)\n\n# dict 컴프리헨션은 같은 키가 있으면 뒤 값으로 덮어써 행이 조용히 사라진다\nduplicate_orders = [\n    {\"order_id\": \"O-1001\", \"amount\": 24000},\n    {\"order_id\": \"O-1001\", \"amount\": 21600},\n    {\"order_id\": \"O-1002\", \"amount\": 8000},\n]\nlookup = {order[\"order_id\"]: order[\"amount\"] for order in duplicate_orders}\nduplicate_keys = len(duplicate_orders) - len(lookup)\n\nprint(\"same_values:\", same_values)\nprint(\"same_order:\", same_order)\nprint(\"same_length:\", same_length)\nprint(\"duplicate_keys:\", duplicate_keys)\nprint(\"rows -> keys:\", len(duplicate_orders), \"->\", len(lookup))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 컴프리헨션이 값·순서·길이를 모두 보존했는지 확인한다\nsame_values = paid_rows_long == paid_rows\nsame_order = (\n    [row[\"order_id\"] for row in paid_rows_long]\n    == [row[\"order_id\"] for row in paid_rows]\n)\nsame_length = len(paid_rows_long) == len(paid_rows)\n\n",
+                  "# dict 컴프리헨션은 같은 키가 있으면 뒤 값으로 덮어써 행이 조용히 사라진다\nduplicate_orders = [\n    {\"order_id\": \"O-1001\", \"amount\": 24000},\n    {\"order_id\": \"O-1001\", \"amount\": 21600},\n    {\"order_id\": \"O-1002\", \"amount\": 8000},\n]\nlookup = {order[\"order_id\"]: order[\"amount\"] for order in duplicate_orders}\nduplicate_keys = len(duplicate_orders) - len(lookup)\n\n",
+                  "print(\"same_values:\", same_values)\nprint(\"same_order:\", same_order)\nprint(\"same_length:\", same_length)\nprint(\"duplicate_keys:\", duplicate_keys)\nprint(\"rows -> keys:\", len(duplicate_orders), \"->\", len(lookup))"
+                ]
+              },
+              "static_output": "same_values: True\nsame_order: True\nsame_length: True\nduplicate_keys: 1\nrows -> keys: 3 -> 2",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s5-outro",
+      "type": "markdown",
+      "source": "> 컴프리헨션을 평범한 반복문으로 풀고 결과·순서·길이·중복 키만 대조해 주세요.\n\n> **이 절의 결론**: 컴프리헨션을 잘 쓴다는 것은 최대한 한 줄로 줄인다는 뜻이 아닙니다. 뒤의 반복, 뒤쪽 필터, 앞쪽 변환을 구분하고 입력 개수·출력 개수·중복 키를 확인할 수 있을 만큼만 쓰는 것이 좋습니다. 다음 절에서는 타입·가변성·누적 초기화·반환 계약이 한 함수에 동시에 어긋난 AI 초안을 같은 방식으로 검증합니다.\n\n### 데이터 출처\n\n이 절의 주문 데이터는 컴프리헨션의 변환·필터·중복 키 동작을 설명하기 위해 만든 합성 데이터입니다. 실제 고객 정보나 외부 데이터셋을 사용하지 않았습니다."
+    },
+    {
+      "id": "nb-s6-md-fixture",
+      "type": "markdown",
+      "source": "## 코드로 이해하기\n\n### 검증할 합성 주문을 고정합니다\n\n| order_id | user_id | item | quantity | unit_price | is_paid | is_test |\n|---|---|---|---:|---:|---|---|\n| O-1001 | U-01 | mug | 2 | 12000 | `\"true\"` | False |\n| O-1002 | U-02 | notebook | 1 | 8000 | `\"false\"` | False |\n| O-1003 | U-01 | pen | 3 | 1500 | `\"true\"` | False |\n| O-1004 | U-03 | pouch | 1 | 18000 | `\"false\"` | False |\n| O-1005 | U-04 | tumbler | 2 | 15000 | `\"true\"` | True |\n\n`is_paid`가 문자열이라는 점이 핵심입니다. `\"false\"`도 비어 있지 않은 문자열이므로 조건문에서 참입니다. 테스트 주문은 결제 여부와 별도로 제외해야 합니다."
+    },
+    {
+      "id": "nb-s6-md-claims",
+      "type": "markdown",
+      "source": "### AI가 설명한 흐름과 실제 코드를 분리해서 봅니다\n\n검토할 함수에는 학습을 위해 여러 종류의 버그가 들어 있습니다. 이 코드에 대해 AI가 다음과 같이 답했다고 가정합니다.\n\n| AI의 설명 | 판정 가능한 주장 |\n|---|---|\n| `is_paid`가 거짓인 주문은 제외됩니다. | `\"false\"`인 O-1002와 O-1004가 제외됩니다. |\n| 테스트 주문도 제외됩니다. | O-1005가 제외됩니다. |\n| 결제 주문 금액을 모두 누적합니다. | 합계가 28500원입니다. |\n| 새 `selected` 리스트를 만들어 원본은 바뀌지 않습니다. | 입력 딕셔너리에 `amount`가 생기지 않습니다. |\n| 빈 입력은 주문 0개와 합계 0을 반환합니다. | 빈 리스트 호출 결과의 `total`이 0입니다. |\n\n설명은 자연스럽지만 코드와 일치하는지는 아직 모릅니다.\n\n### 먼저 정상처럼 보이는 입력에서 실제 출력을 봅니다\n\n> **버그 함수 셀**: 이 함수는 문자열 truthiness, 반복 안 누적 초기화, 원본 딕셔너리 변경이라는 세 의미 오류를 함께 드러내도록 만든 초안입니다. 에러 없이 끝나지만 다섯 주장 중 테스트 주문 제외만 맞습니다."
+    },
+    {
+      "id": "nb-s6-buggy",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "세 의미 오류가 든 초안이 에러 없이 끝나면서 다섯 주장 중 하나만 맞는 것을 관찰한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "def summarize_paid(orders: list[dict]) -> dict:\n    selected = []\n\n    for order in orders:  # 결제·비테스트 주문을 걸러 담는다\n        total = 0\n        if not order[\"is_paid\"]:\n            continue\n        if order[\"is_test\"]:\n            continue\n\n        order[\"amount\"] = order[\"quantity\"] * order[\"unit_price\"]\n        selected.append(order)\n        total += order[\"amount\"]\n\n    print(\"selected:\", len(selected))\n    return {\"orders\": selected, \"total\": total}\n\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"is_paid\": \"true\", \"is_test\": True},\n]\n\n# 실행 결과: total이 0으로 나오고 원본에 amount 키가 새로 생긴다(두 가지 버그)\nresult = summarize_paid(orders)\nprint(\"ids:\", [order[\"order_id\"] for order in result[\"orders\"]])\nprint(\"total:\", result[\"total\"])\nprint(\"original keys:\", list(orders[0].keys()))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "        total = 0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "        order[\"amount\"] = order[\"quantity\"] * order[\"unit_price\"]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "        total = 0",
+                  "        order[\"amount\"] = order[\"quantity\"] * order[\"unit_price\"]"
+                ]
+              },
+              "static_output": "selected: 4\nids: ['O-1001', 'O-1002', 'O-1003', 'O-1004']\ntotal: 0\noriginal keys: ['order_id', 'user_id', 'item', 'quantity', 'unit_price', 'is_paid', 'is_test', 'amount']",
+              "reveal_on_complete": false,
+              "hints": [
+                "이 초안은 `total = 0`을 반복 안에 두어 매 회전마다 초기화합니다.",
+                "원본 `order`에 직접 `amount` 키를 더해 입력을 바꿉니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "def summarize_paid(orders: list[dict]) -> dict:\n    selected = []\n\n    for order in orders:  # 결제·비테스트 주문을 걸러 담는다\n        total = 0\n        if not order[\"is_paid\"]:\n            continue\n        if order[\"is_test\"]:\n            continue\n\n        order[\"amount\"] = order[\"quantity\"] * order[\"unit_price\"]\n        selected.append(order)\n        total += order[\"amount\"]\n\n    print(\"selected:\", len(selected))\n    return {\"orders\": selected, \"total\": total}\n\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"is_paid\": \"true\", \"is_test\": True},\n]\n\n# 실행 결과: total이 0으로 나오고 원본에 amount 키가 새로 생긴다(두 가지 버그)\nresult = summarize_paid(orders)\nprint(\"ids:\", [order[\"order_id\"] for order in result[\"orders\"]])\nprint(\"total:\", result[\"total\"])\nprint(\"original keys:\", list(orders[0].keys()))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "        total = 0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "        if not order[\"is_paid\"]:"
+                },
+                {
+                  "id": "s3",
+                  "answer": "        order[\"amount\"] = order[\"quantity\"] * order[\"unit_price\"]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "        total += order[\"amount\"]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "        total = 0",
+                  "        if not order[\"is_paid\"]:",
+                  "        order[\"amount\"] = order[\"quantity\"] * order[\"unit_price\"]",
+                  "        total += order[\"amount\"]"
+                ]
+              },
+              "distractors": [
+                "    total = 0",
+                "        if order[\"is_paid\"] == \"false\":",
+                "        amount = order[\"quantity\"] * order[\"unit_price\"]",
+                "        total += amount"
+              ],
+              "static_output": "selected: 4\nids: ['O-1001', 'O-1002', 'O-1003', 'O-1004']\ntotal: 0\noriginal keys: ['order_id', 'user_id', 'item', 'quantity', 'unit_price', 'is_paid', 'is_test', 'amount']",
+              "reveal_on_complete": true,
+              "hints": [
+                "반복 안 초기화, 문자열 truthiness, 원본 변경이 겹친 초안을 그대로 재현합니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "def summarize_paid(orders: list[dict]) -> dict:\n    selected = []\n\n    for order in orders:  # 결제·비테스트 주문을 걸러 담는다\n        total = 0\n        if not order[\"is_paid\"]:\n            continue\n        if order[\"is_test\"]:\n            continue\n\n        order[\"amount\"] = order[\"quantity\"] * order[\"unit_price\"]\n        selected.append(order)\n        total += order[\"amount\"]\n\n    print(\"selected:\", len(selected))\n    return {\"orders\": selected, \"total\": total}\n\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"is_paid\": \"true\", \"is_test\": True},\n]\n\n# 실행 결과: total이 0으로 나오고 원본에 amount 키가 새로 생긴다(두 가지 버그)\nresult = summarize_paid(orders)\nprint(\"ids:\", [order[\"order_id\"] for order in result[\"orders\"]])\nprint(\"total:\", result[\"total\"])\nprint(\"original keys:\", list(orders[0].keys()))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "def summarize_paid(orders: list[dict]) -> dict:\n    selected = []\n\n    for order in orders:  # 결제·비테스트 주문을 걸러 담는다\n        total = 0\n        if not order[\"is_paid\"]:\n            continue\n        if order[\"is_test\"]:\n            continue\n\n        order[\"amount\"] = order[\"quantity\"] * order[\"unit_price\"]\n        selected.append(order)\n        total += order[\"amount\"]\n\n    print(\"selected:\", len(selected))\n    return {\"orders\": selected, \"total\": total}\n\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"is_paid\": \"true\", \"is_test\": True},\n]\n\n# 실행 결과: total이 0으로 나오고 원본에 amount 키가 새로 생긴다(두 가지 버그)\nresult = summarize_paid(orders)\nprint(\"ids:\", [order[\"order_id\"] for order in result[\"orders\"]])\nprint(\"total:\", result[\"total\"])\nprint(\"original keys:\", list(orders[0].keys()))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "def summarize_paid(orders: list[dict]) -> dict:\n    selected = []\n\n",
+                  "    for order in orders:  # 결제·비테스트 주문을 걸러 담는다\n        total = 0\n        if not order[\"is_paid\"]:\n            continue\n        if order[\"is_test\"]:\n            continue\n\n",
+                  "        order[\"amount\"] = order[\"quantity\"] * order[\"unit_price\"]\n        selected.append(order)\n        total += order[\"amount\"]\n\n",
+                  "    print(\"selected:\", len(selected))\n    return {\"orders\": selected, \"total\": total}\n\n",
+                  "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"is_paid\": \"true\", \"is_test\": True},\n]\n\n",
+                  "# 실행 결과: total이 0으로 나오고 원본에 amount 키가 새로 생긴다(두 가지 버그)\nresult = summarize_paid(orders)\nprint(\"ids:\", [order[\"order_id\"] for order in result[\"orders\"]])\nprint(\"total:\", result[\"total\"])\nprint(\"original keys:\", list(orders[0].keys()))"
+                ]
+              },
+              "static_output": "selected: 4\nids: ['O-1001', 'O-1002', 'O-1003', 'O-1004']\ntotal: 0\noriginal keys: ['order_id', 'user_id', 'item', 'quantity', 'unit_price', 'is_paid', 'is_test', 'amount']",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s6-md-empty",
+      "type": "markdown",
+      "source": "다섯 주장 중 테스트 주문 제외만 맞았습니다. `\"false\"`는 비어 있지 않아 참이므로 O-1002·O-1004가 포함됐고, `total = 0`이 반복 안에 있어 최종 합계가 0이 됐으며, `order[\"amount\"] = ...`가 원본 주문을 바꿨습니다.\n\n### 빈 입력으로 경계 동작을 확인합니다\n\n> **의도적 에러 셀**: 빈 입력에서는 반복문 안의 `total = 0`이 한 번도 실행되지 않아 `UnboundLocalError`가 납니다. 누적값 초기화는 반복 전에 있어야 한다는 2.3의 규칙이 여기서 다시 드러납니다."
+    },
+    {
+      "id": "nb-s6-empty",
+      "type": "code",
+      "intentional_error": true,
+      "learning_objective": "빈 입력에서 반복 안 초기화가 실행되지 않아 나는 UnboundLocalError를 관찰한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "print(summarize_paid([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(summarize_paid([]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(summarize_paid([]))"
+                ]
+              },
+              "static_output": "selected: 0\nTraceback (most recent call last):\n  File \"/home/user/project/summarize_paid.py\", line 18, in <module>\n    print(summarize_paid([]))\n          ~~~~~~~~~~~~~~^^^^\n  File \"/home/user/project/summarize_paid.py\", line 16, in summarize_paid\n    return {\"orders\": selected, \"total\": total}\n                                         ^^^^^\nUnboundLocalError: cannot access local variable 'total' where it is not associated with a value\n",
+              "reveal_on_complete": false,
+              "hints": [
+                "빈 리스트를 넣으면 반복이 한 번도 돌지 않습니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "print(summarize_paid([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(summarize_paid([]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(summarize_paid([]))"
+                ]
+              },
+              "distractors": [
+                "print(summarize_paid())"
+              ],
+              "static_output": "selected: 0\nTraceback (most recent call last):\n  File \"/home/user/project/summarize_paid.py\", line 18, in <module>\n    print(summarize_paid([]))\n          ~~~~~~~~~~~~~~^^^^\n  File \"/home/user/project/summarize_paid.py\", line 16, in summarize_paid\n    return {\"orders\": selected, \"total\": total}\n                                         ^^^^^\nUnboundLocalError: cannot access local variable 'total' where it is not associated with a value\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "반복이 돌지 않으면 `total`이 만들어지지 않아 반환에서 실패합니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "print(summarize_paid([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(summarize_paid([]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(summarize_paid([]))"
+                ]
+              },
+              "static_output": "selected: 0\nTraceback (most recent call last):\n  File \"/home/user/project/summarize_paid.py\", line 18, in <module>\n    print(summarize_paid([]))\n          ~~~~~~~~~~~~~~^^^^\n  File \"/home/user/project/summarize_paid.py\", line 16, in summarize_paid\n    return {\"orders\": selected, \"total\": total}\n                                         ^^^^^\nUnboundLocalError: cannot access local variable 'total' where it is not associated with a value\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s6-md-diff",
+      "type": "markdown",
+      "source": "반복 코드 리뷰에서 사용할 저장소 지침은 다음 네 줄이면 충분합니다.\n\n```text\n# AGENTS.md / CLAUDE.md\n- 수정 전에 고정 fixture로 현재 동작표를 작성합니다.\n- 입력 리스트와 내부 딕셔너리의 변이 여부를 따로 확인합니다.\n- 빈 입력과 실행 증거를 보고한 뒤에만 diff를 제안합니다.\n- 계약·코드·테스트가 어긋나면 어느 것도 자동 정답으로 취급하지 않습니다.\n```\n\n다섯 단계의 상세 설명을 매 요청에 복사하지 않고 `improve-data-code` 스킬이 다음 공유 자산을 읽게 합니다.\n\n```text\ndocs/order-function-contract.md\nfixtures/orders.py\nsrc/summarize_paid.py\ntests/test_summarize_paid.py\n```\n\n계약과 테스트가 어긋나는 경우도 정적으로 확인합니다.\n\n| 자산 | `is_paid=\"unknown\"`의 기대 |\n|---|---|\n| `docs/order-function-contract.md` | `ValueError`로 중단합니다. |\n| 현재 수정 코드 | `ValueError`로 중단합니다. |\n| 오래된 테스트 | 거짓으로 보고 조용히 제외합니다. |\n\n```text\ncontract-code-tests: MISMATCH\naction: STOP\nreason: 오래된 테스트를 자동 정답으로 사용하면 unknown 정책이 바뀝니다.\n```\n\n이때 올바른 다음 행동은 테스트를 억지로 통과시키는 코드 수정이 아니라, 계약의 정책 승인 이력을 확인하고 낡은 자산을 사람에게 보고하는 것입니다.\n\n### 설명을 코드 변경 요구로 바꿉니다\n\n> `summarize_paid()`만 수정해 주세요. `is_paid`는 `\"true\"` 또는 `\"false\"` 문자열이며 다른 값이 들어오면 `ValueError`를 내야 합니다. `\"true\"`이면서 `is_test`가 `False`인 주문만 포함하세요. 합계는 포함 주문 전체의 `quantity * unit_price`입니다. 입력 리스트와 내부 딕셔너리를 바꾸지 말고 새 요약 딕셔너리를 반환하세요. 함수 안에서는 출력하지 마세요.\n>\n> 기존 함수와 수정 함수의 unified diff를 먼저 보여 주고, 5행 입력에서 ID가 `O-1001`, `O-1003`, 합계가 28500인지 확인하는 `assert`를 작성하세요. 빈 입력은 빈 주문 목록과 합계 0을 반환해야 합니다.\n\n### 제안된 diff에서 의미가 바뀐 줄을 읽습니다\n\n```diff\n def summarize_paid(orders):\n     selected = []\n+    total = 0\n \n     for order in orders:\n-        total = 0\n-        if not order[\"is_paid\"]:\n+        raw_is_paid = order[\"is_paid\"].strip().lower()\n+        if raw_is_paid not in {\"true\", \"false\"}:\n+            raise ValueError(\"is_paid must be 'true' or 'false'\")\n+        if raw_is_paid != \"true\":\n             continue\n         if order[\"is_test\"]:\n             continue\n \n-        order[\"amount\"] = order[\"quantity\"] * order[\"unit_price\"]\n-        selected.append(order)\n-        total += order[\"amount\"]\n+        amount = order[\"quantity\"] * order[\"unit_price\"]\n+        selected.append({\"order_id\": order[\"order_id\"], \"amount\": amount})\n+        total += amount\n \n-    print(\"selected:\", len(selected))\n     return {\"orders\": selected, \"total\": total}\n```\n\ndiff에서 확인할 변화는 네 가지입니다. `total = 0`이 반복 밖으로 이동해 누적과 빈 입력이 모두 해결됐고, 문자열을 `bool()`로 바꾸지 않고 허용 값과 직접 비교하며, 원본 `order`에 키를 추가하지 않고 새 딕셔너리를 만들고, 함수 내부 `print`를 제거해 반환값만 계약으로 남겼습니다.\n\n### 수정된 함수를 고정 입력으로 실행합니다"
+    },
+    {
+      "id": "nb-s6-fixed",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "네 가지 원인을 분리해 고친 함수를 고정 입력과 빈 입력으로 실행한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "def summarize_paid(orders: list[dict]) -> dict:\n    selected = []\n    total = 0\n\n    for order in orders:\n        raw_is_paid = order[\"is_paid\"].strip().lower()\n        if raw_is_paid not in {\"true\", \"false\"}:  # 정의되지 않은 값은 조용히 통과시키지 않는다\n            raise ValueError(\"is_paid must be 'true' or 'false'\")\n        if raw_is_paid != \"true\":  # 결제 안 된 주문은 건너뛴다\n            continue\n        if order[\"is_test\"]:\n            continue\n\n        amount = order[\"quantity\"] * order[\"unit_price\"]\n        selected.append({\"order_id\": order[\"order_id\"], \"amount\": amount})\n        total += amount\n\n    return {\"orders\": selected, \"total\": total}\n\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"is_paid\": \"true\", \"is_test\": True},\n]\n\n# 정상 입력과 빈 입력을 함께 실행해 고친 계약을 확인한다\nresult = summarize_paid(orders)\nprint(result)\nprint(summarize_paid([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    total = 0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "            raise ValueError(\"is_paid must be 'true' or 'false'\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    total = 0",
+                  "            raise ValueError(\"is_paid must be 'true' or 'false'\")"
+                ]
+              },
+              "static_output": "{'orders': [{'order_id': 'O-1001', 'amount': 24000}, {'order_id': 'O-1003', 'amount': 4500}], 'total': 28500}\n{'orders': [], 'total': 0}",
+              "reveal_on_complete": false,
+              "hints": [
+                "누적값 `total = 0`은 반복 밖으로 옮깁니다.",
+                "허용값이 아닌 문자열은 `ValueError`로 막습니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "def summarize_paid(orders: list[dict]) -> dict:\n    selected = []\n    total = 0\n\n    for order in orders:\n        raw_is_paid = order[\"is_paid\"].strip().lower()\n        if raw_is_paid not in {\"true\", \"false\"}:  # 정의되지 않은 값은 조용히 통과시키지 않는다\n            raise ValueError(\"is_paid must be 'true' or 'false'\")\n        if raw_is_paid != \"true\":  # 결제 안 된 주문은 건너뛴다\n            continue\n        if order[\"is_test\"]:\n            continue\n\n        amount = order[\"quantity\"] * order[\"unit_price\"]\n        selected.append({\"order_id\": order[\"order_id\"], \"amount\": amount})\n        total += amount\n\n    return {\"orders\": selected, \"total\": total}\n\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"is_paid\": \"true\", \"is_test\": True},\n]\n\n# 정상 입력과 빈 입력을 함께 실행해 고친 계약을 확인한다\nresult = summarize_paid(orders)\nprint(result)\nprint(summarize_paid([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    total = 0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "        raw_is_paid = order[\"is_paid\"].strip().lower()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "            raise ValueError(\"is_paid must be 'true' or 'false'\")"
+                },
+                {
+                  "id": "s4",
+                  "answer": "        selected.append({\"order_id\": order[\"order_id\"], \"amount\": amount})"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    total = 0",
+                  "        raw_is_paid = order[\"is_paid\"].strip().lower()",
+                  "            raise ValueError(\"is_paid must be 'true' or 'false'\")",
+                  "        selected.append({\"order_id\": order[\"order_id\"], \"amount\": amount})"
+                ]
+              },
+              "distractors": [
+                "        total = 0",
+                "        raw_is_paid = order[\"is_paid\"]",
+                "            return None",
+                "        selected.append(order)"
+              ],
+              "static_output": "{'orders': [{'order_id': 'O-1001', 'amount': 24000}, {'order_id': 'O-1003', 'amount': 4500}], 'total': 28500}\n{'orders': [], 'total': 0}",
+              "reveal_on_complete": true,
+              "hints": [
+                "초기화를 반복 밖으로 빼고, 문자열을 정규화·검증하며, 새 딕셔너리를 담아야 계약이 지켜집니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "def summarize_paid(orders: list[dict]) -> dict:\n    selected = []\n    total = 0\n\n    for order in orders:\n        raw_is_paid = order[\"is_paid\"].strip().lower()\n        if raw_is_paid not in {\"true\", \"false\"}:  # 정의되지 않은 값은 조용히 통과시키지 않는다\n            raise ValueError(\"is_paid must be 'true' or 'false'\")\n        if raw_is_paid != \"true\":  # 결제 안 된 주문은 건너뛴다\n            continue\n        if order[\"is_test\"]:\n            continue\n\n        amount = order[\"quantity\"] * order[\"unit_price\"]\n        selected.append({\"order_id\": order[\"order_id\"], \"amount\": amount})\n        total += amount\n\n    return {\"orders\": selected, \"total\": total}\n\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"is_paid\": \"true\", \"is_test\": True},\n]\n\n# 정상 입력과 빈 입력을 함께 실행해 고친 계약을 확인한다\nresult = summarize_paid(orders)\nprint(result)\nprint(summarize_paid([]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "def summarize_paid(orders: list[dict]) -> dict:\n    selected = []\n    total = 0\n\n    for order in orders:\n        raw_is_paid = order[\"is_paid\"].strip().lower()\n        if raw_is_paid not in {\"true\", \"false\"}:  # 정의되지 않은 값은 조용히 통과시키지 않는다\n            raise ValueError(\"is_paid must be 'true' or 'false'\")\n        if raw_is_paid != \"true\":  # 결제 안 된 주문은 건너뛴다\n            continue\n        if order[\"is_test\"]:\n            continue\n\n        amount = order[\"quantity\"] * order[\"unit_price\"]\n        selected.append({\"order_id\": order[\"order_id\"], \"amount\": amount})\n        total += amount\n\n    return {\"orders\": selected, \"total\": total}\n\norders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"is_paid\": \"true\", \"is_test\": True},\n]\n\n# 정상 입력과 빈 입력을 함께 실행해 고친 계약을 확인한다\nresult = summarize_paid(orders)\nprint(result)\nprint(summarize_paid([]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "def summarize_paid(orders: list[dict]) -> dict:\n    selected = []\n    total = 0\n\n",
+                  "    for order in orders:\n        raw_is_paid = order[\"is_paid\"].strip().lower()\n        if raw_is_paid not in {\"true\", \"false\"}:  # 정의되지 않은 값은 조용히 통과시키지 않는다\n            raise ValueError(\"is_paid must be 'true' or 'false'\")\n        if raw_is_paid != \"true\":  # 결제 안 된 주문은 건너뛴다\n            continue\n        if order[\"is_test\"]:\n            continue\n\n",
+                  "        amount = order[\"quantity\"] * order[\"unit_price\"]\n        selected.append({\"order_id\": order[\"order_id\"], \"amount\": amount})\n        total += amount\n\n",
+                  "    return {\"orders\": selected, \"total\": total}\n\n",
+                  "orders = [\n    {\"order_id\": \"O-1001\", \"user_id\": \"U-01\", \"item\": \"mug\", \"quantity\": 2, \"unit_price\": 12000, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1002\", \"user_id\": \"U-02\", \"item\": \"notebook\", \"quantity\": 1, \"unit_price\": 8000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1003\", \"user_id\": \"U-01\", \"item\": \"pen\", \"quantity\": 3, \"unit_price\": 1500, \"is_paid\": \"true\", \"is_test\": False},\n    {\"order_id\": \"O-1004\", \"user_id\": \"U-03\", \"item\": \"pouch\", \"quantity\": 1, \"unit_price\": 18000, \"is_paid\": \"false\", \"is_test\": False},\n    {\"order_id\": \"O-1005\", \"user_id\": \"U-04\", \"item\": \"tumbler\", \"quantity\": 2, \"unit_price\": 15000, \"is_paid\": \"true\", \"is_test\": True},\n]\n\n",
+                  "# 정상 입력과 빈 입력을 함께 실행해 고친 계약을 확인한다\nresult = summarize_paid(orders)\nprint(result)\nprint(summarize_paid([]))"
+                ]
+              },
+              "static_output": "{'orders': [{'order_id': 'O-1001', 'amount': 24000}, {'order_id': 'O-1003', 'amount': 4500}], 'total': 28500}\n{'orders': [], 'total': 0}",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s6-md-assert",
+      "type": "markdown",
+      "source": "### 설명의 다섯 주장을 `assert`로 남깁니다\n\n처음 AI에게 설명을 요청할 때 정한 다섯 항목이 그대로 검증 코드가 됩니다. 설명을 믿어서 통과시킨 것이 아니라, 판정 가능한 주장으로 바꾸고 실제 결과와 대조해 통과시킵니다."
+    },
+    {
+      "id": "nb-s6-assert",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "다섯 주장을 assert로 옮겨 ID·행 수·합계·원본 불변·빈 입력을 함께 확인한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 원본 복사본을 떠 두고, 고친 함수가 원본을 바꾸지 않는지 확인한다\nbefore = [order.copy() for order in orders]\nresult = summarize_paid(orders)\n\n# 선택 결과·합계·원본 불변·빈 입력 처리까지 한 번에 단언한다\nassert [row[\"order_id\"] for row in result[\"orders\"]] == [\"O-1001\", \"O-1003\"]\nassert len(result[\"orders\"]) == 2\nassert result[\"total\"] == 28_500\nassert orders == before\nassert summarize_paid([]) == {\"orders\": [], \"total\": 0}\n\nprint(\"selected ids:\", [row[\"order_id\"] for row in result[\"orders\"]])\nprint(\"total:\", result[\"total\"])\nprint(\"original preserved:\", orders == before)\nprint(\"empty input handled\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert result[\"total\"] == 28_500"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert summarize_paid([]) == {\"orders\": [], \"total\": 0}"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert result[\"total\"] == 28_500",
+                  "assert summarize_paid([]) == {\"orders\": [], \"total\": 0}"
+                ]
+              },
+              "static_output": "selected ids: ['O-1001', 'O-1003']\ntotal: 28500\noriginal preserved: True\nempty input handled",
+              "reveal_on_complete": false,
+              "hints": [
+                "수정 함수의 합계가 `28_500`인지 확인합니다.",
+                "빈 입력은 빈 주문 목록과 합계 0을 반환해야 합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 원본 복사본을 떠 두고, 고친 함수가 원본을 바꾸지 않는지 확인한다\nbefore = [order.copy() for order in orders]\nresult = summarize_paid(orders)\n\n# 선택 결과·합계·원본 불변·빈 입력 처리까지 한 번에 단언한다\nassert [row[\"order_id\"] for row in result[\"orders\"]] == [\"O-1001\", \"O-1003\"]\nassert len(result[\"orders\"]) == 2\nassert result[\"total\"] == 28_500\nassert orders == before\nassert summarize_paid([]) == {\"orders\": [], \"total\": 0}\n\nprint(\"selected ids:\", [row[\"order_id\"] for row in result[\"orders\"]])\nprint(\"total:\", result[\"total\"])\nprint(\"original preserved:\", orders == before)\nprint(\"empty input handled\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "before = [order.copy() for order in orders]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert [row[\"order_id\"] for row in result[\"orders\"]] == [\"O-1001\", \"O-1003\"]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert result[\"total\"] == 28_500"
+                },
+                {
+                  "id": "s4",
+                  "answer": "assert summarize_paid([]) == {\"orders\": [], \"total\": 0}"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "before = [order.copy() for order in orders]",
+                  "assert [row[\"order_id\"] for row in result[\"orders\"]] == [\"O-1001\", \"O-1003\"]",
+                  "assert result[\"total\"] == 28_500",
+                  "assert summarize_paid([]) == {\"orders\": [], \"total\": 0}"
+                ]
+              },
+              "distractors": [
+                "before = orders",
+                "assert [row[\"order_id\"] for row in result[\"orders\"]] == [\"O-1002\", \"O-1004\"]",
+                "assert result[\"total\"] == 0",
+                "assert summarize_paid([]) == {\"orders\": [], \"total\": None}"
+              ],
+              "static_output": "selected ids: ['O-1001', 'O-1003']\ntotal: 28500\noriginal preserved: True\nempty input handled",
+              "reveal_on_complete": true,
+              "hints": [
+                "원본 스냅샷·포함 ID·합계·빈 입력을 모두 assert로 고정합니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 원본 복사본을 떠 두고, 고친 함수가 원본을 바꾸지 않는지 확인한다\nbefore = [order.copy() for order in orders]\nresult = summarize_paid(orders)\n\n# 선택 결과·합계·원본 불변·빈 입력 처리까지 한 번에 단언한다\nassert [row[\"order_id\"] for row in result[\"orders\"]] == [\"O-1001\", \"O-1003\"]\nassert len(result[\"orders\"]) == 2\nassert result[\"total\"] == 28_500\nassert orders == before\nassert summarize_paid([]) == {\"orders\": [], \"total\": 0}\n\nprint(\"selected ids:\", [row[\"order_id\"] for row in result[\"orders\"]])\nprint(\"total:\", result[\"total\"])\nprint(\"original preserved:\", orders == before)\nprint(\"empty input handled\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 원본 복사본을 떠 두고, 고친 함수가 원본을 바꾸지 않는지 확인한다\nbefore = [order.copy() for order in orders]\nresult = summarize_paid(orders)\n\n# 선택 결과·합계·원본 불변·빈 입력 처리까지 한 번에 단언한다\nassert [row[\"order_id\"] for row in result[\"orders\"]] == [\"O-1001\", \"O-1003\"]\nassert len(result[\"orders\"]) == 2\nassert result[\"total\"] == 28_500\nassert orders == before\nassert summarize_paid([]) == {\"orders\": [], \"total\": 0}\n\nprint(\"selected ids:\", [row[\"order_id\"] for row in result[\"orders\"]])\nprint(\"total:\", result[\"total\"])\nprint(\"original preserved:\", orders == before)\nprint(\"empty input handled\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 원본 복사본을 떠 두고, 고친 함수가 원본을 바꾸지 않는지 확인한다\nbefore = [order.copy() for order in orders]\nresult = summarize_paid(orders)\n\n",
+                  "# 선택 결과·합계·원본 불변·빈 입력 처리까지 한 번에 단언한다\nassert [row[\"order_id\"] for row in result[\"orders\"]] == [\"O-1001\", \"O-1003\"]\nassert len(result[\"orders\"]) == 2\nassert result[\"total\"] == 28_500\nassert orders == before\nassert summarize_paid([]) == {\"orders\": [], \"total\": 0}\n\n",
+                  "print(\"selected ids:\", [row[\"order_id\"] for row in result[\"orders\"]])\nprint(\"total:\", result[\"total\"])\nprint(\"original preserved:\", orders == before)\nprint(\"empty input handled\")"
+                ]
+              },
+              "static_output": "selected ids: ['O-1001', 'O-1003']\ntotal: 28500\noriginal preserved: True\nempty input handled",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s6-md-unknown",
+      "type": "markdown",
+      "source": "AI의 설명을 판정 가능한 주장으로 바꾸고 실제 결과와 대조했더니 다섯 항목이 모두 통과했습니다.\n\n### 알 수 없는 상태도 검증합니다\n\n> **의도적 에러 셀**: 알 수 없는 값을 거짓으로 추측해 제외하지 않고 오류로 드러냅니다. 이 결정은 데이터 계약에 적혀 있어야 하며, AI가 임의로 정해서는 안 됩니다."
+    },
+    {
+      "id": "nb-s6-unknown",
+      "type": "code",
+      "intentional_error": true,
+      "learning_objective": "허용값 밖의 is_paid를 추측하지 않고 ValueError로 드러내는 계약을 확인한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "unknown = [  # is_paid에 정의되지 않은 값이 들어온 경우\n    {\"order_id\": \"O-9999\", \"quantity\": 1, \"unit_price\": 1000, \"is_paid\": \"unknown\", \"is_test\": False}\n]\n\nprint(summarize_paid(unknown))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(summarize_paid(unknown))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(summarize_paid(unknown))"
+                ]
+              },
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/summarize_paid.py\", line 24, in <module>\n    print(summarize_paid(unknown))\n          ~~~~~~~~~~~~~~^^^^^^^^^\n  File \"/home/user/project/summarize_paid.py\", line 8, in summarize_paid\n    raise ValueError(\"is_paid must be 'true' or 'false'\")\nValueError: is_paid must be 'true' or 'false'\n",
+              "reveal_on_complete": false,
+              "hints": [
+                "허용값 밖 `\"unknown\"`을 넣으면 함수가 오류로 멈춥니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "unknown = [  # is_paid에 정의되지 않은 값이 들어온 경우\n    {\"order_id\": \"O-9999\", \"quantity\": 1, \"unit_price\": 1000, \"is_paid\": \"unknown\", \"is_test\": False}\n]\n\nprint(summarize_paid(unknown))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    {\"order_id\": \"O-9999\", \"quantity\": 1, \"unit_price\": 1000, \"is_paid\": \"unknown\", \"is_test\": False}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(summarize_paid(unknown))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    {\"order_id\": \"O-9999\", \"quantity\": 1, \"unit_price\": 1000, \"is_paid\": \"unknown\", \"is_test\": False}",
+                  "print(summarize_paid(unknown))"
+                ]
+              },
+              "distractors": [
+                "    {\"order_id\": \"O-9999\", \"quantity\": 1, \"unit_price\": 1000, \"is_paid\": \"true\", \"is_test\": False}",
+                "print(summarize_paid(unknown) or 0)"
+              ],
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/summarize_paid.py\", line 24, in <module>\n    print(summarize_paid(unknown))\n          ~~~~~~~~~~~~~~^^^^^^^^^\n  File \"/home/user/project/summarize_paid.py\", line 8, in summarize_paid\n    raise ValueError(\"is_paid must be 'true' or 'false'\")\nValueError: is_paid must be 'true' or 'false'\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "`\"unknown\"`은 거짓으로 추측되지 않고 `ValueError`로 드러납니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "unknown = [  # is_paid에 정의되지 않은 값이 들어온 경우\n    {\"order_id\": \"O-9999\", \"quantity\": 1, \"unit_price\": 1000, \"is_paid\": \"unknown\", \"is_test\": False}\n]\n\nprint(summarize_paid(unknown))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "unknown = [  # is_paid에 정의되지 않은 값이 들어온 경우\n    {\"order_id\": \"O-9999\", \"quantity\": 1, \"unit_price\": 1000, \"is_paid\": \"unknown\", \"is_test\": False}\n]\n\nprint(summarize_paid(unknown))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "unknown = [  # is_paid에 정의되지 않은 값이 들어온 경우\n    {\"order_id\": \"O-9999\", \"quantity\": 1, \"unit_price\": 1000, \"is_paid\": \"unknown\", \"is_test\": False}\n]\n\n",
+                  "print(summarize_paid(unknown))"
+                ]
+              },
+              "static_output": "Traceback (most recent call last):\n  File \"/home/user/project/summarize_paid.py\", line 24, in <module>\n    print(summarize_paid(unknown))\n          ~~~~~~~~~~~~~~^^^^^^^^^\n  File \"/home/user/project/summarize_paid.py\", line 8, in summarize_paid\n    raise ValueError(\"is_paid must be 'true' or 'false'\")\nValueError: is_paid must be 'true' or 'false'\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-s6-outro",
+      "type": "markdown",
+      "source": "알 수 없는 값을 거짓으로 추측해 제외하지 않고 오류로 드러냈습니다. 반복 검토 규칙은 저장소 지침에 남았으므로 다음 요청에는 지속 규칙이 아니라 이번 대상만 적습니다.\n\n> 앞으로 기존 함수를 고치기 전에 현재 동작·입력 변이·빈 입력·실행 증거를 먼저 보고하도록 저장소 지침에 넣고, 이번 정책값은 넣지 마세요.\n\n2장은 파이썬 타입·가변성·분기·누적·반환을 고정 입력으로 직접 추적해 마무리했습니다. 다음 장에서는 같은 검토 습관을 함수 밖의 인터프리터·경로·패키지 버전·파일 형식 계약으로 확장합니다.\n\n> **이 절의 결론**: AI가 만든 코드를 검토한다는 것은 설명을 읽고 고개를 끄덕이는 일이 아닙니다. 고정 입력에서 남는 행, 합계, 반환값, 원본 변경, 빈 입력을 주장으로 뽑고 실제 출력·diff·`assert`로 확인하는 일입니다.\n\n### 데이터 출처\n\n이 절의 주문 데이터는 합성 데이터이며, AI 응답 예시도 코드 흐름 설명과 검증 방법을 학습하기 위해 만든 합성 자료입니다. 실제 고객 정보, 외부 API 호출, 외부 데이터셋을 사용하지 않았습니다."
+    }
+  ]
+}

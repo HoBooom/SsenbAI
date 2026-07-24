@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { parseField, docToHtml } from "@/lib/inline-md";
 import { serializeDom } from "@/lib/inline-dom";
 import {
@@ -47,7 +47,7 @@ export function InlineEditor({
   /** note/plain 등 보조 텍스트 — 폰트 상속(작게) */
   dense?: boolean;
 }) {
-  const { register, unregister } = useConceptEdit();
+  const { register, unregister, notify } = useConceptEdit();
   const analysis = useMemo(() => parseField(value), [value]);
   const ceRef = useRef<HTMLDivElement | null>(null);
   const taRef = useRef<HTMLTextAreaElement | null>(null);
@@ -78,11 +78,51 @@ export function InlineEditor({
   const gvRef = useRef<() => string>(() => value);
   gvRef.current = () => (dirtyRef.current ? readSurfaceMd() : value);
 
-  useEffect(() => {
+  // 편집분을 초안에 흘려보낸다(디바운스) — 노트북 트리에서 모드 전환 시 새 인스턴스가
+  // 올바른 값으로 마운트되게 한다. 개념 트리의 registry는 이 훅을 구현하지 않아 무동작.
+  const notifyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (notifyTimer.current) clearTimeout(notifyTimer.current);
+    },
+    []
+  );
+  const markDirty = () => {
+    dirtyRef.current = true;
+    if (notifyTimer.current) clearTimeout(notifyTimer.current);
+    notifyTimer.current = setTimeout(() => notify(path, gvRef.current()), 250);
+  };
+
+  // 등록/해제는 **layout** 시점이어야 한다. 언마운트 시 React는 passive(useEffect)
+  // 정리를 DOM 제거·ref 해제가 끝난 **뒤에** 실행하므로, 그때 unregister가 불리면
+  // getter가 `ceRef.current === null`을 보고 stale한 mdRef로 폴백한다 — 노트북
+  // registry의 "마지막 값 스냅샷"(계약 §6.3)이 편집분 대신 옛 값을 저장하게 된다.
+  // layout 정리는 자식 host 노드의 ref 해제보다 먼저라 현재 DOM을 안전하게 읽는다.
+  // (개념 트리는 필드가 언마운트되지 않아 동작 차이가 없다.)
+  useLayoutEffect(() => {
     const fn = () => gvRef.current();
     register(path, fn);
-    return () => unregister(path);
+    return () => unregister(path, fn);
   }, [path, register, unregister]);
+
+  // 외부(노트북 초안 커밋)에서 value가 바뀐 경우의 동기화 — EditableText와 같은 이유다:
+  // study↔problem 전환은 한 커밋에서 삭제+마운트가 함께 일어나 새 인스턴스가 stale한
+  // props로 마운트된다. 값이 실제로 바뀐 다음 렌더에서 현재 surface의 DOM을 따라잡게
+  // 한다. 이 인스턴스에서 사용자가 이미 고쳤으면(dirty) 덮어쓰지 않는다.
+  // 개념 편집에서는 value가 세션 중 바뀌지 않아 이 효과가 발화하지 않는다.
+  const prevValueRef = useRef(value);
+  useEffect(() => {
+    if (prevValueRef.current === value) return;
+    prevValueRef.current = value;
+    if (dirtyRef.current) return;
+    mdRef.current = value;
+    if (surface === "wysiwyg" && ceRef.current) {
+      const doc = parseField(value).doc;
+      if (doc) ceRef.current.innerHTML = docToHtml(doc);
+    } else if (surface === "source" && taRef.current) {
+      taRef.current.value = value;
+    }
+  }, [value, surface]);
 
   // WYSIWYG 콘텐츠 주입 — surface가 wysiwyg로 (재)전환될 때마다(마운트 포함) 1회.
   useEffect(() => {
@@ -129,13 +169,13 @@ export function InlineEditor({
     if ((e.metaKey || e.ctrlKey) && (e.key === "b" || e.key === "B")) {
       e.preventDefault();
       document.execCommand("bold");
-      dirtyRef.current = true;
+      markDirty();
       return;
     }
     if ((e.metaKey || e.ctrlKey) && (e.key === "i" || e.key === "I")) {
       e.preventDefault();
       document.execCommand("italic");
-      dirtyRef.current = true;
+      markDirty();
       return;
     }
     // Enter/Shift+Enter를 브라우저 기본에 맡기지 않고 명시 처리 — 브라우저별
@@ -147,18 +187,18 @@ export function InlineEditor({
       e.preventDefault();
       if (e.shiftKey) document.execCommand("insertHTML", false, "<br>");
       else document.execCommand("insertParagraph");
-      dirtyRef.current = true;
+      markDirty();
     }
   };
   const onPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
     const text = e.clipboardData.getData("text/plain");
     document.execCommand("insertText", false, text);
-    dirtyRef.current = true;
+    markDirty();
   };
 
   const onCommand = () => {
-    dirtyRef.current = true;
+    markDirty();
     ceRef.current?.focus();
     refreshActive();
   };
@@ -217,7 +257,7 @@ export function InlineEditor({
           defaultValue={mdRef.current}
           rows={rows}
           spellCheck={false}
-          onInput={() => (dirtyRef.current = true)}
+          onInput={markDirty}
           className="cm-source"
           aria-label={`${path} 마크다운 소스 편집`}
         />
@@ -240,7 +280,7 @@ export function InlineEditor({
         aria-label={`${path} 편집`}
         spellCheck={false}
         onInput={() => {
-          dirtyRef.current = true;
+          markDirty();
           refreshActive();
         }}
         onKeyDown={onKeyDown}

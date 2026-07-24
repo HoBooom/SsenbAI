@@ -3,7 +3,37 @@
  * Used by BOTH the notebook UI (rendering slots/palette) and verify.ts
  * (matching) so the two never drift.
  */
-import type { CellVariant, Difficulty } from "./types";
+import type { CellVariant, Difficulty, Implementation } from "./types";
+
+/**
+ * §4.2 변형 해석 — 요청 난이도가 없으면 medium → easy → hard 순 폴백.
+ * (hard 미저작 scratch 2변형은 medium, ML 트랙 단일 구성(2026-07-24, easy 단독)은
+ * 어느 회차 요청에도 easy가 서빙된다.)
+ */
+export function resolveVariant(
+  impl: Implementation,
+  difficulty: Difficulty
+): CellVariant {
+  return (
+    impl.variants[difficulty] ??
+    impl.variants.medium ??
+    impl.variants.easy ??
+    impl.variants.hard!
+  );
+}
+
+/** 이 구현이 단일 변형(난이도 축 없음 — ML 단일 구성)인가. */
+export function isSingleVariant(impl: Implementation): boolean {
+  return Object.keys(impl.variants).length === 1;
+}
+
+/** 폴백이 일어난 회차인지 — UI 안내 문구 표시에만 사용(검증 판정에는 영향 없음). */
+export function isFallbackVariant(
+  impl: Implementation,
+  difficulty: Difficulty
+): boolean {
+  return impl.variants[difficulty] === undefined;
+}
 
 export interface DropPosition {
   key: string;

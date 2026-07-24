@@ -1,0 +1,1129 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "decision-to-metric-map",
+      "title": "사업 문장에서 지표까지의 번역 순서",
+      "type": "frames",
+      "bound_section": "metrics-and-business-cost",
+      "frames": {
+        "default_state": "contract",
+        "aspect_ratio": "16:9",
+        "source": "src/decision-to-metric-map.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "contract",
+            "label": "계약 고정",
+            "frame": "frames/decision-to-metric-map/contract.webp",
+            "alt": "The fixed cohort, predict-time, action and cost chain selects the primary metric it implies."
+          },
+          {
+            "id": "recall-priority",
+            "label": "놓침 비용↑",
+            "frame": "frames/decision-to-metric-map/recall-priority.webp",
+            "alt": "Raising the missed-churn (FN) cost pushes the chain toward recall as the primary metric."
+          },
+          {
+            "id": "precision-priority",
+            "label": "연락 비용↑",
+            "frame": "frames/decision-to-metric-map/precision-priority.webp",
+            "alt": "Raising the wasted-contact (FP) cost pushes the chain toward precision as the primary metric."
+          }
+        ]
+      }
+    },
+    {
+      "id": "same-accuracy-two-failures",
+      "title": "같은 정확도, 다른 실패",
+      "type": "frames",
+      "bound_section": "metrics-and-business-cost",
+      "frames": {
+        "default_state": "balanced",
+        "aspect_ratio": "16:9",
+        "source": "src/same-accuracy-two-failures.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "balanced",
+            "label": "prevalence 50%",
+            "frame": "frames/same-accuracy-two-failures/balanced.webp",
+            "alt": "At 50% prevalence, 0.95 accuracy reflects a genuinely skilful confusion matrix."
+          },
+          {
+            "id": "rare",
+            "label": "prevalence 5%",
+            "frame": "frames/same-accuracy-two-failures/rare.webp",
+            "alt": "At 5% prevalence, the same 0.95 accuracy comes from a model that catches almost no positives."
+          }
+        ]
+      }
+    },
+    {
+      "id": "precision-recall-lever",
+      "title": "threshold를 움직여 정밀도와 재현율을 맞바꾸기",
+      "type": "interactive",
+      "bound_section": "metrics-and-business-cost",
+      "asset": "precision-recall-lever.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 400
+      }
+    },
+    {
+      "id": "cost-scenario-surface",
+      "title": "비용 가정이 최적 threshold를 바꾼다",
+      "type": "frames",
+      "bound_section": "metrics-and-business-cost",
+      "frames": {
+        "default_state": "symmetric",
+        "aspect_ratio": "16:9",
+        "source": "src/cost-scenario-surface.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fp-cheap",
+            "label": "FP 저비용",
+            "frame": "frames/cost-scenario-surface/fp-cheap.webp",
+            "alt": "When false positives are cheap, the cost-minimising threshold moves low to catch more positives."
+          },
+          {
+            "id": "symmetric",
+            "label": "대칭 비용",
+            "frame": "frames/cost-scenario-surface/symmetric.webp",
+            "alt": "With equal FP and FN costs, the argmin threshold sits in the middle of the sweep."
+          },
+          {
+            "id": "fn-costly",
+            "label": "FN 고비용",
+            "frame": "frames/cost-scenario-surface/fn-costly.webp",
+            "alt": "When missed positives are expensive, the optimal threshold drops further to reduce FN."
+          }
+        ]
+      }
+    },
+    {
+      "id": "mae-rmse-residuals",
+      "title": "같은 잔차, 다르게 반영되는 MAE와 RMSE",
+      "type": "frames",
+      "bound_section": "metrics-and-business-cost",
+      "frames": {
+        "default_state": "small-residuals",
+        "aspect_ratio": "16:9",
+        "source": "src/mae-rmse-residuals.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "small-residuals",
+            "label": "작은 잔차",
+            "frame": "frames/mae-rmse-residuals/small-residuals.webp",
+            "alt": "With four similar small residuals, MAE and RMSE stay close together."
+          },
+          {
+            "id": "one-large",
+            "label": "큰 잔차 하나",
+            "frame": "frames/mae-rmse-residuals/one-large.webp",
+            "alt": "One large residual barely moves MAE but lifts RMSE sharply because errors are squared."
+          }
+        ]
+      }
+    },
+    {
+      "id": "confusion-to-action",
+      "title": "네 칸을 실제 action과 비용에 연결하기",
+      "type": "frames",
+      "bound_section": "threshold-cost-curves",
+      "frames": {
+        "default_state": "tp",
+        "aspect_ratio": "16:9",
+        "source": "src/confusion-to-action.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "tp",
+            "label": "TP",
+            "frame": "frames/confusion-to-action/tp.webp",
+            "alt": "True positive: a correctly flagged churner routed to a retention offer."
+          },
+          {
+            "id": "fp",
+            "label": "FP",
+            "frame": "frames/confusion-to-action/fp.webp",
+            "alt": "False positive: a loyal customer wrongly contacted, spending outreach budget."
+          },
+          {
+            "id": "fn",
+            "label": "FN",
+            "frame": "frames/confusion-to-action/fn.webp",
+            "alt": "False negative: a missed churner who leaves with no intervention."
+          },
+          {
+            "id": "tn",
+            "label": "TN",
+            "frame": "frames/confusion-to-action/tn.webp",
+            "alt": "True negative: a staying customer correctly left alone."
+          }
+        ]
+      }
+    },
+    {
+      "id": "score-river-threshold",
+      "title": "score의 강과 threshold라는 수문",
+      "type": "interactive",
+      "bound_section": "threshold-cost-curves",
+      "asset": "score-river-threshold.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 420
+      }
+    },
+    {
+      "id": "same-recall-different-support",
+      "title": "같은 재현율, 다른 표본 크기",
+      "type": "frames",
+      "bound_section": "threshold-cost-curves",
+      "frames": {
+        "default_state": "small",
+        "aspect_ratio": "16:9",
+        "source": "src/same-recall-different-support.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "small",
+            "label": "support 10",
+            "frame": "frames/same-recall-different-support/small.webp",
+            "alt": "Recall 0.80 on a support of 10 carries a very wide (illustrative) uncertainty interval."
+          },
+          {
+            "id": "large",
+            "label": "support 1000",
+            "frame": "frames/same-recall-different-support/large.webp",
+            "alt": "The same recall 0.80 on a support of 1000 has a narrow, trustworthy interval."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cost-curve-capacity",
+      "title": "전역 최소와 실행 가능한 최소",
+      "type": "frames",
+      "bound_section": "threshold-cost-curves",
+      "frames": {
+        "default_state": "global-min",
+        "aspect_ratio": "16:9",
+        "source": "src/cost-curve-capacity.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "global-min",
+            "label": "전역 최소",
+            "frame": "frames/cost-curve-capacity/global-min.webp",
+            "alt": "The unconstrained cost minimum sits at t=0.2 with cost 15."
+          },
+          {
+            "id": "capacity-limited",
+            "label": "용량 제약",
+            "frame": "frames/cost-curve-capacity/capacity-limited.webp",
+            "alt": "The contact-capacity zone forbids t<0.6, so the feasible minimum is t=0.6 at cost 22."
+          }
+        ]
+      }
+    },
+    {
+      "id": "prevalence-shift-cost",
+      "title": "유병률이 이동하면 비용 곡선이 움직인다",
+      "type": "frames",
+      "bound_section": "threshold-cost-curves",
+      "frames": {
+        "default_state": "prev-15",
+        "aspect_ratio": "16:9",
+        "source": "src/prevalence-shift-cost.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "prev-5",
+            "label": "prev 5%",
+            "frame": "frames/prevalence-shift-cost/prev-5.webp",
+            "alt": "At 5% prevalence the cost curve's minimum sits high at t=0.7."
+          },
+          {
+            "id": "prev-15",
+            "label": "prev 15%",
+            "frame": "frames/prevalence-shift-cost/prev-15.webp",
+            "alt": "At 15% prevalence the cost minimum shifts to t=0.5."
+          },
+          {
+            "id": "prev-30",
+            "label": "prev 30%",
+            "frame": "frames/prevalence-shift-cost/prev-30.webp",
+            "alt": "At 30% prevalence the minimum moves low to t=0.3."
+          }
+        ]
+      }
+    },
+    {
+      "id": "score-to-roc-pr",
+      "title": "score 정렬에서 ROC·PR의 점으로",
+      "type": "frames",
+      "bound_section": "roc-pr-lift",
+      "frames": {
+        "default_state": "mid-t",
+        "aspect_ratio": "16:9",
+        "source": "src/score-to-roc-pr.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "high-t",
+            "label": "t=0.85",
+            "frame": "frames/score-to-roc-pr/high-t.webp",
+            "alt": "Threshold 0.85 flags the top 2 cases, fixing one ROC point and one PR point."
+          },
+          {
+            "id": "mid-t",
+            "label": "t=0.60",
+            "frame": "frames/score-to-roc-pr/mid-t.webp",
+            "alt": "Threshold 0.60 flags the top 5 cases, moving both the ROC and PR points."
+          },
+          {
+            "id": "low-t",
+            "label": "t=0.40",
+            "frame": "frames/score-to-roc-pr/low-t.webp",
+            "alt": "Threshold 0.40 flags the top 7 cases; TPR/FPR and precision move differently."
+          }
+        ]
+      }
+    },
+    {
+      "id": "fpr-one-percent",
+      "title": "FPR 1%의 절대 업무량",
+      "type": "frames",
+      "bound_section": "roc-pr-lift",
+      "frames": {
+        "default_state": "n-1k",
+        "aspect_ratio": "16:9",
+        "source": "src/fpr-one-percent.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "n-1k",
+            "label": "neg 1k",
+            "frame": "frames/fpr-one-percent/n-1k.webp",
+            "alt": "1% FPR on 1,000 negatives is 10 false positives, costing 20 at 2 per FP."
+          },
+          {
+            "id": "n-100k",
+            "label": "neg 100k",
+            "frame": "frames/fpr-one-percent/n-100k.webp",
+            "alt": "The same 1% FPR on 100,000 negatives is 1,000 false positives, cost 2,000."
+          },
+          {
+            "id": "n-1m",
+            "label": "neg 1m",
+            "frame": "frames/fpr-one-percent/n-1m.webp",
+            "alt": "The same 1% FPR on 1,000,000 negatives is 10,000 false positives, cost 20,000."
+          }
+        ]
+      }
+    },
+    {
+      "id": "prevalence-pr-baseline",
+      "title": "유병률별 PR 기준선",
+      "type": "frames",
+      "bound_section": "roc-pr-lift",
+      "frames": {
+        "default_state": "prev-10",
+        "aspect_ratio": "16:9",
+        "source": "src/prevalence-pr-baseline.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "prev-1",
+            "label": "prev 1%",
+            "frame": "frames/prevalence-pr-baseline/prev-1.webp",
+            "alt": "At 1% prevalence the PR baseline is 0.01 and average precision is about 0.08."
+          },
+          {
+            "id": "prev-10",
+            "label": "prev 10%",
+            "frame": "frames/prevalence-pr-baseline/prev-10.webp",
+            "alt": "At 10% prevalence the baseline rises to 0.10 with average precision about 0.42."
+          },
+          {
+            "id": "prev-30",
+            "label": "prev 30%",
+            "frame": "frames/prevalence-pr-baseline/prev-30.webp",
+            "alt": "At 30% prevalence the baseline is 0.30 with average precision about 0.66."
+          }
+        ]
+      }
+    },
+    {
+      "id": "auc-vs-operating-zone",
+      "title": "전체 AUC와 운영 구간 확대경",
+      "type": "frames",
+      "bound_section": "roc-pr-lift",
+      "frames": {
+        "default_state": "cap-5",
+        "aspect_ratio": "16:9",
+        "source": "src/auc-vs-operating-zone.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "cap-1",
+            "label": "top 1%",
+            "frame": "frames/auc-vs-operating-zone/cap-1.webp",
+            "alt": "In the top 1% operating window candidate B wins on precision despite A's larger full AUC."
+          },
+          {
+            "id": "cap-5",
+            "label": "top 5%",
+            "frame": "frames/auc-vs-operating-zone/cap-5.webp",
+            "alt": "In the top 5% window B still wins the operating-zone precision."
+          },
+          {
+            "id": "cap-10",
+            "label": "top 10%",
+            "frame": "frames/auc-vs-operating-zone/cap-10.webp",
+            "alt": "By the top 10% window candidate A wins, so the full-AUC ranking only matches here."
+          }
+        ]
+      }
+    },
+    {
+      "id": "lift-gain-precision-anatomy",
+      "title": "lift·gain·정밀도의 분모 해부도",
+      "type": "frames",
+      "bound_section": "roc-pr-lift",
+      "frames": {
+        "default_state": "top-5",
+        "aspect_ratio": "16:9",
+        "source": "src/lift-gain-precision-anatomy.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "top-2",
+            "label": "top 2",
+            "frame": "frames/lift-gain-precision-anatomy/top-2.webp",
+            "alt": "Top 2 captures 1 positive: precision 0.5, gain 0.05, lift 2.50 from three denominators."
+          },
+          {
+            "id": "top-5",
+            "label": "top 5",
+            "frame": "frames/lift-gain-precision-anatomy/top-5.webp",
+            "alt": "Top 5 captures 2 positives: precision 0.4, gain 0.10, lift 2.00."
+          },
+          {
+            "id": "top-10",
+            "label": "top 10",
+            "frame": "frames/lift-gain-precision-anatomy/top-10.webp",
+            "alt": "Top 10 captures 3 positives: precision 0.3, gain 0.15, lift 1.50."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kfold-rotation",
+      "title": "5-fold 회전판",
+      "type": "frames",
+      "bound_section": "cross-validation-distribution",
+      "frames": {
+        "default_state": "fold-1",
+        "aspect_ratio": "16:9",
+        "source": "src/kfold-rotation.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fold-1",
+            "label": "fold 1",
+            "frame": "frames/kfold-rotation/fold-1.webp",
+            "alt": "Fold 1 is validation (orange) while folds 2-5 train (blue)."
+          },
+          {
+            "id": "fold-2",
+            "label": "fold 2",
+            "frame": "frames/kfold-rotation/fold-2.webp",
+            "alt": "Fold 2 rotates into the validation role; the rest train."
+          },
+          {
+            "id": "fold-3",
+            "label": "fold 3",
+            "frame": "frames/kfold-rotation/fold-3.webp",
+            "alt": "Fold 3 is validation; each row serves as validation exactly once."
+          },
+          {
+            "id": "fold-4",
+            "label": "fold 4",
+            "frame": "frames/kfold-rotation/fold-4.webp",
+            "alt": "Fold 4 is validation while the other folds train."
+          },
+          {
+            "id": "fold-5",
+            "label": "fold 5",
+            "frame": "frames/kfold-rotation/fold-5.webp",
+            "alt": "Fold 5 is validation, completing one full rotation."
+          }
+        ]
+      }
+    },
+    {
+      "id": "stratify-vs-group",
+      "title": "층화와 group 경계의 직교성",
+      "type": "frames",
+      "bound_section": "cross-validation-distribution",
+      "frames": {
+        "default_state": "stratified",
+        "aspect_ratio": "16:9",
+        "source": "src/stratify-vs-group.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "stratified",
+            "label": "stratified",
+            "frame": "frames/stratify-vs-group/stratified.webp",
+            "alt": "Stratified folds keep class ratios but customer c1 straddles two folds (leakage)."
+          },
+          {
+            "id": "grouped",
+            "label": "grouped",
+            "frame": "frames/stratify-vs-group/grouped.webp",
+            "alt": "Grouped folds keep each customer entirely inside one fold, removing the straddle."
+          }
+        ]
+      }
+    },
+    {
+      "id": "row-vs-group-leakage",
+      "title": "행 CV의 누수와 group CV의 현실성",
+      "type": "frames",
+      "bound_section": "cross-validation-distribution",
+      "frames": {
+        "default_state": "row-cv",
+        "aspect_ratio": "16:9",
+        "source": "src/row-vs-group-leakage.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "row-cv",
+            "label": "row CV",
+            "frame": "frames/row-vs-group-leakage/row-cv.webp",
+            "alt": "Row-level CV lets one customer's rows sit in train and validation, inflating the score."
+          },
+          {
+            "id": "group-cv",
+            "label": "group CV",
+            "frame": "frames/row-vs-group-leakage/group-cv.webp",
+            "alt": "Group CV moves a whole customer to validation, so there is no train-validation overlap."
+          }
+        ]
+      }
+    },
+    {
+      "id": "expanding-time-cv",
+      "title": "expanding time CV와 label 간격",
+      "type": "frames",
+      "bound_section": "cross-validation-distribution",
+      "frames": {
+        "default_state": "fold-1",
+        "aspect_ratio": "16:9",
+        "source": "src/expanding-time-cv.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fold-1",
+            "label": "fold 1",
+            "frame": "frames/expanding-time-cv/fold-1.webp",
+            "alt": "Fold 1: earliest train window, a 30-day embargo gap, then a one-month validation block."
+          },
+          {
+            "id": "fold-2",
+            "label": "fold 2",
+            "frame": "frames/expanding-time-cv/fold-2.webp",
+            "alt": "Fold 2: the train window expands into the past while validation moves one month forward."
+          },
+          {
+            "id": "fold-3",
+            "label": "fold 3",
+            "frame": "frames/expanding-time-cv/fold-3.webp",
+            "alt": "Fold 3: train expands again, always staying earlier than the validation month."
+          }
+        ]
+      }
+    },
+    {
+      "id": "fold-dot-plot",
+      "title": "평균 막대 대신 fold 점 그래프",
+      "type": "frames",
+      "bound_section": "cross-validation-distribution",
+      "frames": {
+        "default_state": "dot-plot",
+        "aspect_ratio": "16:9",
+        "source": "src/fold-dot-plot.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "dot-plot",
+            "label": "점 그래프",
+            "frame": "frames/fold-dot-plot/dot-plot.webp",
+            "alt": "Five fold scores as dots reveal one collapsed worst fold at 0.778."
+          },
+          {
+            "id": "mean-bar",
+            "label": "평균 막대",
+            "frame": "frames/fold-dot-plot/mean-bar.webp",
+            "alt": "A single mean bar of 0.861 hides that worst fold entirely."
+          }
+        ]
+      }
+    },
+    {
+      "id": "preprocessing-leakage-pipeline",
+      "title": "전처리 누수 전후의 파이프라인",
+      "type": "frames",
+      "bound_section": "cross-validation-distribution",
+      "frames": {
+        "default_state": "leak",
+        "aspect_ratio": "16:9",
+        "source": "src/preprocessing-leakage-pipeline.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "leak",
+            "label": "누수",
+            "frame": "frames/preprocessing-leakage-pipeline/leak.webp",
+            "alt": "Fitting the scaler on all data lets validation statistics flow back into the parameters."
+          },
+          {
+            "id": "fold-local",
+            "label": "fold 내 fit",
+            "frame": "frames/preprocessing-leakage-pipeline/fold-local.webp",
+            "alt": "Fitting the scaler on training rows only keeps validation out of the parameters."
+          }
+        ]
+      }
+    },
+    {
+      "id": "candidate-count-optimism",
+      "title": "후보 수와 최고점의 낙관성",
+      "type": "frames",
+      "bound_section": "nested-tuning-automl",
+      "frames": {
+        "default_state": "n-50",
+        "aspect_ratio": "16:9",
+        "source": "src/candidate-count-optimism.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "n-5",
+            "label": "후보 5",
+            "frame": "frames/candidate-count-optimism/n-5.webp",
+            "alt": "With 5 candidates the selected best score sits close to the true 0.850."
+          },
+          {
+            "id": "n-50",
+            "label": "후보 50",
+            "frame": "frames/candidate-count-optimism/n-50.webp",
+            "alt": "With 50 candidates the selected maximum drifts above the true score by chance."
+          },
+          {
+            "id": "n-500",
+            "label": "후보 500",
+            "frame": "frames/candidate-count-optimism/n-500.webp",
+            "alt": "With 500 candidates the winning validation score is optimistically inflated."
+          }
+        ]
+      }
+    },
+    {
+      "id": "outer-inner-cv",
+      "title": "inner 탐색을 품은 outer CV",
+      "type": "frames",
+      "bound_section": "nested-tuning-automl",
+      "frames": {
+        "default_state": "nested-overview",
+        "aspect_ratio": "16:9",
+        "source": "src/outer-inner-cv.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "nested-overview",
+            "label": "outer 개요",
+            "frame": "frames/outer-inner-cv/nested-overview.webp",
+            "alt": "Four outer folds, each with a train block and a validation block."
+          },
+          {
+            "id": "fold-expanded",
+            "label": "inner 전개",
+            "frame": "frames/outer-inner-cv/fold-expanded.webp",
+            "alt": "Outer fold 1's training block expands into an inner 3-fold train/validation search."
+          }
+        ]
+      }
+    },
+    {
+      "id": "pipeline-fit-boundary",
+      "title": "파이프라인 탐색의 fit 경계",
+      "type": "frames",
+      "bound_section": "nested-tuning-automl",
+      "frames": {
+        "default_state": "fold-a",
+        "aspect_ratio": "16:9",
+        "source": "src/pipeline-fit-boundary.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fold-a",
+            "label": "fold A",
+            "frame": "frames/pipeline-fit-boundary/fold-a.webp",
+            "alt": "In fold A the imputer, scaler and selector fit on training rows only; validation is untouched."
+          },
+          {
+            "id": "fold-b",
+            "label": "fold B",
+            "frame": "frames/pipeline-fit-boundary/fold-b.webp",
+            "alt": "In fold B the fit range moves with the fold, and validation again enters no fit step."
+          }
+        ]
+      }
+    },
+    {
+      "id": "search-space-budget",
+      "title": "탐색 공간과 예산 소비",
+      "type": "frames",
+      "bound_section": "nested-tuning-automl",
+      "frames": {
+        "default_state": "grid",
+        "aspect_ratio": "16:9",
+        "source": "src/search-space-budget.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "grid",
+            "label": "grid",
+            "frame": "frames/search-space-budget/grid.webp",
+            "alt": "A grid lays candidates on a regular lattice; fit-count = candidates x folds x seeds."
+          },
+          {
+            "id": "random",
+            "label": "random",
+            "frame": "frames/search-space-budget/random.webp",
+            "alt": "Random search scatters the same number of candidates for wider coverage."
+          },
+          {
+            "id": "sequential",
+            "label": "sequential",
+            "frame": "frames/search-space-budget/sequential.webp",
+            "alt": "Sequential search follows a guided path, spending the budget adaptively."
+          }
+        ]
+      }
+    },
+    {
+      "id": "automl-verification-card",
+      "title": "AutoML 검증 카드",
+      "type": "frames",
+      "bound_section": "nested-tuning-automl",
+      "frames": {
+        "default_state": "complete-run",
+        "aspect_ratio": "16:9",
+        "source": "src/automl-verification-card.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "complete-run",
+            "label": "완전한 실행",
+            "frame": "frames/automl-verification-card/complete-run.webp",
+            "alt": "Every verification field (split hash, pipeline, budget, artifact) is present, so the run passes."
+          },
+          {
+            "id": "missing-fields",
+            "label": "필드 누락",
+            "frame": "frames/automl-verification-card/missing-fields.webp",
+            "alt": "Missing split-hash and artifact-hash block approval even though the leaderboard score is highest."
+          }
+        ]
+      }
+    },
+    {
+      "id": "test-vault-access",
+      "title": "test 금고와 접근 로그",
+      "type": "frames",
+      "bound_section": "nested-tuning-automl",
+      "frames": {
+        "default_state": "tuning",
+        "aspect_ratio": "16:9",
+        "source": "src/test-vault-access.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "tuning",
+            "label": "튜닝",
+            "frame": "frames/test-vault-access/tuning.webp",
+            "alt": "During tuning only the inner and outer validation vaults open; test stays locked."
+          },
+          {
+            "id": "calibration",
+            "label": "보정",
+            "frame": "frames/test-vault-access/calibration.webp",
+            "alt": "During calibration the calibration partition opens while test stays locked."
+          },
+          {
+            "id": "final-report",
+            "label": "최종 보고",
+            "frame": "frames/test-vault-access/final-report.webp",
+            "alt": "Only the final report unlocks the test vault, and just once."
+          }
+        ]
+      }
+    },
+    {
+      "id": "same-rank-different-probability",
+      "title": "같은 순위, 다른 확률 척도",
+      "type": "frames",
+      "bound_section": "calibration-conformal-uncertainty",
+      "frames": {
+        "default_state": "calibrated",
+        "aspect_ratio": "16:9",
+        "source": "src/same-rank-different-probability.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "calibrated",
+            "label": "calibrated",
+            "frame": "frames/same-rank-different-probability/calibrated.webp",
+            "alt": "The calibrated model's reliability curve tracks the diagonal, so probabilities match observed rates."
+          },
+          {
+            "id": "overconfident",
+            "label": "overconfident",
+            "frame": "frames/same-rank-different-probability/overconfident.webp",
+            "alt": "The overconfident model has the same ranking but pushes probabilities to extremes, worsening Brier."
+          }
+        ]
+      }
+    },
+    {
+      "id": "reliability-bins-support",
+      "title": "reliability의 bin과 support",
+      "type": "frames",
+      "bound_section": "calibration-conformal-uncertainty",
+      "frames": {
+        "default_state": "equal-width",
+        "aspect_ratio": "16:9",
+        "source": "src/reliability-bins-support.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "equal-width",
+            "label": "등폭 bin",
+            "frame": "frames/reliability-bins-support/equal-width.webp",
+            "alt": "Equal-width bins split the probability axis evenly, leaving some bins with little support."
+          },
+          {
+            "id": "equal-frequency",
+            "label": "등빈도 bin",
+            "frame": "frames/reliability-bins-support/equal-frequency.webp",
+            "alt": "Equal-frequency bins hold similar counts, so each reliability point rests on comparable support."
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-role-partition",
+      "title": "데이터 역할 분리 파이프",
+      "type": "frames",
+      "bound_section": "calibration-conformal-uncertainty",
+      "frames": {
+        "default_state": "base-fit",
+        "aspect_ratio": "16:9",
+        "source": "src/data-role-partition.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "base-fit",
+            "label": "base fit",
+            "frame": "frames/data-role-partition/base-fit.webp",
+            "alt": "The base-fit stage may read only the training partition; calibration and test are blocked."
+          },
+          {
+            "id": "calibration",
+            "label": "보정",
+            "frame": "frames/data-role-partition/calibration.webp",
+            "alt": "The calibration stage reads the calibration partition; test remains inaccessible."
+          },
+          {
+            "id": "test",
+            "label": "test",
+            "frame": "frames/data-role-partition/test.webp",
+            "alt": "The test partition opens only for the final evaluation, never for upstream choices."
+          }
+        ]
+      }
+    },
+    {
+      "id": "calibration-drift-timeline",
+      "title": "보정 drift 타임라인",
+      "type": "frames",
+      "bound_section": "calibration-conformal-uncertainty",
+      "frames": {
+        "default_state": "stable",
+        "aspect_ratio": "16:9",
+        "source": "src/calibration-drift-timeline.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "stable",
+            "label": "stable",
+            "frame": "frames/calibration-drift-timeline/stable.webp",
+            "alt": "Months with mature labels show steady Brier while the most recent months are not yet measurable."
+          },
+          {
+            "id": "drifted",
+            "label": "drifted",
+            "frame": "frames/calibration-drift-timeline/drifted.webp",
+            "alt": "Score drift appears in the immature recent months as an early warning before labels mature."
+          }
+        ]
+      }
+    },
+    {
+      "id": "split-conformal-steps",
+      "title": "split conformal의 네 단계",
+      "type": "frames",
+      "bound_section": "calibration-conformal-uncertainty",
+      "frames": {
+        "default_state": "step-1-fit",
+        "aspect_ratio": "16:9",
+        "source": "src/split-conformal-steps.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "step-1-fit",
+            "label": "1 fit",
+            "frame": "frames/split-conformal-steps/step-1-fit.webp",
+            "alt": "Step 1: fit the base model on the proper-training partition."
+          },
+          {
+            "id": "step-2-residual",
+            "label": "2 residual",
+            "frame": "frames/split-conformal-steps/step-2-residual.webp",
+            "alt": "Step 2: compute residuals on the held-out calibration set."
+          },
+          {
+            "id": "step-3-quantile",
+            "label": "3 quantile",
+            "frame": "frames/split-conformal-steps/step-3-quantile.webp",
+            "alt": "Step 3: take the finite-sample corrected residual quantile (q=58.887 at alpha 0.10)."
+          },
+          {
+            "id": "step-4-interval",
+            "label": "4 interval",
+            "frame": "frames/split-conformal-steps/step-4-interval.webp",
+            "alt": "Step 4: apply the quantile to build test intervals with 0.867 coverage and width 117.775."
+          }
+        ]
+      }
+    },
+    {
+      "id": "coverage-width-shift",
+      "title": "coverage와 폭, 그리고 분포 이동",
+      "type": "frames",
+      "bound_section": "calibration-conformal-uncertainty",
+      "frames": {
+        "default_state": "nominal",
+        "aspect_ratio": "16:9",
+        "source": "src/coverage-width-shift.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "nominal",
+            "label": "nominal",
+            "frame": "frames/coverage-width-shift/nominal.webp",
+            "alt": "At the nominal alpha the interval ribbon covers about 0.90 of the test points."
+          },
+          {
+            "id": "wider-alpha",
+            "label": "wider alpha",
+            "frame": "frames/coverage-width-shift/wider-alpha.webp",
+            "alt": "A wider alpha widens the ribbon, lifting coverage toward 0.95."
+          },
+          {
+            "id": "shifted-slice",
+            "label": "shifted slice",
+            "frame": "frames/coverage-width-shift/shifted-slice.webp",
+            "alt": "On a slice outside the calibration range, the same alpha's coverage collapses to about 0.72."
+          }
+        ]
+      }
+    },
+    {
+      "id": "contract-to-evidence",
+      "title": "공통 입력에서 후보 증거로",
+      "type": "frames",
+      "bound_section": "model-comparison-harness",
+      "frames": {
+        "default_state": "logistic",
+        "aspect_ratio": "16:9",
+        "source": "src/contract-to-evidence.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "logistic",
+            "label": "logistic",
+            "frame": "frames/contract-to-evidence/logistic.webp",
+            "alt": "With snapshot, folds, metric and budget fixed, the logistic candidate's evidence row is highlighted."
+          },
+          {
+            "id": "forest",
+            "label": "forest",
+            "frame": "frames/contract-to-evidence/forest.webp",
+            "alt": "The same fixed contract feeds the random forest, isolating a model difference not an experiment difference."
+          },
+          {
+            "id": "boosting",
+            "label": "boosting",
+            "frame": "frames/contract-to-evidence/boosting.webp",
+            "alt": "The boosting candidate runs under the identical contract, so its evidence row is comparable."
+          }
+        ]
+      }
+    },
+    {
+      "id": "oof-prediction-ledger",
+      "title": "out-of-fold 예측 장부",
+      "type": "frames",
+      "bound_section": "model-comparison-harness",
+      "frames": {
+        "default_state": "ledger",
+        "aspect_ratio": "16:9",
+        "source": "src/oof-prediction-ledger.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fold-models",
+            "label": "fold 모델",
+            "frame": "frames/oof-prediction-ledger/fold-models.webp",
+            "alt": "Each fold trains a model that predicts on its held-out rows."
+          },
+          {
+            "id": "ledger",
+            "label": "장부",
+            "frame": "frames/oof-prediction-ledger/ledger.webp",
+            "alt": "The row-keyed out-of-fold ledger stores row id, fold, y_true, score and model id."
+          },
+          {
+            "id": "report",
+            "label": "report",
+            "frame": "frames/oof-prediction-ledger/report.webp",
+            "alt": "Thresholds, slices and calibration can be recomputed from the ledger for an auditable report."
+          }
+        ]
+      }
+    },
+    {
+      "id": "paired-fold-slope",
+      "title": "paired fold 기울기와 차이 분포",
+      "type": "frames",
+      "bound_section": "model-comparison-harness",
+      "frames": {
+        "default_state": "slope",
+        "aspect_ratio": "16:9",
+        "source": "src/paired-fold-slope.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "slope",
+            "label": "slope",
+            "frame": "frames/paired-fold-slope/slope.webp",
+            "alt": "Per-fold lines connect the logistic and forest scores, showing the change fold by fold."
+          },
+          {
+            "id": "difference",
+            "label": "difference",
+            "frame": "frames/paired-fold-slope/difference.webp",
+            "alt": "The per-fold differences plotted as dots centre on a mean improvement of 0.143."
+          }
+        ]
+      }
+    },
+    {
+      "id": "slice-score-support",
+      "title": "slice 점수와 표본 크기 지도",
+      "type": "frames",
+      "bound_section": "model-comparison-harness",
+      "frames": {
+        "default_state": "forest",
+        "aspect_ratio": "16:9",
+        "source": "src/slice-score-support.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "forest",
+            "label": "forest",
+            "frame": "frames/slice-score-support/forest.webp",
+            "alt": "The forest candidate's slice scores, with marker size for support and wider whiskers for small slices."
+          },
+          {
+            "id": "logistic",
+            "label": "logistic",
+            "frame": "frames/slice-score-support/logistic.webp",
+            "alt": "The logistic candidate's slice scores against the 0.70 guardrail line."
+          }
+        ]
+      }
+    },
+    {
+      "id": "three-layer-scorecard",
+      "title": "후보별 3층 스코어카드",
+      "type": "frames",
+      "bound_section": "model-comparison-harness",
+      "frames": {
+        "default_state": "baseline-cost",
+        "aspect_ratio": "16:9",
+        "source": "src/three-layer-scorecard.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "baseline-cost",
+            "label": "기본 비용",
+            "frame": "frames/three-layer-scorecard/baseline-cost.webp",
+            "alt": "Under the baseline cost scenario the scorecard's best-cost column favours one candidate."
+          },
+          {
+            "id": "high-fn-cost",
+            "label": "FN 고비용",
+            "frame": "frames/three-layer-scorecard/high-fn-cost.webp",
+            "alt": "Raising the false-negative cost recomputes the cost column and flips which candidate is cheapest."
+          }
+        ]
+      }
+    },
+    {
+      "id": "metric-latency-pareto",
+      "title": "지표-지연-메모리 Pareto 보드",
+      "type": "frames",
+      "bound_section": "model-comparison-harness",
+      "frames": {
+        "default_state": "budget-loose",
+        "aspect_ratio": "16:9",
+        "source": "src/metric-latency-pareto.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "budget-loose",
+            "label": "느슨한 예산",
+            "frame": "frames/metric-latency-pareto/budget-loose.webp",
+            "alt": "With a loose latency budget, forest and boosting sit on the Pareto front."
+          },
+          {
+            "id": "budget-tight",
+            "label": "빠듯한 예산",
+            "frame": "frames/metric-latency-pareto/budget-tight.webp",
+            "alt": "A tight latency budget pushes forest and boosting out of budget, leaving logistic the only feasible pick."
+          }
+        ]
+      }
+    }
+  ]
+}

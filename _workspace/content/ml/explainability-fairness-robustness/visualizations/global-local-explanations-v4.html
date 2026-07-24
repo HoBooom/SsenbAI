@@ -1,0 +1,44 @@
+<!-- global-local-explanations-v4 (section global-local-explanations). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
+<div id="global_local_explanations_v4_root">
+<style>
+  #global_local_explanations_v4_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
+    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
+  #global_local_explanations_v4_root *{box-sizing:border-box;}
+  #global_local_explanations_v4_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
+  #global_local_explanations_v4_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
+  #global_local_explanations_v4_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
+  #global_local_explanations_v4_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
+    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
+  #global_local_explanations_v4_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
+  #global_local_explanations_v4_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
+  #global_local_explanations_v4_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
+  #global_local_explanations_v4_root table.cmp th,#global_local_explanations_v4_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
+  #global_local_explanations_v4_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
+  #global_local_explanations_v4_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
+  #global_local_explanations_v4_root table.cmp tr.hi td:first-child{font-weight:800;}
+  #global_local_explanations_v4_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
+</style>
+<h2>두 baseline의 기여 비교</h2>
+<p class="sub">예측값은 같아도 무엇과 비교하느냐에 따라 기여 이야기가 달라집니다. baseline을 전환하세요.</p>
+<div class="btns" role="group"><button data-i="0" aria-pressed="true">전체 baseline</button><button data-i="1" aria-pressed="false">peer baseline</button></div>
+<div class="content" id="global_local_explanations_v4_root_c"></div>
+<div class="cap" id="global_local_explanations_v4_root_cap"></div>
+<script>
+(function(){
+  var S=[{h:"<svg viewBox=\"0 0 960 420\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"56\" y1=\"340.0\" x2=\"930\" y2=\"340.0\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"52\" y=\"344.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">0</text><rect x=\"70\" y=\"295.7894736842105\" width=\"110\" height=\"44.21052631578948\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><text x=\"125.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">전체평균</text><text x=\"125.0\" y=\"321.89473684210526\" font-size=\"13\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.30</text><rect x=\"204\" y=\"118.94736842105263\" width=\"110\" height=\"176.8421052631579\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"180\" y1=\"295.7894736842105\" x2=\"204\" y2=\"295.7894736842105\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"259.0\" y=\"112.94736842105263\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+1.20</text><text x=\"259.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f1</text><rect x=\"338\" y=\"82.10526315789474\" width=\"110\" height=\"36.84210526315789\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"314\" y1=\"118.94736842105263\" x2=\"338\" y2=\"118.94736842105263\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"393.0\" y=\"76.10526315789474\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.25</text><text x=\"393.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f2</text><rect x=\"472\" y=\"60.0\" width=\"110\" height=\"22.10526315789474\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"448\" y1=\"82.10526315789474\" x2=\"472\" y2=\"82.10526315789474\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"527.0\" y=\"54.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.15</text><text x=\"527.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f3</text><rect x=\"606\" y=\"60.0\" width=\"110\" height=\"280.0\" rx=\"4\" fill=\"#eef4ff\" stroke=\"#0066cc\" stroke-width=\"2\"/><text x=\"661.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측</text><text x=\"661.0\" y=\"52.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"800\">1.90</text></svg>",c:"전체 평균을 기준으로 하면 baseline 대비 합은 1.6이고 예측값은 1.9입니다."},{h:"<svg viewBox=\"0 0 960 420\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"56\" y1=\"340.0\" x2=\"930\" y2=\"340.0\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"52\" y=\"344.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">0</text><rect x=\"70\" y=\"113.58851674641147\" width=\"110\" height=\"226.41148325358853\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><text x=\"125.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">peer평균</text><text x=\"125.0\" y=\"230.79425837320574\" font-size=\"13\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+1.69</text><rect x=\"204\" y=\"60.0\" width=\"110\" height=\"53.58851674641147\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"180\" y1=\"113.58851674641147\" x2=\"204\" y2=\"113.58851674641147\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"259.0\" y=\"54.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.40</text><text x=\"259.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f1</text><rect x=\"338\" y=\"60.0\" width=\"110\" height=\"33.49282296650716\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1.5\"/><line x1=\"314\" y1=\"60.0\" x2=\"338\" y2=\"60.0\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"393.0\" y=\"109.49282296650716\" font-size=\"12\" text-anchor=\"middle\" fill=\"#e8730c\" font-weight=\"700\">-0.25</text><text x=\"393.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f2</text><rect x=\"472\" y=\"85.45454545454547\" width=\"110\" height=\"8.038277511961695\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"448\" y1=\"93.49282296650716\" x2=\"472\" y2=\"93.49282296650716\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"527.0\" y=\"79.45454545454547\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.06</text><text x=\"527.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f3</text><rect x=\"606\" y=\"85.45454545454547\" width=\"110\" height=\"254.54545454545453\" rx=\"4\" fill=\"#eef4ff\" stroke=\"#0066cc\" stroke-width=\"2\"/><text x=\"661.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측</text><text x=\"661.0\" y=\"77.45454545454547\" font-size=\"14\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"800\">1.90</text></svg>",c:"peer 집단을 기준으로 하면 같은 예측 1.9인데도 baseline 대비 기여 배분이 달라집니다."}];
+  var root=document.getElementById("global_local_explanations_v4_root");
+  var c=document.getElementById("global_local_explanations_v4_root_c");
+  var cap=document.getElementById("global_local_explanations_v4_root_cap");
+  var btns=root.querySelectorAll("button");
+  function draw(i){
+    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
+    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
+  }
+  for(var j=0;j<btns.length;j++){
+    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
+  }
+  draw(0);
+})();
+</script>
+</div>

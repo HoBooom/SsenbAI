@@ -1,0 +1,511 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "missing-meaning-states",
+      "title": "결측 두 종류 — 미기록과 해당 없음",
+      "type": "frames",
+      "bound_section": "missing-values",
+      "frames": {
+        "default_state": "raw",
+        "aspect_ratio": "16:9",
+        "source": "src/missing-meaning-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "raw",
+            "label": "원본 표 — 두 종류의 NaN",
+            "frame": "frames/missing-meaning-states/raw.webp",
+            "alt": "주문 로그 10행 격자에서 amount의 NaN 두 칸과 coupon의 NaN 일곱 칸이 서로 다른 색으로 구분된 상태"
+          },
+          {
+            "id": "mean",
+            "label": "평균으로 채운 결과",
+            "frame": "frames/missing-meaning-states/mean.webp",
+            "alt": "amount의 빈 두 칸에 평균 137062.5가 그대로 박혀 들어가고 표준편차가 줄어든 것을 보여 주는 상태"
+          },
+          {
+            "id": "meaning",
+            "label": "의미에 따라 처리한 결과",
+            "frame": "frames/missing-meaning-states/meaning.webp",
+            "alt": "amount는 NaN을 유지하고 coupon은 NONE 범주와 used_coupon 플래그로 바꾼 처리 결과 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "copy-vs-original-states",
+      "title": "대입이 원본에 닿는가 — 사본, .loc, 그리고 같은 이름",
+      "type": "frames",
+      "bound_section": "missing-values",
+      "frames": {
+        "default_state": "chained",
+        "aspect_ratio": "16:9",
+        "source": "src/copy-vs-original-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "chained",
+            "label": "연쇄 대입 — 사본에만 쓰인다",
+            "frame": "frames/copy-vs-original-states/chained.webp",
+            "alt": "필터가 만든 임시 사본에 값이 들어가고 원본에는 닿지 않는 경로를 화살표로 보여 주는 상태"
+          },
+          {
+            "id": "loc",
+            "label": ".loc — 한 단계로 원본에 쓴다",
+            "frame": "frames/copy-vs-original-states/loc.webp",
+            "alt": ".loc 대입이 중간 사본 없이 원본 표의 해당 칸을 직접 바꾸는 것을 보여 주는 상태"
+          },
+          {
+            "id": "alias",
+            "label": "이름 두 개, 표 하나",
+            "frame": "frames/copy-vs-original-states/alias.webp",
+            "alt": "orders와 backup 두 이름이 같은 DataFrame 하나를 가리켜 한쪽 수정이 다른 쪽에 그대로 나타나는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "outlier-scale-states",
+      "title": "값 하나가 축 전체를 차지할 때",
+      "type": "frames",
+      "bound_section": "outliers",
+      "frames": {
+        "default_state": "raw",
+        "aspect_ratio": "16:9",
+        "source": "src/outlier-scale-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "raw",
+            "label": "원래 축 — 0부터 100만까지",
+            "frame": "frames/outlier-scale-states/raw.webp",
+            "alt": "주문 금액 8건 중 990000 하나가 축 오른쪽 끝에 있고 나머지 일곱 건이 왼쪽 끝에 뭉쳐 있는 상태"
+          },
+          {
+            "id": "fence",
+            "label": "IQR 경계로 확대",
+            "frame": "frames/outlier-scale-states/fence.webp",
+            "alt": "0부터 5만까지 확대한 축에 상한 42187.5 경계선이 그어지고 990000은 축 밖으로 밀려난 상태"
+          },
+          {
+            "id": "fixed",
+            "label": "자릿수 오타를 고친 뒤",
+            "frame": "frames/outlier-scale-states/fixed.webp",
+            "alt": "990000을 9900으로 고쳐 여덟 건이 모두 5만 이하 구간에 모이고 평균이 14550으로 내려온 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dtype-mismatch-states",
+      "title": "같은 sum(), 다른 결과",
+      "type": "frames",
+      "bound_section": "type-conversion",
+      "frames": {
+        "default_state": "text",
+        "aspect_ratio": "16:9",
+        "source": "src/dtype-mismatch-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "text",
+            "label": "문자열 열 — 이어붙이기",
+            "frame": "frames/dtype-mismatch-states/text.webp",
+            "alt": "문자열 amount 열에 sum()을 적용해 숫자가 아니라 24자짜리 문자열이 나오는 것을 보여 주는 상태"
+          },
+          {
+            "id": "numeric",
+            "label": "숫자 열 — 진짜 합계",
+            "frame": "frames/dtype-mismatch-states/numeric.webp",
+            "alt": "같은 열을 float64로 바꾼 뒤 sum()이 1026500.0을 돌려주고 빈 문자열은 NaN이 된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "groupby-split-apply-states",
+      "title": "groupby가 하는 세 가지 일",
+      "type": "frames",
+      "bound_section": "groupby",
+      "frames": {
+        "default_state": "split",
+        "aspect_ratio": "16:9",
+        "source": "src/groupby-split-apply-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "split",
+            "label": "나누기 — 10행이 4그룹으로",
+            "frame": "frames/groupby-split-apply-states/split.webp",
+            "alt": "주문 10행 격자에서 user_id 열을 기준으로 u1부터 u4까지 네 그룹이 지정되는 상태"
+          },
+          {
+            "id": "apply",
+            "label": "계산 — 그룹마다 따로",
+            "frame": "frames/groupby-split-apply-states/apply.webp",
+            "alt": "네 그룹이 각각 평균으로 줄어들며 결측이 있는 그룹에서 size와 count가 갈리는 것을 보여 주는 상태"
+          },
+          {
+            "id": "combine",
+            "label": "쌓기 — 그룹당 한 줄",
+            "frame": "frames/groupby-split-apply-states/combine.webp",
+            "alt": "user_id·n_orders·total_amount·mean_amount 네 열을 가진 4행짜리 피처 테이블 결과 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "merge-rows-states",
+      "title": "merge 뒤 행 수는 왜 달라지나",
+      "type": "frames",
+      "bound_section": "merge-and-concat",
+      "frames": {
+        "default_state": "tables",
+        "aspect_ratio": "16:9",
+        "source": "src/merge-rows-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "tables",
+            "label": "두 입력 표 — 키가 어긋난다",
+            "frame": "frames/merge-rows-states/tables.webp",
+            "alt": "왼쪽 feat 표와 오른쪽 users 표가 u1·u2·u3만 공유하고 u4와 u5는 한쪽에만 있는 상태"
+          },
+          {
+            "id": "inner",
+            "label": "inner — 양쪽에 다 있는 키만",
+            "frame": "frames/merge-rows-states/inner.webp",
+            "alt": "inner 결합 결과가 3행으로 줄고 u4가 결과에서 사라진 것을 보여 주는 상태"
+          },
+          {
+            "id": "left",
+            "label": "left — 왼쪽 행은 모두 남는다",
+            "frame": "frames/merge-rows-states/left.webp",
+            "alt": "left 결합 결과가 4행을 유지하고 u4의 grade 칸만 NaN으로 남은 상태"
+          },
+          {
+            "id": "dup",
+            "label": "키 중복 — 행이 늘어난다",
+            "frame": "frames/merge-rows-states/dup.webp",
+            "alt": "오른쪽 표에 u1이 두 번 있어 결합 결과가 4행에서 5행으로 늘어난 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "leakage-timeline-states",
+      "title": "누수 — 미래 정보가 학습에 새어 드는 시간축",
+      "type": "frames",
+      "bound_section": "label-leakage",
+      "frames": {
+        "default_state": "leak",
+        "aspect_ratio": "16:9",
+        "source": "src/leakage-timeline-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "leak",
+            "label": "누수 — 라벨 이후 정보가 피처로",
+            "frame": "frames/leakage-timeline-states/leak.webp",
+            "alt": "기준 시점 이후 구간에 있는 refund_amount가 화살표를 따라 피처 테이블로 끌려 들어오는 상태"
+          },
+          {
+            "id": "cutoff",
+            "label": "기준 시점 — 이전 자료만 피처로",
+            "frame": "frames/leakage-timeline-states/cutoff.webp",
+            "alt": "기준선 왼쪽 구간만 피처가 되고 오른쪽 구간은 라벨 전용으로 분리된 상태"
+          },
+          {
+            "id": "serving",
+            "label": "운영 시점 — 그 값은 아직 없다",
+            "frame": "frames/leakage-timeline-states/serving.webp",
+            "alt": "실제 예측 시점에는 기준선 오른쪽 정보가 관측되지 않아 누수 피처에 채울 값이 없는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "missing-meaning-branches",
+      "title": "하나의 <NA>, 네 가지 사정과 네 가지 처리",
+      "type": "frames",
+      "bound_section": "missing-values",
+      "frames": {
+        "default_state": "not-identifiable",
+        "aspect_ratio": "16:9",
+        "source": "src/missing-meaning-branches.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "not-collected",
+            "label": "값은 있었지만 수집 실패",
+            "frame": "frames/missing-meaning-branches/not-collected.webp",
+            "alt": "가운데 <NA> 칸에서 not collected 갈래만 진하게 켜져 keep row + flag 처리로 이어지고, fillna(0)가 실제 금액을 0으로 만든다는 경고가 아래에 적힌 상태"
+          },
+          {
+            "id": "not-applicable",
+            "label": "해당 사항이 없음",
+            "frame": "frames/missing-meaning-branches/not-applicable.webp",
+            "alt": "not applicable 갈래만 켜져 own category 처리로 이어지고, dropna()가 정상 주문을 지운다는 경고가 아래에 적힌 상태"
+          },
+          {
+            "id": "not-identifiable",
+            "label": "식별할 수 없음",
+            "frame": "frames/missing-meaning-branches/not-identifiable.webp",
+            "alt": "not identifiable 갈래만 켜져 out of customer table 처리로 이어지고, guest sale, no Customer ID라는 예시와 fillna(0) 경고가 붙은 상태"
+          },
+          {
+            "id": "not-yet",
+            "label": "아직 발생하지 않음",
+            "frame": "frames/missing-meaning-branches/not-yet.webp",
+            "alt": "not yet happened 갈래만 켜져 keep as of cutoff 처리로 이어지고, 평균 날짜로 채우면 이미 일어난 미래가 된다는 경고가 붙은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "quantity-axis-cards",
+      "title": "수량 축 위의 여덟 점과 그 뒤의 원본 문맥",
+      "type": "frames",
+      "bound_section": "outliers",
+      "frames": {
+        "default_state": "axis",
+        "aspect_ratio": "16:9",
+        "source": "src/quantity-axis-cards.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "axis",
+            "label": "여덟 거래와 IQR 경계",
+            "frame": "frames/quantity-axis-cards/axis.webp",
+            "alt": "-240부터 48까지의 Quantity 축에 실제 8행이 각진 표식으로 찍히고 IQR 경계 -100.5와 79.5가 표시되며 아래 문맥 표 8행이 모두 같은 톤으로 보이는 상태"
+          },
+          {
+            "id": "cancellation",
+            "label": "취소 송장 두 줄",
+            "frame": "frames/quantity-axis-cards/cancellation.webp",
+            "alt": "수량 -12와 -6 두 점이 주황으로 강조되고 문맥 표에서 같은 두 행(송장 C489449)만 진하게 켜진 상태"
+          },
+          {
+            "id": "inventory",
+            "label": "고객 미식별·0원 두 줄",
+            "frame": "frames/quantity-axis-cards/inventory.webp",
+            "alt": "수량 -96과 -240 두 점이 주황으로 강조되고 문맥 표에서 가격 0.00, Customer ID가 <NA>인 두 행만 진하게 켜진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "outlier-context-axes",
+      "title": "축을 더하면 이상치가 사건 유형으로 갈라집니다",
+      "type": "frames",
+      "bound_section": "outliers",
+      "frames": {
+        "default_state": "quantity-only",
+        "aspect_ratio": "16:9",
+        "source": "src/outlier-context-axes.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "quantity-only",
+            "label": "축 하나 — Quantity",
+            "frame": "frames/outlier-context-axes/quantity-only.webp",
+            "alt": "Quantity 축 하나 위에 여덟 점이 한 줄로 놓여 음수 네 건이 모두 같은 극단값 덩어리로 보이는 상태"
+          },
+          {
+            "id": "plus-price",
+            "label": "축 둘 — Quantity x Price",
+            "frame": "frames/outlier-context-axes/plus-price.webp",
+            "alt": "Price 축이 추가된 산점도에서 가격 0인 두 점이 바닥에, 취소 송장 두 점이 중간 가격대에 떨어져 놓인 상태"
+          },
+          {
+            "id": "plus-identity",
+            "label": "축 셋 — 고객 식별 여부까지",
+            "frame": "frames/outlier-context-axes/plus-identity.webp",
+            "alt": "같은 산점도에서 sale 4건이 파랑, cancellation 2건이 주황, 고객 미식별 inventory_review 2건이 속 빈 검정 표식으로 갈라지고 범례가 붙은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "type-conversion-pipe",
+      "title": "문자열 일곱 열이 네 역할로 갈라집니다",
+      "type": "frames",
+      "bound_section": "type-conversion",
+      "frames": {
+        "default_state": "as-read",
+        "aspect_ratio": "16:9",
+        "source": "src/type-conversion-pipe.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "as-read",
+            "label": "읽은 직후 — 전부 str",
+            "frame": "frames/type-conversion-pipe/as-read.webp",
+            "alt": "왼쪽 일곱 열이 모두 str로 표시되고 오른쪽 결과 칸이 물음표로 비어 있으며 Quantity.sum()이 이어붙이기를 한다는 설명이 아래 붙은 상태"
+          },
+          {
+            "id": "converted",
+            "label": "변환 뒤 — 다섯 dtype",
+            "frame": "frames/type-conversion-pipe/converted.webp",
+            "alt": "to_numeric·to_datetime·astype 변환기를 거쳐 int64·float64·datetime64[us]·Int64·string·category 여섯 결과가 채워지고 각각 number/time/identifier/category 역할이 붙은 상태"
+          },
+          {
+            "id": "coerce-audit",
+            "label": "errors=\"coerce\" 감사",
+            "frame": "frames/type-conversion-pipe/coerce-audit.webp",
+            "alt": "coerce를 쓴 네 열만 진하게 남고 Customer ID의 Int64 칸이 주황으로 강조되며 빈 문자열 2건이 <NA>로 세어졌다는 설명이 붙은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "groupby-fold",
+      "title": "split · apply · combine — 여섯 줄이 두 줄로",
+      "type": "frames",
+      "bound_section": "groupby",
+      "frames": {
+        "default_state": "split",
+        "aspect_ratio": "16:9",
+        "source": "src/groupby-fold.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "split",
+            "label": "split — 같은 키의 행을 모읍니다",
+            "frame": "frames/groupby-fold/split.webp",
+            "alt": "Customer ID 13085 네 행이 파랑, 16321 두 행이 주황으로 묶여 여섯 행 격자가 두 덩어리로 갈라진 상태"
+          },
+          {
+            "id": "apply",
+            "label": "apply — 그룹마다 한 줄을 계산합니다",
+            "frame": "frames/groupby-fold/apply.webp",
+            "alt": "13085와 16321 두 그룹 박스에서 각각 size·nunique(Invoice)·sum(line_amount)이 4/1/346.2와 2/1/-45.3으로 계산되는 상태"
+          },
+          {
+            "id": "combine",
+            "label": "combine — 한 줄씩 쌓습니다",
+            "frame": "frames/groupby-fold/combine.webp",
+            "alt": "Customer ID·n_lines·n_invoices·net_amount 네 열에 고객 두 행만 남은 결과표와 rows 8 -> 6 -> 2 요약이 표시된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "concat-vs-merge",
+      "title": "행이 늘어나는 결합과 열이 늘어나는 결합",
+      "type": "frames",
+      "bound_section": "merge-and-concat",
+      "frames": {
+        "default_state": "concat",
+        "aspect_ratio": "16:9",
+        "source": "src/concat-vs-merge.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "concat",
+            "label": "concat — 4 + 4 = 8",
+            "frame": "frames/concat-vs-merge/concat.webp",
+            "alt": "batch_a 4행과 batch_b 4행이 세로로 이어져 all_lines 8행이 되고 line_id가 모두 유일하다는 표시가 붙은 상태"
+          },
+          {
+            "id": "merge",
+            "label": "merge — 8 -> 8",
+            "frame": "frames/concat-vs-merge/merge.webp",
+            "alt": "all_lines 8행이 customers 2행과 Customer ID로 연결돼 Country 열을 얻고 결측 키 두 행만 NaN으로 남으며 both 6 / left_only 2가 표시된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "merge-key-links",
+      "title": "키 하나에 걸린 줄 수가 결과 행 수를 정합니다",
+      "type": "frames",
+      "bound_section": "merge-and-concat",
+      "frames": {
+        "default_state": "links",
+        "aspect_ratio": "16:9",
+        "source": "src/merge-key-links.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "links",
+            "label": "다대일 — 4줄, 2줄, 0줄",
+            "frame": "frames/merge-key-links/links.webp",
+            "alt": "위층 고객 13085에 거래 선 4개, 16321에 2개가 이어지고 Customer ID가 <NA>인 두 거래에는 선이 없는 상태"
+          },
+          {
+            "id": "result",
+            "label": "left join — 8행 유지",
+            "frame": "frames/merge-key-links/result.webp",
+            "alt": "거래 8행 아래에 Country 행이 붙어 여섯 행은 UK/AU를 얻고 두 행은 NaN으로 남으며 rows 8 -> 8, both 6, left_only 2가 표시된 상태"
+          },
+          {
+            "id": "duplicate",
+            "label": "중복 키 — 조용한 복제",
+            "frame": "frames/merge-key-links/duplicate.webp",
+            "alt": "고객 차원에 13085가 한 번 더 들어와 왼쪽 네 행이 각각 두 갈래 점선으로 걸리고 validate=m:1이 MergeError로 막는다는 설명이 붙은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "leakage-timeline",
+      "title": "기준 시점을 거슬러 흐르는 값",
+      "type": "frames",
+      "bound_section": "label-leakage",
+      "frames": {
+        "default_state": "windows",
+        "aspect_ratio": "16:9",
+        "source": "src/leakage-timeline.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "windows",
+            "label": "cutoff 10:00 — 두 구간",
+            "frame": "frames/leakage-timeline/windows.webp",
+            "alt": "기준 시점 2009-12-01 10:00을 세로 점선으로 두고 왼쪽이 파란 feature window, 오른쪽이 주황 label window로 나뉘며 07:45·10:33·10:52 거래가 축 위에 놓인 상태"
+          },
+          {
+            "id": "leak",
+            "label": "역류하는 두 열",
+            "frame": "frames/leakage-timeline/leak.webp",
+            "alt": "라벨 구간에서 확정되는 C prefix와 negative Quantity 두 상자가 왼쪽 feature table로 화살표를 되쏘고 LEAK 표시와 상관 1.000 / 0.577이 적힌 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feature-label-split",
+      "title": "피처 층과 라벨 층은 키로만 만납니다",
+      "type": "frames",
+      "bound_section": "label-leakage",
+      "frames": {
+        "default_state": "past",
+        "aspect_ratio": "16:9",
+        "source": "src/feature-label-split.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "past",
+            "label": "past — 피처 층만",
+            "frame": "frames/feature-label-split/past.webp",
+            "alt": "events 8행 중 07:45 네 행만 파랑으로 켜져 Customer ID·n_lines·amount 세 열의 피처 층으로 이어지고 라벨 층은 흐리게 남은 상태"
+          },
+          {
+            "id": "future",
+            "label": "future — 라벨 층만",
+            "frame": "frames/feature-label-split/future.webp",
+            "alt": "10:33·10:52 네 행만 주황으로 켜져 cancelled_after_10 라벨 층으로 이어지고 피처 층은 흐리게 남은 상태"
+          },
+          {
+            "id": "join",
+            "label": "join — Customer ID로만",
+            "frame": "frames/feature-label-split/join.webp",
+            "alt": "두 층이 모두 켜진 채 Customer ID로 결합되고, 시간 방향 역류가 X 표시로 막혀 있으며 train이 2행 3피처 1라벨임이 적힌 상태"
+          }
+        ]
+      }
+    }
+  ]
+}

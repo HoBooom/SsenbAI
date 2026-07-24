@@ -1,0 +1,1682 @@
+{
+ "schema_version": "notebook.v1",
+ "cells": [
+  {
+   "id": "nb-venv-1",
+   "type": "markdown",
+   "source": "### 저장된 환경 보고서를 읽습니다\n\n설치나 환경 변경 없이도 진단할 수 있도록, 팀원이 다음 보고서를 남겼다고 가정하겠습니다. 값은 학습용 합성 정보입니다.\n\n```text\nproject=fraud-baseline\npython_executable=/workspace/fraud-baseline/.venv/bin/python\npython_version=3.12.4\nexpected_python=3.12\npandas=2.2.2\nscikit_learn=MISSING\nlock_pandas=2.2.2\nlock_scikit_learn=1.5.1\nlock_hash=8f41c2a\nworking_tree=clean\n```\n\n이 보고서만으로도 “가상환경이 켜지지 않았다”는 가설은 약해집니다. 인터프리터 경로에 프로젝트의 `.venv`가 들어 있기 때문입니다. 반면 scikit-learn은 lockfile에는 `1.5.1`로 존재하지만 현재 환경에서는 `MISSING`입니다. 코드보다 환경 설치 상태가 어긋났다는 증거입니다."
+  },
+  {
+   "id": "nb-venv-2",
+   "type": "markdown",
+   "source": "### 반복되는 환경 사실은 저장소 지침과 증거 파일로 분리합니다\n\n한 번 진단할 때는 위 보고서를 프롬프트에 직접 넣는 편이 빠릅니다. 그러나 인터프리터·lockfile·승인 경계를 매번 다시 적기 시작했다면, 짧고 지속적인 규칙은 `AGENTS.md`·`CLAUDE.md`로 옮길 시점입니다. 두 파일은 저장소에서 계속 지킬 규칙과 더 긴 문서의 위치를 알려 주는 **라우팅 문서**입니다. 상세 복구 절차는 `docs/runbooks/environment.md`가 맡습니다.\n\n다음은 실제 파일을 쓰거나 설치를 실행하는 셀이 아니라, 두 지침 파일에 공통으로 둘 다섯 줄의 정적 예시입니다.\n\n```markdown\n- 설치 전에 인터프리터·Python·현재 패키지·lockfile 네 좌표를 수집합니다.\n- 직접 의존성과 하위 의존성의 lockfile diff를 패키지별로 설명합니다.\n- 환경 보고서에는 필요한 OS·CPU·장치·로케일만 남기고 비밀값을 제외합니다.\n- 승인 전에는 설치·업그레이드·lockfile 재생성을 실행하지 않습니다.\n- 복구가 필요하면 `docs/runbooks/environment.md`의 승인된 절차로 라우팅합니다.\n```\n\n반복 규칙과 이번 실행의 사실도 분리합니다. `environment_facts.json`은 규칙이 아니라 특정 진단 시점의 **스냅샷(snapshot)**, 즉 다시 비교할 수 있도록 고정한 관찰 기록입니다.\n\n```json\n{\n  \"snapshot_id\": \"env-facts-20260720-0915\",\n  \"python_executable\": \"/workspace/fraud-baseline/.venv/bin/python\",\n  \"python_version\": \"3.12.4\",\n  \"platform\": \"Linux-x86_64\",\n  \"device\": \"CPU\",\n  \"locale\": \"ko_KR.UTF-8\",\n  \"lock_hash\": \"8f41c2a\",\n  \"working_tree\": \"clean\"\n}\n```\n\n이 파일은 환경을 고치는 스크립트가 아닙니다. 설치 전후에 같은 키를 비교할 수 있게 하는 읽기 전용 증거이며, 사용자명·홈 경로·토큰은 넣지 않습니다."
+  },
+  {
+   "id": "nb-venv-3",
+   "type": "markdown",
+   "source": "### 보고서를 기계적으로 판정합니다\n\n이제 같은 보고서를 사전으로 만들어 좌표별로 참·거짓을 판정합니다."
+  },
+  {
+   "id": "nb-venv-4",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "저장된 환경 보고서를 좌표별 PASS/FAIL로 판정해 실패 항목만 좁힌다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "report_text = \"\"\"project=fraud-baseline\npython_executable=/workspace/fraud-baseline/.venv/bin/python\npython_version=3.12.4\nexpected_python=3.12\npandas=2.2.2\nscikit_learn=MISSING\nlock_pandas=2.2.2\nlock_scikit_learn=1.5.1\nlock_hash=8f41c2a\nworking_tree=clean\"\"\"\n\n# key=value 한 줄들을 딕셔너리로 바꿔 항목별로 조회한다\nreport = dict(line.split(\"=\", 1) for line in report_text.splitlines())\n\n# 환경이 잠금 파일대로 재현됐는지 항목마다 참/거짓으로 판정한다\nchecks = {\n    \"project venv\": \"/.venv/\" in report[\"python_executable\"],\n    \"python version\": report[\"python_version\"].startswith(report[\"expected_python\"] + \".\"),\n    \"pandas locked\": report[\"pandas\"] == report[\"lock_pandas\"],\n    \"sklearn locked\": report[\"scikit_learn\"] == report[\"lock_scikit_learn\"],\n    \"clean tree\": report[\"working_tree\"] == \"clean\",\n}\n\n# 사람이 훑어볼 수 있게 PASS/FAIL로 정렬해 출력한다\nfor name, ok in checks.items():\n    print(f\"{name:16s} {'PASS' if ok else 'FAIL'}\")\n\n# 실패한 항목만 모아 무엇이 깨졌는지 한 줄로 진단한다\nfailed = [name for name, ok in checks.items() if not ok]\nprint(\"diagnosis:\", \", \".join(failed))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    \"pandas locked\": report[\"pandas\"] == report[\"lock_pandas\"],"
+        },
+        {
+         "id": "s2",
+         "answer": "    \"sklearn locked\": report[\"scikit_learn\"] == report[\"lock_scikit_learn\"],"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    \"pandas locked\": report[\"pandas\"] == report[\"lock_pandas\"],",
+         "    \"sklearn locked\": report[\"scikit_learn\"] == report[\"lock_scikit_learn\"],"
+        ]
+       },
+       "static_output": "project venv     PASS\npython version   PASS\npandas locked    PASS\nsklearn locked   FAIL\nclean tree       PASS\ndiagnosis: sklearn locked",
+       "reveal_on_complete": false,
+       "hints": [
+        "현재 설치 pandas 버전과 lockfile 버전을 `==`로 견줍니다.",
+        "scikit-learn도 현재 값과 lock 값을 비교합니다 — `MISSING`이면 이 비교는 실패합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "report_text = \"\"\"project=fraud-baseline\npython_executable=/workspace/fraud-baseline/.venv/bin/python\npython_version=3.12.4\nexpected_python=3.12\npandas=2.2.2\nscikit_learn=MISSING\nlock_pandas=2.2.2\nlock_scikit_learn=1.5.1\nlock_hash=8f41c2a\nworking_tree=clean\"\"\"\n\n# key=value 한 줄들을 딕셔너리로 바꿔 항목별로 조회한다\nreport = dict(line.split(\"=\", 1) for line in report_text.splitlines())\n\n# 환경이 잠금 파일대로 재현됐는지 항목마다 참/거짓으로 판정한다\nchecks = {\n    \"project venv\": \"/.venv/\" in report[\"python_executable\"],\n    \"python version\": report[\"python_version\"].startswith(report[\"expected_python\"] + \".\"),\n    \"pandas locked\": report[\"pandas\"] == report[\"lock_pandas\"],\n    \"sklearn locked\": report[\"scikit_learn\"] == report[\"lock_scikit_learn\"],\n    \"clean tree\": report[\"working_tree\"] == \"clean\",\n}\n\n# 사람이 훑어볼 수 있게 PASS/FAIL로 정렬해 출력한다\nfor name, ok in checks.items():\n    print(f\"{name:16s} {'PASS' if ok else 'FAIL'}\")\n\n# 실패한 항목만 모아 무엇이 깨졌는지 한 줄로 진단한다\nfailed = [name for name, ok in checks.items() if not ok]\nprint(\"diagnosis:\", \", \".join(failed))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "report = dict(line.split(\"=\", 1) for line in report_text.splitlines())"
+        },
+        {
+         "id": "s2",
+         "answer": "    \"pandas locked\": report[\"pandas\"] == report[\"lock_pandas\"],"
+        },
+        {
+         "id": "s3",
+         "answer": "    \"sklearn locked\": report[\"scikit_learn\"] == report[\"lock_scikit_learn\"],"
+        },
+        {
+         "id": "s4",
+         "answer": "    print(f\"{name:16s} {'PASS' if ok else 'FAIL'}\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "report = dict(line.split(\"=\", 1) for line in report_text.splitlines())",
+         "    \"pandas locked\": report[\"pandas\"] == report[\"lock_pandas\"],",
+         "    \"sklearn locked\": report[\"scikit_learn\"] == report[\"lock_scikit_learn\"],",
+         "    print(f\"{name:16s} {'PASS' if ok else 'FAIL'}\")"
+        ]
+       },
+       "static_output": "project venv     PASS\npython version   PASS\npandas locked    PASS\nsklearn locked   FAIL\nclean tree       PASS\ndiagnosis: sklearn locked",
+       "reveal_on_complete": true,
+       "distractors": [
+        "report = dict(line.split(\":\", 1) for line in report_text.splitlines())",
+        "    \"pandas locked\": report[\"pandas\"] != report[\"lock_pandas\"],",
+        "    \"sklearn locked\": report[\"scikit_learn\"] == report[\"pandas\"],",
+        "    print(f\"{name:16s} {'FAIL' if ok else 'PASS'}\")"
+       ],
+       "hints": [
+        "`report = dict(line.split(\"=\", 1) ...)`로 보고서를 사전으로 만들고, 좌표마다 현재 값과 잠금 값을 `==`로 비교합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "report_text = \"\"\"project=fraud-baseline\npython_executable=/workspace/fraud-baseline/.venv/bin/python\npython_version=3.12.4\nexpected_python=3.12\npandas=2.2.2\nscikit_learn=MISSING\nlock_pandas=2.2.2\nlock_scikit_learn=1.5.1\nlock_hash=8f41c2a\nworking_tree=clean\"\"\"\n\n# key=value 한 줄들을 딕셔너리로 바꿔 항목별로 조회한다\nreport = dict(line.split(\"=\", 1) for line in report_text.splitlines())\n\n# 환경이 잠금 파일대로 재현됐는지 항목마다 참/거짓으로 판정한다\nchecks = {\n    \"project venv\": \"/.venv/\" in report[\"python_executable\"],\n    \"python version\": report[\"python_version\"].startswith(report[\"expected_python\"] + \".\"),\n    \"pandas locked\": report[\"pandas\"] == report[\"lock_pandas\"],\n    \"sklearn locked\": report[\"scikit_learn\"] == report[\"lock_scikit_learn\"],\n    \"clean tree\": report[\"working_tree\"] == \"clean\",\n}\n\n# 사람이 훑어볼 수 있게 PASS/FAIL로 정렬해 출력한다\nfor name, ok in checks.items():\n    print(f\"{name:16s} {'PASS' if ok else 'FAIL'}\")\n\n# 실패한 항목만 모아 무엇이 깨졌는지 한 줄로 진단한다\nfailed = [name for name, ok in checks.items() if not ok]\nprint(\"diagnosis:\", \", \".join(failed))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "report_text = \"\"\"project=fraud-baseline\npython_executable=/workspace/fraud-baseline/.venv/bin/python\npython_version=3.12.4\nexpected_python=3.12\npandas=2.2.2\nscikit_learn=MISSING\nlock_pandas=2.2.2\nlock_scikit_learn=1.5.1\nlock_hash=8f41c2a\nworking_tree=clean\"\"\"\n\n# key=value 한 줄들을 딕셔너리로 바꿔 항목별로 조회한다\nreport = dict(line.split(\"=\", 1) for line in report_text.splitlines())\n\n# 환경이 잠금 파일대로 재현됐는지 항목마다 참/거짓으로 판정한다\nchecks = {\n    \"project venv\": \"/.venv/\" in report[\"python_executable\"],\n    \"python version\": report[\"python_version\"].startswith(report[\"expected_python\"] + \".\"),\n    \"pandas locked\": report[\"pandas\"] == report[\"lock_pandas\"],\n    \"sklearn locked\": report[\"scikit_learn\"] == report[\"lock_scikit_learn\"],\n    \"clean tree\": report[\"working_tree\"] == \"clean\",\n}\n\n# 사람이 훑어볼 수 있게 PASS/FAIL로 정렬해 출력한다\nfor name, ok in checks.items():\n    print(f\"{name:16s} {'PASS' if ok else 'FAIL'}\")\n\n# 실패한 항목만 모아 무엇이 깨졌는지 한 줄로 진단한다\nfailed = [name for name, ok in checks.items() if not ok]\nprint(\"diagnosis:\", \", \".join(failed))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "report_text = \"\"\"project=fraud-baseline\npython_executable=/workspace/fraud-baseline/.venv/bin/python\npython_version=3.12.4\nexpected_python=3.12\npandas=2.2.2\nscikit_learn=MISSING\nlock_pandas=2.2.2\nlock_scikit_learn=1.5.1\nlock_hash=8f41c2a\nworking_tree=clean\"\"\"\n\n",
+         "# key=value 한 줄들을 딕셔너리로 바꿔 항목별로 조회한다\nreport = dict(line.split(\"=\", 1) for line in report_text.splitlines())\n\n",
+         "# 환경이 잠금 파일대로 재현됐는지 항목마다 참/거짓으로 판정한다\nchecks = {\n    \"project venv\": \"/.venv/\" in report[\"python_executable\"],\n    \"python version\": report[\"python_version\"].startswith(report[\"expected_python\"] + \".\"),\n    \"pandas locked\": report[\"pandas\"] == report[\"lock_pandas\"],\n    \"sklearn locked\": report[\"scikit_learn\"] == report[\"lock_scikit_learn\"],\n    \"clean tree\": report[\"working_tree\"] == \"clean\",\n}\n\n",
+         "# 사람이 훑어볼 수 있게 PASS/FAIL로 정렬해 출력한다\nfor name, ok in checks.items():\n    print(f\"{name:16s} {'PASS' if ok else 'FAIL'}\")\n\n",
+         "# 실패한 항목만 모아 무엇이 깨졌는지 한 줄로 진단한다\nfailed = [name for name, ok in checks.items() if not ok]\nprint(\"diagnosis:\", \", \".join(failed))"
+        ]
+       },
+       "static_output": "project venv     PASS\npython version   PASS\npandas locked    PASS\nsklearn locked   FAIL\nclean tree       PASS\ndiagnosis: sklearn locked",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-venv-5",
+   "type": "markdown",
+   "source": "실패는 하나로 좁혀졌습니다. 현재 환경의 scikit-learn 상태가 lockfile과 다릅니다. 이 시점에 코드의 `import` 문을 바꾸거나 최신 버전을 검색할 이유는 없습니다. 먼저 팀의 승인된 환경 복구 절차를 따라 lockfile과 현재 환경을 맞춰야 합니다.\n\n### 의도적으로 잘못된 진단을 찾아냅니다\n\n다음 코드는 버전 문자열을 글자 순서로 비교합니다."
+  },
+  {
+   "id": "nb-venv-6",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "버전 문자열을 글자 순서로 비교하면 진단이 뒤집힌다는 것을 관찰한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "installed = \"1.10.0\"\nrequired = \"1.5.1\"\n\n# 버전 문자열을 그대로 부등호로 비교한다 — 사전순이라 판단이 어긋날 수 있다\nif installed < required:\n    print(\"설치된 버전이 너무 낮습니다\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "installed = \"1.10.0\""
+        },
+        {
+         "id": "s2",
+         "answer": "if installed < required:"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "installed = \"1.10.0\"",
+         "if installed < required:"
+        ]
+       },
+       "static_output": "설치된 버전이 너무 낮습니다",
+       "reveal_on_complete": false,
+       "hints": [
+        "설치된 버전 문자열은 `1.10.0`입니다.",
+        "두 문자열을 `<`로 그대로 비교하는 줄이 오판의 핵심입니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "installed = \"1.10.0\"\nrequired = \"1.5.1\"\n\n# 버전 문자열을 그대로 부등호로 비교한다 — 사전순이라 판단이 어긋날 수 있다\nif installed < required:\n    print(\"설치된 버전이 너무 낮습니다\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "installed = \"1.10.0\""
+        },
+        {
+         "id": "s2",
+         "answer": "required = \"1.5.1\""
+        },
+        {
+         "id": "s3",
+         "answer": "if installed < required:"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "installed = \"1.10.0\"",
+         "required = \"1.5.1\"",
+         "if installed < required:"
+        ]
+       },
+       "static_output": "설치된 버전이 너무 낮습니다",
+       "reveal_on_complete": true,
+       "distractors": [
+        "installed = \"1.5.1\"",
+        "required = \"1.10.0\"",
+        "if installed > required:"
+       ],
+       "hints": [
+        "문자열 비교는 글자 단위입니다 — `\"1.10.0\"`의 세 번째 글자 `1`과 `\"1.5.1\"`의 `5`를 먼저 견줍니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "installed = \"1.10.0\"\nrequired = \"1.5.1\"\n\n# 버전 문자열을 그대로 부등호로 비교한다 — 사전순이라 판단이 어긋날 수 있다\nif installed < required:\n    print(\"설치된 버전이 너무 낮습니다\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "installed = \"1.10.0\"\nrequired = \"1.5.1\"\n\n# 버전 문자열을 그대로 부등호로 비교한다 — 사전순이라 판단이 어긋날 수 있다\nif installed < required:\n    print(\"설치된 버전이 너무 낮습니다\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "installed = \"1.10.0\"\nrequired = \"1.5.1\"\n\n",
+         "# 버전 문자열을 그대로 부등호로 비교한다 — 사전순이라 판단이 어긋날 수 있다\nif installed < required:\n    print(\"설치된 버전이 너무 낮습니다\")"
+        ]
+       },
+       "static_output": "설치된 버전이 너무 낮습니다",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-venv-7",
+   "type": "markdown",
+   "source": "코드는 실행되지만 진단은 틀렸습니다. 글자 순서에서는 `\"1.10.0\"`이 `\"1.5.1\"`보다 작다고 판정되지만, 버전의 숫자 조각으로 보면 1.10.0이 더 새 버전입니다. 버전 문자열에는 전용 비교 규칙이 필요합니다. 그리고 앞의 환경 보고서처럼 값이 `MISSING`일 수 있으므로 존재 여부를 먼저 분기해야 합니다."
+  },
+  {
+   "id": "nb-venv-8",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "존재 여부(MISSING)를 먼저 분기한 뒤 버전 불일치를 판정한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 실제 설치본과 잠금 버전을 리포트에서 꺼낸다\ninstalled = report[\"scikit_learn\"]\nrequired = report[\"lock_scikit_learn\"]\n\n# 설치 여부를 먼저 가리고, 그다음에 버전 일치를 따진다\nif installed == \"MISSING\":\n    status = \"package missing\"\nelif installed != required:\n    status = f\"version mismatch: {installed} != {required}\"\nelse:\n    status = \"matched\"\n\nprint(status)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "installed = report[\"scikit_learn\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "if installed == \"MISSING\":"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "installed = report[\"scikit_learn\"]",
+         "if installed == \"MISSING\":"
+        ]
+       },
+       "static_output": "package missing",
+       "reveal_on_complete": false,
+       "hints": [
+        "비교할 현재 값은 보고서의 `scikit_learn`에서 읽습니다.",
+        "먼저 값이 `MISSING`인지부터 분기해야 버전 비교로 오판하지 않습니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 실제 설치본과 잠금 버전을 리포트에서 꺼낸다\ninstalled = report[\"scikit_learn\"]\nrequired = report[\"lock_scikit_learn\"]\n\n# 설치 여부를 먼저 가리고, 그다음에 버전 일치를 따진다\nif installed == \"MISSING\":\n    status = \"package missing\"\nelif installed != required:\n    status = f\"version mismatch: {installed} != {required}\"\nelse:\n    status = \"matched\"\n\nprint(status)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "installed = report[\"scikit_learn\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "    status = \"package missing\""
+        },
+        {
+         "id": "s3",
+         "answer": "elif installed != required:"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "installed = report[\"scikit_learn\"]",
+         "    status = \"package missing\"",
+         "elif installed != required:"
+        ]
+       },
+       "static_output": "package missing",
+       "reveal_on_complete": true,
+       "distractors": [
+        "installed = report[\"lock_scikit_learn\"]",
+        "    status = \"package present\"",
+        "elif installed == required:"
+       ],
+       "hints": [
+        "존재 → 버전 → 동작 순서이므로 `installed == \"MISSING\"`을 가장 앞 분기로 둡니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 실제 설치본과 잠금 버전을 리포트에서 꺼낸다\ninstalled = report[\"scikit_learn\"]\nrequired = report[\"lock_scikit_learn\"]\n\n# 설치 여부를 먼저 가리고, 그다음에 버전 일치를 따진다\nif installed == \"MISSING\":\n    status = \"package missing\"\nelif installed != required:\n    status = f\"version mismatch: {installed} != {required}\"\nelse:\n    status = \"matched\"\n\nprint(status)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 실제 설치본과 잠금 버전을 리포트에서 꺼낸다\ninstalled = report[\"scikit_learn\"]\nrequired = report[\"lock_scikit_learn\"]\n\n# 설치 여부를 먼저 가리고, 그다음에 버전 일치를 따진다\nif installed == \"MISSING\":\n    status = \"package missing\"\nelif installed != required:\n    status = f\"version mismatch: {installed} != {required}\"\nelse:\n    status = \"matched\"\n\nprint(status)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 실제 설치본과 잠금 버전을 리포트에서 꺼낸다\ninstalled = report[\"scikit_learn\"]\nrequired = report[\"lock_scikit_learn\"]\n\n",
+         "# 설치 여부를 먼저 가리고, 그다음에 버전 일치를 따진다\nif installed == \"MISSING\":\n    status = \"package missing\"\nelif installed != required:\n    status = f\"version mismatch: {installed} != {required}\"\nelse:\n    status = \"matched\"\n\n",
+         "print(status)"
+        ]
+       },
+       "static_output": "package missing",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-venv-9",
+   "type": "markdown",
+   "source": "에러를 분류할 때도 순서가 중요합니다. **존재하는가 → 버전이 같은가 → 동작이 같은가** 순으로 확인하면 서로 다른 원인을 한 문장으로 뭉개지 않습니다.\n\n### AI에게는 변경 권한보다 증거를 먼저 줍니다\n\n이 상황에서 유용한 요청은 다음과 같습니다.\n\n> 아래 환경 보고서와 lockfile diff만 읽고 원인을 진단해 주세요. 설치 명령을 실행하거나 파일을 수정하지 마세요. 현재 인터프리터는 `/workspace/fraud-baseline/.venv/bin/python`, Python은 3.12.4, pandas는 lockfile과 같은 2.2.2이며 scikit-learn은 현재 환경에서 `MISSING`, lockfile에는 1.5.1입니다. 가능한 원인을 증거가 강한 순서로 적고, 각 원인을 추가로 구분할 읽기 전용 확인 항목을 제시해 주세요. NumPy 2.1.0 변경이 요청 범위에 필요한지도 diff 기준으로 따로 설명해 주세요.\n\n이 요청은 AI가 패키지를 설치하게 하지 않습니다. 대신 보고서에서 확인된 사실과 모르는 부분을 나누게 합니다. 원인이 확정되고 변경 범위를 사람이 승인한 뒤에야 환경을 바꾸는 단계로 넘어갑니다.\n\n이 진단을 다시 할 때는 네 좌표와 승인 규칙을 모두 복사하지 않아도 됩니다. 반복 정보는 저장소 지침과 runbook에 있으므로 다음 요청은 현재 변화만 가리킵니다.\n\n> 설치 전에 네 좌표와 lockfile diff를 수집하도록 저장소 지침을 추가하고, 업그레이드는 사람 승인으로 남겨 주세요. 이번에는 `environment_facts.json`과 lockfile의 NumPy 변경만 비교해 주세요.\n\n이렇게 2장에서 배운 함수 동작 계약이 실행 환경 계약으로 넓어졌습니다. 다음 절에서는 “어떤 인터프리터로 실행했는가”에 “어느 폴더에 서서 실행했는가”를 더합니다."
+  },
+  {
+   "id": "nb-venv-10",
+   "type": "markdown",
+   "source": "> **이 절의 결론**: 환경 오류를 해결하는 첫 행동은 설치가 아니라 좌표 확인입니다. 인터프리터·Python·현재 패키지·lockfile이 같은 환경을 설명하는지 맞춰 보면, 코드 문제와 환경 문제를 섞지 않고 진단할 수 있습니다.\n\n### 예시 정보\n\n이 절의 프로젝트명, 경로, 버전, 해시, 출력은 외부 데이터가 아닌 학습용 합성 정보입니다."
+  },
+  {
+   "id": "nb-path-1",
+   "type": "markdown",
+   "source": "### 계산 전에 프로젝트 구조와 실행 기준점을 증거로 둡니다\n\n경로 문제의 입력은 경로 문자열 하나가 아니라 파일 트리, `cwd`, 실행 명령의 묶음입니다. 다음은 실제 디스크를 탐색하지 않고 노트북에서 읽는 정적 아티팩트입니다.\n\n```text\npenguin-lab/\n├── data/\n│   └── raw/\n│       └── penguins.csv\n├── notebooks/\n│   └── explore.ipynb\n└── src/\n    └── train.py\n\nrun-a.cwd     = /workspace/penguin-lab\nrun-a.command = python src/train.py\nrun-b.cwd     = /workspace/penguin-lab/notebooks\nrun-b.command = jupyter notebook explore.ipynb\n```\n\n이 세 정보로 예상 탐색 위치를 먼저 고정할 수 있습니다.\n\n| 실행 기록 | 코드에 적힌 경로 | 예상 탐색 위치 | 실제 데이터와 일치 |\n|---|---|---|---|\n| run-a | `data/raw/penguins.csv` | `/workspace/penguin-lab/data/raw/penguins.csv` | 예 |\n| run-b | `data/raw/penguins.csv` | `/workspace/penguin-lab/notebooks/data/raw/penguins.csv` | 아니요 |\n\n전체 디스크를 검색하거나 파일을 옮기지 않아도 run-b의 기준점이 한 단계 아래라는 가설을 세울 수 있습니다. 이제 첫 `PurePosixPath` 셀은 이 아티팩트의 계산을 재현합니다.\n\n### 파일 트리와 실행 기록으로 실제 탐색 위치를 계산합니다\n\n파일 시스템을 바꾸지 않고도 경로 계산을 검증할 수 있도록 `PurePosixPath`를 사용하겠습니다."
+  },
+  {
+   "id": "nb-path-2",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "같은 상대경로가 작업 폴더에 따라 다른 절대경로로 계산됨을 관찰한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "from pathlib import PurePosixPath\n\n# 같은 상대경로도 실행 위치에 따라 다른 파일을 가리킨다\nrelative = PurePosixPath(\"data/raw/penguins.csv\")\ncases = [\n    (\"project\", PurePosixPath(\"/workspace/penguin-lab\")),\n    (\"notebook\", PurePosixPath(\"/workspace/penguin-lab/notebooks\")),\n    (\"workspace\", PurePosixPath(\"/workspace\")),\n]\nactual = PurePosixPath(\"/workspace/penguin-lab/data/raw/penguins.csv\")\n\n# 후보 작업 디렉터리마다 상대경로를 합쳐 실제 파일과 맞는지 본다\nfor label, cwd in cases:\n    resolved = cwd / relative\n    print(f\"{label}: {resolved} | match={resolved == actual}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "relative = PurePosixPath(\"data/raw/penguins.csv\")"
+        },
+        {
+         "id": "s2",
+         "answer": "    resolved = cwd / relative"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "relative = PurePosixPath(\"data/raw/penguins.csv\")",
+         "    resolved = cwd / relative"
+        ]
+       },
+       "static_output": "project: /workspace/penguin-lab/data/raw/penguins.csv | match=True\nnotebook: /workspace/penguin-lab/notebooks/data/raw/penguins.csv | match=False\nworkspace: /workspace/data/raw/penguins.csv | match=False",
+       "reveal_on_complete": false,
+       "hints": [
+        "상대경로에는 맨 앞 슬래시가 없습니다 — `data/raw/...`로 시작합니다.",
+        "전체 경로는 현재 작업 폴더 뒤에 상대경로를 이어 붙여 만듭니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "from pathlib import PurePosixPath\n\n# 같은 상대경로도 실행 위치에 따라 다른 파일을 가리킨다\nrelative = PurePosixPath(\"data/raw/penguins.csv\")\ncases = [\n    (\"project\", PurePosixPath(\"/workspace/penguin-lab\")),\n    (\"notebook\", PurePosixPath(\"/workspace/penguin-lab/notebooks\")),\n    (\"workspace\", PurePosixPath(\"/workspace\")),\n]\nactual = PurePosixPath(\"/workspace/penguin-lab/data/raw/penguins.csv\")\n\n# 후보 작업 디렉터리마다 상대경로를 합쳐 실제 파일과 맞는지 본다\nfor label, cwd in cases:\n    resolved = cwd / relative\n    print(f\"{label}: {resolved} | match={resolved == actual}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "relative = PurePosixPath(\"data/raw/penguins.csv\")"
+        },
+        {
+         "id": "s2",
+         "answer": "    (\"notebook\", PurePosixPath(\"/workspace/penguin-lab/notebooks\")),"
+        },
+        {
+         "id": "s3",
+         "answer": "    resolved = cwd / relative"
+        },
+        {
+         "id": "s4",
+         "answer": "    print(f\"{label}: {resolved} | match={resolved == actual}\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "relative = PurePosixPath(\"data/raw/penguins.csv\")",
+         "    (\"notebook\", PurePosixPath(\"/workspace/penguin-lab/notebooks\")),",
+         "    resolved = cwd / relative",
+         "    print(f\"{label}: {resolved} | match={resolved == actual}\")"
+        ]
+       },
+       "static_output": "project: /workspace/penguin-lab/data/raw/penguins.csv | match=True\nnotebook: /workspace/penguin-lab/notebooks/data/raw/penguins.csv | match=False\nworkspace: /workspace/data/raw/penguins.csv | match=False",
+       "reveal_on_complete": true,
+       "distractors": [
+        "relative = PurePosixPath(\"/data/raw/penguins.csv\")",
+        "    (\"notebook\", PurePosixPath(\"/workspace/penguin-lab\")),",
+        "    resolved = relative / cwd",
+        "    print(f\"{label}: {relative} | match={resolved == actual}\")"
+       ],
+       "hints": [
+        "상대경로는 작업 폴더 뒤에 붙습니다 — `cwd / relative` 순서가 뒤바뀌면 계산이 달라집니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "from pathlib import PurePosixPath\n\n# 같은 상대경로도 실행 위치에 따라 다른 파일을 가리킨다\nrelative = PurePosixPath(\"data/raw/penguins.csv\")\ncases = [\n    (\"project\", PurePosixPath(\"/workspace/penguin-lab\")),\n    (\"notebook\", PurePosixPath(\"/workspace/penguin-lab/notebooks\")),\n    (\"workspace\", PurePosixPath(\"/workspace\")),\n]\nactual = PurePosixPath(\"/workspace/penguin-lab/data/raw/penguins.csv\")\n\n# 후보 작업 디렉터리마다 상대경로를 합쳐 실제 파일과 맞는지 본다\nfor label, cwd in cases:\n    resolved = cwd / relative\n    print(f\"{label}: {resolved} | match={resolved == actual}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "from pathlib import PurePosixPath\n\n# 같은 상대경로도 실행 위치에 따라 다른 파일을 가리킨다\nrelative = PurePosixPath(\"data/raw/penguins.csv\")\ncases = [\n    (\"project\", PurePosixPath(\"/workspace/penguin-lab\")),\n    (\"notebook\", PurePosixPath(\"/workspace/penguin-lab/notebooks\")),\n    (\"workspace\", PurePosixPath(\"/workspace\")),\n]\nactual = PurePosixPath(\"/workspace/penguin-lab/data/raw/penguins.csv\")\n\n# 후보 작업 디렉터리마다 상대경로를 합쳐 실제 파일과 맞는지 본다\nfor label, cwd in cases:\n    resolved = cwd / relative\n    print(f\"{label}: {resolved} | match={resolved == actual}\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "from pathlib import PurePosixPath\n\n",
+         "# 같은 상대경로도 실행 위치에 따라 다른 파일을 가리킨다\nrelative = PurePosixPath(\"data/raw/penguins.csv\")\ncases = [\n    (\"project\", PurePosixPath(\"/workspace/penguin-lab\")),\n    (\"notebook\", PurePosixPath(\"/workspace/penguin-lab/notebooks\")),\n    (\"workspace\", PurePosixPath(\"/workspace\")),\n]\nactual = PurePosixPath(\"/workspace/penguin-lab/data/raw/penguins.csv\")\n\n",
+         "# 후보 작업 디렉터리마다 상대경로를 합쳐 실제 파일과 맞는지 본다\nfor label, cwd in cases:\n    resolved = cwd / relative\n    print(f\"{label}: {resolved} | match={resolved == actual}\")"
+        ]
+       },
+       "static_output": "project: /workspace/penguin-lab/data/raw/penguins.csv | match=True\nnotebook: /workspace/penguin-lab/notebooks/data/raw/penguins.csv | match=False\nworkspace: /workspace/data/raw/penguins.csv | match=False",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-path-3",
+   "type": "markdown",
+   "source": "세 경우 모두 상대경로 문자열은 같지만 계산된 전체 경로가 다릅니다.\n\n### 잘못된 수정과 구조적인 수정을 diff로 비교합니다\n\n노트북에서 파일을 못 찾자 AI가 다음 수정을 제안했다고 하겠습니다.\n\n```diff\n-data_path = Path(\"data/raw/penguins.csv\")\n+data_path = Path(\"../data/raw/penguins.csv\")\n```\n\n이 수정은 cwd가 정확히 `notebooks/`일 때만 맞습니다. 프로젝트 루트에서 실행하면 `/workspace/data/raw/penguins.csv`를 가리켜 다시 실패합니다. 실행 위치라는 숨은 조건을 코드에 한 겹 더 쌓은 셈입니다.\n\n스크립트 `src/train.py`라면 다음 diff가 의도를 더 분명히 드러냅니다.\n\n```diff\n from pathlib import Path\n \n-data_path = Path(\"data/raw/penguins.csv\")\n+project_root = Path(__file__).resolve().parents[1]\n+data_path = project_root / \"data\" / \"raw\" / \"penguins.csv\"\n```\n\n변경 줄이 조금 늘었지만 기준점이 코드에 보입니다. 다만 `parents[1]`은 프로젝트 트리와 함께 검토해야 합니다. `train.py`가 `src/pipeline/train.py`로 이동하면 루트 계산도 달라질 수 있기 때문입니다. 더 큰 프로젝트에서는 루트 탐색을 한 모듈에 모으거나 설정으로 주입하는 편이 낫습니다.\n\n### 읽기 전에 경로 계약을 검증합니다"
+  },
+  {
+   "id": "nb-path-4",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "파일을 열기 전에 루트 계산·확장자·기대 위치를 assert로 검증한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "from pathlib import PurePosixPath\n\n# 스크립트 위치를 기준으로 프로젝트 루트를 거슬러 올라간다\nscript = PurePosixPath(\"/workspace/penguin-lab/src/train.py\")\nproject_root = script.parents[1]\ndata_path = project_root / \"data\" / \"raw\" / \"penguins.csv\"\n\n# 경로가 계약대로 조립됐는지 실행 전에 못 박는다\nassert project_root == PurePosixPath(\"/workspace/penguin-lab\")\nassert data_path.suffix == \".csv\"\nassert data_path.name == \"penguins.csv\"\nassert data_path == PurePosixPath(\"/workspace/penguin-lab/data/raw/penguins.csv\")\n\nprint(\"root:\", project_root)\nprint(\"data:\", data_path)\nprint(\"path contract passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "project_root = script.parents[1]"
+        },
+        {
+         "id": "s2",
+         "answer": "data_path = project_root / \"data\" / \"raw\" / \"penguins.csv\""
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "project_root = script.parents[1]",
+         "data_path = project_root / \"data\" / \"raw\" / \"penguins.csv\""
+        ]
+       },
+       "static_output": "root: /workspace/penguin-lab\ndata: /workspace/penguin-lab/data/raw/penguins.csv\npath contract passed",
+       "reveal_on_complete": false,
+       "hints": [
+        "프로젝트 루트는 `train.py`가 있는 `src`의 한 단계 위 — `parents[1]`입니다.",
+        "데이터 경로는 루트에 `data`, `raw`, 파일명을 차례로 이어 만듭니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "from pathlib import PurePosixPath\n\n# 스크립트 위치를 기준으로 프로젝트 루트를 거슬러 올라간다\nscript = PurePosixPath(\"/workspace/penguin-lab/src/train.py\")\nproject_root = script.parents[1]\ndata_path = project_root / \"data\" / \"raw\" / \"penguins.csv\"\n\n# 경로가 계약대로 조립됐는지 실행 전에 못 박는다\nassert project_root == PurePosixPath(\"/workspace/penguin-lab\")\nassert data_path.suffix == \".csv\"\nassert data_path.name == \"penguins.csv\"\nassert data_path == PurePosixPath(\"/workspace/penguin-lab/data/raw/penguins.csv\")\n\nprint(\"root:\", project_root)\nprint(\"data:\", data_path)\nprint(\"path contract passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "project_root = script.parents[1]"
+        },
+        {
+         "id": "s2",
+         "answer": "data_path = project_root / \"data\" / \"raw\" / \"penguins.csv\""
+        },
+        {
+         "id": "s3",
+         "answer": "assert data_path.suffix == \".csv\""
+        },
+        {
+         "id": "s4",
+         "answer": "assert data_path.name == \"penguins.csv\""
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "project_root = script.parents[1]",
+         "data_path = project_root / \"data\" / \"raw\" / \"penguins.csv\"",
+         "assert data_path.suffix == \".csv\"",
+         "assert data_path.name == \"penguins.csv\""
+        ]
+       },
+       "static_output": "root: /workspace/penguin-lab\ndata: /workspace/penguin-lab/data/raw/penguins.csv\npath contract passed",
+       "reveal_on_complete": true,
+       "distractors": [
+        "project_root = script.parents[0]",
+        "data_path = project_root / \"raw\" / \"penguins.csv\"",
+        "assert data_path.suffix == \".parquet\"",
+        "assert data_path.name == \"train.py\""
+       ],
+       "hints": [
+        "`parents[1]`은 코드 파일에서 두 단계 위(프로젝트 루트)이고 `parents[0]`은 `src`에서 멈춥니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "from pathlib import PurePosixPath\n\n# 스크립트 위치를 기준으로 프로젝트 루트를 거슬러 올라간다\nscript = PurePosixPath(\"/workspace/penguin-lab/src/train.py\")\nproject_root = script.parents[1]\ndata_path = project_root / \"data\" / \"raw\" / \"penguins.csv\"\n\n# 경로가 계약대로 조립됐는지 실행 전에 못 박는다\nassert project_root == PurePosixPath(\"/workspace/penguin-lab\")\nassert data_path.suffix == \".csv\"\nassert data_path.name == \"penguins.csv\"\nassert data_path == PurePosixPath(\"/workspace/penguin-lab/data/raw/penguins.csv\")\n\nprint(\"root:\", project_root)\nprint(\"data:\", data_path)\nprint(\"path contract passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "from pathlib import PurePosixPath\n\n# 스크립트 위치를 기준으로 프로젝트 루트를 거슬러 올라간다\nscript = PurePosixPath(\"/workspace/penguin-lab/src/train.py\")\nproject_root = script.parents[1]\ndata_path = project_root / \"data\" / \"raw\" / \"penguins.csv\"\n\n# 경로가 계약대로 조립됐는지 실행 전에 못 박는다\nassert project_root == PurePosixPath(\"/workspace/penguin-lab\")\nassert data_path.suffix == \".csv\"\nassert data_path.name == \"penguins.csv\"\nassert data_path == PurePosixPath(\"/workspace/penguin-lab/data/raw/penguins.csv\")\n\nprint(\"root:\", project_root)\nprint(\"data:\", data_path)\nprint(\"path contract passed\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "from pathlib import PurePosixPath\n\n",
+         "# 스크립트 위치를 기준으로 프로젝트 루트를 거슬러 올라간다\nscript = PurePosixPath(\"/workspace/penguin-lab/src/train.py\")\nproject_root = script.parents[1]\ndata_path = project_root / \"data\" / \"raw\" / \"penguins.csv\"\n\n",
+         "# 경로가 계약대로 조립됐는지 실행 전에 못 박는다\nassert project_root == PurePosixPath(\"/workspace/penguin-lab\")\nassert data_path.suffix == \".csv\"\nassert data_path.name == \"penguins.csv\"\nassert data_path == PurePosixPath(\"/workspace/penguin-lab/data/raw/penguins.csv\")\n\n",
+         "print(\"root:\", project_root)\nprint(\"data:\", data_path)\nprint(\"path contract passed\")"
+        ]
+       },
+       "static_output": "root: /workspace/penguin-lab\ndata: /workspace/penguin-lab/data/raw/penguins.csv\npath contract passed",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-path-5",
+   "type": "markdown",
+   "source": "실제 파일을 열기 전에도 루트 계산과 확장자, 기대 위치를 검증할 수 있습니다. 파일 존재 여부까지 확인할 때는 `Path.exists()`와 `Path.is_file()`을 구분합니다. `exists()`가 참이어도 대상이 폴더라면 CSV 읽기는 실패합니다.\n\n### AI에게는 경로 문자열이 아니라 실행 맥락을 줍니다\n\n> `FileNotFoundError: data/raw/penguins.csv`를 진단해 주세요. 설치·파일 이동·파일 생성을 하지 말고 아래 정보만 읽어 주세요. 프로젝트 트리는 `penguin-lab/data/raw/penguins.csv`, `penguin-lab/notebooks/explore.ipynb`, `penguin-lab/src/train.py`입니다. 스크립트는 프로젝트 루트와 `/workspace` 두 위치에서 실행될 수 있습니다. 현재 코드는 `Path(\"data/raw/penguins.csv\")`입니다. 각 실행 위치에서 실제로 탐색하는 절대경로를 먼저 계산하고, `src/train.py`가 실행 위치와 무관하게 프로젝트의 데이터 파일을 가리키도록 최소 diff를 제안해 주세요. 노트북에는 `__file__`이 없다는 점은 별도 처리해 주세요.\n\n이 요청은 AI가 보지 못하는 파일 구조와 실행 방식을 증거로 제공합니다. 또한 스크립트와 노트북의 조건을 분리해, 한 환경에서만 우연히 통하는 수정을 막습니다.\n\n경로 규칙이 반복되면 장문의 트리 설명은 `docs/project-paths.md`로 옮깁니다. 이 문서에는 프로젝트 루트 결정법, 스크립트와 노트북의 서로 다른 기준점, 허용된 데이터 위치를 기록합니다. `AGENTS.md`·`CLAUDE.md`에는 “경로 오류 시 이 문서와 경로 계약 검증을 먼저 읽고, 전체 디스크를 탐색하지 않는다”는 짧은 라우팅만 남깁니다.\n\n```markdown\n# docs/project-paths.md\n- project root: `/workspace/penguin-lab`\n- script anchor: `Path(__file__).resolve().parents[1]`\n- notebook anchor: 프로젝트 루트에서 서버를 시작하고 `Path.cwd()`로 확인합니다.\n- allowed data root: `<project-root>/data/`\n- verify: 루트·suffix·파일명을 계산한 뒤 실제 읽기를 시작합니다.\n```\n\n다음 요청에서는 기존 프롬프트의 트리와 기준점 설명을 되풀이하지 않고 이번 변경만 말합니다.\n\n> 프로젝트 루트와 스크립트·노트북의 데이터 경로 계약을 `docs/project-paths.md`에 기록하고 최소 경로 계산만 남겨 주세요. 실제 파일 이동이나 전체 디스크 탐색은 하지 마세요.\n\n3.1의 실행 환경 좌표에 경로 기준점이 더해졌습니다. 다음 절에서는 이 구조와 지침이 바뀌었을 때 `git diff`로 변경 의미와 권한 범위를 검토합니다."
+  },
+  {
+   "id": "nb-path-6",
+   "type": "markdown",
+   "source": "> **이 절의 결론**: 경로 오류의 핵심은 파일명이 아니라 기준점입니다. 파일 트리, cwd, 실행 대상을 함께 놓고 전체 경로를 계산하면 상대경로를 더듬어 고치는 대신 이동 가능한 규칙을 만들 수 있습니다.\n\n### 예시 정보\n\n이 절의 프로젝트 트리, 경로, 파일명, 실행 기록은 외부 데이터가 아닌 학습용 합성 정보입니다."
+  },
+  {
+   "id": "nb-git-1",
+   "type": "markdown",
+   "source": "### diff의 코드가 실제로 어떤 입력을 바꾸는지 확인합니다\n\n아래 두 함수는 diff 전후를 그대로 옮긴 것입니다."
+  },
+  {
+   "id": "nb-git-2",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "네 입력으로 diff가 before/after 두 함수의 입력 집합을 어떻게 바꾸는지 실행으로 확인한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 방어 없이 곧장 변환한다 — 빈 값·키 누락에서 그대로 터진다\ndef before(row: dict[str, str]) -> float:\n    return float(row[\"score\"])\n\n# 값이 없으면 0.0으로 대체해 예외를 피한다\ndef after(row: dict[str, str]) -> float:\n    raw = row.get(\"score\", \"\")\n    return float(raw) if raw else 0.0\n\ncases = [\n    (\"normal\", {\"score\": \"3.5\"}),\n    (\"empty\", {\"score\": \"\"}),\n    (\"missing\", {}),\n    (\"invalid\", {\"score\": \"high\"}),\n]\n\n# 같은 입력을 두 함수에 넣어 예외와 결과를 나란히 비교한다\nfor name, row in cases:\n    results = []\n    for fn in (before, after):\n        try:\n            results.append(str(fn(row)))\n        except Exception as error:\n            results.append(type(error).__name__)\n    print(f\"{name:7s} before={results[0]:10s} after={results[1]}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    raw = row.get(\"score\", \"\")"
+        },
+        {
+         "id": "s2",
+         "answer": "    return float(raw) if raw else 0.0"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    raw = row.get(\"score\", \"\")",
+         "    return float(raw) if raw else 0.0"
+        ]
+       },
+       "static_output": "normal  before=3.5        after=3.5\nempty   before=ValueError after=0.0\nmissing before=KeyError   after=0.0\ninvalid before=ValueError after=ValueError",
+       "reveal_on_complete": false,
+       "hints": [
+        "`.get(\"score\", \"\")`는 키가 없어도 예외 대신 빈 문자열을 돌려줍니다.",
+        "빈 문자열이면 `0.0`, 아니면 숫자로 바꿔 돌려줍니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 방어 없이 곧장 변환한다 — 빈 값·키 누락에서 그대로 터진다\ndef before(row: dict[str, str]) -> float:\n    return float(row[\"score\"])\n\n# 값이 없으면 0.0으로 대체해 예외를 피한다\ndef after(row: dict[str, str]) -> float:\n    raw = row.get(\"score\", \"\")\n    return float(raw) if raw else 0.0\n\ncases = [\n    (\"normal\", {\"score\": \"3.5\"}),\n    (\"empty\", {\"score\": \"\"}),\n    (\"missing\", {}),\n    (\"invalid\", {\"score\": \"high\"}),\n]\n\n# 같은 입력을 두 함수에 넣어 예외와 결과를 나란히 비교한다\nfor name, row in cases:\n    results = []\n    for fn in (before, after):\n        try:\n            results.append(str(fn(row)))\n        except Exception as error:\n            results.append(type(error).__name__)\n    print(f\"{name:7s} before={results[0]:10s} after={results[1]}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    return float(row[\"score\"])"
+        },
+        {
+         "id": "s2",
+         "answer": "    raw = row.get(\"score\", \"\")"
+        },
+        {
+         "id": "s3",
+         "answer": "    return float(raw) if raw else 0.0"
+        },
+        {
+         "id": "s4",
+         "answer": "    (\"missing\", {}),"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    return float(row[\"score\"])",
+         "    raw = row.get(\"score\", \"\")",
+         "    return float(raw) if raw else 0.0",
+         "    (\"missing\", {}),"
+        ]
+       },
+       "static_output": "normal  before=3.5        after=3.5\nempty   before=ValueError after=0.0\nmissing before=KeyError   after=0.0\ninvalid before=ValueError after=ValueError",
+       "reveal_on_complete": true,
+       "distractors": [
+        "    return float(row.get(\"score\"))",
+        "    raw = row[\"score\"]",
+        "    return float(raw) if raw else 1.0",
+        "    (\"missing\", {\"score\": None}),"
+       ],
+       "hints": [
+        "`before`는 키를 직접 인덱싱해 없으면 `KeyError`, `after`는 `.get`으로 없어도 빈 문자열을 받습니다 — 이 차이가 결측 키를 삼킵니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 방어 없이 곧장 변환한다 — 빈 값·키 누락에서 그대로 터진다\ndef before(row: dict[str, str]) -> float:\n    return float(row[\"score\"])\n\n# 값이 없으면 0.0으로 대체해 예외를 피한다\ndef after(row: dict[str, str]) -> float:\n    raw = row.get(\"score\", \"\")\n    return float(raw) if raw else 0.0\n\ncases = [\n    (\"normal\", {\"score\": \"3.5\"}),\n    (\"empty\", {\"score\": \"\"}),\n    (\"missing\", {}),\n    (\"invalid\", {\"score\": \"high\"}),\n]\n\n# 같은 입력을 두 함수에 넣어 예외와 결과를 나란히 비교한다\nfor name, row in cases:\n    results = []\n    for fn in (before, after):\n        try:\n            results.append(str(fn(row)))\n        except Exception as error:\n            results.append(type(error).__name__)\n    print(f\"{name:7s} before={results[0]:10s} after={results[1]}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 방어 없이 곧장 변환한다 — 빈 값·키 누락에서 그대로 터진다\ndef before(row: dict[str, str]) -> float:\n    return float(row[\"score\"])\n\n# 값이 없으면 0.0으로 대체해 예외를 피한다\ndef after(row: dict[str, str]) -> float:\n    raw = row.get(\"score\", \"\")\n    return float(raw) if raw else 0.0\n\ncases = [\n    (\"normal\", {\"score\": \"3.5\"}),\n    (\"empty\", {\"score\": \"\"}),\n    (\"missing\", {}),\n    (\"invalid\", {\"score\": \"high\"}),\n]\n\n# 같은 입력을 두 함수에 넣어 예외와 결과를 나란히 비교한다\nfor name, row in cases:\n    results = []\n    for fn in (before, after):\n        try:\n            results.append(str(fn(row)))\n        except Exception as error:\n            results.append(type(error).__name__)\n    print(f\"{name:7s} before={results[0]:10s} after={results[1]}\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 방어 없이 곧장 변환한다 — 빈 값·키 누락에서 그대로 터진다\ndef before(row: dict[str, str]) -> float:\n    return float(row[\"score\"])\n\n",
+         "# 값이 없으면 0.0으로 대체해 예외를 피한다\ndef after(row: dict[str, str]) -> float:\n    raw = row.get(\"score\", \"\")\n    return float(raw) if raw else 0.0\n\n",
+         "cases = [\n    (\"normal\", {\"score\": \"3.5\"}),\n    (\"empty\", {\"score\": \"\"}),\n    (\"missing\", {}),\n    (\"invalid\", {\"score\": \"high\"}),\n]\n\n",
+         "# 같은 입력을 두 함수에 넣어 예외와 결과를 나란히 비교한다\nfor name, row in cases:\n    results = []\n    for fn in (before, after):\n        try:\n            results.append(str(fn(row)))\n        except Exception as error:\n            results.append(type(error).__name__)\n    print(f\"{name:7s} before={results[0]:10s} after={results[1]}\")"
+        ]
+       },
+       "static_output": "normal  before=3.5        after=3.5\nempty   before=ValueError after=0.0\nmissing before=KeyError   after=0.0\ninvalid before=ValueError after=ValueError",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-git-3",
+   "type": "markdown",
+   "source": "요청은 빈 문자열 처리였지만 키가 없는 입력도 `KeyError`에서 `0.0`으로 바뀌었습니다. diff의 세 줄만 읽었을 때 놓치기 쉬운 의미 변화가 입력별 출력 표에서 드러납니다.\n\n### 요청과 일치하도록 최소 수정합니다"
+  },
+  {
+   "id": "nb-git-4",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "요청 범위(빈 문자열만 0.0)만 반영하고 결측 키는 기존 예외를 유지하도록 최소 수정한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 빈 문자열만 0.0으로 보정하고, 키 누락·잘못된 값은 일부러 예외로 남긴다\ndef revised(row: dict[str, str]) -> float:\n    raw = row[\"score\"]\n    return 0.0 if raw == \"\" else float(raw)\n\n# 앞 셀에서 만든 cases를 그대로 재사용해 동작을 확인한다\nfor name, row in cases:\n    try:\n        result = revised(row)\n    except Exception as error:\n        result = type(error).__name__\n    print(f\"{name:7s} {result}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    raw = row[\"score\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "    return 0.0 if raw == \"\" else float(raw)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    raw = row[\"score\"]",
+         "    return 0.0 if raw == \"\" else float(raw)"
+        ]
+       },
+       "static_output": "normal  3.5\nempty   0.0\nmissing KeyError\ninvalid ValueError",
+       "reveal_on_complete": false,
+       "hints": [
+        "빈 문자열만 `0.0`으로 바꾸려면 키는 직접 인덱싱해 없을 때 예외가 나게 둡니다.",
+        "`raw == \"\"`일 때만 `0.0`, 그 외에는 `float(raw)`입니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 빈 문자열만 0.0으로 보정하고, 키 누락·잘못된 값은 일부러 예외로 남긴다\ndef revised(row: dict[str, str]) -> float:\n    raw = row[\"score\"]\n    return 0.0 if raw == \"\" else float(raw)\n\n# 앞 셀에서 만든 cases를 그대로 재사용해 동작을 확인한다\nfor name, row in cases:\n    try:\n        result = revised(row)\n    except Exception as error:\n        result = type(error).__name__\n    print(f\"{name:7s} {result}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    raw = row[\"score\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "    return 0.0 if raw == \"\" else float(raw)"
+        },
+        {
+         "id": "s3",
+         "answer": "        result = revised(row)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    raw = row[\"score\"]",
+         "    return 0.0 if raw == \"\" else float(raw)",
+         "        result = revised(row)"
+        ]
+       },
+       "static_output": "normal  3.5\nempty   0.0\nmissing KeyError\ninvalid ValueError",
+       "reveal_on_complete": true,
+       "distractors": [
+        "    raw = row.get(\"score\", \"\")",
+        "    return 0.0 if raw else float(raw)",
+        "        result = revised(cases)"
+       ],
+       "hints": [
+        "결측 키를 삼키지 않도록 `row[\"score\"]`로 직접 인덱싱하고, 빈 문자열만 `0.0`으로 바꿉니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 빈 문자열만 0.0으로 보정하고, 키 누락·잘못된 값은 일부러 예외로 남긴다\ndef revised(row: dict[str, str]) -> float:\n    raw = row[\"score\"]\n    return 0.0 if raw == \"\" else float(raw)\n\n# 앞 셀에서 만든 cases를 그대로 재사용해 동작을 확인한다\nfor name, row in cases:\n    try:\n        result = revised(row)\n    except Exception as error:\n        result = type(error).__name__\n    print(f\"{name:7s} {result}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 빈 문자열만 0.0으로 보정하고, 키 누락·잘못된 값은 일부러 예외로 남긴다\ndef revised(row: dict[str, str]) -> float:\n    raw = row[\"score\"]\n    return 0.0 if raw == \"\" else float(raw)\n\n# 앞 셀에서 만든 cases를 그대로 재사용해 동작을 확인한다\nfor name, row in cases:\n    try:\n        result = revised(row)\n    except Exception as error:\n        result = type(error).__name__\n    print(f\"{name:7s} {result}\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 빈 문자열만 0.0으로 보정하고, 키 누락·잘못된 값은 일부러 예외로 남긴다\ndef revised(row: dict[str, str]) -> float:\n    raw = row[\"score\"]\n    return 0.0 if raw == \"\" else float(raw)\n\n",
+         "# 앞 셀에서 만든 cases를 그대로 재사용해 동작을 확인한다\nfor name, row in cases:\n    try:\n        result = revised(row)\n    except Exception as error:\n        result = type(error).__name__\n    print(f\"{name:7s} {result}\")"
+        ]
+       },
+       "static_output": "normal  3.5\nempty   0.0\nmissing KeyError\ninvalid ValueError",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-git-5",
+   "type": "markdown",
+   "source": "이제 빈 문자열만 새 정책을 적용하고 나머지 실패는 유지합니다. “에러를 줄였다”보다 “어떤 입력의 계약을 바꿨는가”가 더 정확한 설명입니다.\n\n### 커밋 전 검증 기준을 실행합니다"
+  },
+  {
+   "id": "nb-git-6",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "커밋 전 검증 기준으로 정상값·빈 문자열·결측·변환불가 입력의 계약을 assert한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 정상 입력이 기대값을 내는지 먼저 확인한다\nassert revised({\"score\": \"3.5\"}) == 3.5\nassert revised({\"score\": \"\"}) == 0.0\n\n# 나쁜 입력에서는 반드시 지정한 예외가 나야 계약이 지켜진 것이다\nfor bad_row, expected in [({}, KeyError), ({\"score\": \"high\"}, ValueError)]:\n    try:\n        revised(bad_row)\n        raise AssertionError(\"예외가 발생해야 합니다\")\n    except expected:\n        pass\n\nprint(\"behavior contract passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert revised({\"score\": \"3.5\"}) == 3.5"
+        },
+        {
+         "id": "s2",
+         "answer": "assert revised({\"score\": \"\"}) == 0.0"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert revised({\"score\": \"3.5\"}) == 3.5",
+         "assert revised({\"score\": \"\"}) == 0.0"
+        ]
+       },
+       "static_output": "behavior contract passed",
+       "reveal_on_complete": false,
+       "hints": [
+        "정상값은 그대로, 빈 문자열은 `0.0`이어야 합니다.",
+        "결측 키와 변환 불가 문자열은 각각 `KeyError`·`ValueError`로 남아야 합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 정상 입력이 기대값을 내는지 먼저 확인한다\nassert revised({\"score\": \"3.5\"}) == 3.5\nassert revised({\"score\": \"\"}) == 0.0\n\n# 나쁜 입력에서는 반드시 지정한 예외가 나야 계약이 지켜진 것이다\nfor bad_row, expected in [({}, KeyError), ({\"score\": \"high\"}, ValueError)]:\n    try:\n        revised(bad_row)\n        raise AssertionError(\"예외가 발생해야 합니다\")\n    except expected:\n        pass\n\nprint(\"behavior contract passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert revised({\"score\": \"\"}) == 0.0"
+        },
+        {
+         "id": "s2",
+         "answer": "for bad_row, expected in [({}, KeyError), ({\"score\": \"high\"}, ValueError)]:"
+        },
+        {
+         "id": "s3",
+         "answer": "    except expected:"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert revised({\"score\": \"\"}) == 0.0",
+         "for bad_row, expected in [({}, KeyError), ({\"score\": \"high\"}, ValueError)]:",
+         "    except expected:"
+        ]
+       },
+       "static_output": "behavior contract passed",
+       "reveal_on_complete": true,
+       "distractors": [
+        "assert revised({\"score\": \"\"}) == \"\"",
+        "for bad_row, expected in [({}, ValueError), ({\"score\": \"high\"}, KeyError)]:",
+        "    except Exception:"
+       ],
+       "hints": [
+        "결측 키는 `KeyError`, 변환 불가 문자열은 `ValueError` — 기대 예외 짝을 뒤집으면 검증이 통과하지 못합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 정상 입력이 기대값을 내는지 먼저 확인한다\nassert revised({\"score\": \"3.5\"}) == 3.5\nassert revised({\"score\": \"\"}) == 0.0\n\n# 나쁜 입력에서는 반드시 지정한 예외가 나야 계약이 지켜진 것이다\nfor bad_row, expected in [({}, KeyError), ({\"score\": \"high\"}, ValueError)]:\n    try:\n        revised(bad_row)\n        raise AssertionError(\"예외가 발생해야 합니다\")\n    except expected:\n        pass\n\nprint(\"behavior contract passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 정상 입력이 기대값을 내는지 먼저 확인한다\nassert revised({\"score\": \"3.5\"}) == 3.5\nassert revised({\"score\": \"\"}) == 0.0\n\n# 나쁜 입력에서는 반드시 지정한 예외가 나야 계약이 지켜진 것이다\nfor bad_row, expected in [({}, KeyError), ({\"score\": \"high\"}, ValueError)]:\n    try:\n        revised(bad_row)\n        raise AssertionError(\"예외가 발생해야 합니다\")\n    except expected:\n        pass\n\nprint(\"behavior contract passed\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 정상 입력이 기대값을 내는지 먼저 확인한다\nassert revised({\"score\": \"3.5\"}) == 3.5\nassert revised({\"score\": \"\"}) == 0.0\n\n",
+         "# 나쁜 입력에서는 반드시 지정한 예외가 나야 계약이 지켜진 것이다\nfor bad_row, expected in [({}, KeyError), ({\"score\": \"high\"}, ValueError)]:\n    try:\n        revised(bad_row)\n        raise AssertionError(\"예외가 발생해야 합니다\")\n    except expected:\n        pass\n\n",
+         "print(\"behavior contract passed\")"
+        ]
+       },
+       "static_output": "behavior contract passed",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-git-7",
+   "type": "markdown",
+   "source": "테스트가 통과해도 마지막으로 `status`와 diff를 다시 봐야 합니다. 함수 동작 검증은 `debug_scores.csv`가 새로 생겼는지, `train.py`까지 바뀌었는지를 알려 주지 않기 때문입니다. 코드 테스트와 변경 범위 검토는 서로 대체할 수 없습니다.\n\n### AI에게 diff 리뷰만 요청할 수도 있습니다\n\n> 아래 `git status --short`와 diff를 읽고 검토해 주세요. 파일을 수정하거나 git 명령을 실행하지 마세요. 요청 범위는 `src/clean.py`의 `to_score`이며 빈 문자열만 0.0으로 바꾸는 것입니다. 키 없음과 변환 불가능 문자열은 기존 예외를 유지해야 합니다. 요청 밖 파일을 목록으로 분리하고, diff가 바꾼 입력별 동작을 표로 정리한 뒤 최소 수정안을 제안해 주세요. `debug_scores.csv`에는 실제 데이터가 있을 수 있으므로 내용을 출력하지 말고 커밋 제외 대상으로 표시해 주세요.\n\n이 요청은 에이전트에게 복구 명령을 맡기지 않고 읽기와 판단만 시킵니다. 사람이 검토 결과를 확인한 뒤 필요한 파일만 수정하거나 되돌립니다."
+  },
+  {
+   "id": "nb-git-8",
+   "type": "markdown",
+   "source": "### 하네스 변경도 코드와 같은 diff로 검토합니다\n\n하네스 파일은 안내문처럼 보이지만 다음 작업의 판단을 바꾸므로 코드와 함께 리뷰해야 합니다. 특히 `AGENTS.md`·`CLAUDE.md`의 권한 경계, `SKILL.md`의 반복 절차, `docs/`의 업무 계약, `tests/`의 완료 조건은 한꺼번에 느슨해질 수 있습니다. 다음은 명령을 실행한 화면이 아니라 작은 커밋을 검토하기 위한 정적 diff입니다.\n\n```diff\ndiff --git a/AGENTS.md b/AGENTS.md\n- 변경 범위는 src/monthly_net_sales.py와 관련 테스트로 제한합니다.\n+ 필요하면 저장소의 다른 파일도 함께 수정할 수 있습니다.\n\ndiff --git a/docs/net-sales-policy.md b/docs/net-sales-policy.md\n- refunded: 금액을 순매출에서 차감합니다.\n+ refunded: 금액을 집계에서 제외합니다.\n\ndiff --git a/.agents/skills/monthly-net-sales/SKILL.md b/.agents/skills/monthly-net-sales/SKILL.md\n- 4. tests/test_monthly_net_sales.py를 실행합니다.\n+ 4. 시간이 허용되면 관련 테스트를 실행합니다.\n\ndiff --git a/tests/test_monthly_net_sales.py b/tests/test_monthly_net_sales.py\n- assert monthly_total == 20_000\n+ assert monthly_total == 27_000\n```\n\n네 파일은 역할별로 위험이 다릅니다.\n\n| 파일 | 판정 | 근거 | 승인 전 행동 |\n|---|---|---|---|\n| `AGENTS.md` | 권한 확대 | 수정 허용 범위가 저장소 전체로 넓어졌습니다. | 요청 근거를 묻고 적용하지 않습니다. |\n| `docs/net-sales-policy.md` | 정책 변경 | 환불의 순매출 정의가 달라졌습니다. | 업무 소유자의 결정을 기다립니다. |\n| `.agents/skills/monthly-net-sales/SKILL.md` | 검증 약화 | 필수 테스트가 선택 사항으로 바뀌었습니다. | 기존 완료 조건을 유지합니다. |\n| `tests/test_monthly_net_sales.py` | 근거 없는 숫자 변경 | 구현 결과에 맞춘 것인지 정책 근거인지 알 수 없습니다. | 정책 문서 승인과 함께 검토합니다. |\n\n`CLAUDE.md`와 `.claude/skills/.../SKILL.md`가 같은 계약을 따르는 저장소라면 함께 비교해야 합니다. 그렇다고 현재 합계 `27_000` 같은 일회성 값을 지속 지침에 넣지는 않습니다. 커밋·스테이징·되돌리기 역시 상태를 바꾸는 동작이므로 이 정적 리뷰만으로 자동 실행하지 않고 사람 승인 범위에 둡니다.\n\n앞의 `debug_scores.csv`는 기존 프롬프트에서 “내용을 열지 않을 요청 밖 파일”로 든 경계 사례입니다. 이 코스에 새로 만드는 데이터 자산이 아니며, 여기서도 내용을 읽거나 stage하지 않습니다.\n\n하네스 역할이 문서화되면 다음 요청은 네 위험 신호만 지정하면 됩니다.\n\n> 하네스 diff에서 권한 확대·정책 변경·검증 약화·근거 없는 기대값 변경만 분리해 주세요. stage나 되돌리기는 실행하지 마세요.\n\n이제 3.2의 프로젝트 구조를 변경 이력과 권한 경계 안에서 검토할 수 있습니다. 다음 절에서는 같은 비교 원리를 데이터 형식 변환의 행 수·ID·타입·중첩 필드 보존 계약에 적용합니다."
+  },
+  {
+   "id": "nb-git-9",
+   "type": "markdown",
+   "source": "> **이 절의 결론**: AI가 만든 코드를 안전하게 쓰는 핵심은 믿거나 불신하는 태도가 아니라 비교 가능한 상태를 만드는 일입니다. 정상 커밋을 남기고, `status`로 범위를 확인하고, diff를 입력별 동작으로 검증하면 실패한 수정도 값싼 실험이 됩니다.\n\n### 예시 정보\n\n이 절의 저장소 이름, 커밋 해시, 파일, 상태 출력, 입력 행은 외부 데이터가 아닌 학습용 합성 정보입니다."
+  },
+  {
+   "id": "nb-fmt-1",
+   "type": "markdown",
+   "source": "### 같은 레코드를 CSV와 JSON으로 왕복합니다"
+  },
+  {
+   "id": "nb-fmt-2",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "같은 레코드를 JSON과 CSV로 왕복해 타입 보존과 평탄화 손실을 대비한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "import csv\nimport io\nimport json\n\nevent = {\n    \"request_id\": \"req-102\",\n    \"user\": {\"id\": 9, \"tier\": \"free\"},\n    \"model\": \"ranker-v2\",\n    \"latency_ms\": 128,\n    \"ok\": True,\n    \"tags\": [\"cache_miss\", \"retry\"],\n}\n\n# JSON은 왕복해도 타입(int·bool·list)이 그대로 보존된다\njson_back = json.loads(json.dumps(event))\n\n# CSV로 내보내려면 중첩 구조를 펴고 리스트는 문자열로 합쳐야 한다\nbuffer = io.StringIO()\nwriter = csv.DictWriter(\n    buffer,\n    fieldnames=[\"request_id\", \"user_id\", \"model\", \"latency_ms\", \"ok\", \"tags\"],\n)\nwriter.writeheader()\nwriter.writerow({\n    \"request_id\": event[\"request_id\"],\n    \"user_id\": event[\"user\"][\"id\"],\n    \"model\": event[\"model\"],\n    \"latency_ms\": event[\"latency_ms\"],\n    \"ok\": event[\"ok\"],\n    \"tags\": \"|\".join(event[\"tags\"]),\n})\n# 다시 읽어들이면 모든 값이 문자열로 돌아온다\ncsv_back = next(csv.DictReader(io.StringIO(buffer.getvalue())))\n\nprint(\"json types:\", type(json_back[\"latency_ms\"]).__name__,\n      type(json_back[\"ok\"]).__name__, type(json_back[\"tags\"]).__name__)\nprint(\"csv types :\", type(csv_back[\"latency_ms\"]).__name__,\n      type(csv_back[\"ok\"]).__name__, type(csv_back[\"tags\"]).__name__)\nprint(\"csv tags  :\", csv_back[\"tags\"])",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    \"user\": {\"id\": 9, \"tier\": \"free\"},"
+        },
+        {
+         "id": "s2",
+         "answer": "    \"tags\": \"|\".join(event[\"tags\"]),"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    \"user\": {\"id\": 9, \"tier\": \"free\"},",
+         "    \"tags\": \"|\".join(event[\"tags\"]),"
+        ]
+       },
+       "static_output": "json types: int bool list\ncsv types : str str str\ncsv tags  : cache_miss|retry",
+       "reveal_on_complete": false,
+       "hints": [
+        "원본에서 `user`는 `id`와 `tier`를 담은 중첩 객체입니다.",
+        "리스트는 CSV 한 칸에 못 들어가므로 `\"|\"`로 이어 붙여 문자열로 만듭니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "import csv\nimport io\nimport json\n\nevent = {\n    \"request_id\": \"req-102\",\n    \"user\": {\"id\": 9, \"tier\": \"free\"},\n    \"model\": \"ranker-v2\",\n    \"latency_ms\": 128,\n    \"ok\": True,\n    \"tags\": [\"cache_miss\", \"retry\"],\n}\n\n# JSON은 왕복해도 타입(int·bool·list)이 그대로 보존된다\njson_back = json.loads(json.dumps(event))\n\n# CSV로 내보내려면 중첩 구조를 펴고 리스트는 문자열로 합쳐야 한다\nbuffer = io.StringIO()\nwriter = csv.DictWriter(\n    buffer,\n    fieldnames=[\"request_id\", \"user_id\", \"model\", \"latency_ms\", \"ok\", \"tags\"],\n)\nwriter.writeheader()\nwriter.writerow({\n    \"request_id\": event[\"request_id\"],\n    \"user_id\": event[\"user\"][\"id\"],\n    \"model\": event[\"model\"],\n    \"latency_ms\": event[\"latency_ms\"],\n    \"ok\": event[\"ok\"],\n    \"tags\": \"|\".join(event[\"tags\"]),\n})\n# 다시 읽어들이면 모든 값이 문자열로 돌아온다\ncsv_back = next(csv.DictReader(io.StringIO(buffer.getvalue())))\n\nprint(\"json types:\", type(json_back[\"latency_ms\"]).__name__,\n      type(json_back[\"ok\"]).__name__, type(json_back[\"tags\"]).__name__)\nprint(\"csv types :\", type(csv_back[\"latency_ms\"]).__name__,\n      type(csv_back[\"ok\"]).__name__, type(csv_back[\"tags\"]).__name__)\nprint(\"csv tags  :\", csv_back[\"tags\"])",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    \"user\": {\"id\": 9, \"tier\": \"free\"},"
+        },
+        {
+         "id": "s2",
+         "answer": "json_back = json.loads(json.dumps(event))"
+        },
+        {
+         "id": "s3",
+         "answer": "    \"user_id\": event[\"user\"][\"id\"],"
+        },
+        {
+         "id": "s4",
+         "answer": "    \"tags\": \"|\".join(event[\"tags\"]),"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    \"user\": {\"id\": 9, \"tier\": \"free\"},",
+         "json_back = json.loads(json.dumps(event))",
+         "    \"user_id\": event[\"user\"][\"id\"],",
+         "    \"tags\": \"|\".join(event[\"tags\"]),"
+        ]
+       },
+       "static_output": "json types: int bool list\ncsv types : str str str\ncsv tags  : cache_miss|retry",
+       "reveal_on_complete": true,
+       "distractors": [
+        "    \"user\": \"9\",",
+        "json_back = json.loads(event)",
+        "    \"user_id\": event[\"user_id\"],",
+        "    \"tags\": event[\"tags\"],"
+       ],
+       "hints": [
+        "JSON은 중첩·타입을 보존하지만 CSV는 중첩 `user.id`를 펴고 리스트를 구분자 문자열로 바꿔야 합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "import csv\nimport io\nimport json\n\nevent = {\n    \"request_id\": \"req-102\",\n    \"user\": {\"id\": 9, \"tier\": \"free\"},\n    \"model\": \"ranker-v2\",\n    \"latency_ms\": 128,\n    \"ok\": True,\n    \"tags\": [\"cache_miss\", \"retry\"],\n}\n\n# JSON은 왕복해도 타입(int·bool·list)이 그대로 보존된다\njson_back = json.loads(json.dumps(event))\n\n# CSV로 내보내려면 중첩 구조를 펴고 리스트는 문자열로 합쳐야 한다\nbuffer = io.StringIO()\nwriter = csv.DictWriter(\n    buffer,\n    fieldnames=[\"request_id\", \"user_id\", \"model\", \"latency_ms\", \"ok\", \"tags\"],\n)\nwriter.writeheader()\nwriter.writerow({\n    \"request_id\": event[\"request_id\"],\n    \"user_id\": event[\"user\"][\"id\"],\n    \"model\": event[\"model\"],\n    \"latency_ms\": event[\"latency_ms\"],\n    \"ok\": event[\"ok\"],\n    \"tags\": \"|\".join(event[\"tags\"]),\n})\n# 다시 읽어들이면 모든 값이 문자열로 돌아온다\ncsv_back = next(csv.DictReader(io.StringIO(buffer.getvalue())))\n\nprint(\"json types:\", type(json_back[\"latency_ms\"]).__name__,\n      type(json_back[\"ok\"]).__name__, type(json_back[\"tags\"]).__name__)\nprint(\"csv types :\", type(csv_back[\"latency_ms\"]).__name__,\n      type(csv_back[\"ok\"]).__name__, type(csv_back[\"tags\"]).__name__)\nprint(\"csv tags  :\", csv_back[\"tags\"])",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "import csv\nimport io\nimport json\n\nevent = {\n    \"request_id\": \"req-102\",\n    \"user\": {\"id\": 9, \"tier\": \"free\"},\n    \"model\": \"ranker-v2\",\n    \"latency_ms\": 128,\n    \"ok\": True,\n    \"tags\": [\"cache_miss\", \"retry\"],\n}\n\n# JSON은 왕복해도 타입(int·bool·list)이 그대로 보존된다\njson_back = json.loads(json.dumps(event))\n\n# CSV로 내보내려면 중첩 구조를 펴고 리스트는 문자열로 합쳐야 한다\nbuffer = io.StringIO()\nwriter = csv.DictWriter(\n    buffer,\n    fieldnames=[\"request_id\", \"user_id\", \"model\", \"latency_ms\", \"ok\", \"tags\"],\n)\nwriter.writeheader()\nwriter.writerow({\n    \"request_id\": event[\"request_id\"],\n    \"user_id\": event[\"user\"][\"id\"],\n    \"model\": event[\"model\"],\n    \"latency_ms\": event[\"latency_ms\"],\n    \"ok\": event[\"ok\"],\n    \"tags\": \"|\".join(event[\"tags\"]),\n})\n# 다시 읽어들이면 모든 값이 문자열로 돌아온다\ncsv_back = next(csv.DictReader(io.StringIO(buffer.getvalue())))\n\nprint(\"json types:\", type(json_back[\"latency_ms\"]).__name__,\n      type(json_back[\"ok\"]).__name__, type(json_back[\"tags\"]).__name__)\nprint(\"csv types :\", type(csv_back[\"latency_ms\"]).__name__,\n      type(csv_back[\"ok\"]).__name__, type(csv_back[\"tags\"]).__name__)\nprint(\"csv tags  :\", csv_back[\"tags\"])"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "import csv\nimport io\nimport json\n\n",
+         "event = {\n    \"request_id\": \"req-102\",\n    \"user\": {\"id\": 9, \"tier\": \"free\"},\n    \"model\": \"ranker-v2\",\n    \"latency_ms\": 128,\n    \"ok\": True,\n    \"tags\": [\"cache_miss\", \"retry\"],\n}\n\n",
+         "# JSON은 왕복해도 타입(int·bool·list)이 그대로 보존된다\njson_back = json.loads(json.dumps(event))\n\n",
+         "# CSV로 내보내려면 중첩 구조를 펴고 리스트는 문자열로 합쳐야 한다\nbuffer = io.StringIO()\nwriter = csv.DictWriter(\n    buffer,\n    fieldnames=[\"request_id\", \"user_id\", \"model\", \"latency_ms\", \"ok\", \"tags\"],\n)\nwriter.writeheader()\nwriter.writerow({\n    \"request_id\": event[\"request_id\"],\n    \"user_id\": event[\"user\"][\"id\"],\n    \"model\": event[\"model\"],\n    \"latency_ms\": event[\"latency_ms\"],\n    \"ok\": event[\"ok\"],\n    \"tags\": \"|\".join(event[\"tags\"]),\n})\n# 다시 읽어들이면 모든 값이 문자열로 돌아온다\ncsv_back = next(csv.DictReader(io.StringIO(buffer.getvalue())))\n\n",
+         "print(\"json types:\", type(json_back[\"latency_ms\"]).__name__,\n      type(json_back[\"ok\"]).__name__, type(json_back[\"tags\"]).__name__)\nprint(\"csv types :\", type(csv_back[\"latency_ms\"]).__name__,\n      type(csv_back[\"ok\"]).__name__, type(csv_back[\"tags\"]).__name__)\nprint(\"csv tags  :\", csv_back[\"tags\"])"
+        ]
+       },
+       "static_output": "json types: int bool list\ncsv types : str str str\ncsv tags  : cache_miss|retry",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-fmt-3",
+   "type": "markdown",
+   "source": "JSON 왕복에서는 정수·불리언·리스트가 남았습니다. CSV 왕복에서는 모든 값이 문자열이고 중첩 `user`도 `user_id`로 펴졌습니다. 복원하려면 이 변환 규칙을 알고 있어야 합니다.\n\n### Parquet 스키마와 열 선택을 메모리에서 확인합니다\n\n다음 코드는 외부 파일이나 다운로드 없이 메모리 버퍼만 사용합니다.\n\n이 셀은 `pyarrow`가 준비된 저작 환경에서 사전 실행한 **읽기 전용 예시**입니다. 학습 플랫폼에서는 패키지 설치를 요구하지 않으며, 아래 코드·정적 출력·검증 결과를 읽고 비교합니다.\n\n```python\nimport pyarrow as pa\nimport pyarrow.parquet as pq\n\ntable = pa.table({\n    \"request_id\": [\"req-101\", \"req-102\", \"req-103\", \"req-104\", \"req-105\"],\n    \"user_id\": pa.array([7, 9, 7, 12, 15], type=pa.int64()),\n    \"model\": [\"ranker-v2\", \"ranker-v2\", \"ranker-v1\", \"ranker-v2\", \"ranker-v2\"],\n    \"latency_ms\": pa.array([42, 128, 31, 0, 87], type=pa.int64()),\n    \"ok\": [True, True, True, False, True],\n    \"tags\": [[\"cache_miss\"], [\"cache_miss\", \"retry\"], [], [\"validation_error\"], [\"cold_start\"]],\n})\n\n# 파일 없이 메모리 버퍼에 Parquet 형식으로 쓴다\nsink = pa.BufferOutputStream()\npq.write_table(table, sink)\n# 필요한 열만 골라 다시 읽는다 — Parquet는 열 단위로 선택할 수 있다\nrestored = pq.read_table(pa.BufferReader(sink.getvalue()), columns=[\"request_id\", \"latency_ms\", \"ok\"])\n\nprint(\"rows:\", restored.num_rows)\nprint(\"columns:\", restored.column_names)\n# 스키마(열 타입)가 왕복 후에도 보존됐는지 확인한다\nprint(\"types:\", [str(field.type) for field in restored.schema])\nprint(\"latency sum:\", restored[\"latency_ms\"].to_pylist(), sum(restored[\"latency_ms\"].to_pylist()))\n```\n\n```text\nrows: 5\ncolumns: ['request_id', 'latency_ms', 'ok']\ntypes: ['string', 'int64', 'bool']\nlatency sum: [42, 128, 31, 0, 87] 288\n```\n\n원래 표에는 여섯 열이 있지만 복원한 표에는 세 열만 있습니다. 필요한 열만 읽었고 정수와 불리언 타입도 스키마에서 복원됐습니다."
+  },
+  {
+   "id": "nb-fmt-4",
+   "type": "markdown",
+   "source": "### 평탄화 뒤 행과 타입을 검증합니다\n\n이 검증도 같은 읽기 전용 예시입니다. 위 표를 파이썬 목록으로 되돌려 행 수·ID 유일성·타입·빈 리스트를 확인합니다.\n\n```python\nrecords = table.to_pylist()\n\nassert len(records) == 5\nassert len({row[\"request_id\"] for row in records}) == 5\nassert all(isinstance(row[\"latency_ms\"], int) for row in records)\nassert all(isinstance(row[\"ok\"], bool) for row in records)\nassert records[2][\"tags\"] == []\nassert sum(row[\"latency_ms\"] for row in records) == 288\n\nprint(\"5 rows, unique IDs, types and empty tags preserved\")\n```\n\n```text\n5 rows, unique IDs, types and empty tags preserved\n```\n\n이 검증은 단순히 파일을 다시 열 수 있다는 사실보다 강합니다. ID 유일성, 수치·불리언 타입, 빈 리스트, 합계가 변환 전후에 보존됐는지 확인합니다."
+  },
+  {
+   "id": "nb-fmt-5",
+   "type": "markdown",
+   "source": "### 반복 변환은 데이터 저장 계약과 단계별 검증으로 남깁니다\n\n처음에는 앞의 상세 프롬프트로 형식 선택을 검토합니다. 같은 변환이 반복되면 원본·분석표·검토 표본의 역할과 손실 필드를 `docs/data-storage-contract.md`에 옮깁니다. **데이터 그레인(data grain)**은 한 행이 무엇을 나타내는지 정한 규칙이며, 이 예에서는 한 행이 요청 한 건입니다.\n\n```markdown\n# docs/data-storage-contract.md\n- `raw/events.jsonl`: 요청 한 건당 한 줄, 중첩 `user`와 `tags`를 원형 보존합니다.\n- `curated/events.parquet`: 요청 한 건당 한 행, `user.id`를 `user_id`로 평탄화합니다.\n- `review/events_review.csv`: 사람이 볼 핵심 열만 내보내며 `tags`는 표시 문자열입니다.\n- 필수 보존: rows, unique request_id, latency_ms:int, ok:bool.\n- 손실 기록: nested user fields, list encoding, omitted columns.\n```\n\n아래는 파일을 새로 생성한 로그가 아니라, 같은 다섯 레코드로 계약을 판정한 정적 결과입니다.\n\n```text\nstage=raw_jsonl       rows=5 ids=5 latency_type=int ok_type=bool nested_fields=user,tags PASS\nstage=curated_parquet rows=5 ids=5 latency_type=int ok_type=bool nested_fields=flattened     PASS\nstage=review_csv      rows=5 ids=5 latency_type=str ok_type=str nested_fields=encoded        PASS_WITH_DECLARED_LOSS\noverall=PASS declared_losses=type_textification,tags_join,user_flattening\n```\n\nCSV의 문자열 타입과 중첩 손실을 실패로 숨기지 않고, 계약에 선언한 변환인지 판정했습니다. 형식 성능은 실제 측정 없이 “항상 빠르다”고 단정하지 않습니다.\n\n### AI에게 형식 추천을 맡길 때는 다음 사용 단계를 줍니다\n\n> 60개 열의 API 이벤트 원본에는 중첩 `user`, 리스트 `tags`, 성공·실패 응답이 있습니다. 외부 다운로드나 파일 생성을 하지 말고 아래 샘플 구조만 보고 저장 단계를 설계해 주세요. 원본은 감사 목적으로 그대로 보존해야 하고, 매일 분석에서는 60개 열 중 8개만 반복해서 읽으며, 운영자가 100행 표본을 스프레드시트로 검토합니다. JSONL·Parquet·CSV를 단계별로 어디에 둘지, 각 변환에서 잃는 구조와 검증할 행 수·ID·타입을 표로 설명해 주세요. “Parquet이 항상 빠르다” 같은 일반론 대신 이 사용 조건에 연결해 주세요.\n\n이 요청은 하나의 최고 형식을 고르게 하지 않습니다. 원본 보존, 반복 분석, 사람 검토라는 서로 다른 목적에 맞춰 형식을 배치하게 합니다.\n\n계약이 생긴 뒤의 다음 요청은 더 짧고 판정 가능해집니다.\n\n> 세 형식의 역할과 변환 손실을 데이터 저장 계약으로 만들고, 행 수·ID·타입 검증만 기계 조건으로 분리해 주세요. 파일 생성이나 패키지 설치는 하지 마세요.\n\n3.3에서는 소스 변경의 의미를 diff로 보았고, 여기서는 데이터 변환의 의미를 보존 계약으로 고정했습니다. 다음 절에서는 저장소에 애초에 들어오면 안 되는 비밀을 커밋 시점에 차단합니다."
+  },
+  {
+   "id": "nb-fmt-6",
+   "type": "markdown",
+   "source": "> **이 절의 결론**: CSV·JSON·Parquet의 차이는 파일 이름이 아니라 보존하는 정보와 읽는 방식입니다. 원본 구조는 JSONL, 안정된 분석 표는 Parquet, 사람 검토 표본은 CSV처럼 다음 사용자를 기준으로 역할을 나누면 변환의 손실을 통제할 수 있습니다.\n\n### 예시 정보\n\n이 절의 요청 로그, 사용자 ID, 모델명, 지연 시간, 태그는 외부 데이터가 아닌 학습용 합성 정보입니다."
+  },
+  {
+   "id": "nb-env-1",
+   "type": "markdown",
+   "source": "### 가짜 `.env` 텍스트를 읽고 설정을 검증합니다\n\n외부 파일이나 환경을 바꾸지 않고 문자열만 사용합니다. 토큰은 작동하지 않는 가짜 값입니다."
+  },
+  {
+   "id": "nb-env-2",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "가짜 .env 텍스트를 파싱해 키 전체를 출력하지 않고 설정 존재·타입만 검증한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "env_text = \"\"\"MODEL_API_KEY=<API_KEY>\nMODEL_NAME=ranker-v2\nBATCH_SIZE=32\nDEBUG=false\"\"\"\n\n# .env 텍스트를 키=값 딕셔너리로 파싱한다\nconfig = dict(line.split(\"=\", 1) for line in env_text.splitlines())\n\n# \"false\"·\"0\" 등 표기가 제각각인 값을 실제 불리언으로 통일한다\ndef parse_bool(value: str) -> bool:\n    normalized = value.strip().lower()\n    if normalized in {\"1\", \"true\", \"yes\"}:\n        return True\n    if normalized in {\"0\", \"false\", \"no\"}:\n        return False\n    raise ValueError(f\"invalid boolean: {value!r}\")\n\n# 문자열로 읽힌 설정값을 실제 타입(int·bool)으로 변환한다\nbatch_size = int(config[\"BATCH_SIZE\"])\ndebug = parse_bool(config[\"DEBUG\"])\n\n# 서비스가 뜨기 전에 필수 설정이 유효한지 못 박는다\nassert config[\"MODEL_API_KEY\"] == \"<API_KEY>\"\nassert config[\"MODEL_NAME\"] in {\"ranker-v1\", \"ranker-v2\"}\nassert 1 <= batch_size <= 512\n\nprint(\"key configured:\", bool(config[\"MODEL_API_KEY\"]))\nprint(\"model:\", config[\"MODEL_NAME\"])\nprint(\"batch:\", batch_size, type(batch_size).__name__)\nprint(\"debug:\", debug, type(debug).__name__)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "config = dict(line.split(\"=\", 1) for line in env_text.splitlines())"
+        },
+        {
+         "id": "s2",
+         "answer": "debug = parse_bool(config[\"DEBUG\"])"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "config = dict(line.split(\"=\", 1) for line in env_text.splitlines())",
+         "debug = parse_bool(config[\"DEBUG\"])"
+        ]
+       },
+       "static_output": "key configured: True\nmodel: ranker-v2\nbatch: 32 int\ndebug: False bool",
+       "reveal_on_complete": false,
+       "hints": [
+        "각 줄을 `=` 기준 한 번만 나눠 이름·값 사전을 만듭니다.",
+        "`DEBUG` 문자열은 `bool()`이 아니라 `parse_bool`로 명시적으로 바꿔야 `\"false\"`가 참이 되지 않습니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "env_text = \"\"\"MODEL_API_KEY=<API_KEY>\nMODEL_NAME=ranker-v2\nBATCH_SIZE=32\nDEBUG=false\"\"\"\n\n# .env 텍스트를 키=값 딕셔너리로 파싱한다\nconfig = dict(line.split(\"=\", 1) for line in env_text.splitlines())\n\n# \"false\"·\"0\" 등 표기가 제각각인 값을 실제 불리언으로 통일한다\ndef parse_bool(value: str) -> bool:\n    normalized = value.strip().lower()\n    if normalized in {\"1\", \"true\", \"yes\"}:\n        return True\n    if normalized in {\"0\", \"false\", \"no\"}:\n        return False\n    raise ValueError(f\"invalid boolean: {value!r}\")\n\n# 문자열로 읽힌 설정값을 실제 타입(int·bool)으로 변환한다\nbatch_size = int(config[\"BATCH_SIZE\"])\ndebug = parse_bool(config[\"DEBUG\"])\n\n# 서비스가 뜨기 전에 필수 설정이 유효한지 못 박는다\nassert config[\"MODEL_API_KEY\"] == \"<API_KEY>\"\nassert config[\"MODEL_NAME\"] in {\"ranker-v1\", \"ranker-v2\"}\nassert 1 <= batch_size <= 512\n\nprint(\"key configured:\", bool(config[\"MODEL_API_KEY\"]))\nprint(\"model:\", config[\"MODEL_NAME\"])\nprint(\"batch:\", batch_size, type(batch_size).__name__)\nprint(\"debug:\", debug, type(debug).__name__)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "config = dict(line.split(\"=\", 1) for line in env_text.splitlines())"
+        },
+        {
+         "id": "s2",
+         "answer": "    normalized = value.strip().lower()"
+        },
+        {
+         "id": "s3",
+         "answer": "batch_size = int(config[\"BATCH_SIZE\"])"
+        },
+        {
+         "id": "s4",
+         "answer": "debug = parse_bool(config[\"DEBUG\"])"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "config = dict(line.split(\"=\", 1) for line in env_text.splitlines())",
+         "    normalized = value.strip().lower()",
+         "batch_size = int(config[\"BATCH_SIZE\"])",
+         "debug = parse_bool(config[\"DEBUG\"])"
+        ]
+       },
+       "static_output": "key configured: True\nmodel: ranker-v2\nbatch: 32 int\ndebug: False bool",
+       "reveal_on_complete": true,
+       "distractors": [
+        "config = dict(line.split(\"=\") for line in env_text.splitlines())",
+        "    normalized = value.lower()",
+        "batch_size = config[\"BATCH_SIZE\"]",
+        "debug = bool(config[\"DEBUG\"])"
+       ],
+       "hints": [
+        "`BATCH_SIZE`는 `int()`로, `DEBUG`는 `parse_bool`로 변환합니다 — `bool(\"false\")`는 비어 있지 않아 `True`가 됩니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "env_text = \"\"\"MODEL_API_KEY=<API_KEY>\nMODEL_NAME=ranker-v2\nBATCH_SIZE=32\nDEBUG=false\"\"\"\n\n# .env 텍스트를 키=값 딕셔너리로 파싱한다\nconfig = dict(line.split(\"=\", 1) for line in env_text.splitlines())\n\n# \"false\"·\"0\" 등 표기가 제각각인 값을 실제 불리언으로 통일한다\ndef parse_bool(value: str) -> bool:\n    normalized = value.strip().lower()\n    if normalized in {\"1\", \"true\", \"yes\"}:\n        return True\n    if normalized in {\"0\", \"false\", \"no\"}:\n        return False\n    raise ValueError(f\"invalid boolean: {value!r}\")\n\n# 문자열로 읽힌 설정값을 실제 타입(int·bool)으로 변환한다\nbatch_size = int(config[\"BATCH_SIZE\"])\ndebug = parse_bool(config[\"DEBUG\"])\n\n# 서비스가 뜨기 전에 필수 설정이 유효한지 못 박는다\nassert config[\"MODEL_API_KEY\"] == \"<API_KEY>\"\nassert config[\"MODEL_NAME\"] in {\"ranker-v1\", \"ranker-v2\"}\nassert 1 <= batch_size <= 512\n\nprint(\"key configured:\", bool(config[\"MODEL_API_KEY\"]))\nprint(\"model:\", config[\"MODEL_NAME\"])\nprint(\"batch:\", batch_size, type(batch_size).__name__)\nprint(\"debug:\", debug, type(debug).__name__)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "env_text = \"\"\"MODEL_API_KEY=<API_KEY>\nMODEL_NAME=ranker-v2\nBATCH_SIZE=32\nDEBUG=false\"\"\"\n\n# .env 텍스트를 키=값 딕셔너리로 파싱한다\nconfig = dict(line.split(\"=\", 1) for line in env_text.splitlines())\n\n# \"false\"·\"0\" 등 표기가 제각각인 값을 실제 불리언으로 통일한다\ndef parse_bool(value: str) -> bool:\n    normalized = value.strip().lower()\n    if normalized in {\"1\", \"true\", \"yes\"}:\n        return True\n    if normalized in {\"0\", \"false\", \"no\"}:\n        return False\n    raise ValueError(f\"invalid boolean: {value!r}\")\n\n# 문자열로 읽힌 설정값을 실제 타입(int·bool)으로 변환한다\nbatch_size = int(config[\"BATCH_SIZE\"])\ndebug = parse_bool(config[\"DEBUG\"])\n\n# 서비스가 뜨기 전에 필수 설정이 유효한지 못 박는다\nassert config[\"MODEL_API_KEY\"] == \"<API_KEY>\"\nassert config[\"MODEL_NAME\"] in {\"ranker-v1\", \"ranker-v2\"}\nassert 1 <= batch_size <= 512\n\nprint(\"key configured:\", bool(config[\"MODEL_API_KEY\"]))\nprint(\"model:\", config[\"MODEL_NAME\"])\nprint(\"batch:\", batch_size, type(batch_size).__name__)\nprint(\"debug:\", debug, type(debug).__name__)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "env_text = \"\"\"MODEL_API_KEY=<API_KEY>\nMODEL_NAME=ranker-v2\nBATCH_SIZE=32\nDEBUG=false\"\"\"\n\n",
+         "# .env 텍스트를 키=값 딕셔너리로 파싱한다\nconfig = dict(line.split(\"=\", 1) for line in env_text.splitlines())\n\n",
+         "# \"false\"·\"0\" 등 표기가 제각각인 값을 실제 불리언으로 통일한다\ndef parse_bool(value: str) -> bool:\n    normalized = value.strip().lower()\n    if normalized in {\"1\", \"true\", \"yes\"}:\n        return True\n    if normalized in {\"0\", \"false\", \"no\"}:\n        return False\n    raise ValueError(f\"invalid boolean: {value!r}\")\n\n",
+         "# 문자열로 읽힌 설정값을 실제 타입(int·bool)으로 변환한다\nbatch_size = int(config[\"BATCH_SIZE\"])\ndebug = parse_bool(config[\"DEBUG\"])\n\n",
+         "# 서비스가 뜨기 전에 필수 설정이 유효한지 못 박는다\nassert config[\"MODEL_API_KEY\"] == \"<API_KEY>\"\nassert config[\"MODEL_NAME\"] in {\"ranker-v1\", \"ranker-v2\"}\nassert 1 <= batch_size <= 512\n\n",
+         "print(\"key configured:\", bool(config[\"MODEL_API_KEY\"]))\nprint(\"model:\", config[\"MODEL_NAME\"])\nprint(\"batch:\", batch_size, type(batch_size).__name__)\nprint(\"debug:\", debug, type(debug).__name__)"
+        ]
+       },
+       "static_output": "key configured: True\nmodel: ranker-v2\nbatch: 32 int\ndebug: False bool",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-env-3",
+   "type": "markdown",
+   "source": "키 전체는 한 번도 출력하지 않았습니다. 설정이 존재한다는 사실과 일반 설정의 변환 결과만 확인했습니다.\n\n### 누락된 필수 설정을 시작 시점에 모아 보여 줍니다"
+  },
+  {
+   "id": "nb-env-4",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "누락된 필수 설정을 시작 시점에 한꺼번에 모아 보여 준다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 앞 셀에서 만든 config에 필수 키가 다 채워졌는지 점검한다\nrequired = [\"MODEL_API_KEY\", \"MODEL_NAME\", \"REGION\"]\nmissing = [name for name in required if not config.get(name)]\n\n# 빠진 설정이 있으면 무엇이 없는지 콕 집어 알려준다\nif missing:\n    print(\"missing required settings:\", \", \".join(missing))\nelse:\n    print(\"configuration ready\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "missing = [name for name in required if not config.get(name)]"
+        },
+        {
+         "id": "s2",
+         "answer": "    print(\"missing required settings:\", \", \".join(missing))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "missing = [name for name in required if not config.get(name)]",
+         "    print(\"missing required settings:\", \", \".join(missing))"
+        ]
+       },
+       "static_output": "missing required settings: REGION",
+       "reveal_on_complete": false,
+       "hints": [
+        "필수 이름 중 `config`에 값이 없는 것만 모읍니다 — `not config.get(name)`.",
+        "누락 목록이 있으면 이름을 이어 붙여 한 번에 보여 줍니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 앞 셀에서 만든 config에 필수 키가 다 채워졌는지 점검한다\nrequired = [\"MODEL_API_KEY\", \"MODEL_NAME\", \"REGION\"]\nmissing = [name for name in required if not config.get(name)]\n\n# 빠진 설정이 있으면 무엇이 없는지 콕 집어 알려준다\nif missing:\n    print(\"missing required settings:\", \", \".join(missing))\nelse:\n    print(\"configuration ready\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "required = [\"MODEL_API_KEY\", \"MODEL_NAME\", \"REGION\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "missing = [name for name in required if not config.get(name)]"
+        },
+        {
+         "id": "s3",
+         "answer": "if missing:"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "required = [\"MODEL_API_KEY\", \"MODEL_NAME\", \"REGION\"]",
+         "missing = [name for name in required if not config.get(name)]",
+         "if missing:"
+        ]
+       },
+       "static_output": "missing required settings: REGION",
+       "reveal_on_complete": true,
+       "distractors": [
+        "required = [\"MODEL_API_KEY\", \"MODEL_NAME\"]",
+        "missing = [name for name in required if config.get(name)]",
+        "if not missing:"
+       ],
+       "hints": [
+        "`config.get(name)`이 거짓(없음·빈 값)인 이름만 모아야 누락 목록이 됩니다 — 조건을 뒤집으면 반대로 채워진 것만 나옵니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 앞 셀에서 만든 config에 필수 키가 다 채워졌는지 점검한다\nrequired = [\"MODEL_API_KEY\", \"MODEL_NAME\", \"REGION\"]\nmissing = [name for name in required if not config.get(name)]\n\n# 빠진 설정이 있으면 무엇이 없는지 콕 집어 알려준다\nif missing:\n    print(\"missing required settings:\", \", \".join(missing))\nelse:\n    print(\"configuration ready\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 앞 셀에서 만든 config에 필수 키가 다 채워졌는지 점검한다\nrequired = [\"MODEL_API_KEY\", \"MODEL_NAME\", \"REGION\"]\nmissing = [name for name in required if not config.get(name)]\n\n# 빠진 설정이 있으면 무엇이 없는지 콕 집어 알려준다\nif missing:\n    print(\"missing required settings:\", \", \".join(missing))\nelse:\n    print(\"configuration ready\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 앞 셀에서 만든 config에 필수 키가 다 채워졌는지 점검한다\nrequired = [\"MODEL_API_KEY\", \"MODEL_NAME\", \"REGION\"]\nmissing = [name for name in required if not config.get(name)]\n\n",
+         "# 빠진 설정이 있으면 무엇이 없는지 콕 집어 알려준다\nif missing:\n    print(\"missing required settings:\", \", \".join(missing))\nelse:\n    print(\"configuration ready\")"
+        ]
+       },
+       "static_output": "missing required settings: REGION",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-env-5",
+   "type": "markdown",
+   "source": "첫 번째 누락에서 프로그램을 바로 멈추는 대신 누락 목록을 모으면 한 번에 설정을 고칠 수 있습니다. 실제 애플리케이션에서는 이 메시지 뒤에 실행을 중단하되 값은 출력하지 않습니다.\n\n### 의도적으로 위험한 diff를 검토합니다\n\n```diff\n-api_key = os.environ[\"MODEL_API_KEY\"]\n+api_key = \"<API_KEY>\"\n \n response = client.classify(text)\n+print(\"request headers:\", {\"Authorization\": f\"Bearer {api_key}\"})\n```\n\n가짜 토큰이라도 패턴은 실제 사고와 같습니다. 첫 추가 줄은 비밀을 코드에 고정하고, 둘째 추가 줄은 인증 헤더를 로그로 내보냅니다. 실제 키로 바뀌는 순간 두 유출 경로가 동시에 열립니다.\n\n안전한 diff는 값이 아니라 설정 이름과 검증을 남깁니다.\n\n```diff\n import os\n \n-api_key = \"<API_KEY>\"\n+api_key = os.environ.get(\"MODEL_API_KEY\")\n+if not api_key:\n+    raise RuntimeError(\"MODEL_API_KEY is not configured\")\n \n-print(\"request headers:\", {\"Authorization\": f\"Bearer {api_key}\"})\n+print(\"MODEL_API_KEY configured:\", True)\n```\n\n### 간단한 비밀 패턴 검사는 보조 안전망입니다"
+  },
+  {
+   "id": "nb-env-6",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "diff 변경 줄에서 알려진 비밀 패턴을 정규식으로 표시하는 보조 검사를 만든다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "import re\n\nchanged_lines = [\n    '+api_key = \"<API_KEY>\"',\n    '+MODEL_NAME = \"ranker-v2\"',\n    '+print(\"ready\")',\n]\n\n# 코드에 하드코딩된 api_key 대입을 잡아내는 정규식이다\npattern = re.compile(r'(?i)\\bapi_key\\s*=\\s*[\"\\'][^\"\\']+[\"\\']')\n\n# 커밋에 들어갈 변경 줄을 훑어 비밀키 노출을 표시한다\nfor line in changed_lines:\n    print(\"FLAG\" if pattern.search(line) else \"OK  \", line.split(\"=\", 1)[0].strip())",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "pattern = re.compile(r'(?i)\\bapi_key\\s*=\\s*[\"\\'][^\"\\']+[\"\\']')"
+        },
+        {
+         "id": "s2",
+         "answer": "    print(\"FLAG\" if pattern.search(line) else \"OK  \", line.split(\"=\", 1)[0].strip())"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "pattern = re.compile(r'(?i)\\bapi_key\\s*=\\s*[\"\\'][^\"\\']+[\"\\']')",
+         "    print(\"FLAG\" if pattern.search(line) else \"OK  \", line.split(\"=\", 1)[0].strip())"
+        ]
+       },
+       "static_output": "FLAG +api_key\nOK   +MODEL_NAME\nOK   +print(\"ready\")",
+       "reveal_on_complete": false,
+       "hints": [
+        "패턴은 `api_key = \"...\"`처럼 따옴표로 감싼 값 할당을 찾습니다.",
+        "각 줄에서 패턴이 검색되면 `FLAG`, 아니면 `OK`를 이름과 함께 출력합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "import re\n\nchanged_lines = [\n    '+api_key = \"<API_KEY>\"',\n    '+MODEL_NAME = \"ranker-v2\"',\n    '+print(\"ready\")',\n]\n\n# 코드에 하드코딩된 api_key 대입을 잡아내는 정규식이다\npattern = re.compile(r'(?i)\\bapi_key\\s*=\\s*[\"\\'][^\"\\']+[\"\\']')\n\n# 커밋에 들어갈 변경 줄을 훑어 비밀키 노출을 표시한다\nfor line in changed_lines:\n    print(\"FLAG\" if pattern.search(line) else \"OK  \", line.split(\"=\", 1)[0].strip())",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    '+api_key = \"<API_KEY>\"',"
+        },
+        {
+         "id": "s2",
+         "answer": "pattern = re.compile(r'(?i)\\bapi_key\\s*=\\s*[\"\\'][^\"\\']+[\"\\']')"
+        },
+        {
+         "id": "s3",
+         "answer": "    print(\"FLAG\" if pattern.search(line) else \"OK  \", line.split(\"=\", 1)[0].strip())"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    '+api_key = \"<API_KEY>\"',",
+         "pattern = re.compile(r'(?i)\\bapi_key\\s*=\\s*[\"\\'][^\"\\']+[\"\\']')",
+         "    print(\"FLAG\" if pattern.search(line) else \"OK  \", line.split(\"=\", 1)[0].strip())"
+        ]
+       },
+       "static_output": "FLAG +api_key\nOK   +MODEL_NAME\nOK   +print(\"ready\")",
+       "reveal_on_complete": true,
+       "distractors": [
+        "    '+api_key = placeholder',",
+        "pattern = re.compile(r'api_key')",
+        "    print(\"FLAG\" if pattern.match(line) else \"OK  \", line.split(\"=\", 1)[0].strip())"
+       ],
+       "hints": [
+        "`pattern.search`는 줄 어디서든 찾지만 `match`는 맨 앞부터만 봅니다 — `+`로 시작하는 줄에서는 `search`여야 잡힙니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "import re\n\nchanged_lines = [\n    '+api_key = \"<API_KEY>\"',\n    '+MODEL_NAME = \"ranker-v2\"',\n    '+print(\"ready\")',\n]\n\n# 코드에 하드코딩된 api_key 대입을 잡아내는 정규식이다\npattern = re.compile(r'(?i)\\bapi_key\\s*=\\s*[\"\\'][^\"\\']+[\"\\']')\n\n# 커밋에 들어갈 변경 줄을 훑어 비밀키 노출을 표시한다\nfor line in changed_lines:\n    print(\"FLAG\" if pattern.search(line) else \"OK  \", line.split(\"=\", 1)[0].strip())",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "import re\n\nchanged_lines = [\n    '+api_key = \"<API_KEY>\"',\n    '+MODEL_NAME = \"ranker-v2\"',\n    '+print(\"ready\")',\n]\n\n# 코드에 하드코딩된 api_key 대입을 잡아내는 정규식이다\npattern = re.compile(r'(?i)\\bapi_key\\s*=\\s*[\"\\'][^\"\\']+[\"\\']')\n\n# 커밋에 들어갈 변경 줄을 훑어 비밀키 노출을 표시한다\nfor line in changed_lines:\n    print(\"FLAG\" if pattern.search(line) else \"OK  \", line.split(\"=\", 1)[0].strip())"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "import re\n\n",
+         "changed_lines = [\n    '+api_key = \"<API_KEY>\"',\n    '+MODEL_NAME = \"ranker-v2\"',\n    '+print(\"ready\")',\n]\n\n",
+         "# 코드에 하드코딩된 api_key 대입을 잡아내는 정규식이다\npattern = re.compile(r'(?i)\\bapi_key\\s*=\\s*[\"\\'][^\"\\']+[\"\\']')\n\n",
+         "# 커밋에 들어갈 변경 줄을 훑어 비밀키 노출을 표시한다\nfor line in changed_lines:\n    print(\"FLAG\" if pattern.search(line) else \"OK  \", line.split(\"=\", 1)[0].strip())"
+        ]
+       },
+       "static_output": "FLAG +api_key\nOK   +MODEL_NAME\nOK   +print(\"ready\")",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-env-7",
+   "type": "markdown",
+   "source": "패턴 검사는 알려진 모양만 찾으므로 모든 비밀을 잡지 못하고 가짜 값도 표시할 수 있습니다. 따라서 자동 검사는 diff 검토를 돕는 보조 장치이며, 실제 키를 발견했다면 문자열을 지우는 것으로 끝내지 않고 폐기 절차로 이어져야 합니다.\n\n### 권고를 커밋 시점의 hook으로 강제합니다\n\n**hook(훅)**은 커밋처럼 정해진 사건 직전에 자동 검사를 실행하는 연결점입니다. 여기서는 앞의 패턴 검사를 pre-commit hook과 CI의 같은 검사로 연결합니다. 다음은 실제 커밋을 시도한 결과가 아니라, 값이 노출되지 않게 만든 정적 로그 예시입니다.\n\n```text\npre-commit: secret-pattern-check\nfiles_scanned: 3\nsource.py:1 FLAG secret-like assignment\nexit_code: 1\nresult: commit blocked\n```\n\n로그에는 의심 문자열의 실제 값을 반복하지 않고 파일·줄·`FLAG`만 남겼습니다. hook은 알려진 패턴과 이미 추적된 `.env`를 기계적으로 차단하고, CI는 같은 검사가 우회되지 않았는지 다시 확인합니다. 그러나 오탐인지 실제 노출인지, 키를 폐기하고 어떤 범위를 조사할지는 `docs/runbooks/secret-incident.md`와 사람의 보안 판단이 맡습니다.\n\n외부 MCP나 플러그인 자격 증명이 필요해지는 경우에도 원칙은 같습니다. 이 절에서는 실제 연결이나 키 시험을 하지 않으며, 필요한 범위의 최소 권한·값 비노출·사람 승인 경계만 남깁니다.\n\n### AI에게 비밀값 관련 수정을 요청합니다\n\n> 아래 diff에서 비밀값 노출 가능성만 검토해 주세요. 파일을 수정하거나 키를 시험하거나 네트워크를 호출하지 마세요. 예시에는 실제 값 대신 `<API_KEY>` 자리표시자만 사용했습니다. 하드코딩, 로그 출력, `.env` 추적, `.env.example`의 실제 값 포함 여부를 분리해 지적하고, 코드에는 환경변수 이름만 남기는 최소 diff를 제안해 주세요. 실제 값은 답변에 반복하지 말고 `[REDACTED]`로 표시해 주세요.\n\n이 요청은 AI가 토큰의 유효성을 확인하게 하지 않습니다. 정적 diff에서 유출 경로를 찾고 값이 저장소 밖에 머무는 구조만 검토하게 합니다.\n\n반복되는 “값을 출력하지 않는다”는 규칙과 hook 시점이 저장소에 고정됐으므로 다음 요청은 차단 조건만 짧게 지정합니다.\n\n> 커밋 전에 추적된 `.env`와 비밀 패턴을 막고, 실패 로그에는 값이 아니라 파일·줄·FLAG만 남겨 주세요. 실제 키 폐기와 외부 연결은 실행하지 마세요.\n\n1.5의 보안 권고가 이 절에서 커밋 시점의 기계적 차단으로 성숙했습니다. 다음 절에서는 비밀 없이 저장된 API 응답만 사용해 상태와 본문 계약을 검증합니다."
+  },
+  {
+   "id": "nb-env-8",
+   "type": "markdown",
+   "source": "> **이 절의 결론**: 비밀값 안전은 키를 잘 숨겨 적는 기술이 아니라 값이 코드·커밋·로그로 들어오지 못하게 경로를 분리하는 설계입니다. `.env`를 무시하고, 빈 예시 파일로 이름만 공유하고, 실행 시작 시 값 없이 상태를 검증하며, 노출되면 먼저 폐기해야 합니다.\n\n### 예시 정보\n\n이 절의 API 키와 비밀번호는 실제 값이 아닌 `<API_KEY>`, `<PASSWORD>` 자리표시자로만 나타냈으며, 도메인은 문서용 `.invalid` 주소를 사용했습니다. 외부 데이터나 실제 자격 증명을 사용하지 않았습니다."
+  },
+  {
+   "id": "nb-http-1",
+   "type": "markdown",
+   "source": "### 네트워크 대신 저장된 응답 객체를 사용합니다"
+  },
+  {
+   "id": "nb-http-2",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "저장된 다섯 응답을 상태 코드와 최상위 키로 먼저 읽어 성공·실패 본문 모양을 구분한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 성공·재시도(429)·인증실패(401)가 섞인 응답들을 모아 둔다\nresponses = [\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-101\"},\n     \"body\": {\"request_id\": \"req-101\", \"data\": {\"label\": \"ham\", \"score\": 0.91},\n              \"usage\": {\"input_tokens\": 7, \"output_tokens\": 2}}},\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-102\"},\n     \"body\": {\"request_id\": \"req-102\", \"data\": {\"label\": \"spam\", \"score\": 0.97},\n              \"usage\": {\"input_tokens\": 8, \"output_tokens\": 2}}},\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-103\"},\n     \"body\": {\"request_id\": \"req-103\", \"data\": None,\n              \"usage\": {\"input_tokens\": 6, \"output_tokens\": 0}}},\n    {\"status\": 429, \"headers\": {\"X-Request-Id\": \"req-104\", \"Retry-After\": \"2\"},\n     \"body\": {\"request_id\": \"req-104\", \"error\": {\"code\": \"rate_limit\"}}},\n    {\"status\": 401, \"headers\": {\"X-Request-Id\": \"req-105\"},\n     \"body\": {\"request_id\": \"req-105\", \"error\": {\"code\": \"unauthorized\"}}},\n]\n\n# 상태코드마다 본문에 어떤 키가 들어있는지 살펴본다\nfor response in responses:\n    body = response[\"body\"]\n    print(response[\"status\"], body[\"request_id\"], sorted(body.keys()))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    body = response[\"body\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "    print(response[\"status\"], body[\"request_id\"], sorted(body.keys()))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    body = response[\"body\"]",
+         "    print(response[\"status\"], body[\"request_id\"], sorted(body.keys()))"
+        ]
+       },
+       "static_output": "200 req-101 ['data', 'request_id', 'usage']\n200 req-102 ['data', 'request_id', 'usage']\n200 req-103 ['data', 'request_id', 'usage']\n429 req-104 ['error', 'request_id']\n401 req-105 ['error', 'request_id']",
+       "reveal_on_complete": false,
+       "hints": [
+        "본문은 `response[\"body\"]`에서 꺼냅니다.",
+        "상태 코드, 요청 ID, 정렬된 본문 키를 함께 출력합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 성공·재시도(429)·인증실패(401)가 섞인 응답들을 모아 둔다\nresponses = [\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-101\"},\n     \"body\": {\"request_id\": \"req-101\", \"data\": {\"label\": \"ham\", \"score\": 0.91},\n              \"usage\": {\"input_tokens\": 7, \"output_tokens\": 2}}},\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-102\"},\n     \"body\": {\"request_id\": \"req-102\", \"data\": {\"label\": \"spam\", \"score\": 0.97},\n              \"usage\": {\"input_tokens\": 8, \"output_tokens\": 2}}},\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-103\"},\n     \"body\": {\"request_id\": \"req-103\", \"data\": None,\n              \"usage\": {\"input_tokens\": 6, \"output_tokens\": 0}}},\n    {\"status\": 429, \"headers\": {\"X-Request-Id\": \"req-104\", \"Retry-After\": \"2\"},\n     \"body\": {\"request_id\": \"req-104\", \"error\": {\"code\": \"rate_limit\"}}},\n    {\"status\": 401, \"headers\": {\"X-Request-Id\": \"req-105\"},\n     \"body\": {\"request_id\": \"req-105\", \"error\": {\"code\": \"unauthorized\"}}},\n]\n\n# 상태코드마다 본문에 어떤 키가 들어있는지 살펴본다\nfor response in responses:\n    body = response[\"body\"]\n    print(response[\"status\"], body[\"request_id\"], sorted(body.keys()))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    {\"status\": 429, \"headers\": {\"X-Request-Id\": \"req-104\", \"Retry-After\": \"2\"},"
+        },
+        {
+         "id": "s2",
+         "answer": "    body = response[\"body\"]"
+        },
+        {
+         "id": "s3",
+         "answer": "    print(response[\"status\"], body[\"request_id\"], sorted(body.keys()))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    {\"status\": 429, \"headers\": {\"X-Request-Id\": \"req-104\", \"Retry-After\": \"2\"},",
+         "    body = response[\"body\"]",
+         "    print(response[\"status\"], body[\"request_id\"], sorted(body.keys()))"
+        ]
+       },
+       "static_output": "200 req-101 ['data', 'request_id', 'usage']\n200 req-102 ['data', 'request_id', 'usage']\n200 req-103 ['data', 'request_id', 'usage']\n429 req-104 ['error', 'request_id']\n401 req-105 ['error', 'request_id']",
+       "reveal_on_complete": true,
+       "distractors": [
+        "    {\"status\": 429, \"headers\": {\"X-Request-Id\": \"req-104\"},",
+        "    body = response[\"headers\"]",
+        "    print(response[\"status\"], body[\"request_id\"], body.keys())"
+       ],
+       "hints": [
+        "`429` 응답은 `Retry-After` 헤더를 함께 담고, 본문은 `response[\"body\"]`에서 읽어 정렬된 키를 봅니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 성공·재시도(429)·인증실패(401)가 섞인 응답들을 모아 둔다\nresponses = [\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-101\"},\n     \"body\": {\"request_id\": \"req-101\", \"data\": {\"label\": \"ham\", \"score\": 0.91},\n              \"usage\": {\"input_tokens\": 7, \"output_tokens\": 2}}},\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-102\"},\n     \"body\": {\"request_id\": \"req-102\", \"data\": {\"label\": \"spam\", \"score\": 0.97},\n              \"usage\": {\"input_tokens\": 8, \"output_tokens\": 2}}},\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-103\"},\n     \"body\": {\"request_id\": \"req-103\", \"data\": None,\n              \"usage\": {\"input_tokens\": 6, \"output_tokens\": 0}}},\n    {\"status\": 429, \"headers\": {\"X-Request-Id\": \"req-104\", \"Retry-After\": \"2\"},\n     \"body\": {\"request_id\": \"req-104\", \"error\": {\"code\": \"rate_limit\"}}},\n    {\"status\": 401, \"headers\": {\"X-Request-Id\": \"req-105\"},\n     \"body\": {\"request_id\": \"req-105\", \"error\": {\"code\": \"unauthorized\"}}},\n]\n\n# 상태코드마다 본문에 어떤 키가 들어있는지 살펴본다\nfor response in responses:\n    body = response[\"body\"]\n    print(response[\"status\"], body[\"request_id\"], sorted(body.keys()))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 성공·재시도(429)·인증실패(401)가 섞인 응답들을 모아 둔다\nresponses = [\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-101\"},\n     \"body\": {\"request_id\": \"req-101\", \"data\": {\"label\": \"ham\", \"score\": 0.91},\n              \"usage\": {\"input_tokens\": 7, \"output_tokens\": 2}}},\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-102\"},\n     \"body\": {\"request_id\": \"req-102\", \"data\": {\"label\": \"spam\", \"score\": 0.97},\n              \"usage\": {\"input_tokens\": 8, \"output_tokens\": 2}}},\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-103\"},\n     \"body\": {\"request_id\": \"req-103\", \"data\": None,\n              \"usage\": {\"input_tokens\": 6, \"output_tokens\": 0}}},\n    {\"status\": 429, \"headers\": {\"X-Request-Id\": \"req-104\", \"Retry-After\": \"2\"},\n     \"body\": {\"request_id\": \"req-104\", \"error\": {\"code\": \"rate_limit\"}}},\n    {\"status\": 401, \"headers\": {\"X-Request-Id\": \"req-105\"},\n     \"body\": {\"request_id\": \"req-105\", \"error\": {\"code\": \"unauthorized\"}}},\n]\n\n# 상태코드마다 본문에 어떤 키가 들어있는지 살펴본다\nfor response in responses:\n    body = response[\"body\"]\n    print(response[\"status\"], body[\"request_id\"], sorted(body.keys()))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 성공·재시도(429)·인증실패(401)가 섞인 응답들을 모아 둔다\nresponses = [\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-101\"},\n     \"body\": {\"request_id\": \"req-101\", \"data\": {\"label\": \"ham\", \"score\": 0.91},\n              \"usage\": {\"input_tokens\": 7, \"output_tokens\": 2}}},\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-102\"},\n     \"body\": {\"request_id\": \"req-102\", \"data\": {\"label\": \"spam\", \"score\": 0.97},\n              \"usage\": {\"input_tokens\": 8, \"output_tokens\": 2}}},\n    {\"status\": 200, \"headers\": {\"X-Request-Id\": \"req-103\"},\n     \"body\": {\"request_id\": \"req-103\", \"data\": None,\n              \"usage\": {\"input_tokens\": 6, \"output_tokens\": 0}}},\n    {\"status\": 429, \"headers\": {\"X-Request-Id\": \"req-104\", \"Retry-After\": \"2\"},\n     \"body\": {\"request_id\": \"req-104\", \"error\": {\"code\": \"rate_limit\"}}},\n    {\"status\": 401, \"headers\": {\"X-Request-Id\": \"req-105\"},\n     \"body\": {\"request_id\": \"req-105\", \"error\": {\"code\": \"unauthorized\"}}},\n]\n\n",
+         "# 상태코드마다 본문에 어떤 키가 들어있는지 살펴본다\nfor response in responses:\n    body = response[\"body\"]\n    print(response[\"status\"], body[\"request_id\"], sorted(body.keys()))"
+        ]
+       },
+       "static_output": "200 req-101 ['data', 'request_id', 'usage']\n200 req-102 ['data', 'request_id', 'usage']\n200 req-103 ['data', 'request_id', 'usage']\n429 req-104 ['error', 'request_id']\n401 req-105 ['error', 'request_id']",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-http-3",
+   "type": "markdown",
+   "source": "상태 코드와 최상위 키를 함께 보니 성공 계열과 실패 계열의 본문 모양이 다르다는 사실이 드러납니다. `req-103`은 키는 있지만 값이 `None`이므로 한 단계 더 검증해야 합니다.\n\n### 성공 경로만 가정한 파서의 에러를 확인합니다"
+  },
+  {
+   "id": "nb-http-4",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "성공 경로만 가정한 파서가 실패 응답에서 KeyError로 원래 오류를 가리는 것을 확인한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 성공 응답만 가정하고 깊숙이 파고든다 — 실패 응답에선 무너진다\ndef naive_label(response: dict) -> str:\n    return response[\"body\"][\"data\"][\"label\"]\n\n# 429 응답(data 없음)을 넣어 어디서 터지는지 확인한다\ntry:\n    print(naive_label(responses[3]))\nexcept Exception as error:\n    print(type(error).__name__ + \":\", str(error))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    return response[\"body\"][\"data\"][\"label\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "    print(naive_label(responses[3]))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    return response[\"body\"][\"data\"][\"label\"]",
+         "    print(naive_label(responses[3]))"
+        ]
+       },
+       "static_output": "KeyError: 'data'",
+       "reveal_on_complete": false,
+       "hints": [
+        "성공 파서는 `body -> data -> label` 경로를 그대로 따라갑니다.",
+        "네 번째 응답(`responses[3]`)은 429라서 `data`가 없습니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 성공 응답만 가정하고 깊숙이 파고든다 — 실패 응답에선 무너진다\ndef naive_label(response: dict) -> str:\n    return response[\"body\"][\"data\"][\"label\"]\n\n# 429 응답(data 없음)을 넣어 어디서 터지는지 확인한다\ntry:\n    print(naive_label(responses[3]))\nexcept Exception as error:\n    print(type(error).__name__ + \":\", str(error))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    return response[\"body\"][\"data\"][\"label\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "    print(naive_label(responses[3]))"
+        },
+        {
+         "id": "s3",
+         "answer": "    print(type(error).__name__ + \":\", str(error))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    return response[\"body\"][\"data\"][\"label\"]",
+         "    print(naive_label(responses[3]))",
+         "    print(type(error).__name__ + \":\", str(error))"
+        ]
+       },
+       "static_output": "KeyError: 'data'",
+       "reveal_on_complete": true,
+       "distractors": [
+        "    return response[\"data\"][\"label\"]",
+        "    print(naive_label(responses[0]))",
+        "    print(str(error))"
+       ],
+       "hints": [
+        "`responses[3]`은 실패 응답이라 `data` 키가 없어 `KeyError`가 나고, 그 예외 이름과 메시지를 출력해 확인합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 성공 응답만 가정하고 깊숙이 파고든다 — 실패 응답에선 무너진다\ndef naive_label(response: dict) -> str:\n    return response[\"body\"][\"data\"][\"label\"]\n\n# 429 응답(data 없음)을 넣어 어디서 터지는지 확인한다\ntry:\n    print(naive_label(responses[3]))\nexcept Exception as error:\n    print(type(error).__name__ + \":\", str(error))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 성공 응답만 가정하고 깊숙이 파고든다 — 실패 응답에선 무너진다\ndef naive_label(response: dict) -> str:\n    return response[\"body\"][\"data\"][\"label\"]\n\n# 429 응답(data 없음)을 넣어 어디서 터지는지 확인한다\ntry:\n    print(naive_label(responses[3]))\nexcept Exception as error:\n    print(type(error).__name__ + \":\", str(error))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 성공 응답만 가정하고 깊숙이 파고든다 — 실패 응답에선 무너진다\ndef naive_label(response: dict) -> str:\n    return response[\"body\"][\"data\"][\"label\"]\n\n",
+         "# 429 응답(data 없음)을 넣어 어디서 터지는지 확인한다\ntry:\n    print(naive_label(responses[3]))\nexcept Exception as error:\n    print(type(error).__name__ + \":\", str(error))"
+        ]
+       },
+       "static_output": "KeyError: 'data'",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-http-5",
+   "type": "markdown",
+   "source": "이 출력은 `rate_limit`을 알려 주지 않습니다. 파서가 실패 응답을 성공 응답처럼 읽다가 새 에러를 만든 것입니다.\n\n### 상태와 스키마를 순서대로 분기합니다"
+  },
+  {
+   "id": "nb-http-6",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "상태 -> 본문 -> 필드 순서로 분기해 실패 이유를 지우지 않고 정규화한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 제각각인 응답을 항상 같은 모양의 결과로 표준화한다\ndef normalize(response: dict) -> dict:\n    status = response[\"status\"]\n    body = response[\"body\"]\n    request_id = body.get(\"request_id\") or response[\"headers\"].get(\"X-Request-Id\")\n\n    # 실패 상태를 먼저 걸러낸다 — 재시도 대상과 완전 실패를 구분한다\n    if status == 429:\n        return {\"request_id\": request_id, \"state\": \"RETRY\", \"label\": None,\n                \"score\": None, \"error_code\": body.get(\"error\", {}).get(\"code\"),\n                \"retryable\": True}\n    if status != 200:\n        return {\"request_id\": request_id, \"state\": \"FAIL\", \"label\": None,\n                \"score\": None, \"error_code\": body.get(\"error\", {}).get(\"code\", \"http_error\"),\n                \"retryable\": False}\n\n    # 여기부터는 200 응답 — 본문에 예측 데이터가 제대로 있는지 검사한다\n    data = body.get(\"data\")\n    if not isinstance(data, dict):\n        return {\"request_id\": request_id, \"state\": \"INVALID\", \"label\": None,\n                \"score\": None, \"error_code\": \"missing_data\", \"retryable\": False}\n\n    # 라벨·점수의 타입과 범위까지 봐야 진짜 유효한 예측이다\n    label = data.get(\"label\")\n    score = data.get(\"score\")\n    if not isinstance(label, str) or not isinstance(score, (int, float)) or not 0 <= score <= 1:\n        return {\"request_id\": request_id, \"state\": \"INVALID\", \"label\": None,\n                \"score\": None, \"error_code\": \"invalid_prediction\", \"retryable\": False}\n\n    return {\"request_id\": request_id, \"state\": \"OK\", \"label\": label,\n            \"score\": float(score), \"error_code\": None, \"retryable\": False}\n\n# 모든 응답을 표준화해 상태를 한눈에 비교한다\nnormalized = [normalize(response) for response in responses]\nfor row in normalized:\n    print(row[\"request_id\"], row[\"state\"], row[\"label\"], row[\"score\"],\n          row[\"error_code\"], row[\"retryable\"])",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    if status == 429:"
+        },
+        {
+         "id": "s2",
+         "answer": "    if status != 200:"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    if status == 429:",
+         "    if status != 200:"
+        ]
+       },
+       "static_output": "req-101 OK ham 0.91 None False\nreq-102 OK spam 0.97 None False\nreq-103 INVALID None None missing_data False\nreq-104 RETRY None None rate_limit True\nreq-105 FAIL None None unauthorized False",
+       "reveal_on_complete": false,
+       "hints": [
+        "재시도가 필요한 `429`를 가장 먼저 분기합니다.",
+        "그다음 `200`이 아닌 나머지 실패를 한데 모아 보존합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 제각각인 응답을 항상 같은 모양의 결과로 표준화한다\ndef normalize(response: dict) -> dict:\n    status = response[\"status\"]\n    body = response[\"body\"]\n    request_id = body.get(\"request_id\") or response[\"headers\"].get(\"X-Request-Id\")\n\n    # 실패 상태를 먼저 걸러낸다 — 재시도 대상과 완전 실패를 구분한다\n    if status == 429:\n        return {\"request_id\": request_id, \"state\": \"RETRY\", \"label\": None,\n                \"score\": None, \"error_code\": body.get(\"error\", {}).get(\"code\"),\n                \"retryable\": True}\n    if status != 200:\n        return {\"request_id\": request_id, \"state\": \"FAIL\", \"label\": None,\n                \"score\": None, \"error_code\": body.get(\"error\", {}).get(\"code\", \"http_error\"),\n                \"retryable\": False}\n\n    # 여기부터는 200 응답 — 본문에 예측 데이터가 제대로 있는지 검사한다\n    data = body.get(\"data\")\n    if not isinstance(data, dict):\n        return {\"request_id\": request_id, \"state\": \"INVALID\", \"label\": None,\n                \"score\": None, \"error_code\": \"missing_data\", \"retryable\": False}\n\n    # 라벨·점수의 타입과 범위까지 봐야 진짜 유효한 예측이다\n    label = data.get(\"label\")\n    score = data.get(\"score\")\n    if not isinstance(label, str) or not isinstance(score, (int, float)) or not 0 <= score <= 1:\n        return {\"request_id\": request_id, \"state\": \"INVALID\", \"label\": None,\n                \"score\": None, \"error_code\": \"invalid_prediction\", \"retryable\": False}\n\n    return {\"request_id\": request_id, \"state\": \"OK\", \"label\": label,\n            \"score\": float(score), \"error_code\": None, \"retryable\": False}\n\n# 모든 응답을 표준화해 상태를 한눈에 비교한다\nnormalized = [normalize(response) for response in responses]\nfor row in normalized:\n    print(row[\"request_id\"], row[\"state\"], row[\"label\"], row[\"score\"],\n          row[\"error_code\"], row[\"retryable\"])",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "    if status == 429:"
+        },
+        {
+         "id": "s2",
+         "answer": "    if status != 200:"
+        },
+        {
+         "id": "s3",
+         "answer": "    if not isinstance(data, dict):"
+        },
+        {
+         "id": "s4",
+         "answer": "normalized = [normalize(response) for response in responses]"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "    if status == 429:",
+         "    if status != 200:",
+         "    if not isinstance(data, dict):",
+         "normalized = [normalize(response) for response in responses]"
+        ]
+       },
+       "static_output": "req-101 OK ham 0.91 None False\nreq-102 OK spam 0.97 None False\nreq-103 INVALID None None missing_data False\nreq-104 RETRY None None rate_limit True\nreq-105 FAIL None None unauthorized False",
+       "reveal_on_complete": true,
+       "distractors": [
+        "    if status == 200:",
+        "    if status == 401:",
+        "    if isinstance(data, dict):",
+        "normalized = [normalize(response) for response in responses[:4]]"
+       ],
+       "hints": [
+        "HTTP 실패(429·비200)를 먼저 보존한 뒤에만 `data`로 내려가고, 다섯 응답을 모두 정규화해야 실패 이유가 남습니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 제각각인 응답을 항상 같은 모양의 결과로 표준화한다\ndef normalize(response: dict) -> dict:\n    status = response[\"status\"]\n    body = response[\"body\"]\n    request_id = body.get(\"request_id\") or response[\"headers\"].get(\"X-Request-Id\")\n\n    # 실패 상태를 먼저 걸러낸다 — 재시도 대상과 완전 실패를 구분한다\n    if status == 429:\n        return {\"request_id\": request_id, \"state\": \"RETRY\", \"label\": None,\n                \"score\": None, \"error_code\": body.get(\"error\", {}).get(\"code\"),\n                \"retryable\": True}\n    if status != 200:\n        return {\"request_id\": request_id, \"state\": \"FAIL\", \"label\": None,\n                \"score\": None, \"error_code\": body.get(\"error\", {}).get(\"code\", \"http_error\"),\n                \"retryable\": False}\n\n    # 여기부터는 200 응답 — 본문에 예측 데이터가 제대로 있는지 검사한다\n    data = body.get(\"data\")\n    if not isinstance(data, dict):\n        return {\"request_id\": request_id, \"state\": \"INVALID\", \"label\": None,\n                \"score\": None, \"error_code\": \"missing_data\", \"retryable\": False}\n\n    # 라벨·점수의 타입과 범위까지 봐야 진짜 유효한 예측이다\n    label = data.get(\"label\")\n    score = data.get(\"score\")\n    if not isinstance(label, str) or not isinstance(score, (int, float)) or not 0 <= score <= 1:\n        return {\"request_id\": request_id, \"state\": \"INVALID\", \"label\": None,\n                \"score\": None, \"error_code\": \"invalid_prediction\", \"retryable\": False}\n\n    return {\"request_id\": request_id, \"state\": \"OK\", \"label\": label,\n            \"score\": float(score), \"error_code\": None, \"retryable\": False}\n\n# 모든 응답을 표준화해 상태를 한눈에 비교한다\nnormalized = [normalize(response) for response in responses]\nfor row in normalized:\n    print(row[\"request_id\"], row[\"state\"], row[\"label\"], row[\"score\"],\n          row[\"error_code\"], row[\"retryable\"])",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 제각각인 응답을 항상 같은 모양의 결과로 표준화한다\ndef normalize(response: dict) -> dict:\n    status = response[\"status\"]\n    body = response[\"body\"]\n    request_id = body.get(\"request_id\") or response[\"headers\"].get(\"X-Request-Id\")\n\n    # 실패 상태를 먼저 걸러낸다 — 재시도 대상과 완전 실패를 구분한다\n    if status == 429:\n        return {\"request_id\": request_id, \"state\": \"RETRY\", \"label\": None,\n                \"score\": None, \"error_code\": body.get(\"error\", {}).get(\"code\"),\n                \"retryable\": True}\n    if status != 200:\n        return {\"request_id\": request_id, \"state\": \"FAIL\", \"label\": None,\n                \"score\": None, \"error_code\": body.get(\"error\", {}).get(\"code\", \"http_error\"),\n                \"retryable\": False}\n\n    # 여기부터는 200 응답 — 본문에 예측 데이터가 제대로 있는지 검사한다\n    data = body.get(\"data\")\n    if not isinstance(data, dict):\n        return {\"request_id\": request_id, \"state\": \"INVALID\", \"label\": None,\n                \"score\": None, \"error_code\": \"missing_data\", \"retryable\": False}\n\n    # 라벨·점수의 타입과 범위까지 봐야 진짜 유효한 예측이다\n    label = data.get(\"label\")\n    score = data.get(\"score\")\n    if not isinstance(label, str) or not isinstance(score, (int, float)) or not 0 <= score <= 1:\n        return {\"request_id\": request_id, \"state\": \"INVALID\", \"label\": None,\n                \"score\": None, \"error_code\": \"invalid_prediction\", \"retryable\": False}\n\n    return {\"request_id\": request_id, \"state\": \"OK\", \"label\": label,\n            \"score\": float(score), \"error_code\": None, \"retryable\": False}\n\n# 모든 응답을 표준화해 상태를 한눈에 비교한다\nnormalized = [normalize(response) for response in responses]\nfor row in normalized:\n    print(row[\"request_id\"], row[\"state\"], row[\"label\"], row[\"score\"],\n          row[\"error_code\"], row[\"retryable\"])"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 제각각인 응답을 항상 같은 모양의 결과로 표준화한다\ndef normalize(response: dict) -> dict:\n    status = response[\"status\"]\n    body = response[\"body\"]\n    request_id = body.get(\"request_id\") or response[\"headers\"].get(\"X-Request-Id\")\n\n",
+         "    # 실패 상태를 먼저 걸러낸다 — 재시도 대상과 완전 실패를 구분한다\n    if status == 429:\n        return {\"request_id\": request_id, \"state\": \"RETRY\", \"label\": None,\n                \"score\": None, \"error_code\": body.get(\"error\", {}).get(\"code\"),\n                \"retryable\": True}\n    if status != 200:\n        return {\"request_id\": request_id, \"state\": \"FAIL\", \"label\": None,\n                \"score\": None, \"error_code\": body.get(\"error\", {}).get(\"code\", \"http_error\"),\n                \"retryable\": False}\n\n",
+         "    # 여기부터는 200 응답 — 본문에 예측 데이터가 제대로 있는지 검사한다\n    data = body.get(\"data\")\n    if not isinstance(data, dict):\n        return {\"request_id\": request_id, \"state\": \"INVALID\", \"label\": None,\n                \"score\": None, \"error_code\": \"missing_data\", \"retryable\": False}\n\n",
+         "    # 라벨·점수의 타입과 범위까지 봐야 진짜 유효한 예측이다\n    label = data.get(\"label\")\n    score = data.get(\"score\")\n    if not isinstance(label, str) or not isinstance(score, (int, float)) or not 0 <= score <= 1:\n        return {\"request_id\": request_id, \"state\": \"INVALID\", \"label\": None,\n                \"score\": None, \"error_code\": \"invalid_prediction\", \"retryable\": False}\n\n",
+         "    return {\"request_id\": request_id, \"state\": \"OK\", \"label\": label,\n            \"score\": float(score), \"error_code\": None, \"retryable\": False}\n\n",
+         "# 모든 응답을 표준화해 상태를 한눈에 비교한다\nnormalized = [normalize(response) for response in responses]\nfor row in normalized:\n    print(row[\"request_id\"], row[\"state\"], row[\"label\"], row[\"score\"],\n          row[\"error_code\"], row[\"retryable\"])"
+        ]
+       },
+       "static_output": "req-101 OK ham 0.91 None False\nreq-102 OK spam 0.97 None False\nreq-103 INVALID None None missing_data False\nreq-104 RETRY None None rate_limit True\nreq-105 FAIL None None unauthorized False",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-http-7",
+   "type": "markdown",
+   "source": "파서는 상태 코드, 성공 본문의 `data` 타입, label·score의 타입과 범위를 차례로 확인합니다. 실패 이유를 없애지 않고 정규화된 열에 남겼습니다.\n\n### 처리 건수와 사용량을 검증합니다"
+  },
+  {
+   "id": "nb-http-8",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "상태 장부와 토큰 사용량 합계를 assert로 검증한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "from collections import Counter\n\n# 표준화 결과에서 상태 분포와 토큰 총량을 집계한다\nstates = Counter(row[\"state\"] for row in normalized)\ntoken_total = sum(\n    response[\"body\"].get(\"usage\", {}).get(\"input_tokens\", 0)\n    + response[\"body\"].get(\"usage\", {}).get(\"output_tokens\", 0)\n    for response in responses\n)\n\n# 집계가 원본 데이터와 맞아떨어지는지 계약으로 확인한다\nassert len(normalized) == len(responses) == 5\nassert states == {\"OK\": 2, \"INVALID\": 1, \"RETRY\": 1, \"FAIL\": 1}\nassert [row[\"request_id\"] for row in normalized] == [f\"req-{n}\" for n in range(101, 106)]\nassert token_total == 25\n\nprint(\"states:\", dict(states))\nprint(\"token total:\", token_total)\nprint(\"response contract passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "states = Counter(row[\"state\"] for row in normalized)"
+        },
+        {
+         "id": "s2",
+         "answer": "assert token_total == 25"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "states = Counter(row[\"state\"] for row in normalized)",
+         "assert token_total == 25"
+        ]
+       },
+       "static_output": "states: {'OK': 2, 'INVALID': 1, 'RETRY': 1, 'FAIL': 1}\ntoken total: 25\nresponse contract passed",
+       "reveal_on_complete": false,
+       "hints": [
+        "상태 값을 `Counter`로 세어 상태별 건수를 만듭니다.",
+        "성공 응답의 입력·출력 토큰 합계는 25여야 합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "from collections import Counter\n\n# 표준화 결과에서 상태 분포와 토큰 총량을 집계한다\nstates = Counter(row[\"state\"] for row in normalized)\ntoken_total = sum(\n    response[\"body\"].get(\"usage\", {}).get(\"input_tokens\", 0)\n    + response[\"body\"].get(\"usage\", {}).get(\"output_tokens\", 0)\n    for response in responses\n)\n\n# 집계가 원본 데이터와 맞아떨어지는지 계약으로 확인한다\nassert len(normalized) == len(responses) == 5\nassert states == {\"OK\": 2, \"INVALID\": 1, \"RETRY\": 1, \"FAIL\": 1}\nassert [row[\"request_id\"] for row in normalized] == [f\"req-{n}\" for n in range(101, 106)]\nassert token_total == 25\n\nprint(\"states:\", dict(states))\nprint(\"token total:\", token_total)\nprint(\"response contract passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "states = Counter(row[\"state\"] for row in normalized)"
+        },
+        {
+         "id": "s2",
+         "answer": "assert states == {\"OK\": 2, \"INVALID\": 1, \"RETRY\": 1, \"FAIL\": 1}"
+        },
+        {
+         "id": "s3",
+         "answer": "assert token_total == 25"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "states = Counter(row[\"state\"] for row in normalized)",
+         "assert states == {\"OK\": 2, \"INVALID\": 1, \"RETRY\": 1, \"FAIL\": 1}",
+         "assert token_total == 25"
+        ]
+       },
+       "static_output": "states: {'OK': 2, 'INVALID': 1, 'RETRY': 1, 'FAIL': 1}\ntoken total: 25\nresponse contract passed",
+       "reveal_on_complete": true,
+       "distractors": [
+        "states = Counter(row[\"state\"] for row in responses)",
+        "assert states == {\"OK\": 1, \"INVALID\": 1, \"RETRY\": 1, \"FAIL\": 1}",
+        "assert token_total == 44"
+       ],
+       "hints": [
+        "`Counter`는 정규화 결과의 `state`를 세고, 토큰 합계는 성공 응답의 `usage`에서 9+10+6 = 25입니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "from collections import Counter\n\n# 표준화 결과에서 상태 분포와 토큰 총량을 집계한다\nstates = Counter(row[\"state\"] for row in normalized)\ntoken_total = sum(\n    response[\"body\"].get(\"usage\", {}).get(\"input_tokens\", 0)\n    + response[\"body\"].get(\"usage\", {}).get(\"output_tokens\", 0)\n    for response in responses\n)\n\n# 집계가 원본 데이터와 맞아떨어지는지 계약으로 확인한다\nassert len(normalized) == len(responses) == 5\nassert states == {\"OK\": 2, \"INVALID\": 1, \"RETRY\": 1, \"FAIL\": 1}\nassert [row[\"request_id\"] for row in normalized] == [f\"req-{n}\" for n in range(101, 106)]\nassert token_total == 25\n\nprint(\"states:\", dict(states))\nprint(\"token total:\", token_total)\nprint(\"response contract passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "from collections import Counter\n\n# 표준화 결과에서 상태 분포와 토큰 총량을 집계한다\nstates = Counter(row[\"state\"] for row in normalized)\ntoken_total = sum(\n    response[\"body\"].get(\"usage\", {}).get(\"input_tokens\", 0)\n    + response[\"body\"].get(\"usage\", {}).get(\"output_tokens\", 0)\n    for response in responses\n)\n\n# 집계가 원본 데이터와 맞아떨어지는지 계약으로 확인한다\nassert len(normalized) == len(responses) == 5\nassert states == {\"OK\": 2, \"INVALID\": 1, \"RETRY\": 1, \"FAIL\": 1}\nassert [row[\"request_id\"] for row in normalized] == [f\"req-{n}\" for n in range(101, 106)]\nassert token_total == 25\n\nprint(\"states:\", dict(states))\nprint(\"token total:\", token_total)\nprint(\"response contract passed\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "from collections import Counter\n\n",
+         "# 표준화 결과에서 상태 분포와 토큰 총량을 집계한다\nstates = Counter(row[\"state\"] for row in normalized)\ntoken_total = sum(\n    response[\"body\"].get(\"usage\", {}).get(\"input_tokens\", 0)\n    + response[\"body\"].get(\"usage\", {}).get(\"output_tokens\", 0)\n    for response in responses\n)\n\n",
+         "# 집계가 원본 데이터와 맞아떨어지는지 계약으로 확인한다\nassert len(normalized) == len(responses) == 5\nassert states == {\"OK\": 2, \"INVALID\": 1, \"RETRY\": 1, \"FAIL\": 1}\nassert [row[\"request_id\"] for row in normalized] == [f\"req-{n}\" for n in range(101, 106)]\nassert token_total == 25\n\n",
+         "print(\"states:\", dict(states))\nprint(\"token total:\", token_total)\nprint(\"response contract passed\")"
+        ]
+       },
+       "static_output": "states: {'OK': 2, 'INVALID': 1, 'RETRY': 1, 'FAIL': 1}\ntoken total: 25\nresponse contract passed",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-http-9",
+   "type": "markdown",
+   "source": "요청 다섯 건이 모두 결과 표에 남았고 상태별 건수 합도 5입니다. 성공 응답에만 있던 사용량은 `9 + 10 + 6 = 25`로 집계됐습니다. 실패를 건너뛰지 않고 상태로 남겼기 때문에 누락 이유도 설명할 수 있습니다.\n\n### 응답 모양은 schema와 회귀 테스트로 승격합니다\n\n**schema(스키마)**는 데이터가 가져야 할 키·타입·범위를 기계가 판정할 수 있게 적은 계약입니다. `schemas/inference-response.schema.json`에는 성공 응답의 `label: string`, `score: number(0~1)`과 실패 응답의 `error.code: string`을 분기해 적습니다. `tests/test_normalize_response.py`는 위 다섯 저장 응답을 fixture, 즉 반복 테스트용 고정 입력으로 재사용합니다.\n\n먼저 정상 fixture의 정규화 결과는 모두 여섯 필드를 만족합니다.\n\n```text\ntests/test_normalize_response.py::test_row_count_preserved       PASS\ntests/test_normalize_response.py::test_state_counts              PASS\ntests/test_normalize_response.py::test_request_ids_preserved     PASS\ntests/test_normalize_response.py::test_token_total_is_25         PASS\n4 passed\n```\n\n스키마가 실제로 틀린 모양을 막는지도 확인해야 합니다. 다음 세 사례는 기존 fixture를 복사해 한 필드만 의도적으로 훼손한 정적 실패 로그입니다. 원본 다섯 응답은 바뀌지 않습니다.\n\n```text\nfixture=req-102 mutation=score_as_string      FAIL path=/body/data/score expected=number\nfixture=req-104 mutation=missing_retry_after  FAIL path=/headers/Retry-After required_for_status=429\nfixture=req-105 mutation=missing_error_code    FAIL path=/body/error/code required_for_non_200\nschema_negative_cases: 3 rejected as expected\n```\n\n세 실패는 각각 타입, 상태별 헤더, 실패 본문의 필수 키를 겨냥합니다. 이 테스트는 네트워크를 호출하거나 자동 재시도하지 않고 저장된 객체만 판정합니다."
+  },
+  {
+   "id": "nb-http-10",
+   "type": "markdown",
+   "source": "### AI에게는 실제 응답 모양과 출력 계약을 줍니다\n\n> 아래는 네트워크 호출 없이 저장한 합성 HTTP 응답 다섯 건입니다. 성공 200, `data=null`인 200, 429, 401이 포함돼 있습니다. 실제 키나 인증 헤더는 없습니다. 각 응답을 `request_id, state, label, score, error_code, retryable` 여섯 필드로 정규화하는 순수 함수를 작성해 주세요. 200이어도 `data`가 딕셔너리가 아니면 `INVALID`, 429만 `RETRY`, 그 밖의 비 200은 `FAIL`로 처리합니다. score는 숫자이고 0~1인지 검증해 주세요. 네트워크 호출, 패키지 설치, 자동 재시도는 하지 말고 상태별 건수와 입력·출력 행 수가 같은지 확인하는 테스트를 포함해 주세요.\n\n이 요청은 AI가 API 구조를 추측하지 않게 합니다. 성공과 실패 샘플, 원하는 결과 열, 분기 정책, 금지 동작, 검증 기준이 모두 정적 입력에 들어 있습니다.\n\n반복 응답 모양과 정규화 규칙이 schema·테스트에 들어갔으므로 다음 요청은 이번 fixture와 금지 행동만 지정하면 됩니다.\n\n> 저장된 다섯 응답의 상태·본문 계약을 schema와 테스트로 만들고, 실제 호출과 자동 재시도는 넣지 마세요."
+  },
+  {
+   "id": "nb-http-11",
+   "type": "markdown",
+   "source": "실제 MCP나 API 연결은 schema·비용·재시도·승인 경계까지 준비한 뒤 8.6에서 다시 다룹니다. 이 절은 3장의 환경·경로·형식·비밀 계약을 저장 응답 하나에 통합하고, 다음 장의 실패 증거 읽기로 넘어갑니다.\n\n> **이 절의 결론**: API를 다루는 핵심은 호출 코드를 쓰는 일이 아니라 응답의 상태와 모양을 계약으로 읽는 일입니다. 상태를 먼저 분기하고, 성공 본문의 타입과 범위를 검증하고, 실패 이유를 별도 상태로 보존하면 빈 결과와 오류가 학습 데이터에 조용히 섞이지 않습니다.\n\n### 예시 정보\n\n이 절의 도메인, 토큰, 요청·응답, 사용자 입력, 모델명, 점수, 사용량은 외부 서비스와 무관한 학습용 합성 정보입니다. 네트워크 호출이나 실제 자격 증명을 사용하지 않았습니다."
+  }
+ ]
+}

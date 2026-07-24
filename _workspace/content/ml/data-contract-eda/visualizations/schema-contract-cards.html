@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>schema contract — dtype vs 운영 계약, v1→v2 diff</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b;
+    --ok: #2e7d5b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .btns { display: flex; gap: var(--s1); margin: 0 0 var(--s1); flex-wrap: wrap; align-items: center; }
+  .btns .lbl { font-size: 12px; color: var(--muted); margin-right: 2px; }
+  button { font-family: var(--font); font-size: 12px; padding: 6px 12px; border-radius: 4px;
+    border: 1px solid var(--hairline); background: var(--canvas); color: var(--muted); cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
+  svg { display: block; margin-top: var(--s1); }
+  .diff { font-size: 12px; margin-top: var(--s2); }
+  .diff h2 { font-size: 13px; margin: 0 0 6px; }
+  .diff ul { list-style: none; padding: 0; margin: 0; }
+  .diff li { padding: 4px 8px; border: 1px solid var(--hairline); border-radius: 4px; margin-bottom: 5px;
+    font-family: var(--mono); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .sym { font-weight: 700; width: 14px; display: inline-block; }
+  .add .sym { color: var(--ok); } .add { border-left: 3px solid var(--ok); }
+  .del .sym { color: var(--warn); } .del { border-left: 3px solid var(--warn); }
+  .chg .sym { color: var(--primary); } .chg { border-left: 3px solid var(--primary); }
+  .impact { font-family: var(--font); color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>schema contract — dtype만으론 부족하다</h1>
+  <p class="sub">같은 열 이름이라도 <b>의미·단위·nullable·가용 시점</b>이 정의돼야 계약입니다.
+    열을 선택해 계약 카드를 펼치고, 버전을 <span class="mono">v1↔v2</span>로 바꿔 무엇이 바뀌는지 보세요.
+    이름이 같아도 의미·단위 변경은 소비자를 <b>깨뜨리는 변경</b>일 수 있습니다.</p>
+
+  <div class="btns" role="group" aria-label="계약 버전">
+    <span class="lbl">버전</span>
+    <button id="v-v1" aria-pressed="false" onclick="setVer('v1')">v1</button>
+    <button id="v-v2" aria-pressed="true" onclick="setVer('v2')">v2</button>
+  </div>
+  <div class="btns" role="group" aria-label="펼칠 열 선택">
+    <span class="lbl">열</span>
+    <button id="c-CustomerID" aria-pressed="true" onclick="setCol('CustomerID')">CustomerID</button>
+    <button id="c-InvoiceDate" aria-pressed="false" onclick="setCol('InvoiceDate')">InvoiceDate</button>
+    <button id="c-UnitPrice" aria-pressed="false" onclick="setCol('UnitPrice')">UnitPrice</button>
+  </div>
+
+  <svg id="svg" width="700" height="250" viewBox="0 0 700 250" aria-label="세 열의 계약 카드와 버전 diff"></svg>
+
+  <div class="diff">
+    <h2 id="diffTitle">계약 diff (v1 → v2)</h2>
+    <ul id="diffList"></ul>
+  </div>
+</div>
+
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+
+  var COLS = ['CustomerID', 'InvoiceDate', 'UnitPrice'];
+  var ORDER = ['의미', '단위', 'nullable', '가용시점', '민감도'];
+
+  var FIELDS = {
+    CustomerID: { dtype: 'int64', attrs: {
+      '의미': '고객 식별자', '단위': '—',
+      'nullable': { v1: 'false', v2: 'true', sym: '~' },
+      '가용시점': '주문 시', '민감도': '중간(가명)' } },
+    InvoiceDate: { dtype: 'datetime64', attrs: {
+      '의미': '송장 발행일시',
+      '단위': { v1: 'naive(무시간대)', v2: 'UTC(tz 명시)', sym: '~' },
+      'nullable': 'false', '가용시점': '발행 시', '민감도': '낮음' } },
+    UnitPrice: { dtype: 'float64', attrs: {
+      '의미': '상품 단가',
+      '단위': { v1: '통화 미지정', v2: 'GBP(currency)', sym: '+' },
+      'nullable': 'false', '가용시점': '주문 시', '민감도': '낮음' } }
+  };
+
+  // v1 → v2 전체 diff (+/-/~), 색·기호 중복
+  var DIFFS = [
+    { sym: '~', cls: 'chg', text: 'CustomerID.nullable: false → true', impact: '깨지는 변경 — null 고객 처리 코드 필요' },
+    { sym: '~', cls: 'chg', text: 'InvoiceDate.단위: naive → UTC', impact: '시간대 변환 로직에 영향' },
+    { sym: '+', cls: 'add', text: 'UnitPrice.currency: (없음) → GBP', impact: '통화 가정 명시 — 환산 오류 예방' },
+    { sym: '−', cls: 'del', text: 'CustomerID.alias(CustID): 삭제', impact: '옛 컬럼명 참조 코드 깨짐' }
+  ];
+
+  var ver = 'v2', col = 'CustomerID';
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function attrVal(v) { return (v && typeof v === 'object') ? v[ver] : v; }
+  function attrSym(v) { return (v && typeof v === 'object') ? v.sym : null; }
+
+  var CARDX = { CustomerID: 8, InvoiceDate: 244, UnitPrice: 480 };
+  var CW = 210;
+
+  function draw() {
+    var svg = document.getElementById('svg');
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    COLS.forEach(function (c) {
+      var x = CARDX[c], F = FIELDS[c], sel = (c === col);
+      var h = sel ? 208 : 56;
+      svg.appendChild(el('rect', { x: x, y: 12, width: CW, height: h, rx: 5,
+        fill: sel ? 'var(--primary)' : 'var(--canvas)', 'fill-opacity': sel ? 0.05 : 1,
+        stroke: sel ? 'var(--primary)' : 'var(--hairline)', 'stroke-width': sel ? 1.6 : 1.1 }));
+      svg.appendChild(el('text', { x: x + 12, y: 32, 'font-size': 13, 'font-weight': 600,
+        fill: sel ? 'var(--primary)' : 'var(--ink)' }, c));
+      svg.appendChild(el('text', { x: x + 12, y: 48, 'font-size': 11, 'font-family': 'var(--mono)',
+        fill: 'var(--muted)' }, 'dtype: ' + F.dtype));
+
+      if (!sel) {
+        svg.appendChild(el('text', { x: x + 12, y: 64, 'font-size': 10, fill: 'var(--muted)' }, '클릭해 계약 펼치기'));
+        return;
+      }
+      // 계약 속성 행
+      ORDER.forEach(function (k, i) {
+        var y = 74 + i * 26;
+        var raw = F.attrs[k];
+        var val = attrVal(raw), sym = attrSym(raw);
+        var changed = !!sym;
+        if (changed) svg.appendChild(el('rect', { x: x + 4, y: y - 12, width: 3, height: 18,
+          fill: sym === '+' ? 'var(--ok)' : sym === '−' ? 'var(--warn)' : 'var(--primary)' }));
+        svg.appendChild(el('text', { x: x + 14, y: y, 'font-size': 11, fill: 'var(--muted)' }, k));
+        svg.appendChild(el('text', { x: x + 78, y: y, 'font-size': 11, 'font-family': 'var(--mono)',
+          fill: changed ? (sym === '+' ? 'var(--ok)' : sym === '−' ? 'var(--warn)' : 'var(--primary)') : 'var(--ink)' },
+          (changed ? sym + ' ' : '') + val));
+      });
+    });
+  }
+
+  function render() {
+    draw();
+    document.getElementById('diffTitle').textContent =
+      '계약 diff (v1 → v2) — 현재 표시: ' + ver;
+    document.getElementById('diffList').innerHTML = DIFFS.map(function (d) {
+      return '<li class="' + d.cls + '"><span class="sym">' + d.sym + '</span>' +
+        '<span>' + d.text + '</span><span class="impact">— ' + d.impact + '</span></li>';
+    }).join('');
+    document.getElementById('v-v1').setAttribute('aria-pressed', ver === 'v1' ? 'true' : 'false');
+    document.getElementById('v-v2').setAttribute('aria-pressed', ver === 'v2' ? 'true' : 'false');
+    COLS.forEach(function (c) {
+      document.getElementById('c-' + c).setAttribute('aria-pressed', c === col ? 'true' : 'false');
+    });
+  }
+
+  function setVer(v) { ver = v; render(); }
+  function setCol(c) { col = c; render(); }
+  render();
+</script>
+</body>
+</html>

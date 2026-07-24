@@ -171,7 +171,7 @@ def test_whole_cell_slot_ids_are_cell_hash_i():
 
 def test_determinism_100_runs_identical_dict():
     v = make_variant()
-    args = ("cell-x", "medium", "tensorflow", v, False,
+    args = ("cell-x", "medium", "pytorch", v, False,
             ["np.zeros((3, 32, 32))", "wrong"])
     first = verify_placement(*args).model_dump()
     for _ in range(99):

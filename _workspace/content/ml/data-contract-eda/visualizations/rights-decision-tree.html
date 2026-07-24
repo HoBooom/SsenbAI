@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>권리 결정 트리 — 사전 검토 상태</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b;
+    --ok: #2e7d5b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: baseline; margin-bottom: var(--s2); }
+  .grp { display: flex; flex-direction: column; gap: 5px; }
+  .grp .lab { font-size: 11px; color: var(--muted); }
+  .btns { display: flex; gap: 6px; }
+  button { font-family: inherit; font-size: 12px; color: var(--ink); background: var(--canvas);
+    border: 1px solid var(--hairline); border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+  button:hover { border-color: var(--primary); }
+  button[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+  svg { display: block; }
+  .node { fill: var(--canvas); stroke: var(--hairline); stroke-width: 1.2; }
+  .node.on { stroke: var(--primary); stroke-width: 1.8; fill: var(--primary); fill-opacity: 0.07; }
+  .nlabel { font-size: 11px; fill: var(--ink); text-anchor: middle; }
+  .edge { stroke: var(--hairline); stroke-width: 1; fill: none; }
+  .edge.on { stroke: var(--primary); stroke-width: 1.8; }
+  .term { stroke-width: 1.6; }
+  .term.ok { fill: rgba(46,125,91,0.1); stroke: var(--ok); }
+  .term.rev { fill: rgba(178,59,59,0.06); stroke: var(--warn); }
+  .term.stop { fill: rgba(178,59,59,0.12); stroke: var(--warn); }
+  .tlabel { font-size: 11px; font-weight: 700; text-anchor: middle; }
+  .note { font-size: 12px; line-height: 1.6; color: var(--ink); margin: var(--s2) 0 0;
+    padding: 10px 12px; border: 1px solid var(--hairline); border-left: 3px solid var(--primary);
+    border-radius: 4px; min-height: 42px; }
+  ol { font-size: 12px; line-height: 1.6; padding-left: 20px; margin: var(--s2) 0 0; }
+  .badge { font-weight: 700; }
+  .badge.ok { color: var(--ok); } .badge.rev { color: var(--warn); } .badge.stop { color: var(--warn); }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: var(--s2); }
+  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { font-weight: 600; background: #fafafa; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>권리 결정 트리 — 공개·학습·상업·파생·재배포는 다른 질문</h1>
+  <p class="sub">출처 → license 문구 → 사용 목적 → 파생·배포 → PII 검토 → 결정 순서로, 화면은 법률 판단을 만들지 않고 <b>사전 검토 상태(확인 / 추가 검토 / 중단)</b>만 고정 규칙으로 보여줍니다. 같은 데이터도 내부 실험과 제품 배포의 의무가 다릅니다.</p>
+
+  <div class="row">
+    <div class="grp"><span class="lab">데이터 사례</span>
+      <div class="btns" role="group" aria-label="데이터 사례 선택">
+        <button data-c="ccby" aria-pressed="true">CC BY 4.0</button>
+        <button data-c="unknown" aria-pressed="false">조건 불명</button>
+        <button data-c="research" aria-pressed="false">연구 전용</button>
+      </div>
+    </div>
+    <div class="grp"><span class="lab">사용 목적</span>
+      <div class="btns" role="group" aria-label="사용 목적 선택">
+        <button data-p="internal" aria-pressed="true">내부 실험</button>
+        <button data-p="deploy" aria-pressed="false">제품 배포(데이터 포함)</button>
+      </div>
+    </div>
+  </div>
+
+  <svg id="viz" width="760" height="240" viewBox="0 0 760 240" aria-label="출처에서 결정까지 이어지는 권리 사전 검토 트리"></svg>
+
+  <div class="note" id="note" aria-live="polite"></div>
+
+  <ol id="path" aria-label="선택한 경로의 순서 목록"></ol>
+
+  <table>
+    <caption>사례 × 목적 → 사전 검토 상태와 근거 (근거 문구는 텍스트 표기, 링크 없음)</caption>
+    <thead><tr><th>데이터 사례</th><th>내부 실험</th><th>제품 배포(데이터 포함)</th><th>대표 의무 문구</th></tr></thead>
+    <tbody>
+      <tr><td>CC BY 4.0</td><td class="badge ok">확인</td><td class="badge rev">추가 검토</td><td>CC BY 4.0: 저작자 표시(attribution) 유지, 배포 시 출처·변경 고지</td></tr>
+      <tr><td>조건 불명</td><td class="badge rev">추가 검토</td><td class="badge stop">중단</td><td>license 문구 부재 → 권리 확인 전 사용·재배포 금지</td></tr>
+      <tr><td>연구 전용</td><td class="badge ok">확인</td><td class="badge stop">중단</td><td>research-only: 비상업·연구 범위 한정, 제품 배포 불가</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+  var caseK = 'ccby', purpose = 'internal';
+
+  // 고정 규칙 테이블: [case][purpose] -> {status, path[], oblig}
+  var RULES = {
+    ccby: {
+      internal: { s:'ok',  path:['출처 확인 OK','CC BY 4.0 문구 확인','내부 실험','파생 산출','PII 최소화','확인'], ob:'attribution 기록 유지' },
+      deploy:   { s:'rev', path:['출처 확인 OK','CC BY 4.0 문구 확인','제품 배포','데이터 포함 재배포','PII 검토 필요','추가 검토'], ob:'배포물에 저작자 표시·변경 고지, PII 재검토' }
+    },
+    unknown: {
+      internal: { s:'rev', path:['출처 확인','license 문구 없음','내부 실험','파생 보류','PII 미확인','추가 검토'], ob:'권리 확인 전 실험 범위 최소화, 공유 금지' },
+      deploy:   { s:'stop',path:['출처 확인','license 문구 없음','제품 배포 요청','재배포 위험','PII 미확인','중단'], ob:'license 확인 전 배포 중단' }
+    },
+    research: {
+      internal: { s:'ok',  path:['출처 확인 OK','research-only 확인','내부 연구','파생 연구용','PII 최소화','확인'], ob:'연구·비상업 범위 유지' },
+      deploy:   { s:'stop',path:['출처 확인 OK','research-only 확인','제품 배포 요청','상업 범위 초과','PII 검토','중단'], ob:'상업 배포 불가 → 중단' }
+    }
+  };
+  var STLABEL = { ok:'확인', rev:'추가 검토', stop:'중단' };
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var a in attrs) e.setAttribute(a, attrs[a]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // 5 stage nodes + terminal
+  var stages = ['출처','license','사용 목적','파생·배포','PII 검토'];
+  function draw() {
+    var svg = document.getElementById('viz');
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var xs = [40, 176, 312, 448, 584], y = 90, w = 116, h = 46;
+    // edges between stages
+    for (var i = 0; i < stages.length - 1; i++)
+      svg.appendChild(el('line', { x1: xs[i]+w, y1: y+h/2, x2: xs[i+1], y2: y+h/2, 'class':'edge on' }));
+    // edge to terminal
+    svg.appendChild(el('line', { x1: xs[4]+w, y1: y+h/2, x2: 700, y2: y+h/2, 'class':'edge on' }));
+    var r = RULES[caseK][purpose];
+    for (var s = 0; s < stages.length; s++) {
+      svg.appendChild(el('rect', { x: xs[s], y: y, width: w, height: h, rx: 5, 'class':'node on' }));
+      svg.appendChild(el('text', { x: xs[s]+w/2, y: y+18, 'class':'nlabel' }, stages[s]));
+      svg.appendChild(el('text', { x: xs[s]+w/2, y: y+33, 'class':'nlabel', style:'fill:var(--muted);font-size:10px' }, r.path[s]));
+    }
+    // terminal
+    svg.appendChild(el('rect', { x: 700, y: y+3, width: 52, height: 40, rx: 5, 'class':'term ' + r.s }));
+    svg.appendChild(el('text', { x: 726, y: y+27, 'class':'tlabel', style:'fill:' + (r.s==='ok'?'var(--ok)':'var(--warn)') }, STLABEL[r.s]));
+  }
+
+  function refresh() {
+    draw();
+    var r = RULES[caseK][purpose];
+    var caseName = { ccby:'CC BY 4.0', unknown:'조건 불명', research:'연구 전용' }[caseK];
+    var pName = purpose==='internal' ? '내부 실험' : '제품 배포(데이터 포함)';
+    document.getElementById('note').innerHTML =
+      caseName + ' + ' + pName + ' → 상태 <b style="color:' + (r.s==='ok'?'var(--ok)':'var(--warn)') + '">' +
+      STLABEL[r.s] + '</b> · 의무: ' + r.ob;
+    var ol = document.getElementById('path');
+    ol.innerHTML = '';
+    r.path.forEach(function (p) { var li = document.createElement('li'); li.textContent = p; ol.appendChild(li); });
+    setPressed('data-c', caseK); setPressed('data-p', purpose);
+  }
+  function setPressed(attr, val) {
+    var btns = document.querySelectorAll('button[' + attr + ']');
+    for (var i = 0; i < btns.length; i++)
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute(attr) === val ? 'true' : 'false');
+  }
+
+  (function () {
+    document.querySelectorAll('button[data-c]').forEach(function (b) {
+      b.addEventListener('click', function () { caseK = this.getAttribute('data-c'); refresh(); });
+    });
+    document.querySelectorAll('button[data-p]').forEach(function (b) {
+      b.addEventListener('click', function () { purpose = this.getAttribute('data-p'); refresh(); });
+    });
+    refresh();
+  })();
+</script>
+</body>
+</html>

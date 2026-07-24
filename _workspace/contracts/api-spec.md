@@ -66,6 +66,8 @@ UserOut(확장): `{id, email, name, role, created_at, school, phone, email_notif
 
 lesson_id 형식: `"{track}.{slug}"` (예: `cv.image-classifier-cnn`).
 
+**관련 개념 같이보기(2026-07-21)**: lesson.v1 `metadata.related_lessons`(선택, `[{lesson_id, note?}]`, content-schema §2)는 이 챕터의 배경 개념을 설명하는 다른 챕터(주로 타 교과목)를 가리킨다. 부재 시 키 생략. 프론트는 이 목록을 학습 페이지 드롭다운으로 노출하고, 선택 시 대상 챕터의 `GET /lessons/{id}/concept`를 노트북 영역 탭으로 렌더한다(발행 가드는 기존과 동일 — 미발행 대상은 검수 권한 토큰 필요).
+
 **커리큘럼 자유 접근 정책(2026-07-06)**: `LessonRef.prerequisites`는 **권장 선행(표시용)** 메타데이터다. 서버·클라이언트 어느 쪽도 이를 근거로 레슨 접근을 잠그지 않는다(접근 가드는 발행 상태 `published`뿐). AI 백그라운드가 있는 학습자는 원하는 레슨만 골라 학습할 수 있다. 문제 난이도 easy→medium→hard **시스템 순차 졸업은 별개 축으로 유지**된다(§3·§4).
 
 ## 3. 블록 검증 (F-BLOCK-001)

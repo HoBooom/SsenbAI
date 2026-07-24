@@ -27,3 +27,56 @@
 - **§6 ai-link-game-to-llm-alignment** (6→13, 종합): 소제목5(지나온 길 / 무대1 바둑·게임 / 무대2 로봇 / 무대3 LLM 정렬 / 하나의 엔진), 정리1(종합 섹션 0~1 원칙), 비유0.
 
 자체 검증(python3): 자산 지문 6/6 일치, 훅 6/6, 소제목 섹션당 5(2~5 범위), 정리 콜아웃 2(종합 §6은 1), 산문 `###`/`>` 혼입 0건, 비유 마커 섹션당 ≤1, JSON 파싱 정상.
+
+## 2026-07-18 §1~§6 개선본 이관 (ssenbai_학습자료)
+
+사용자 개선본 md(10.1~10.6) 기준으로 6개 섹션 flow 전면 재저작(conversion-spec 계약 준수). 섹션 id·title·`body.katex`·`body.citations` 유지. 기존 index.json 엔트리 5개 보존(그중 `mdp-transition-states`·`policy-shift-states`·`preference-probability-states` 3개는 새 flow가 참조하지 않아 자동 미노출), 신규 12개 frames 엔트리 추가.
+
+### 섹션별 콘텐츠 축 ①~⑤
+
+- **§1 mdp-state-action-reward(31블록)**: ①도입·상태/행동/보상 소제목 ②훅+"실제 AI" 소제목(게임/로봇/LLM) ③"실제 AI" 소제목에서 수학 $P(s'\mid s,a)$ ↔ `env.step(action)` 대응 ④할인 보상 손 계산 code 1 ⑤보상 설계 난점·관측 한계(흔한 오해).
+- **§2 value-function-and-bellman-equation(33블록)**: ①즉시 보상 부족→value 정의 ②훅+critic 소제목(바둑/로봇/PPO) ③자기참조 등식 ↔ 반복 갱신 코드("critic 등장"·code explanation) ④value iteration 손 예시 code 1 ⑤표 불가능→신경망 critic 근사(실무 장면).
+- **§3 policy-gradient(34블록)**: ①정책=확률 함수→log-derivative trick ②훅+"실제 AI 사용 장면"(로봇 연속 행동/RLHF) ③"수학은 기대값, 코드는 표본 평균" 소제목 + `loss = -log_prob * reward` 부호 관례 ④기대 그래디언트 REINFORCE code 1 ⑤탐색·분산 실무 유의(흔한 오해).
+- **§4 actor-critic-and-ppo(35블록)**: ①분산 문제→advantage→PPO clip ②훅+"실제 AI 사용 장면"(로봇 안전/RLHF 안정화) ③수식 $\operatorname{clip}$ ↔ 코드 `clip()`/`min()` 대응(code explanation) ④clip 손 계산 code 1 ⑤$\epsilon=0.2$ 관행·정책 붕괴 방지 실무 서술.
+- **§5 reward-model-and-rlhf-dpo(36블록)**: ①쌍 비교→Bradley-Terry→RLHF→DPO ②훅(ChatGPT/Claude 후학습) ③수식 $\sigma$·$-\log P$ ↔ `math.exp`/`math.log` 대응 ④선호 확률·손실 code 1 ⑤고객지원 챗봇 정렬 시나리오+보상 해킹.
+- **§6 ai-link-game-to-llm-alignment(34블록, 종합)**: ①~② 챕터 회수+훅 ③해당 없음(코드 0 — 서사·연결 섹션, 억지 코드화 금지) ④코드 0(동일 사유) ⑤"문제를 만났을 때 던질 질문"(상태·행동·보상·안정화 장치 체크리스트). 한 줄 정리 2개는 md 원문 그대로 유지(§2b '종합 0~1' 권고보다 md 정본 우선 — 검수 판단 요청).
+
+### viz별 설계(난점→표현→상태 구성)
+
+1. **mdp-step-cycle-states**(§1, 4상태, 신규): 난점 = s→a→r→s'가 한 경험으로 묶이는 흐름이 글로는 조각남 → 격자 미로 + 우측 순환 도식 이중 표현, 상태별로 해당 단계만 블루 강조. 상태: 관측/선택/이동·보상(r=0)/반복(s'→s).
+2. **mdp-five-pieces**(§1, 1상태, 신규): 난점 = 추상 튜플 기호와 실제 문제 요소의 대응 → 중앙 튜플 + 5상자에 미로·바둑·챗봇 예시(영문 ASCII) 연결 구조도.
+3. **value-iteration-convergence-states**(§2, 3상태, **재사용**): md 설계 메모(다섯 칸 직선 길·초기 0/중간/수렴 3프레임)와 기존 프레임(5상태 체인, iter0/8/80, goal=10.00)이 상태 수·내용 모두 일치 — 프레임 3장을 Read로 열어 확인 후 재사용 판정.
+4. **bellman-backup-states**(§2, 4상태, 신규): 난점 = "역방향 전파" 리듬 → 본문 코드와 동일한 2상태 MDP를 실제 반복해 갱신 1~4회 막대 + ×0.9 화살표 + prev 점선. 값(1/1.9/2.71/3.439, A는 한 박자 늦게)이 code static_output과 결속.
+5. **action-prob-shift-states**(§3, 3상태, 신규): md 메모는 0.5→0.7→0.9 3프레임 — 기존 `policy-shift-states`는 2상태(0.50→0.91)라 상태 수 불일치로 재사용 불가, 본문 code와 동일한 기대 그래디언트 갱신을 이어 돌려 step 0/5/20(0.50/0.72/0.92 실측) 렌더(본문 정본 원칙).
+6. **pg-formula-code-map**(§3, 1상태, 신규): 난점 = $\mathbb{E}[R\nabla\log\pi]$와 `grad += p[a]*reward[a]*(onehot-p)`의 대응 단절 → 3쌍 박스 대응표(기대값/보상/log-확률 기울기).
+7. **advantage-baseline-states**(§4, 3상태, 신규): 난점 = advantage가 절대 점수라는 오해 → 동일 return 8 막대에 기준선만 5/9로 바꿔 +3/−1 대비. 음수는 ORANGE(DESIGN.md 대비강조 허용색).
+8. **ppo-clipping-states**(§4, 2상태, **재사용**): md 메모(클리핑 유/무 2프레임, 1.2 이후 평평)와 기존 프레임 완전 일치 — Read 확인 후 재사용.
+9. **pairwise-preference-flow**(§5, 1상태, 신규): 난점 = 선호 데이터의 단위가 점수가 아닌 비교라는 것 → prompt→A/B→human judge→(x, chosen, rejected) 흐름도.
+10. **sigmoid-preference-states**(§5, 3상태, 신규): md 메모는 차이 0/1/3 → 0.5/0.731/0.953 3프레임 — 기존 `preference-probability-states`(0.2/3.0 2상태)와 상태 수·수치 불일치로 재사용 불가, 본문 손 예시(차이 1→0.731)와 결속되게 신규 렌더.
+11. **rlhf-pipeline-states**(§5, 4상태, 신규): 난점 = RLHF가 손실 하나가 아니라 부품 파이프라인 → 전 부품 상시 표시 + 상태별(생성/채점/PPO/KL) 강조.
+12. **rl-concept-map**(§6, 1상태, 신규): 챕터 개념 지도 — 5정거장 2행 스네이크(가로 1행은 과도한 배너 비율이라 2:1로 조정).
+13. **game-ai-policy-value-states**(§6, 3상태, 신규): 바둑판+정책망(후보 수 확률 막대)/가치망(승률 점수)/승패 피드백 3상태.
+14. **llm-alignment-loop-states**(§6, 4상태, 신규): LLM 정렬을 MDP 네 자리(상태=문맥/행동=토큰/보상=선호/업데이트=PPO·DPO)로 강조 순회.
+
+전 프레임 Read 자가 검수 완료(한글 유입 0, 잘림·라벨 불일치 수정 반복 후 최종 통과). 다중 상태 viz는 전부 고정 캔버스 1280×720(bbox_inches 미사용 — 파일럿 학습 사항 §6.1), 단일 상태 4종만 recenter+tight(실측 비율로 aspect_ratio: mdp-five-pieces 3:2, rl-concept-map 2:1, 나머지 16:9).
+
+### code static_output 재검증 (tools/viz/.venv/bin/python, 문자 단위 대조)
+
+- §1 할인 보상: `0.9` PASS
+- §2 value 반복: `[0. 1.] … [3.095 4.095]` PASS
+- §3 REINFORCE 기대 그래디언트: PASS — **md 원문과 불일치 수정**: md는 `2 [0.599 0.401]`, `3 [0.645 0.355]`였으나 실제 실행은 `2 [0.598 0.402]`, `3 [0.643 0.357]` → 실측값으로 기재(spec §2.8).
+- §4 PPO clip: `0.7 0.7 … 1.5 1.2` PASS
+- §5 선호 확률·손실: `0.731 0.313` PASS
+
+### md 원문과 달리한 점
+
+- §3 코드 출력 실측 수정(위).
+- §3 `loss = -log_prob * reward` 단독 코드 블록: 실행 불가 단편(변수 미정의)이라 code 블록 대신 산문 인라인 코드로 유지(static_output 실측 원칙과 충돌 회피).
+- §1 md의 기호 나열 문단(“여기서 $S$는…”), §2 value 정의·Bellman 기호 문단, §4 advantage·clip 기호 문단, §5 Bradley-Terry 기호 문단, §6 공통 공식 기호 문단 → formula 블록 `vars[]`로 흡수(중복 제거, spec §2.7).
+- §3 시각자료 메모의 0.7/0.9는 본문 코드 갱신 규칙 실측값 0.72/0.92로 렌더(본문 정본, spec §6.6).
+- 학습목표 산문 → 불릿 변환(무손실, spec §6.3). §4 개선본 md의 "10.2절에서 배운"과 원문 "앞 절이 아니라 10.2절에서" 중 전자를 채택(중간 진입 자립성).
+- citations 기존 값 유지 — 내용상 어긋남 없음(§5 Bradley-Terry·DPO·InstructGPT 모두 본문과 부합).
+
+## 2026-07-19 "스스로 확인하기" 섹션 폐지
+
+사용자 결정. 개선본 이관 때 md에서 따라온 `### 스스로 확인하기`(자가 점검 질문 목록)를 전 섹션에서 제거했다. 소제목 블록 + 질문 목록 블록 + 앞선 구분선을 함께 지워 구분선 중복 없이 [본문 → 흔한 오해 → 마무리] 리듬을 유지한다. 개념 본문은 읽기 흐름 중심으로 두고, 확인 문항은 별도 assessment(문항 뱅크) 소관으로 분리한다는 방침.

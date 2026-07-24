@@ -1,0 +1,285 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "schema-tables-states",
+      "title": "이 장에서 계속 쓰는 세 테이블",
+      "type": "frames",
+      "bound_section": "select-and-where",
+      "frames": {
+        "default_state": "tables",
+        "aspect_ratio": "16:9",
+        "source": "src/schema-tables-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "tables",
+            "label": "세 테이블의 열",
+            "frame": "frames/schema-tables-states/tables.webp",
+            "alt": "users 6행·items 5행·events 14행의 열 이름과 타입을 나란히 보여 주는 상태"
+          },
+          {
+            "id": "keys",
+            "label": "키 연결 — events가 가리키는 곳",
+            "frame": "frames/schema-tables-states/keys.webp",
+            "alt": "events의 user_id와 item_id가 각각 users·items의 기본키로 이어지는 화살표가 강조된 상태"
+          },
+          {
+            "id": "select-where",
+            "label": "WHERE로 행을, SELECT로 열을",
+            "frame": "frames/schema-tables-states/select-where.webp",
+            "alt": "items 5행에서 price >= 5000인 3행만 남고 세 열이 결과 표로 옮겨 가는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "join-rows-states",
+      "title": "INNER와 LEFT — 행이 남고 사라지고 늘어나는 자리",
+      "type": "frames",
+      "bound_section": "joins",
+      "frames": {
+        "default_state": "keys",
+        "aspect_ratio": "16:9",
+        "source": "src/join-rows-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "keys",
+            "label": "원본 두 표",
+            "frame": "frames/join-rows-states/keys.webp",
+            "alt": "customers 3행과 transactions 5행을 나란히 놓고 양쪽 키 열을 강조한 상태"
+          },
+          {
+            "id": "inner",
+            "label": "INNER 결과 — 4행",
+            "frame": "frames/join-rows-states/inner.webp",
+            "alt": "고객 ID가 NULL인 5번 거래가 INNER JOIN에서 탈락해 4행이 된 상태"
+          },
+          {
+            "id": "left",
+            "label": "LEFT 결과 — 5행",
+            "frame": "frames/join-rows-states/left.webp",
+            "alt": "같은 5번 거래가 country NULL을 단 채 남아 거래 5행이 모두 보존된 상태"
+          },
+          {
+            "id": "fanout",
+            "label": "1:N 증식 — 고객 3명이 5행",
+            "frame": "frames/join-rows-states/fanout.webp",
+            "alt": "기준 표를 customers로 뒤집어 13085와 16321이 각각 두 행으로 복제된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "group-by-states",
+      "title": "GROUP BY — 행을 묶어 한 줄로 접기",
+      "type": "frames",
+      "bound_section": "group-by",
+      "frames": {
+        "default_state": "rows",
+        "aspect_ratio": "16:9",
+        "source": "src/group-by-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "rows",
+            "label": "원본 14행",
+            "frame": "frames/group-by-states/rows.webp",
+            "alt": "events 14행에서 user_id가 반복해 등장하는 원본 상태"
+          },
+          {
+            "id": "buckets",
+            "label": "user_id로 묶기",
+            "frame": "frames/group-by-states/buckets.webp",
+            "alt": "같은 행들이 사용자 1·2·3·4·6의 다섯 묶음으로 재배치되고 묶음마다 행 수가 표시된 상태"
+          },
+          {
+            "id": "agg",
+            "label": "집계 결과 — 5행",
+            "frame": "frames/group-by-states/agg.webp",
+            "alt": "다섯 묶음이 각각 n_view·n_purchase 두 숫자를 가진 사용자 카드 한 장으로 접힌 상태"
+          },
+          {
+            "id": "restore",
+            "label": "users 기준 복원 — 6행",
+            "frame": "frames/group-by-states/restore.webp",
+            "alt": "행동이 없던 5번 사용자가 LEFT JOIN으로 0을 가진 행으로 복원돼 6행이 된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cte-steps-states",
+      "title": "CTE 단계마다 바뀌는 행 수와 그레인",
+      "type": "frames",
+      "bound_section": "cte-and-subquery",
+      "frames": {
+        "default_state": "events",
+        "aspect_ratio": "16:9",
+        "source": "src/cte-steps-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "events",
+            "label": "events — 14행",
+            "frame": "frames/cte-steps-states/events.webp",
+            "alt": "네 단계 상자 중 events가 활성화되고 한 행이 행동 하나임을 보여 주는 상태"
+          },
+          {
+            "id": "purchases",
+            "label": "purchases — 3행",
+            "frame": "frames/cte-steps-states/purchases.webp",
+            "alt": "구매 이벤트만 남아 3행이 되고 한 행이 구매 이벤트 하나가 된 상태"
+          },
+          {
+            "id": "per-user",
+            "label": "per_user — 3행",
+            "frame": "frames/cte-steps-states/per-user.webp",
+            "alt": "구매를 사용자별로 묶어 한 행이 구매한 사용자 한 명이 된 상태"
+          },
+          {
+            "id": "final",
+            "label": "final — 6행",
+            "frame": "frames/cte-steps-states/final.webp",
+            "alt": "users 기준 LEFT JOIN으로 구매가 없던 사용자가 0 행으로 들어와 6행이 된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "time-window-states",
+      "title": "피처 창과 라벨 창, 그리고 어디에도 속하지 않는 행",
+      "type": "frames",
+      "bound_section": "time-windows",
+      "frames": {
+        "default_state": "all",
+        "aspect_ratio": "16:9",
+        "source": "src/time-window-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "all",
+            "label": "전체 14건",
+            "frame": "frames/time-window-states/all.webp",
+            "alt": "3월과 4월에 걸친 이벤트 14건을 한 시간축에 모두 올린 상태"
+          },
+          {
+            "id": "feature",
+            "label": "피처 창 — 조회 9건",
+            "frame": "frames/time-window-states/feature.webp",
+            "alt": "cutoff 세로선 왼쪽의 3월 조회 9건만 강조되고 나머지가 흐려진 상태"
+          },
+          {
+            "id": "label",
+            "label": "라벨 창 — 구매 2건",
+            "frame": "frames/time-window-states/label.webp",
+            "alt": "cutoff 오른쪽 4월 1~8일 구매 2건이 라벨 창에 들어오고 4월 조회 2건은 어느 창에도 속하지 않는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sql-review-states",
+      "title": "AI가 준 질의를 어디부터 의심하나",
+      "type": "frames",
+      "bound_section": "reviewing-ai-sql",
+      "frames": {
+        "default_state": "query",
+        "aspect_ratio": "16:9",
+        "source": "src/sql-review-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "query",
+            "label": "AI가 준 질의와 결과 5행",
+            "frame": "frames/sql-review-states/query.webp",
+            "alt": "AI가 작성한 8줄 질의와 정상 실행된 5행 결과를 나란히 보여 주는 상태"
+          },
+          {
+            "id": "join",
+            "label": "확인 1 — 모집단",
+            "frame": "frames/sql-review-states/join.webp",
+            "alt": "INNER JOIN 줄이 강조되고 기준 사용자 6명 중 5번이 빠져 5행이 된 사실이 적힌 상태"
+          },
+          {
+            "id": "name",
+            "label": "확인 2 — 열 이름과 계산식",
+            "frame": "frames/sql-review-states/name.webp",
+            "alt": "COUNT(e.event_id) AS n_view 줄이 강조되고 조회 3건이 5로 세어진 사실이 적힌 상태"
+          },
+          {
+            "id": "time",
+            "label": "확인 3 — 시간 조건",
+            "frame": "frames/sql-review-states/time.webp",
+            "alt": "질의 어디에도 ts가 없어 3월 구매 사용자의 라벨이 1이 된 사실이 적힌 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema-map-states",
+      "title": "8장 공통 스키마 지도 — 네 테이블·세 관계·두 경계",
+      "type": "frames",
+      "bound_section": "select-and-where",
+      "frames": {
+        "default_state": "tables",
+        "aspect_ratio": "16:9",
+        "source": "src/schema-map-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "tables",
+            "label": "네 테이블 — users/items/events/item_tags",
+            "frame": "frames/schema-map-states/tables.webp",
+            "alt": "users 6 rows, items 5 rows, events 14 rows, item_tags 7 rows 네 테이블의 column/type 격자가 놓인 상태"
+          },
+          {
+            "id": "keys",
+            "label": "세 관계 — 두 키와 1:N 팬아웃",
+            "frame": "frames/schema-map-states/keys.webp",
+            "alt": "events.user_id가 users.user_id로, events.item_id가 items.item_id로, items.item_id가 item_tags.item_id로 이어지는 세 파란 화살표가 그려지고 관련 열이 강조된 상태"
+          },
+          {
+            "id": "boundaries",
+            "label": "두 경계 — 미등록 상품·무행동 사용자",
+            "frame": "frames/schema-map-states/boundaries.webp",
+            "alt": "events의 item_id 행과 items의 item_id 행이 주황으로 강조되고 event 6 (user 2 known, item 999 missing)과 user 5 (no row in events) 경계 설명이 붙은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "join-miss-states",
+      "title": "JOIN이 공통 DB에서 행을 버리고 복제하는 세 상태",
+      "type": "frames",
+      "bound_section": "joins",
+      "frames": {
+        "default_state": "inner",
+        "aspect_ratio": "16:9",
+        "source": "src/join-miss-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "inner",
+            "label": "inner — event 6과 9,000이 사라진다",
+            "frame": "frames/join-miss-states/inner.webp",
+            "alt": "events 14행에서 event 6이 흐리게 탈락하고 오른쪽 요약표가 rows 14->13, amount 51000->42000으로 주황 강조된 상태"
+          },
+          {
+            "id": "left",
+            "label": "left — event 6이 NULL로 남는다",
+            "frame": "frames/join-miss-states/left.webp",
+            "alt": "event 6이 주황으로 남고 오른쪽 결과표에 item 열 NULL과 missing_item 1이 표시된 상태"
+          },
+          {
+            "id": "tags",
+            "label": "tags — 1:N 팬아웃 20행",
+            "frame": "frames/join-miss-states/tags.webp",
+            "alt": "오른쪽 비교표에 events x item_tags 20행/distinct events 14와 pre-aggregate tags 14행/14가 나란히 놓인 상태"
+          }
+        ]
+      }
+    }
+  ]
+}

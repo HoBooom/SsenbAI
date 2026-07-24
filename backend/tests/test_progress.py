@@ -25,10 +25,10 @@ async def _learner(client, db, email):
     return user, {"Authorization": f"Bearer {tokens['access_token']}"}
 
 
-def _update(cell_id, framework="pytorch", difficulty="easy"):
+def _update(cell_id, stack="pytorch", difficulty="easy"):
     return {
         "lesson_id": LESSON, "cell_id": cell_id,
-        "framework": framework, "difficulty": difficulty, "correct": True,
+        "stack": stack, "difficulty": difficulty, "correct": True,
     }
 
 
@@ -42,7 +42,7 @@ async def test_put_then_get_reflects_state(client, db_session, seeded):
     doc = res.json()
     assert doc["completed_lessons"] == []  # 아직 일부 셀만 correct
     state = doc["cell_states"][f"{LESSON}::cell-data-load"]
-    assert state["framework"] == "pytorch"
+    assert state["stack"] == "pytorch"
     assert state["difficulty"] == "easy"
     assert state["correct_at"]  # ISO datetime
 

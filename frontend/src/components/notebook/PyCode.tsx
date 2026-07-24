@@ -85,8 +85,12 @@ function lex(code: string, dicts: Dicts): Tok[] {
         push({ t: "keyword", text: word });
         pendingCallKey = undefined;
       } else if (BUILTINS.has(word)) {
-        push({ t: "builtin", text: word });
-        pendingCallKey = isCallAhead(after) ? null : undefined;
+        // 사전에 등록된 내장 함수(len·print 등)는 클릭 가능한 사전 토큰으로,
+        // 그 외(커버 안 된 나머지 builtins)는 기존처럼 보라색 무장식 표시로.
+        const entry = resolveBare(dicts, alias, word);
+        if (entry) push({ t: "dict", text: word, target: { type: "entry", entry } });
+        else push({ t: "builtin", text: word });
+        pendingCallKey = isCallAhead(after) ? (entry?.key ?? null) : undefined;
       } else if (lastSigChar === ".") {
         // 호출 결과 체이닝 메소드 — `np.arange(12).reshape(…)`의 `.reshape`처럼
         // `)` 뒤의 `.`로 단절되어 dotted 토큰에 못 들어온 메소드/속성명

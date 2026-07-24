@@ -28,10 +28,59 @@ const DEFAULT_PREFIX: ReadonlyArray<[string, string]> = [
   ["transforms", "torchvision.transforms"],
   ["datasets", "torchvision.datasets"],
   ["scipy", "scipy"],
+  // 프로그래밍·데이터 트랙 — 노트북 첫 셀만 import하고 뒤 셀은 alias만
+  // 쓰는 구성이 많아(§3-1 규칙과 동일 사유) 관용 기본값을 둔다.
+  ["pd", "pandas"],
+  ["pandas", "pandas"],
+  ["json", "json"],
+  ["csv", "csv"],
+  ["os", "os"],
+  ["pathlib", "pathlib"],
+  ["sqlite3", "sqlite3"],
+  ["tempfile", "tempfile"],
 ];
 
 const DEFAULT_BARE: ReadonlyArray<[string, string]> = [
   ["DataLoader", "torch.utils.data.DataLoader"],
+  ["Path", "pathlib.Path"],
+  ["DictReader", "csv.DictReader"],
+  ["DictWriter", "csv.DictWriter"],
+  // 파이썬 내장 함수(builtins) — import 없이 항상 쓰이므로 여기서 직접 연결한다.
+  // PyCode.tsx의 BUILTINS 색칠 분기가 먼저 걸리는 이름들은 lex()에서 이 맵을
+  // 우선 조회하도록 손봤다(builtin 색상 대신 사전 클릭으로).
+  ["print", "python.print"],
+  ["len", "python.len"],
+  ["range", "python.range"],
+  ["zip", "python.zip"],
+  ["open", "python.open"],
+  ["int", "python.int"],
+  ["float", "python.float"],
+  ["str", "python.str"],
+  ["list", "python.list"],
+  ["dict", "python.dict"],
+  ["set", "python.set"],
+  ["tuple", "python.tuple"],
+  ["enumerate", "python.enumerate"],
+  ["map", "python.map"],
+  ["round", "python.round"],
+  ["next", "python.next"],
+  ["iter", "python.iter"],
+  ["super", "python.super"],
+  // BUILTINS 색칠 대상은 아니지만 자주 쓰이는 내장 함수 — 기존 resolveBare
+  // 경로로 바로 클릭 가능해진다(별도 lex.ts 변경 불요).
+  ["sorted", "python.sorted"],
+  ["sum", "python.sum"],
+  ["min", "python.min"],
+  ["max", "python.max"],
+  ["abs", "python.abs"],
+  ["isinstance", "python.isinstance"],
+  ["type", "python.type"],
+  ["all", "python.all"],
+  ["any", "python.any"],
+  ["bool", "python.bool"],
+  ["repr", "python.repr"],
+  ["filter", "python.filter"],
+  ["format", "python.format"],
 ];
 
 const IMPORT_AS_RE = /^\s*import\s+([\w.]+)\s+as\s+(\w+)\s*$/;

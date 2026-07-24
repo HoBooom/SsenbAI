@@ -24,6 +24,9 @@ const LIB_LABEL: Record<string, string> = {
   tensorflow: "TensorFlow",
   sklearn: "scikit-learn",
   scipy: "SciPy",
+  python: "Python",
+  pandas: "pandas",
+  sql: "SQL",
 };
 
 const KIND_LABEL: Record<string, string> = {

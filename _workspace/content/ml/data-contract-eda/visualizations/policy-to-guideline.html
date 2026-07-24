@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>정책 문장에서 가이드라인으로 — 경계 사례는 맥락이 있어야 판정된다</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b;
+    --ok: #2e7d5b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .controls { display: flex; gap: var(--s3); flex-wrap: wrap; margin: 0 0 var(--s2); }
+  .group .lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .btns { display: flex; gap: 6px; }
+  button { font-family: inherit; font-size: 12px; padding: 6px 12px; border: 1px solid var(--hairline);
+    background: var(--canvas); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  button.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+  svg { display: block; }
+  table.a11y { border-collapse: collapse; font-size: 12px; margin-top: var(--s2); width: 100%; }
+  table.a11y caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  table.a11y th, table.a11y td { border: 1px solid var(--hairline); padding: 5px 8px; text-align: left; }
+  table.a11y th { font-weight: 600; background: rgba(0,0,0,0.02); }
+  tr.hl td { background: rgba(0,102,204,0.08); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>정책 문장에서 가이드라인으로</h1>
+  <p class="sub">"원치 않는 메시지 = spam"이라는 한 문장은 <b>포함·제외·보류·예시·반례</b> 카드로 확장되어야 실제로 라벨링에 쓸 수 있습니다. 같은 문장이라도 <b>동의·발신 맥락</b>이 없으면 확정할 수 없는 경계 사례가 존재합니다.</p>
+
+  <div class="controls">
+    <div class="group">
+      <div class="lbl">사용자 사전 동의</div>
+      <div class="btns" role="group" aria-label="사용자 사전 동의 상태">
+        <button id="c-yes" aria-pressed="false">있음</button>
+        <button id="c-no" class="active" aria-pressed="true">없음</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="lbl">발신자 검증</div>
+      <div class="btns" role="group" aria-label="발신자 검증 상태">
+        <button id="v-yes" aria-pressed="false">검증됨</button>
+        <button id="v-no" class="active" aria-pressed="true">불명</button>
+      </div>
+    </div>
+  </div>
+
+  <svg id="viz" width="720" height="356" viewBox="0 0 720 356" role="img"
+       aria-label="정책 문장이 포함 제외 보류 예시 반례 카드로 확장되는 구조도와 경계 사례 판정 패널">
+    <!-- 정책 문장 -->
+    <rect x="200" y="8" width="320" height="40" rx="5" fill="none" stroke="#0066cc" stroke-width="1.4"/>
+    <text x="360" y="26" text-anchor="middle" font-size="12" font-weight="600" fill="#1d1d1f">정책 v2</text>
+    <text x="360" y="41" text-anchor="middle" font-size="11" fill="#7a7a7a">"원치 않는 메시지 = spam"</text>
+    <!-- 연결선 -->
+    <path d="M360 48 L360 60 M76 60 L644 60 M76 60 L76 72 M218 60 L218 72 M360 60 L360 72 M502 60 L502 72 M644 60 L644 72"
+          stroke="#e0e0e0" stroke-width="1" fill="none"/>
+    <g id="cards"></g>
+    <!-- 경계 사례 패널 -->
+    <rect x="8" y="230" width="704" height="118" rx="6" fill="none" stroke="#e0e0e0" stroke-width="1"/>
+    <text x="20" y="252" font-size="12" font-weight="600" fill="#1d1d1f">경계 사례</text>
+    <text x="20" y="272" font-size="12" fill="#7a7a7a">교육용 메시지: "이벤트 당첨 안내 - 확인 링크"</text>
+    <rect id="badge" x="20" y="286" width="120" height="30" rx="4" fill="none" stroke="#b23b3b" stroke-width="1.4"/>
+    <text id="badgeText" x="80" y="305" text-anchor="middle" font-size="13" font-weight="700" fill="#b23b3b">spam(포함)</text>
+    <text x="160" y="298" font-size="12" fill="#7a7a7a">현재 맥락:</text>
+    <text id="ctxText" x="222" y="298" font-size="12" fill="#1d1d1f">동의 없음 · 발신자 불명</text>
+    <text id="reasonText" x="160" y="316" font-size="12" fill="#1d1d1f">근거: 미동의 + 발신자 불명 → spam으로 판정</text>
+  </svg>
+
+  <table class="a11y">
+    <caption>상태 조합별 권고 label과 근거 (교육용 경계 메시지 기준)</caption>
+    <thead>
+      <tr><th>사전 동의</th><th>발신자 검증</th><th>권고 label</th><th>근거</th></tr>
+    </thead>
+    <tbody>
+      <tr id="row-yy"><td>있음</td><td>검증됨</td><td>정상(제외)</td><td>동의 + 검증 둘 다 충족 → spam 아님</td></tr>
+      <tr id="row-yn"><td>있음</td><td>불명</td><td>보류</td><td>동의 있으나 발신자 확인 불가 → 확정 불가</td></tr>
+      <tr id="row-ny"><td>없음</td><td>검증됨</td><td>보류</td><td>발신자 검증되나 사전 동의 없음 → 확정 불가</td></tr>
+      <tr id="row-nn"><td>없음</td><td>불명</td><td>spam(포함)</td><td>미동의 + 발신자 불명 → spam</td></tr>
+    </tbody>
+  </table>
+
+  <table class="a11y">
+    <caption>정책 문장을 확장한 5개 카드 (개인정보 제거 교육용 예시, 실제 SMS 아님)</caption>
+    <thead><tr><th>카드</th><th>메시지</th><th>판정</th><th>근거</th></tr></thead>
+    <tbody id="cardTable"></tbody>
+  </table>
+</div>
+
+<script>
+  // 하드코딩 데이터 — 개인정보 없는 교육용 예시
+  var CARDS = [
+    { cat: '포함', msg: '무료 쿠폰 지금 클릭, 한정수량', judge: 'spam', why: '미요청 광고 + 행동 유도' },
+    { cat: '제외', msg: '택배가 문 앞에 도착했습니다', judge: '정상', why: '사용자가 요청한 거래 알림' },
+    { cat: '보류', msg: '회원 등급 혜택 안내드립니다', judge: '보류', why: '수신 동의 여부에 따라 갈림' },
+    { cat: '예시', msg: '대출 최저금리 무료 상담', judge: 'spam', why: '전형적 금융 스팸 예시' },
+    { cat: '반례', msg: '주문 상품 관련 안내 링크', judge: '정상?', why: '정상처럼 보이나 피싱 가능' }
+  ];
+  var XS = [8, 150, 292, 434, 576];
+  var COLOR = { 'spam': '#b23b3b', '정상': '#2e7d5b', '보류': '#7a7a7a', '정상?': '#7a7a7a' };
+
+  // 카드 렌더 (SVG 그룹 innerHTML — SVG 네임스페이스 상속)
+  (function () {
+    var s = '';
+    for (var i = 0; i < CARDS.length; i++) {
+      var c = CARDS[i], x = XS[i], col = COLOR[c.judge] || '#7a7a7a';
+      s += '<rect x="' + x + '" y="72" width="136" height="146" rx="5" fill="none" stroke="#e0e0e0" stroke-width="1"/>';
+      s += '<rect x="' + x + '" y="72" width="136" height="22" rx="5" fill="#0066cc" fill-opacity="0.08"/>';
+      s += '<text x="' + (x + 68) + '" y="87" text-anchor="middle" font-size="11" font-weight="600" fill="#0066cc">' + c.cat + '</text>';
+      s += '<text x="' + (x + 8) + '" y="118" font-size="10.5" fill="#1d1d1f">' + wrap(c.msg, 0) + '</text>';
+      s += '<text x="' + (x + 8) + '" y="134" font-size="10.5" fill="#1d1d1f">' + wrap(c.msg, 1) + '</text>';
+      s += '<rect x="' + (x + 8) + '" y="150" width="' + (c.judge.length * 9 + 14) + '" height="20" rx="3" fill="none" stroke="' + col + '" stroke-width="1.2"/>';
+      s += '<text x="' + (x + 15) + '" y="164" font-size="11" font-weight="700" fill="' + col + '">' + c.judge + '</text>';
+      s += '<text x="' + (x + 8) + '" y="190" font-size="9.5" fill="#7a7a7a">' + wrap(c.why, 0) + '</text>';
+      s += '<text x="' + (x + 8) + '" y="203" font-size="9.5" fill="#7a7a7a">' + wrap(c.why, 1) + '</text>';
+    }
+    document.getElementById('cards').innerHTML = s;
+
+    var t = '';
+    for (var j = 0; j < CARDS.length; j++) {
+      var d = CARDS[j];
+      t += '<tr><td>' + d.cat + '</td><td>' + d.msg + '</td><td>' + d.judge + '</td><td>' + d.why + '</td></tr>';
+    }
+    document.getElementById('cardTable').innerHTML = t;
+  })();
+
+  function wrap(str, line) {
+    // 최대 12자 기준 2줄 분할
+    var max = 12;
+    if (str.length <= max) return line === 0 ? str : '';
+    var cut = str.lastIndexOf(' ', max);
+    if (cut < 0) cut = max;
+    return line === 0 ? str.slice(0, cut) : str.slice(cut).replace(/^ /, '');
+  }
+
+  var state = { consent: false, verified: false };
+
+  function decide() {
+    if (state.consent && state.verified) return { label: '정상(제외)', color: '#2e7d5b', reason: '근거: 동의 + 검증 둘 다 충족 → spam 아님', row: 'row-yy' };
+    if (!state.consent && !state.verified) return { label: 'spam(포함)', color: '#b23b3b', reason: '근거: 미동의 + 발신자 불명 → spam으로 판정', row: 'row-nn' };
+    if (state.consent && !state.verified) return { label: '보류', color: '#7a7a7a', reason: '근거: 동의 있으나 발신자 확인 불가 → 확정 불가', row: 'row-yn' };
+    return { label: '보류', color: '#7a7a7a', reason: '근거: 발신자 검증되나 사전 동의 없음 → 확정 불가', row: 'row-ny' };
+  }
+
+  function render() {
+    var d = decide();
+    document.getElementById('badgeText').textContent = d.label;
+    document.getElementById('badgeText').setAttribute('fill', d.color);
+    document.getElementById('badge').setAttribute('stroke', d.color);
+    document.getElementById('reasonText').textContent = d.reason;
+    document.getElementById('ctxText').textContent =
+      (state.consent ? '동의 있음' : '동의 없음') + ' · ' + (state.verified ? '발신자 검증됨' : '발신자 불명');
+    var rows = ['row-yy', 'row-yn', 'row-ny', 'row-nn'];
+    for (var i = 0; i < rows.length; i++) document.getElementById(rows[i]).className = '';
+    document.getElementById(d.row).className = 'hl';
+    setPair('c-yes', 'c-no', state.consent);
+    setPair('v-yes', 'v-no', state.verified);
+  }
+
+  function setPair(yesId, noId, val) {
+    var y = document.getElementById(yesId), n = document.getElementById(noId);
+    y.classList.toggle('active', val); n.classList.toggle('active', !val);
+    y.setAttribute('aria-pressed', String(val)); n.setAttribute('aria-pressed', String(!val));
+  }
+
+  document.getElementById('c-yes').onclick = function () { state.consent = true; render(); };
+  document.getElementById('c-no').onclick = function () { state.consent = false; render(); };
+  document.getElementById('v-yes').onclick = function () { state.verified = true; render(); };
+  document.getElementById('v-no').onclick = function () { state.verified = false; render(); };
+
+  render();
+</script>
+</body>
+</html>

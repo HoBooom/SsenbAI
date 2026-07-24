@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>grouped-ranking-board</title>
+<style>
+  :root{
+    --ink:#1d1d1f; --canvas:#ffffff; --blue:#0066cc; --blue-fill:#dbe9fb;
+    --coral:#e8730c; --coral-fill:#fce4cf; --muted:#6b7280; --faint:#d3d8e0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--canvas);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Segoe UI",sans-serif;}
+  .wrap{max-width:920px;margin:0 auto;padding:10px 14px;}
+  .toggle{display:flex;gap:0;border:1.6px solid var(--blue);border-radius:6px;
+    overflow:hidden;width:max-content;margin-bottom:10px;font-size:13px;}
+  .toggle button{border:none;background:#fff;color:var(--blue);padding:7px 16px;
+    cursor:pointer;font-weight:700;font-family:inherit;}
+  .toggle button.active{background:var(--blue);color:#fff;}
+  .cols{display:flex;gap:18px;flex-wrap:wrap;}
+  .col{flex:1;min-width:250px;}
+  h3{font-size:13px;margin:0 0 6px;color:var(--muted);font-weight:700;}
+  .board{border:1.6px solid var(--faint);border-radius:6px;padding:8px;}
+  .lane{margin-bottom:10px;}
+  .lane-h{font-weight:700;font-size:12.5px;margin-bottom:4px;}
+  .card{display:flex;justify-content:space-between;align-items:center;
+    border:1.6px solid var(--ink);border-radius:4px;padding:5px 9px;margin:4px 0;font-size:13px;}
+  .card .sc{font-weight:700;}
+  .slot{border:1.6px solid var(--blue);background:var(--blue-fill);}
+  .slot.steal{border-color:var(--coral);background:var(--coral-fill);}
+  .tag{font-size:10.5px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:6px;}
+  .tag.r1{background:#e7eefc;color:var(--blue);}
+  .tag.r2{background:#eef7ee;color:#2f7d32;}
+  .tag.bad{background:var(--coral);color:#fff;}
+  .warn{border:1.6px solid var(--coral);background:var(--coral-fill);border-radius:6px;
+    padding:8px 10px;margin-top:10px;font-size:12.5px;color:#7a3d05;}
+  .warn b{color:var(--coral);}
+  .ok-note{border:1.6px solid var(--faint);border-radius:6px;padding:8px 10px;margin-top:10px;
+    font-size:12.5px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toggle" role="tablist">
+    <button id="btn-group" class="active" aria-pressed="true">그룹별 정렬</button>
+    <button id="btn-global" aria-pressed="false">전역 정렬</button>
+  </div>
+  <div class="cols">
+    <div class="col">
+      <h3>요청별 후보 (relevance score)</h3>
+      <div class="board" id="src"></div>
+    </div>
+    <div class="col">
+      <h3>각 요청 top-2 보드</h3>
+      <div class="board" id="boards"></div>
+    </div>
+  </div>
+  <div id="msg"></div>
+</div>
+
+<script>
+(function(){
+  // fixed items per request. tie-break: item_id asc.
+  var DATA={
+    R1:[{id:"A",s:0.82},{id:"B",s:0.51},{id:"C",s:0.77}],
+    R2:[{id:"A",s:0.31},{id:"B",s:0.88},{id:"C",s:0.64}]
+  };
+  var SLOTS=2; // top-2 per request
+  var mode="group";
+
+  function sortItems(arr){
+    return arr.slice().sort(function(a,b){
+      if(b.s!==a.s) return b.s-a.s;
+      return a.id<b.id?-1:1; // tie-break id asc
+    });
+  }
+
+  function fillBoards(){
+    if(mode==="group"){
+      return {
+        R1: sortItems(DATA.R1).slice(0,SLOTS).map(function(it){return {req:"R1",id:it.id,s:it.s};}),
+        R2: sortItems(DATA.R2).slice(0,SLOTS).map(function(it){return {req:"R2",id:it.id,s:it.s};})
+      };
+    }
+    // global: pool all items, sort globally, fill R1 slots then R2 slots ignoring request origin
+    var pool=[];
+    DATA.R1.forEach(function(it){pool.push({req:"R1",id:it.id,s:it.s});});
+    DATA.R2.forEach(function(it){pool.push({req:"R2",id:it.id,s:it.s});});
+    pool=pool.sort(function(a,b){ if(b.s!==a.s)return b.s-a.s; if(a.req!==b.req)return a.req<b.req?-1:1; return a.id<b.id?-1:1;});
+    return { R1: pool.slice(0,SLOTS), R2: pool.slice(SLOTS,SLOTS*2) };
+  }
+
+  function render(){
+    document.getElementById("btn-group").classList.toggle("active",mode==="group");
+    document.getElementById("btn-global").classList.toggle("active",mode==="global");
+    document.getElementById("btn-group").setAttribute("aria-pressed",mode==="group");
+    document.getElementById("btn-global").setAttribute("aria-pressed",mode==="global");
+
+    // source lists
+    var sh='';
+    ["R1","R2"].forEach(function(rq){
+      sh+='<div class="lane"><div class="lane-h">요청 '+rq+'</div>';
+      sortItems(DATA[rq]).forEach(function(it){
+        sh+='<div class="card"><span>'+rq+'·'+it.id+'</span><span class="sc">'+it.s.toFixed(2)+'</span></div>';
+      });
+      sh+='</div>';
+    });
+    document.getElementById("src").innerHTML=sh;
+
+    // boards
+    var b=fillBoards();
+    var steals=0;
+    var bh='';
+    ["R1","R2"].forEach(function(rq){
+      bh+='<div class="lane"><div class="lane-h">'+rq+' 보드 (top-'+SLOTS+')</div>';
+      b[rq].forEach(function(it){
+        var steal = it.req!==rq;
+        if(steal) steals++;
+        var tagCls = steal ? "bad" : (it.req==="R1"?"r1":"r2");
+        bh+='<div class="card slot'+(steal?' steal':'')+'">'+
+            '<span>'+it.req+'·'+it.id+'<span class="tag '+tagCls+'">'+(steal?'침범':it.req)+'</span></span>'+
+            '<span class="sc">'+it.s.toFixed(2)+'</span></div>';
+      });
+      bh+='</div>';
+    });
+    document.getElementById("boards").innerHTML=bh;
+
+    var msg=document.getElementById("msg");
+    if(mode==="group"){
+      msg.className=""; msg.innerHTML='<div class="ok-note">정상: 각 요청 안에서만 정렬 — '+
+        'R1 top-2 = <b>A &gt; C</b>, R2 top-2 = <b>B &gt; C</b>. 요청 경계가 지켜집니다.</div>';
+    }else{
+      msg.className=""; msg.innerHTML='<div class="warn"><b>경고 — 전역 정렬은 요청 경계를 무시합니다.</b><br>'+
+        '전역 점수 순서: R2·B 0.88 &gt; R1·A 0.82 &gt; R1·C 0.77 &gt; R2·C 0.64 …<br>'+
+        'R1 보드에 <b>R2·B</b>가 들어와 R1·C를 밀어내고, R2 보드에 <b>R1·C</b>가 침범 — '+
+        '한 요청의 항목이 다른 요청의 슬롯을 빼앗습니다. ('+steals+'건 침범)</div>';
+    }
+  }
+
+  document.getElementById("btn-group").addEventListener("click",function(){mode="group";render();});
+  document.getElementById("btn-global").addEventListener("click",function(){mode="global";render();});
+  render();
+})();
+</script>
+</body>
+</html>

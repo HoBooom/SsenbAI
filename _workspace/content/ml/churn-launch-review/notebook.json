@@ -1,0 +1,521 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "ml-18-01-timeline",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "9개월 관찰·3개월 gap·label 시점을 출력합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nmonths = np.arange(1, 13)\nfeature_months = months[:9]\ngap_months = months[9:12]\nprint(\"feature\", feature_months.tolist())\nprint(\"gap\", gap_months.tolist())\nprint(\"label\", \"month_12_churn\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "months = np.arange(1, 13)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "feature_months = months[:9]\ngap_months = months[9:12]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"feature\", feature_months.tolist())\nprint(\"gap\", gap_months.tolist())\nprint(\"label\", \"month_12_churn\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "months = np.arange(1, 13)",
+                  "feature_months = months[:9]\ngap_months = months[9:12]",
+                  "print(\"feature\", feature_months.tolist())\nprint(\"gap\", gap_months.tolist())\nprint(\"label\", \"month_12_churn\")"
+                ]
+              },
+              "static_output": "feature [1, 2, 3, 4, 5, 6, 7, 8, 9]\ngap [10, 11, 12]\nlabel month_12_churn",
+              "reveal_on_complete": true,
+              "hints": [
+                "feature 배열에는 1~9월만 포함합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-01-threshold-cost",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "동결 합성 비용으로 threshold 후보를 비교합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nscore = np.array([0.10, 0.35, 0.55, 0.80])\nlabel = np.array([0, 1, 0, 1])\nfalse_positive_cost = 2\nfalse_negative_cost = 10\nfor threshold in [0.3, 0.5, 0.7]:\n    action = score >= threshold\n    fp = np.sum((action == 1) & (label == 0))\n    fn = np.sum((action == 0) & (label == 1))\n    cost = int(fp * false_positive_cost + fn * false_negative_cost)\n    print(f\"{threshold:.1f} cost={cost} actions={int(action.sum())}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "score = np.array([0.10, 0.35, 0.55, 0.80])\nlabel = np.array([0, 1, 0, 1])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "false_positive_cost = 2\nfalse_negative_cost = 10"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for threshold in [0.3, 0.5, 0.7]:\n    action = score >= threshold\n    fp = np.sum((action == 1) & (label == 0))\n    fn = np.sum((action == 0) & (label == 1))\n    cost = int(fp * false_positive_cost + fn * false_negative_cost)\n    print(f\"{threshold:.1f} cost={cost} actions={int(action.sum())}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "score = np.array([0.10, 0.35, 0.55, 0.80])\nlabel = np.array([0, 1, 0, 1])",
+                  "false_positive_cost = 2\nfalse_negative_cost = 10",
+                  "for threshold in [0.3, 0.5, 0.7]:\n    action = score >= threshold\n    fp = np.sum((action == 1) & (label == 0))\n    fn = np.sum((action == 0) & (label == 1))\n    cost = int(fp * false_positive_cost + fn * false_negative_cost)\n    print(f\"{threshold:.1f} cost={cost} actions={int(action.sum())}\")"
+                ]
+              },
+              "static_output": "0.3 cost=2 actions=3\n0.5 cost=12 actions=2\n0.7 cost=10 actions=1",
+              "reveal_on_complete": true,
+              "hints": [
+                "단가와 score를 고정하고 threshold만 바꿉니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-02-row-audit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "중복·결측·label 비율을 감사합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\n\ndata = pd.DataFrame({\"id\": [1, 2, 2, 3, 4], \"tenure\": [4, 8, 8, np.nan, 12], \"label\": [0, 1, 1, 0, 1]})\nduplicate_ids = int(data[\"id\"].duplicated().sum())\nmissing_tenure = int(data[\"tenure\"].isna().sum())\nprint(\"rows\", len(data))\nprint(\"duplicate_ids\", duplicate_ids)\nprint(\"missing_tenure\", missing_tenure)\nprint(f\"positive_rate {data['label'].mean():.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "data = pd.DataFrame({\"id\": [1, 2, 2, 3, 4], \"tenure\": [4, 8, 8, np.nan, 12], \"label\": [0, 1, 1, 0, 1]})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "duplicate_ids = int(data[\"id\"].duplicated().sum())\nmissing_tenure = int(data[\"tenure\"].isna().sum())"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"rows\", len(data))\nprint(\"duplicate_ids\", duplicate_ids)\nprint(\"missing_tenure\", missing_tenure)\nprint(f\"positive_rate {data['label'].mean():.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "data = pd.DataFrame({\"id\": [1, 2, 2, 3, 4], \"tenure\": [4, 8, 8, np.nan, 12], \"label\": [0, 1, 1, 0, 1]})",
+                  "duplicate_ids = int(data[\"id\"].duplicated().sum())\nmissing_tenure = int(data[\"tenure\"].isna().sum())",
+                  "print(\"rows\", len(data))\nprint(\"duplicate_ids\", duplicate_ids)\nprint(\"missing_tenure\", missing_tenure)\nprint(f\"positive_rate {data['label'].mean():.3f}\")"
+                ]
+              },
+              "static_output": "rows 5\nduplicate_ids 1\nmissing_tenure 1\npositive_rate 0.600",
+              "reveal_on_complete": true,
+              "hints": [
+                "중복 ID를 곧바로 삭제하지 않고 감사 count로 냅니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-02-time-audit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "cutoff 뒤 feature 행을 찾아 HOLD 근거로 만듭니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nevents = pd.DataFrame({\"customer\": [1, 1, 2, 2], \"month\": [9, 12, 8, 10], \"kind\": [\"feature\", \"label\", \"feature\", \"feature\"]})\nfeatures = events[events[\"kind\"] == \"feature\"]\nviolations = features[features[\"month\"] > 9]\nprint(\"feature_month_max\", int(features[\"month\"].max()))\nprint(\"violations\", violations[[\"customer\", \"month\"]].values.tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "events = pd.DataFrame({\"customer\": [1, 1, 2, 2], \"month\": [9, 12, 8, 10], \"kind\": [\"feature\", \"label\", \"feature\", \"feature\"]})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "features = events[events[\"kind\"] == \"feature\"]\nviolations = features[features[\"month\"] > 9]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"feature_month_max\", int(features[\"month\"].max()))\nprint(\"violations\", violations[[\"customer\", \"month\"]].values.tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "events = pd.DataFrame({\"customer\": [1, 1, 2, 2], \"month\": [9, 12, 8, 10], \"kind\": [\"feature\", \"label\", \"feature\", \"feature\"]})",
+                  "features = events[events[\"kind\"] == \"feature\"]\nviolations = features[features[\"month\"] > 9]",
+                  "print(\"feature_month_max\", int(features[\"month\"].max()))\nprint(\"violations\", violations[[\"customer\", \"month\"]].values.tolist())"
+                ]
+              },
+              "static_output": "feature_month_max 10\nviolations [[2, 10]]",
+              "reveal_on_complete": true,
+              "hints": [
+                "kind가 feature인 행만 cutoff 9와 비교합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-03-pipeline-replay",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "수치·범주 변환과 unseen plan을 재생합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\ntrain = pd.DataFrame({\"usage\": [10.0, 20.0, np.nan, 40.0], \"plan\": [\"A\", \"B\", \"A\", \"C\"]})\npreprocess = ColumnTransformer([(\"num\", Pipeline([(\"impute\", SimpleImputer(strategy=\"median\")), (\"scale\", StandardScaler())]), [\"usage\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False), [\"plan\"])])\nmatrix = preprocess.fit_transform(train)\nprint(\"shape\", matrix.shape)\nprint(\"features\", preprocess.get_feature_names_out().tolist())\nprint(\"last\", np.round(matrix[-1], 3).tolist())\nnew = pd.DataFrame({\"usage\": [25.0], \"plan\": [\"D\"]})\nprint(\"new_shape\", preprocess.transform(new).shape)\nprint(\"new\", np.round(preprocess.transform(new)[0], 3).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "train = pd.DataFrame({\"usage\": [10.0, 20.0, np.nan, 40.0], \"plan\": [\"A\", \"B\", \"A\", \"C\"]})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "preprocess = ColumnTransformer([(\"num\", Pipeline([(\"impute\", SimpleImputer(strategy=\"median\")), (\"scale\", StandardScaler())]), [\"usage\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False), [\"plan\"])])\nmatrix = preprocess.fit_transform(train)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"shape\", matrix.shape)\nprint(\"features\", preprocess.get_feature_names_out().tolist())\nprint(\"last\", np.round(matrix[-1], 3).tolist())\nnew = pd.DataFrame({\"usage\": [25.0], \"plan\": [\"D\"]})\nprint(\"new_shape\", preprocess.transform(new).shape)\nprint(\"new\", np.round(preprocess.transform(new)[0], 3).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "train = pd.DataFrame({\"usage\": [10.0, 20.0, np.nan, 40.0], \"plan\": [\"A\", \"B\", \"A\", \"C\"]})",
+                  "preprocess = ColumnTransformer([(\"num\", Pipeline([(\"impute\", SimpleImputer(strategy=\"median\")), (\"scale\", StandardScaler())]), [\"usage\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False), [\"plan\"])])\nmatrix = preprocess.fit_transform(train)",
+                  "print(\"shape\", matrix.shape)\nprint(\"features\", preprocess.get_feature_names_out().tolist())\nprint(\"last\", np.round(matrix[-1], 3).tolist())\nnew = pd.DataFrame({\"usage\": [25.0], \"plan\": [\"D\"]})\nprint(\"new_shape\", preprocess.transform(new).shape)\nprint(\"new\", np.round(preprocess.transform(new)[0], 3).tolist())"
+                ]
+              },
+              "static_output": "shape (4, 4)\nfeatures ['num__usage', 'cat__plan_A', 'cat__plan_B', 'cat__plan_C']\nlast [1.606, 0.0, 0.0, 1.0]\nnew_shape (1, 4)\nnew [0.229, 0.0, 0.0, 0.0]",
+              "reveal_on_complete": true,
+              "hints": [
+                "fit은 train에 한 번만 하고 새 plan D에는 transform만 적용합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-03-schema-gate",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "schema field set과 순서를 별도 gate로 봅니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "expected = {\"usage\": \"float64\", \"plan\": \"object\"}\nactual = {\"plan\": \"object\", \"usage\": \"float64\"}\nsame_fields = set(expected) == set(actual)\nsame_order = list(expected) == list(actual)\nprint(\"same_fields\", same_fields)\nprint(\"same_order\", same_order)\nprint(\"decision\", \"HOLD\" if not same_order else \"PASS\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "expected = {\"usage\": \"float64\", \"plan\": \"object\"}\nactual = {\"plan\": \"object\", \"usage\": \"float64\"}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "same_fields = set(expected) == set(actual)\nsame_order = list(expected) == list(actual)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"same_fields\", same_fields)\nprint(\"same_order\", same_order)\nprint(\"decision\", \"HOLD\" if not same_order else \"PASS\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "expected = {\"usage\": \"float64\", \"plan\": \"object\"}\nactual = {\"plan\": \"object\", \"usage\": \"float64\"}",
+                  "same_fields = set(expected) == set(actual)\nsame_order = list(expected) == list(actual)",
+                  "print(\"same_fields\", same_fields)\nprint(\"same_order\", same_order)\nprint(\"decision\", \"HOLD\" if not same_order else \"PASS\")"
+                ]
+              },
+              "static_output": "same_fields True\nsame_order False\ndecision HOLD",
+              "reveal_on_complete": true,
+              "hints": [
+                "열 집합과 열 순서를 서로 다른 boolean으로 계산합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-04-model-evidence",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "네 후보를 같은 합성 holdout에서 실제 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(n_samples=600, n_features=8, n_informative=5, n_redundant=1, weights=[0.72, 0.28], class_sep=0.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42, stratify=y)\nmodels = [(\"Dummy\", DummyClassifier(strategy=\"prior\")), (\"Logistic\", LogisticRegression(max_iter=500, random_state=42)), (\"RF\", RandomForestClassifier(n_estimators=80, max_depth=5, random_state=42, n_jobs=1)), (\"GBDT\", HistGradientBoostingClassifier(max_iter=80, max_depth=4, random_state=42))]\nfor name, model in models:\n    model.fit(X_train, y_train)\n    score = model.predict_proba(X_test)[:, 1]\n    print(name, f\"auc={roc_auc_score(y_test, score):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(n_samples=600, n_features=8, n_informative=5, n_redundant=1, weights=[0.72, 0.28], class_sep=0.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42, stratify=y)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "models = [(\"Dummy\", DummyClassifier(strategy=\"prior\")), (\"Logistic\", LogisticRegression(max_iter=500, random_state=42)), (\"RF\", RandomForestClassifier(n_estimators=80, max_depth=5, random_state=42, n_jobs=1)), (\"GBDT\", HistGradientBoostingClassifier(max_iter=80, max_depth=4, random_state=42))]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for name, model in models:\n    model.fit(X_train, y_train)\n    score = model.predict_proba(X_test)[:, 1]\n    print(name, f\"auc={roc_auc_score(y_test, score):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(n_samples=600, n_features=8, n_informative=5, n_redundant=1, weights=[0.72, 0.28], class_sep=0.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42, stratify=y)",
+                  "models = [(\"Dummy\", DummyClassifier(strategy=\"prior\")), (\"Logistic\", LogisticRegression(max_iter=500, random_state=42)), (\"RF\", RandomForestClassifier(n_estimators=80, max_depth=5, random_state=42, n_jobs=1)), (\"GBDT\", HistGradientBoostingClassifier(max_iter=80, max_depth=4, random_state=42))]",
+                  "for name, model in models:\n    model.fit(X_train, y_train)\n    score = model.predict_proba(X_test)[:, 1]\n    print(name, f\"auc={roc_auc_score(y_test, score):.3f}\")"
+                ]
+              },
+              "static_output": "Dummy auc=0.500\nLogistic auc=0.858\nRF auc=0.914\nGBDT auc=0.931",
+              "reveal_on_complete": true,
+              "hints": [
+                "동일 split에서 네 모델을 모두 실제 fit합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-04-threshold-economics",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "threshold별 FP·FN 합성 비용을 비교합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nscore = np.array([0.05, 0.20, 0.40, 0.55, 0.70, 0.90])\nlabel = np.array([0, 1, 0, 1, 0, 1])\nfor threshold in [0.3, 0.5, 0.7]:\n    action = score >= threshold\n    tp = int(np.sum((action == 1) & (label == 1)))\n    fp = int(np.sum((action == 1) & (label == 0)))\n    fn = int(np.sum((action == 0) & (label == 1)))\n    cost = fp * 3 + fn * 12\n    print(f\"t={threshold:.1f} tp={tp} fp={fp} fn={fn} cost={cost}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "score = np.array([0.05, 0.20, 0.40, 0.55, 0.70, 0.90])\nlabel = np.array([0, 1, 0, 1, 0, 1])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "for threshold in [0.3, 0.5, 0.7]:\n    action = score >= threshold\n    tp = int(np.sum((action == 1) & (label == 1)))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    fp = int(np.sum((action == 1) & (label == 0)))\n    fn = int(np.sum((action == 0) & (label == 1)))\n    cost = fp * 3 + fn * 12\n    print(f\"t={threshold:.1f} tp={tp} fp={fp} fn={fn} cost={cost}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "score = np.array([0.05, 0.20, 0.40, 0.55, 0.70, 0.90])\nlabel = np.array([0, 1, 0, 1, 0, 1])",
+                  "for threshold in [0.3, 0.5, 0.7]:\n    action = score >= threshold\n    tp = int(np.sum((action == 1) & (label == 1)))",
+                  "    fp = int(np.sum((action == 1) & (label == 0)))\n    fn = int(np.sum((action == 0) & (label == 1)))\n    cost = fp * 3 + fn * 12\n    print(f\"t={threshold:.1f} tp={tp} fp={fp} fn={fn} cost={cost}\")"
+                ]
+              },
+              "static_output": "t=0.3 tp=2 fp=2 fn=1 cost=18\nt=0.5 tp=2 fp=1 fn=1 cost=15\nt=0.7 tp=1 fp=1 fn=2 cost=27",
+              "reveal_on_complete": true,
+              "hints": [
+                "단가와 score를 고정하고 threshold만 바꿉니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-05-alert-triage",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "세 즉시 신호의 breach를 판정합니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "baseline = {\"p95_ms\": 80, \"score_mean\": 0.31, \"error_rate\": 0.01}\ncurrent = {\"p95_ms\": 145, \"score_mean\": 0.52, \"error_rate\": 0.04}\nlimits = {\"p95_ms\": 120, \"score_mean\": 0.15, \"error_rate\": 0.03}\nfor name in baseline:\n    if name == \"score_mean\":\n        breached = abs(current[name] - baseline[name]) > limits[name]\n    else:\n        breached = current[name] > limits[name]\n    print(name, current[name], \"BREACH\" if breached else \"PASS\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "baseline = {\"p95_ms\": 80, \"score_mean\": 0.31, \"error_rate\": 0.01}\ncurrent = {\"p95_ms\": 145, \"score_mean\": 0.52, \"error_rate\": 0.04}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "limits = {\"p95_ms\": 120, \"score_mean\": 0.15, \"error_rate\": 0.03}"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for name in baseline:\n    if name == \"score_mean\":\n        breached = abs(current[name] - baseline[name]) > limits[name]\n    else:\n        breached = current[name] > limits[name]\n    print(name, current[name], \"BREACH\" if breached else \"PASS\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "baseline = {\"p95_ms\": 80, \"score_mean\": 0.31, \"error_rate\": 0.01}\ncurrent = {\"p95_ms\": 145, \"score_mean\": 0.52, \"error_rate\": 0.04}",
+                  "limits = {\"p95_ms\": 120, \"score_mean\": 0.15, \"error_rate\": 0.03}",
+                  "for name in baseline:\n    if name == \"score_mean\":\n        breached = abs(current[name] - baseline[name]) > limits[name]\n    else:\n        breached = current[name] > limits[name]\n    print(name, current[name], \"BREACH\" if breached else \"PASS\")"
+                ]
+              },
+              "static_output": "p95_ms 145 BREACH\nscore_mean 0.52 BREACH\nerror_rate 0.04 BREACH",
+              "reveal_on_complete": true,
+              "hints": [
+                "score mean은 baseline 차이, latency·error는 절대 limit으로 비교합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-05-delayed-label",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "도착한 label과 pending 주를 분리합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nbatches = pd.DataFrame({\"week\": [1, 2, 3, 4], \"predicted_positive\": [30, 34, 50, 55], \"labels_arrived\": [1, 1, 0, 0]})\nlabeled = batches.loc[batches[\"labels_arrived\"].eq(1), \"week\"]\npending = batches.loc[batches[\"labels_arrived\"].eq(0), \"week\"]\ncurrent_error_rate = 0.04\nprint(\"labeled_weeks\", labeled.tolist())\nprint(\"pending_weeks\", pending.tolist())\nprint(\"rollback\", \"YES\" if current_error_rate > 0.03 else \"NO\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "batches = pd.DataFrame({\"week\": [1, 2, 3, 4], \"predicted_positive\": [30, 34, 50, 55], \"labels_arrived\": [1, 1, 0, 0]})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "labeled = batches.loc[batches[\"labels_arrived\"].eq(1), \"week\"]\npending = batches.loc[batches[\"labels_arrived\"].eq(0), \"week\"]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "current_error_rate = 0.04\nprint(\"labeled_weeks\", labeled.tolist())\nprint(\"pending_weeks\", pending.tolist())\nprint(\"rollback\", \"YES\" if current_error_rate > 0.03 else \"NO\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "batches = pd.DataFrame({\"week\": [1, 2, 3, 4], \"predicted_positive\": [30, 34, 50, 55], \"labels_arrived\": [1, 1, 0, 0]})",
+                  "labeled = batches.loc[batches[\"labels_arrived\"].eq(1), \"week\"]\npending = batches.loc[batches[\"labels_arrived\"].eq(0), \"week\"]",
+                  "current_error_rate = 0.04\nprint(\"labeled_weeks\", labeled.tolist())\nprint(\"pending_weeks\", pending.tolist())\nprint(\"rollback\", \"YES\" if current_error_rate > 0.03 else \"NO\")"
+                ]
+              },
+              "static_output": "labeled_weeks [1, 2]\npending_weeks [3, 4]\nrollback YES",
+              "reveal_on_complete": true,
+              "hints": [
+                "미도착 label 주를 metric 계산에서 제외합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-06-mandatory-gates",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "mandatory security 실패를 HOLD로 판정합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\ngates = pd.DataFrame({\"gate\": [\"schema\", \"auc\", \"slice\", \"latency\", \"security\", \"rollback\"], \"mandatory\": [1, 1, 1, 1, 1, 1], \"pass\": [1, 1, 1, 1, 0, 1]})\nfailed = gates.loc[gates[\"mandatory\"].eq(1) & gates[\"pass\"].eq(0), \"gate\"].tolist()\nprint(\"failed\", failed)\nprint(\"outcome\", \"HOLD\" if failed else \"APPROVE\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "gates = pd.DataFrame({\"gate\": [\"schema\", \"auc\", \"slice\", \"latency\", \"security\", \"rollback\"], \"mandatory\": [1, 1, 1, 1, 1, 1], \"pass\": [1, 1, 1, 1, 0, 1]})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "failed = gates.loc[gates[\"mandatory\"].eq(1) & gates[\"pass\"].eq(0), \"gate\"].tolist()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"failed\", failed)\nprint(\"outcome\", \"HOLD\" if failed else \"APPROVE\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "gates = pd.DataFrame({\"gate\": [\"schema\", \"auc\", \"slice\", \"latency\", \"security\", \"rollback\"], \"mandatory\": [1, 1, 1, 1, 1, 1], \"pass\": [1, 1, 1, 1, 0, 1]})",
+                  "failed = gates.loc[gates[\"mandatory\"].eq(1) & gates[\"pass\"].eq(0), \"gate\"].tolist()",
+                  "print(\"failed\", failed)\nprint(\"outcome\", \"HOLD\" if failed else \"APPROVE\")"
+                ]
+              },
+              "static_output": "failed ['security']\noutcome HOLD",
+              "reveal_on_complete": true,
+              "hints": [
+                "mandatory=True이면서 pass=False인 행을 하나라도 찾습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-18-06-packet-digest",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "모든 mandatory PASS packet의 digest와 판정을 냅니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import hashlib\nimport json\n\npacket = {\"data_version\": \"iranian-churn-fixture-v1\", \"model\": \"logistic-v3\", \"threshold\": 0.5, \"gates\": {\"schema\": \"pass\", \"latency\": \"pass\", \"security\": \"pass\", \"rollback\": \"pass\"}}\npayload = json.dumps(packet, sort_keys=True, separators=(\",\", \":\")).encode()\nprint(hashlib.sha256(payload).hexdigest()[:16])\nall_pass = all(value == \"pass\" for value in packet[\"gates\"].values())\nprint(\"outcome\", \"APPROVE\" if all_pass else \"HOLD\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "packet = {\"data_version\": \"iranian-churn-fixture-v1\", \"model\": \"logistic-v3\", \"threshold\": 0.5, \"gates\": {\"schema\": \"pass\", \"latency\": \"pass\", \"security\": \"pass\", \"rollback\": \"pass\"}}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "payload = json.dumps(packet, sort_keys=True, separators=(\",\", \":\")).encode()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(hashlib.sha256(payload).hexdigest()[:16])\nall_pass = all(value == \"pass\" for value in packet[\"gates\"].values())\nprint(\"outcome\", \"APPROVE\" if all_pass else \"HOLD\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "packet = {\"data_version\": \"iranian-churn-fixture-v1\", \"model\": \"logistic-v3\", \"threshold\": 0.5, \"gates\": {\"schema\": \"pass\", \"latency\": \"pass\", \"security\": \"pass\", \"rollback\": \"pass\"}}",
+                  "payload = json.dumps(packet, sort_keys=True, separators=(\",\", \":\")).encode()",
+                  "print(hashlib.sha256(payload).hexdigest()[:16])\nall_pass = all(value == \"pass\" for value in packet[\"gates\"].values())\nprint(\"outcome\", \"APPROVE\" if all_pass else \"HOLD\")"
+                ]
+              },
+              "static_output": "618b4f719183a9f0\noutcome APPROVE",
+              "reveal_on_complete": true,
+              "hints": [
+                "key 정렬과 compact separator를 고정해 digest를 재현합니다."
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

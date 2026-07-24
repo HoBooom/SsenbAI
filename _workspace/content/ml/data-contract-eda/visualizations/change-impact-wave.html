@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>변경 영향 파동 — 하류 재검증 범위</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b;
+    --ok: #2e7d5b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s2); }
+  button { font-family: inherit; font-size: 12px; color: var(--ink); background: var(--canvas);
+    border: 1px solid var(--hairline); border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+  button:hover { border-color: var(--primary); }
+  button[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+  svg { display: block; }
+  .node { fill: var(--canvas); stroke: var(--hairline); stroke-width: 1.2; }
+  .node.origin { stroke: var(--primary); stroke-width: 2.2; fill: var(--primary); fill-opacity: 0.12; }
+  .node.hit { stroke: var(--warn); stroke-width: 1.8; fill: var(--warn); fill-opacity: 0.08; }
+  .nlabel { font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
+  .nsub { font-size: 9px; fill: var(--muted); text-anchor: middle; }
+  .edge { stroke: var(--hairline); stroke-width: 1.2; fill: none; marker-end: url(#a); }
+  .edge.hit { stroke: var(--warn); stroke-width: 2; marker-end: url(#aw); }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-top: var(--s2); }
+  .card { flex: 1 1 210px; border: 1px solid var(--hairline); border-radius: 5px; padding: 10px 12px; font-size: 12px; line-height: 1.6; }
+  .card h3 { font-size: 12px; margin: 0 0 6px; }
+  .card .v { font-weight: 700; }
+  .v.major { color: var(--warn); } .v.minor { color: var(--primary); } .v.patch { color: var(--ok); }
+  .card .k { color: var(--muted); }
+  .rule { font-size: 11px; color: var(--muted); margin-top: var(--s2); }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: var(--s2); }
+  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { font-weight: 600; background: #fafafa; }
+  tr.on td { background: rgba(0,102,204,0.06); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>변경 영향 파동 — 무엇이 하류 artifact를 무효화하나</h1>
+  <p class="sub">변경 유형을 선택하면 발원 노드에서 하류로 <b>영향이 파동처럼 전파</b>됩니다. grain 변경은 거의 모든 하류를 다시 만들지만, 모델 입력에 없는 설명 열 추가는 영향이 제한됩니다. 전파는 고정 그래프의 하류 도달 가능성(reachability)으로 계산합니다.</p>
+
+  <div class="btns" role="group" aria-label="변경 유형 선택">
+    <button data-c="col" aria-pressed="true">열 추가(설명용)</button>
+    <button data-c="grain" aria-pressed="false">grain 변경</button>
+    <button data-c="label" aria-pressed="false">label 수정</button>
+  </div>
+
+  <svg id="viz" width="760" height="230" viewBox="0 0 760 230" aria-label="lineage DAG에서 변경 노드의 하류 영향이 강조된 그림"></svg>
+
+  <div class="cards">
+    <div class="card">
+      <h3>발원 · 영향 노드</h3>
+      <div><span class="k">발원:</span> <span id="origin"></span></div>
+      <div><span class="k">영향(하류):</span> <span id="hits"></span></div>
+    </div>
+    <div class="card">
+      <h3>version 권고</h3>
+      <div class="v" id="ver"></div>
+      <div class="k" id="verWhy" style="font-weight:400"></div>
+    </div>
+    <div class="card">
+      <h3>재검증 범위</h3>
+      <div id="revalid"></div>
+    </div>
+  </div>
+
+  <div class="rule">규칙: 영향 노드 = 발원 노드의 하류 도달 가능성(children 그래프 BFS). 그래프는 raw_v1→clean_v1→features_v1→dataset_v3, raw_v1→labels_v2→dataset_v3로 고정.</div>
+
+  <table>
+    <caption>변경 유형 → 영향 노드 → version 권고 → 재검증 범위</caption>
+    <thead><tr><th>변경</th><th>발원</th><th>영향 노드(하류)</th><th>version</th><th>재검증 범위</th></tr></thead>
+    <tbody>
+      <tr data-c="col"><td>열 추가(설명용, 모델 미입력)</td><td>dataset_v3</td><td>dataset_v3</td><td>minor</td><td>dataset card·스키마 문서 갱신, 모델 입력 불변이면 재학습 불필요</td></tr>
+      <tr data-c="grain"><td>grain 변경(집계 단위 재정의)</td><td>raw_v1</td><td>clean_v1, features_v1, labels_v2, dataset_v3</td><td>major</td><td>전 하류 재생성 + 재라벨 + split·모델 전면 재학습</td></tr>
+      <tr data-c="label"><td>label 수정(값 정정)</td><td>labels_v2</td><td>labels_v2, dataset_v3</td><td>patch</td><td>feature 재생성 불필요, 결합 dataset·split·검증만 다시</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+  var parents = {
+    raw_v1: [], clean_v1: ['raw_v1'], features_v1: ['clean_v1'],
+    labels_v2: ['raw_v1'], dataset_v3: ['features_v1', 'labels_v2']
+  };
+  var order = ['raw_v1', 'clean_v1', 'features_v1', 'labels_v2', 'dataset_v3'];
+  var POS = { raw_v1:[40,92], clean_v1:[236,32], features_v1:[432,32], labels_v2:[236,152], dataset_v3:[628,92] };
+  var children = {}; order.forEach(function (n) { children[n] = []; });
+  order.forEach(function (n) { parents[n].forEach(function (p) { children[p].push(n); }); });
+
+  var CHG = {
+    col:   { origin:'dataset_v3', ver:'minor', vc:'minor', why:'하위호환 추가 — 기존 열·타입 불변', revalid:'dataset card·스키마 문서 갱신. 모델 입력에 없으면 재학습 불필요.' },
+    grain: { origin:'raw_v1',     ver:'major', vc:'major', why:'집계 단위가 바뀌어 모든 파생 정의가 깨짐', revalid:'전 하류 재생성 + 재라벨 + split·모델 전면 재학습.' },
+    label: { origin:'labels_v2',  ver:'patch', vc:'patch', why:'스키마 불변, 라벨 값만 정정', revalid:'feature 재생성 불필요. 결합 dataset·split·검증만 다시.' }
+  };
+  var cur = 'col';
+
+  function reachDown(start) {
+    var seen = {}, stack = [start];
+    while (stack.length) { var n = stack.pop(); if (seen[n]) continue; seen[n] = true; stack = stack.concat(children[n]); }
+    return seen; // includes start
+  }
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var a in attrs) e.setAttribute(a, attrs[a]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  var W = 116, H = 46;
+  function anchor(n, side) { var p = POS[n]; return { x: p[0] + (side==='r'?W:side==='l'?0:W/2), y: p[1]+H/2 }; }
+
+  function draw(hit, origin) {
+    var svg = document.getElementById('viz');
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var defs = el('defs', {});
+    [['a','var(--hairline)'],['aw','var(--warn)']].forEach(function (m) {
+      var mk = el('marker', { id:m[0], markerWidth:'8', markerHeight:'8', refX:'6', refY:'3', orient:'auto', markerUnits:'strokeWidth' });
+      mk.appendChild(el('path', { d:'M0,0 L6,3 L0,6 Z', fill:m[1] })); defs.appendChild(mk);
+    });
+    svg.appendChild(defs);
+    order.forEach(function (c) {
+      parents[c].forEach(function (p) {
+        var a = anchor(p, 'r'), b = anchor(c, 'l');
+        var on = hit[p] && hit[c];
+        svg.appendChild(el('line', { x1:a.x, y1:a.y, x2:b.x-2, y2:b.y, 'class':'edge' + (on ? ' hit' : '') }));
+      });
+    });
+    order.forEach(function (n) {
+      var p = POS[n], cls = 'node';
+      if (n === origin) cls += ' origin'; else if (hit[n]) cls += ' hit';
+      svg.appendChild(el('rect', { x:p[0], y:p[1], width:W, height:H, rx:5, 'class':cls }));
+      svg.appendChild(el('text', { x:p[0]+W/2, y:p[1]+20, 'class':'nlabel' }, n));
+      svg.appendChild(el('text', { x:p[0]+W/2, y:p[1]+34, 'class':'nsub' }, n === origin ? '변경 발원' : (hit[n] ? '재검증 필요' : '영향 없음')));
+    });
+  }
+
+  function refresh() {
+    var c = CHG[cur];
+    var hit = reachDown(c.origin);
+    draw(hit, c.origin);
+    var list = order.filter(function (n) { return hit[n]; });
+    document.getElementById('origin').textContent = c.origin;
+    document.getElementById('hits').textContent = list.join(', ');
+    var ver = document.getElementById('ver');
+    ver.textContent = c.ver; ver.className = 'v ' + c.vc;
+    document.getElementById('verWhy').textContent = c.why;
+    document.getElementById('revalid').textContent = c.revalid;
+    var btns = document.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++)
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-c') === cur ? 'true' : 'false');
+    var rows = document.querySelectorAll('tbody tr');
+    for (var r = 0; r < rows.length; r++)
+      rows[r].className = rows[r].getAttribute('data-c') === cur ? 'on' : '';
+  }
+
+  (function () {
+    var btns = document.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++)
+      btns[i].addEventListener('click', function () { cur = this.getAttribute('data-c'); refresh(); });
+    refresh();
+  })();
+</script>
+</body>
+</html>

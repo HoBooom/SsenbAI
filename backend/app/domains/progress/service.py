@@ -53,7 +53,7 @@ async def get_progress_doc(db: AsyncSession, user: User) -> dict[str, Any]:
     cell_states: dict[str, dict[str, str]] = {}
     for lesson_key, cell_key, state in rows:  # 같은 셀 복수 행이면 최신 correct_at 승자
         cell_states[f"{lesson_key}::{cell_key}"] = {
-            "framework": state.framework,
+            "stack": state.stack,
             "difficulty": state.difficulty,
             "correct_at": state.correct_at.isoformat(),
         }
@@ -125,7 +125,7 @@ async def record_progress(db: AsyncSession, user: User, upd: ProgressUpdate) -> 
     stmt = pg_insert(UserCellState).values(
         user_id=user.id,
         cell_id=cell.id,
-        framework=upd.framework,
+        stack=upd.stack,
         difficulty=upd.difficulty,
         status="correct",
         attempts=1,
@@ -133,7 +133,7 @@ async def record_progress(db: AsyncSession, user: User, upd: ProgressUpdate) -> 
         last_run_at=now,
     )
     stmt = stmt.on_conflict_do_update(
-        index_elements=["user_id", "cell_id", "framework", "difficulty"],
+        index_elements=["user_id", "cell_id", "stack", "difficulty"],
         set_={
             "status": "correct",
             "attempts": UserCellState.__table__.c.attempts + 1,

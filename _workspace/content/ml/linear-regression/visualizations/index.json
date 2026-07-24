@@ -1,0 +1,579 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "line-candidates-slope",
+      "title": "기울기만 바뀌는 세 직선 후보",
+      "type": "frames",
+      "bound_section": "line-and-hyperplane",
+      "frames": {
+        "default_state": "w-mid",
+        "aspect_ratio": "16:9",
+        "source": "src/line-candidates-slope.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "w-small", "label": "w small", "frame": "frames/line-candidates-slope/w-small.webp", "alt": "Cement-strength scatter with a shallow fixed-intercept line, slope 0.06."},
+          {"id": "w-mid", "label": "w mid", "frame": "frames/line-candidates-slope/w-mid.webp", "alt": "Same scatter with a medium slope line, slope 0.12."},
+          {"id": "w-large", "label": "w large", "frame": "frames/line-candidates-slope/w-large.webp", "alt": "Same scatter with a steep line, slope 0.18; no single line hits every point."}
+        ]
+      }
+    },
+    {
+      "id": "intercept-slope-roles",
+      "title": "절편 이동 vs 기울기 회전",
+      "type": "frames",
+      "bound_section": "line-and-hyperplane",
+      "frames": {
+        "default_state": "roles",
+        "aspect_ratio": "16:9",
+        "source": "src/intercept-slope-roles.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "roles", "label": "b shift vs w rotate", "frame": "frames/intercept-slope-roles/roles.webp", "alt": "Left panel shifts the line by intercept, right panel rotates it by slope."}
+        ]
+      }
+    },
+    {
+      "id": "line-to-hyperplane",
+      "title": "직선 → 평면 → 초평면",
+      "type": "frames",
+      "bound_section": "line-and-hyperplane",
+      "frames": {
+        "default_state": "s1-line",
+        "aspect_ratio": "16:9",
+        "source": "src/line-to-hyperplane.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "s1-line", "label": "1 feature", "frame": "frames/line-to-hyperplane/s1-line.webp", "alt": "One feature maps to a line; output is one value per row."},
+          {"id": "s2-plane", "label": "2 features", "frame": "frames/line-to-hyperplane/s2-plane.webp", "alt": "Two features make a plane; the weighted-sum structure is unchanged."},
+          {"id": "s8-hyperplane", "label": "8 features", "frame": "frames/line-to-hyperplane/s8-hyperplane.webp", "alt": "Eight features make a hyperplane; output shape stays one per row."}
+        ]
+      }
+    },
+    {
+      "id": "weighted-sum-receipt",
+      "title": "한 행의 가중합 영수증",
+      "type": "frames",
+      "bound_section": "line-and-hyperplane",
+      "frames": {
+        "default_state": "step-1",
+        "aspect_ratio": "16:9",
+        "source": "src/weighted-sum-receipt.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "step-1", "label": "1 term", "frame": "frames/weighted-sum-receipt/step-1.webp", "alt": "First feature times coefficient revealed on the prediction receipt."},
+          {"id": "step-2", "label": "2 terms", "frame": "frames/weighted-sum-receipt/step-2.webp", "alt": "Second contribution added, including a negative term."},
+          {"id": "step-3", "label": "3 terms", "frame": "frames/weighted-sum-receipt/step-3.webp", "alt": "All three feature contributions summed before the intercept."},
+          {"id": "total", "label": "total", "frame": "frames/weighted-sum-receipt/total.webp", "alt": "Intercept added (not multiplied) to reach the 52.4 MPa prediction."}
+        ]
+      }
+    },
+    {
+      "id": "shape-schema-contract",
+      "title": "shape 검사 vs schema 검사",
+      "type": "frames",
+      "bound_section": "line-and-hyperplane",
+      "frames": {
+        "default_state": "normal",
+        "aspect_ratio": "16:9",
+        "source": "src/shape-schema-contract.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "normal", "label": "normal", "frame": "frames/shape-schema-contract/normal.webp", "alt": "Correct matrix multiply passing both shape and schema checks."},
+          {"id": "missing-col", "label": "missing column", "frame": "frames/shape-schema-contract/missing-col.webp", "alt": "A missing column fails the shape check."},
+          {"id": "swapped-cols", "label": "swapped columns", "frame": "frames/shape-schema-contract/swapped-cols.webp", "alt": "Swapped columns pass the shape check but fail the schema check."}
+        ]
+      }
+    },
+    {
+      "id": "residual-bars-cancellation",
+      "title": "부호 있는 합의 함정",
+      "type": "frames",
+      "bound_section": "mse-least-squares",
+      "frames": {
+        "default_state": "signed-sum",
+        "aspect_ratio": "16:9",
+        "source": "src/residual-bars-cancellation.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "signed-sum", "label": "signed sum", "frame": "frames/residual-bars-cancellation/signed-sum.webp", "alt": "Residuals +8 and -8 sum to 0 even though both predictions are wrong."},
+          {"id": "absolute-sum", "label": "absolute sum", "frame": "frames/residual-bars-cancellation/absolute-sum.webp", "alt": "Absolute sum keeps the error size 16 instead of cancelling."},
+          {"id": "squared-sum", "label": "squared sum", "frame": "frames/residual-bars-cancellation/squared-sum.webp", "alt": "Squared sum preserves and amplifies the error to 128."}
+        ]
+      }
+    },
+    {
+      "id": "squared-error-area",
+      "title": "잔차가 제곱 넓이가 되는 장면",
+      "type": "frames",
+      "bound_section": "mse-least-squares",
+      "frames": {
+        "default_state": "residual",
+        "aspect_ratio": "16:9",
+        "source": "src/squared-error-area.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "residual", "label": "residual bars", "frame": "frames/squared-error-area/residual.webp", "alt": "Five signed residual bars over the zero line."},
+          {"id": "square", "label": "squares", "frame": "frames/squared-error-area/square.webp", "alt": "Each residual becomes a square whose area is its squared error."},
+          {"id": "mean", "label": "mean = MSE", "frame": "frames/squared-error-area/mean.webp", "alt": "Mean of the five square areas equals MSE 30.990, RMSE 5.567."}
+        ]
+      }
+    },
+    {
+      "id": "five-row-mse-table",
+      "title": "다섯 행 손계산 테이블",
+      "type": "frames",
+      "bound_section": "mse-least-squares",
+      "frames": {
+        "default_state": "table",
+        "aspect_ratio": "16:9",
+        "source": "src/five-row-mse-table.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "table", "label": "hand table", "frame": "frames/five-row-mse-table/table.webp", "alt": "Actual to prediction to residual to squared to mean, with MSE 30.990 and RMSE 5.567."}
+        ]
+      }
+    },
+    {
+      "id": "mae-vs-mse-penalty",
+      "title": "MAE와 MSE의 벌점 곡선",
+      "type": "frames",
+      "bound_section": "mse-least-squares",
+      "frames": {
+        "default_state": "at-2",
+        "aspect_ratio": "16:9",
+        "source": "src/mae-vs-mse-penalty.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "at-2", "label": "at |e|=2", "frame": "frames/mae-vs-mse-penalty/at-2.webp", "alt": "At residual 2 the absolute and squared penalties are close."},
+          {"id": "at-10", "label": "at |e|=10", "frame": "frames/mae-vs-mse-penalty/at-10.webp", "alt": "At residual 10 the squared penalty grows far faster than absolute."}
+        ]
+      }
+    },
+    {
+      "id": "train-loss-report-metric-rails",
+      "title": "학습 손실과 보고 지표의 두 레일",
+      "type": "frames",
+      "bound_section": "mse-least-squares",
+      "frames": {
+        "default_state": "rails",
+        "aspect_ratio": "16:9",
+        "source": "src/train-loss-report-metric-rails.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "rails", "label": "two rails", "frame": "frames/train-loss-report-metric-rails/rails.webp", "alt": "Top rail lowers train MSE while the locked validation rail reports MAE/RMSE."}
+        ]
+      }
+    },
+    {
+      "id": "mse-contour-descent",
+      "title": "MSE 등고선 위의 현재 위치",
+      "type": "frames",
+      "bound_section": "gradient-descent-and-fit",
+      "frames": {
+        "default_state": "step0",
+        "aspect_ratio": "16:9",
+        "source": "src/mse-contour-descent.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "step0", "label": "step 0", "frame": "frames/mse-contour-descent/step0.webp", "alt": "Start at w=0 on the MSE contour with loss 1.0000 and downhill arrow."},
+          {"id": "step1", "label": "step 1", "frame": "frames/mse-contour-descent/step1.webp", "alt": "After one step w=0.1570, loss 0.9015, still moving toward the minimum."},
+          {"id": "step5", "label": "step 5", "frame": "frames/mse-contour-descent/step5.webp", "alt": "After five steps w=0.3619, loss 0.8470, approaching the minimum gradually."}
+        ]
+      }
+    },
+    {
+      "id": "minus-sign-role",
+      "title": "빼기 부호의 역할",
+      "type": "frames",
+      "bound_section": "gradient-descent-and-fit",
+      "frames": {
+        "default_state": "minus",
+        "aspect_ratio": "16:9",
+        "source": "src/minus-sign-role.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "minus", "label": "minus grad", "frame": "frames/minus-sign-role/minus.webp", "alt": "The -eta*grad step lowers loss from 1.0000 to 0.9015 toward the minimum."},
+          {"id": "plus", "label": "plus grad", "frame": "frames/minus-sign-role/plus.webp", "alt": "Flipping the sign raises loss from 1.0000 to 1.1479 away from the minimum."}
+        ]
+      }
+    },
+    {
+      "id": "three-learning-rates",
+      "title": "세 학습률의 경로",
+      "type": "frames",
+      "bound_section": "gradient-descent-and-fit",
+      "frames": {
+        "default_state": "lr-02",
+        "aspect_ratio": "16:9",
+        "source": "src/three-learning-rates.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "lr-002", "label": "eta 0.02", "frame": "frames/three-learning-rates/lr-002.webp", "alt": "Learning rate 0.02 barely moves in six steps: slow but stable."},
+          {"id": "lr-02", "label": "eta 0.2", "frame": "frames/three-learning-rates/lr-02.webp", "alt": "Learning rate 0.2 converges smoothly toward the minimum."},
+          {"id": "lr-12", "label": "eta 1.2", "frame": "frames/three-learning-rates/lr-12.webp", "alt": "Learning rate 1.2 overshoots and diverges, loss growing each step."}
+        ]
+      }
+    },
+    {
+      "id": "standardize-loss-valley",
+      "title": "표준화 전후의 손실 골짜기",
+      "type": "frames",
+      "bound_section": "gradient-descent-and-fit",
+      "frames": {
+        "default_state": "raw",
+        "aspect_ratio": "16:9",
+        "source": "src/standardize-loss-valley.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "raw", "label": "raw units", "frame": "frames/standardize-loss-valley/raw.webp", "alt": "Raw units give a long narrow valley and a zig-zag descent path."},
+          {"id": "standardized", "label": "standardized", "frame": "frames/standardize-loss-valley/standardized.webp", "alt": "Standardizing rounds the valley so the same learning rate goes straight in."}
+        ]
+      }
+    },
+    {
+      "id": "principle-practice-rails",
+      "title": "원리 셀과 실무 셀의 책임 경계",
+      "type": "frames",
+      "bound_section": "gradient-descent-and-fit",
+      "frames": {
+        "default_state": "rails",
+        "aspect_ratio": "16:9",
+        "source": "src/principle-practice-rails.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "rails", "label": "two rails", "frame": "frames/principle-practice-rails/rails.webp", "alt": "Principle rail observes one step; practice rail runs split, Pipeline, fit, predict, metric."}
+        ]
+      }
+    },
+    {
+      "id": "same-mean-different-pattern",
+      "title": "같은 평균, 다른 패턴",
+      "type": "frames",
+      "bound_section": "residual-diagnostics",
+      "frames": {
+        "default_state": "random",
+        "aspect_ratio": "16:9",
+        "source": "src/same-mean-different-pattern.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "random", "label": "random band", "frame": "frames/same-mean-different-pattern/random.webp", "alt": "Structureless residual band with mean 0: a healthy pattern."},
+          {"id": "u-shape", "label": "U-shape", "frame": "frames/same-mean-different-pattern/u-shape.webp", "alt": "Mean-0 residuals bend into a U: a straight line missed a curve."},
+          {"id": "funnel", "label": "funnel", "frame": "frames/same-mean-different-pattern/funnel.webp", "alt": "Mean-0 residuals widen into a funnel: heteroscedastic error."}
+        ]
+      }
+    },
+    {
+      "id": "residual-diagnostic-dashboard",
+      "title": "잔차 진단 대시보드",
+      "type": "frames",
+      "bound_section": "residual-diagnostics",
+      "frames": {
+        "default_state": "dashboard",
+        "aspect_ratio": "16:9",
+        "source": "src/residual-diagnostic-dashboard.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "dashboard", "label": "dashboard", "frame": "frames/residual-diagnostic-dashboard/dashboard.webp", "alt": "Residual-vs-fitted scatter plus bucket table; overall mean 0 hides bucket means -8.260, +4.837, -0.224."}
+        ]
+      }
+    },
+    {
+      "id": "straight-line-misses-curve",
+      "title": "직선이 놓친 재령 곡선",
+      "type": "frames",
+      "bound_section": "residual-diagnostics",
+      "frames": {
+        "default_state": "linear",
+        "aspect_ratio": "16:9",
+        "source": "src/straight-line-misses-curve.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "linear", "label": "linear", "frame": "frames/straight-line-misses-curve/linear.webp", "alt": "Straight age-strength fit with its residuals showing structure."},
+          {"id": "quadratic", "label": "quadratic", "frame": "frames/straight-line-misses-curve/quadratic.webp", "alt": "Quadratic age feature reduces some structure but not all error."}
+        ]
+      }
+    },
+    {
+      "id": "error-width-by-bucket",
+      "title": "같은 평균선, 달라지는 오차 폭",
+      "type": "frames",
+      "bound_section": "residual-diagnostics",
+      "frames": {
+        "default_state": "widths",
+        "aspect_ratio": "16:9",
+        "source": "src/error-width-by-bucket.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "widths", "label": "bucket widths", "frame": "frames/error-width-by-bucket/widths.webp", "alt": "Three fitted-value buckets share center 0 but have growing MAE and 80% residual width."}
+        ]
+      }
+    },
+    {
+      "id": "fold-rmse-pairs",
+      "title": "fold별 RMSE 쌍 비교",
+      "type": "frames",
+      "bound_section": "residual-diagnostics",
+      "frames": {
+        "default_state": "linear",
+        "aspect_ratio": "16:9",
+        "source": "src/fold-rmse-pairs.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "linear", "label": "linear emphasis", "frame": "frames/fold-rmse-pairs/linear.webp", "alt": "Per-fold RMSE with the linear model emphasized, mean 18.896."},
+          {"id": "quadratic", "label": "quadratic emphasis", "frame": "frames/fold-rmse-pairs/quadratic.webp", "alt": "Quadratic mean 18.322 but worse on fold 3; mean gap smaller than fold swings."}
+        ]
+      }
+    },
+    {
+      "id": "coef-says-not-says",
+      "title": "계수가 말하는 것과 말하지 못하는 것",
+      "type": "frames",
+      "bound_section": "coefficients-multicollinearity",
+      "frames": {
+        "default_state": "observational",
+        "aspect_ratio": "16:9",
+        "source": "src/coef-says-not-says.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "observational", "label": "observational", "frame": "frames/coef-says-not-says/observational.webp", "alt": "With observational data the causal sentence is not licensed; association sentences are."},
+          {"id": "experimental", "label": "experimental", "frame": "frames/coef-says-not-says/experimental.webp", "alt": "With a controlled experiment the same coefficient can license a causal sentence."}
+        ]
+      }
+    },
+    {
+      "id": "raw-coef-translation",
+      "title": "원단위 계수 번역표",
+      "type": "frames",
+      "bound_section": "coefficients-multicollinearity",
+      "frames": {
+        "default_state": "cement",
+        "aspect_ratio": "16:9",
+        "source": "src/raw-coef-translation.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "cement", "label": "cement", "frame": "frames/raw-coef-translation/cement.webp", "alt": "Cement coef 0.1178 MPa per kg/m3 with 1-unit and 10-unit sentences."},
+          {"id": "water", "label": "water", "frame": "frames/raw-coef-translation/water.webp", "alt": "Water coef -0.6456 MPa per kg/m3 lowers the prediction."},
+          {"id": "age", "label": "age", "frame": "frames/raw-coef-translation/age.webp", "alt": "Age coef 0.2276 MPa per day; units differ so magnitudes are not comparable."}
+        ]
+      }
+    },
+    {
+      "id": "raw-vs-standardized-coef",
+      "title": "raw와 standardized 계수의 두 축",
+      "type": "frames",
+      "bound_section": "coefficients-multicollinearity",
+      "frames": {
+        "default_state": "raw",
+        "aspect_ratio": "16:9",
+        "source": "src/raw-vs-standardized-coef.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "raw", "label": "raw units", "frame": "frames/raw-vs-standardized-coef/raw.webp", "alt": "Raw coefficients 0.1178, -0.6456, 0.2276 in business units, not comparable."},
+          {"id": "standardized", "label": "standardized", "frame": "frames/raw-vs-standardized-coef/standardized.webp", "alt": "Standardized coefficients 12.3678, -12.5924, 8.4675 ranked per standard deviation."}
+        ]
+      }
+    },
+    {
+      "id": "same-prediction-coef-swap",
+      "title": "같은 예측을 만드는 계수 교환",
+      "type": "frames",
+      "bound_section": "coefficients-multicollinearity",
+      "frames": {
+        "default_state": "alloc-a",
+        "aspect_ratio": "16:9",
+        "source": "src/same-prediction-coef-swap.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "alloc-a", "label": "allocation A", "frame": "frames/same-prediction-coef-swap/alloc-a.webp", "alt": "One contribution allocation summing to a fixed total of 40 MPa."},
+          {"id": "alloc-b", "label": "allocation B", "frame": "frames/same-prediction-coef-swap/alloc-b.webp", "alt": "Weight shifts into the parts and out of binder; total still 40 MPa."},
+          {"id": "alloc-c", "label": "allocation C", "frame": "frames/same-prediction-coef-swap/alloc-c.webp", "alt": "Weight shifts into binder; individual coefficients move but total holds."}
+        ]
+      }
+    },
+    {
+      "id": "coef-vs-prediction-stability",
+      "title": "계수 안정성과 예측 안정성의 분리",
+      "type": "frames",
+      "bound_section": "coefficients-multicollinearity",
+      "frames": {
+        "default_state": "stability",
+        "aspect_ratio": "16:9",
+        "source": "src/coef-vs-prediction-stability.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "stability", "label": "two scales", "frame": "frames/coef-vs-prediction-stability/stability.webp", "alt": "Coefficients swing to about +-1070 while predictions differ by at most 9.611 MPa."}
+        ]
+      }
+    },
+    {
+      "id": "ridge-l2-constraint",
+      "title": "Ridge의 원형 제약과 손실 등고선",
+      "type": "frames",
+      "bound_section": "regularized-models",
+      "frames": {
+        "default_state": "alpha-1",
+        "aspect_ratio": "16:9",
+        "source": "src/ridge-l2-constraint.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "alpha-01", "label": "alpha 0.1", "frame": "frames/ridge-l2-constraint/alpha-01.webp", "alt": "Weak L2: large circle, solution near the OLS point."},
+          {"id": "alpha-1", "label": "alpha 1", "frame": "frames/ridge-l2-constraint/alpha-1.webp", "alt": "Medium L2: both coefficients shrink toward zero."},
+          {"id": "alpha-10", "label": "alpha 10", "frame": "frames/ridge-l2-constraint/alpha-10.webp", "alt": "Strong L2: solution near origin but neither coefficient hits an axis."}
+        ]
+      }
+    },
+    {
+      "id": "lasso-l1-sparsity",
+      "title": "Lasso의 마름모와 0 계수",
+      "type": "frames",
+      "bound_section": "regularized-models",
+      "frames": {
+        "default_state": "alpha-4",
+        "aspect_ratio": "16:9",
+        "source": "src/lasso-l1-sparsity.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "alpha-1", "label": "alpha 1", "frame": "frames/lasso-l1-sparsity/alpha-1.webp", "alt": "Weak L1 diamond: both coefficients still nonzero."},
+          {"id": "alpha-4", "label": "alpha 4", "frame": "frames/lasso-l1-sparsity/alpha-4.webp", "alt": "Medium L1 diamond shrinks the solution toward an axis."},
+          {"id": "alpha-8", "label": "alpha 8", "frame": "frames/lasso-l1-sparsity/alpha-8.webp", "alt": "Strong L1: tangent lands on the w1 axis and w2 becomes exactly 0."}
+        ]
+      }
+    },
+    {
+      "id": "regularization-coef-paths",
+      "title": "세 규제의 계수 경로",
+      "type": "frames",
+      "bound_section": "regularized-models",
+      "frames": {
+        "default_state": "paths",
+        "aspect_ratio": "16:9",
+        "source": "src/regularization-coef-paths.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "paths", "label": "four panels", "frame": "frames/regularization-coef-paths/paths.webp", "alt": "OLS flat, Ridge smooth shrink, Lasso zeroing paths, ElasticNet in between over log alpha."}
+        ]
+      }
+    },
+    {
+      "id": "unit-penalty-distortion",
+      "title": "단위가 벌점을 왜곡하는 장면",
+      "type": "frames",
+      "bound_section": "regularized-models",
+      "frames": {
+        "default_state": "distortion",
+        "aspect_ratio": "16:9",
+        "source": "src/unit-penalty-distortion.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "distortion", "label": "m vs mm", "frame": "frames/unit-penalty-distortion/distortion.webp", "alt": "Same 3.0 MPa prediction but L1/L2 penalties differ 1000x/1000000x by unit choice."}
+        ]
+      }
+    },
+    {
+      "id": "error-norm-sparsity-matrix",
+      "title": "오차·계수 norm·희소성의 세 축",
+      "type": "frames",
+      "bound_section": "regularized-models",
+      "frames": {
+        "default_state": "matrix",
+        "aspect_ratio": "16:9",
+        "source": "src/error-norm-sparsity-matrix.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "matrix", "label": "three axes", "frame": "frames/error-norm-sparsity-matrix/matrix.webp", "alt": "Lowest RMSE is OLS, smallest norm is ElasticNet, fewest coefficients is Lasso."}
+        ]
+      }
+    },
+    {
+      "id": "api-vs-redistribution-gates",
+      "title": "API 사용과 데이터 재배포의 두 게이트",
+      "type": "frames",
+      "bound_section": "regression-e2e-review",
+      "frames": {
+        "default_state": "gates",
+        "aspect_ratio": "16:9",
+        "source": "src/api-vs-redistribution-gates.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "gates", "label": "two gates", "frame": "frames/api-vs-redistribution-gates/gates.webp", "alt": "California is held at the license gate while Concrete passes both gates."}
+        ]
+      }
+    },
+    {
+      "id": "provenance-chain",
+      "title": "데이터 카드와 provenance 사슬",
+      "type": "frames",
+      "bound_section": "regression-e2e-review",
+      "frames": {
+        "default_state": "chain",
+        "aspect_ratio": "16:9",
+        "source": "src/provenance-chain.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "chain", "label": "provenance", "frame": "frames/provenance-chain/chain.webp", "alt": "UCI page to DOI to XLS to 24 row ids to code bundle with checksums and owners."}
+        ]
+      }
+    },
+    {
+      "id": "e2e-approval-rail",
+      "title": "회귀 E2E 승인 레일",
+      "type": "frames",
+      "bound_section": "regression-e2e-review",
+      "frames": {
+        "default_state": "rail",
+        "aspect_ratio": "16:9",
+        "source": "src/e2e-approval-rail.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "rail", "label": "approval rail", "frame": "frames/e2e-approval-rail/rail.webp", "alt": "Ten-stage rail where a license hold or schema fail cannot be covered by a good RMSE."}
+        ]
+      }
+    },
+    {
+      "id": "point-to-interval",
+      "title": "점 예측에서 구간 예측으로",
+      "type": "frames",
+      "bound_section": "regression-e2e-review",
+      "frames": {
+        "default_state": "intervals",
+        "aspect_ratio": "16:9",
+        "source": "src/point-to-interval.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "intervals", "label": "6 test rows", "frame": "frames/point-to-interval/intervals.webp", "alt": "Six test rows with half-width 24.210 MPa intervals; 5 of 6 covered, coverage 0.833."}
+        ]
+      }
+    },
+    {
+      "id": "model-artifact-envelope",
+      "title": "모델 artifact 봉투",
+      "type": "frames",
+      "bound_section": "regression-e2e-review",
+      "frames": {
+        "default_state": "envelope",
+        "aspect_ratio": "16:9",
+        "source": "src/model-artifact-envelope.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "envelope", "label": "bundle cards", "frame": "frames/model-artifact-envelope/envelope.webp", "alt": "Deployment bundle of schema, pipeline, model card, metrics, license and version cards."}
+        ]
+      }
+    },
+    {
+      "id": "immediate-vs-delayed-signals",
+      "title": "즉시 신호와 지연 신호의 시간선",
+      "type": "frames",
+      "bound_section": "regression-e2e-review",
+      "frames": {
+        "default_state": "timeline",
+        "aspect_ratio": "16:9",
+        "source": "src/immediate-vs-delayed-signals.py",
+        "renderer": "matplotlib",
+        "states": [
+          {"id": "timeline", "label": "two rails", "frame": "frames/immediate-vs-delayed-signals/timeline.webp", "alt": "Request-time proxy signals now versus delayed true error (MAE 8.364) after labels arrive."}
+        ]
+      }
+    }
+  ]
+}

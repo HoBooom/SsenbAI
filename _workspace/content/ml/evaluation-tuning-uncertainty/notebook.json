@@ -1,0 +1,635 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "ml-11-01-classification-metrics",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "혼동행렬 네 count에서 precision·recall·F1을 계산합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score\n\ny_true = np.array([1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1])\ny_pred = np.array([1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0])\ntn, fp, fn, tp = confusion_matrix(\n    y_true, y_pred, labels=[0, 1]\n).ravel()\nprint(f\"tn={tn} fp={fp} fn={fn} tp={tp}\")\nprint(f\"precision={precision_score(y_true, y_pred):.3f}\")\nprint(f\"recall={recall_score(y_true, y_pred):.3f}\")\nprint(f\"f1={f1_score(y_true, y_pred):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "labels=[0, 1]"
+                },
+                {
+                  "id": "s2",
+                  "answer": ".ravel()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "precision_score(y_true, y_pred)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "recall_score(y_true, y_pred)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "labels=[0, 1]",
+                  ".ravel()",
+                  "precision_score(y_true, y_pred)",
+                  "recall_score(y_true, y_pred)"
+                ]
+              },
+              "static_output": "tn=4 fp=2 fn=2 tp=4\nprecision=0.667\nrecall=0.667\nf1=0.667",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-01-cost-metric",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "threshold 후보를 FP·FN 단위 비용으로 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 0, 1, 0, 1])\nprobability = np.array([0.92, 0.83, 0.76, 0.68, 0.61,\n                        0.55, 0.44, 0.31, 0.20, 0.10])\nfor threshold in (0.3, 0.5, 0.7):\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(\n        y_true, prediction, labels=[0, 1]\n    ).ravel()\n    cost = fp * 2 + fn * 7\n    print(\n        f\"threshold={threshold:.1f} fp={fp} fn={fn} cost={cost}\"\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "(0.3, 0.5, 0.7)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "probability >= threshold"
+                },
+                {
+                  "id": "s3",
+                  "answer": "fp * 2"
+                },
+                {
+                  "id": "s4",
+                  "answer": "fn * 7"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "(0.3, 0.5, 0.7)",
+                  "probability >= threshold",
+                  "fp * 2",
+                  "fn * 7"
+                ]
+              },
+              "static_output": "threshold=0.3 fp=4 fn=1 cost=15\nthreshold=0.5 fp=3 fn=2 cost=20\nthreshold=0.7 fp=1 fn=3 cost=23",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-02-threshold-confusion",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "threshold별 혼동행렬 count 변화를 관찰합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0])\nprobability = np.array([0.95, 0.88, 0.82, 0.74, 0.66, 0.59,\n                        0.52, 0.43, 0.35, 0.28, 0.16, 0.07])\nfor threshold in (0.25, 0.50, 0.75):\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(\n        y_true, prediction, labels=[0, 1]\n    ).ravel()\n    print(\n        f\"t={threshold:.2f} tn={tn} fp={fp} fn={fn} \"\n        f\"tp={tp} positive={prediction.sum()}\"\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "(0.25, 0.50, 0.75)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "probability >= threshold"
+                },
+                {
+                  "id": "s3",
+                  "answer": "labels=[0, 1]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "prediction.sum()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "(0.25, 0.50, 0.75)",
+                  "probability >= threshold",
+                  "labels=[0, 1]",
+                  "prediction.sum()"
+                ]
+              },
+              "static_output": "t=0.25 tn=2 fp=5 fn=0 tp=5 positive=10\nt=0.50 tn=3 fp=4 fn=2 tp=3 positive=7\nt=0.75 tn=6 fp=1 fn=3 tp=2 positive=3",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-02-cost-curve",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "비용 곡선에서 최소점을 찾습니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0])\nprobability = np.array([0.95, 0.88, 0.82, 0.74, 0.66, 0.59,\n                        0.52, 0.43, 0.35, 0.28, 0.16, 0.07])\nrows = []\nfor threshold in np.arange(0.1, 1.0, 0.1):\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(\n        y_true, prediction, labels=[0, 1]\n    ).ravel()\n    cost = 3 * fp + 8 * fn\n    rows.append((round(float(threshold), 1), int(cost), int(fp), int(fn)))\nfor threshold, cost, fp, fn in rows:\n    print(f\"t={threshold:.1f} cost={cost} fp={fp} fn={fn}\")\nprint(\"best:\", min(rows, key=lambda row: (row[1], row[0])))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "np.arange(0.1, 1.0, 0.1)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "cost = 3 * fp + 8 * fn"
+                },
+                {
+                  "id": "s3",
+                  "answer": "rows.append((round(float(threshold), 1), int(cost), int(fp), int(fn)))"
+                },
+                {
+                  "id": "s4",
+                  "answer": "min(rows, key=lambda row: (row[1], row[0]))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "np.arange(0.1, 1.0, 0.1)",
+                  "cost = 3 * fp + 8 * fn",
+                  "rows.append((round(float(threshold), 1), int(cost), int(fp), int(fn)))",
+                  "min(rows, key=lambda row: (row[1], row[0]))"
+                ]
+              },
+              "static_output": "t=0.1 cost=18 fp=6 fn=0\nt=0.2 cost=15 fp=5 fn=0\nt=0.3 cost=23 fp=5 fn=1\nt=0.4 cost=20 fp=4 fn=1\nt=0.5 cost=28 fp=4 fn=2\nt=0.6 cost=22 fp=2 fn=2\nt=0.7 cost=30 fp=2 fn=3\nt=0.8 cost=27 fp=1 fn=3\nt=0.9 cost=32 fp=0 fn=4\nbest: (0.2, 15, 5, 0)",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-03-roc-pr",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "불균형 fixture에서 ROC-AUC와 average precision을 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import average_precision_score, precision_score, recall_score, roc_auc_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=500, n_features=8, n_informative=4,\n    n_redundant=1, weights=[0.9, 0.1], random_state=7\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=2\n)\nmodel = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n)\nmodel.fit(X_train, y_train)\nprobability = model.predict_proba(X_test)[:, 1]\nprint(\"prevalence:\", f\"{y_test.mean():.3f}\")\nprint(\"roc_auc:\", f\"{roc_auc_score(y_test, probability):.3f}\")\nprint(\"average_precision:\", f\"{average_precision_score(y_test, probability):.3f}\")\nfor threshold in (0.2, 0.5):\n    prediction = probability >= threshold\n    print(\n        f\"t={threshold:.1f} \"\n        f\"precision={precision_score(y_test, prediction, zero_division=0):.3f} \"\n        f\"recall={recall_score(y_test, prediction):.3f}\"\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "weights=[0.9, 0.1]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model.predict_proba(X_test)[:, 1]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "roc_auc_score(y_test, probability)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "average_precision_score(y_test, probability)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "weights=[0.9, 0.1]",
+                  "model.predict_proba(X_test)[:, 1]",
+                  "roc_auc_score(y_test, probability)",
+                  "average_precision_score(y_test, probability)"
+                ]
+              },
+              "static_output": "prevalence: 0.100\nroc_auc: 0.949\naverage_precision: 0.578\nt=0.2 precision=0.586 recall=0.850\nt=0.5 precision=0.667 recall=0.500",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-03-lift",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "top-k lift의 분모가 전체 유병률임을 확인합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\ny_true = np.array([1, 0, 0, 1, 0, 0, 0, 1, 0, 0,\n                   0, 0, 1, 0, 0, 0, 0, 0, 0, 0])\nprobability = np.array([0.95, 0.90, 0.82, 0.78, 0.73,\n                        0.67, 0.61, 0.58, 0.51, 0.48,\n                        0.42, 0.37, 0.31, 0.28, 0.22,\n                        0.18, 0.13, 0.09, 0.05, 0.02])\norder = np.argsort(-probability)\ny_sorted = y_true[order]\nbaseline = y_true.mean()\nfor k in (2, 5, 10):\n    rate = y_sorted[:k].mean()\n    lift = rate / baseline\n    print(\n        f\"top={k:02d} captured={int(y_sorted[:k].sum())} \"\n        f\"rate={rate:.3f} lift={lift:.2f}\"\n    )\nprint(\"baseline:\", f\"{baseline:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "np.argsort(-probability)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "baseline = y_true.mean()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "rate = y_sorted[:k].mean()"
+                },
+                {
+                  "id": "s4",
+                  "answer": "lift = rate / baseline"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "np.argsort(-probability)",
+                  "baseline = y_true.mean()",
+                  "rate = y_sorted[:k].mean()",
+                  "lift = rate / baseline"
+                ]
+              },
+              "static_output": "top=02 captured=1 rate=0.500 lift=2.50\ntop=05 captured=2 rate=0.400 lift=2.00\ntop=10 captured=3 rate=0.300 lift=1.50\nbaseline: 0.200",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-04-fold-distribution",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "5-fold ROC-AUC 분포를 평균·표준편차·최소로 요약합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=0, random_state=12\n)\nmodel = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n)\ncv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)\nscores = cross_val_score(\n    model, X, y, cv=cv, scoring=\"roc_auc\", n_jobs=1\n)\nprint(\"fold scores:\", [round(float(value), 3) for value in scores])\nprint(\"mean:\", f\"{scores.mean():.3f}\")\nprint(\"std:\", f\"{scores.std(ddof=1):.3f}\")\nprint(\"min:\", f\"{scores.min():.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "n_splits=5"
+                },
+                {
+                  "id": "s2",
+                  "answer": "shuffle=True, random_state=3"
+                },
+                {
+                  "id": "s3",
+                  "answer": "scoring=\"roc_auc\""
+                },
+                {
+                  "id": "s4",
+                  "answer": "scores.std(ddof=1)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "n_splits=5",
+                  "shuffle=True, random_state=3",
+                  "scoring=\"roc_auc\"",
+                  "scores.std(ddof=1)"
+                ]
+              },
+              "static_output": "fold scores: [0.807, 0.896, 0.979, 0.778, 0.844]\nmean: 0.861\nstd: 0.080\nmin: 0.778",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-04-group-leakage",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "행 CV와 group CV의 누수 차이를 확인합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import OneHotEncoder\n\nrng = np.random.default_rng(4)\ngroups = np.repeat(np.arange(40), 4)\ny = np.repeat(rng.integers(0, 2, size=40), 4)\nX = groups.reshape(-1, 1)\nmodel = make_pipeline(\n    OneHotEncoder(handle_unknown=\"ignore\"),\n    LogisticRegression(max_iter=500, random_state=0),\n)\nrow_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)\ngroup_cv = GroupKFold(n_splits=5)\nrow_scores = cross_val_score(\n    model, X, y, cv=row_cv, scoring=\"accuracy\", n_jobs=1\n)\ngroup_scores = cross_val_score(\n    model, X, y, cv=group_cv, groups=groups,\n    scoring=\"accuracy\", n_jobs=1\n)\nprint(\"row CV:\", [round(float(value), 3) for value in row_scores])\nprint(\"group CV:\", [round(float(value), 3) for value in group_scores])\nprint(\"means:\", f\"{row_scores.mean():.3f}\", f\"{group_scores.mean():.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "groups = np.repeat(np.arange(40), 4)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "OneHotEncoder(handle_unknown=\"ignore\")"
+                },
+                {
+                  "id": "s3",
+                  "answer": "StratifiedKFold(n_splits=5, shuffle=True, random_state=0)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "GroupKFold(n_splits=5)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "groups = np.repeat(np.arange(40), 4)",
+                  "OneHotEncoder(handle_unknown=\"ignore\")",
+                  "StratifiedKFold(n_splits=5, shuffle=True, random_state=0)",
+                  "GroupKFold(n_splits=5)"
+                ]
+              },
+              "static_output": "row CV: [1.0, 1.0, 1.0, 1.0, 0.906]\ngroup CV: [1.0, 0.5, 0.625, 0.625, 0.5]\nmeans: 0.981 0.650",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-05-nested-cv",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "nested CV로 선택 절차의 분포를 구합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import GridSearchCV, StratifiedKFold\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=240, n_features=10, n_informative=5,\n    n_redundant=2, random_state=6\n)\nouter = StratifiedKFold(n_splits=4, shuffle=True, random_state=10)\nouter_scores = []\nchosen = []\nfor train_index, validation_index in outer.split(X, y):\n    inner = StratifiedKFold(n_splits=3, shuffle=True, random_state=20)\n    search = GridSearchCV(\n        make_pipeline(\n            StandardScaler(),\n            LogisticRegression(max_iter=500, random_state=0),\n        ),\n        {\"logisticregression__C\": [0.1, 1.0, 10.0]},\n        cv=inner, scoring=\"roc_auc\", n_jobs=1,\n    )\n    search.fit(X[train_index], y[train_index])\n    outer_scores.append(search.score(X[validation_index], y[validation_index]))\n    chosen.append(search.best_params_[\"logisticregression__C\"])\nprint(\"outer scores:\", [round(float(value), 3) for value in outer_scores])\nprint(\"chosen C:\", chosen)\nprint(\"mean:\", f\"{np.mean(outer_scores):.3f}\")\nprint(\"std:\", f\"{np.std(outer_scores, ddof=1):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "StratifiedKFold(n_splits=4, shuffle=True, random_state=10)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "{\"logisticregression__C\": [0.1, 1.0, 10.0]}"
+                },
+                {
+                  "id": "s3",
+                  "answer": "search.fit(X[train_index], y[train_index])"
+                },
+                {
+                  "id": "s4",
+                  "answer": "search.score(X[validation_index], y[validation_index])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "StratifiedKFold(n_splits=4, shuffle=True, random_state=10)",
+                  "{\"logisticregression__C\": [0.1, 1.0, 10.0]}",
+                  "search.fit(X[train_index], y[train_index])",
+                  "search.score(X[validation_index], y[validation_index])"
+                ]
+              },
+              "static_output": "outer scores: [0.95, 0.916, 0.925, 0.938]\nchosen C: [1.0, 10.0, 10.0, 10.0]\nmean: 0.932\nstd: 0.015",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-05-final-search",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "development 탐색 뒤 잠긴 test를 한 번 평가합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import GridSearchCV, ParameterGrid, StratifiedKFold, train_test_split\n\nX, y = make_classification(\n    n_samples=300, n_features=12, n_informative=6,\n    n_redundant=2, random_state=13\n)\nX_development, X_test, y_development, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\ninner = StratifiedKFold(n_splits=4, shuffle=True, random_state=2)\nparameter_grid = {\n    \"max_depth\": [2, 4, None],\n    \"min_samples_leaf\": [2, 8],\n}\nsearch = GridSearchCV(\n    RandomForestClassifier(\n        n_estimators=60, random_state=0, n_jobs=1\n    ),\n    parameter_grid, cv=inner, scoring=\"roc_auc\", n_jobs=1, refit=True,\n)\nsearch.fit(X_development, y_development)\ntest_probability = search.predict_proba(X_test)[:, 1]\nprint(\"candidates:\", len(list(ParameterGrid(parameter_grid))))\nprint(\"best params:\", search.best_params_)\nprint(\"inner roc_auc:\", f\"{search.best_score_:.3f}\")\nprint(\"final test roc_auc:\", f\"{roc_auc_score(y_test, test_probability):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "test_size=0.25, stratify=y, random_state=5"
+                },
+                {
+                  "id": "s2",
+                  "answer": "parameter_grid = {\n    \"max_depth\": [2, 4, None],\n    \"min_samples_leaf\": [2, 8],\n}"
+                },
+                {
+                  "id": "s3",
+                  "answer": "search.fit(X_development, y_development)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "search.predict_proba(X_test)[:, 1]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "test_size=0.25, stratify=y, random_state=5",
+                  "parameter_grid = {\n    \"max_depth\": [2, 4, None],\n    \"min_samples_leaf\": [2, 8],\n}",
+                  "search.fit(X_development, y_development)",
+                  "search.predict_proba(X_test)[:, 1]"
+                ]
+              },
+              "static_output": "candidates: 6\nbest params: {'max_depth': None, 'min_samples_leaf': 2}\ninner roc_auc: 0.870\nfinal test roc_auc: 0.915",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-06-calibration",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "보정된 확률의 Brier와 순위를 함께 봅니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.calibration import CalibratedClassifierCV\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.metrics import brier_score_loss, roc_auc_score\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=600, n_features=10, n_informative=5,\n    n_redundant=2, weights=[0.75, 0.25], random_state=17\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=9\n)\nbase = RandomForestClassifier(\n    n_estimators=80, max_depth=4, random_state=0, n_jobs=1\n)\ncalibrated = CalibratedClassifierCV(\n    base, method=\"sigmoid\", cv=3, n_jobs=1\n)\ncalibrated.fit(X_train, y_train)\nprobability = calibrated.predict_proba(X_test)[:, 1]\nprint(\"test prevalence:\", f\"{y_test.mean():.3f}\")\nprint(\"probability mean:\", f\"{probability.mean():.3f}\")\nprint(\"brier:\", f\"{brier_score_loss(y_test, probability):.3f}\")\nprint(\"roc_auc:\", f\"{roc_auc_score(y_test, probability):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "method=\"sigmoid\""
+                },
+                {
+                  "id": "s2",
+                  "answer": "cv=3, n_jobs=1"
+                },
+                {
+                  "id": "s3",
+                  "answer": "calibrated.predict_proba(X_test)[:, 1]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "brier_score_loss(y_test, probability)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "method=\"sigmoid\"",
+                  "cv=3, n_jobs=1",
+                  "calibrated.predict_proba(X_test)[:, 1]",
+                  "brier_score_loss(y_test, probability)"
+                ]
+              },
+              "static_output": "test prevalence: 0.250\nprobability mean: 0.249\nbrier: 0.062\nroc_auc: 0.965",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-06-split-conformal",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "교육용 split conformal 회귀 구간을 만듭니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_regression\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_regression(\n    n_samples=360, n_features=6, n_informative=5,\n    noise=12.0, random_state=5\n)\nX_fit, X_remaining, y_fit, y_remaining = train_test_split(\n    X, y, test_size=0.50, random_state=1\n)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_remaining, y_remaining, test_size=0.50, random_state=2\n)\nmodel = RandomForestRegressor(\n    n_estimators=100, max_depth=8, random_state=0, n_jobs=1\n)\nmodel.fit(X_fit, y_fit)\ncalibration_residual = np.abs(\n    y_calibration - model.predict(X_calibration)\n)\nalpha = 0.10\nrank = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha))) - 1\nq = float(np.sort(calibration_residual)[\n    min(rank, len(calibration_residual) - 1)\n])\nprediction = model.predict(X_test)\nlower = prediction - q\nupper = prediction + q\ncoverage = np.mean((y_test >= lower) & (y_test <= upper))\nprint(\"calibration rows:\", len(y_calibration))\nprint(\"q90 corrected:\", f\"{q:.3f}\")\nprint(\"test coverage:\", f\"{coverage:.3f}\")\nprint(\"mean width:\", f\"{np.mean(upper - lower):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "np.abs(\n    y_calibration - model.predict(X_calibration)\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "int(np.ceil((len(calibration_residual) + 1) * (1 - alpha))) - 1"
+                },
+                {
+                  "id": "s3",
+                  "answer": "prediction - q"
+                },
+                {
+                  "id": "s4",
+                  "answer": "prediction + q"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "np.abs(\n    y_calibration - model.predict(X_calibration)\n)",
+                  "int(np.ceil((len(calibration_residual) + 1) * (1 - alpha))) - 1",
+                  "prediction - q",
+                  "prediction + q"
+                ]
+              },
+              "static_output": "calibration rows: 90\nq90 corrected: 58.887\ntest coverage: 0.867\nmean width: 117.775",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-07-paired-candidates",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "두 후보의 fold 분포와 paired 차이를 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=300, n_features=10, n_informative=5,\n    n_redundant=2, weights=[0.7, 0.3], random_state=22\n)\ncv = StratifiedKFold(n_splits=5, shuffle=True, random_state=4)\nmodels = {\n    \"logistic\": make_pipeline(\n        StandardScaler(),\n        LogisticRegression(max_iter=500, random_state=0),\n    ),\n    \"forest\": RandomForestClassifier(\n        n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n    ),\n}\nall_scores = {}\nfor name, model in models.items():\n    scores = cross_val_score(\n        model, X, y, cv=cv, scoring=\"average_precision\", n_jobs=1\n    )\n    all_scores[name] = scores\n    print(\n        f\"{name}: folds={[round(float(value), 3) for value in scores]} \"\n        f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} \"\n        f\"min={scores.min():.3f}\"\n    )\npaired_difference = all_scores[\"forest\"] - all_scores[\"logistic\"]\nprint(\"paired diff mean:\", f\"{paired_difference.mean():.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "weights=[0.7, 0.3]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "StratifiedKFold(n_splits=5, shuffle=True, random_state=4)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "scoring=\"average_precision\""
+                },
+                {
+                  "id": "s4",
+                  "answer": "all_scores[\"forest\"] - all_scores[\"logistic\"]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "weights=[0.7, 0.3]",
+                  "StratifiedKFold(n_splits=5, shuffle=True, random_state=4)",
+                  "scoring=\"average_precision\"",
+                  "all_scores[\"forest\"] - all_scores[\"logistic\"]"
+                ]
+              },
+              "static_output": "logistic: folds=[0.697, 0.676, 0.73, 0.763, 0.833] mean=0.740 std=0.062 min=0.676\nforest: folds=[0.894, 0.923, 0.933, 0.812, 0.853] mean=0.883 std=0.051 min=0.812\npaired diff mean: 0.143",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-11-07-release-gates",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "독립 guardrail을 모두 만족하는 후보만 남깁니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nnames = np.array([\"logistic\", \"forest\", \"boosting\"])\nmean_ap = np.array([0.78, 0.81, 0.82])\nworst_slice = np.array([0.69, 0.72, 0.66])\np95_ms = np.array([4.0, 9.0, 8.0])\nsize_mb = np.array([1.2, 10.0, 9.0])\npasses = (\n    (mean_ap >= 0.80)\n    & (worst_slice >= 0.70)\n    & (p95_ms <= 10.0)\n    & (size_mb <= 12.0)\n)\nfor name, mean, worst, latency, size, passed in zip(\n    names, mean_ap, worst_slice, p95_ms, size_mb, passes\n):\n    print(\n        f\"{name} mean_ap={mean:.2f} worst={worst:.2f} \"\n        f\"p95_ms={latency:.1f} size_mb={size:.1f} pass={bool(passed)}\"\n    )\nprint(\"passes:\", names[passes].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "mean_ap >= 0.80"
+                },
+                {
+                  "id": "s2",
+                  "answer": "worst_slice >= 0.70"
+                },
+                {
+                  "id": "s3",
+                  "answer": "p95_ms <= 10.0"
+                },
+                {
+                  "id": "s4",
+                  "answer": "size_mb <= 12.0"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "mean_ap >= 0.80",
+                  "worst_slice >= 0.70",
+                  "p95_ms <= 10.0",
+                  "size_mb <= 12.0"
+                ]
+              },
+              "static_output": "logistic mean_ap=0.78 worst=0.69 p95_ms=4.0 size_mb=1.2 pass=False\nforest mean_ap=0.81 worst=0.72 p95_ms=9.0 size_mb=10.0 pass=True\nboosting mean_ap=0.82 worst=0.66 p95_ms=8.0 size_mb=9.0 pass=False\npasses: ['forest']",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

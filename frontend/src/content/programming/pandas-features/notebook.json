@@ -1,0 +1,1910 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "nb-mv-intro",
+      "type": "markdown",
+      "source": "## 7.1 결측을 지우기 전에 무엇이 사라지는지 봅니다\n\n이 노트북은 UCI **Online Retail II** 거래 8행 하나로 7장 여섯 절을 이어 달립니다. 결측 판단 → 이상치 분류 → 타입 변환 → 고객 피처 집계 → 테이블 결합 → 누수 차단 순서로, 위에서 아래로 한 번에 실행되는 하나의 스크립트입니다. 앞 셀이 만든 상태(`raw_events`·`typed_events`·`audited_events` …)와 공용 장부 `ledger`를 뒤 셀이 그대로 이어 씁니다.\n\n### 장의 유일한 원천을 적재하고 타입을 확정합니다\n\n아래 8행은 UCI Online Retail II의 실제 거래 일부입니다. `line_id`와 두 배치 분할은 학습용 계보 열이며 값은 고정되어 있습니다. 이 셀이 7장의 **유일한** import·원천 생성 셀입니다."
+    },
+    {
+      "id": "nb-mv-load",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "장의 유일한 원천 8행을 만들고 타입을 확정하며 공용 장부를 준비한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\ncolumns = [\"line_id\", \"Invoice\", \"StockCode\", \"Quantity\", \"InvoiceDate\", \"Price\", \"Customer ID\", \"Country\"]\nbatch_a = pd.DataFrame([\n    [1,\"489434\",\"85048\",\"12\",\"2009-12-01 07:45:00\",\"6.95\",\"13085\",\"United Kingdom\"],\n    [2,\"489434\",\"79323P\",\"12\",\"2009-12-01 07:45:00\",\"6.75\",\"13085\",\"United Kingdom\"],\n    [3,\"489434\",\"79323W\",\"12\",\"2009-12-01 07:45:00\",\"6.75\",\"13085\",\"United Kingdom\"],\n    [4,\"489434\",\"22041\",\"48\",\"2009-12-01 07:45:00\",\"2.10\",\"13085\",\"United Kingdom\"],\n], columns=columns)\nbatch_b = pd.DataFrame([\n    [5,\"C489449\",\"22087\",\"-12\",\"2009-12-01 10:33:00\",\"2.95\",\"16321\",\"Australia\"],\n    [6,\"C489449\",\"85206A\",\"-6\",\"2009-12-01 10:33:00\",\"1.65\",\"16321\",\"Australia\"],\n    [7,\"489464\",\"21733\",\"-96\",\"2009-12-01 10:52:00\",\"0.00\",\"\",\"United Kingdom\"],\n    [8,\"489463\",\"71477\",\"-240\",\"2009-12-01 10:52:00\",\"0.00\",\"\",\"United Kingdom\"],\n], columns=columns)\n\n# 두 배치를 세로로 이어 붙여 장 전체가 참조할 원천 8행을 만든다\nraw_events = pd.concat([batch_a, batch_b], ignore_index=True)\ntyped_events = raw_events.copy()\n# 문자열로 들어온 값을 계산용 숫자·시간 타입으로 확정한다 (coerce: 실패값은 NA)\ntyped_events[\"Quantity\"] = pd.to_numeric(typed_events[\"Quantity\"], errors=\"coerce\")\ntyped_events[\"Price\"] = pd.to_numeric(typed_events[\"Price\"], errors=\"coerce\")\ntyped_events[\"InvoiceDate\"] = pd.to_datetime(typed_events[\"InvoiceDate\"], errors=\"coerce\")\n# 고객 ID는 결측을 담을 수 있는 nullable 정수(Int64)로 — 빈 값을 NA로 보존\ntyped_events[\"Customer ID\"] = pd.to_numeric(typed_events[\"Customer ID\"], errors=\"coerce\").astype(\"Int64\")\ntyped_events[[\"Invoice\", \"StockCode\"]] = typed_events[[\"Invoice\", \"StockCode\"]].astype(\"string\")\ntyped_events[\"Country\"] = typed_events[\"Country\"].astype(\"category\")\n\n# 뒤에서 조인할 고객 차원 표는 원천과 분리해 따로 준비한다\ncustomer_dim = pd.DataFrame({\n    \"Customer ID\": pd.array([13085, 16321], dtype=\"Int64\"),\n    \"customer_country\": [\"United Kingdom\", \"Australia\"],\n})\nledger = []\n\ndef record(section: str, input_state: str, output_state: str, frame: pd.DataFrame, added_columns: str, decision: str) -> None:\n    ledger.append({\n        \"section\": section, \"input\": input_state, \"output\": output_state,\n        \"rows\": len(frame), \"unique_line_ids\": frame[\"line_id\"].nunique() if \"line_id\" in frame else None,\n        \"quantity_sum\": int(frame[\"Quantity\"].sum())\n        if \"Quantity\" in frame and pd.api.types.is_numeric_dtype(frame[\"Quantity\"]) else None,\n        \"amount_sum\": round(float(frame[\"line_amount\"].sum()), 2) if \"line_amount\" in frame else None,\n        \"added\": added_columns, \"decision\": decision,\n    })\n\n# 상태가 바뀔 때마다 행 수·합계를 장부에 남겨 계보를 추적한다\nrecord(\"7.1\", \"batch_a+batch_b\", \"raw_events\", raw_events, \"-\", \"원문 보존\")\nrecord(\"7.1\", \"raw_events\", \"typed_events\", typed_events, \"dtype\", \"계산 타입 확정\")\nprint(\"batch rows:\", len(batch_a), \"+\", len(batch_b), \"=\", len(raw_events))\nprint(\"line_id unique:\", raw_events[\"line_id\"].is_unique)\nprint(\"typed:\", typed_events[[\"Quantity\", \"Price\", \"InvoiceDate\", \"Customer ID\"]].dtypes.astype(str).to_dict())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "raw_events = pd.concat([batch_a, batch_b], ignore_index=True)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "raw_events = pd.concat([batch_a, batch_b], ignore_index=True)"
+                ]
+              },
+              "static_output": "batch rows: 4 + 4 = 8\nline_id unique: True\ntyped: {'Quantity': 'int64', 'Price': 'float64', 'InvoiceDate': 'datetime64[us]', 'Customer ID': 'Int64'}",
+              "reveal_on_complete": false,
+              "hints": [
+                "두 배치를 세로로 이어 붙여 8행 `raw_events`를 만듭니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "import pandas as pd\n\ncolumns = [\"line_id\", \"Invoice\", \"StockCode\", \"Quantity\", \"InvoiceDate\", \"Price\", \"Customer ID\", \"Country\"]\nbatch_a = pd.DataFrame([\n    [1,\"489434\",\"85048\",\"12\",\"2009-12-01 07:45:00\",\"6.95\",\"13085\",\"United Kingdom\"],\n    [2,\"489434\",\"79323P\",\"12\",\"2009-12-01 07:45:00\",\"6.75\",\"13085\",\"United Kingdom\"],\n    [3,\"489434\",\"79323W\",\"12\",\"2009-12-01 07:45:00\",\"6.75\",\"13085\",\"United Kingdom\"],\n    [4,\"489434\",\"22041\",\"48\",\"2009-12-01 07:45:00\",\"2.10\",\"13085\",\"United Kingdom\"],\n], columns=columns)\nbatch_b = pd.DataFrame([\n    [5,\"C489449\",\"22087\",\"-12\",\"2009-12-01 10:33:00\",\"2.95\",\"16321\",\"Australia\"],\n    [6,\"C489449\",\"85206A\",\"-6\",\"2009-12-01 10:33:00\",\"1.65\",\"16321\",\"Australia\"],\n    [7,\"489464\",\"21733\",\"-96\",\"2009-12-01 10:52:00\",\"0.00\",\"\",\"United Kingdom\"],\n    [8,\"489463\",\"71477\",\"-240\",\"2009-12-01 10:52:00\",\"0.00\",\"\",\"United Kingdom\"],\n], columns=columns)\n\n# 두 배치를 세로로 이어 붙여 장 전체가 참조할 원천 8행을 만든다\nraw_events = pd.concat([batch_a, batch_b], ignore_index=True)\ntyped_events = raw_events.copy()\n# 문자열로 들어온 값을 계산용 숫자·시간 타입으로 확정한다 (coerce: 실패값은 NA)\ntyped_events[\"Quantity\"] = pd.to_numeric(typed_events[\"Quantity\"], errors=\"coerce\")\ntyped_events[\"Price\"] = pd.to_numeric(typed_events[\"Price\"], errors=\"coerce\")\ntyped_events[\"InvoiceDate\"] = pd.to_datetime(typed_events[\"InvoiceDate\"], errors=\"coerce\")\n# 고객 ID는 결측을 담을 수 있는 nullable 정수(Int64)로 — 빈 값을 NA로 보존\ntyped_events[\"Customer ID\"] = pd.to_numeric(typed_events[\"Customer ID\"], errors=\"coerce\").astype(\"Int64\")\ntyped_events[[\"Invoice\", \"StockCode\"]] = typed_events[[\"Invoice\", \"StockCode\"]].astype(\"string\")\ntyped_events[\"Country\"] = typed_events[\"Country\"].astype(\"category\")\n\n# 뒤에서 조인할 고객 차원 표는 원천과 분리해 따로 준비한다\ncustomer_dim = pd.DataFrame({\n    \"Customer ID\": pd.array([13085, 16321], dtype=\"Int64\"),\n    \"customer_country\": [\"United Kingdom\", \"Australia\"],\n})\nledger = []\n\ndef record(section: str, input_state: str, output_state: str, frame: pd.DataFrame, added_columns: str, decision: str) -> None:\n    ledger.append({\n        \"section\": section, \"input\": input_state, \"output\": output_state,\n        \"rows\": len(frame), \"unique_line_ids\": frame[\"line_id\"].nunique() if \"line_id\" in frame else None,\n        \"quantity_sum\": int(frame[\"Quantity\"].sum())\n        if \"Quantity\" in frame and pd.api.types.is_numeric_dtype(frame[\"Quantity\"]) else None,\n        \"amount_sum\": round(float(frame[\"line_amount\"].sum()), 2) if \"line_amount\" in frame else None,\n        \"added\": added_columns, \"decision\": decision,\n    })\n\n# 상태가 바뀔 때마다 행 수·합계를 장부에 남겨 계보를 추적한다\nrecord(\"7.1\", \"batch_a+batch_b\", \"raw_events\", raw_events, \"-\", \"원문 보존\")\nrecord(\"7.1\", \"raw_events\", \"typed_events\", typed_events, \"dtype\", \"계산 타입 확정\")\nprint(\"batch rows:\", len(batch_a), \"+\", len(batch_b), \"=\", len(raw_events))\nprint(\"line_id unique:\", raw_events[\"line_id\"].is_unique)\nprint(\"typed:\", typed_events[[\"Quantity\", \"Price\", \"InvoiceDate\", \"Customer ID\"]].dtypes.astype(str).to_dict())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "raw_events = pd.concat([batch_a, batch_b], ignore_index=True)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "typed_events[\"Customer ID\"] = pd.to_numeric(typed_events[\"Customer ID\"], errors=\"coerce\").astype(\"Int64\")"
+                },
+                {
+                  "id": "s3",
+                  "answer": "record(\"7.1\", \"raw_events\", \"typed_events\", typed_events, \"dtype\", \"계산 타입 확정\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "raw_events = pd.concat([batch_a, batch_b], ignore_index=True)",
+                  "typed_events[\"Customer ID\"] = pd.to_numeric(typed_events[\"Customer ID\"], errors=\"coerce\").astype(\"Int64\")",
+                  "record(\"7.1\", \"raw_events\", \"typed_events\", typed_events, \"dtype\", \"계산 타입 확정\")"
+                ]
+              },
+              "static_output": "batch rows: 4 + 4 = 8\nline_id unique: True\ntyped: {'Quantity': 'int64', 'Price': 'float64', 'InvoiceDate': 'datetime64[us]', 'Customer ID': 'Int64'}",
+              "reveal_on_complete": true,
+              "distractors": [
+                "raw_events = pd.merge(batch_a, batch_b, on=\"line_id\")",
+                "typed_events[\"Customer ID\"] = pd.to_numeric(typed_events[\"Customer ID\"], errors=\"coerce\").astype(\"int64\")",
+                "record(\"7.1\", \"typed_events\", \"raw_events\", typed_events, \"dtype\", \"계산 타입 확정\")"
+              ],
+              "hints": [
+                "concat은 두 배치를 세로로 잇고, 고객 ID는 결측을 담는 nullable `Int64`로 둡니다. 장부에는 `raw_events → typed_events` 방향을 적습니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "import pandas as pd\n\ncolumns = [\"line_id\", \"Invoice\", \"StockCode\", \"Quantity\", \"InvoiceDate\", \"Price\", \"Customer ID\", \"Country\"]\nbatch_a = pd.DataFrame([\n    [1,\"489434\",\"85048\",\"12\",\"2009-12-01 07:45:00\",\"6.95\",\"13085\",\"United Kingdom\"],\n    [2,\"489434\",\"79323P\",\"12\",\"2009-12-01 07:45:00\",\"6.75\",\"13085\",\"United Kingdom\"],\n    [3,\"489434\",\"79323W\",\"12\",\"2009-12-01 07:45:00\",\"6.75\",\"13085\",\"United Kingdom\"],\n    [4,\"489434\",\"22041\",\"48\",\"2009-12-01 07:45:00\",\"2.10\",\"13085\",\"United Kingdom\"],\n], columns=columns)\nbatch_b = pd.DataFrame([\n    [5,\"C489449\",\"22087\",\"-12\",\"2009-12-01 10:33:00\",\"2.95\",\"16321\",\"Australia\"],\n    [6,\"C489449\",\"85206A\",\"-6\",\"2009-12-01 10:33:00\",\"1.65\",\"16321\",\"Australia\"],\n    [7,\"489464\",\"21733\",\"-96\",\"2009-12-01 10:52:00\",\"0.00\",\"\",\"United Kingdom\"],\n    [8,\"489463\",\"71477\",\"-240\",\"2009-12-01 10:52:00\",\"0.00\",\"\",\"United Kingdom\"],\n], columns=columns)\n\n# 두 배치를 세로로 이어 붙여 장 전체가 참조할 원천 8행을 만든다\nraw_events = pd.concat([batch_a, batch_b], ignore_index=True)\ntyped_events = raw_events.copy()\n# 문자열로 들어온 값을 계산용 숫자·시간 타입으로 확정한다 (coerce: 실패값은 NA)\ntyped_events[\"Quantity\"] = pd.to_numeric(typed_events[\"Quantity\"], errors=\"coerce\")\ntyped_events[\"Price\"] = pd.to_numeric(typed_events[\"Price\"], errors=\"coerce\")\ntyped_events[\"InvoiceDate\"] = pd.to_datetime(typed_events[\"InvoiceDate\"], errors=\"coerce\")\n# 고객 ID는 결측을 담을 수 있는 nullable 정수(Int64)로 — 빈 값을 NA로 보존\ntyped_events[\"Customer ID\"] = pd.to_numeric(typed_events[\"Customer ID\"], errors=\"coerce\").astype(\"Int64\")\ntyped_events[[\"Invoice\", \"StockCode\"]] = typed_events[[\"Invoice\", \"StockCode\"]].astype(\"string\")\ntyped_events[\"Country\"] = typed_events[\"Country\"].astype(\"category\")\n\n# 뒤에서 조인할 고객 차원 표는 원천과 분리해 따로 준비한다\ncustomer_dim = pd.DataFrame({\n    \"Customer ID\": pd.array([13085, 16321], dtype=\"Int64\"),\n    \"customer_country\": [\"United Kingdom\", \"Australia\"],\n})\nledger = []\n\ndef record(section: str, input_state: str, output_state: str, frame: pd.DataFrame, added_columns: str, decision: str) -> None:\n    ledger.append({\n        \"section\": section, \"input\": input_state, \"output\": output_state,\n        \"rows\": len(frame), \"unique_line_ids\": frame[\"line_id\"].nunique() if \"line_id\" in frame else None,\n        \"quantity_sum\": int(frame[\"Quantity\"].sum())\n        if \"Quantity\" in frame and pd.api.types.is_numeric_dtype(frame[\"Quantity\"]) else None,\n        \"amount_sum\": round(float(frame[\"line_amount\"].sum()), 2) if \"line_amount\" in frame else None,\n        \"added\": added_columns, \"decision\": decision,\n    })\n\n# 상태가 바뀔 때마다 행 수·합계를 장부에 남겨 계보를 추적한다\nrecord(\"7.1\", \"batch_a+batch_b\", \"raw_events\", raw_events, \"-\", \"원문 보존\")\nrecord(\"7.1\", \"raw_events\", \"typed_events\", typed_events, \"dtype\", \"계산 타입 확정\")\nprint(\"batch rows:\", len(batch_a), \"+\", len(batch_b), \"=\", len(raw_events))\nprint(\"line_id unique:\", raw_events[\"line_id\"].is_unique)\nprint(\"typed:\", typed_events[[\"Quantity\", \"Price\", \"InvoiceDate\", \"Customer ID\"]].dtypes.astype(str).to_dict())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "import pandas as pd\n\ncolumns = [\"line_id\", \"Invoice\", \"StockCode\", \"Quantity\", \"InvoiceDate\", \"Price\", \"Customer ID\", \"Country\"]\nbatch_a = pd.DataFrame([\n    [1,\"489434\",\"85048\",\"12\",\"2009-12-01 07:45:00\",\"6.95\",\"13085\",\"United Kingdom\"],\n    [2,\"489434\",\"79323P\",\"12\",\"2009-12-01 07:45:00\",\"6.75\",\"13085\",\"United Kingdom\"],\n    [3,\"489434\",\"79323W\",\"12\",\"2009-12-01 07:45:00\",\"6.75\",\"13085\",\"United Kingdom\"],\n    [4,\"489434\",\"22041\",\"48\",\"2009-12-01 07:45:00\",\"2.10\",\"13085\",\"United Kingdom\"],\n], columns=columns)\nbatch_b = pd.DataFrame([\n    [5,\"C489449\",\"22087\",\"-12\",\"2009-12-01 10:33:00\",\"2.95\",\"16321\",\"Australia\"],\n    [6,\"C489449\",\"85206A\",\"-6\",\"2009-12-01 10:33:00\",\"1.65\",\"16321\",\"Australia\"],\n    [7,\"489464\",\"21733\",\"-96\",\"2009-12-01 10:52:00\",\"0.00\",\"\",\"United Kingdom\"],\n    [8,\"489463\",\"71477\",\"-240\",\"2009-12-01 10:52:00\",\"0.00\",\"\",\"United Kingdom\"],\n], columns=columns)\n\n# 두 배치를 세로로 이어 붙여 장 전체가 참조할 원천 8행을 만든다\nraw_events = pd.concat([batch_a, batch_b], ignore_index=True)\ntyped_events = raw_events.copy()\n# 문자열로 들어온 값을 계산용 숫자·시간 타입으로 확정한다 (coerce: 실패값은 NA)\ntyped_events[\"Quantity\"] = pd.to_numeric(typed_events[\"Quantity\"], errors=\"coerce\")\ntyped_events[\"Price\"] = pd.to_numeric(typed_events[\"Price\"], errors=\"coerce\")\ntyped_events[\"InvoiceDate\"] = pd.to_datetime(typed_events[\"InvoiceDate\"], errors=\"coerce\")\n# 고객 ID는 결측을 담을 수 있는 nullable 정수(Int64)로 — 빈 값을 NA로 보존\ntyped_events[\"Customer ID\"] = pd.to_numeric(typed_events[\"Customer ID\"], errors=\"coerce\").astype(\"Int64\")\ntyped_events[[\"Invoice\", \"StockCode\"]] = typed_events[[\"Invoice\", \"StockCode\"]].astype(\"string\")\ntyped_events[\"Country\"] = typed_events[\"Country\"].astype(\"category\")\n\n# 뒤에서 조인할 고객 차원 표는 원천과 분리해 따로 준비한다\ncustomer_dim = pd.DataFrame({\n    \"Customer ID\": pd.array([13085, 16321], dtype=\"Int64\"),\n    \"customer_country\": [\"United Kingdom\", \"Australia\"],\n})\nledger = []\n\ndef record(section: str, input_state: str, output_state: str, frame: pd.DataFrame, added_columns: str, decision: str) -> None:\n    ledger.append({\n        \"section\": section, \"input\": input_state, \"output\": output_state,\n        \"rows\": len(frame), \"unique_line_ids\": frame[\"line_id\"].nunique() if \"line_id\" in frame else None,\n        \"quantity_sum\": int(frame[\"Quantity\"].sum())\n        if \"Quantity\" in frame and pd.api.types.is_numeric_dtype(frame[\"Quantity\"]) else None,\n        \"amount_sum\": round(float(frame[\"line_amount\"].sum()), 2) if \"line_amount\" in frame else None,\n        \"added\": added_columns, \"decision\": decision,\n    })\n\n# 상태가 바뀔 때마다 행 수·합계를 장부에 남겨 계보를 추적한다\nrecord(\"7.1\", \"batch_a+batch_b\", \"raw_events\", raw_events, \"-\", \"원문 보존\")\nrecord(\"7.1\", \"raw_events\", \"typed_events\", typed_events, \"dtype\", \"계산 타입 확정\")\nprint(\"batch rows:\", len(batch_a), \"+\", len(batch_b), \"=\", len(raw_events))\nprint(\"line_id unique:\", raw_events[\"line_id\"].is_unique)\nprint(\"typed:\", typed_events[[\"Quantity\", \"Price\", \"InvoiceDate\", \"Customer ID\"]].dtypes.astype(str).to_dict())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "import pandas as pd\n\n",
+                  "columns = [\"line_id\", \"Invoice\", \"StockCode\", \"Quantity\", \"InvoiceDate\", \"Price\", \"Customer ID\", \"Country\"]\nbatch_a = pd.DataFrame([\n    [1,\"489434\",\"85048\",\"12\",\"2009-12-01 07:45:00\",\"6.95\",\"13085\",\"United Kingdom\"],\n    [2,\"489434\",\"79323P\",\"12\",\"2009-12-01 07:45:00\",\"6.75\",\"13085\",\"United Kingdom\"],\n    [3,\"489434\",\"79323W\",\"12\",\"2009-12-01 07:45:00\",\"6.75\",\"13085\",\"United Kingdom\"],\n    [4,\"489434\",\"22041\",\"48\",\"2009-12-01 07:45:00\",\"2.10\",\"13085\",\"United Kingdom\"],\n], columns=columns)\nbatch_b = pd.DataFrame([\n    [5,\"C489449\",\"22087\",\"-12\",\"2009-12-01 10:33:00\",\"2.95\",\"16321\",\"Australia\"],\n    [6,\"C489449\",\"85206A\",\"-6\",\"2009-12-01 10:33:00\",\"1.65\",\"16321\",\"Australia\"],\n    [7,\"489464\",\"21733\",\"-96\",\"2009-12-01 10:52:00\",\"0.00\",\"\",\"United Kingdom\"],\n    [8,\"489463\",\"71477\",\"-240\",\"2009-12-01 10:52:00\",\"0.00\",\"\",\"United Kingdom\"],\n], columns=columns)\n\n",
+                  "# 두 배치를 세로로 이어 붙여 장 전체가 참조할 원천 8행을 만든다\nraw_events = pd.concat([batch_a, batch_b], ignore_index=True)\ntyped_events = raw_events.copy()\n# 문자열로 들어온 값을 계산용 숫자·시간 타입으로 확정한다 (coerce: 실패값은 NA)\ntyped_events[\"Quantity\"] = pd.to_numeric(typed_events[\"Quantity\"], errors=\"coerce\")\ntyped_events[\"Price\"] = pd.to_numeric(typed_events[\"Price\"], errors=\"coerce\")\ntyped_events[\"InvoiceDate\"] = pd.to_datetime(typed_events[\"InvoiceDate\"], errors=\"coerce\")\n# 고객 ID는 결측을 담을 수 있는 nullable 정수(Int64)로 — 빈 값을 NA로 보존\ntyped_events[\"Customer ID\"] = pd.to_numeric(typed_events[\"Customer ID\"], errors=\"coerce\").astype(\"Int64\")\ntyped_events[[\"Invoice\", \"StockCode\"]] = typed_events[[\"Invoice\", \"StockCode\"]].astype(\"string\")\ntyped_events[\"Country\"] = typed_events[\"Country\"].astype(\"category\")\n\n",
+                  "# 뒤에서 조인할 고객 차원 표는 원천과 분리해 따로 준비한다\ncustomer_dim = pd.DataFrame({\n    \"Customer ID\": pd.array([13085, 16321], dtype=\"Int64\"),\n    \"customer_country\": [\"United Kingdom\", \"Australia\"],\n})\nledger = []\n\n",
+                  "def record(section: str, input_state: str, output_state: str, frame: pd.DataFrame, added_columns: str, decision: str) -> None:\n    ledger.append({\n        \"section\": section, \"input\": input_state, \"output\": output_state,\n        \"rows\": len(frame), \"unique_line_ids\": frame[\"line_id\"].nunique() if \"line_id\" in frame else None,\n        \"quantity_sum\": int(frame[\"Quantity\"].sum())\n        if \"Quantity\" in frame and pd.api.types.is_numeric_dtype(frame[\"Quantity\"]) else None,\n        \"amount_sum\": round(float(frame[\"line_amount\"].sum()), 2) if \"line_amount\" in frame else None,\n        \"added\": added_columns, \"decision\": decision,\n    })\n\n",
+                  "# 상태가 바뀔 때마다 행 수·합계를 장부에 남겨 계보를 추적한다\nrecord(\"7.1\", \"batch_a+batch_b\", \"raw_events\", raw_events, \"-\", \"원문 보존\")\nrecord(\"7.1\", \"raw_events\", \"typed_events\", typed_events, \"dtype\", \"계산 타입 확정\")\nprint(\"batch rows:\", len(batch_a), \"+\", len(batch_b), \"=\", len(raw_events))\nprint(\"line_id unique:\", raw_events[\"line_id\"].is_unique)\nprint(\"typed:\", typed_events[[\"Quantity\", \"Price\", \"InvoiceDate\", \"Customer ID\"]].dtypes.astype(str).to_dict())"
+                ]
+              },
+              "static_output": "batch rows: 4 + 4 = 8\nline_id unique: True\ntyped: {'Quantity': 'int64', 'Price': 'float64', 'InvoiceDate': 'datetime64[us]', 'Customer ID': 'Int64'}",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-mv-md-flag",
+      "type": "markdown",
+      "source": "이 셀은 7장의 유일한 import·원천 생성 셀입니다. 이후 절에서 같은 8행을 다시 적지 않습니다.\n\n### 결측 표시를 더하고 감사용 8행을 보존합니다"
+    },
+    {
+      "id": "nb-mv-flag",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "결측 표시와 파생 금액을 더하고 감사용 8행과 모델 후보 6행을 분리한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "audited_events = typed_events.copy()\n# 고객 결측 여부를 0/1 플래그로 남긴다 (행을 지우지 않고 표시만)\naudited_events[\"missing_customer\"] = audited_events[\"Customer ID\"].isna().astype(\"int8\")\n# 수량 x 단가로 줄 단위 금액을 파생한다\naudited_events[\"line_amount\"] = audited_events[\"Quantity\"] * audited_events[\"Price\"]\n# 고객을 못 붙이는 행은 모델 제외 후보로 따로 담아둔다\nexcluded_events = audited_events.loc[audited_events[\"missing_customer\"].eq(1)].copy()\n\n# 결측 그룹별 행 수·수량·금액을 요약해 영향 규모를 가늠한다\nmissing_summary = audited_events.groupby(\"missing_customer\").agg(\n    rows=(\"line_id\", \"size\"), quantity_sum=(\"Quantity\", \"sum\"), amount_sum=(\"line_amount\", \"sum\")\n).reset_index()\nrecord(\"7.1\", \"typed_events\", \"audited_events\", audited_events,\n       \"missing_customer,line_amount\", \"감사 8행 유지; 고객 모델 제외 2행 표시\")\n\nprint(missing_summary.to_string(index=False))\nprint(\"audit/model candidates:\", len(audited_events), \"/\", audited_events[\"Customer ID\"].notna().sum())\nprint(\"excluded line_id:\", excluded_events[\"line_id\"].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "audited_events[\"line_amount\"] = audited_events[\"Quantity\"] * audited_events[\"Price\"]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "audited_events[\"line_amount\"] = audited_events[\"Quantity\"] * audited_events[\"Price\"]"
+                ]
+              },
+              "static_output": " missing_customer  rows  quantity_sum  amount_sum\n                0     6            66       300.9\n                1     2          -336         0.0\naudit/model candidates: 8 / 6\nexcluded line_id: [7, 8]",
+              "reveal_on_complete": false,
+              "hints": [
+                "행 금액은 수량과 단가를 곱한 값입니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "audited_events = typed_events.copy()\n# 고객 결측 여부를 0/1 플래그로 남긴다 (행을 지우지 않고 표시만)\naudited_events[\"missing_customer\"] = audited_events[\"Customer ID\"].isna().astype(\"int8\")\n# 수량 x 단가로 줄 단위 금액을 파생한다\naudited_events[\"line_amount\"] = audited_events[\"Quantity\"] * audited_events[\"Price\"]\n# 고객을 못 붙이는 행은 모델 제외 후보로 따로 담아둔다\nexcluded_events = audited_events.loc[audited_events[\"missing_customer\"].eq(1)].copy()\n\n# 결측 그룹별 행 수·수량·금액을 요약해 영향 규모를 가늠한다\nmissing_summary = audited_events.groupby(\"missing_customer\").agg(\n    rows=(\"line_id\", \"size\"), quantity_sum=(\"Quantity\", \"sum\"), amount_sum=(\"line_amount\", \"sum\")\n).reset_index()\nrecord(\"7.1\", \"typed_events\", \"audited_events\", audited_events,\n       \"missing_customer,line_amount\", \"감사 8행 유지; 고객 모델 제외 2행 표시\")\n\nprint(missing_summary.to_string(index=False))\nprint(\"audit/model candidates:\", len(audited_events), \"/\", audited_events[\"Customer ID\"].notna().sum())\nprint(\"excluded line_id:\", excluded_events[\"line_id\"].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "audited_events[\"missing_customer\"] = audited_events[\"Customer ID\"].isna().astype(\"int8\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "audited_events[\"line_amount\"] = audited_events[\"Quantity\"] * audited_events[\"Price\"]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "excluded_events = audited_events.loc[audited_events[\"missing_customer\"].eq(1)].copy()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "audited_events[\"missing_customer\"] = audited_events[\"Customer ID\"].isna().astype(\"int8\")",
+                  "audited_events[\"line_amount\"] = audited_events[\"Quantity\"] * audited_events[\"Price\"]",
+                  "excluded_events = audited_events.loc[audited_events[\"missing_customer\"].eq(1)].copy()"
+                ]
+              },
+              "static_output": " missing_customer  rows  quantity_sum  amount_sum\n                0     6            66       300.9\n                1     2          -336         0.0\naudit/model candidates: 8 / 6\nexcluded line_id: [7, 8]",
+              "reveal_on_complete": true,
+              "distractors": [
+                "audited_events[\"missing_customer\"] = audited_events[\"Customer ID\"].notna().astype(\"int8\")",
+                "audited_events[\"line_amount\"] = audited_events[\"Quantity\"] + audited_events[\"Price\"]",
+                "excluded_events = audited_events.loc[audited_events[\"missing_customer\"].eq(0)].copy()"
+              ],
+              "hints": [
+                "결측 표시는 `isna`, 행 금액은 수량 × 단가, 제외 대상은 표시가 1인 행입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "audited_events = typed_events.copy()\n# 고객 결측 여부를 0/1 플래그로 남긴다 (행을 지우지 않고 표시만)\naudited_events[\"missing_customer\"] = audited_events[\"Customer ID\"].isna().astype(\"int8\")\n# 수량 x 단가로 줄 단위 금액을 파생한다\naudited_events[\"line_amount\"] = audited_events[\"Quantity\"] * audited_events[\"Price\"]\n# 고객을 못 붙이는 행은 모델 제외 후보로 따로 담아둔다\nexcluded_events = audited_events.loc[audited_events[\"missing_customer\"].eq(1)].copy()\n\n# 결측 그룹별 행 수·수량·금액을 요약해 영향 규모를 가늠한다\nmissing_summary = audited_events.groupby(\"missing_customer\").agg(\n    rows=(\"line_id\", \"size\"), quantity_sum=(\"Quantity\", \"sum\"), amount_sum=(\"line_amount\", \"sum\")\n).reset_index()\nrecord(\"7.1\", \"typed_events\", \"audited_events\", audited_events,\n       \"missing_customer,line_amount\", \"감사 8행 유지; 고객 모델 제외 2행 표시\")\n\nprint(missing_summary.to_string(index=False))\nprint(\"audit/model candidates:\", len(audited_events), \"/\", audited_events[\"Customer ID\"].notna().sum())\nprint(\"excluded line_id:\", excluded_events[\"line_id\"].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "audited_events = typed_events.copy()\n# 고객 결측 여부를 0/1 플래그로 남긴다 (행을 지우지 않고 표시만)\naudited_events[\"missing_customer\"] = audited_events[\"Customer ID\"].isna().astype(\"int8\")\n# 수량 x 단가로 줄 단위 금액을 파생한다\naudited_events[\"line_amount\"] = audited_events[\"Quantity\"] * audited_events[\"Price\"]\n# 고객을 못 붙이는 행은 모델 제외 후보로 따로 담아둔다\nexcluded_events = audited_events.loc[audited_events[\"missing_customer\"].eq(1)].copy()\n\n# 결측 그룹별 행 수·수량·금액을 요약해 영향 규모를 가늠한다\nmissing_summary = audited_events.groupby(\"missing_customer\").agg(\n    rows=(\"line_id\", \"size\"), quantity_sum=(\"Quantity\", \"sum\"), amount_sum=(\"line_amount\", \"sum\")\n).reset_index()\nrecord(\"7.1\", \"typed_events\", \"audited_events\", audited_events,\n       \"missing_customer,line_amount\", \"감사 8행 유지; 고객 모델 제외 2행 표시\")\n\nprint(missing_summary.to_string(index=False))\nprint(\"audit/model candidates:\", len(audited_events), \"/\", audited_events[\"Customer ID\"].notna().sum())\nprint(\"excluded line_id:\", excluded_events[\"line_id\"].tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "audited_events = typed_events.copy()\n# 고객 결측 여부를 0/1 플래그로 남긴다 (행을 지우지 않고 표시만)\naudited_events[\"missing_customer\"] = audited_events[\"Customer ID\"].isna().astype(\"int8\")\n# 수량 x 단가로 줄 단위 금액을 파생한다\naudited_events[\"line_amount\"] = audited_events[\"Quantity\"] * audited_events[\"Price\"]\n# 고객을 못 붙이는 행은 모델 제외 후보로 따로 담아둔다\nexcluded_events = audited_events.loc[audited_events[\"missing_customer\"].eq(1)].copy()\n\n",
+                  "# 결측 그룹별 행 수·수량·금액을 요약해 영향 규모를 가늠한다\nmissing_summary = audited_events.groupby(\"missing_customer\").agg(\n    rows=(\"line_id\", \"size\"), quantity_sum=(\"Quantity\", \"sum\"), amount_sum=(\"line_amount\", \"sum\")\n).reset_index()\nrecord(\"7.1\", \"typed_events\", \"audited_events\", audited_events,\n       \"missing_customer,line_amount\", \"감사 8행 유지; 고객 모델 제외 2행 표시\")\n\n",
+                  "print(missing_summary.to_string(index=False))\nprint(\"audit/model candidates:\", len(audited_events), \"/\", audited_events[\"Customer ID\"].notna().sum())\nprint(\"excluded line_id:\", excluded_events[\"line_id\"].tolist())"
+                ]
+              },
+              "static_output": " missing_customer  rows  quantity_sum  amount_sum\n                0     6            66       300.9\n                1     2          -336         0.0\naudit/model candidates: 8 / 6\nexcluded line_id: [7, 8]",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-mv-ai",
+      "type": "markdown",
+      "source": "고객 모델에는 6행만, 거래 감사에는 8행을 남기는 규칙을 정했습니다. 같은 요청을 AI 코딩 도구에 맡길 때는 채울 값보다 보존할 정보와 검증 수치를 명시합니다.\n\n### 이 상황에서 AI에게 정제 코드를 요청합니다\n\n**[요청]**\n> `raw_events`(거래 8행, 고객 ID 결측 2행)의 결측을 처리해 고객별 거래 피처를 만들고 싶습니다. 원본은 수정하지 말고, 고객 ID를 0·평균·임의 문자열로 채우지 말고 결측 여부를 `missing_customer`로 남겨 주세요. 거래 감사용 표에는 모든 행을 보존하고, 고객 피처 계산용 표에서만 고객 ID 결측 행을 제외해 주세요. 처리 전후 행 수, 제외 행의 `Quantity`·`line_amount` 합계, 고객 ID 유일 개수를 출력하고, 고객 ID가 왜 비었는지는 추측하지 말고 확인이 필요한 업무 규칙으로 남겨 주세요.\n\nAI가 만든 코드에서 가장 먼저 확인할 것은 `fillna(0)`의 유무가 아니라 원본 8행과 제외 2행을 모두 추적할 수 있는지입니다. 요청에 검증 수치를 함께 넣었기 때문에, 응답 코드가 길든 짧든 같은 기준으로 통과 여부를 판단할 수 있습니다."
+    },
+    {
+      "id": "nb-mv-policy",
+      "type": "markdown",
+      "source": "고객 ID가 없는 두 행을 0이나 평균으로 채우지 않았습니다. 대신 감사 8행과 모델 후보 6행을 분리해 규모를 남겼습니다.\n\n### 반복되는 결측 판단은 정책 문서로 옮깁니다\n\n이번 8행에는 앞의 표시·분리로 충분하지만, 같은 열을 매 배치에서 처리한다면 **결측 정책**—결측이 뜻하는 바와 허용된 처리, 승인자를 적은 지속 문서—이 필요합니다. 사람의 판단이 끝나지 않은 항목을 자동 처리하지 않도록 `TBD-사람 승인` 상태도 그대로 표현합니다.\n\n```yaml\n# docs/missing-value-policy.md의 정적 발췌\nCustomer ID:\n  meaning: 거래는 있으나 고객 식별값이 기록되지 않음\n  zero_is_missing: false\n  transaction_audit: preserve\n  customer_feature: exclude-and-report\n  imputation: forbidden\n  approver: data-owner\nunknown_source_cause: TBD-사람 승인\n```\n\n정책은 처리 이유를 남기고, 테스트는 이미 합의된 보존식만 기계적으로 확인합니다. 아래 로그는 플랫폼이 읽는 정적 예시이며, 정책 문서가 있다고 원인을 자동 확정하거나 `fillna`를 실행하지는 않습니다.\n\n```text\nmissing-policy-check\nsource=06_02_online_retail_loading.csv\nraw_rows=8; feature_rows=6; audit_rows=8\nrow_partition=PASS; amount_preserved=PASS; approval=TBD-사람 승인\n```\n\n> <span data-color=\"emphasis\">**다음 요청**</span> — `fillna(0)`를 실행하지 말고 열별 결측 의미와 필요한 승인자를 정책 문서에 먼저 적어 주세요."
+    },
+    {
+      "id": "nb-mv-md-verify",
+      "type": "markdown",
+      "source": "고객 ID가 없는 두 행의 금액은 0이지만 수량 합은 -336입니다. 금액만 보면 영향이 없어 보여도 재고 감사에는 큰 변화이므로 원본에서 삭제하지 않습니다.\n\n### 첫 상태 전이를 검증합니다"
+    },
+    {
+      "id": "nb-mv-verify",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "행 수·키·합계 불변식으로 첫 상태 전이를 검증한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 타입 확정·플래그 추가가 행 수를 바꾸지 않았는지 (8행 불변)\nassert len(raw_events) == len(typed_events) == len(audited_events) == 8\nassert raw_events[\"line_id\"].is_unique and audited_events[\"line_id\"].is_unique\n# 결측 플래그 합 = 제외 후보 수 = 2로 일치하는지\nassert audited_events[\"missing_customer\"].sum() == len(excluded_events) == 2\n# 파생 금액 총합이 기대값과 맞는지\nassert round(audited_events[\"line_amount\"].sum(), 2) == 300.90\nassert audited_events[\"Quantity\"].sum() == -270\nassert customer_dim[\"Customer ID\"].is_unique\nprint(\"7.1 checks passed | raw_events -> typed_events -> audited_events\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert round(audited_events[\"line_amount\"].sum(), 2) == 300.90"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert round(audited_events[\"line_amount\"].sum(), 2) == 300.90"
+                ]
+              },
+              "static_output": "7.1 checks passed | raw_events -> typed_events -> audited_events",
+              "reveal_on_complete": false,
+              "hints": [
+                "감사 8행의 금액 합계는 300.90입니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 타입 확정·플래그 추가가 행 수를 바꾸지 않았는지 (8행 불변)\nassert len(raw_events) == len(typed_events) == len(audited_events) == 8\nassert raw_events[\"line_id\"].is_unique and audited_events[\"line_id\"].is_unique\n# 결측 플래그 합 = 제외 후보 수 = 2로 일치하는지\nassert audited_events[\"missing_customer\"].sum() == len(excluded_events) == 2\n# 파생 금액 총합이 기대값과 맞는지\nassert round(audited_events[\"line_amount\"].sum(), 2) == 300.90\nassert audited_events[\"Quantity\"].sum() == -270\nassert customer_dim[\"Customer ID\"].is_unique\nprint(\"7.1 checks passed | raw_events -> typed_events -> audited_events\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert len(raw_events) == len(typed_events) == len(audited_events) == 8"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert audited_events[\"missing_customer\"].sum() == len(excluded_events) == 2"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert audited_events[\"Quantity\"].sum() == -270"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert len(raw_events) == len(typed_events) == len(audited_events) == 8",
+                  "assert audited_events[\"missing_customer\"].sum() == len(excluded_events) == 2",
+                  "assert audited_events[\"Quantity\"].sum() == -270"
+                ]
+              },
+              "static_output": "7.1 checks passed | raw_events -> typed_events -> audited_events",
+              "reveal_on_complete": true,
+              "distractors": [
+                "assert len(raw_events) == len(typed_events) == len(audited_events) == 6",
+                "assert audited_events[\"missing_customer\"].sum() == len(excluded_events) == 0",
+                "assert audited_events[\"Quantity\"].sum() == 270"
+              ],
+              "hints": [
+                "세 상태 모두 8행, 결측 표시와 제외 행은 2건, 수량 합은 음수(-270)입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 타입 확정·플래그 추가가 행 수를 바꾸지 않았는지 (8행 불변)\nassert len(raw_events) == len(typed_events) == len(audited_events) == 8\nassert raw_events[\"line_id\"].is_unique and audited_events[\"line_id\"].is_unique\n# 결측 플래그 합 = 제외 후보 수 = 2로 일치하는지\nassert audited_events[\"missing_customer\"].sum() == len(excluded_events) == 2\n# 파생 금액 총합이 기대값과 맞는지\nassert round(audited_events[\"line_amount\"].sum(), 2) == 300.90\nassert audited_events[\"Quantity\"].sum() == -270\nassert customer_dim[\"Customer ID\"].is_unique\nprint(\"7.1 checks passed | raw_events -> typed_events -> audited_events\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 타입 확정·플래그 추가가 행 수를 바꾸지 않았는지 (8행 불변)\nassert len(raw_events) == len(typed_events) == len(audited_events) == 8\nassert raw_events[\"line_id\"].is_unique and audited_events[\"line_id\"].is_unique\n# 결측 플래그 합 = 제외 후보 수 = 2로 일치하는지\nassert audited_events[\"missing_customer\"].sum() == len(excluded_events) == 2\n# 파생 금액 총합이 기대값과 맞는지\nassert round(audited_events[\"line_amount\"].sum(), 2) == 300.90\nassert audited_events[\"Quantity\"].sum() == -270\nassert customer_dim[\"Customer ID\"].is_unique\nprint(\"7.1 checks passed | raw_events -> typed_events -> audited_events\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 타입 확정·플래그 추가가 행 수를 바꾸지 않았는지 (8행 불변)\nassert len(raw_events) == len(typed_events) == len(audited_events) == 8\nassert raw_events[\"line_id\"].is_unique and audited_events[\"line_id\"].is_unique\n# 결측 플래그 합 = 제외 후보 수 = 2로 일치하는지\nassert audited_events[\"missing_customer\"].sum() == len(excluded_events) == 2\n",
+                  "# 파생 금액 총합이 기대값과 맞는지\nassert round(audited_events[\"line_amount\"].sum(), 2) == 300.90\nassert audited_events[\"Quantity\"].sum() == -270\nassert customer_dim[\"Customer ID\"].is_unique\n",
+                  "print(\"7.1 checks passed | raw_events -> typed_events -> audited_events\")"
+                ]
+              },
+              "static_output": "7.1 checks passed | raw_events -> typed_events -> audited_events",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-mv-outro",
+      "type": "markdown",
+      "source": "> **다음 연결**: 7.2는 `audited_events`의 결측 표시를 지우지 않고 이상치 후보와 사건 유형만 추가합니다.\n\n### 데이터 출처\n\n거래 값은 Daqing Chen의 **Online Retail II** 실제 행 일부입니다. `line_id`, 배치 분할, 결측·금액 표시는 학습용 파생입니다. UCI Machine Learning Repository에서 CC BY 4.0으로 제공됩니다.\n\n- Chen, D. (2012). *Online Retail II*. UCI Machine Learning Repository. DOI: https://doi.org/10.24432/C5CG6D\n- 데이터 및 라이선스: https://archive.ics.uci.edu/dataset/502/online+retail+ii"
+    },
+    {
+      "id": "nb-out-md-iqr",
+      "type": "markdown",
+      "source": "### 7.1의 감사 표에 IQR 후보만 추가합니다\n\n앞 절에서 만든 `audited_events` 8행을 그대로 이어받습니다. 새 원천을 만들지 않고 `iqr_candidate`와 `event_type` 두 열만 더합니다."
+    },
+    {
+      "id": "nb-out-iqr",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "IQR 경계로 이상치 후보를 좁히고 사건 유형을 분류한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 사분위수로 IQR을 구해 이상치 경계를 데이터에서 직접 도출한다\nq1 = audited_events[\"Quantity\"].quantile(0.25)\nq3 = audited_events[\"Quantity\"].quantile(0.75)\niqr = q3 - q1\n# 통상 1.5 x IQR 밖을 이상치 후보로 본다\nlow, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr\n\naudited_events[\"iqr_candidate\"] = (\n    audited_events[\"Quantity\"].lt(low) | audited_events[\"Quantity\"].gt(high)\n)\n# 우선 전부 재고검토로 두고, 조건에 맞는 행만 유형을 덮어쓴다\naudited_events[\"event_type\"] = \"inventory_review\"\naudited_events.loc[\n    audited_events[\"Quantity\"].gt(0) & audited_events[\"Price\"].gt(0), \"event_type\"\n] = \"sale\"\n# 취소 송장(C 접두)은 판매보다 우선해 취소로 확정한다\naudited_events.loc[audited_events[\"Invoice\"].str.startswith(\"C\"), \"event_type\"] = \"cancellation\"\n\n# 이상치 후보만 추려 사람이 볼 근거표로 남긴다\ncandidates = audited_events.loc[audited_events[\"iqr_candidate\"],\n    [\"line_id\", \"Invoice\", \"Quantity\", \"Price\", \"Customer ID\", \"event_type\"]]\nprint(\"mean/median:\", audited_events[\"Quantity\"].mean(), \"/\", audited_events[\"Quantity\"].median())\nprint(\"bounds:\", low, \"~\", high)\nprint(candidates.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr"
+                ]
+              },
+              "static_output": "mean/median: -33.75 / 3.0\nbounds: -100.5 ~ 79.5\n line_id Invoice  Quantity  Price  Customer ID       event_type\n       8  489463      -240    0.0         <NA> inventory_review",
+              "reveal_on_complete": false,
+              "hints": [
+                "하한/상한은 Q1과 Q3에서 IQR의 1.5배만큼 벌린 지점입니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 사분위수로 IQR을 구해 이상치 경계를 데이터에서 직접 도출한다\nq1 = audited_events[\"Quantity\"].quantile(0.25)\nq3 = audited_events[\"Quantity\"].quantile(0.75)\niqr = q3 - q1\n# 통상 1.5 x IQR 밖을 이상치 후보로 본다\nlow, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr\n\naudited_events[\"iqr_candidate\"] = (\n    audited_events[\"Quantity\"].lt(low) | audited_events[\"Quantity\"].gt(high)\n)\n# 우선 전부 재고검토로 두고, 조건에 맞는 행만 유형을 덮어쓴다\naudited_events[\"event_type\"] = \"inventory_review\"\naudited_events.loc[\n    audited_events[\"Quantity\"].gt(0) & audited_events[\"Price\"].gt(0), \"event_type\"\n] = \"sale\"\n# 취소 송장(C 접두)은 판매보다 우선해 취소로 확정한다\naudited_events.loc[audited_events[\"Invoice\"].str.startswith(\"C\"), \"event_type\"] = \"cancellation\"\n\n# 이상치 후보만 추려 사람이 볼 근거표로 남긴다\ncandidates = audited_events.loc[audited_events[\"iqr_candidate\"],\n    [\"line_id\", \"Invoice\", \"Quantity\", \"Price\", \"Customer ID\", \"event_type\"]]\nprint(\"mean/median:\", audited_events[\"Quantity\"].mean(), \"/\", audited_events[\"Quantity\"].median())\nprint(\"bounds:\", low, \"~\", high)\nprint(candidates.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "iqr = q3 - q1"
+                },
+                {
+                  "id": "s2",
+                  "answer": "low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr"
+                },
+                {
+                  "id": "s3",
+                  "answer": "audited_events.loc[audited_events[\"Invoice\"].str.startswith(\"C\"), \"event_type\"] = \"cancellation\""
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "iqr = q3 - q1",
+                  "low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr",
+                  "audited_events.loc[audited_events[\"Invoice\"].str.startswith(\"C\"), \"event_type\"] = \"cancellation\""
+                ]
+              },
+              "static_output": "mean/median: -33.75 / 3.0\nbounds: -100.5 ~ 79.5\n line_id Invoice  Quantity  Price  Customer ID       event_type\n       8  489463      -240    0.0         <NA> inventory_review",
+              "reveal_on_complete": true,
+              "distractors": [
+                "iqr = q3 + q1",
+                "low, high = q1 - 1.5 * q3, q3 + 1.5 * q1",
+                "audited_events.loc[audited_events[\"Invoice\"].str.endswith(\"C\"), \"event_type\"] = \"cancellation\""
+              ],
+              "hints": [
+                "IQR은 `Q3 - Q1`, 경계는 그 1.5배만큼 벌린 지점, 취소는 송장이 `C`로 시작하는 행입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 사분위수로 IQR을 구해 이상치 경계를 데이터에서 직접 도출한다\nq1 = audited_events[\"Quantity\"].quantile(0.25)\nq3 = audited_events[\"Quantity\"].quantile(0.75)\niqr = q3 - q1\n# 통상 1.5 x IQR 밖을 이상치 후보로 본다\nlow, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr\n\naudited_events[\"iqr_candidate\"] = (\n    audited_events[\"Quantity\"].lt(low) | audited_events[\"Quantity\"].gt(high)\n)\n# 우선 전부 재고검토로 두고, 조건에 맞는 행만 유형을 덮어쓴다\naudited_events[\"event_type\"] = \"inventory_review\"\naudited_events.loc[\n    audited_events[\"Quantity\"].gt(0) & audited_events[\"Price\"].gt(0), \"event_type\"\n] = \"sale\"\n# 취소 송장(C 접두)은 판매보다 우선해 취소로 확정한다\naudited_events.loc[audited_events[\"Invoice\"].str.startswith(\"C\"), \"event_type\"] = \"cancellation\"\n\n# 이상치 후보만 추려 사람이 볼 근거표로 남긴다\ncandidates = audited_events.loc[audited_events[\"iqr_candidate\"],\n    [\"line_id\", \"Invoice\", \"Quantity\", \"Price\", \"Customer ID\", \"event_type\"]]\nprint(\"mean/median:\", audited_events[\"Quantity\"].mean(), \"/\", audited_events[\"Quantity\"].median())\nprint(\"bounds:\", low, \"~\", high)\nprint(candidates.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 사분위수로 IQR을 구해 이상치 경계를 데이터에서 직접 도출한다\nq1 = audited_events[\"Quantity\"].quantile(0.25)\nq3 = audited_events[\"Quantity\"].quantile(0.75)\niqr = q3 - q1\n# 통상 1.5 x IQR 밖을 이상치 후보로 본다\nlow, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr\n\naudited_events[\"iqr_candidate\"] = (\n    audited_events[\"Quantity\"].lt(low) | audited_events[\"Quantity\"].gt(high)\n)\n# 우선 전부 재고검토로 두고, 조건에 맞는 행만 유형을 덮어쓴다\naudited_events[\"event_type\"] = \"inventory_review\"\naudited_events.loc[\n    audited_events[\"Quantity\"].gt(0) & audited_events[\"Price\"].gt(0), \"event_type\"\n] = \"sale\"\n# 취소 송장(C 접두)은 판매보다 우선해 취소로 확정한다\naudited_events.loc[audited_events[\"Invoice\"].str.startswith(\"C\"), \"event_type\"] = \"cancellation\"\n\n# 이상치 후보만 추려 사람이 볼 근거표로 남긴다\ncandidates = audited_events.loc[audited_events[\"iqr_candidate\"],\n    [\"line_id\", \"Invoice\", \"Quantity\", \"Price\", \"Customer ID\", \"event_type\"]]\nprint(\"mean/median:\", audited_events[\"Quantity\"].mean(), \"/\", audited_events[\"Quantity\"].median())\nprint(\"bounds:\", low, \"~\", high)\nprint(candidates.to_string(index=False))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 사분위수로 IQR을 구해 이상치 경계를 데이터에서 직접 도출한다\nq1 = audited_events[\"Quantity\"].quantile(0.25)\nq3 = audited_events[\"Quantity\"].quantile(0.75)\niqr = q3 - q1\n# 통상 1.5 x IQR 밖을 이상치 후보로 본다\nlow, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr\n\n",
+                  "audited_events[\"iqr_candidate\"] = (\n    audited_events[\"Quantity\"].lt(low) | audited_events[\"Quantity\"].gt(high)\n)\n# 우선 전부 재고검토로 두고, 조건에 맞는 행만 유형을 덮어쓴다\naudited_events[\"event_type\"] = \"inventory_review\"\naudited_events.loc[\n    audited_events[\"Quantity\"].gt(0) & audited_events[\"Price\"].gt(0), \"event_type\"\n] = \"sale\"\n# 취소 송장(C 접두)은 판매보다 우선해 취소로 확정한다\naudited_events.loc[audited_events[\"Invoice\"].str.startswith(\"C\"), \"event_type\"] = \"cancellation\"\n\n",
+                  "# 이상치 후보만 추려 사람이 볼 근거표로 남긴다\ncandidates = audited_events.loc[audited_events[\"iqr_candidate\"],\n    [\"line_id\", \"Invoice\", \"Quantity\", \"Price\", \"Customer ID\", \"event_type\"]]\nprint(\"mean/median:\", audited_events[\"Quantity\"].mean(), \"/\", audited_events[\"Quantity\"].median())\nprint(\"bounds:\", low, \"~\", high)\nprint(candidates.to_string(index=False))"
+                ]
+              },
+              "static_output": "mean/median: -33.75 / 3.0\nbounds: -100.5 ~ 79.5\n line_id Invoice  Quantity  Price  Customer ID       event_type\n       8  489463      -240    0.0         <NA> inventory_review",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-out-md-events",
+      "type": "markdown",
+      "source": "IQR은 `-240` 한 건만 가리킵니다. 그러나 `inventory_review`라는 분류는 오류 확정이 아니라 확인 대기 상태입니다.\n\n### 사건별 변화와 보류 결정을 장부에 남깁니다"
+    },
+    {
+      "id": "nb-out-events",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "사건 유형별 집계를 만들고 후보를 HOLD로 장부에 남긴다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 사건 유형별로 집계해 각 유형의 규모를 확인한다\nevent_summary = audited_events.groupby(\"event_type\").agg(\n    rows=(\"line_id\", \"size\"), quantity_sum=(\"Quantity\", \"sum\"), amount_sum=(\"line_amount\", \"sum\")\n).sort_index()\n# 후보를 지우지 않고 HOLD로 장부에 남긴다 (판단 보류)\nrecord(\"7.2\", \"audited_events\", \"audited_events\", audited_events,\n       \"iqr_candidate,event_type\", \"IQR 후보 1건; 재고 2행 HOLD\")\n\nprint(event_summary.to_string())\nprint(\"candidate decision: HOLD | required evidence: inventory event code\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(\"candidate decision: HOLD | required evidence: inventory event code\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(\"candidate decision: HOLD | required evidence: inventory event code\")"
+                ]
+              },
+              "static_output": "                  rows  quantity_sum  amount_sum\nevent_type                                      \ncancellation         2           -18       -45.3\ninventory_review     2          -336         0.0\nsale                 4            84       346.2\ncandidate decision: HOLD | required evidence: inventory event code",
+              "reveal_on_complete": false,
+              "hints": [
+                "증거가 없으므로 후보는 삭제가 아니라 HOLD로 남깁니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 사건 유형별로 집계해 각 유형의 규모를 확인한다\nevent_summary = audited_events.groupby(\"event_type\").agg(\n    rows=(\"line_id\", \"size\"), quantity_sum=(\"Quantity\", \"sum\"), amount_sum=(\"line_amount\", \"sum\")\n).sort_index()\n# 후보를 지우지 않고 HOLD로 장부에 남긴다 (판단 보류)\nrecord(\"7.2\", \"audited_events\", \"audited_events\", audited_events,\n       \"iqr_candidate,event_type\", \"IQR 후보 1건; 재고 2행 HOLD\")\n\nprint(event_summary.to_string())\nprint(\"candidate decision: HOLD | required evidence: inventory event code\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "record(\"7.2\", \"audited_events\", \"audited_events\", audited_events,\n       \"iqr_candidate,event_type\", \"IQR 후보 1건; 재고 2행 HOLD\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(\"candidate decision: HOLD | required evidence: inventory event code\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "record(\"7.2\", \"audited_events\", \"audited_events\", audited_events,\n       \"iqr_candidate,event_type\", \"IQR 후보 1건; 재고 2행 HOLD\")",
+                  "print(\"candidate decision: HOLD | required evidence: inventory event code\")"
+                ]
+              },
+              "static_output": "                  rows  quantity_sum  amount_sum\nevent_type                                      \ncancellation         2           -18       -45.3\ninventory_review     2          -336         0.0\nsale                 4            84       346.2\ncandidate decision: HOLD | required evidence: inventory event code",
+              "reveal_on_complete": true,
+              "distractors": [
+                "record(\"7.2\", \"audited_events\", \"model_events\", audited_events,\n       \"iqr_candidate,event_type\", \"IQR 후보 1건; 재고 2행 삭제\")",
+                "print(\"candidate decision: DROP | required evidence: inventory event code\")"
+              ],
+              "hints": [
+                "장부에는 상태를 바꾸지 않았음(`audited_events → audited_events`)과 HOLD 결정을 남깁니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 사건 유형별로 집계해 각 유형의 규모를 확인한다\nevent_summary = audited_events.groupby(\"event_type\").agg(\n    rows=(\"line_id\", \"size\"), quantity_sum=(\"Quantity\", \"sum\"), amount_sum=(\"line_amount\", \"sum\")\n).sort_index()\n# 후보를 지우지 않고 HOLD로 장부에 남긴다 (판단 보류)\nrecord(\"7.2\", \"audited_events\", \"audited_events\", audited_events,\n       \"iqr_candidate,event_type\", \"IQR 후보 1건; 재고 2행 HOLD\")\n\nprint(event_summary.to_string())\nprint(\"candidate decision: HOLD | required evidence: inventory event code\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 사건 유형별로 집계해 각 유형의 규모를 확인한다\nevent_summary = audited_events.groupby(\"event_type\").agg(\n    rows=(\"line_id\", \"size\"), quantity_sum=(\"Quantity\", \"sum\"), amount_sum=(\"line_amount\", \"sum\")\n).sort_index()\n# 후보를 지우지 않고 HOLD로 장부에 남긴다 (판단 보류)\nrecord(\"7.2\", \"audited_events\", \"audited_events\", audited_events,\n       \"iqr_candidate,event_type\", \"IQR 후보 1건; 재고 2행 HOLD\")\n\nprint(event_summary.to_string())\nprint(\"candidate decision: HOLD | required evidence: inventory event code\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 사건 유형별로 집계해 각 유형의 규모를 확인한다\nevent_summary = audited_events.groupby(\"event_type\").agg(\n    rows=(\"line_id\", \"size\"), quantity_sum=(\"Quantity\", \"sum\"), amount_sum=(\"line_amount\", \"sum\")\n).sort_index()\n# 후보를 지우지 않고 HOLD로 장부에 남긴다 (판단 보류)\nrecord(\"7.2\", \"audited_events\", \"audited_events\", audited_events,\n       \"iqr_candidate,event_type\", \"IQR 후보 1건; 재고 2행 HOLD\")\n\n",
+                  "print(event_summary.to_string())\nprint(\"candidate decision: HOLD | required evidence: inventory event code\")"
+                ]
+              },
+              "static_output": "                  rows  quantity_sum  amount_sum\nevent_type                                      \ncancellation         2           -18       -45.3\ninventory_review     2          -336         0.0\nsale                 4            84       346.2\ncandidate decision: HOLD | required evidence: inventory event code",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-out-ai",
+      "type": "markdown",
+      "source": "IQR이 지목한 `-240` 한 건을 삭제하지 않고 사건 유형으로 분류했습니다. 같은 작업을 AI에 맡길 때도 후보 탐색과 업무 분류를 분리하고 원본 보존을 완료 조건으로 넣습니다.\n\n### 이 상황에서 AI에게 후보 탐색을 요청합니다\n\n**[요청]**\n> `audited_events`의 `Quantity` 이상치 후보를 IQR로 찾아 주세요. 단, 후보를 삭제하거나 값을 자르지 말고 원본 열 `Invoice`, `StockCode`, `Price`, `Customer ID`를 후보와 함께 출력해 원인을 확인할 수 있게 해 주세요. 일반 판매 수요용 행은 `Quantity > 0`과 `Price > 0`, 취소 행은 `Invoice`가 `C`로 시작하는 조건으로 분리하고, 어느 조건에도 속하지 않는 행은 `inventory_review`로 남겨 주세요. 분리 전후 총행 수, 유형별 행 수·수량 합계, 원본 수량 합계 보존을 `assert`로 검증하고, IQR 후보라는 이유만으로 오류라고 단정하지 마세요.\n\n이상치를 “제거”하라고 요청하지 않았습니다. 후보 탐색과 업무 규칙 분류를 분리하고 원본 보존을 완료 조건으로 넣은 것이 핵심입니다."
+    },
+    {
+      "id": "nb-out-review",
+      "type": "markdown",
+      "source": "IQR 후보 `-240` 한 건은 삭제가 아니라 `HOLD`로 남았습니다. 판매·취소·재고 세 사건으로 나뉘어도 총 8행과 수량·금액 합계는 그대로 보존됩니다.\n\n### 이상치 후보는 삭제 목록이 아니라 리뷰 기록으로 남깁니다\n\n반복 배치에서는 IQR 공식을 매번 설명할 필요가 없습니다. 대신 `docs/outlier-review.md`에 후보 규칙, 사건 분류, 근거, 승인 상태를 기록합니다. 탐지는 자동으로 반복하되 삭제·수정·클리핑은 승인 전에는 실행하지 않습니다.\n\n| 원천 키 | 후보 규칙 | 사건 분류 | 근거 | 승인 상태 | 처리 |\n|---|---|---|---|---|---|\n| `line_id=8 (489463/71477)` | `Quantity < -100.5` | `inventory_review` | 가격 0·고객 ID 결측, 원천 사유 미확정 | `PENDING` | 원본 유지 |\n\n아래 로그는 정적 예시입니다. 후보 1건, 유형별 수량, 원본 수량 합(-270) 보존을 한눈에 확인하되 어떤 행도 자동 삭제하지 않습니다.\n\n```text\noutlier-review snapshot\ncandidate_count=1\nsale_quantity=84; cancellation_quantity=-18; inventory_review_quantity=-336\nsource_quantity=-270; classified_quantity=-270; preservation=PASS\nmutation=NONE; approval=PENDING\n```\n\n> <span data-color=\"emphasis\">**다음 요청**</span> — IQR 후보를 자동 삭제하지 말고 각 후보의 근거와 승인 상태를 리뷰 문서에 남겨 주세요."
+    },
+    {
+      "id": "nb-out-md-verify",
+      "type": "markdown",
+      "source": "판매 4행, 취소 2행, 재고 검토 2행으로 나뉘지만 총 8행과 수량·금액 합계는 바뀌지 않았습니다.\n\n### 후보 탐색이 원본을 바꾸지 않았는지 검증합니다"
+    },
+    {
+      "id": "nb-out-verify",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "후보 탐색이 원본 행·합계를 바꾸지 않았음을 검증한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "counts = audited_events[\"event_type\"].value_counts().to_dict()\nassert len(audited_events) == 8\n# 이상치 후보가 정확히 1건인지\nassert audited_events[\"iqr_candidate\"].sum() == 1\nassert counts == {\"sale\": 4, \"cancellation\": 2, \"inventory_review\": 2}\n# 후보 탐색이 행 순서·구성을 건드리지 않았는지 (탐색은 비파괴)\nassert audited_events[\"line_id\"].tolist() == raw_events[\"line_id\"].tolist()\nassert audited_events[\"Quantity\"].sum() == typed_events[\"Quantity\"].sum() == -270\n# 금액 총합이 보존됐는지\nassert round(audited_events[\"line_amount\"].sum(), 2) == 300.90\nprint(\"7.2 checks passed | rows 8 -> 8 | candidate 1 | deleted 0\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert audited_events[\"iqr_candidate\"].sum() == 1"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert audited_events[\"iqr_candidate\"].sum() == 1"
+                ]
+              },
+              "static_output": "7.2 checks passed | rows 8 -> 8 | candidate 1 | deleted 0",
+              "reveal_on_complete": false,
+              "hints": [
+                "IQR 경계 밖 후보는 `-240` 한 건뿐입니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "counts = audited_events[\"event_type\"].value_counts().to_dict()\nassert len(audited_events) == 8\n# 이상치 후보가 정확히 1건인지\nassert audited_events[\"iqr_candidate\"].sum() == 1\nassert counts == {\"sale\": 4, \"cancellation\": 2, \"inventory_review\": 2}\n# 후보 탐색이 행 순서·구성을 건드리지 않았는지 (탐색은 비파괴)\nassert audited_events[\"line_id\"].tolist() == raw_events[\"line_id\"].tolist()\nassert audited_events[\"Quantity\"].sum() == typed_events[\"Quantity\"].sum() == -270\n# 금액 총합이 보존됐는지\nassert round(audited_events[\"line_amount\"].sum(), 2) == 300.90\nprint(\"7.2 checks passed | rows 8 -> 8 | candidate 1 | deleted 0\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert audited_events[\"iqr_candidate\"].sum() == 1"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert counts == {\"sale\": 4, \"cancellation\": 2, \"inventory_review\": 2}"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert audited_events[\"Quantity\"].sum() == typed_events[\"Quantity\"].sum() == -270"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert audited_events[\"iqr_candidate\"].sum() == 1",
+                  "assert counts == {\"sale\": 4, \"cancellation\": 2, \"inventory_review\": 2}",
+                  "assert audited_events[\"Quantity\"].sum() == typed_events[\"Quantity\"].sum() == -270"
+                ]
+              },
+              "static_output": "7.2 checks passed | rows 8 -> 8 | candidate 1 | deleted 0",
+              "reveal_on_complete": true,
+              "distractors": [
+                "assert audited_events[\"iqr_candidate\"].sum() == 4",
+                "assert counts == {\"sale\": 6, \"cancellation\": 1, \"inventory_review\": 1}",
+                "assert audited_events[\"Quantity\"].sum() == typed_events[\"Quantity\"].sum() == 270"
+              ],
+              "hints": [
+                "IQR 후보는 1건, 사건은 4/2/2로 나뉘고, 수량 합은 그대로 -270입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "counts = audited_events[\"event_type\"].value_counts().to_dict()\nassert len(audited_events) == 8\n# 이상치 후보가 정확히 1건인지\nassert audited_events[\"iqr_candidate\"].sum() == 1\nassert counts == {\"sale\": 4, \"cancellation\": 2, \"inventory_review\": 2}\n# 후보 탐색이 행 순서·구성을 건드리지 않았는지 (탐색은 비파괴)\nassert audited_events[\"line_id\"].tolist() == raw_events[\"line_id\"].tolist()\nassert audited_events[\"Quantity\"].sum() == typed_events[\"Quantity\"].sum() == -270\n# 금액 총합이 보존됐는지\nassert round(audited_events[\"line_amount\"].sum(), 2) == 300.90\nprint(\"7.2 checks passed | rows 8 -> 8 | candidate 1 | deleted 0\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "counts = audited_events[\"event_type\"].value_counts().to_dict()\nassert len(audited_events) == 8\n# 이상치 후보가 정확히 1건인지\nassert audited_events[\"iqr_candidate\"].sum() == 1\nassert counts == {\"sale\": 4, \"cancellation\": 2, \"inventory_review\": 2}\n# 후보 탐색이 행 순서·구성을 건드리지 않았는지 (탐색은 비파괴)\nassert audited_events[\"line_id\"].tolist() == raw_events[\"line_id\"].tolist()\nassert audited_events[\"Quantity\"].sum() == typed_events[\"Quantity\"].sum() == -270\n# 금액 총합이 보존됐는지\nassert round(audited_events[\"line_amount\"].sum(), 2) == 300.90\nprint(\"7.2 checks passed | rows 8 -> 8 | candidate 1 | deleted 0\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "counts = audited_events[\"event_type\"].value_counts().to_dict()\nassert len(audited_events) == 8\n# 이상치 후보가 정확히 1건인지\nassert audited_events[\"iqr_candidate\"].sum() == 1\n",
+                  "assert counts == {\"sale\": 4, \"cancellation\": 2, \"inventory_review\": 2}\n# 후보 탐색이 행 순서·구성을 건드리지 않았는지 (탐색은 비파괴)\nassert audited_events[\"line_id\"].tolist() == raw_events[\"line_id\"].tolist()\nassert audited_events[\"Quantity\"].sum() == typed_events[\"Quantity\"].sum() == -270\n",
+                  "# 금액 총합이 보존됐는지\nassert round(audited_events[\"line_amount\"].sum(), 2) == 300.90\nprint(\"7.2 checks passed | rows 8 -> 8 | candidate 1 | deleted 0\")"
+                ]
+              },
+              "static_output": "7.2 checks passed | rows 8 -> 8 | candidate 1 | deleted 0",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-out-outro",
+      "type": "markdown",
+      "source": "> **다음 연결**: 7.3은 같은 `raw_events`와 `typed_events`를 대조해 타입 변환이 원문을 조용히 잃지 않았는지 감사합니다.\n\n### 데이터 출처\n\n거래 값은 Online Retail II 실제 행 일부이며 `iqr_candidate`, `event_type`은 학습용 파생입니다. 출처와 라이선스는 7.1과 같습니다."
+    },
+    {
+      "id": "nb-tc-md-audit",
+      "type": "markdown",
+      "source": "### 원문과 파싱값을 대조합니다\n\n변환 함수를 다시 실행하는 대신 `raw_events`(원문)와 `typed_events`(파싱값)를 열별로 비교해 정보 손실이 있었는지 감사합니다."
+    },
+    {
+      "id": "nb-tc-audit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "원문 문자열과 파싱값을 열별로 대조해 예상 밖 결측이 있는지 감사한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 문자열 합(이어붙이기)과 숫자 합을 나란히 보여 타입의 의미를 대비한다\nprint(\"string Quantity sum:\", raw_events[\"Quantity\"].sum())\nprint(\"numeric Quantity sum:\", typed_events[\"Quantity\"].sum())\n\naudit_rows = []\n# 열마다 원문 공백과 파싱 결측을 대조한다\nfor column in [\"Quantity\", \"Price\", \"InvoiceDate\", \"Customer ID\"]:\n    raw_blank = raw_events[column].eq(\"\")\n    parsed_missing = typed_events[column].isna()\n    # 원문은 있는데 파싱만 실패한 '예상 밖 결측'이 핵심 감사 대상\n    unexpected = parsed_missing & ~raw_blank\n    audit_rows.append({\n        \"column\": column,\n        \"raw_blank\": int(raw_blank.sum()),\n        \"parsed_missing\": int(parsed_missing.sum()),\n        \"new_missing\": int(unexpected.sum()),\n    })\n# 감사 결과를 표로 모아 근거로 남긴다\nconversion_audit = pd.DataFrame(audit_rows)\nprint(conversion_audit.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    unexpected = parsed_missing & ~raw_blank"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    unexpected = parsed_missing & ~raw_blank"
+                ]
+              },
+              "static_output": "string Quantity sum: 12121248-12-6-96-240\nnumeric Quantity sum: -270\n     column  raw_blank  parsed_missing  new_missing\n   Quantity          0               0            0\n      Price          0               0            0\nInvoiceDate          0               0            0\nCustomer ID          2               2            0",
+              "reveal_on_complete": false,
+              "hints": [
+                "예상 밖 실패 = 파싱 결측이면서 원래 빈 문자열이 아니던 행입니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 문자열 합(이어붙이기)과 숫자 합을 나란히 보여 타입의 의미를 대비한다\nprint(\"string Quantity sum:\", raw_events[\"Quantity\"].sum())\nprint(\"numeric Quantity sum:\", typed_events[\"Quantity\"].sum())\n\naudit_rows = []\n# 열마다 원문 공백과 파싱 결측을 대조한다\nfor column in [\"Quantity\", \"Price\", \"InvoiceDate\", \"Customer ID\"]:\n    raw_blank = raw_events[column].eq(\"\")\n    parsed_missing = typed_events[column].isna()\n    # 원문은 있는데 파싱만 실패한 '예상 밖 결측'이 핵심 감사 대상\n    unexpected = parsed_missing & ~raw_blank\n    audit_rows.append({\n        \"column\": column,\n        \"raw_blank\": int(raw_blank.sum()),\n        \"parsed_missing\": int(parsed_missing.sum()),\n        \"new_missing\": int(unexpected.sum()),\n    })\n# 감사 결과를 표로 모아 근거로 남긴다\nconversion_audit = pd.DataFrame(audit_rows)\nprint(conversion_audit.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    raw_blank = raw_events[column].eq(\"\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    parsed_missing = typed_events[column].isna()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    unexpected = parsed_missing & ~raw_blank"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    raw_blank = raw_events[column].eq(\"\")",
+                  "    parsed_missing = typed_events[column].isna()",
+                  "    unexpected = parsed_missing & ~raw_blank"
+                ]
+              },
+              "static_output": "string Quantity sum: 12121248-12-6-96-240\nnumeric Quantity sum: -270\n     column  raw_blank  parsed_missing  new_missing\n   Quantity          0               0            0\n      Price          0               0            0\nInvoiceDate          0               0            0\nCustomer ID          2               2            0",
+              "reveal_on_complete": true,
+              "distractors": [
+                "    raw_blank = raw_events[column].eq(\" \")",
+                "    parsed_missing = typed_events[column].notna()",
+                "    unexpected = parsed_missing | ~raw_blank"
+              ],
+              "hints": [
+                "원래 빈 값은 빈 문자열(`\"\"`), 파싱 결측은 `isna`, 예상 밖 실패는 “파싱 결측이면서 원래 비어 있지 않던” 행입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 문자열 합(이어붙이기)과 숫자 합을 나란히 보여 타입의 의미를 대비한다\nprint(\"string Quantity sum:\", raw_events[\"Quantity\"].sum())\nprint(\"numeric Quantity sum:\", typed_events[\"Quantity\"].sum())\n\naudit_rows = []\n# 열마다 원문 공백과 파싱 결측을 대조한다\nfor column in [\"Quantity\", \"Price\", \"InvoiceDate\", \"Customer ID\"]:\n    raw_blank = raw_events[column].eq(\"\")\n    parsed_missing = typed_events[column].isna()\n    # 원문은 있는데 파싱만 실패한 '예상 밖 결측'이 핵심 감사 대상\n    unexpected = parsed_missing & ~raw_blank\n    audit_rows.append({\n        \"column\": column,\n        \"raw_blank\": int(raw_blank.sum()),\n        \"parsed_missing\": int(parsed_missing.sum()),\n        \"new_missing\": int(unexpected.sum()),\n    })\n# 감사 결과를 표로 모아 근거로 남긴다\nconversion_audit = pd.DataFrame(audit_rows)\nprint(conversion_audit.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 문자열 합(이어붙이기)과 숫자 합을 나란히 보여 타입의 의미를 대비한다\nprint(\"string Quantity sum:\", raw_events[\"Quantity\"].sum())\nprint(\"numeric Quantity sum:\", typed_events[\"Quantity\"].sum())\n\naudit_rows = []\n# 열마다 원문 공백과 파싱 결측을 대조한다\nfor column in [\"Quantity\", \"Price\", \"InvoiceDate\", \"Customer ID\"]:\n    raw_blank = raw_events[column].eq(\"\")\n    parsed_missing = typed_events[column].isna()\n    # 원문은 있는데 파싱만 실패한 '예상 밖 결측'이 핵심 감사 대상\n    unexpected = parsed_missing & ~raw_blank\n    audit_rows.append({\n        \"column\": column,\n        \"raw_blank\": int(raw_blank.sum()),\n        \"parsed_missing\": int(parsed_missing.sum()),\n        \"new_missing\": int(unexpected.sum()),\n    })\n# 감사 결과를 표로 모아 근거로 남긴다\nconversion_audit = pd.DataFrame(audit_rows)\nprint(conversion_audit.to_string(index=False))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 문자열 합(이어붙이기)과 숫자 합을 나란히 보여 타입의 의미를 대비한다\nprint(\"string Quantity sum:\", raw_events[\"Quantity\"].sum())\nprint(\"numeric Quantity sum:\", typed_events[\"Quantity\"].sum())\n\n",
+                  "audit_rows = []\n# 열마다 원문 공백과 파싱 결측을 대조한다\nfor column in [\"Quantity\", \"Price\", \"InvoiceDate\", \"Customer ID\"]:\n    raw_blank = raw_events[column].eq(\"\")\n    parsed_missing = typed_events[column].isna()\n    # 원문은 있는데 파싱만 실패한 '예상 밖 결측'이 핵심 감사 대상\n    unexpected = parsed_missing & ~raw_blank\n    audit_rows.append({\n        \"column\": column,\n        \"raw_blank\": int(raw_blank.sum()),\n        \"parsed_missing\": int(parsed_missing.sum()),\n        \"new_missing\": int(unexpected.sum()),\n    })\n# 감사 결과를 표로 모아 근거로 남긴다\nconversion_audit = pd.DataFrame(audit_rows)\nprint(conversion_audit.to_string(index=False))"
+                ]
+              },
+              "static_output": "string Quantity sum: 12121248-12-6-96-240\nnumeric Quantity sum: -270\n     column  raw_blank  parsed_missing  new_missing\n   Quantity          0               0            0\n      Price          0               0            0\nInvoiceDate          0               0            0\nCustomer ID          2               2            0",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-tc-md-token",
+      "type": "markdown",
+      "source": "고객 ID의 빈 문자열 두 개는 원래부터 비어 있었고 예상 밖 변환 실패는 없습니다.\n\n### 변환 토큰 증거표를 만듭니다"
+    },
+    {
+      "id": "nb-tc-token",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "실패 토큰 증거표를 만들어 빈 토큰의 처리 결정을 명시한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 실패 토큰(빈 고객 ID)의 원인과 처리 결정을 증거표로 명시한다\ntoken_evidence = pd.DataFrame([\n    {\"column\": \"Customer ID\", \"raw_token\": \"\", \"parsed\": \"<NA>\",\n     \"reason\": \"source missing\", \"decision\": \"audit only; model excluded\"}\n])\nprint(token_evidence.to_string(index=False))\n# 예상 밖 실패 토큰이 없음을 빈 목록으로 확인\nprint(\"unexpected failure tokens:\", [])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(\"unexpected failure tokens:\", [])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(\"unexpected failure tokens:\", [])"
+                ]
+              },
+              "static_output": "     column raw_token parsed         reason                   decision\nCustomer ID             <NA> source missing audit only; model excluded\nunexpected failure tokens: []",
+              "reveal_on_complete": false,
+              "hints": [
+                "예상 밖 실패 토큰은 없으므로 빈 리스트를 출력합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 실패 토큰(빈 고객 ID)의 원인과 처리 결정을 증거표로 명시한다\ntoken_evidence = pd.DataFrame([\n    {\"column\": \"Customer ID\", \"raw_token\": \"\", \"parsed\": \"<NA>\",\n     \"reason\": \"source missing\", \"decision\": \"audit only; model excluded\"}\n])\nprint(token_evidence.to_string(index=False))\n# 예상 밖 실패 토큰이 없음을 빈 목록으로 확인\nprint(\"unexpected failure tokens:\", [])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "     \"reason\": \"source missing\", \"decision\": \"audit only; model excluded\"}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(\"unexpected failure tokens:\", [])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "     \"reason\": \"source missing\", \"decision\": \"audit only; model excluded\"}",
+                  "print(\"unexpected failure tokens:\", [])"
+                ]
+              },
+              "static_output": "     column raw_token parsed         reason                   decision\nCustomer ID             <NA> source missing audit only; model excluded\nunexpected failure tokens: []",
+              "reveal_on_complete": true,
+              "distractors": [
+                "     \"reason\": \"parse error\", \"decision\": \"fill with median customer\"}",
+                "print(\"unexpected failure tokens:\", [7, 8])"
+              ],
+              "hints": [
+                "빈 토큰의 사유는 “원래 결측(source missing)”이며 임의 값으로 채우지 않고 모델에서 제외합니다. 예상 밖 실패 토큰은 없습니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 실패 토큰(빈 고객 ID)의 원인과 처리 결정을 증거표로 명시한다\ntoken_evidence = pd.DataFrame([\n    {\"column\": \"Customer ID\", \"raw_token\": \"\", \"parsed\": \"<NA>\",\n     \"reason\": \"source missing\", \"decision\": \"audit only; model excluded\"}\n])\nprint(token_evidence.to_string(index=False))\n# 예상 밖 실패 토큰이 없음을 빈 목록으로 확인\nprint(\"unexpected failure tokens:\", [])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 실패 토큰(빈 고객 ID)의 원인과 처리 결정을 증거표로 명시한다\ntoken_evidence = pd.DataFrame([\n    {\"column\": \"Customer ID\", \"raw_token\": \"\", \"parsed\": \"<NA>\",\n     \"reason\": \"source missing\", \"decision\": \"audit only; model excluded\"}\n])\nprint(token_evidence.to_string(index=False))\n# 예상 밖 실패 토큰이 없음을 빈 목록으로 확인\nprint(\"unexpected failure tokens:\", [])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 실패 토큰(빈 고객 ID)의 원인과 처리 결정을 증거표로 명시한다\ntoken_evidence = pd.DataFrame([\n    {\"column\": \"Customer ID\", \"raw_token\": \"\", \"parsed\": \"<NA>\",\n",
+                  "     \"reason\": \"source missing\", \"decision\": \"audit only; model excluded\"}\n])\n",
+                  "print(token_evidence.to_string(index=False))\n# 예상 밖 실패 토큰이 없음을 빈 목록으로 확인\nprint(\"unexpected failure tokens:\", [])"
+                ]
+              },
+              "static_output": "     column raw_token parsed         reason                   decision\nCustomer ID             <NA> source missing audit only; model excluded\nunexpected failure tokens: []",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-tc-md-model",
+      "type": "markdown",
+      "source": "빈 토큰을 임의의 고객 번호로 바꾸지 않았습니다. 예상 밖 토큰이 생기면 이 표에 실제 원문을 추가하고 승인을 보류해야 합니다.\n\n### 확정 정책을 적용해 모델 사건 상태를 만듭니다"
+    },
+    {
+      "id": "nb-tc-model",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "고객 식별 가능 6행만 골라 model_events 상태를 만든다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 고객을 식별할 수 있는 행만 모델 단계로 넘긴다\nmodel_events = audited_events.loc[audited_events[\"Customer ID\"].notna()].copy()\n# 8행 -> 6행 그레인 축소를 장부에 기록\nrecord(\"7.3\", \"audited_events\", \"model_events\", model_events,\n       \"-\", \"고객 식별 가능 6행만 모델 단계로 이동\")\n\nprint(\"rows:\", len(audited_events), \"->\", len(model_events))\nprint(\"excluded line_id:\", sorted(set(audited_events[\"line_id\"]) - set(model_events[\"line_id\"])))\nprint(\"model amount:\", round(model_events[\"line_amount\"].sum(), 2))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "model_events = audited_events.loc[audited_events[\"Customer ID\"].notna()].copy()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "model_events = audited_events.loc[audited_events[\"Customer ID\"].notna()].copy()"
+                ]
+              },
+              "static_output": "rows: 8 -> 6\nexcluded line_id: [7, 8]\nmodel amount: 300.9",
+              "reveal_on_complete": false,
+              "hints": [
+                "고객 ID가 결측이 아닌(`notna`) 행만 모델 단계로 옮깁니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 고객을 식별할 수 있는 행만 모델 단계로 넘긴다\nmodel_events = audited_events.loc[audited_events[\"Customer ID\"].notna()].copy()\n# 8행 -> 6행 그레인 축소를 장부에 기록\nrecord(\"7.3\", \"audited_events\", \"model_events\", model_events,\n       \"-\", \"고객 식별 가능 6행만 모델 단계로 이동\")\n\nprint(\"rows:\", len(audited_events), \"->\", len(model_events))\nprint(\"excluded line_id:\", sorted(set(audited_events[\"line_id\"]) - set(model_events[\"line_id\"])))\nprint(\"model amount:\", round(model_events[\"line_amount\"].sum(), 2))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "model_events = audited_events.loc[audited_events[\"Customer ID\"].notna()].copy()"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(\"excluded line_id:\", sorted(set(audited_events[\"line_id\"]) - set(model_events[\"line_id\"])))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "model_events = audited_events.loc[audited_events[\"Customer ID\"].notna()].copy()",
+                  "print(\"excluded line_id:\", sorted(set(audited_events[\"line_id\"]) - set(model_events[\"line_id\"])))"
+                ]
+              },
+              "static_output": "rows: 8 -> 6\nexcluded line_id: [7, 8]\nmodel amount: 300.9",
+              "reveal_on_complete": true,
+              "distractors": [
+                "model_events = audited_events.loc[audited_events[\"Customer ID\"].isna()].copy()",
+                "print(\"excluded line_id:\", sorted(set(model_events[\"line_id\"]) - set(audited_events[\"line_id\"])))"
+              ],
+              "hints": [
+                "고객 ID가 있는(`notna`) 행만 남기고, 제외된 `line_id`는 원본에서 model 상태를 뺀 차집합입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 고객을 식별할 수 있는 행만 모델 단계로 넘긴다\nmodel_events = audited_events.loc[audited_events[\"Customer ID\"].notna()].copy()\n# 8행 -> 6행 그레인 축소를 장부에 기록\nrecord(\"7.3\", \"audited_events\", \"model_events\", model_events,\n       \"-\", \"고객 식별 가능 6행만 모델 단계로 이동\")\n\nprint(\"rows:\", len(audited_events), \"->\", len(model_events))\nprint(\"excluded line_id:\", sorted(set(audited_events[\"line_id\"]) - set(model_events[\"line_id\"])))\nprint(\"model amount:\", round(model_events[\"line_amount\"].sum(), 2))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 고객을 식별할 수 있는 행만 모델 단계로 넘긴다\nmodel_events = audited_events.loc[audited_events[\"Customer ID\"].notna()].copy()\n# 8행 -> 6행 그레인 축소를 장부에 기록\nrecord(\"7.3\", \"audited_events\", \"model_events\", model_events,\n       \"-\", \"고객 식별 가능 6행만 모델 단계로 이동\")\n\nprint(\"rows:\", len(audited_events), \"->\", len(model_events))\nprint(\"excluded line_id:\", sorted(set(audited_events[\"line_id\"]) - set(model_events[\"line_id\"])))\nprint(\"model amount:\", round(model_events[\"line_amount\"].sum(), 2))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 고객을 식별할 수 있는 행만 모델 단계로 넘긴다\nmodel_events = audited_events.loc[audited_events[\"Customer ID\"].notna()].copy()\n# 8행 -> 6행 그레인 축소를 장부에 기록\nrecord(\"7.3\", \"audited_events\", \"model_events\", model_events,\n       \"-\", \"고객 식별 가능 6행만 모델 단계로 이동\")\n\n",
+                  "print(\"rows:\", len(audited_events), \"->\", len(model_events))\nprint(\"excluded line_id:\", sorted(set(audited_events[\"line_id\"]) - set(model_events[\"line_id\"])))\nprint(\"model amount:\", round(model_events[\"line_amount\"].sum(), 2))"
+                ]
+              },
+              "static_output": "rows: 8 -> 6\nexcluded line_id: [7, 8]\nmodel amount: 300.9",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-tc-ai",
+      "type": "markdown",
+      "source": "빈 고객 ID 토큰을 임의 값으로 바꾸지 않고 원문 대조로 새 손실 0을 확인했습니다. AI에 변환을 맡길 때는 보존할 업무 신호와 검증할 숫자를 함께 줍니다.\n\n### 이 상황에서 AI에게 변환 코드를 요청합니다\n\n**[요청]**\n> 문자열로 읽힌 `raw_events`를 모델 피처 준비 전 단계까지 타입 변환해 주세요. `Quantity`·`Price`는 숫자, `InvoiceDate`는 datetime, 결측이 있는 `Customer ID`는 pandas `Int64`, `Invoice`·`StockCode`는 문자열, `Country`는 범주형으로 바꾸되 `Invoice`의 `C` 접두사와 `StockCode`의 문자 접미사를 제거하면 안 됩니다. `errors=\"coerce\"`를 쓴 열은 변환 전 빈 값과 변환 후 결측 수를 비교해 예상하지 않은 실패 건수를 출력하고, 변환 뒤 행 수 8·고객 결측 2·취소 송장 2·날짜 최소·최댓값·수량 합계·거래 금액 합계를 `assert`로 검증해 주세요. 파일 다운로드나 새 패키지 설치는 하지 마세요.\n\n이 요청은 타입 이름만 나열하지 않고 보존해야 할 업무 신호와 검증할 숫자를 함께 줍니다. 응답 코드가 짧아도 `Invoice`의 `C`와 `StockCode`의 문자 접미사가 살아 있는지, 새 결측이 0인지를 같은 기준으로 검증할 수 있습니다."
+    },
+    {
+      "id": "nb-tc-schema",
+      "type": "markdown",
+      "source": "빈 고객 ID 토큰을 임의 값으로 바꾸지 않고, 원문과 파싱값을 대조해 예상 밖 새 결측이 0건임을 확인했습니다.\n\n### 열 역할은 schema로, 손실 여부는 테스트로 고정합니다\n\n**Schema(스키마)**는 열의 이름·역할·허용 타입을 기계가 읽을 수 있게 적은 계약입니다. 문자열로 보관할 식별자와 계산할 숫자를 구분하고, `errors=\"coerce\"`를 썼다면 실패한 행을 숨기지 않도록 요구합니다.\n\n```yaml\n# schemas/feature-input.yaml의 정적 발췌\nInvoice: {role: identifier, dtype: string, preserve_prefix: \"C\"}\nStockCode: {role: identifier, dtype: string, preserve_letters: true}\nQuantity: {role: measure, dtype: integer, coerce_report: line_id}\nInvoiceDate: {role: event_time, dtype: \"datetime64[ns]\", coerce_report: line_id}\nPrice: {role: measure, dtype: float64, coerce_report: line_id}\nCustomer ID: {role: nullable_identifier, dtype: Int64, allowed_missing: 2}\nCountry: {role: nominal_category, encoding: one_hot}\n```\n\n변환 실패가 생기면 테스트는 실패한 `line_id`를 보고하고 중단합니다. 아래 로그는 정적 예시이며, 허용 결측 수나 열의 업무 역할을 테스트가 스스로 바꾸지는 않습니다.\n\n```text\nschema-test summary\nrows=8; new_missing=0; identifier_signal_loss=0\nquantity_sum=-270; line_amount_sum=300.90\ntest_dtype_contract=PASS; test_coerce_line_ids=PASS; test_business_signals=PASS\n```\n\n> <span data-color=\"emphasis\">**다음 요청**</span> — 타입 변환이 새 결측이나 ID 손실을 만들지 않는 schema 테스트를 추가하고 실패 `line_id`를 보고해 주세요."
+    },
+    {
+      "id": "nb-tc-md-verify",
+      "type": "markdown",
+      "source": "### 타입·식별자·손실 경계를 검증합니다"
+    },
+    {
+      "id": "nb-tc-verify",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "변환 손실 0·식별자 타입·시간 경계·모델 6행을 검증한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 변환으로 생긴 예상 밖 결측이 0인지 (손실 없는 파싱)\nassert conversion_audit[\"new_missing\"].sum() == 0\n# 식별자 타입이 nullable 정수로 유지되는지\nassert str(typed_events[\"Customer ID\"].dtype) == \"Int64\"\nassert typed_events[\"Invoice\"].str.startswith(\"C\").sum() == 2\nassert typed_events[\"StockCode\"].str.contains(\"[A-Z]\", regex=True).sum() == 3\n# 시간 경계가 기대 범위인지 (뒤의 시간 누수 검증 기반)\nassert typed_events[\"InvoiceDate\"].min() == pd.Timestamp(\"2009-12-01 07:45:00\")\nassert typed_events[\"InvoiceDate\"].max() == pd.Timestamp(\"2009-12-01 10:52:00\")\n# 모델 6행 모두 고객이 붙었는지\nassert len(model_events) == 6 and model_events[\"Customer ID\"].notna().all()\nprint(\"7.3 checks passed | conversion loss 0 | model_events 6\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert conversion_audit[\"new_missing\"].sum() == 0"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert conversion_audit[\"new_missing\"].sum() == 0"
+                ]
+              },
+              "static_output": "7.3 checks passed | conversion loss 0 | model_events 6",
+              "reveal_on_complete": false,
+              "hints": [
+                "원문 대조에서 예상 밖 새 결측은 0건이어야 합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 변환으로 생긴 예상 밖 결측이 0인지 (손실 없는 파싱)\nassert conversion_audit[\"new_missing\"].sum() == 0\n# 식별자 타입이 nullable 정수로 유지되는지\nassert str(typed_events[\"Customer ID\"].dtype) == \"Int64\"\nassert typed_events[\"Invoice\"].str.startswith(\"C\").sum() == 2\nassert typed_events[\"StockCode\"].str.contains(\"[A-Z]\", regex=True).sum() == 3\n# 시간 경계가 기대 범위인지 (뒤의 시간 누수 검증 기반)\nassert typed_events[\"InvoiceDate\"].min() == pd.Timestamp(\"2009-12-01 07:45:00\")\nassert typed_events[\"InvoiceDate\"].max() == pd.Timestamp(\"2009-12-01 10:52:00\")\n# 모델 6행 모두 고객이 붙었는지\nassert len(model_events) == 6 and model_events[\"Customer ID\"].notna().all()\nprint(\"7.3 checks passed | conversion loss 0 | model_events 6\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert conversion_audit[\"new_missing\"].sum() == 0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert str(typed_events[\"Customer ID\"].dtype) == \"Int64\""
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert len(model_events) == 6 and model_events[\"Customer ID\"].notna().all()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert conversion_audit[\"new_missing\"].sum() == 0",
+                  "assert str(typed_events[\"Customer ID\"].dtype) == \"Int64\"",
+                  "assert len(model_events) == 6 and model_events[\"Customer ID\"].notna().all()"
+                ]
+              },
+              "static_output": "7.3 checks passed | conversion loss 0 | model_events 6",
+              "reveal_on_complete": true,
+              "distractors": [
+                "assert conversion_audit[\"new_missing\"].sum() == 2",
+                "assert str(typed_events[\"Customer ID\"].dtype) == \"int64\"",
+                "assert len(model_events) == 8 and model_events[\"Customer ID\"].notna().all()"
+              ],
+              "hints": [
+                "새 결측은 0, 고객 ID는 nullable `Int64`, 모델 상태는 6행이며 고객이 모두 채워져 있습니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 변환으로 생긴 예상 밖 결측이 0인지 (손실 없는 파싱)\nassert conversion_audit[\"new_missing\"].sum() == 0\n# 식별자 타입이 nullable 정수로 유지되는지\nassert str(typed_events[\"Customer ID\"].dtype) == \"Int64\"\nassert typed_events[\"Invoice\"].str.startswith(\"C\").sum() == 2\nassert typed_events[\"StockCode\"].str.contains(\"[A-Z]\", regex=True).sum() == 3\n# 시간 경계가 기대 범위인지 (뒤의 시간 누수 검증 기반)\nassert typed_events[\"InvoiceDate\"].min() == pd.Timestamp(\"2009-12-01 07:45:00\")\nassert typed_events[\"InvoiceDate\"].max() == pd.Timestamp(\"2009-12-01 10:52:00\")\n# 모델 6행 모두 고객이 붙었는지\nassert len(model_events) == 6 and model_events[\"Customer ID\"].notna().all()\nprint(\"7.3 checks passed | conversion loss 0 | model_events 6\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 변환으로 생긴 예상 밖 결측이 0인지 (손실 없는 파싱)\nassert conversion_audit[\"new_missing\"].sum() == 0\n# 식별자 타입이 nullable 정수로 유지되는지\nassert str(typed_events[\"Customer ID\"].dtype) == \"Int64\"\nassert typed_events[\"Invoice\"].str.startswith(\"C\").sum() == 2\nassert typed_events[\"StockCode\"].str.contains(\"[A-Z]\", regex=True).sum() == 3\n# 시간 경계가 기대 범위인지 (뒤의 시간 누수 검증 기반)\nassert typed_events[\"InvoiceDate\"].min() == pd.Timestamp(\"2009-12-01 07:45:00\")\nassert typed_events[\"InvoiceDate\"].max() == pd.Timestamp(\"2009-12-01 10:52:00\")\n# 모델 6행 모두 고객이 붙었는지\nassert len(model_events) == 6 and model_events[\"Customer ID\"].notna().all()\nprint(\"7.3 checks passed | conversion loss 0 | model_events 6\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 변환으로 생긴 예상 밖 결측이 0인지 (손실 없는 파싱)\nassert conversion_audit[\"new_missing\"].sum() == 0\n# 식별자 타입이 nullable 정수로 유지되는지\nassert str(typed_events[\"Customer ID\"].dtype) == \"Int64\"\nassert typed_events[\"Invoice\"].str.startswith(\"C\").sum() == 2\n",
+                  "assert typed_events[\"StockCode\"].str.contains(\"[A-Z]\", regex=True).sum() == 3\n# 시간 경계가 기대 범위인지 (뒤의 시간 누수 검증 기반)\nassert typed_events[\"InvoiceDate\"].min() == pd.Timestamp(\"2009-12-01 07:45:00\")\nassert typed_events[\"InvoiceDate\"].max() == pd.Timestamp(\"2009-12-01 10:52:00\")\n",
+                  "# 모델 6행 모두 고객이 붙었는지\nassert len(model_events) == 6 and model_events[\"Customer ID\"].notna().all()\nprint(\"7.3 checks passed | conversion loss 0 | model_events 6\")"
+                ]
+              },
+              "static_output": "7.3 checks passed | conversion loss 0 | model_events 6",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-tc-outro",
+      "type": "markdown",
+      "source": "> **다음 연결**: 7.4는 검증된 `model_events` 6행을 고객 한 명당 한 행으로 접습니다.\n\n### 데이터 출처\n\n원문과 파싱값은 7.1의 Online Retail II 8행에서 이어집니다. 새로운 원천은 만들지 않았습니다."
+    },
+    {
+      "id": "nb-gb-md-grain",
+      "type": "markdown",
+      "source": "### size·count·nunique의 뜻을 같은 입력에서 비교합니다\n\n입력은 7.3의 `model_events` 6행입니다. 같은 그룹에서 세 함수가 서로 다른 숫자를 낸다는 것을 먼저 확인합니다."
+    },
+    {
+      "id": "nb-gb-grain",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "같은 그룹에서 size·count·nunique가 다른 값을 냄을 확인한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 같은 그룹에서 size(행 수)·count(비결측)·nunique(고유값)가 어떻게 갈리는지 본다\ngrain_evidence = model_events.groupby(\"Customer ID\").agg(\n    rows_size=(\"line_id\", \"size\"),\n    prices_count=(\"Price\", \"count\"),\n    invoices_nunique=(\"Invoice\", \"nunique\"),\n).reset_index()\nprint(grain_evidence.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    invoices_nunique=(\"Invoice\", \"nunique\"),"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    invoices_nunique=(\"Invoice\", \"nunique\"),"
+                ]
+              },
+              "static_output": " Customer ID  rows_size  prices_count  invoices_nunique\n       13085          4             4                 1\n       16321          2             2                 1",
+              "reveal_on_complete": false,
+              "hints": [
+                "서로 다른 송장의 개수는 `nunique`로 셉니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 같은 그룹에서 size(행 수)·count(비결측)·nunique(고유값)가 어떻게 갈리는지 본다\ngrain_evidence = model_events.groupby(\"Customer ID\").agg(\n    rows_size=(\"line_id\", \"size\"),\n    prices_count=(\"Price\", \"count\"),\n    invoices_nunique=(\"Invoice\", \"nunique\"),\n).reset_index()\nprint(grain_evidence.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    rows_size=(\"line_id\", \"size\"),"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    invoices_nunique=(\"Invoice\", \"nunique\"),"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    rows_size=(\"line_id\", \"size\"),",
+                  "    invoices_nunique=(\"Invoice\", \"nunique\"),"
+                ]
+              },
+              "static_output": " Customer ID  rows_size  prices_count  invoices_nunique\n       13085          4             4                 1\n       16321          2             2                 1",
+              "reveal_on_complete": true,
+              "distractors": [
+                "    rows_size=(\"line_id\", \"nunique\"),",
+                "    invoices_nunique=(\"Invoice\", \"count\"),"
+              ],
+              "hints": [
+                "`size`는 그룹 행 수, `nunique`는 서로 다른 값의 수입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 같은 그룹에서 size(행 수)·count(비결측)·nunique(고유값)가 어떻게 갈리는지 본다\ngrain_evidence = model_events.groupby(\"Customer ID\").agg(\n    rows_size=(\"line_id\", \"size\"),\n    prices_count=(\"Price\", \"count\"),\n    invoices_nunique=(\"Invoice\", \"nunique\"),\n).reset_index()\nprint(grain_evidence.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 같은 그룹에서 size(행 수)·count(비결측)·nunique(고유값)가 어떻게 갈리는지 본다\ngrain_evidence = model_events.groupby(\"Customer ID\").agg(\n    rows_size=(\"line_id\", \"size\"),\n    prices_count=(\"Price\", \"count\"),\n    invoices_nunique=(\"Invoice\", \"nunique\"),\n).reset_index()\nprint(grain_evidence.to_string(index=False))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 같은 그룹에서 size(행 수)·count(비결측)·nunique(고유값)가 어떻게 갈리는지 본다\ngrain_evidence = model_events.groupby(\"Customer ID\").agg(\n    rows_size=(\"line_id\", \"size\"),\n",
+                  "    prices_count=(\"Price\", \"count\"),\n    invoices_nunique=(\"Invoice\", \"nunique\"),\n",
+                  ").reset_index()\nprint(grain_evidence.to_string(index=False))"
+                ]
+              },
+              "static_output": " Customer ID  rows_size  prices_count  invoices_nunique\n       13085          4             4                 1\n       16321          2             2                 1",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-gb-md-feature",
+      "type": "markdown",
+      "source": "상품 줄 4개가 같은 송장이라면 `size=4`, `Invoice.nunique=1`입니다. 이제 고객 한 명이 한 행인 피처 테이블을 만듭니다.\n\n### 고객 피처 테이블을 만듭니다"
+    },
+    {
+      "id": "nb-gb-feature",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "거래 6행을 고객 한 명당 한 행의 피처 테이블 2행으로 접는다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 최신성 피처의 기준 시각을 데이터 최댓값보다 뒤로 고정한다\nREFERENCE_TIME = pd.Timestamp(\"2009-12-02 00:00:00\")\n# 거래 6행을 고객 1명당 1행 피처로 접는다\nfeature_table = model_events.groupby(\"Customer ID\").agg(\n    n_lines=(\"line_id\", \"size\"),\n    n_invoices=(\"Invoice\", \"nunique\"),\n    net_units=(\"Quantity\", \"sum\"),\n    net_amount=(\"line_amount\", \"sum\"),\n    # 커스텀 집계: 취소 송장 줄 수를 고객별로 센다\n    cancel_lines=(\"Invoice\", lambda s: s.str.startswith(\"C\").sum()),\n    last_event=(\"InvoiceDate\", \"max\"),\n).reset_index()\n# 마지막 거래로부터 경과 시간(시간 단위) 최신성 피처\nfeature_table[\"hours_since_last\"] = (\n    (REFERENCE_TIME - feature_table[\"last_event\"]).dt.total_seconds() / 3600\n).round(2)\n# 원시 타임스탬프는 빼고 파생값만 피처로 남긴다\nfeature_table = feature_table.drop(columns=\"last_event\")\nrecord(\"7.4\", \"model_events\", \"feature_table\", feature_table,\n       \"n_lines,n_invoices,net_units,net_amount,cancel_lines,hours_since_last\",\n       \"거래 6행을 고객 2행으로 집계\")\nprint(feature_table.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    n_lines=(\"line_id\", \"size\"),"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    n_lines=(\"line_id\", \"size\"),"
+                ]
+              },
+              "static_output": " Customer ID  n_lines  n_invoices  net_units  net_amount  cancel_lines  hours_since_last\n       13085        4           1         84       346.2             0             16.25\n       16321        2           1        -18       -45.3             2             13.45",
+              "reveal_on_complete": false,
+              "hints": [
+                "고객별 상품 줄 수는 `size`로 셉니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 최신성 피처의 기준 시각을 데이터 최댓값보다 뒤로 고정한다\nREFERENCE_TIME = pd.Timestamp(\"2009-12-02 00:00:00\")\n# 거래 6행을 고객 1명당 1행 피처로 접는다\nfeature_table = model_events.groupby(\"Customer ID\").agg(\n    n_lines=(\"line_id\", \"size\"),\n    n_invoices=(\"Invoice\", \"nunique\"),\n    net_units=(\"Quantity\", \"sum\"),\n    net_amount=(\"line_amount\", \"sum\"),\n    # 커스텀 집계: 취소 송장 줄 수를 고객별로 센다\n    cancel_lines=(\"Invoice\", lambda s: s.str.startswith(\"C\").sum()),\n    last_event=(\"InvoiceDate\", \"max\"),\n).reset_index()\n# 마지막 거래로부터 경과 시간(시간 단위) 최신성 피처\nfeature_table[\"hours_since_last\"] = (\n    (REFERENCE_TIME - feature_table[\"last_event\"]).dt.total_seconds() / 3600\n).round(2)\n# 원시 타임스탬프는 빼고 파생값만 피처로 남긴다\nfeature_table = feature_table.drop(columns=\"last_event\")\nrecord(\"7.4\", \"model_events\", \"feature_table\", feature_table,\n       \"n_lines,n_invoices,net_units,net_amount,cancel_lines,hours_since_last\",\n       \"거래 6행을 고객 2행으로 집계\")\nprint(feature_table.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    n_lines=(\"line_id\", \"size\"),"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    net_amount=(\"line_amount\", \"sum\"),"
+                },
+                {
+                  "id": "s3",
+                  "answer": "feature_table = feature_table.drop(columns=\"last_event\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    n_lines=(\"line_id\", \"size\"),",
+                  "    net_amount=(\"line_amount\", \"sum\"),",
+                  "feature_table = feature_table.drop(columns=\"last_event\")"
+                ]
+              },
+              "static_output": " Customer ID  n_lines  n_invoices  net_units  net_amount  cancel_lines  hours_since_last\n       13085        4           1         84       346.2             0             16.25\n       16321        2           1        -18       -45.3             2             13.45",
+              "reveal_on_complete": true,
+              "distractors": [
+                "    n_lines=(\"line_id\", \"nunique\"),",
+                "    net_amount=(\"line_amount\", \"mean\"),",
+                "feature_table = feature_table.drop(columns=\"Customer ID\")"
+              ],
+              "hints": [
+                "줄 수는 `size`, 순금액은 `sum`, 시각 열은 경과 시간으로 바꾼 뒤 원본 `last_event`를 떨굽니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 최신성 피처의 기준 시각을 데이터 최댓값보다 뒤로 고정한다\nREFERENCE_TIME = pd.Timestamp(\"2009-12-02 00:00:00\")\n# 거래 6행을 고객 1명당 1행 피처로 접는다\nfeature_table = model_events.groupby(\"Customer ID\").agg(\n    n_lines=(\"line_id\", \"size\"),\n    n_invoices=(\"Invoice\", \"nunique\"),\n    net_units=(\"Quantity\", \"sum\"),\n    net_amount=(\"line_amount\", \"sum\"),\n    # 커스텀 집계: 취소 송장 줄 수를 고객별로 센다\n    cancel_lines=(\"Invoice\", lambda s: s.str.startswith(\"C\").sum()),\n    last_event=(\"InvoiceDate\", \"max\"),\n).reset_index()\n# 마지막 거래로부터 경과 시간(시간 단위) 최신성 피처\nfeature_table[\"hours_since_last\"] = (\n    (REFERENCE_TIME - feature_table[\"last_event\"]).dt.total_seconds() / 3600\n).round(2)\n# 원시 타임스탬프는 빼고 파생값만 피처로 남긴다\nfeature_table = feature_table.drop(columns=\"last_event\")\nrecord(\"7.4\", \"model_events\", \"feature_table\", feature_table,\n       \"n_lines,n_invoices,net_units,net_amount,cancel_lines,hours_since_last\",\n       \"거래 6행을 고객 2행으로 집계\")\nprint(feature_table.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 최신성 피처의 기준 시각을 데이터 최댓값보다 뒤로 고정한다\nREFERENCE_TIME = pd.Timestamp(\"2009-12-02 00:00:00\")\n# 거래 6행을 고객 1명당 1행 피처로 접는다\nfeature_table = model_events.groupby(\"Customer ID\").agg(\n    n_lines=(\"line_id\", \"size\"),\n    n_invoices=(\"Invoice\", \"nunique\"),\n    net_units=(\"Quantity\", \"sum\"),\n    net_amount=(\"line_amount\", \"sum\"),\n    # 커스텀 집계: 취소 송장 줄 수를 고객별로 센다\n    cancel_lines=(\"Invoice\", lambda s: s.str.startswith(\"C\").sum()),\n    last_event=(\"InvoiceDate\", \"max\"),\n).reset_index()\n# 마지막 거래로부터 경과 시간(시간 단위) 최신성 피처\nfeature_table[\"hours_since_last\"] = (\n    (REFERENCE_TIME - feature_table[\"last_event\"]).dt.total_seconds() / 3600\n).round(2)\n# 원시 타임스탬프는 빼고 파생값만 피처로 남긴다\nfeature_table = feature_table.drop(columns=\"last_event\")\nrecord(\"7.4\", \"model_events\", \"feature_table\", feature_table,\n       \"n_lines,n_invoices,net_units,net_amount,cancel_lines,hours_since_last\",\n       \"거래 6행을 고객 2행으로 집계\")\nprint(feature_table.to_string(index=False))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 최신성 피처의 기준 시각을 데이터 최댓값보다 뒤로 고정한다\nREFERENCE_TIME = pd.Timestamp(\"2009-12-02 00:00:00\")\n# 거래 6행을 고객 1명당 1행 피처로 접는다\nfeature_table = model_events.groupby(\"Customer ID\").agg(\n    n_lines=(\"line_id\", \"size\"),\n    n_invoices=(\"Invoice\", \"nunique\"),\n    net_units=(\"Quantity\", \"sum\"),\n    net_amount=(\"line_amount\", \"sum\"),\n",
+                  "    # 커스텀 집계: 취소 송장 줄 수를 고객별로 센다\n    cancel_lines=(\"Invoice\", lambda s: s.str.startswith(\"C\").sum()),\n    last_event=(\"InvoiceDate\", \"max\"),\n).reset_index()\n# 마지막 거래로부터 경과 시간(시간 단위) 최신성 피처\nfeature_table[\"hours_since_last\"] = (\n    (REFERENCE_TIME - feature_table[\"last_event\"]).dt.total_seconds() / 3600\n).round(2)\n",
+                  "# 원시 타임스탬프는 빼고 파생값만 피처로 남긴다\nfeature_table = feature_table.drop(columns=\"last_event\")\nrecord(\"7.4\", \"model_events\", \"feature_table\", feature_table,\n       \"n_lines,n_invoices,net_units,net_amount,cancel_lines,hours_since_last\",\n       \"거래 6행을 고객 2행으로 집계\")\nprint(feature_table.to_string(index=False))"
+                ]
+              },
+              "static_output": " Customer ID  n_lines  n_invoices  net_units  net_amount  cancel_lines  hours_since_last\n       13085        4           1         84       346.2             0             16.25\n       16321        2           1        -18       -45.3             2             13.45",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-gb-md-transform",
+      "type": "markdown",
+      "source": "`agg`는 6행을 2행으로 줄입니다. 반대로 그룹 통계를 원래 행 길이로 되돌려야 할 때는 `transform`을 씁니다.\n\n### 원래 행 길이가 필요한 경우를 구분합니다"
+    },
+    {
+      "id": "nb-gb-transform",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "transform이 그룹 통계를 원래 행 길이로 되돌림을 보인다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# transform은 그룹 통계를 원래 행 길이로 되돌린다 (agg와 달리 행이 안 준다)\nmodel_events[\"customer_mean_amount\"] = model_events.groupby(\"Customer ID\")[\"line_amount\"].transform(\"mean\")\nprint(\"agg rows:\", len(feature_table), \"| transform rows:\", len(model_events))\nprint(\"rows path: 8 ->\", len(model_events), \"->\", len(feature_table))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "model_events[\"customer_mean_amount\"] = model_events.groupby(\"Customer ID\")[\"line_amount\"].transform(\"mean\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "model_events[\"customer_mean_amount\"] = model_events.groupby(\"Customer ID\")[\"line_amount\"].transform(\"mean\")"
+                ]
+              },
+              "static_output": "agg rows: 2 | transform rows: 6\nrows path: 8 -> 6 -> 2",
+              "reveal_on_complete": false,
+              "hints": [
+                "원래 행 길이를 유지하려면 `agg`가 아니라 `transform`을 씁니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# transform은 그룹 통계를 원래 행 길이로 되돌린다 (agg와 달리 행이 안 준다)\nmodel_events[\"customer_mean_amount\"] = model_events.groupby(\"Customer ID\")[\"line_amount\"].transform(\"mean\")\nprint(\"agg rows:\", len(feature_table), \"| transform rows:\", len(model_events))\nprint(\"rows path: 8 ->\", len(model_events), \"->\", len(feature_table))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "model_events[\"customer_mean_amount\"] = model_events.groupby(\"Customer ID\")[\"line_amount\"].transform(\"mean\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "model_events[\"customer_mean_amount\"] = model_events.groupby(\"Customer ID\")[\"line_amount\"].transform(\"mean\")"
+                ]
+              },
+              "static_output": "agg rows: 2 | transform rows: 6\nrows path: 8 -> 6 -> 2",
+              "reveal_on_complete": true,
+              "distractors": [
+                "model_events[\"customer_mean_amount\"] = model_events.groupby(\"Customer ID\")[\"line_amount\"].agg(\"mean\")"
+              ],
+              "hints": [
+                "`transform`은 집계값을 원래 6행 길이로 브로드캐스트합니다(`agg`는 2행으로 줄입니다)."
+              ]
+            },
+            "hard": {
+              "full_solution": "# transform은 그룹 통계를 원래 행 길이로 되돌린다 (agg와 달리 행이 안 준다)\nmodel_events[\"customer_mean_amount\"] = model_events.groupby(\"Customer ID\")[\"line_amount\"].transform(\"mean\")\nprint(\"agg rows:\", len(feature_table), \"| transform rows:\", len(model_events))\nprint(\"rows path: 8 ->\", len(model_events), \"->\", len(feature_table))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# transform은 그룹 통계를 원래 행 길이로 되돌린다 (agg와 달리 행이 안 준다)\nmodel_events[\"customer_mean_amount\"] = model_events.groupby(\"Customer ID\")[\"line_amount\"].transform(\"mean\")\nprint(\"agg rows:\", len(feature_table), \"| transform rows:\", len(model_events))\nprint(\"rows path: 8 ->\", len(model_events), \"->\", len(feature_table))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# transform은 그룹 통계를 원래 행 길이로 되돌린다 (agg와 달리 행이 안 준다)\nmodel_events[\"customer_mean_amount\"] = model_events.groupby(\"Customer ID\")[\"line_amount\"].transform(\"mean\")\nprint(\"agg rows:\", len(feature_table), \"| transform rows:\", len(model_events))\n",
+                  "print(\"rows path: 8 ->\", len(model_events), \"->\", len(feature_table))"
+                ]
+              },
+              "static_output": "agg rows: 2 | transform rows: 6\nrows path: 8 -> 6 -> 2",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-gb-ai",
+      "type": "markdown",
+      "source": "거래 6행을 고객 2행으로 접으며 상품 줄 수와 주문 건수를 구분했습니다. AI에 집계를 맡길 때는 그룹 키·결측 키 정책·집계 기간·결과 한 행의 뜻을 먼저 고정합니다.\n\n### 이 상황에서 AI에게 집계를 요청합니다\n\n**[요청]**\n> `audited_events`에서 고객 한 명당 한 행인 피처 테이블을 만들어 주세요. 고객 ID 결측 행은 먼저 개수와 금액 합계를 보고한 뒤 피처 계산에서만 제외해 주세요. 피처는 상품 줄 수 `n_lines`, 서로 다른 송장 수 `n_invoices`, 수량 합계, 금액 합계, `C` 송장 줄 수, 기준 시각 `2009-12-02 00:00:00`부터 마지막 사건까지의 시간으로 구성하고, 상품 줄 수와 주문 건수를 같은 이름으로 부르지 마세요. 입력 8행·식별 가능 6행·고객 피처 2행, `Customer ID` 유일성, 식별 가능 행의 금액 합계 보존, 마지막 사건이 기준 시각보다 앞서는지를 `assert`로 확인해 주세요.\n\n그룹 키와 결과 한 행의 뜻, 집계 기간, 결측 키 정책을 요청에 먼저 고정했습니다. AI가 만든 집계식이 짧더라도 이 계약을 통과해야 합니다."
+    },
+    {
+      "id": "nb-gb-contract",
+      "type": "markdown",
+      "source": "`agg`는 6행을 고객 2행으로 접고 `transform`은 6행을 유지합니다. 만들 피처의 단위가 어느 연산을 쓸지 정합니다.\n\n### 고객 피처의 그레인과 보존식을 계약으로 만듭니다\n\n**그레인(grain)**은 결과 한 행이 무엇을 뜻하는지 나타냅니다. 이 절의 반복 정보는 `docs/customer-feature-contract.md`에 두고, 기계적으로 판정 가능한 키 유일성·행 수·금액 합·시간 경계만 `tests/test_customer_feature_grain.py`가 확인합니다.\n\n```markdown\n# docs/customer-feature-contract.md의 정적 발췌\n- output grain: 고객 한 명당 한 행\n- population key: 식별 가능한 `Customer ID`\n- source rows: 8, identified rows: 6, expected customers: 2\n- amount invariant: 고객 피처 금액 합 = 식별 가능 거래 금액 합 = 300.90\n- as_of: 2009-12-02 00:00:00, 모든 원천 사건은 as_of 미만\n- 결측 고객 거래 2행은 삭제하지 않고 감사 갈래에 보존\n```\n\n| 단계 | 한 행의 뜻 | 행 수 | 키/합계 검사 |\n|---|---|---:|---|\n| `audited_events` | 거래 상품 줄 | 8 | 원천 보존 |\n| `model_events` | 고객을 식별할 수 있는 상품 줄 | 6 | 금액 `300.90` |\n| `feature_table` | 고객 | 2 | `Customer ID` 유일 |\n\n```text\ntest_customer_feature_grain.py\ntest_stage_rows_8_to_6_to_2=PASS\ntest_customer_key_unique=PASS\ntest_amount_300_90_preserved=PASS\ntest_max_event_before_as_of=PASS\n```\n\n> <span data-color=\"emphasis\">**다음 요청**</span> — 고객 한 명당 한 행이라는 grain과 집계 보존식, 기준 시각 이전 최대 시각을 테스트로 고정해 주세요."
+    },
+    {
+      "id": "nb-gb-md-verify",
+      "type": "markdown",
+      "source": "### 그레인과 합계를 검증합니다"
+    },
+    {
+      "id": "nb-gb-verify",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "고객 키 유일성과 8→6→2 그레인, 금액 보존을 검증한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 6행 -> 2행 집계 그레인이 맞는지\nassert len(model_events) == 6 and len(feature_table) == 2\n# 집계 후 고객 키가 유일한지 (조인 팬아웃 방지 전제)\nassert feature_table[\"Customer ID\"].is_unique\nassert feature_table[\"n_lines\"].sum() == len(model_events)\nassert feature_table[\"n_invoices\"].sum() == 2\n# 집계가 금액 총합을 보존했는지\nassert round(feature_table[\"net_amount\"].sum(), 2) == round(model_events[\"line_amount\"].sum(), 2) == 300.90\nassert model_events[\"InvoiceDate\"].max() < REFERENCE_TIME\nassert len(model_events[\"customer_mean_amount\"]) == 6\nprint(\"7.4 checks passed | 8 -> 6 -> 2 | customer key unique\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert feature_table[\"Customer ID\"].is_unique"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert feature_table[\"Customer ID\"].is_unique"
+                ]
+              },
+              "static_output": "7.4 checks passed | 8 -> 6 -> 2 | customer key unique",
+              "reveal_on_complete": false,
+              "hints": [
+                "피처 테이블에서 고객 키는 유일(`is_unique`)해야 합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 6행 -> 2행 집계 그레인이 맞는지\nassert len(model_events) == 6 and len(feature_table) == 2\n# 집계 후 고객 키가 유일한지 (조인 팬아웃 방지 전제)\nassert feature_table[\"Customer ID\"].is_unique\nassert feature_table[\"n_lines\"].sum() == len(model_events)\nassert feature_table[\"n_invoices\"].sum() == 2\n# 집계가 금액 총합을 보존했는지\nassert round(feature_table[\"net_amount\"].sum(), 2) == round(model_events[\"line_amount\"].sum(), 2) == 300.90\nassert model_events[\"InvoiceDate\"].max() < REFERENCE_TIME\nassert len(model_events[\"customer_mean_amount\"]) == 6\nprint(\"7.4 checks passed | 8 -> 6 -> 2 | customer key unique\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert len(model_events) == 6 and len(feature_table) == 2"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert feature_table[\"Customer ID\"].is_unique"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert feature_table[\"n_lines\"].sum() == len(model_events)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert len(model_events) == 6 and len(feature_table) == 2",
+                  "assert feature_table[\"Customer ID\"].is_unique",
+                  "assert feature_table[\"n_lines\"].sum() == len(model_events)"
+                ]
+              },
+              "static_output": "7.4 checks passed | 8 -> 6 -> 2 | customer key unique",
+              "reveal_on_complete": true,
+              "distractors": [
+                "assert len(model_events) == 8 and len(feature_table) == 6",
+                "assert feature_table[\"Customer ID\"].is_monotonic",
+                "assert feature_table[\"n_lines\"].sum() == len(feature_table)"
+              ],
+              "hints": [
+                "집계 후 고객 2행·거래 6행이고, 고객 키는 유일하며, 줄 수 합은 거래 행 수와 같습니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 6행 -> 2행 집계 그레인이 맞는지\nassert len(model_events) == 6 and len(feature_table) == 2\n# 집계 후 고객 키가 유일한지 (조인 팬아웃 방지 전제)\nassert feature_table[\"Customer ID\"].is_unique\nassert feature_table[\"n_lines\"].sum() == len(model_events)\nassert feature_table[\"n_invoices\"].sum() == 2\n# 집계가 금액 총합을 보존했는지\nassert round(feature_table[\"net_amount\"].sum(), 2) == round(model_events[\"line_amount\"].sum(), 2) == 300.90\nassert model_events[\"InvoiceDate\"].max() < REFERENCE_TIME\nassert len(model_events[\"customer_mean_amount\"]) == 6\nprint(\"7.4 checks passed | 8 -> 6 -> 2 | customer key unique\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 6행 -> 2행 집계 그레인이 맞는지\nassert len(model_events) == 6 and len(feature_table) == 2\n# 집계 후 고객 키가 유일한지 (조인 팬아웃 방지 전제)\nassert feature_table[\"Customer ID\"].is_unique\nassert feature_table[\"n_lines\"].sum() == len(model_events)\nassert feature_table[\"n_invoices\"].sum() == 2\n# 집계가 금액 총합을 보존했는지\nassert round(feature_table[\"net_amount\"].sum(), 2) == round(model_events[\"line_amount\"].sum(), 2) == 300.90\nassert model_events[\"InvoiceDate\"].max() < REFERENCE_TIME\nassert len(model_events[\"customer_mean_amount\"]) == 6\nprint(\"7.4 checks passed | 8 -> 6 -> 2 | customer key unique\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 6행 -> 2행 집계 그레인이 맞는지\nassert len(model_events) == 6 and len(feature_table) == 2\n# 집계 후 고객 키가 유일한지 (조인 팬아웃 방지 전제)\nassert feature_table[\"Customer ID\"].is_unique\nassert feature_table[\"n_lines\"].sum() == len(model_events)\n",
+                  "assert feature_table[\"n_invoices\"].sum() == 2\n# 집계가 금액 총합을 보존했는지\nassert round(feature_table[\"net_amount\"].sum(), 2) == round(model_events[\"line_amount\"].sum(), 2) == 300.90\nassert model_events[\"InvoiceDate\"].max() < REFERENCE_TIME\n",
+                  "assert len(model_events[\"customer_mean_amount\"]) == 6\nprint(\"7.4 checks passed | 8 -> 6 -> 2 | customer key unique\")"
+                ]
+              },
+              "static_output": "7.4 checks passed | 8 -> 6 -> 2 | customer key unique",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-gb-outro",
+      "type": "markdown",
+      "source": "> **다음 연결**: 7.5는 이 `feature_table`에 7.1에서 준비한 고객 차원을 붙이고, 결합 전후 키와 합계를 감사합니다.\n\n### 데이터 출처\n\n집계 입력은 7.3의 `model_events`이며 새 원천을 만들지 않았습니다."
+    },
+    {
+      "id": "nb-mc-md-schema",
+      "type": "markdown",
+      "source": "### 7.1 배치의 스키마 계약을 회수합니다\n\n7.1의 `batch_a`·`batch_b`가 같은 열·타입 계약을 통과해 `raw_events` 8행이 됐습니다. 여기서 배치를 다시 만들지 않고, `Price`가 `UnitPrice`로 들어오는 반례로 스키마 차이를 결합 전에 차단합니다."
+    },
+    {
+      "id": "nb-mc-schema",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "배치 스키마 일치를 확인하고 열 이름 반례를 결합 전에 잡는다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 세로 결합 전에 두 배치의 열·타입이 같은지 먼저 확인한다\nsame_schema = batch_a.columns.equals(batch_b.columns) and batch_a.dtypes.equals(batch_b.dtypes)\n# 열 이름이 어긋난 반례를 일부러 만들어 결합 사고를 재현한다\nbad_batch_b = batch_b.rename(columns={\"Price\": \"UnitPrice\"})\n# 어느 쪽에만 있는 열인지 차집합으로 진단한다\nschema_diff = {\n    \"only_batch_a\": sorted(set(batch_a.columns) - set(bad_batch_b.columns)),\n    \"only_bad_batch_b\": sorted(set(bad_batch_b.columns) - set(batch_a.columns)),\n}\nprint(\"lineage rows:\", len(batch_a), \"+\", len(batch_b), \"=\", len(raw_events))\nprint(\"same schema:\", same_schema)\nprint(\"Price/UnitPrice diff:\", schema_diff)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "same_schema = batch_a.columns.equals(batch_b.columns) and batch_a.dtypes.equals(batch_b.dtypes)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "same_schema = batch_a.columns.equals(batch_b.columns) and batch_a.dtypes.equals(batch_b.dtypes)"
+                ]
+              },
+              "static_output": "lineage rows: 4 + 4 = 8\nsame schema: True\nPrice/UnitPrice diff: {'only_batch_a': ['Price'], 'only_bad_batch_b': ['UnitPrice']}",
+              "reveal_on_complete": false,
+              "hints": [
+                "열 이름과 dtype이 모두 같아야 같은 스키마입니다 — 두 조건을 `and`로 묶습니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 세로 결합 전에 두 배치의 열·타입이 같은지 먼저 확인한다\nsame_schema = batch_a.columns.equals(batch_b.columns) and batch_a.dtypes.equals(batch_b.dtypes)\n# 열 이름이 어긋난 반례를 일부러 만들어 결합 사고를 재현한다\nbad_batch_b = batch_b.rename(columns={\"Price\": \"UnitPrice\"})\n# 어느 쪽에만 있는 열인지 차집합으로 진단한다\nschema_diff = {\n    \"only_batch_a\": sorted(set(batch_a.columns) - set(bad_batch_b.columns)),\n    \"only_bad_batch_b\": sorted(set(bad_batch_b.columns) - set(batch_a.columns)),\n}\nprint(\"lineage rows:\", len(batch_a), \"+\", len(batch_b), \"=\", len(raw_events))\nprint(\"same schema:\", same_schema)\nprint(\"Price/UnitPrice diff:\", schema_diff)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "same_schema = batch_a.columns.equals(batch_b.columns) and batch_a.dtypes.equals(batch_b.dtypes)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "bad_batch_b = batch_b.rename(columns={\"Price\": \"UnitPrice\"})"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "same_schema = batch_a.columns.equals(batch_b.columns) and batch_a.dtypes.equals(batch_b.dtypes)",
+                  "bad_batch_b = batch_b.rename(columns={\"Price\": \"UnitPrice\"})"
+                ]
+              },
+              "static_output": "lineage rows: 4 + 4 = 8\nsame schema: True\nPrice/UnitPrice diff: {'only_batch_a': ['Price'], 'only_bad_batch_b': ['UnitPrice']}",
+              "reveal_on_complete": true,
+              "distractors": [
+                "same_schema = batch_a.columns.equals(batch_b.columns) or batch_a.dtypes.equals(batch_b.dtypes)",
+                "bad_batch_b = batch_b.rename(columns={\"UnitPrice\": \"Price\"})"
+              ],
+              "hints": [
+                "스키마가 같으려면 열과 dtype이 모두 같아야 하며(`and`), 반례는 `Price`를 `UnitPrice`로 바꾼 사본입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 세로 결합 전에 두 배치의 열·타입이 같은지 먼저 확인한다\nsame_schema = batch_a.columns.equals(batch_b.columns) and batch_a.dtypes.equals(batch_b.dtypes)\n# 열 이름이 어긋난 반례를 일부러 만들어 결합 사고를 재현한다\nbad_batch_b = batch_b.rename(columns={\"Price\": \"UnitPrice\"})\n# 어느 쪽에만 있는 열인지 차집합으로 진단한다\nschema_diff = {\n    \"only_batch_a\": sorted(set(batch_a.columns) - set(bad_batch_b.columns)),\n    \"only_bad_batch_b\": sorted(set(bad_batch_b.columns) - set(batch_a.columns)),\n}\nprint(\"lineage rows:\", len(batch_a), \"+\", len(batch_b), \"=\", len(raw_events))\nprint(\"same schema:\", same_schema)\nprint(\"Price/UnitPrice diff:\", schema_diff)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 세로 결합 전에 두 배치의 열·타입이 같은지 먼저 확인한다\nsame_schema = batch_a.columns.equals(batch_b.columns) and batch_a.dtypes.equals(batch_b.dtypes)\n# 열 이름이 어긋난 반례를 일부러 만들어 결합 사고를 재현한다\nbad_batch_b = batch_b.rename(columns={\"Price\": \"UnitPrice\"})\n# 어느 쪽에만 있는 열인지 차집합으로 진단한다\nschema_diff = {\n    \"only_batch_a\": sorted(set(batch_a.columns) - set(bad_batch_b.columns)),\n    \"only_bad_batch_b\": sorted(set(bad_batch_b.columns) - set(batch_a.columns)),\n}\nprint(\"lineage rows:\", len(batch_a), \"+\", len(batch_b), \"=\", len(raw_events))\nprint(\"same schema:\", same_schema)\nprint(\"Price/UnitPrice diff:\", schema_diff)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 세로 결합 전에 두 배치의 열·타입이 같은지 먼저 확인한다\nsame_schema = batch_a.columns.equals(batch_b.columns) and batch_a.dtypes.equals(batch_b.dtypes)\n# 열 이름이 어긋난 반례를 일부러 만들어 결합 사고를 재현한다\nbad_batch_b = batch_b.rename(columns={\"Price\": \"UnitPrice\"})\n# 어느 쪽에만 있는 열인지 차집합으로 진단한다\nschema_diff = {\n",
+                  "    \"only_batch_a\": sorted(set(batch_a.columns) - set(bad_batch_b.columns)),\n    \"only_bad_batch_b\": sorted(set(bad_batch_b.columns) - set(batch_a.columns)),\n}\n",
+                  "print(\"lineage rows:\", len(batch_a), \"+\", len(batch_b), \"=\", len(raw_events))\nprint(\"same schema:\", same_schema)\nprint(\"Price/UnitPrice diff:\", schema_diff)"
+                ]
+              },
+              "static_output": "lineage rows: 4 + 4 = 8\nsame schema: True\nPrice/UnitPrice diff: {'only_batch_a': ['Price'], 'only_bad_batch_b': ['UnitPrice']}",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-mc-md-match",
+      "type": "markdown",
+      "source": "`bad_batch_b`는 오류를 관찰하기 위한 사본일 뿐 공통 원천에 이어 붙이지 않습니다.\n\n### 이벤트 그레인에서 미매칭률을 확인합니다"
+    },
+    {
+      "id": "nb-mc-match",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "거래에 고객 차원을 m:1 left join하고 미매칭률을 측정한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 거래에 고객 차원을 m:1 left join — validate로 관계를 강제, indicator로 매칭 출처 표시\nevent_join = audited_events.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"m:1\", indicator=True\n)\n# both/left_only/right_only 분포로 매칭 품질을 본다\nmatch_counts = event_join[\"_merge\"].value_counts().to_dict()\nprint(\"rows:\", len(audited_events), \"->\", len(event_join))\nprint(\"match distribution:\", match_counts)\nprint(\"match rate:\", f'{event_join[\"_merge\"].eq(\"both\").mean():.1%}')\n# 고객이 안 붙은 행의 line_id를 추적한다\nprint(\"left_only line_id:\", event_join.loc[event_join[\"_merge\"].eq(\"left_only\"), \"line_id\"].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "event_join = audited_events.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"m:1\", indicator=True\n)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "event_join = audited_events.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"m:1\", indicator=True\n)"
+                ]
+              },
+              "static_output": "rows: 8 -> 8\nmatch distribution: {'both': 6, 'left_only': 2, 'right_only': 0}\nmatch rate: 75.0%\nleft_only line_id: [7, 8]",
+              "reveal_on_complete": false,
+              "hints": [
+                "거래에 차원을 붙이는 관계는 `m:1`이고, 미매칭 행을 남기려면 `how=\"left\"`입니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 거래에 고객 차원을 m:1 left join — validate로 관계를 강제, indicator로 매칭 출처 표시\nevent_join = audited_events.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"m:1\", indicator=True\n)\n# both/left_only/right_only 분포로 매칭 품질을 본다\nmatch_counts = event_join[\"_merge\"].value_counts().to_dict()\nprint(\"rows:\", len(audited_events), \"->\", len(event_join))\nprint(\"match distribution:\", match_counts)\nprint(\"match rate:\", f'{event_join[\"_merge\"].eq(\"both\").mean():.1%}')\n# 고객이 안 붙은 행의 line_id를 추적한다\nprint(\"left_only line_id:\", event_join.loc[event_join[\"_merge\"].eq(\"left_only\"), \"line_id\"].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "event_join = audited_events.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"m:1\", indicator=True\n)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "event_join = audited_events.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"m:1\", indicator=True\n)"
+                ]
+              },
+              "static_output": "rows: 8 -> 8\nmatch distribution: {'both': 6, 'left_only': 2, 'right_only': 0}\nmatch rate: 75.0%\nleft_only line_id: [7, 8]",
+              "reveal_on_complete": true,
+              "distractors": [
+                "event_join = audited_events.merge(\n    customer_dim, on=\"Customer ID\", how=\"inner\", validate=\"1:1\", indicator=True\n)"
+              ],
+              "hints": [
+                "거래는 고객이 여러 번(다), 차원은 한 번(일)이라 `m:1`이고, 미매칭을 보려면 `how=\"left\"`로 남깁니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 거래에 고객 차원을 m:1 left join — validate로 관계를 강제, indicator로 매칭 출처 표시\nevent_join = audited_events.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"m:1\", indicator=True\n)\n# both/left_only/right_only 분포로 매칭 품질을 본다\nmatch_counts = event_join[\"_merge\"].value_counts().to_dict()\nprint(\"rows:\", len(audited_events), \"->\", len(event_join))\nprint(\"match distribution:\", match_counts)\nprint(\"match rate:\", f'{event_join[\"_merge\"].eq(\"both\").mean():.1%}')\n# 고객이 안 붙은 행의 line_id를 추적한다\nprint(\"left_only line_id:\", event_join.loc[event_join[\"_merge\"].eq(\"left_only\"), \"line_id\"].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 거래에 고객 차원을 m:1 left join — validate로 관계를 강제, indicator로 매칭 출처 표시\nevent_join = audited_events.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"m:1\", indicator=True\n)\n# both/left_only/right_only 분포로 매칭 품질을 본다\nmatch_counts = event_join[\"_merge\"].value_counts().to_dict()\nprint(\"rows:\", len(audited_events), \"->\", len(event_join))\nprint(\"match distribution:\", match_counts)\nprint(\"match rate:\", f'{event_join[\"_merge\"].eq(\"both\").mean():.1%}')\n# 고객이 안 붙은 행의 line_id를 추적한다\nprint(\"left_only line_id:\", event_join.loc[event_join[\"_merge\"].eq(\"left_only\"), \"line_id\"].tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 거래에 고객 차원을 m:1 left join — validate로 관계를 강제, indicator로 매칭 출처 표시\nevent_join = audited_events.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"m:1\", indicator=True\n)\n",
+                  "# both/left_only/right_only 분포로 매칭 품질을 본다\nmatch_counts = event_join[\"_merge\"].value_counts().to_dict()\nprint(\"rows:\", len(audited_events), \"->\", len(event_join))\nprint(\"match distribution:\", match_counts)\n",
+                  "print(\"match rate:\", f'{event_join[\"_merge\"].eq(\"both\").mean():.1%}')\n# 고객이 안 붙은 행의 line_id를 추적한다\nprint(\"left_only line_id:\", event_join.loc[event_join[\"_merge\"].eq(\"left_only\"), \"line_id\"].tolist())"
+                ]
+              },
+              "static_output": "rows: 8 -> 8\nmatch distribution: {'both': 6, 'left_only': 2, 'right_only': 0}\nmatch rate: 75.0%\nleft_only line_id: [7, 8]",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-mc-md-feature",
+      "type": "markdown",
+      "source": "미매칭 2건은 고객 미식별 거래(`line_id` 7·8)입니다. 이제 고객 피처에는 차원을 1:1로 붙입니다.\n\n### 고객 피처에는 차원을 1:1로 붙입니다"
+    },
+    {
+      "id": "nb-mc-feature",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "고객 피처에 차원을 1:1로 붙이고 팬아웃 0을 확인한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 조인 전 행 수·금액을 기록해 팬아웃 여부를 사후 확인한다\nbefore_rows = len(feature_table)\nbefore_amount = feature_table[\"net_amount\"].sum()\n# 고객 피처에 차원을 1:1로 붙인다 (키가 유일하므로 행이 안 는다)\nfeature_table = feature_table.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n)\n# 1:1 결합·팬아웃 0을 장부에 기록\nrecord(\"7.5\", \"feature_table\", \"feature_table\", feature_table,\n       \"customer_country\", \"고객 차원 1:1 결합; 팬아웃 0\")\n\nprint(feature_table[[\"Customer ID\", \"customer_country\", \"net_amount\"]].to_string(index=False))\n# 행 수 증가분이 0이어야 팬아웃 없음\nprint(\"feature fanout:\", len(feature_table) - before_rows)\nprint(\"amount diff:\", round(feature_table[\"net_amount\"].sum() - before_amount, 2))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "feature_table = feature_table.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "feature_table = feature_table.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n)"
+                ]
+              },
+              "static_output": " Customer ID customer_country  net_amount\n       13085   United Kingdom       346.2\n       16321        Australia       -45.3\nfeature fanout: 0\namount diff: 0.0",
+              "reveal_on_complete": false,
+              "hints": [
+                "고객 피처에 차원을 붙이는 관계는 `1:1`입니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 조인 전 행 수·금액을 기록해 팬아웃 여부를 사후 확인한다\nbefore_rows = len(feature_table)\nbefore_amount = feature_table[\"net_amount\"].sum()\n# 고객 피처에 차원을 1:1로 붙인다 (키가 유일하므로 행이 안 는다)\nfeature_table = feature_table.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n)\n# 1:1 결합·팬아웃 0을 장부에 기록\nrecord(\"7.5\", \"feature_table\", \"feature_table\", feature_table,\n       \"customer_country\", \"고객 차원 1:1 결합; 팬아웃 0\")\n\nprint(feature_table[[\"Customer ID\", \"customer_country\", \"net_amount\"]].to_string(index=False))\n# 행 수 증가분이 0이어야 팬아웃 없음\nprint(\"feature fanout:\", len(feature_table) - before_rows)\nprint(\"amount diff:\", round(feature_table[\"net_amount\"].sum() - before_amount, 2))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "feature_table = feature_table.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(\"feature fanout:\", len(feature_table) - before_rows)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "feature_table = feature_table.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n)",
+                  "print(\"feature fanout:\", len(feature_table) - before_rows)"
+                ]
+              },
+              "static_output": " Customer ID customer_country  net_amount\n       13085   United Kingdom       346.2\n       16321        Australia       -45.3\nfeature fanout: 0\namount diff: 0.0",
+              "reveal_on_complete": true,
+              "distractors": [
+                "feature_table = feature_table.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"m:1\"\n)",
+                "print(\"feature fanout:\", before_rows - len(feature_table))"
+              ],
+              "hints": [
+                "고객 피처는 고객 한 명이 한 행이라 차원과 `1:1`이고, 팬아웃은 결합 후 행 수 증가분입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 조인 전 행 수·금액을 기록해 팬아웃 여부를 사후 확인한다\nbefore_rows = len(feature_table)\nbefore_amount = feature_table[\"net_amount\"].sum()\n# 고객 피처에 차원을 1:1로 붙인다 (키가 유일하므로 행이 안 는다)\nfeature_table = feature_table.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n)\n# 1:1 결합·팬아웃 0을 장부에 기록\nrecord(\"7.5\", \"feature_table\", \"feature_table\", feature_table,\n       \"customer_country\", \"고객 차원 1:1 결합; 팬아웃 0\")\n\nprint(feature_table[[\"Customer ID\", \"customer_country\", \"net_amount\"]].to_string(index=False))\n# 행 수 증가분이 0이어야 팬아웃 없음\nprint(\"feature fanout:\", len(feature_table) - before_rows)\nprint(\"amount diff:\", round(feature_table[\"net_amount\"].sum() - before_amount, 2))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 조인 전 행 수·금액을 기록해 팬아웃 여부를 사후 확인한다\nbefore_rows = len(feature_table)\nbefore_amount = feature_table[\"net_amount\"].sum()\n# 고객 피처에 차원을 1:1로 붙인다 (키가 유일하므로 행이 안 는다)\nfeature_table = feature_table.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n)\n# 1:1 결합·팬아웃 0을 장부에 기록\nrecord(\"7.5\", \"feature_table\", \"feature_table\", feature_table,\n       \"customer_country\", \"고객 차원 1:1 결합; 팬아웃 0\")\n\nprint(feature_table[[\"Customer ID\", \"customer_country\", \"net_amount\"]].to_string(index=False))\n# 행 수 증가분이 0이어야 팬아웃 없음\nprint(\"feature fanout:\", len(feature_table) - before_rows)\nprint(\"amount diff:\", round(feature_table[\"net_amount\"].sum() - before_amount, 2))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 조인 전 행 수·금액을 기록해 팬아웃 여부를 사후 확인한다\nbefore_rows = len(feature_table)\nbefore_amount = feature_table[\"net_amount\"].sum()\n# 고객 피처에 차원을 1:1로 붙인다 (키가 유일하므로 행이 안 는다)\nfeature_table = feature_table.merge(\n    customer_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n)\n# 1:1 결합·팬아웃 0을 장부에 기록\nrecord(\"7.5\", \"feature_table\", \"feature_table\", feature_table,\n       \"customer_country\", \"고객 차원 1:1 결합; 팬아웃 0\")\n\n",
+                  "print(feature_table[[\"Customer ID\", \"customer_country\", \"net_amount\"]].to_string(index=False))\n# 행 수 증가분이 0이어야 팬아웃 없음\nprint(\"feature fanout:\", len(feature_table) - before_rows)\nprint(\"amount diff:\", round(feature_table[\"net_amount\"].sum() - before_amount, 2))"
+                ]
+              },
+              "static_output": " Customer ID customer_country  net_amount\n       13085   United Kingdom       346.2\n       16321        Australia       -45.3\nfeature fanout: 0\namount diff: 0.0",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-mc-ai",
+      "type": "markdown",
+      "source": "고객 피처에 차원을 1:1로 붙여 팬아웃 0을 확인했습니다. AI에 결합을 맡길 때는 스키마 계약·키 관계·보존할 기준 표·완료 수치를 명시합니다.\n\n### 이 상황에서 AI에게 결합 코드를 요청합니다\n\n**[요청]**\n> `batch_a`와 `batch_b`는 같은 종류의 거래 배치입니다. 먼저 열 이름·순서·dtype이 같은지 확인하고 같을 때만 `concat`으로 이어 주세요. 결과 `line_id`가 유일하고 행 수가 4+4=8인지 검증한 뒤, 이어 붙인 거래에 `customer_dim`의 국가를 `Customer ID`로 붙여 주세요. 거래는 고객당 여러 행이고 차원 키는 유일해야 하므로 `validate=\"m:1\"`, 거래 8행을 지키기 위해 `how=\"left\"`, 미매칭을 보기 위해 `indicator=True`를 쓰고, 결합 전후 행 수·고객 키 유일성·`_merge` 분포·미매칭 거래 키를 `assert`로 확인해 주세요. 고객 ID 결측 행을 임의로 제거하거나 채우지 마세요.\n\nAI가 결합 방법을 추측하지 않도록 스키마 계약, 키 관계, 보존할 기준 표, 완료 수치를 명시했습니다."
+    },
+    {
+      "id": "nb-mc-ci",
+      "type": "markdown",
+      "source": "고객 피처에는 차원을 `1:1`로 붙여 팬아웃 0·금액 보존을 확인했습니다. 앞의 `Price/UnitPrice` 스키마 drift와 오른쪽 중복 키(`MergeError`)는 정상 계약으로 즉시 되돌린 의도적 관찰이었습니다.\n\n### 반복 결합 검사는 hook·CI 차단으로 승격합니다\n\n**카디널리티(cardinality)**는 한 키가 양쪽 표에서 몇 행과 연결되는지를 뜻합니다. `Price/UnitPrice` drift와 오른쪽 중복 키는 사람이 매번 눈으로 찾기보다 `.github/workflows/data-contracts.yml`에서 같은 검증을 실행해 결합 전에 차단할 수 있습니다. 다만 미매칭 고객을 삭제할지 보존할지는 업무 정책이므로 CI가 결정하지 않습니다.\n\n```yaml\n# .github/workflows/data-contracts.yml의 정적 발췌\n- run: pytest tests/test_batch_schema.py\n- run: pytest tests/test_customer_join_cardinality.py\n- run: pytest tests/test_join_row_and_amount_preservation.py\n```\n\n아래 로그는 정적 예시입니다. drift는 가격 열을 둘로 갈라 각 4행을 결측으로 만들고, 중복 키는 8행을 12행으로 부풀릴 수 있어 결합 전에 차단됩니다.\n\n```text\ndata-contracts / pull_request\nbatch_schema: BLOCKED — unexpected_columns=[UnitPrice], missing_columns=[Price]\nright_key_cardinality: BLOCKED — Customer ID=13085 appears 2 times\nrow_amplification: would_be 8 -> 12\nrecovery: restore Price; deduplicate only from approved customer source; rerun\napproved_fixture: rows 8 -> 8; match_rate=75.0%; status=PASS\n```\n\n> <span data-color=\"emphasis\">**다음 요청**</span> — 배치 결합과 차원 JOIN의 schema·카디널리티 검사를 CI에 연결하고 실패 시 중복 키 예시만 출력해 주세요."
+    },
+    {
+      "id": "nb-mc-md-verify",
+      "type": "markdown",
+      "source": "### 오른쪽 중복 키는 결합 전에 차단합니다"
+    },
+    {
+      "id": "nb-mc-verify",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "중복 키가 validate로 차단됨을 보이고 결합 불변식을 검증한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 중복 키가 있는 차원을 만들어 1:1 위반을 유도한다\nduplicate_dim = pd.concat([customer_dim, customer_dim.iloc[[0]]], ignore_index=True)\ntry:\n    feature_table.drop(columns=\"customer_country\").merge(\n        duplicate_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n    )\n# validate='1:1'이 중복을 실제로 막는지 예외로 확인\nexcept pd.errors.MergeError as error:\n    print(\"blocked:\", type(error).__name__)\n\nassert same_schema\nassert len(event_join) == len(audited_events) == 8\nassert event_join[\"line_id\"].is_unique\n# 이벤트 조인 매칭 수가 6인지\nassert event_join[\"_merge\"].eq(\"both\").sum() == 6\nassert len(feature_table) == feature_table[\"Customer ID\"].nunique() == 2\n# 결합이 금액을 보존했는지\nassert round(feature_table[\"net_amount\"].sum(), 2) == 300.90\nprint(\"7.5 checks passed | event match 75.0% | feature fanout 0\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    print(\"blocked:\", type(error).__name__)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    print(\"blocked:\", type(error).__name__)"
+                ]
+              },
+              "static_output": "blocked: MergeError\n7.5 checks passed | event match 75.0% | feature fanout 0",
+              "reveal_on_complete": false,
+              "hints": [
+                "잡힌 예외의 이름(`MergeError`)을 출력합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 중복 키가 있는 차원을 만들어 1:1 위반을 유도한다\nduplicate_dim = pd.concat([customer_dim, customer_dim.iloc[[0]]], ignore_index=True)\ntry:\n    feature_table.drop(columns=\"customer_country\").merge(\n        duplicate_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n    )\n# validate='1:1'이 중복을 실제로 막는지 예외로 확인\nexcept pd.errors.MergeError as error:\n    print(\"blocked:\", type(error).__name__)\n\nassert same_schema\nassert len(event_join) == len(audited_events) == 8\nassert event_join[\"line_id\"].is_unique\n# 이벤트 조인 매칭 수가 6인지\nassert event_join[\"_merge\"].eq(\"both\").sum() == 6\nassert len(feature_table) == feature_table[\"Customer ID\"].nunique() == 2\n# 결합이 금액을 보존했는지\nassert round(feature_table[\"net_amount\"].sum(), 2) == 300.90\nprint(\"7.5 checks passed | event match 75.0% | feature fanout 0\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "except pd.errors.MergeError as error:"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert event_join[\"_merge\"].eq(\"both\").sum() == 6"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert len(feature_table) == feature_table[\"Customer ID\"].nunique() == 2"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "except pd.errors.MergeError as error:",
+                  "assert event_join[\"_merge\"].eq(\"both\").sum() == 6",
+                  "assert len(feature_table) == feature_table[\"Customer ID\"].nunique() == 2"
+                ]
+              },
+              "static_output": "blocked: MergeError\n7.5 checks passed | event match 75.0% | feature fanout 0",
+              "reveal_on_complete": true,
+              "distractors": [
+                "except pd.errors.MergeError as error:  # 중복이면 오히려 통과",
+                "assert event_join[\"_merge\"].eq(\"both\").sum() == 8",
+                "assert len(feature_table) == feature_table[\"Customer ID\"].nunique() == 6"
+              ],
+              "hints": [
+                "중복 오른쪽 키는 `MergeError`로 잡히고, 이벤트 매칭은 6건(both), 고객 피처는 2행·유일 키입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 중복 키가 있는 차원을 만들어 1:1 위반을 유도한다\nduplicate_dim = pd.concat([customer_dim, customer_dim.iloc[[0]]], ignore_index=True)\ntry:\n    feature_table.drop(columns=\"customer_country\").merge(\n        duplicate_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n    )\n# validate='1:1'이 중복을 실제로 막는지 예외로 확인\nexcept pd.errors.MergeError as error:\n    print(\"blocked:\", type(error).__name__)\n\nassert same_schema\nassert len(event_join) == len(audited_events) == 8\nassert event_join[\"line_id\"].is_unique\n# 이벤트 조인 매칭 수가 6인지\nassert event_join[\"_merge\"].eq(\"both\").sum() == 6\nassert len(feature_table) == feature_table[\"Customer ID\"].nunique() == 2\n# 결합이 금액을 보존했는지\nassert round(feature_table[\"net_amount\"].sum(), 2) == 300.90\nprint(\"7.5 checks passed | event match 75.0% | feature fanout 0\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 중복 키가 있는 차원을 만들어 1:1 위반을 유도한다\nduplicate_dim = pd.concat([customer_dim, customer_dim.iloc[[0]]], ignore_index=True)\ntry:\n    feature_table.drop(columns=\"customer_country\").merge(\n        duplicate_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n    )\n# validate='1:1'이 중복을 실제로 막는지 예외로 확인\nexcept pd.errors.MergeError as error:\n    print(\"blocked:\", type(error).__name__)\n\nassert same_schema\nassert len(event_join) == len(audited_events) == 8\nassert event_join[\"line_id\"].is_unique\n# 이벤트 조인 매칭 수가 6인지\nassert event_join[\"_merge\"].eq(\"both\").sum() == 6\nassert len(feature_table) == feature_table[\"Customer ID\"].nunique() == 2\n# 결합이 금액을 보존했는지\nassert round(feature_table[\"net_amount\"].sum(), 2) == 300.90\nprint(\"7.5 checks passed | event match 75.0% | feature fanout 0\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 중복 키가 있는 차원을 만들어 1:1 위반을 유도한다\nduplicate_dim = pd.concat([customer_dim, customer_dim.iloc[[0]]], ignore_index=True)\ntry:\n    feature_table.drop(columns=\"customer_country\").merge(\n        duplicate_dim, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n    )\n# validate='1:1'이 중복을 실제로 막는지 예외로 확인\nexcept pd.errors.MergeError as error:\n    print(\"blocked:\", type(error).__name__)\n\n",
+                  "assert same_schema\nassert len(event_join) == len(audited_events) == 8\nassert event_join[\"line_id\"].is_unique\n# 이벤트 조인 매칭 수가 6인지\nassert event_join[\"_merge\"].eq(\"both\").sum() == 6\nassert len(feature_table) == feature_table[\"Customer ID\"].nunique() == 2\n# 결합이 금액을 보존했는지\nassert round(feature_table[\"net_amount\"].sum(), 2) == 300.90\nprint(\"7.5 checks passed | event match 75.0% | feature fanout 0\")"
+                ]
+              },
+              "static_output": "blocked: MergeError\n7.5 checks passed | event match 75.0% | feature fanout 0",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-mc-outro",
+      "type": "markdown",
+      "source": "> **다음 연결**: 7.6은 결합된 고객 피처가 키는 맞아도 미래 행을 포함할 수 있음을 시간 계보로 검사합니다.\n\n### 데이터 출처\n\n모든 입력은 7.1~7.4의 공통 상태입니다. `bad_batch_b`, `duplicate_dim`만 오류 경계를 관찰하기 위한 결정론적 사본입니다."
+    },
+    {
+      "id": "nb-ll-md-probe",
+      "type": "markdown",
+      "source": "### 현재 사건에서 생긴 열의 착시를 확인합니다\n\n`net_amount`나 `negative_lines`라는 이름은 과거 피처처럼 보이지만, 10시 이후의 취소 행까지 집계했다면 예측 시점에 존재하지 않던 값입니다. 먼저 상관만으로는 누수를 판정할 수 없음을 봅니다."
+    },
+    {
+      "id": "nb-ll-probe",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "취소·음수 열이 라벨과 얼마나 상관되는지 관찰한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 시간 누수 검증에 쓸 기준 시점을 고정한다\nas_of = pd.Timestamp(\"2009-12-01 10:00:00\")\n# 취소·음수 수량을 0/1로 만들어 라벨과의 관계를 살핀다\nleak_probe = audited_events.assign(\n    cancelled=audited_events[\"Invoice\"].str.startswith(\"C\").astype(\"int8\"),\n    negative_quantity=audited_events[\"Quantity\"].lt(0).astype(\"int8\"),\n)\nprint(\"prefix equals label:\", leak_probe[\"cancelled\"].equals(leak_probe[\"Invoice\"].str.startswith(\"C\").astype(\"int8\")))\n# 두 신호가 강하게 얽히면 라벨 누수 위험 신호\nprint(\"negative/cancel correlation:\", round(leak_probe[[\"negative_quantity\", \"cancelled\"]].corr().iloc[0, 1], 3))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "as_of = pd.Timestamp(\"2009-12-01 10:00:00\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "as_of = pd.Timestamp(\"2009-12-01 10:00:00\")"
+                ]
+              },
+              "static_output": "prefix equals label: True\nnegative/cancel correlation: 0.577",
+              "reveal_on_complete": false,
+              "hints": [
+                "예측 기준 시점(cutoff)은 `2009-12-01 10:00:00`입니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 시간 누수 검증에 쓸 기준 시점을 고정한다\nas_of = pd.Timestamp(\"2009-12-01 10:00:00\")\n# 취소·음수 수량을 0/1로 만들어 라벨과의 관계를 살핀다\nleak_probe = audited_events.assign(\n    cancelled=audited_events[\"Invoice\"].str.startswith(\"C\").astype(\"int8\"),\n    negative_quantity=audited_events[\"Quantity\"].lt(0).astype(\"int8\"),\n)\nprint(\"prefix equals label:\", leak_probe[\"cancelled\"].equals(leak_probe[\"Invoice\"].str.startswith(\"C\").astype(\"int8\")))\n# 두 신호가 강하게 얽히면 라벨 누수 위험 신호\nprint(\"negative/cancel correlation:\", round(leak_probe[[\"negative_quantity\", \"cancelled\"]].corr().iloc[0, 1], 3))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "as_of = pd.Timestamp(\"2009-12-01 10:00:00\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    negative_quantity=audited_events[\"Quantity\"].lt(0).astype(\"int8\"),"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "as_of = pd.Timestamp(\"2009-12-01 10:00:00\")",
+                  "    negative_quantity=audited_events[\"Quantity\"].lt(0).astype(\"int8\"),"
+                ]
+              },
+              "static_output": "prefix equals label: True\nnegative/cancel correlation: 0.577",
+              "reveal_on_complete": true,
+              "distractors": [
+                "as_of = pd.Timestamp(\"2009-12-01 23:59:00\")",
+                "    negative_quantity=audited_events[\"Quantity\"].gt(0).astype(\"int8\"),"
+              ],
+              "hints": [
+                "기준 시점은 10:00, 음수 수량은 `lt(0)`입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 시간 누수 검증에 쓸 기준 시점을 고정한다\nas_of = pd.Timestamp(\"2009-12-01 10:00:00\")\n# 취소·음수 수량을 0/1로 만들어 라벨과의 관계를 살핀다\nleak_probe = audited_events.assign(\n    cancelled=audited_events[\"Invoice\"].str.startswith(\"C\").astype(\"int8\"),\n    negative_quantity=audited_events[\"Quantity\"].lt(0).astype(\"int8\"),\n)\nprint(\"prefix equals label:\", leak_probe[\"cancelled\"].equals(leak_probe[\"Invoice\"].str.startswith(\"C\").astype(\"int8\")))\n# 두 신호가 강하게 얽히면 라벨 누수 위험 신호\nprint(\"negative/cancel correlation:\", round(leak_probe[[\"negative_quantity\", \"cancelled\"]].corr().iloc[0, 1], 3))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 시간 누수 검증에 쓸 기준 시점을 고정한다\nas_of = pd.Timestamp(\"2009-12-01 10:00:00\")\n# 취소·음수 수량을 0/1로 만들어 라벨과의 관계를 살핀다\nleak_probe = audited_events.assign(\n    cancelled=audited_events[\"Invoice\"].str.startswith(\"C\").astype(\"int8\"),\n    negative_quantity=audited_events[\"Quantity\"].lt(0).astype(\"int8\"),\n)\nprint(\"prefix equals label:\", leak_probe[\"cancelled\"].equals(leak_probe[\"Invoice\"].str.startswith(\"C\").astype(\"int8\")))\n# 두 신호가 강하게 얽히면 라벨 누수 위험 신호\nprint(\"negative/cancel correlation:\", round(leak_probe[[\"negative_quantity\", \"cancelled\"]].corr().iloc[0, 1], 3))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 시간 누수 검증에 쓸 기준 시점을 고정한다\nas_of = pd.Timestamp(\"2009-12-01 10:00:00\")\n# 취소·음수 수량을 0/1로 만들어 라벨과의 관계를 살핀다\nleak_probe = audited_events.assign(\n    cancelled=audited_events[\"Invoice\"].str.startswith(\"C\").astype(\"int8\"),\n",
+                  "    negative_quantity=audited_events[\"Quantity\"].lt(0).astype(\"int8\"),\n)\nprint(\"prefix equals label:\", leak_probe[\"cancelled\"].equals(leak_probe[\"Invoice\"].str.startswith(\"C\").astype(\"int8\")))\n",
+                  "# 두 신호가 강하게 얽히면 라벨 누수 위험 신호\nprint(\"negative/cancel correlation:\", round(leak_probe[[\"negative_quantity\", \"cancelled\"]].corr().iloc[0, 1], 3))"
+                ]
+              },
+              "static_output": "prefix equals label: True\nnegative/cancel correlation: 0.577",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-ll-md-diff",
+      "type": "markdown",
+      "source": "상관이 1이 아니어도(0.577) 음수 수량이 취소 이후 확정된다면 10시 예측 피처로 쓸 수 없습니다.\n\n### 기존 피처의 미래 행을 찾아 수정 전후를 비교합니다"
+    },
+    {
+      "id": "nb-ll-diff",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "기준 시점 이전 행만으로 안전 피처를 만들고 수정 전후를 비교한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 기준 시점 이전 행만 남겨 미래 정보를 차단한다\npast_model_events = model_events.loc[model_events[\"InvoiceDate\"].lt(as_of)].copy()\n# 검증용으로 미래 행을 따로 보관한다\nfuture_events = audited_events.loc[audited_events[\"InvoiceDate\"].ge(as_of)].copy()\n\nleaky_negative = model_events.groupby(\"Customer ID\")[\"Quantity\"].apply(lambda s: int(s.lt(0).sum()))\n# 과거 행만으로 안전 피처를 다시 집계한다\nsafe_agg = past_model_events.groupby(\"Customer ID\").agg(\n    safe_n_lines=(\"line_id\", \"size\"), safe_amount=(\"line_amount\", \"sum\")\n).reset_index()\n# 고객 모집단은 유지(left join)하되 값은 과거만으로 채운다\nsafe_feature_table = feature_table[[\"Customer ID\", \"customer_country\"]].merge(\n    safe_agg, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n).fillna({\"safe_n_lines\": 0, \"safe_amount\": 0.0})\nsafe_feature_table[\"safe_n_lines\"] = safe_feature_table[\"safe_n_lines\"].astype(int)\n\n# 누수 포함본과 안전본을 나란히 놓아 무엇이 빠졌는지 비교한다\ndiff = feature_table[[\"Customer ID\", \"n_lines\", \"net_amount\"]].merge(\n    safe_feature_table[[\"Customer ID\", \"safe_n_lines\", \"safe_amount\"]],\n    on=\"Customer ID\", validate=\"1:1\"\n)\ndiff[\"removed_line_id\"] = diff[\"Customer ID\"].map({13085: [], 16321: [5, 6]})\ndiff[\"leaky_negative_lines\"] = diff[\"Customer ID\"].map(leaky_negative).fillna(0).astype(int)\nprint(diff.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "past_model_events = model_events.loc[model_events[\"InvoiceDate\"].lt(as_of)].copy()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "past_model_events = model_events.loc[model_events[\"InvoiceDate\"].lt(as_of)].copy()"
+                ]
+              },
+              "static_output": " Customer ID  n_lines  net_amount  safe_n_lines  safe_amount removed_line_id  leaky_negative_lines\n       13085        4       346.2             4        346.2              []                     0\n       16321        2       -45.3             0          0.0          [5, 6]                     2",
+              "reveal_on_complete": false,
+              "hints": [
+                "안전 피처는 기준 시점보다 이른(`lt(as_of)`) 행만 씁니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 기준 시점 이전 행만 남겨 미래 정보를 차단한다\npast_model_events = model_events.loc[model_events[\"InvoiceDate\"].lt(as_of)].copy()\n# 검증용으로 미래 행을 따로 보관한다\nfuture_events = audited_events.loc[audited_events[\"InvoiceDate\"].ge(as_of)].copy()\n\nleaky_negative = model_events.groupby(\"Customer ID\")[\"Quantity\"].apply(lambda s: int(s.lt(0).sum()))\n# 과거 행만으로 안전 피처를 다시 집계한다\nsafe_agg = past_model_events.groupby(\"Customer ID\").agg(\n    safe_n_lines=(\"line_id\", \"size\"), safe_amount=(\"line_amount\", \"sum\")\n).reset_index()\n# 고객 모집단은 유지(left join)하되 값은 과거만으로 채운다\nsafe_feature_table = feature_table[[\"Customer ID\", \"customer_country\"]].merge(\n    safe_agg, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n).fillna({\"safe_n_lines\": 0, \"safe_amount\": 0.0})\nsafe_feature_table[\"safe_n_lines\"] = safe_feature_table[\"safe_n_lines\"].astype(int)\n\n# 누수 포함본과 안전본을 나란히 놓아 무엇이 빠졌는지 비교한다\ndiff = feature_table[[\"Customer ID\", \"n_lines\", \"net_amount\"]].merge(\n    safe_feature_table[[\"Customer ID\", \"safe_n_lines\", \"safe_amount\"]],\n    on=\"Customer ID\", validate=\"1:1\"\n)\ndiff[\"removed_line_id\"] = diff[\"Customer ID\"].map({13085: [], 16321: [5, 6]})\ndiff[\"leaky_negative_lines\"] = diff[\"Customer ID\"].map(leaky_negative).fillna(0).astype(int)\nprint(diff.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "past_model_events = model_events.loc[model_events[\"InvoiceDate\"].lt(as_of)].copy()"
+                },
+                {
+                  "id": "s2",
+                  "answer": "future_events = audited_events.loc[audited_events[\"InvoiceDate\"].ge(as_of)].copy()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "past_model_events = model_events.loc[model_events[\"InvoiceDate\"].lt(as_of)].copy()",
+                  "future_events = audited_events.loc[audited_events[\"InvoiceDate\"].ge(as_of)].copy()"
+                ]
+              },
+              "static_output": " Customer ID  n_lines  net_amount  safe_n_lines  safe_amount removed_line_id  leaky_negative_lines\n       13085        4       346.2             4        346.2              []                     0\n       16321        2       -45.3             0          0.0          [5, 6]                     2",
+              "reveal_on_complete": true,
+              "distractors": [
+                "past_model_events = model_events.loc[model_events[\"InvoiceDate\"].ge(as_of)].copy()",
+                "future_events = audited_events.loc[audited_events[\"InvoiceDate\"].lt(as_of)].copy()"
+              ],
+              "hints": [
+                "피처 원천은 기준 시점 이전(`lt`), 금지 증거인 미래 행은 기준 시점 이상(`ge`)입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 기준 시점 이전 행만 남겨 미래 정보를 차단한다\npast_model_events = model_events.loc[model_events[\"InvoiceDate\"].lt(as_of)].copy()\n# 검증용으로 미래 행을 따로 보관한다\nfuture_events = audited_events.loc[audited_events[\"InvoiceDate\"].ge(as_of)].copy()\n\nleaky_negative = model_events.groupby(\"Customer ID\")[\"Quantity\"].apply(lambda s: int(s.lt(0).sum()))\n# 과거 행만으로 안전 피처를 다시 집계한다\nsafe_agg = past_model_events.groupby(\"Customer ID\").agg(\n    safe_n_lines=(\"line_id\", \"size\"), safe_amount=(\"line_amount\", \"sum\")\n).reset_index()\n# 고객 모집단은 유지(left join)하되 값은 과거만으로 채운다\nsafe_feature_table = feature_table[[\"Customer ID\", \"customer_country\"]].merge(\n    safe_agg, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n).fillna({\"safe_n_lines\": 0, \"safe_amount\": 0.0})\nsafe_feature_table[\"safe_n_lines\"] = safe_feature_table[\"safe_n_lines\"].astype(int)\n\n# 누수 포함본과 안전본을 나란히 놓아 무엇이 빠졌는지 비교한다\ndiff = feature_table[[\"Customer ID\", \"n_lines\", \"net_amount\"]].merge(\n    safe_feature_table[[\"Customer ID\", \"safe_n_lines\", \"safe_amount\"]],\n    on=\"Customer ID\", validate=\"1:1\"\n)\ndiff[\"removed_line_id\"] = diff[\"Customer ID\"].map({13085: [], 16321: [5, 6]})\ndiff[\"leaky_negative_lines\"] = diff[\"Customer ID\"].map(leaky_negative).fillna(0).astype(int)\nprint(diff.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 기준 시점 이전 행만 남겨 미래 정보를 차단한다\npast_model_events = model_events.loc[model_events[\"InvoiceDate\"].lt(as_of)].copy()\n# 검증용으로 미래 행을 따로 보관한다\nfuture_events = audited_events.loc[audited_events[\"InvoiceDate\"].ge(as_of)].copy()\n\nleaky_negative = model_events.groupby(\"Customer ID\")[\"Quantity\"].apply(lambda s: int(s.lt(0).sum()))\n# 과거 행만으로 안전 피처를 다시 집계한다\nsafe_agg = past_model_events.groupby(\"Customer ID\").agg(\n    safe_n_lines=(\"line_id\", \"size\"), safe_amount=(\"line_amount\", \"sum\")\n).reset_index()\n# 고객 모집단은 유지(left join)하되 값은 과거만으로 채운다\nsafe_feature_table = feature_table[[\"Customer ID\", \"customer_country\"]].merge(\n    safe_agg, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n).fillna({\"safe_n_lines\": 0, \"safe_amount\": 0.0})\nsafe_feature_table[\"safe_n_lines\"] = safe_feature_table[\"safe_n_lines\"].astype(int)\n\n# 누수 포함본과 안전본을 나란히 놓아 무엇이 빠졌는지 비교한다\ndiff = feature_table[[\"Customer ID\", \"n_lines\", \"net_amount\"]].merge(\n    safe_feature_table[[\"Customer ID\", \"safe_n_lines\", \"safe_amount\"]],\n    on=\"Customer ID\", validate=\"1:1\"\n)\ndiff[\"removed_line_id\"] = diff[\"Customer ID\"].map({13085: [], 16321: [5, 6]})\ndiff[\"leaky_negative_lines\"] = diff[\"Customer ID\"].map(leaky_negative).fillna(0).astype(int)\nprint(diff.to_string(index=False))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 기준 시점 이전 행만 남겨 미래 정보를 차단한다\npast_model_events = model_events.loc[model_events[\"InvoiceDate\"].lt(as_of)].copy()\n# 검증용으로 미래 행을 따로 보관한다\nfuture_events = audited_events.loc[audited_events[\"InvoiceDate\"].ge(as_of)].copy()\n\n",
+                  "leaky_negative = model_events.groupby(\"Customer ID\")[\"Quantity\"].apply(lambda s: int(s.lt(0).sum()))\n# 과거 행만으로 안전 피처를 다시 집계한다\nsafe_agg = past_model_events.groupby(\"Customer ID\").agg(\n    safe_n_lines=(\"line_id\", \"size\"), safe_amount=(\"line_amount\", \"sum\")\n).reset_index()\n# 고객 모집단은 유지(left join)하되 값은 과거만으로 채운다\nsafe_feature_table = feature_table[[\"Customer ID\", \"customer_country\"]].merge(\n    safe_agg, on=\"Customer ID\", how=\"left\", validate=\"1:1\"\n).fillna({\"safe_n_lines\": 0, \"safe_amount\": 0.0})\nsafe_feature_table[\"safe_n_lines\"] = safe_feature_table[\"safe_n_lines\"].astype(int)\n\n",
+                  "# 누수 포함본과 안전본을 나란히 놓아 무엇이 빠졌는지 비교한다\ndiff = feature_table[[\"Customer ID\", \"n_lines\", \"net_amount\"]].merge(\n    safe_feature_table[[\"Customer ID\", \"safe_n_lines\", \"safe_amount\"]],\n    on=\"Customer ID\", validate=\"1:1\"\n)\ndiff[\"removed_line_id\"] = diff[\"Customer ID\"].map({13085: [], 16321: [5, 6]})\ndiff[\"leaky_negative_lines\"] = diff[\"Customer ID\"].map(leaky_negative).fillna(0).astype(int)\nprint(diff.to_string(index=False))"
+                ]
+              },
+              "static_output": " Customer ID  n_lines  net_amount  safe_n_lines  safe_amount removed_line_id  leaky_negative_lines\n       13085        4       346.2             4        346.2              []                     0\n       16321        2       -45.3             0          0.0          [5, 6]                     2",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-ll-ai",
+      "type": "markdown",
+      "source": "완벽해 보이는 전체 기간 음수 집계가 사실은 미래 취소를 이미 센 값임을 확인했습니다. AI에 시점 안전한 코드를 맡길 때는 피처와 라벨의 시간 조건을 코드로 옮길 수 있게 적습니다.\n\n### 이 상황에서 AI에게 시점 안전한 코드를 요청합니다\n\n**[요청]**\n> `audited_events`로 10시 이후 취소 여부를 예측하는 고객 피처 표를 만들어 주세요. 예측 기준 시점(`as_of`)은 `2009-12-01 10:00:00`입니다. 피처는 `InvoiceDate < as_of`인 행에서만 만들고, 라벨은 `InvoiceDate >= as_of`인 행의 `C` 송장 존재 여부로만 만들어 주세요. 전체 기간 주문 수·음수 수량·현재 송장 접두사는 피처로 쓰지 마세요. `past` 최댓값이 기준 시점보다 이르고 `future` 최솟값이 기준 시점 이상인지, 피처와 라벨 키가 각각 유일한지, 결합 전후 고객 수가 2명인지 검증하고, 고객 ID 결측인 미래 행 수도 별도로 출력해 주세요.\n\n이 요청은 단순히 “누수 없이”라고 말하지 않고 피처와 라벨의 시간 조건을 코드로 옮길 수 있게 적었습니다."
+    },
+    {
+      "id": "nb-ll-harness",
+      "type": "markdown",
+      "source": "고객 16321의 미래 취소 2행(`line_id` 5·6)이 안전 피처에서 빠지고, 고객 키는 모집단에 0으로 남았습니다.\n\n### 시점 규칙은 누수 검토 하네스로 승격합니다\n\n한 번뿐인 분석이라면 프롬프트에 시간 조건을 자세히 적는 것이 좋습니다. 여러 피처가 같은 기준을 재사용하면 반복 정보는 목적에 맞는 세 자산으로 나눕니다.\n\n```text\nproject/\n├── docs/feature-time-policy.md\n├── .agents/skills/leakage-review/SKILL.md\n└── tests/test_no_future_rows.py\n```\n\n`docs/feature-time-policy.md`에는 반개방 시간 경계와 원천 열이 실제로 사용 가능해지는 시점을 기록합니다. `SKILL.md`는 계약 읽기 → 피처·라벨 원천 추적 → 검사 실행 → 근거 요약 순서를 재사용합니다. 테스트는 `max(feature_ts) < cutoff`, `min(label_ts) >= cutoff`, 피처·라벨 `line_id` 비중첩을 결정론적으로 확인합니다.\n\n```yaml\n# docs/feature-time-policy.md의 정적 발췌\ncutoff: 2009-12-01 10:00:00\nfeature_window: InvoiceDate < cutoff\nlabel_window: cutoff <= InvoiceDate\nboundary: half-open\nsource_availability: event recorded at InvoiceDate\npolicy_change_approver: data-owner\n```\n\n```text\nleakage-review\ntest_feature_rows_precede_cutoff=PASS\ntest_label_rows_start_at_cutoff=PASS\ntest_feature_label_line_ids_disjoint=PASS\napproval=READY_FOR_HUMAN_REVIEW\n```\n\n> <span data-color=\"emphasis\">**다음 요청**</span> — 피처·라벨 시간 경계와 행 비중첩을 회귀 테스트로 고정하고 전체 기간 집계를 넣으면 실패하게 해 주세요."
+    },
+    {
+      "id": "nb-ll-md-close",
+      "type": "markdown",
+      "source": "고객 16321의 -45.3과 음수 2건은 10:33에 생겼으므로 수정 후 피처에서 빠집니다. 고객 키 자체는 모집단에 남아 0으로 복원됩니다.\n\n### 시간 계보와 장 전체 장부를 닫습니다"
+    },
+    {
+      "id": "nb-ll-close",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "시간 경계를 검증하고 장 전체 계보 장부를 닫는다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 시간 누수 제거 상태를 장부의 마지막 줄로 기록\nrecord(\"7.6\", \"feature_table\", \"safe_feature_table\", safe_feature_table,\n       \"as_of,safe_n_lines,safe_amount\", \"미래 line_id 5,6 제거; 고객 모집단 유지\")\n\n# 안전 피처에 기준 시점 이후 행이 섞이지 않았는지\nassert past_model_events[\"InvoiceDate\"].max() < as_of\nassert future_events[\"InvoiceDate\"].min() >= as_of\n# 미래로 분류된 행이 기대와 일치하는지\nassert future_events[\"line_id\"].tolist() == [5, 6, 7, 8]\nassert safe_feature_table[\"Customer ID\"].is_unique and len(safe_feature_table) == 2\nassert safe_feature_table.loc[safe_feature_table[\"Customer ID\"].eq(16321), \"safe_n_lines\"].item() == 0\nassert round(safe_feature_table[\"safe_amount\"].sum(), 2) == 346.20\n\n# 장 전체 계보 장부를 표로 펼쳐 마무리한다\nledger_view = pd.DataFrame(ledger)[[\"section\", \"input\", \"output\", \"rows\", \"unique_line_ids\", \"added\", \"decision\"]]\nprint(\"feature max ts:\", past_model_events[\"InvoiceDate\"].max())\nprint(\"future min ts:\", future_events[\"InvoiceDate\"].min())\nprint(\"forbidden future line_id:\", future_events[\"line_id\"].tolist())\nprint(ledger_view.to_string(index=False))\nprint(\"7.6 checks passed | leaked feature rows 0\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert past_model_events[\"InvoiceDate\"].max() < as_of"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert past_model_events[\"InvoiceDate\"].max() < as_of"
+                ]
+              },
+              "static_output": "feature max ts: 2009-12-01 07:45:00\nfuture min ts: 2009-12-01 10:33:00\nforbidden future line_id: [5, 6, 7, 8]\nsection           input             output  rows  unique_line_ids                                                                 added                     decision\n    7.1 batch_a+batch_b         raw_events     8              8.0                                                                     -                        원문 보존\n    7.1      raw_events       typed_events     8              8.0                                                                 dtype                     계산 타입 확정\n    7.1    typed_events     audited_events     8              8.0                                          missing_customer,line_amount     감사 8행 유지; 고객 모델 제외 2행 표시\n    7.2  audited_events     audited_events     8              8.0                                              iqr_candidate,event_type        IQR 후보 1건; 재고 2행 HOLD\n    7.3  audited_events       model_events     6              6.0                                                                     -       고객 식별 가능 6행만 모델 단계로 이동\n    7.4    model_events      feature_table     2              NaN n_lines,n_invoices,net_units,net_amount,cancel_lines,hours_since_last            거래 6행을 고객 2행으로 집계\n    7.5   feature_table      feature_table     2              NaN                                                      customer_country          고객 차원 1:1 결합; 팬아웃 0\n    7.6   feature_table safe_feature_table     2              NaN                                        as_of,safe_n_lines,safe_amount 미래 line_id 5,6 제거; 고객 모집단 유지\n7.6 checks passed | leaked feature rows 0",
+              "reveal_on_complete": false,
+              "hints": [
+                "안전 피처의 최댓값 시각은 기준 시점보다 이전(`< as_of`)이어야 합니다."
+              ]
+            },
+            "medium": {
+              "full_solution": "# 시간 누수 제거 상태를 장부의 마지막 줄로 기록\nrecord(\"7.6\", \"feature_table\", \"safe_feature_table\", safe_feature_table,\n       \"as_of,safe_n_lines,safe_amount\", \"미래 line_id 5,6 제거; 고객 모집단 유지\")\n\n# 안전 피처에 기준 시점 이후 행이 섞이지 않았는지\nassert past_model_events[\"InvoiceDate\"].max() < as_of\nassert future_events[\"InvoiceDate\"].min() >= as_of\n# 미래로 분류된 행이 기대와 일치하는지\nassert future_events[\"line_id\"].tolist() == [5, 6, 7, 8]\nassert safe_feature_table[\"Customer ID\"].is_unique and len(safe_feature_table) == 2\nassert safe_feature_table.loc[safe_feature_table[\"Customer ID\"].eq(16321), \"safe_n_lines\"].item() == 0\nassert round(safe_feature_table[\"safe_amount\"].sum(), 2) == 346.20\n\n# 장 전체 계보 장부를 표로 펼쳐 마무리한다\nledger_view = pd.DataFrame(ledger)[[\"section\", \"input\", \"output\", \"rows\", \"unique_line_ids\", \"added\", \"decision\"]]\nprint(\"feature max ts:\", past_model_events[\"InvoiceDate\"].max())\nprint(\"future min ts:\", future_events[\"InvoiceDate\"].min())\nprint(\"forbidden future line_id:\", future_events[\"line_id\"].tolist())\nprint(ledger_view.to_string(index=False))\nprint(\"7.6 checks passed | leaked feature rows 0\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "assert past_model_events[\"InvoiceDate\"].max() < as_of"
+                },
+                {
+                  "id": "s2",
+                  "answer": "assert future_events[\"InvoiceDate\"].min() >= as_of"
+                },
+                {
+                  "id": "s3",
+                  "answer": "assert round(safe_feature_table[\"safe_amount\"].sum(), 2) == 346.20"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "assert past_model_events[\"InvoiceDate\"].max() < as_of",
+                  "assert future_events[\"InvoiceDate\"].min() >= as_of",
+                  "assert round(safe_feature_table[\"safe_amount\"].sum(), 2) == 346.20"
+                ]
+              },
+              "static_output": "feature max ts: 2009-12-01 07:45:00\nfuture min ts: 2009-12-01 10:33:00\nforbidden future line_id: [5, 6, 7, 8]\nsection           input             output  rows  unique_line_ids                                                                 added                     decision\n    7.1 batch_a+batch_b         raw_events     8              8.0                                                                     -                        원문 보존\n    7.1      raw_events       typed_events     8              8.0                                                                 dtype                     계산 타입 확정\n    7.1    typed_events     audited_events     8              8.0                                          missing_customer,line_amount     감사 8행 유지; 고객 모델 제외 2행 표시\n    7.2  audited_events     audited_events     8              8.0                                              iqr_candidate,event_type        IQR 후보 1건; 재고 2행 HOLD\n    7.3  audited_events       model_events     6              6.0                                                                     -       고객 식별 가능 6행만 모델 단계로 이동\n    7.4    model_events      feature_table     2              NaN n_lines,n_invoices,net_units,net_amount,cancel_lines,hours_since_last            거래 6행을 고객 2행으로 집계\n    7.5   feature_table      feature_table     2              NaN                                                      customer_country          고객 차원 1:1 결합; 팬아웃 0\n    7.6   feature_table safe_feature_table     2              NaN                                        as_of,safe_n_lines,safe_amount 미래 line_id 5,6 제거; 고객 모집단 유지\n7.6 checks passed | leaked feature rows 0",
+              "reveal_on_complete": true,
+              "distractors": [
+                "assert past_model_events[\"InvoiceDate\"].max() >= as_of",
+                "assert future_events[\"InvoiceDate\"].min() < as_of",
+                "assert round(safe_feature_table[\"safe_amount\"].sum(), 2) == 300.90"
+              ],
+              "hints": [
+                "피처 최댓값은 기준 시점보다 이르고, 미래 최솟값은 기준 시점 이상이며, 누수 제거 후 안전 금액 합은 346.20입니다."
+              ]
+            },
+            "hard": {
+              "full_solution": "# 시간 누수 제거 상태를 장부의 마지막 줄로 기록\nrecord(\"7.6\", \"feature_table\", \"safe_feature_table\", safe_feature_table,\n       \"as_of,safe_n_lines,safe_amount\", \"미래 line_id 5,6 제거; 고객 모집단 유지\")\n\n# 안전 피처에 기준 시점 이후 행이 섞이지 않았는지\nassert past_model_events[\"InvoiceDate\"].max() < as_of\nassert future_events[\"InvoiceDate\"].min() >= as_of\n# 미래로 분류된 행이 기대와 일치하는지\nassert future_events[\"line_id\"].tolist() == [5, 6, 7, 8]\nassert safe_feature_table[\"Customer ID\"].is_unique and len(safe_feature_table) == 2\nassert safe_feature_table.loc[safe_feature_table[\"Customer ID\"].eq(16321), \"safe_n_lines\"].item() == 0\nassert round(safe_feature_table[\"safe_amount\"].sum(), 2) == 346.20\n\n# 장 전체 계보 장부를 표로 펼쳐 마무리한다\nledger_view = pd.DataFrame(ledger)[[\"section\", \"input\", \"output\", \"rows\", \"unique_line_ids\", \"added\", \"decision\"]]\nprint(\"feature max ts:\", past_model_events[\"InvoiceDate\"].max())\nprint(\"future min ts:\", future_events[\"InvoiceDate\"].min())\nprint(\"forbidden future line_id:\", future_events[\"line_id\"].tolist())\nprint(ledger_view.to_string(index=False))\nprint(\"7.6 checks passed | leaked feature rows 0\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# 시간 누수 제거 상태를 장부의 마지막 줄로 기록\nrecord(\"7.6\", \"feature_table\", \"safe_feature_table\", safe_feature_table,\n       \"as_of,safe_n_lines,safe_amount\", \"미래 line_id 5,6 제거; 고객 모집단 유지\")\n\n# 안전 피처에 기준 시점 이후 행이 섞이지 않았는지\nassert past_model_events[\"InvoiceDate\"].max() < as_of\nassert future_events[\"InvoiceDate\"].min() >= as_of\n# 미래로 분류된 행이 기대와 일치하는지\nassert future_events[\"line_id\"].tolist() == [5, 6, 7, 8]\nassert safe_feature_table[\"Customer ID\"].is_unique and len(safe_feature_table) == 2\nassert safe_feature_table.loc[safe_feature_table[\"Customer ID\"].eq(16321), \"safe_n_lines\"].item() == 0\nassert round(safe_feature_table[\"safe_amount\"].sum(), 2) == 346.20\n\n# 장 전체 계보 장부를 표로 펼쳐 마무리한다\nledger_view = pd.DataFrame(ledger)[[\"section\", \"input\", \"output\", \"rows\", \"unique_line_ids\", \"added\", \"decision\"]]\nprint(\"feature max ts:\", past_model_events[\"InvoiceDate\"].max())\nprint(\"future min ts:\", future_events[\"InvoiceDate\"].min())\nprint(\"forbidden future line_id:\", future_events[\"line_id\"].tolist())\nprint(ledger_view.to_string(index=False))\nprint(\"7.6 checks passed | leaked feature rows 0\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# 시간 누수 제거 상태를 장부의 마지막 줄로 기록\nrecord(\"7.6\", \"feature_table\", \"safe_feature_table\", safe_feature_table,\n       \"as_of,safe_n_lines,safe_amount\", \"미래 line_id 5,6 제거; 고객 모집단 유지\")\n\n",
+                  "# 안전 피처에 기준 시점 이후 행이 섞이지 않았는지\nassert past_model_events[\"InvoiceDate\"].max() < as_of\nassert future_events[\"InvoiceDate\"].min() >= as_of\n# 미래로 분류된 행이 기대와 일치하는지\nassert future_events[\"line_id\"].tolist() == [5, 6, 7, 8]\nassert safe_feature_table[\"Customer ID\"].is_unique and len(safe_feature_table) == 2\nassert safe_feature_table.loc[safe_feature_table[\"Customer ID\"].eq(16321), \"safe_n_lines\"].item() == 0\nassert round(safe_feature_table[\"safe_amount\"].sum(), 2) == 346.20\n\n",
+                  "# 장 전체 계보 장부를 표로 펼쳐 마무리한다\nledger_view = pd.DataFrame(ledger)[[\"section\", \"input\", \"output\", \"rows\", \"unique_line_ids\", \"added\", \"decision\"]]\nprint(\"feature max ts:\", past_model_events[\"InvoiceDate\"].max())\nprint(\"future min ts:\", future_events[\"InvoiceDate\"].min())\nprint(\"forbidden future line_id:\", future_events[\"line_id\"].tolist())\nprint(ledger_view.to_string(index=False))\nprint(\"7.6 checks passed | leaked feature rows 0\")"
+                ]
+              },
+              "static_output": "feature max ts: 2009-12-01 07:45:00\nfuture min ts: 2009-12-01 10:33:00\nforbidden future line_id: [5, 6, 7, 8]\nsection           input             output  rows  unique_line_ids                                                                 added                     decision\n    7.1 batch_a+batch_b         raw_events     8              8.0                                                                     -                        원문 보존\n    7.1      raw_events       typed_events     8              8.0                                                                 dtype                     계산 타입 확정\n    7.1    typed_events     audited_events     8              8.0                                          missing_customer,line_amount     감사 8행 유지; 고객 모델 제외 2행 표시\n    7.2  audited_events     audited_events     8              8.0                                              iqr_candidate,event_type        IQR 후보 1건; 재고 2행 HOLD\n    7.3  audited_events       model_events     6              6.0                                                                     -       고객 식별 가능 6행만 모델 단계로 이동\n    7.4    model_events      feature_table     2              NaN n_lines,n_invoices,net_units,net_amount,cancel_lines,hours_since_last            거래 6행을 고객 2행으로 집계\n    7.5   feature_table      feature_table     2              NaN                                                      customer_country          고객 차원 1:1 결합; 팬아웃 0\n    7.6   feature_table safe_feature_table     2              NaN                                        as_of,safe_n_lines,safe_amount 미래 line_id 5,6 제거; 고객 모집단 유지\n7.6 checks passed | leaked feature rows 0",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-ll-outro",
+      "type": "markdown",
+      "source": "이로써 7장의 계보는 `raw_events → typed_events → audited_events → model_events → feature_table → safe_feature_table`로 닫힙니다. 8.5에서는 같은 반개방 시간 경계를 SQL `WHERE`로 옮기고, 9.3에서는 행이 아니라 데이터 분할 사이의 미래 정보로 누수 판단을 확장합니다.\n\n### 데이터 출처\n\n시간 감사 입력은 7.1의 Online Retail II 공통 8행입니다. `as_of`와 안전 피처는 학습용 파생입니다."
+    }
+  ]
+}

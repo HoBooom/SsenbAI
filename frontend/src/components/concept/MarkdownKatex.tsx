@@ -2,8 +2,10 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
+import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
 import { remarkStyleSpans } from "@/lib/remark-style-spans";
+import { FencedPre } from "./FencedCode";
 
 /**
  * CommonMark 한국어 엣지케이스 보정: "**집합(set)**은"처럼 닫는 **(또는 이탤릭의
@@ -28,9 +30,24 @@ export function MarkdownKatex({
 }) {
   return (
     <div className={inheritSize ? "concept-prose concept-prose--inherit" : "concept-prose"}>
+      {/* remarkGfm: 표(table)·취소선·자동링크. 학습자료가 비교 표를 핵심
+          설명 장치로 쓰므로 필수다(2026-07-20). remarkMath보다 뒤에 두어
+          수식 파싱을 먼저 끝낸다. */}
       <ReactMarkdown
-        remarkPlugins={[remarkMath, remarkStyleSpans]}
+        remarkPlugins={[remarkMath, remarkGfm, remarkStyleSpans]}
         rehypePlugins={[rehypeKatex]}
+        components={{
+          // 표는 스스로 가로 스크롤한다 — 열이 많아도 본문(페인)이 옆으로
+          // 밀리지 않도록 래퍼를 씌운다.
+          table: ({ node: _node, ...props }) => (
+            <div className="ssb-table-wrap ssb-scroll">
+              <table {...props} />
+            </div>
+          ),
+          // fenced 코드 블록 → 언어별 IDE/터미널/diff 카드(FencedCode, 2026-07-23).
+          // 인라인 code 칩(.concept-prose code)은 그대로 유지된다.
+          pre: ({ node: _node, children }) => <FencedPre>{children}</FencedPre>,
+        }}
       >
         {fixKoreanEmphasis(body)}
       </ReactMarkdown>

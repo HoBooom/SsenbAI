@@ -159,7 +159,10 @@ CREATE TABLE notebooks (
   lesson_id      uuid NOT NULL UNIQUE REFERENCES lessons(id) ON DELETE CASCADE,
   schema_version varchar(20) NOT NULL DEFAULT 'notebook.v1',
   created_at     timestamptz NOT NULL DEFAULT now(),
-  updated_at     timestamptz NOT NULL DEFAULT now()
+  -- 0013: 노트북 인라인 편집의 **개념과 분리된** 낙관적 잠금 토큰(notebook-inline-edit.md §2.5).
+  -- PUT /lessons/{key}/notebook이 명시적으로 now로 전진시킨다(셀만 바뀌면 onupdate 미발화).
+  updated_at     timestamptz NOT NULL DEFAULT now(),
+  updated_by     uuid REFERENCES users(id)          -- 0013: 최근 편집자 귀속
 );
 
 CREATE TABLE cells (

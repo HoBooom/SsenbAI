@@ -1,0 +1,1047 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "ml-09-01-bagging-vs-boosting",
+      "title": "위는 병렬 평균, 아래는 예측→잔차→다음 트리",
+      "type": "frames",
+      "bound_section": "residual-boosting",
+      "frames": {
+        "default_state": "step-1",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-01-bagging-vs-boosting.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "step-1",
+            "label": "round 1",
+            "frame": "frames/ml-09-01-bagging-vs-boosting/step-1.webp",
+            "alt": "Boosting round 1: F0's residual r1 trains tree 1 (bagging's parallel average shown above for contrast)."
+          },
+          {
+            "id": "step-2",
+            "label": "round 2",
+            "frame": "frames/ml-09-01-bagging-vs-boosting/step-2.webp",
+            "alt": "Boosting round 2: the updated F1's residual r2 trains tree 2 in the sequential chain."
+          },
+          {
+            "id": "step-3",
+            "label": "round 3",
+            "frame": "frames/ml-09-01-bagging-vs-boosting/step-3.webp",
+            "alt": "Boosting round 3: r3 trains tree 3, each tree fixing the previous stage's leftover error."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-01-function-space-step",
+      "title": "같은 방향, 다른 보폭",
+      "type": "frames",
+      "bound_section": "residual-boosting",
+      "frames": {
+        "default_state": "eta-0.4",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-01-function-space-step.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "eta-1.0",
+            "label": "eta 1.0",
+            "frame": "frames/ml-09-01-function-space-step/eta-1.0.webp",
+            "alt": "Learning rate 1.0 takes a full step eta*h toward the target, risking overshoot."
+          },
+          {
+            "id": "eta-0.4",
+            "label": "eta 0.4",
+            "frame": "frames/ml-09-01-function-space-step/eta-0.4.webp",
+            "alt": "Learning rate 0.4 takes a shorter step, landing closer under control."
+          },
+          {
+            "id": "eta-0.1",
+            "label": "eta 0.1",
+            "frame": "frames/ml-09-01-function-space-step/eta-0.1.webp",
+            "alt": "Learning rate 0.1 takes a small cautious step that needs many rounds to arrive."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-01-residual-bars",
+      "title": "잔차만큼, 그중 40%만 반영",
+      "type": "frames",
+      "bound_section": "residual-boosting",
+      "frames": {
+        "default_state": "residual",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-01-residual-bars.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "target-base",
+            "label": "목표·기준",
+            "frame": "frames/ml-09-01-residual-bars/target-base.webp",
+            "alt": "Targets [3,5,8,10] against the base prediction 6.5 on a shared value axis."
+          },
+          {
+            "id": "residual",
+            "label": "잔차",
+            "frame": "frames/ml-09-01-residual-bars/residual.webp",
+            "alt": "Residuals [-3.5,-1.5,1.5,3.5] are what the tree must output, not the target values."
+          },
+          {
+            "id": "updated",
+            "label": "갱신",
+            "frame": "frames/ml-09-01-residual-bars/updated.webp",
+            "alt": "Adding eta=0.4 of each residual updates the predictions and drops MSE from 7.25 to 3.25."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-01-logit-to-prob",
+      "title": "logit 한 칸 이동 → 확률은 위치마다 다르게",
+      "type": "frames",
+      "bound_section": "residual-boosting",
+      "frames": {
+        "default_state": "logit-zero",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-01-logit-to-prob.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "logit-neg",
+            "label": "logit -0.15",
+            "frame": "frames/ml-09-01-logit-to-prob/logit-neg.webp",
+            "alt": "Logit -0.15 maps through the sigmoid to probability 0.4626."
+          },
+          {
+            "id": "logit-zero",
+            "label": "logit 0",
+            "frame": "frames/ml-09-01-logit-to-prob/logit-zero.webp",
+            "alt": "Logit 0 maps to probability 0.5000 at the sigmoid's centre."
+          },
+          {
+            "id": "logit-pos",
+            "label": "logit +0.15",
+            "frame": "frames/ml-09-01-logit-to-prob/logit-pos.webp",
+            "alt": "Logit +0.15 maps to probability 0.5374; equal logit steps give unequal probability moves."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-01-lr-tree-contract",
+      "title": "같은 목적지, 다른 걸음 수와 비용",
+      "type": "frames",
+      "bound_section": "residual-boosting",
+      "frames": {
+        "default_state": "eta-mid",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-01-lr-tree-contract.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "eta-large",
+            "label": "eta 0.50",
+            "frame": "frames/ml-09-01-lr-tree-contract/eta-large.webp",
+            "alt": "eta 0.50 reaches the 0.9 target band in few trees but with coarse steps."
+          },
+          {
+            "id": "eta-mid",
+            "label": "eta 0.25",
+            "frame": "frames/ml-09-01-lr-tree-contract/eta-mid.webp",
+            "alt": "eta 0.25 needs more trees to reach the same target band."
+          },
+          {
+            "id": "eta-small",
+            "label": "eta 0.10",
+            "frame": "frames/ml-09-01-lr-tree-contract/eta-small.webp",
+            "alt": "eta 0.10 needs the most trees, pressing against the n=12 serving-budget line."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-02-gain-complexity-scale",
+      "title": "손실 감소 대 복잡도 비용의 저울",
+      "type": "frames",
+      "bound_section": "xgboost-regularization-splits",
+      "frames": {
+        "default_state": "no-regularization",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-02-gain-complexity-scale.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "no-regularization",
+            "label": "정규화 없음",
+            "frame": "frames/ml-09-02-gain-complexity-scale/no-regularization.webp",
+            "alt": "Without lambda/gamma the split gain is judged on loss reduction alone."
+          },
+          {
+            "id": "with-regularization",
+            "label": "정규화 적용",
+            "frame": "frames/ml-09-02-gain-complexity-scale/with-regularization.webp",
+            "alt": "Regularization lambda and gamma add a complexity price the split's gain must clear."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-02-gh-receipt",
+      "title": "left · right · parent · 비용 영수증",
+      "type": "frames",
+      "bound_section": "xgboost-regularization-splits",
+      "frames": {
+        "default_state": "final",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-02-gh-receipt.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "parent",
+            "label": "parent",
+            "frame": "frames/ml-09-02-gh-receipt/parent.webp",
+            "alt": "The parent node's score, which must be subtracted to get the true gain."
+          },
+          {
+            "id": "left",
+            "label": "left",
+            "frame": "frames/ml-09-02-gh-receipt/left.webp",
+            "alt": "The left child's summed gradient and hessian (G_L, H_L) as one term of the split score."
+          },
+          {
+            "id": "right",
+            "label": "right",
+            "frame": "frames/ml-09-02-gh-receipt/right.webp",
+            "alt": "The right child's summed gradient and hessian (G_R, H_R) as the other term."
+          },
+          {
+            "id": "final",
+            "label": "gain",
+            "frame": "frames/ml-09-02-gh-receipt/final.webp",
+            "alt": "The final gain receipt: left + right minus parent; skipping the parent overstates the gain."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-02-missing-direction",
+      "title": "결측 행은 어느 자식으로 보내야 이득이 큰가",
+      "type": "frames",
+      "bound_section": "xgboost-regularization-splits",
+      "frames": {
+        "default_state": "missing-left",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-02-missing-direction.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "missing-left",
+            "label": "결측→왼쪽",
+            "frame": "frames/ml-09-02-missing-direction/missing-left.webp",
+            "alt": "Sending the missing-value rows to the left child, scored for its gain."
+          },
+          {
+            "id": "missing-right",
+            "label": "결측→오른쪽",
+            "frame": "frames/ml-09-02-missing-direction/missing-right.webp",
+            "alt": "Sending the same missing rows right; the split learns whichever default direction gains more."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-02-hist-bins",
+      "title": "연속 점 16개 → bin 4개 → 최고 gain 경계",
+      "type": "frames",
+      "bound_section": "xgboost-regularization-splits",
+      "frames": {
+        "default_state": "raw-points",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-02-hist-bins.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "raw-points",
+            "label": "원시 점",
+            "frame": "frames/ml-09-02-hist-bins/raw-points.webp",
+            "alt": "Sixteen continuous points before binning."
+          },
+          {
+            "id": "binned",
+            "label": "bin",
+            "frame": "frames/ml-09-02-hist-bins/binned.webp",
+            "alt": "The points are bucketed into 4 histogram bins for a fast split search."
+          },
+          {
+            "id": "best-boundary",
+            "label": "최고 gain",
+            "frame": "frames/ml-09-02-hist-bins/best-boundary.webp",
+            "alt": "The split search picks the bin boundary with the highest gain."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-02-row-lineage",
+      "title": "source row → 원본 값 → 변형 값 → 변형 이유",
+      "type": "frames",
+      "bound_section": "xgboost-regularization-splits",
+      "frames": {
+        "default_state": "original",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-02-row-lineage.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "original",
+            "label": "원본",
+            "frame": "frames/ml-09-02-row-lineage/original.webp",
+            "alt": "The original source row with its raw value."
+          },
+          {
+            "id": "missing-fixture",
+            "label": "변형·이유",
+            "frame": "frames/ml-09-02-row-lineage/missing-fixture.webp",
+            "alt": "The transformed fixture value and the recorded reason it was changed, kept as lineage."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-03-growth-schedules",
+      "title": "대칭 성장 대 gain 우선 성장",
+      "type": "frames",
+      "bound_section": "lightgbm-leaf-wise",
+      "frames": {
+        "default_state": "round-1",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-03-growth-schedules.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "round-1",
+            "label": "round 1",
+            "frame": "frames/ml-09-03-growth-schedules/round-1.webp",
+            "alt": "Round 1: level-wise fills by depth while leaf-wise splits the single highest-gain leaf."
+          },
+          {
+            "id": "round-2",
+            "label": "round 2",
+            "frame": "frames/ml-09-03-growth-schedules/round-2.webp",
+            "alt": "Round 2: leaf-wise keeps chasing the max-gain leaf, making one branch deeper."
+          },
+          {
+            "id": "round-3",
+            "label": "round 3",
+            "frame": "frames/ml-09-03-growth-schedules/round-3.webp",
+            "alt": "Round 3: the two schedules diverge in shape from the same three splits."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-03-leaf-priority-queue",
+      "title": "leaf gain 우선순위 큐",
+      "type": "frames",
+      "bound_section": "lightgbm-leaf-wise",
+      "frames": {
+        "default_state": "round-1",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-03-leaf-priority-queue.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "round-1",
+            "label": "round 1",
+            "frame": "frames/ml-09-03-leaf-priority-queue/round-1.webp",
+            "alt": "Round 1 picks the max-gain leaf root/R from the gain-sorted queue."
+          },
+          {
+            "id": "round-2",
+            "label": "round 2",
+            "frame": "frames/ml-09-03-leaf-priority-queue/round-2.webp",
+            "alt": "Round 2 picks root/R/R, the new highest-gain leaf."
+          },
+          {
+            "id": "round-3",
+            "label": "round 3",
+            "frame": "frames/ml-09-03-leaf-priority-queue/round-3.webp",
+            "alt": "Round 3 returns to root/L by gain, not to the newest leaf."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-03-small-leaf-warning",
+      "title": "작은 표본 leaf 경고 지도",
+      "type": "frames",
+      "bound_section": "lightgbm-leaf-wise",
+      "frames": {
+        "default_state": "min-data-1",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-03-small-leaf-warning.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "min-data-1",
+            "label": "min_data=1",
+            "frame": "frames/ml-09-03-small-leaf-warning/min-data-1.webp",
+            "alt": "With min_data_in_leaf=1 every leaf is splittable, including tiny high-variance ones."
+          },
+          {
+            "id": "min-data-5",
+            "label": "min_data=5",
+            "frame": "frames/ml-09-03-small-leaf-warning/min-data-5.webp",
+            "alt": "With min_data_in_leaf=5 leaves under 5 training rows are marked small-sample and blocked."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-03-raw-to-bin",
+      "title": "원시 값 → bin support → churn rate",
+      "type": "frames",
+      "bound_section": "lightgbm-leaf-wise",
+      "frames": {
+        "default_state": "raw-points",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-03-raw-to-bin.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "raw-points",
+            "label": "원시 점",
+            "frame": "frames/ml-09-03-raw-to-bin/raw-points.webp",
+            "alt": "Twenty-four raw 'Seconds of Use' values before binning."
+          },
+          {
+            "id": "bin-support",
+            "label": "bin support",
+            "frame": "frames/ml-09-03-raw-to-bin/bin-support.webp",
+            "alt": "The five bins with their support counts (6, 12, 3, 1, 2)."
+          },
+          {
+            "id": "churn-rate",
+            "label": "churn rate",
+            "frame": "frames/ml-09-03-raw-to-bin/churn-rate.webp",
+            "alt": "Per-bin churn rate (0.667, 0.667, 0, 0, 0); empty bins are NA."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-03-order-vs-set",
+      "title": "가짜 순서 $1<2<3$ 대 순서 없는 집합",
+      "type": "frames",
+      "bound_section": "lightgbm-leaf-wise",
+      "frames": {
+        "default_state": "as-numeric",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-03-order-vs-set.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "as-numeric",
+            "label": "가짜 순서",
+            "frame": "frames/ml-09-03-order-vs-set/as-numeric.webp",
+            "alt": "Treating category codes as numbers imposes a false order 1<2<3, allowing only threshold splits."
+          },
+          {
+            "id": "as-category",
+            "label": "집합",
+            "frame": "frames/ml-09-03-order-vs-set/as-category.webp",
+            "alt": "Treating them as a set {payg, contract} plus unknown allows subset splits and isolates the middle category."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-04-full-vs-prefix-mean",
+      "title": "자기 라벨을 본 평균 대 보지 않은 통계",
+      "type": "frames",
+      "bound_section": "catboost-categorical",
+      "frames": {
+        "default_state": "full-mean",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-04-full-vs-prefix-mean.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "full-mean",
+            "label": "전체 평균",
+            "frame": "frames/ml-09-04-full-vs-prefix-mean/full-mean.webp",
+            "alt": "The full-category mean 0.667 pools all payg rows including the current one, leaking its own label."
+          },
+          {
+            "id": "prefix-only",
+            "label": "prefix만",
+            "frame": "frames/ml-09-04-full-vs-prefix-mean/prefix-only.webp",
+            "alt": "The prefix statistic uses only prior same-category rows, so the current label never enters its own encoding."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-04-prefix-counter-receipt",
+      "title": "positive_so_far · count_so_far · CTR 영수증",
+      "type": "frames",
+      "bound_section": "catboost-categorical",
+      "frames": {
+        "default_state": "row-1",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-04-prefix-counter-receipt.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "row-1",
+            "label": "row 1",
+            "frame": "frames/ml-09-04-prefix-counter-receipt/row-1.webp",
+            "alt": "Row 1's encoding: positive_so_far and count_so_far give its CTR from prior rows only."
+          },
+          {
+            "id": "row-2",
+            "label": "row 2",
+            "frame": "frames/ml-09-04-prefix-counter-receipt/row-2.webp",
+            "alt": "Row 2 updates the running counters before computing its CTR."
+          },
+          {
+            "id": "row-3",
+            "label": "row 3",
+            "frame": "frames/ml-09-04-prefix-counter-receipt/row-3.webp",
+            "alt": "Row 3's CTR again reads only the prefix, never its own outcome."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-04-two-rails",
+      "title": "ordered statistics 레일과 ordered boosting 레일",
+      "type": "frames",
+      "bound_section": "catboost-categorical",
+      "frames": {
+        "default_state": "ordered-statistics",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-04-two-rails.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "ordered-statistics",
+            "label": "ordered statistics",
+            "frame": "frames/ml-09-04-two-rails/ordered-statistics.webp",
+            "alt": "The ordered-statistics rail: the current row's CTR uses only prior same-category rows, not its own y."
+          },
+          {
+            "id": "ordered-boosting",
+            "label": "ordered boosting",
+            "frame": "frames/ml-09-04-two-rails/ordered-boosting.webp",
+            "alt": "The ordered-boosting rail: a prefix-trained model makes the gradient, so the current y never trains its own scorer."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-04-combination-grid",
+      "title": "범주 조합의 희소 격자",
+      "type": "frames",
+      "bound_section": "catboost-categorical",
+      "frames": {
+        "default_state": "single-feature",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-04-combination-grid.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "single-feature",
+            "label": "단일 특성",
+            "frame": "frames/ml-09-04-combination-grid/single-feature.webp",
+            "alt": "Single categorical features on their own encoding grid."
+          },
+          {
+            "id": "combination",
+            "label": "조합",
+            "frame": "frames/ml-09-04-combination-grid/combination.webp",
+            "alt": "Combining categories multiplies the grid into a sparse cell space."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-04-category-schema-line",
+      "title": "UCI code → 문자 category → cat_features → validator",
+      "type": "frames",
+      "bound_section": "catboost-categorical",
+      "frames": {
+        "default_state": "valid",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-04-category-schema-line.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "valid",
+            "label": "valid",
+            "frame": "frames/ml-09-04-category-schema-line/valid.webp",
+            "alt": "A valid UCI code maps through to a known category the model has seen."
+          },
+          {
+            "id": "unknown",
+            "label": "unknown",
+            "frame": "frames/ml-09-04-category-schema-line/unknown.webp",
+            "alt": "An unknown code the validator has never seen is flagged at the schema line."
+          },
+          {
+            "id": "missing",
+            "label": "missing",
+            "frame": "frames/ml-09-04-category-schema-line/missing.webp",
+            "alt": "A missing code is routed to the missing-value handling rather than a fake category."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-05-train-val-divergence",
+      "title": "train은 내려가도 validation은 되돌아옵니다",
+      "type": "frames",
+      "bound_section": "learning-rate-early-stopping",
+      "frames": {
+        "default_state": "best-round",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-05-train-val-divergence.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "best-round",
+            "label": "best round",
+            "frame": "frames/ml-09-05-train-val-divergence/best-round.webp",
+            "alt": "Train loss keeps dropping while validation reaches its minimum at round 5 (the best model)."
+          },
+          {
+            "id": "stop-round",
+            "label": "stop round",
+            "frame": "frames/ml-09-05-train-val-divergence/stop-round.webp",
+            "alt": "Validation has risen for the patience window by round 7, where early stopping halts."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-05-patience-state-machine",
+      "title": "improved → stale+1 → stop 상태 기계",
+      "type": "frames",
+      "bound_section": "learning-rate-early-stopping",
+      "frames": {
+        "default_state": "improved",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-05-patience-state-machine.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "improved",
+            "label": "improved",
+            "frame": "frames/ml-09-05-patience-state-machine/improved.webp",
+            "alt": "An improving round resets the stale counter to 0."
+          },
+          {
+            "id": "not-improved",
+            "label": "not improved",
+            "frame": "frames/ml-09-05-patience-state-machine/not-improved.webp",
+            "alt": "A non-improving round increments the stale counter."
+          },
+          {
+            "id": "stop",
+            "label": "stop",
+            "frame": "frames/ml-09-05-patience-state-machine/stop.webp",
+            "alt": "When stale reaches patience=2 the run stops, keeping the best round-5 model."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-05-partition-keys",
+      "title": "train 기어 · validation 스위치 · test 금고",
+      "type": "frames",
+      "bound_section": "learning-rate-early-stopping",
+      "frames": {
+        "default_state": "training",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-05-partition-keys.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "training",
+            "label": "train",
+            "frame": "frames/ml-09-05-partition-keys/training.webp",
+            "alt": "Training data drives the gradient gear that grows each new tree."
+          },
+          {
+            "id": "validation-stop",
+            "label": "validation",
+            "frame": "frames/ml-09-05-partition-keys/validation-stop.webp",
+            "alt": "Validation is the stop switch that decides the best round (5) and stop round (7)."
+          },
+          {
+            "id": "test-sealed",
+            "label": "test",
+            "frame": "frames/ml-09-05-partition-keys/test-sealed.webp",
+            "alt": "Test is the sealed vault, opened once and never used for stopping."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-05-tuning-ladder",
+      "title": "data → complexity → sampling → rate → serving 사다리",
+      "type": "frames",
+      "bound_section": "learning-rate-early-stopping",
+      "frames": {
+        "default_state": "overfit",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-05-tuning-ladder.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "overfit",
+            "label": "overfit",
+            "frame": "frames/ml-09-05-tuning-ladder/overfit.webp",
+            "alt": "For an overfit symptom, climb to the sampling/regularization rung with its evidence."
+          },
+          {
+            "id": "latency",
+            "label": "latency",
+            "frame": "frames/ml-09-05-tuning-ladder/latency.webp",
+            "alt": "For a latency symptom, the serving-gate rung is the place to act."
+          },
+          {
+            "id": "underfit",
+            "label": "underfit",
+            "frame": "frames/ml-09-05-tuning-ladder/underfit.webp",
+            "alt": "For underfitting, the tree-complexity and rate/round rungs are investigated."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-05-pareto-latency",
+      "title": "validation × latency Pareto 판",
+      "type": "frames",
+      "bound_section": "learning-rate-early-stopping",
+      "frames": {
+        "default_state": "batch",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-05-pareto-latency.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "batch",
+            "label": "batch",
+            "frame": "frames/ml-09-05-pareto-latency/batch.webp",
+            "alt": "Under a batch latency cap, more candidates survive on the score-vs-latency board."
+          },
+          {
+            "id": "realtime",
+            "label": "realtime",
+            "frame": "frames/ml-09-05-pareto-latency/realtime.webp",
+            "alt": "A realtime cap removes the slow candidates, leaving only those under the latency line."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-06-common-review-grid",
+      "title": "세 후보 × 다섯 심의 축 격자",
+      "type": "frames",
+      "bound_section": "gbdt-comparison-calibration",
+      "frames": {
+        "default_state": "axis-data",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-06-common-review-grid.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "axis-data",
+            "label": "data 축",
+            "frame": "frames/ml-09-06-common-review-grid/axis-data.webp",
+            "alt": "The three candidates compared on the data axis of the review grid."
+          },
+          {
+            "id": "axis-compute",
+            "label": "compute 축",
+            "frame": "frames/ml-09-06-common-review-grid/axis-compute.webp",
+            "alt": "The same candidates compared on the compute and serving axis."
+          },
+          {
+            "id": "axis-risk",
+            "label": "risk 축",
+            "frame": "frames/ml-09-06-common-review-grid/axis-risk.webp",
+            "alt": "The candidates compared on the risk axis, so no single number hides a weak dimension."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-06-accuracy-illusion",
+      "title": "높은 accuracy, 0인 recall",
+      "type": "frames",
+      "bound_section": "gbdt-comparison-calibration",
+      "frames": {
+        "default_state": "all-negative",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-06-accuracy-illusion.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "all-negative",
+            "label": "전부 음성",
+            "frame": "frames/ml-09-06-accuracy-illusion/all-negative.webp",
+            "alt": "Predicting all-negative scores a high accuracy but a recall of 0 on the rare class."
+          },
+          {
+            "id": "threshold-0.5",
+            "label": "threshold 0.5",
+            "frame": "frames/ml-09-06-accuracy-illusion/threshold-0.5.webp",
+            "alt": "A 0.5 threshold on real probabilities trades some accuracy for actual positive recall."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-06-reliability-curve",
+      "title": "mean predicted 대 observed fraction",
+      "type": "frames",
+      "bound_section": "gbdt-comparison-calibration",
+      "frames": {
+        "default_state": "bin-mid",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-06-reliability-curve.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "bin-low",
+            "label": "bin low",
+            "frame": "frames/ml-09-06-reliability-curve/bin-low.webp",
+            "alt": "The low-probability bin: mean predicted against the observed fraction of positives."
+          },
+          {
+            "id": "bin-mid",
+            "label": "bin mid",
+            "frame": "frames/ml-09-06-reliability-curve/bin-mid.webp",
+            "alt": "The mid bin's mean predicted against its observed rate."
+          },
+          {
+            "id": "bin-high",
+            "label": "bin high",
+            "frame": "frames/ml-09-06-reliability-curve/bin-high.webp",
+            "alt": "The high bin, showing whether high scores are over- or under-confident."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-06-error-slice-heatmap",
+      "title": "slice별 support · recall · FPR heatmap",
+      "type": "frames",
+      "bound_section": "gbdt-comparison-calibration",
+      "frames": {
+        "default_state": "age-slices",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-06-error-slice-heatmap.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "age-slices",
+            "label": "age slice",
+            "frame": "frames/ml-09-06-error-slice-heatmap/age-slices.webp",
+            "alt": "A heatmap of support, recall and FPR across age slices."
+          },
+          {
+            "id": "complaint-slices",
+            "label": "complaint slice",
+            "frame": "frames/ml-09-06-error-slice-heatmap/complaint-slices.webp",
+            "alt": "The same metrics across complaint-count slices, exposing where errors concentrate."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-06-version-chain",
+      "title": "base model → calibrator → threshold → slice → approval",
+      "type": "frames",
+      "bound_section": "gbdt-comparison-calibration",
+      "frames": {
+        "default_state": "model",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-06-version-chain.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "model",
+            "label": "model",
+            "frame": "frames/ml-09-06-version-chain/model.webp",
+            "alt": "The base model artifact is the first link in the approval version chain."
+          },
+          {
+            "id": "calibrator",
+            "label": "calibrator",
+            "frame": "frames/ml-09-06-version-chain/calibrator.webp",
+            "alt": "The calibrator version is pinned on top of the model."
+          },
+          {
+            "id": "threshold",
+            "label": "threshold",
+            "frame": "frames/ml-09-06-version-chain/threshold.webp",
+            "alt": "The operating threshold is versioned as its own decision artifact."
+          },
+          {
+            "id": "slice",
+            "label": "slice",
+            "frame": "frames/ml-09-06-version-chain/slice.webp",
+            "alt": "The slice-evaluation version completes the chain before approval."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-07-evidence-chain",
+      "title": "모델 파일 하나 대 재현 가능한 bundle",
+      "type": "frames",
+      "bound_section": "churn-e2e-review",
+      "frames": {
+        "default_state": "full-bundle",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-07-evidence-chain.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "model-file",
+            "label": "model file",
+            "frame": "frames/ml-09-07-evidence-chain/model-file.webp",
+            "alt": "A lone model file cannot be reproduced or audited on its own."
+          },
+          {
+            "id": "full-bundle",
+            "label": "full bundle",
+            "frame": "frames/ml-09-07-evidence-chain/full-bundle.webp",
+            "alt": "A reproducible bundle ties model, data snapshot, code and metrics together."
+          },
+          {
+            "id": "threshold-change",
+            "label": "threshold change",
+            "frame": "frames/ml-09-07-evidence-chain/threshold-change.webp",
+            "alt": "Even a threshold change gets its own versioned evidence entry."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-07-observation-gap",
+      "title": "month 1-9 관측 · 10-12 gap · month 12 label",
+      "type": "frames",
+      "bound_section": "churn-e2e-review",
+      "frames": {
+        "default_state": "observation",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-07-observation-gap.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "observation",
+            "label": "관측",
+            "frame": "frames/ml-09-07-observation-gap/observation.webp",
+            "alt": "Features are observed over months 1-9."
+          },
+          {
+            "id": "planning-gap",
+            "label": "gap",
+            "frame": "frames/ml-09-07-observation-gap/planning-gap.webp",
+            "alt": "Months 10-12 are the planning gap that must not leak into features."
+          },
+          {
+            "id": "label",
+            "label": "label",
+            "frame": "frames/ml-09-07-observation-gap/label.webp",
+            "alt": "The churn label is only known at month 12, defining the prediction horizon."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-07-manifest-checksum",
+      "title": "model checksum ↔ manifest ↔ calibrator·threshold·schema version",
+      "type": "frames",
+      "bound_section": "churn-e2e-review",
+      "frames": {
+        "default_state": "match",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-07-manifest-checksum.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "match",
+            "label": "match",
+            "frame": "frames/ml-09-07-manifest-checksum/match.webp",
+            "alt": "The model checksum matches the manifest's calibrator, threshold and schema versions, so serving is safe."
+          },
+          {
+            "id": "mismatch",
+            "label": "mismatch",
+            "frame": "frames/ml-09-07-manifest-checksum/mismatch.webp",
+            "alt": "A checksum mismatch means the served model disagrees with the manifest and must be blocked."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-07-delayed-label-dashboard",
+      "title": "pre-label 운영 패널 대 label-ready 평가 패널",
+      "type": "frames",
+      "bound_section": "churn-e2e-review",
+      "frames": {
+        "default_state": "pre-label",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-07-delayed-label-dashboard.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "pre-label",
+            "label": "pre-label",
+            "frame": "frames/ml-09-07-delayed-label-dashboard/pre-label.webp",
+            "alt": "Before labels arrive, only operational signals (score drift, volume) can be monitored."
+          },
+          {
+            "id": "label-ready",
+            "label": "label-ready",
+            "frame": "frames/ml-09-07-delayed-label-dashboard/label-ready.webp",
+            "alt": "Once labels mature, the evaluation panel with real recall and calibration unlocks."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ml-09-07-canary-rollback",
+      "title": "champion → shadow → canary → promote, 그리고 rollback",
+      "type": "frames",
+      "bound_section": "churn-e2e-review",
+      "frames": {
+        "default_state": "promote",
+        "aspect_ratio": "16:9",
+        "source": "src/ml-09-07-canary-rollback.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "promote",
+            "label": "promote",
+            "frame": "frames/ml-09-07-canary-rollback/promote.webp",
+            "alt": "The champion-shadow-canary rollout promotes the new model when the canary passes."
+          },
+          {
+            "id": "rollback",
+            "label": "rollback",
+            "frame": "frames/ml-09-07-canary-rollback/rollback.webp",
+            "alt": "A failing canary triggers rollback to the previous champion."
+          }
+        ]
+      }
+    }
+  ]
+}

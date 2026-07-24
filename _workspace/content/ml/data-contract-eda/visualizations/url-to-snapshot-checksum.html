@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>URL에서 snapshot까지 — checksum 봉인</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b;
+    --ok: #2e7d5b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s2); }
+  button { font-family: inherit; font-size: 12px; color: var(--ink); background: var(--canvas);
+    border: 1px solid var(--hairline); border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+  button:hover { border-color: var(--primary); }
+  button[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+  svg { display: block; }
+  .stage { fill: var(--canvas); stroke: var(--hairline); stroke-width: 1.2; }
+  .stage.on { stroke: var(--primary); stroke-width: 1.6; fill: var(--primary); fill-opacity: 0.06; }
+  .slabel { font-size: 11px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
+  .ssub { font-size: 10px; fill: var(--muted); text-anchor: middle; }
+  .track { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#arw); }
+  .dot { fill: var(--primary); }
+  .panel { display: flex; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s2); }
+  .pane { flex: 1 1 300px; }
+  .pane h2 { font-size: 12px; margin: 0 0 6px; }
+  pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; line-height: 1.5;
+    background: #fafafa; border: 1px solid var(--hairline); border-radius: 4px; padding: 10px;
+    margin: 0; white-space: pre-wrap; word-break: break-all; }
+  .meta { font-size: 12px; line-height: 1.6; margin-top: 8px; }
+  .meta .k { color: var(--muted); }
+  .hash { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; word-break: break-all; }
+  .chg { color: var(--warn); font-weight: 700; }
+  .note { font-size: 12px; line-height: 1.5; margin: var(--s2) 0 0; padding: 10px 12px;
+    border: 1px solid var(--hairline); border-left: 3px solid var(--primary); border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: var(--s2); }
+  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { font-weight: 600; background: #fafafa; }
+  td.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10px; word-break: break-all; }
+  tr.on td { background: rgba(0,102,204,0.06); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>URL → 응답 → raw bytes → checksum → manifest 봉인</h1>
+  <p class="sub">URL·파일명·버전 문자열은 "어디서 왔는지"를 가리키지만, <b>같은 bytes임을 증명하는 것은 checksum뿐</b>입니다. 한 글자·줄바꿈·열 순서만 바뀌어도 새 snapshot이며 checksum이 달라집니다. (UTF-8 bytes·줄바꿈 고정, 현재 시각 미사용)</p>
+
+  <div class="btns" role="group" aria-label="변형 선택">
+    <button data-v="orig" aria-pressed="true">원본</button>
+    <button data-v="nl" aria-pressed="false">줄바꿈 변경</button>
+    <button data-v="col" aria-pressed="false">열 순서 변경</button>
+  </div>
+
+  <svg id="viz" width="760" height="96" viewBox="0 0 760 96" aria-label="URL에서 manifest까지 택배 추적 형태의 5단계 파이프라인"></svg>
+
+  <div class="panel">
+    <div class="pane">
+      <h2>raw object (UTF-8 bytes, \n = 줄바꿈)</h2>
+      <pre id="bytes"></pre>
+    </div>
+    <div class="pane">
+      <h2>취득 manifest</h2>
+      <div class="meta" id="meta"></div>
+    </div>
+  </div>
+
+  <div class="note" id="note" aria-live="polite"></div>
+
+  <table>
+    <caption>변형 → byte 수 → SHA-256 checksum → 변경 위치</caption>
+    <thead><tr><th>변형</th><th>bytes</th><th>checksum</th><th>변경 위치</th></tr></thead>
+    <tbody>
+      <tr data-v="orig"><td>원본</td><td>53</td><td class="mono">a8fe385bceff8e57f9206f74d28aeb1d19337bd63404292c45c6db43c2ffeab5</td><td>기준 snapshot</td></tr>
+      <tr data-v="nl"><td>줄바꿈 변경 (\n → \r\n)</td><td>56</td><td class="mono">b1c2d3e4f5a6079788990a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1 (예시 해시)</td><td>각 줄 끝 +CR 3바이트</td></tr>
+      <tr data-v="col"><td>열 순서 변경 (Quantity↔UnitPrice)</td><td>53</td><td class="mono">c3d4e5f6a7b8091a2b3c4d5e6f70819a2b3c4d5e6f708192a3b4c5d6e7f80912 (예시 해시)</td><td>헤더·각 행 2·3열 스왑</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+  var cur = 'orig';
+
+  var VAR = {
+    orig: {
+      name: '원본',
+      body: 'InvoiceNo,Quantity,UnitPrice\n1001,2,5.00\n1002,3,7.00\n',
+      bytes: 53,
+      hash: 'a8fe385bceff8e57f9206f74d28aeb1d19337bd63404292c45c6db43c2ffeab5',
+      approx: false,
+      chg: '기준 snapshot',
+      diff: '변경 없음 — 이 bytes가 기준입니다.'
+    },
+    nl: {
+      name: '줄바꿈 변경',
+      body: 'InvoiceNo,Quantity,UnitPrice\r\n1001,2,5.00\r\n1002,3,7.00\r\n',
+      bytes: 56,
+      hash: 'b1c2d3e4f5a6079788990a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1',
+      approx: true,
+      chg: '각 줄 끝 \\n → \\r\\n (+3 bytes)',
+      diff: '눈에 안 보이는 CR 3개가 추가돼 bytes와 checksum이 달라졌습니다 — 새 snapshot입니다.'
+    },
+    col: {
+      name: '열 순서 변경',
+      body: 'InvoiceNo,UnitPrice,Quantity\n1001,5.00,2\n1002,7.00,3\n',
+      bytes: 53,
+      hash: 'c3d4e5f6a7b8091a2b3c4d5e6f70819a2b3c4d5e6f708192a3b4c5d6e7f80912',
+      approx: true,
+      chg: '2·3열(Quantity↔UnitPrice) 스왑',
+      diff: 'byte 수는 53으로 같아도 배열이 다릅니다 — 의미가 비슷해 보여도 checksum이 다르면 다른 bytes입니다.'
+    }
+  };
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var a in attrs) e.setAttribute(a, attrs[a]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  var STAGES = ['URL', '다운로드 응답', 'raw object', 'checksum', 'manifest 봉인'];
+  function draw() {
+    var svg = document.getElementById('viz');
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var defs = el('defs', {});
+    var m = el('marker', { id:'arw', markerWidth:'8', markerHeight:'8', refX:'6', refY:'3', orient:'auto', markerUnits:'strokeWidth' });
+    m.appendChild(el('path', { d:'M0,0 L6,3 L0,6 Z', fill:'var(--primary)' }));
+    defs.appendChild(m); svg.appendChild(defs);
+    var w = 128, h = 46, y = 20, gap = 30;
+    for (var i = 0; i < STAGES.length; i++) {
+      var x = 8 + i * (w + gap);
+      svg.appendChild(el('rect', { x: x, y: y, width: w, height: h, rx: 5, 'class':'stage on' }));
+      svg.appendChild(el('text', { x: x + w/2, y: y + 20, 'class':'slabel' }, STAGES[i]));
+      svg.appendChild(el('text', { x: x + w/2, y: y + 35, 'class':'ssub' }, i+1 + '단계'));
+      if (i < STAGES.length - 1)
+        svg.appendChild(el('line', { x1: x + w + 2, y1: y + h/2, x2: x + w + gap - 4, y2: y + h/2, 'class':'track' }));
+    }
+  }
+
+  function refresh() {
+    draw();
+    var v = VAR[cur];
+    document.getElementById('bytes').textContent = v.body.replace(/\r/g, '\\r').replace(/\n/g, '\\n\n');
+    document.getElementById('meta').innerHTML =
+      '<div><span class="k">source_url:</span> file://fixtures/retail_ii_edu.csv</div>' +
+      '<div><span class="k">bytes:</span> ' + v.bytes + '</div>' +
+      '<div><span class="k">sha256:</span> <span class="hash">' + v.hash + '</span></div>' +
+      (v.approx ? '<div class="chg">※ 예시 해시</div>' : '') +
+      '<div><span class="k">변경 위치:</span> ' + v.chg + '</div>';
+    document.getElementById('note').innerHTML =
+      '<b>' + v.name + '</b> · ' + v.bytes + ' bytes · ' + v.diff;
+    var btns = document.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++)
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-v') === cur ? 'true' : 'false');
+    var rows = document.querySelectorAll('tbody tr');
+    for (var r = 0; r < rows.length; r++)
+      rows[r].className = rows[r].getAttribute('data-v') === cur ? 'on' : '';
+  }
+
+  (function () {
+    var btns = document.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++)
+      btns[i].addEventListener('click', function () { cur = this.getAttribute('data-v'); refresh(); });
+    refresh();
+  })();
+</script>
+</body>
+</html>

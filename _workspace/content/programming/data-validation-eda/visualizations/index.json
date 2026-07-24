@@ -1,0 +1,473 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "schema-contract-states",
+      "title": "스키마 계약과 들어온 배치 — 세 가지 검사",
+      "type": "frames",
+      "bound_section": "schema-validation",
+      "frames": {
+        "default_state": "columns",
+        "aspect_ratio": "16:9",
+        "source": "src/schema-contract-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "columns",
+            "label": "CHECK 1 — 컬럼 존재",
+            "frame": "frames/schema-contract-states/columns.webp",
+            "alt": "계약과 실제 배치를 나란히 놓은 표에서 컬럼 이름 열이 강조되어 여덟 컬럼이 모두 존재함을 보여 주는 상태"
+          },
+          {
+            "id": "types",
+            "label": "CHECK 2 — 컬럼 타입",
+            "frame": "frames/schema-contract-states/types.webp",
+            "alt": "타입 열이 강조되고 amount 행이 주황으로 표시되어 숫자여야 할 값이 문자열로 들어왔음을 보여 주는 상태"
+          },
+          {
+            "id": "ranges",
+            "label": "CHECK 3 — 값의 범위",
+            "frame": "frames/schema-contract-states/ranges.webp",
+            "alt": "범위 열이 강조되고 age 행이 주황으로 표시되어 18에서 100 범위를 벗어난 999가 들어왔음을 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "duplicate-kinds-states",
+      "title": "같아 보이는 행 세 종류 — 지울 것, 물어볼 것, 그냥 둘 것",
+      "type": "frames",
+      "bound_section": "duplicates-and-missing-rate",
+      "frames": {
+        "default_state": "full",
+        "aspect_ratio": "16:9",
+        "source": "src/duplicate-kinds-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "full",
+            "label": "완전 중복 — 지운다",
+            "frame": "frames/duplicate-kinds-states/full.webp",
+            "alt": "order_id 6과 7이 모든 컬럼 값까지 동일하게 두 번씩 등장해 완전 복사본임을 보여 주는 표"
+          },
+          {
+            "id": "key",
+            "label": "키 충돌 — 물어본다",
+            "frame": "frames/duplicate-kinds-states/key.webp",
+            "alt": "같은 order_id 58에 서로 다른 금액 41.10과 62.40이 붙어 있어 어느 값이 참인지 알 수 없음을 보여 주는 표"
+          },
+          {
+            "id": "repeat",
+            "label": "정상 반복 — 그냥 둔다",
+            "frame": "frames/duplicate-kinds-states/repeat.webp",
+            "alt": "같은 user_id 19가 서로 다른 네 건의 주문을 만든, 중복이 아닌 정상 반복을 보여 주는 표"
+          }
+        ]
+      }
+    },
+    {
+      "id": "split-design-states",
+      "title": "같은 데이터를 나누는 세 가지 기준",
+      "type": "frames",
+      "bound_section": "train-valid-test-split",
+      "frames": {
+        "default_state": "random",
+        "aspect_ratio": "16:9",
+        "source": "src/split-design-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "random",
+            "label": "무작위 분할 — 미래가 학습에 섞임",
+            "frame": "frames/split-design-states/random.webp",
+            "alt": "1월부터 3월까지의 주문 타임라인에 test 점이 기간 전체에 흩뿌려져 train과 기간이 겹치는 상태"
+          },
+          {
+            "id": "time",
+            "label": "시간 기준 분할 — 경계 이후만 test",
+            "frame": "frames/split-design-states/time.webp",
+            "alt": "3월 16일 점선을 경계로 왼쪽은 전부 train, 오른쪽은 전부 test로 갈린 타임라인과 양쪽에 걸친 유저 27명 표시"
+          },
+          {
+            "id": "group",
+            "label": "유저 기준 분할 — 한 사람은 한쪽에만",
+            "frame": "frames/split-design-states/group.webp",
+            "alt": "test 유저의 모든 주문이 기간 전체에 걸쳐 주황으로 표시되고 양쪽에 걸친 유저가 0명인 타임라인"
+          }
+        ]
+      }
+    },
+    {
+      "id": "amount-distribution-states",
+      "title": "결제 금액 분포 — 구간 개수와 꼬리",
+      "type": "frames",
+      "bound_section": "visualizing-distributions",
+      "frames": {
+        "default_state": "bins6",
+        "aspect_ratio": "16:9",
+        "source": "src/amount-distribution-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "bins6",
+            "label": "구간 6개 — 뭉툭한 모양",
+            "frame": "frames/amount-distribution-states/bins6.webp",
+            "alt": "폭 20짜리 구간 여섯 개로 그린 금액 히스토그램으로 각 막대 위에 52, 83, 41, 18, 5, 1이 적혀 있는 상태"
+          },
+          {
+            "id": "bins30",
+            "label": "구간 30개 — 봉우리와 꼬리",
+            "frame": "frames/amount-distribution-states/bins30.webp",
+            "alt": "구간 30개로 그린 금액 히스토그램으로 20에서 35 사이 봉우리와 오른쪽으로 길게 이어지는 꼬리가 드러난 상태"
+          },
+          {
+            "id": "tail",
+            "label": "꼬리 강조 — 6건, 3.0%",
+            "frame": "frames/amount-distribution-states/tail.webp",
+            "alt": "금액 80 이상 구간의 막대만 주황으로 칠해지고 6건 3.0퍼센트라는 주석이 붙은 히스토그램"
+          }
+        ]
+      }
+    },
+    {
+      "id": "age-amount-relation-states",
+      "title": "나이와 금액의 관계, 그리고 환불의 위치",
+      "type": "frames",
+      "bound_section": "visualizing-distributions",
+      "frames": {
+        "default_state": "plain",
+        "aspect_ratio": "16:9",
+        "source": "src/age-amount-relation-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "plain",
+            "label": "관계만 보기 — 상관 0.39",
+            "frame": "frames/age-amount-relation-states/plain.webp",
+            "alt": "가로축 나이 세로축 금액의 산점도로 점들이 넓게 퍼진 채 완만하게 우상향하는 상태"
+          },
+          {
+            "id": "by-label",
+            "label": "환불 여부로 색 구분",
+            "frame": "frames/age-amount-relation-states/by-label.webp",
+            "alt": "환불 건이 주황으로 표시되어 나이축 오른쪽이 아니라 금액축 위쪽에 몰려 있음을 보여 주는 산점도"
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim-evidence-states",
+      "title": "초안의 문장을 데이터와 대조하기",
+      "type": "frames",
+      "bound_section": "ai-link-weak-claims",
+      "frames": {
+        "default_state": "supported",
+        "aspect_ratio": "16:9",
+        "source": "src/claim-evidence-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "supported",
+            "label": "근거 있음 — 금액과 환불률",
+            "frame": "frames/claim-evidence-states/supported.webp",
+            "alt": "금액 구간별 환불률 0.129, 0.467, 0.708과 표본 수가 나열되고 SUPPORTED로 판정된 화면"
+          },
+          {
+            "id": "thin",
+            "label": "표본 부족 — 지역별 차이",
+            "frame": "frames/claim-evidence-states/thin.webp",
+            "alt": "지역별 환불률 차이가 4.9포인트에 그치고 지역 결측 5행이 집계에서 빠졌음을 들어 NOT SUPPORTED로 판정된 화면"
+          },
+          {
+            "id": "overreach",
+            "label": "인과 과장 — 연령 주장",
+            "frame": "frames/claim-evidence-states/overreach.webp",
+            "alt": "연령별 환불률 차이 옆에 나이와 금액의 상관 0.39가 함께 놓여 ASSOCIATION NOT CAUSE로 판정된 화면"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema-contract-vs-batch",
+      "title": "기대한 스키마와 들어온 배치 — 세 층의 검사",
+      "type": "frames",
+      "bound_section": "schema-validation",
+      "frames": {
+        "default_state": "type-check",
+        "aspect_ratio": "16:9",
+        "source": "src/schema-contract-vs-batch.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "type-check",
+            "label": "CHECK 1 — 타입",
+            "frame": "frames/schema-contract-vs-batch/type-check.webp",
+            "alt": "계약과 들어온 배치를 나란히 놓은 표에서 타입 열이 강조되고 body_mass_g 행이 주황으로 표시되어 숫자여야 할 값이 따옴표 붙은 문자열 3750으로 도착했음을 보여 주는 상태"
+          },
+          {
+            "id": "allowed-check",
+            "label": "CHECK 2 — 허용 목록",
+            "frame": "frames/schema-contract-vs-batch/allowed-check.webp",
+            "alt": "허용 값 열이 강조되고 species 행이 주황으로 표시되어 Gentooo가 문자열 타입은 맞지만 허용 목록에 없음을 보여 주는 상태"
+          },
+          {
+            "id": "range-check",
+            "label": "CHECK 3 — 범위",
+            "frame": "frames/schema-contract-vs-batch/range-check.webp",
+            "alt": "허용 범위 열이 강조되고 bill_length_mm 행이 주황으로 표시되어 390.0이 부리 길이 허용 범위 30에서 65를 벗어났음을 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "duplicate-decision-branch",
+      "title": "닮은 두 행의 세 가지 판정",
+      "type": "frames",
+      "bound_section": "duplicates-and-missing-rate",
+      "frames": {
+        "default_state": "delivery-copy",
+        "aspect_ratio": "16:9",
+        "source": "src/duplicate-decision-branch.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "delivery-copy",
+            "label": "완전 중복 — 적재 사본",
+            "frame": "frames/duplicate-decision-branch/delivery-copy.webp",
+            "alt": "모든 열의 값이 같은 두 행과 DELIVERY COPY 판정, 적재 로그 확인 뒤에만 삭제한다는 점선 화살표가 붙은 상태"
+          },
+          {
+            "id": "repeated-measure",
+            "label": "개체 반복 측정 — 설계가 정함",
+            "frame": "frames/duplicate-decision-branch/repeated-measure.webp",
+            "alt": "개체 ID는 같고 측정일과 측정값이 다른 두 행과 REPEATED MEASURE 판정, 이 파일에는 개체 ID 열이 없다는 안내가 붙은 상태"
+          },
+          {
+            "id": "different-penguins",
+            "label": "다른 개체 — 그냥 둔다",
+            "frame": "frames/duplicate-decision-branch/different-penguins.webp",
+            "alt": "종과 섬과 연도만 같고 측정값이 다른 두 행과 DIFFERENT PENGUINS 판정, 삭제하면 실제 관측을 잃는다는 안내가 붙은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "year-boundary-timeline",
+      "title": "조사 연도 경계와 통계의 방향",
+      "type": "frames",
+      "bound_section": "train-valid-test-split",
+      "frames": {
+        "default_state": "split",
+        "aspect_ratio": "16:9",
+        "source": "src/year-boundary-timeline.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "split",
+            "label": "SPLIT — 연도로 그은 경계",
+            "frame": "frames/year-boundary-timeline/split.webp",
+            "alt": "시간축 위에 2007 train 110행, 2008 valid 114행, 2009 test 120행 카드가 놓이고 연도 범위가 겹치지 않으며 개체 단위 중첩은 확인 불가로 표시된 상태"
+          },
+          {
+            "id": "train-stats",
+            "label": "TRAIN STATISTICS — 단방향 적용",
+            "frame": "frames/year-boundary-timeline/train-stats.webp",
+            "alt": "train에서 계산한 중앙값 3900.0과 평균 4122.5, 표준편차 789.2가 valid와 test로 향하는 화살표를 따라 적용되고 반대 방향 화살표에는 NOT ALLOWED 표시가 붙은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mass-distribution-panels",
+      "title": "같은 342행이 답하는 두 질문",
+      "type": "frames",
+      "bound_section": "visualizing-distributions",
+      "frames": {
+        "default_state": "distribution",
+        "aspect_ratio": "16:9",
+        "source": "src/mass-distribution-panels.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "distribution",
+            "label": "DISTRIBUTION — 분포와 사용 행 수",
+            "frame": "frames/mass-distribution-panels/distribution.webp",
+            "alt": "구간 20개로 그린 체중 히스토그램에 사용 행 342와 결측 2가 함께 표시된 상태"
+          },
+          {
+            "id": "relation",
+            "label": "RELATION — 종별 산점도, r=0.871",
+            "frame": "frames/mass-distribution-panels/relation.webp",
+            "alt": "날개 길이와 체중의 산점도를 종별 세 기호로 나누고 전체 상관 0.871과 사용 행 342, 추세선을 그리지 않았음을 주석으로 표시한 상태"
+          },
+          {
+            "id": "within-groups",
+            "label": "WITHIN GROUPS — 종 내부 상관 병기",
+            "frame": "frames/mass-distribution-panels/within-groups.webp",
+            "alt": "같은 산점도에 전체 상관 0.871과 종별 상관 0.468, 0.642, 0.703을 함께 표시해 전체 상관이 군집 간 거리 때문에 커졌음을 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "evidence-claim-action-flow",
+      "title": "근거에서 발견, 의심, 다음 행동으로",
+      "type": "frames",
+      "bound_section": "eda-report",
+      "frames": {
+        "default_state": "finding",
+        "aspect_ratio": "16:9",
+        "source": "src/evidence-claim-action-flow.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "finding",
+            "label": "FINDING — 출력을 문장으로",
+            "frame": "frames/evidence-claim-action-flow/finding.webp",
+            "alt": "코드 출력 카드 sex missing 11건과 연도별 7 1 3이 발견 카드로 이어지고 그 다음 칸은 물음표로 비어 있는 상태"
+          },
+          {
+            "id": "blocked",
+            "label": "BLOCKED — 원인 직행 금지",
+            "frame": "frames/evidence-claim-action-flow/blocked.webp",
+            "alt": "발견 카드에서 원인 카드로 향하는 점선 화살표에 NOT YET 표시가 붙어 한 칸 건너뛰기가 막힌 상태"
+          },
+          {
+            "id": "action",
+            "label": "ACTION — 의심을 거쳐 행동으로",
+            "frame": "frames/evidence-claim-action-flow/action.webp",
+            "alt": "발견 카드가 의심 카드 collection process를 거쳐 현장 기록 확인과 분할별 행 수 보고라는 두 행동 카드로 이어진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim-verdict-board",
+      "title": "AI 초안 네 문장의 판정 보드",
+      "type": "frames",
+      "bound_section": "ai-link-weak-claims",
+      "frames": {
+        "default_state": "association",
+        "aspect_ratio": "16:9",
+        "source": "src/claim-verdict-board.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "association",
+            "label": "ASSOCIATION — 관계는 실재",
+            "frame": "frames/claim-verdict-board/association.webp",
+            "alt": "첫 문장이 강조되고 전체 상관 0.871과 종 내부 상관 근거를 거쳐 ASSOCIATION으로 판정된 상태"
+          },
+          {
+            "id": "confounded",
+            "label": "CONFOUNDED — 섬과 종이 섞임",
+            "frame": "frames/claim-verdict-board/confounded.webp",
+            "alt": "둘째 문장이 강조되고 섬 평균 4716.0과 Adelie 고정 시 3688.4에서 3709.7 근거를 거쳐 CONFOUNDED로 판정된 상태"
+          },
+          {
+            "id": "unconfirmed",
+            "label": "UNCONFIRMED — 원인 근거 없음",
+            "frame": "frames/claim-verdict-board/unconfirmed.webp",
+            "alt": "셋째 문장이 강조되고 연도별 평균 체중과 Gentoo 행 수 34에서 46으로의 변화 근거를 거쳐 UNCONFIRMED로 판정된 상태"
+          },
+          {
+            "id": "needs-impact-test",
+            "label": "NEEDS IMPACT TEST — 영향 검증 필요",
+            "frame": "frames/claim-verdict-board/needs-impact-test.webp",
+            "alt": "넷째 문장이 강조되고 연도별 성별 결측 7 1 3과 train 연도가 가장 많이 줄어든다는 근거를 거쳐 NEEDS IMPACT TEST로 판정된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "figure-axes-anatomy",
+      "title": "matplotlib Figure/Axes 구조와 다듬음 정도",
+      "type": "frames",
+      "bound_section": "matplotlib-in-practice",
+      "frames": {
+        "default_state": "parts",
+        "aspect_ratio": "16:9",
+        "source": "src/figure-axes-anatomy.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "parts",
+            "label": "PARTS — 한 Axes 구성요소",
+            "frame": "frames/figure-axes-anatomy/parts.webp",
+            "alt": "하나의 Figure 안 하나의 Axes에 제목·x축 라벨·y축 라벨·범례가 화살표로 지목되어 붙어 있는 산점도 상태"
+          },
+          {
+            "id": "grid",
+            "label": "GRID — 2×2 Axes 격자",
+            "frame": "frames/figure-axes-anatomy/grid.webp",
+            "alt": "한 Figure가 네 측정 변수의 히스토그램을 2행 2열 Axes 격자로 담은 상태"
+          },
+          {
+            "id": "polish",
+            "label": "POLISH — 탐색용 vs 공유용",
+            "frame": "frames/figure-axes-anatomy/polish.webp",
+            "alt": "왼쪽은 라벨 없는 탐색용 맨 히스토그램, 오른쪽은 제목·축 라벨·범례를 갖춘 종별 공유용 히스토그램을 나란히 둔 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "seaborn-statistical-views",
+      "title": "seaborn 통계 그래프 세 종",
+      "type": "frames",
+      "bound_section": "seaborn-statistical-plots",
+      "frames": {
+        "default_state": "histplot",
+        "aspect_ratio": "16:9",
+        "source": "src/seaborn-statistical-views.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "histplot",
+            "label": "HISTPLOT — 종별 분포",
+            "frame": "frames/seaborn-statistical-views/histplot.webp",
+            "alt": "종별 색으로 나뉜 체중 히스토그램에 범례가 붙어 Gentoo가 오른쪽에 몰린 분포를 보여 주는 상태"
+          },
+          {
+            "id": "boxplot",
+            "label": "BOXPLOT — 종별 요약",
+            "frame": "frames/seaborn-statistical-views/boxplot.webp",
+            "alt": "종별 체중 상자그림으로 Gentoo 상자가 위에 있고 Adelie·Chinstrap 중앙값이 비슷함을 보여 주는 상태"
+          },
+          {
+            "id": "heatmap",
+            "label": "HEATMAP — 상관 행렬",
+            "frame": "frames/seaborn-statistical-views/heatmap.webp",
+            "alt": "네 수치 열의 상관 행렬을 파랑 농도와 숫자로 표시해 flipper와 mass가 0.87로 가장 진한 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "axis-honesty-states",
+      "title": "잘린 축과 정직한 축",
+      "type": "frames",
+      "bound_section": "ai-assisted-visualization",
+      "frames": {
+        "default_state": "truncated",
+        "aspect_ratio": "16:9",
+        "source": "src/axis-honesty-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "truncated",
+            "label": "TRUNCATED — y축 3500부터",
+            "frame": "frames/axis-honesty-states/truncated.webp",
+            "alt": "종별 평균 체중 막대그래프의 y축이 3500에서 시작해 Gentoo가 약 7.85배로 과장돼 보이는 상태"
+          },
+          {
+            "id": "honest",
+            "label": "HONEST — y축 0부터",
+            "frame": "frames/axis-honesty-states/honest.webp",
+            "alt": "같은 막대그래프의 y축이 0에서 시작해 높이 비율이 실제 값 비율 1.37배와 같아진 상태"
+          }
+        ]
+      }
+    }
+  ]
+}

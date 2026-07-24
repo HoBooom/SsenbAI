@@ -95,7 +95,11 @@ export const ROADMAP: RoadmapStage[] = [
         title: "머신러닝",
         oneLiner: "정형 데이터 실무의 표준 — 베이스라인부터 부스팅·비지도까지.",
         chips: ["회귀", "랜덤포레스트", "XGBoost·LightGBM", "k-means·PCA", "평가·검증"],
-        status: "preview",
+        // 실제 ml 트랙 연결(2026-07-24) — 18장 v2 콘텐츠. math와 동일하게 trackId로
+        // 실 커리큘럼을 로드한다(정적 chapters는 trackId 미설정 시 미리보기 폴백용).
+        trackId: "ml",
+        tag: { label: "학습 가능", tone: "info" },
+        status: "available",
         chapters: [
           { title: "학습이라는 문제", hint: "과적합·일반화·편향-분산", subs: ["지도와 비지도 — 정답이 있는/없는 학습", "학습/검증/테스트 분할", "과적합과 일반화 — 외운 모델 vs 이해한 모델", "편향-분산 트레이드오프", "AI 연결: 새 데이터에서도 될까"] },
           { title: "선형·로지스틱 회귀", hint: "실무의 영원한 베이스라인", subs: ["선형회귀 — 직선 하나로 예측", "손실과 경사하강 — 오차를 줄이는 방향", "로지스틱 회귀 — 직선으로 확률 만들기", "규제(릿지·라쏘) — 과적합 브레이크", "실무: 베이스라인 파이프라인 · 확률 스코어"] },

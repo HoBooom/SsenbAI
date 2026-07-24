@@ -5,7 +5,7 @@ description: "SsenbAI 프론트엔드 구현 표준. Next.js/TypeScript 프로�
 
 # Learner Web Frontend — Next.js 구현 표준
 
-SsenbAI의 학습자 웹 + 관리/교수자 콘솔을 Next.js/TypeScript로 구현하는 표준. 모든 시각 스타일은 `apple-design-system` 스킬을 따른다(이 스킬은 구조·동작 담당).
+SsenbAI의 학습자 웹 + 관리/교수자 콘솔을 Next.js/TypeScript로 구현하는 표준. 모든 시각 스타일은 `paper-and-ink-design-system` 스킬을 따른다(이 스킬은 구조·동작 담당).
 
 ## 1. 프로젝트 구조
 
@@ -20,7 +20,7 @@ src/
 ├── components/
 │   ├── notebook/           # [MVP] 블록 배치 캔버스(슬롯+블록 팔레트)·슬롯 매칭·static_output 렌더
 │   ├── builder/            # 블록 캔버스·노드·shape 검증 (아키텍처 빌더)
-│   └── ui/                 # 디자인 시스템 컴포넌트 (apple-design-system)
+│   └── ui/                 # 디자인 시스템 컴포넌트 (paper-and-ink-design-system)
 ├── hooks/                  # use*.ts — API 호출. 응답 타입은 계약과 일치
 ├── lib/                    # api client, ws client, types(계약 미러)
 └── types/                  # shared-types.md 미러
@@ -88,4 +88,4 @@ src/
 
 ## 출력
 
-모듈 완성 시 새 라우트·소비 응답 shape을 `qa-integration`에 통지한다. 응답 shape이 렌더에 부적합하면 추측으로 굳히지 말고 해당 엔지니어에게 SendMessage로 조정 요청한다.
+모듈 완성 시 새 라우트·소비 응답 shape을 `qa-integration`에 통지한다. 응답 shape이 렌더에 부적합하면 추측으로 굳히지 말고 해당 엔지니어에게 팀 메시지로 조정 요청한다.

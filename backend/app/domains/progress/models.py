@@ -20,6 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, PKMixin, TimestampMixin
+from app.domains.curriculum.schemas import STACK_CHECK_SQL
 
 
 class Enrollment(PKMixin, TimestampMixin, Base):
@@ -55,8 +56,8 @@ class UserCellState(PKMixin, TimestampMixin, Base):
     __tablename__ = "user_cell_state"
     __table_args__ = (
         CheckConstraint(
-            "framework IN ('numpy','pytorch','tensorflow')",
-            name="ck_user_cell_state_framework",
+            STACK_CHECK_SQL,
+            name="ck_user_cell_state_stack",
         ),
         CheckConstraint(
             "difficulty IN ('easy','medium','hard')",
@@ -66,14 +67,14 @@ class UserCellState(PKMixin, TimestampMixin, Base):
             "status IN ('attempted','correct')", name="ck_user_cell_state_status"
         ),
         UniqueConstraint(
-            "user_id", "cell_id", "framework", "difficulty",
-            name="uq_user_cell_state_user_id_cell_id_framework_difficulty",
+            "user_id", "cell_id", "stack", "difficulty",
+            name="uq_user_cell_state_user_id_cell_id_stack_difficulty",
         ),
     )
 
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     cell_id: Mapped[UUID] = mapped_column(ForeignKey("cells.id", ondelete="CASCADE"))
-    framework: Mapped[str] = mapped_column(String(20))
+    stack: Mapped[str] = mapped_column(String(24))
     difficulty: Mapped[str] = mapped_column(String(10))
     status: Mapped[str] = mapped_column(String(20), server_default=text("'correct'"))
     attempts: Mapped[int] = mapped_column(Integer, server_default=text("1"))

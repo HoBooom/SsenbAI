@@ -1,0 +1,521 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "ml-03-01-three-way-split",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "test를 먼저 보관하고 dev를 train/validation으로 나눈 뒤 행 수와 타깃 비율을 검사합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import train_test_split\n\nX, y = load_breast_cancer(return_X_y=True)\nX_dev, X_test, y_dev, y_test = train_test_split(\n    X, y, test_size=0.20, stratify=y, random_state=42\n)\nX_train, X_val, y_train, y_val = train_test_split(\n    X_dev, y_dev, test_size=0.25, stratify=y_dev, random_state=42\n)\n\nprint(len(y_train), len(y_val), len(y_test))\nprint(*(f\"{part.mean():.3f}\" for part in (y_train, y_val, y_test)))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X_dev, X_test, y_dev, y_test = train_test_split(\n    X, y, test_size=0.20, stratify=y, random_state=42\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "X_train, X_val, y_train, y_val = train_test_split(\n    X_dev, y_dev, test_size=0.25, stratify=y_dev, random_state=42\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(len(y_train), len(y_val), len(y_test))\nprint(*(f\"{part.mean():.3f}\" for part in (y_train, y_val, y_test)))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X_dev, X_test, y_dev, y_test = train_test_split(\n    X, y, test_size=0.20, stratify=y, random_state=42\n)",
+                  "X_train, X_val, y_train, y_val = train_test_split(\n    X_dev, y_dev, test_size=0.25, stratify=y_dev, random_state=42\n)",
+                  "print(len(y_train), len(y_val), len(y_test))\nprint(*(f\"{part.mean():.3f}\" for part in (y_train, y_val, y_test)))"
+                ]
+              },
+              "static_output": "341 114 114\n0.628 0.623 0.632",
+              "reveal_on_complete": true,
+              "hints": [
+                "전체 test 20%를 먼저 떼고, 남은 dev의 25%를 validation으로 사용합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-01-select-then-test",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "validation을 선택에만 쓰고 test는 최종 설정에 한 번만 사용합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import accuracy_score\n\nX, y = load_breast_cancer(return_X_y=True)\nX_dev, X_test, y_dev, y_test = train_test_split(\n    X, y, test_size=0.20, stratify=y, random_state=42\n)\nX_train, X_val, y_train, y_val = train_test_split(\n    X_dev, y_dev, test_size=0.25, stratify=y_dev, random_state=42\n)\n\nbest = None\nfor C in (0.01, 0.1, 1.0):\n    model = make_pipeline(\n        StandardScaler(),\n        LogisticRegression(C=C, max_iter=2000, random_state=42),\n    )\n    model.fit(X_train, y_train)\n    score = accuracy_score(y_val, model.predict(X_val))\n    print(C, f\"{score:.3f}\")\n    if best is None or score > best[0]:\n        best = (score, C)\n\nfinal = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(C=best[1], max_iter=2000, random_state=42),\n).fit(X_dev, y_dev)\nprint(\"selected\", best[1])\nprint(\"test\", f\"{accuracy_score(y_test, final.predict(X_test)):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    model.fit(X_train, y_train)\n    score = accuracy_score(y_val, model.predict(X_val))"
+                },
+                {
+                  "id": "s2",
+                  "answer": "final = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(C=best[1], max_iter=2000, random_state=42),\n).fit(X_dev, y_dev)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"selected\", best[1])\nprint(\"test\", f\"{accuracy_score(y_test, final.predict(X_test)):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    model.fit(X_train, y_train)\n    score = accuracy_score(y_val, model.predict(X_val))",
+                  "final = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(C=best[1], max_iter=2000, random_state=42),\n).fit(X_dev, y_dev)",
+                  "print(\"selected\", best[1])\nprint(\"test\", f\"{accuracy_score(y_test, final.predict(X_test)):.3f}\")"
+                ]
+              },
+              "static_output": "0.01 0.939\n0.1 0.974\n1.0 0.991\nselected 1.0\ntest 0.982",
+              "reveal_on_complete": true,
+              "hints": [
+                "후보 선택은 validation, 최종 학습은 dev 전체, 마지막 보고만 test를 사용합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-02-stratified",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "stratified split이 타깃 비율을 보존함을 random split과 비교해 확인합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.model_selection import train_test_split\n\ny = np.array([0] * 16 + [1] * 4)\nidx = np.arange(20)\nfor name, stratify in ((\"random\", None), (\"stratified\", y)):\n    train_idx, test_idx = train_test_split(\n        idx, test_size=0.25, random_state=10, stratify=stratify\n    )\n    print(\n        name,\n        int(y[train_idx].sum()),\n        int(y[test_idx].sum()),\n        f\"{y[train_idx].mean():.3f}\",\n        f\"{y[test_idx].mean():.3f}\",\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "y = np.array([0] * 16 + [1] * 4)\nidx = np.arange(20)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    train_idx, test_idx = train_test_split(\n        idx, test_size=0.25, random_state=10, stratify=stratify\n    )"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    print(\n        name,\n        int(y[train_idx].sum()),\n        int(y[test_idx].sum()),\n        f\"{y[train_idx].mean():.3f}\",\n        f\"{y[test_idx].mean():.3f}\",\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "y = np.array([0] * 16 + [1] * 4)\nidx = np.arange(20)",
+                  "    train_idx, test_idx = train_test_split(\n        idx, test_size=0.25, random_state=10, stratify=stratify\n    )",
+                  "    print(\n        name,\n        int(y[train_idx].sum()),\n        int(y[test_idx].sum()),\n        f\"{y[train_idx].mean():.3f}\",\n        f\"{y[test_idx].mean():.3f}\",\n    )"
+                ]
+              },
+              "static_output": "random 4 0 0.267 0.000\nstratified 3 1 0.200 0.200",
+              "reveal_on_complete": true,
+              "hints": [
+                "stratify에 타깃 배열을 전달합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-02-group-split",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "group 분할로 반복 개체의 train/test 교집합을 빈 집합으로 만듭니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.model_selection import GroupShuffleSplit, train_test_split\n\ndf = pd.DataFrame({\n    \"row\": range(12),\n    \"customer\": np.repeat([\"A\", \"B\", \"C\", \"D\"], 3),\n    \"target\": [0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 1],\n})\ntrain_idx, test_idx = train_test_split(df.index, test_size=0.25, random_state=7)\nprint(\"random overlap\", sorted(set(df.loc[train_idx, \"customer\"]) & set(df.loc[test_idx, \"customer\"])))\n\nsplitter = GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=7)\ntrain_idx, test_idx = next(splitter.split(df, df[\"target\"], groups=df[\"customer\"]))\nprint(\"group train\", sorted(df.loc[train_idx, \"customer\"].unique()))\nprint(\"group test\", sorted(df.loc[test_idx, \"customer\"].unique()))\nprint(\"group overlap\", sorted(set(df.loc[train_idx, \"customer\"]) & set(df.loc[test_idx, \"customer\"])))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "df = pd.DataFrame({\n    \"row\": range(12),\n    \"customer\": np.repeat([\"A\", \"B\", \"C\", \"D\"], 3),\n    \"target\": [0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 1],\n})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "splitter = GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=7)\ntrain_idx, test_idx = next(splitter.split(df, df[\"target\"], groups=df[\"customer\"]))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"group overlap\", sorted(set(df.loc[train_idx, \"customer\"]) & set(df.loc[test_idx, \"customer\"])))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "df = pd.DataFrame({\n    \"row\": range(12),\n    \"customer\": np.repeat([\"A\", \"B\", \"C\", \"D\"], 3),\n    \"target\": [0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 1],\n})",
+                  "splitter = GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=7)\ntrain_idx, test_idx = next(splitter.split(df, df[\"target\"], groups=df[\"customer\"]))",
+                  "print(\"group overlap\", sorted(set(df.loc[train_idx, \"customer\"]) & set(df.loc[test_idx, \"customer\"])))"
+                ]
+              },
+              "static_output": "random overlap ['A', 'C', 'D']\ngroup train ['A', 'B', 'D']\ngroup test ['C']\ngroup overlap []",
+              "reveal_on_complete": true,
+              "hints": [
+                "groups에 반복 개체 ID를 전달합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-03-cutoff",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "cutoff 앞뒤로 시간 순서를 보존해 train/test를 나눕니다.",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\ndf = pd.DataFrame({\n    \"date\": pd.date_range(\"2024-01-01\", periods=10, freq=\"D\"),\n    \"demand\": [12, 13, 11, 14, 15, 16, 18, 17, 20, 22],\n})\ncutoff = pd.Timestamp(\"2024-01-08\")\ntrain = df[df[\"date\"] < cutoff]\ntest = df[df[\"date\"] >= cutoff]\n\nprint(train[\"date\"].min().date(), train[\"date\"].max().date(), len(train))\nprint(test[\"date\"].min().date(), test[\"date\"].max().date(), len(test))\nprint(\"ordered\", train[\"date\"].max() < test[\"date\"].min())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "cutoff = pd.Timestamp(\"2024-01-08\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "train = df[df[\"date\"] < cutoff]\ntest = df[df[\"date\"] >= cutoff]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"ordered\", train[\"date\"].max() < test[\"date\"].min())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "cutoff = pd.Timestamp(\"2024-01-08\")",
+                  "train = df[df[\"date\"] < cutoff]\ntest = df[df[\"date\"] >= cutoff]",
+                  "print(\"ordered\", train[\"date\"].max() < test[\"date\"].min())"
+                ]
+              },
+              "static_output": "2024-01-01 2024-01-07 7\n2024-01-08 2024-01-10 3\nordered True",
+              "reveal_on_complete": true,
+              "hints": [
+                "cutoff 이전은 train, cutoff 이상은 test입니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-03-time-series-split",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "expanding window에 gap을 두고 fold를 구성합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.model_selection import TimeSeriesSplit\n\nX = np.arange(12).reshape(-1, 1)\nsplitter = TimeSeriesSplit(n_splits=3, test_size=2, gap=1)\nfor fold, (train_idx, valid_idx) in enumerate(splitter.split(X), start=1):\n    print(\n        fold,\n        f\"train={train_idx[0]}..{train_idx[-1]}\",\n        f\"gap={train_idx[-1] + 1}\",\n        f\"valid={valid_idx[0]}..{valid_idx[-1]}\",\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X = np.arange(12).reshape(-1, 1)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "splitter = TimeSeriesSplit(n_splits=3, test_size=2, gap=1)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for fold, (train_idx, valid_idx) in enumerate(splitter.split(X), start=1):\n    print(\n        fold,\n        f\"train={train_idx[0]}..{train_idx[-1]}\",\n        f\"gap={train_idx[-1] + 1}\",\n        f\"valid={valid_idx[0]}..{valid_idx[-1]}\",\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X = np.arange(12).reshape(-1, 1)",
+                  "splitter = TimeSeriesSplit(n_splits=3, test_size=2, gap=1)",
+                  "for fold, (train_idx, valid_idx) in enumerate(splitter.split(X), start=1):\n    print(\n        fold,\n        f\"train={train_idx[0]}..{train_idx[-1]}\",\n        f\"gap={train_idx[-1] + 1}\",\n        f\"valid={valid_idx[0]}..{valid_idx[-1]}\",\n    )"
+                ]
+              },
+              "static_output": "1 train=0..4 gap=5 valid=6..7\n2 train=0..6 gap=7 valid=8..9\n3 train=0..8 gap=9 valid=10..11",
+              "reveal_on_complete": true,
+              "hints": [
+                "gap=1은 train 끝과 validation 시작 사이의 index 하나를 비웁니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-04-dummy",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "WDBC에서 Dummy 전략의 accuracy와 balanced accuracy를 비교합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.metrics import accuracy_score, balanced_accuracy_score\nfrom sklearn.model_selection import train_test_split\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=42\n)\nfor strategy in (\"most_frequent\", \"stratified\"):\n    model = DummyClassifier(strategy=strategy, random_state=42).fit(X_train, y_train)\n    pred = model.predict(X_test)\n    print(\n        strategy,\n        f\"acc={accuracy_score(y_test, pred):.3f}\",\n        f\"bal_acc={balanced_accuracy_score(y_test, pred):.3f}\",\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=42\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    model = DummyClassifier(strategy=strategy, random_state=42).fit(X_train, y_train)\n    pred = model.predict(X_test)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    print(\n        strategy,\n        f\"acc={accuracy_score(y_test, pred):.3f}\",\n        f\"bal_acc={balanced_accuracy_score(y_test, pred):.3f}\",\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=42\n)",
+                  "    model = DummyClassifier(strategy=strategy, random_state=42).fit(X_train, y_train)\n    pred = model.predict(X_test)",
+                  "    print(\n        strategy,\n        f\"acc={accuracy_score(y_test, pred):.3f}\",\n        f\"bal_acc={balanced_accuracy_score(y_test, pred):.3f}\",\n    )"
+                ]
+              },
+              "static_output": "most_frequent acc=0.629 bal_acc=0.500\nstratified acc=0.517 bal_acc=0.477",
+              "reveal_on_complete": true,
+              "hints": [
+                "Dummy는 학습 feature를 사용하지 않습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-04-rule-baseline",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "영 규칙과 거리 규칙 baseline을 accuracy·F1로 비교합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.metrics import accuracy_score, f1_score\n\norders = pd.DataFrame({\n    \"promised_days\": [2, 2, 3, 3, 4, 4, 5, 5],\n    \"distance_km\": [3, 18, 7, 31, 12, 45, 6, 55],\n    \"late\": [0, 1, 0, 1, 0, 1, 0, 1],\n})\nbaselines = {\n    \"always_on_time\": np.zeros(len(orders), dtype=int),\n    \"distance_rule\": (orders[\"distance_km\"] >= 20).astype(int),\n}\nfor name, pred in baselines.items():\n    print(\n        name,\n        f\"acc={accuracy_score(orders['late'], pred):.3f}\",\n        f\"f1={f1_score(orders['late'], pred):.3f}\",\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "orders = pd.DataFrame({\n    \"promised_days\": [2, 2, 3, 3, 4, 4, 5, 5],\n    \"distance_km\": [3, 18, 7, 31, 12, 45, 6, 55],\n    \"late\": [0, 1, 0, 1, 0, 1, 0, 1],\n})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "baselines = {\n    \"always_on_time\": np.zeros(len(orders), dtype=int),\n    \"distance_rule\": (orders[\"distance_km\"] >= 20).astype(int),\n}"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for name, pred in baselines.items():\n    print(\n        name,\n        f\"acc={accuracy_score(orders['late'], pred):.3f}\",\n        f\"f1={f1_score(orders['late'], pred):.3f}\",\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "orders = pd.DataFrame({\n    \"promised_days\": [2, 2, 3, 3, 4, 4, 5, 5],\n    \"distance_km\": [3, 18, 7, 31, 12, 45, 6, 55],\n    \"late\": [0, 1, 0, 1, 0, 1, 0, 1],\n})",
+                  "baselines = {\n    \"always_on_time\": np.zeros(len(orders), dtype=int),\n    \"distance_rule\": (orders[\"distance_km\"] >= 20).astype(int),\n}",
+                  "for name, pred in baselines.items():\n    print(\n        name,\n        f\"acc={accuracy_score(orders['late'], pred):.3f}\",\n        f\"f1={f1_score(orders['late'], pred):.3f}\",\n    )"
+                ]
+              },
+              "static_output": "always_on_time acc=0.500 f1=0.000\ndistance_rule acc=0.875 f1=0.857",
+              "reveal_on_complete": true,
+              "hints": [
+                "먼저 모두 정상, 다음으로 거리 20km 임계 규칙을 비교합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-05-target-leak",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "post-outcome feature가 만드는 성능 착시를 재현합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import accuracy_score\nfrom sklearn.model_selection import train_test_split\n\nrng = np.random.default_rng(42)\ny = np.array([0, 1] * 100)\nhonest = rng.normal(loc=y * 0.4, scale=1.0)\npost_outcome = y + rng.normal(0, 0.01, 200)\nX_honest = honest.reshape(-1, 1)\nX_leaked = np.column_stack([honest, post_outcome])\ntrain_idx, test_idx = train_test_split(\n    np.arange(200), test_size=0.30, stratify=y, random_state=42\n)\n\nfor name, X in ((\"honest\", X_honest), (\"with_post_outcome\", X_leaked)):\n    model = LogisticRegression(random_state=42).fit(X[train_idx], y[train_idx])\n    print(name, f\"{accuracy_score(y[test_idx], model.predict(X[test_idx])):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "honest = rng.normal(loc=y * 0.4, scale=1.0)\npost_outcome = y + rng.normal(0, 0.01, 200)\nX_honest = honest.reshape(-1, 1)\nX_leaked = np.column_stack([honest, post_outcome])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "train_idx, test_idx = train_test_split(\n    np.arange(200), test_size=0.30, stratify=y, random_state=42\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for name, X in ((\"honest\", X_honest), (\"with_post_outcome\", X_leaked)):\n    model = LogisticRegression(random_state=42).fit(X[train_idx], y[train_idx])\n    print(name, f\"{accuracy_score(y[test_idx], model.predict(X[test_idx])):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "honest = rng.normal(loc=y * 0.4, scale=1.0)\npost_outcome = y + rng.normal(0, 0.01, 200)\nX_honest = honest.reshape(-1, 1)\nX_leaked = np.column_stack([honest, post_outcome])",
+                  "train_idx, test_idx = train_test_split(\n    np.arange(200), test_size=0.30, stratify=y, random_state=42\n)",
+                  "for name, X in ((\"honest\", X_honest), (\"with_post_outcome\", X_leaked)):\n    model = LogisticRegression(random_state=42).fit(X[train_idx], y[train_idx])\n    print(name, f\"{accuracy_score(y[test_idx], model.predict(X[test_idx])):.3f}\")"
+                ]
+              },
+              "static_output": "honest 0.567\nwith_post_outcome 1.000",
+              "reveal_on_complete": true,
+              "hints": [
+                "post_outcome은 y를 거의 복사하므로 배포 시점에 사용할 수 없습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-05-feature-time-audit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "feature의 가용 시점으로 배포 가능 여부를 audit합니다.",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nfeatures = pd.DataFrame({\n    \"feature\": [\"age\", \"prior_contacts\", \"call_duration\", \"accepted_offer\"],\n    \"available_at\": [\"before_call\", \"before_call\", \"after_call\", \"after_outcome\"],\n    \"target_relation\": [\"input\", \"input\", \"during_process\", \"target_copy\"],\n})\nallowed_times = {\"before_call\"}\nfeatures[\"deployable\"] = features[\"available_at\"].isin(allowed_times)\n\nprint(features[[\"feature\", \"deployable\"]].to_string(index=False))\nprint(\"blocked\", features.loc[~features[\"deployable\"], \"feature\"].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "features = pd.DataFrame({\n    \"feature\": [\"age\", \"prior_contacts\", \"call_duration\", \"accepted_offer\"],\n    \"available_at\": [\"before_call\", \"before_call\", \"after_call\", \"after_outcome\"],\n    \"target_relation\": [\"input\", \"input\", \"during_process\", \"target_copy\"],\n})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "allowed_times = {\"before_call\"}\nfeatures[\"deployable\"] = features[\"available_at\"].isin(allowed_times)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"blocked\", features.loc[~features[\"deployable\"], \"feature\"].tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "features = pd.DataFrame({\n    \"feature\": [\"age\", \"prior_contacts\", \"call_duration\", \"accepted_offer\"],\n    \"available_at\": [\"before_call\", \"before_call\", \"after_call\", \"after_outcome\"],\n    \"target_relation\": [\"input\", \"input\", \"during_process\", \"target_copy\"],\n})",
+                  "allowed_times = {\"before_call\"}\nfeatures[\"deployable\"] = features[\"available_at\"].isin(allowed_times)",
+                  "print(\"blocked\", features.loc[~features[\"deployable\"], \"feature\"].tolist())"
+                ]
+              },
+              "static_output": "       feature  deployable\n           age        True\nprior_contacts        True\n call_duration       False\naccepted_offer       False\nblocked ['call_duration', 'accepted_offer']",
+              "reveal_on_complete": true,
+              "hints": [
+                "예측 시점을 통화 전으로 고정합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-06-learning-curve",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "WDBC 학습 곡선의 train·validation 점수와 gap을 표본 크기별로 요약합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import learning_curve\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_breast_cancer(return_X_y=True)\nmodel = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=2000, random_state=42),\n)\nsizes, train_scores, valid_scores = learning_curve(\n    model,\n    X,\n    y,\n    train_sizes=[0.2, 0.5, 1.0],\n    cv=5,\n    scoring=\"accuracy\",\n    shuffle=True,\n    random_state=42,\n    n_jobs=1,\n)\nfor n, train, valid in zip(sizes, train_scores, valid_scores):\n    print(\n        n,\n        f\"train={train.mean():.3f}\",\n        f\"valid={valid.mean():.3f}\",\n        f\"gap={train.mean() - valid.mean():.3f}\",\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "model = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=2000, random_state=42),\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "sizes, train_scores, valid_scores = learning_curve(\n    model,\n    X,\n    y,\n    train_sizes=[0.2, 0.5, 1.0],\n    cv=5,\n    scoring=\"accuracy\",\n    shuffle=True,\n    random_state=42,\n    n_jobs=1,\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for n, train, valid in zip(sizes, train_scores, valid_scores):\n    print(\n        n,\n        f\"train={train.mean():.3f}\",\n        f\"valid={valid.mean():.3f}\",\n        f\"gap={train.mean() - valid.mean():.3f}\",\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "model = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=2000, random_state=42),\n)",
+                  "sizes, train_scores, valid_scores = learning_curve(\n    model,\n    X,\n    y,\n    train_sizes=[0.2, 0.5, 1.0],\n    cv=5,\n    scoring=\"accuracy\",\n    shuffle=True,\n    random_state=42,\n    n_jobs=1,\n)",
+                  "for n, train, valid in zip(sizes, train_scores, valid_scores):\n    print(\n        n,\n        f\"train={train.mean():.3f}\",\n        f\"valid={valid.mean():.3f}\",\n        f\"gap={train.mean() - valid.mean():.3f}\",\n    )"
+                ]
+              },
+              "static_output": "91 train=0.993 valid=0.972 gap=0.022\n227 train=0.988 valid=0.974 gap=0.014\n455 train=0.989 valid=0.981 gap=0.009",
+              "reveal_on_complete": true,
+              "hints": [
+                "scaler도 fold train 내에서만 fit되도록 Pipeline에 넣습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-03-06-seed-variability",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "seed 10개의 성능 평균·표준편차·범위를 보고합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.metrics import accuracy_score\nfrom sklearn.model_selection import train_test_split\n\nX, y = load_breast_cancer(return_X_y=True)\nscores = []\nfor seed in range(10):\n    X_train, X_test, y_train, y_test = train_test_split(\n        X, y, test_size=0.25, stratify=y, random_state=seed\n    )\n    model = RandomForestClassifier(\n        n_estimators=80, max_depth=4, random_state=seed, n_jobs=1\n    ).fit(X_train, y_train)\n    scores.append(accuracy_score(y_test, model.predict(X_test)))\n\nprint(\"scores\", \",\".join(f\"{score:.3f}\" for score in scores))\nprint(\"mean\", f\"{np.mean(scores):.3f}\")\nprint(\"std\", f\"{np.std(scores):.3f}\")\nprint(\"range\", f\"{min(scores):.3f}..{max(scores):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    X_train, X_test, y_train, y_test = train_test_split(\n        X, y, test_size=0.25, stratify=y, random_state=seed\n    )"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    model = RandomForestClassifier(\n        n_estimators=80, max_depth=4, random_state=seed, n_jobs=1\n    ).fit(X_train, y_train)\n    scores.append(accuracy_score(y_test, model.predict(X_test)))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"scores\", \",\".join(f\"{score:.3f}\" for score in scores))\nprint(\"mean\", f\"{np.mean(scores):.3f}\")\nprint(\"std\", f\"{np.std(scores):.3f}\")\nprint(\"range\", f\"{min(scores):.3f}..{max(scores):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    X_train, X_test, y_train, y_test = train_test_split(\n        X, y, test_size=0.25, stratify=y, random_state=seed\n    )",
+                  "    model = RandomForestClassifier(\n        n_estimators=80, max_depth=4, random_state=seed, n_jobs=1\n    ).fit(X_train, y_train)\n    scores.append(accuracy_score(y_test, model.predict(X_test)))",
+                  "print(\"scores\", \",\".join(f\"{score:.3f}\" for score in scores))\nprint(\"mean\", f\"{np.mean(scores):.3f}\")\nprint(\"std\", f\"{np.std(scores):.3f}\")\nprint(\"range\", f\"{min(scores):.3f}..{max(scores):.3f}\")"
+                ]
+              },
+              "static_output": "scores 0.944,0.937,0.958,0.972,0.951,0.965,0.965,0.958,0.979,0.951\nmean 0.958\nstd 0.012\nrange 0.937..0.979",
+              "reveal_on_complete": true,
+              "hints": [
+                "split과 forest에 같은 seed를 넣고 사전에 정한 0~9를 모두 보고합니다."
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

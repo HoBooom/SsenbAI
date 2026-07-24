@@ -1,0 +1,319 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "traceback-layers-states",
+      "title": "traceback의 세 층 — 무엇이·어디서·어떻게 도달했나",
+      "type": "frames",
+      "bound_section": "anatomy-of-an-error",
+      "frames": {
+        "default_state": "full",
+        "aspect_ratio": "16:9",
+        "source": "src/traceback-layers-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "full",
+            "label": "traceback 전문",
+            "frame": "frames/traceback-layers-states/full.webp",
+            "alt": "KeyError로 끝나는 traceback 전문에 WHAT·WHERE·HOW 세 층이 표시된 상태"
+          },
+          {
+            "id": "cause",
+            "label": "1단계 — 마지막 줄(무엇이)",
+            "frame": "frames/traceback-layers-states/cause.webp",
+            "alt": "맨 아래 KeyError: 'score' 줄만 강조되어 예외 타입과 메시지가 원인임을 보여 주는 상태"
+          },
+          {
+            "id": "location",
+            "label": "2단계 — 가장 깊은 내 코드(어디서)",
+            "frame": "frames/traceback-layers-states/location.webp",
+            "alt": "to_score 함수의 line 2 프레임이 강조되어 실제 수정 지점을 보여 주는 상태"
+          },
+          {
+            "id": "flow",
+            "label": "3단계 — File 줄들(어떻게 도달했나)",
+            "frame": "frames/traceback-layers-states/flow.webp",
+            "alt": "세 개의 File 줄이 call 1·2·3으로 강조되어 바깥 호출에서 실패 지점까지의 흐름을 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-triage-states",
+      "title": "로그에서 남길 것과 버릴 것",
+      "type": "frames",
+      "bound_section": "reading-logs",
+      "frames": {
+        "default_state": "all",
+        "aspect_ratio": "16:9",
+        "source": "src/log-triage-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "all",
+            "label": "로그 전체",
+            "frame": "frames/log-triage-states/all.webp",
+            "alt": "정상 진행 INFO 네 줄, WARNING 한 줄, traceback 다섯 줄로 이루어진 실행 로그 전체"
+          },
+          {
+            "id": "failure",
+            "label": "남길 것 1 — 첫 실패",
+            "frame": "frames/log-triage-states/failure.webp",
+            "alt": "맨 아래 traceback 블록만 강조되고 정상 진행 기록은 흐려진 상태"
+          },
+          {
+            "id": "excerpt",
+            "label": "남길 것 2 — 직전 단서까지",
+            "frame": "frames/log-triage-states/excerpt.webp",
+            "alt": "traceback과 그 바로 앞 WARNING 줄이 함께 강조되어 실제로 붙여넣을 발췌 범위를 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff-review-states",
+      "title": "diff 읽기 — 요청한 변경과 요청하지 않은 변경",
+      "type": "frames",
+      "bound_section": "reading-diffs",
+      "frames": {
+        "default_state": "raw",
+        "aspect_ratio": "16:9",
+        "source": "src/diff-review-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "raw",
+            "label": "diff 그대로",
+            "frame": "frames/diff-review-states/raw.webp",
+            "alt": "삭제된 두 줄과 추가된 다섯 줄로 이루어진 unified diff 전체"
+          },
+          {
+            "id": "requested",
+            "label": "요청한 변경",
+            "frame": "frames/diff-review-states/requested.webp",
+            "alt": "기본값 매개변수와 빈 문자열 분기 세 줄이 강조되어 실제 요청 범위를 보여 주는 상태"
+          },
+          {
+            "id": "unrequested",
+            "label": "요청하지 않은 변경",
+            "frame": "frames/diff-review-states/unrequested.webp",
+            "alt": "대괄호 인덱싱이 .get 호출로 바뀐 짝이 강조되어 요청 밖 동작 변경을 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "repeat-loop-states",
+      "title": "같은 에러가 반복될 때의 두 루프",
+      "type": "frames",
+      "bound_section": "when-the-error-repeats",
+      "frames": {
+        "default_state": "spin",
+        "aspect_ratio": "16:9",
+        "source": "src/repeat-loop-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "spin",
+            "label": "닫힌 루프 — 같은 요청 반복",
+            "frame": "frames/repeat-loop-states/spin.webp",
+            "alt": "요청·코드·실행·같은 에러가 정보 추가 없이 원래 요청으로 되돌아가는 닫힌 순환 다이어그램"
+          },
+          {
+            "id": "break",
+            "label": "끊는 루프 — 관찰 후 재정의",
+            "frame": "frames/repeat-loop-states/break.webp",
+            "alt": "같은 에러 뒤에 관찰과 재정의 단계가 삽입되어 새 사실을 안고 다시 요청하는 다이어그램"
+          }
+        ]
+      }
+    },
+    {
+      "id": "traceback-read-order-states",
+      "title": "traceback을 아래에서 위로 읽는 세 단계",
+      "type": "frames",
+      "bound_section": "anatomy-of-an-error",
+      "frames": {
+        "default_state": "what",
+        "aspect_ratio": "16:9",
+        "source": "src/traceback-read-order-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "what",
+            "label": "1단계 — 마지막 줄(무엇이 실패했나)",
+            "frame": "frames/traceback-read-order-states/what.webp",
+            "alt": "prepare_features.py traceback에서 맨 아래 ValueError 줄만 강조되어 실패의 종류와 문제 값을 가리키는 상태"
+          },
+          {
+            "id": "where",
+            "label": "2단계 — 가장 깊은 내 코드(어디서 멈췄나)",
+            "frame": "frames/traceback-read-order-states/where.webp",
+            "alt": "line 2, in to_distance 프레임과 float 변환 줄이 강조되어 사람이 통제하는 가장 깊은 프레임을 보여 주는 상태"
+          },
+          {
+            "id": "how",
+            "label": "3단계 — File 줄들(어떻게 도달했나)",
+            "frame": "frames/traceback-read-order-states/how.webp",
+            "alt": "세 개의 File 줄이 call 1·2·3으로 강조되고 아래에서 위로 향하는 화살표가 호출 흐름을 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-timeline-states",
+      "title": "로그 시간표와 발췌 범위",
+      "type": "frames",
+      "bound_section": "reading-logs",
+      "frames": {
+        "default_state": "timeline",
+        "aspect_ratio": "16:9",
+        "source": "src/log-timeline-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "timeline",
+            "label": "로그 전체 — 네 구간",
+            "frame": "frames/log-timeline-states/timeline.webp",
+            "alt": "정상 진행 INFO, WARNING, 첫 ERROR와 traceback, 여파 ERROR 네 구간을 시간 순서로 늘어놓은 상태"
+          },
+          {
+            "id": "first-failure",
+            "label": "시간상 첫 실패",
+            "frame": "frames/log-timeline-states/first-failure.webp",
+            "alt": "마지막 FileNotFoundError가 아니라 앞선 KeyError 구간이 강조되어 원인과 여파를 구분하는 상태"
+          },
+          {
+            "id": "excerpt",
+            "label": "공유할 발췌 범위",
+            "frame": "frames/log-timeline-states/excerpt.webp",
+            "alt": "직전 WARNING부터 첫 traceback 끝까지가 괄호로 묶여 붙여넣을 범위를 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "minimal-repro-states",
+      "title": "최소 재현 예로 줄여 가기",
+      "type": "frames",
+      "bound_section": "repro-and-expected",
+      "frames": {
+        "default_state": "full",
+        "aspect_ratio": "16:9",
+        "source": "src/minimal-repro-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "full",
+            "label": "처음 본 모습 — 파이프라인 전체",
+            "frame": "frames/minimal-repro-states/full.webp",
+            "alt": "DB 조회·로그 설정·반복문·parse_eta 호출·모델 입력 다섯 단계가 모두 살아 있는 상태"
+          },
+          {
+            "id": "trimmed",
+            "label": "지워도 같은 실패",
+            "frame": "frames/minimal-repro-states/trimmed.webp",
+            "alt": "parse_eta 호출만 남기고 나머지 네 단계를 흐리게 처리해 그 부분들이 원인이 아님을 보여 주는 상태"
+          },
+          {
+            "id": "minimal",
+            "label": "최소 재현 예",
+            "frame": "frames/minimal-repro-states/minimal.webp",
+            "alt": "함수 한 개와 실패 행 한 건만 강조되어 네 줄로 같은 ValueError가 재현됨을 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff-scope-states",
+      "title": "한 diff 안의 요청한 변경과 요청하지 않은 변경",
+      "type": "frames",
+      "bound_section": "reading-diffs",
+      "frames": {
+        "default_state": "diff",
+        "aspect_ratio": "16:9",
+        "source": "src/diff-scope-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "diff",
+            "label": "diff 그대로",
+            "frame": "frames/diff-scope-states/diff.webp",
+            "alt": "encode_labels 수정 제안의 삭제 한 줄과 추가 두 줄로 이루어진 diff 전체"
+          },
+          {
+            "id": "requested",
+            "label": "요청한 변경 — .strip()",
+            "frame": "frames/diff-scope-states/requested.webp",
+            "alt": "라벨 앞뒤 공백을 제거하는 추가 줄만 강조되어 실제 요청 범위를 보여 주는 상태"
+          },
+          {
+            "id": "swallowed",
+            "label": "요청하지 않은 변경 — KeyError 소멸",
+            "frame": "frames/diff-scope-states/swallowed.webp",
+            "alt": "대괄호 조회가 .get(..., 0)으로 바뀐 삭제·추가 짝이 강조되어 알 수 없는 라벨이 클래스 0이 됨을 보여 주는 상태"
+          },
+          {
+            "id": "reordered",
+            "label": "요청하지 않은 변경 — 순서 변경",
+            "frame": "frames/diff-scope-states/reordered.webp",
+            "alt": "요청에 없던 sorted 호출 줄이 강조되어 결과 행 순서가 입력과 달라짐을 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "threshold-boundary-states",
+      "title": "임곗값 0.70에서 > 와 >= 의 차이",
+      "type": "frames",
+      "bound_section": "verify-with-assert",
+      "frames": {
+        "default_state": "gt",
+        "aspect_ratio": "16:9",
+        "source": "src/threshold-boundary-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "gt",
+            "label": "구현 — score > threshold",
+            "frame": "frames/threshold-boundary-states/gt.webp",
+            "alt": "0.70 점수선에서 경계값 T-303이 approve 영역에 남아 정책과 어긋나는 상태"
+          },
+          {
+            "id": "ge",
+            "label": "정책 — score >= threshold",
+            "frame": "frames/threshold-boundary-states/ge.webp",
+            "alt": "같은 0.70이 review 영역으로 넘어가 정책 문장과 일치하는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "repeat-branch-states",
+      "title": "같은 에러가 반복될 때의 닫힌 루프와 진단 분기",
+      "type": "frames",
+      "bound_section": "when-the-error-repeats",
+      "frames": {
+        "default_state": "spin",
+        "aspect_ratio": "16:9",
+        "source": "src/repeat-branch-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "spin",
+            "label": "닫힌 루프 — 새 증거 없음",
+            "frame": "frames/repeat-branch-states/spin.webp",
+            "alt": "요청·패치·실행·같은 에러가 새 사실 없이 되돌아가는 순환 다이어그램"
+          },
+          {
+            "id": "diagnose",
+            "label": "루프 끊기 — 관찰 후 두 갈래",
+            "frame": "frames/repeat-branch-states/diagnose.webp",
+            "alt": "경로·빌드 ID·코드 줄 비교 단계가 삽입되어 질문이 코드 결함과 배포 불일치로 갈라지는 다이어그램"
+          }
+        ]
+      }
+    }
+  ]
+}

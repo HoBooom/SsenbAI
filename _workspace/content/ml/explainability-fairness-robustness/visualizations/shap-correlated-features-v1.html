@@ -1,0 +1,44 @@
+<!-- shap-correlated-features-v1 (section shap-correlated-features). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
+<div id="shap_correlated_features_v1_root">
+<style>
+  #shap_correlated_features_v1_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
+    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
+  #shap_correlated_features_v1_root *{box-sizing:border-box;}
+  #shap_correlated_features_v1_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
+  #shap_correlated_features_v1_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
+  #shap_correlated_features_v1_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
+  #shap_correlated_features_v1_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
+    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
+  #shap_correlated_features_v1_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
+  #shap_correlated_features_v1_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
+  #shap_correlated_features_v1_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
+  #shap_correlated_features_v1_root table.cmp th,#shap_correlated_features_v1_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
+  #shap_correlated_features_v1_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
+  #shap_correlated_features_v1_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
+  #shap_correlated_features_v1_root table.cmp tr.hi td:first-child{font-weight:800;}
+  #shap_correlated_features_v1_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
+</style>
+<h2>baseline에서 예측까지 SHAP 합</h2>
+<p class="sub">기대 출력에 특징 기여를 더하면 예측이 됩니다. 출력 스케일을 전환하세요.</p>
+<div class="btns" role="group"><button data-i="0" aria-pressed="true">로짓 스케일</button><button data-i="1" aria-pressed="false">확률 스케일</button></div>
+<div class="content" id="shap_correlated_features_v1_root_c"></div>
+<div class="cap" id="shap_correlated_features_v1_root_cap"></div>
+<script>
+(function(){
+  var S=[{h:"<svg viewBox=\"0 0 960 420\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"56\" y1=\"275.38461538461536\" x2=\"930\" y2=\"275.38461538461536\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"52\" y=\"279.38461538461536\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">0</text><rect x=\"70\" y=\"340.0\" width=\"110\" height=\"64.61538461538464\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><text x=\"125.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">E[f(X)]</text><text x=\"125.0\" y=\"311.6923076923077\" font-size=\"13\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">-0.30</text><rect x=\"204\" y=\"167.69230769230768\" width=\"110\" height=\"172.30769230769232\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"180\" y1=\"340.0\" x2=\"204\" y2=\"340.0\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"259.0\" y=\"161.69230769230768\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.80</text><text x=\"259.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f1</text><rect x=\"338\" y=\"167.69230769230768\" width=\"110\" height=\"129.23076923076923\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1.5\"/><line x1=\"314\" y1=\"167.69230769230768\" x2=\"338\" y2=\"167.69230769230768\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"393.0\" y=\"312.9230769230769\" font-size=\"12\" text-anchor=\"middle\" fill=\"#e8730c\" font-weight=\"700\">-0.60</text><text x=\"393.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f2</text><rect x=\"472\" y=\"60.0\" width=\"110\" height=\"236.9230769230769\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"448\" y1=\"296.9230769230769\" x2=\"472\" y2=\"296.9230769230769\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"527.0\" y=\"54.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+1.10</text><text x=\"527.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f3</text><rect x=\"606\" y=\"60.0\" width=\"110\" height=\"215.38461538461536\" rx=\"4\" fill=\"#eef4ff\" stroke=\"#0066cc\" stroke-width=\"2\"/><text x=\"661.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f(x)</text><text x=\"661.0\" y=\"52.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"800\">1.00</text></svg>",c:"로짓 스케일에서는 기여 합이 로짓 단위로 더해집니다. baseline −0.3에서 시작해 f(x)에 도달합니다."},{h:"<svg viewBox=\"0 0 960 420\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"56\" y1=\"340.0\" x2=\"930\" y2=\"340.0\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"52\" y=\"344.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">0</text><rect x=\"70\" y=\"181.93548387096774\" width=\"110\" height=\"158.06451612903226\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><text x=\"125.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">E[f(X)]</text><text x=\"125.0\" y=\"264.9677419354839\" font-size=\"13\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.35</text><rect x=\"204\" y=\"105.16129032258064\" width=\"110\" height=\"76.7741935483871\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"180\" y1=\"181.93548387096774\" x2=\"204\" y2=\"181.93548387096774\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"259.0\" y=\"99.16129032258064\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.17</text><text x=\"259.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f1</text><rect x=\"338\" y=\"105.16129032258064\" width=\"110\" height=\"54.19354838709674\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1.5\"/><line x1=\"314\" y1=\"105.16129032258064\" x2=\"338\" y2=\"105.16129032258064\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"393.0\" y=\"175.35483870967738\" font-size=\"12\" text-anchor=\"middle\" fill=\"#e8730c\" font-weight=\"700\">-0.12</text><text x=\"393.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f2</text><rect x=\"472\" y=\"60.0\" width=\"110\" height=\"99.35483870967738\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"448\" y1=\"159.35483870967738\" x2=\"472\" y2=\"159.35483870967738\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"527.0\" y=\"54.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.22</text><text x=\"527.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f3</text><rect x=\"606\" y=\"60.0\" width=\"110\" height=\"280.0\" rx=\"4\" fill=\"#eef4ff\" stroke=\"#0066cc\" stroke-width=\"2\"/><text x=\"661.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f(x)</text><text x=\"661.0\" y=\"52.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"800\">0.62</text></svg>",c:"확률 스케일에서는 같은 예측이라도 값과 합의 의미가 달라집니다. 두 스케일을 같은 차트에서 비교하지 않습니다."}];
+  var root=document.getElementById("shap_correlated_features_v1_root");
+  var c=document.getElementById("shap_correlated_features_v1_root_c");
+  var cap=document.getElementById("shap_correlated_features_v1_root_cap");
+  var btns=root.querySelectorAll("button");
+  function draw(i){
+    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
+    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
+  }
+  for(var j=0;j<btns.length;j++){
+    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
+  }
+  draw(0);
+})();
+</script>
+</div>

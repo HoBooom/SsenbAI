@@ -1,0 +1,395 @@
+{
+ "schema_version": "viz.v1",
+ "items": [
+  {
+   "id": "series-vs-dataframe-split",
+   "title": "Series와 DataFrame — 대괄호 하나가 축을 바꿉니다",
+   "type": "frames",
+   "bound_section": "series-and-dataframe",
+   "frames": {
+    "default_state": "frame",
+    "aspect_ratio": "16:9",
+    "source": "src/series-vs-dataframe-split.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "frame",
+      "label": "DataFrame (8 x 6)",
+      "frame": "frames/series-vs-dataframe-split/frame.webp",
+      "alt": "Online Retail II 8행 6열 표 전체를 격자로 보여 주고 shape가 (8, 6)임을 아래에 적은 상태"
+     },
+     {
+      "id": "series",
+      "label": "retail[\"Quantity\"] -> Series",
+      "frame": "frames/series-vs-dataframe-split/series.webp",
+      "alt": "Quantity 열 하나가 표에서 떨어져 나와 인덱스 0~7과 이름만 가진 1차원 Series로 오른쪽에 표시되고 shape가 (8,)인 상태"
+     },
+     {
+      "id": "subframe",
+      "label": "retail[[\"Quantity\"]] -> DataFrame",
+      "frame": "frames/series-vs-dataframe-split/subframe.webp",
+      "alt": "같은 Quantity 열이 머리글 칸을 유지한 채 열 하나짜리 DataFrame으로 오른쪽에 표시되고 shape가 (8, 1)인 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "file-format-roundtrip",
+   "title": "파일 왕복 — 형식마다 살아남는 타입",
+   "type": "frames",
+   "bound_section": "loading-files",
+   "frames": {
+    "default_state": "csv",
+    "aspect_ratio": "16:9",
+    "source": "src/file-format-roundtrip.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "csv",
+      "label": "csv — 세 열 모두 유실",
+      "frame": "frames/file-format-roundtrip/csv.webp",
+      "alt": "csv로 저장했다 읽으면 InvoiceDate가 str로, Customer ID가 float64로, StockCode가 str로 바뀌어 세 행 모두 LOST로 표시된 상태"
+     },
+     {
+      "id": "json",
+      "label": "json — 날짜가 정수로",
+      "frame": "frames/file-format-roundtrip/json.webp",
+      "alt": "json records로 왕복하면 InvoiceDate가 에폭 정수(int64)가 되고 Customer ID와 StockCode도 유실되는 상태"
+     },
+     {
+      "id": "excel",
+      "label": "excel — 날짜만 보존",
+      "frame": "frames/file-format-roundtrip/excel.webp",
+      "alt": "excel 왕복에서는 InvoiceDate가 datetime64[us]로 보존되지만 Customer ID의 Int64와 StockCode의 string은 유실되는 상태"
+     },
+     {
+      "id": "parquet",
+      "label": "parquet — 스키마 보존",
+      "frame": "frames/file-format-roundtrip/parquet.webp",
+      "alt": "parquet 왕복에서는 세 열의 dtype이 저장 전과 동일하게 돌아와 모두 KEPT로 표시된 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "first-impression-panels",
+   "title": "head · info · describe — 세 개의 창",
+   "type": "frames",
+   "bound_section": "first-impression",
+   "frames": {
+    "default_state": "head",
+    "aspect_ratio": "16:9",
+    "source": "src/first-impression-panels.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "head",
+      "label": "head — 값의 생김새",
+      "frame": "frames/first-impression-panels/head.webp",
+      "alt": "penguins.head(3) 출력이 고정폭으로 표시되고 4~7행이 화면에 없다는 줄이 강조된 상태"
+     },
+     {
+      "id": "info",
+      "label": "info — 구조와 결측",
+      "frame": "frames/first-impression-panels/info.webp",
+      "alt": "info 출력에서 8행 중 다섯 열이 7 non-null이라는 줄들이 강조되고 dtype이 함께 보이는 상태"
+     },
+     {
+      "id": "describe",
+      "label": "describe — 범위와 중앙",
+      "frame": "frames/first-impression-panels/describe.webp",
+      "alt": "describe 출력에서 count 7과 max 4675 두 줄이 강조되어 count가 전체 행 수가 아님을 보여 주는 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "mask-select-sort",
+   "title": "마스크 → 선택 → 정렬 — 행 수가 변하는 곳",
+   "type": "frames",
+   "bound_section": "filtering-and-sorting",
+   "frames": {
+    "default_state": "table",
+    "aspect_ratio": "16:9",
+    "source": "src/mask-select-sort.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "table",
+      "label": "원본 8행",
+      "frame": "frames/mask-select-sort/table.webp",
+      "alt": "취소·0원·음수 수량이 뒤섞인 거래 8행 표 전체가 아무 조건 없이 표시된 상태"
+     },
+     {
+      "id": "mask",
+      "label": "조건 → True/False 열",
+      "frame": "frames/mask-select-sort/mask.webp",
+      "alt": "세 조건을 &로 묶은 sale_mask가 행마다 True 또는 False로 표 오른쪽에 붙고 합이 4로 표시된 상태"
+     },
+     {
+      "id": "selected",
+      "label": "선택된 4행",
+      "frame": "frames/mask-select-sort/selected.webp",
+      "alt": ".loc으로 True인 네 행만 남고 제외된 네 행이 흐린 목록으로 아래에 남아 원본 인덱스 0~3이 유지된 상태"
+     },
+     {
+      "id": "sorted",
+      "label": "line_total 내림차순",
+      "frame": "frames/mask-select-sort/sorted.webp",
+      "alt": "판매액 내림차순으로 순서가 바뀌어 인덱스가 3, 0, 1, 2로 따라 움직이고 행 수는 4로 유지된 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "mass-distribution-groups",
+   "title": "몸무게 분포 — 전체와 집단",
+   "type": "frames",
+   "bound_section": "distribution-and-frequency",
+   "frames": {
+    "default_state": "overall",
+    "aspect_ratio": "16:9",
+    "source": "src/mass-distribution-groups.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "overall",
+      "label": "전체 12개 값",
+      "frame": "frames/mass-distribution-groups/overall.webp",
+      "alt": "12개 몸무게가 한 수평축 위의 점으로 놓이고 중앙값 3775와 평균 4131.25 선이 함께 표시된 상태"
+     },
+     {
+      "id": "by-species",
+      "label": "종별 세 줄로 분해",
+      "frame": "frames/mass-distribution-groups/by-species.webp",
+      "alt": "같은 점들이 Adelie·Chinstrap·Gentoo 세 줄로 나뉘고 종별 중앙값과 전체 중앙값 점선이 함께 표시된 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "claim-evidence-verdict",
+   "title": "주장 → 검산 → 판정",
+   "type": "frames",
+   "bound_section": "ai-link-verify-summary",
+   "frames": {
+    "default_state": "claims",
+    "aspect_ratio": "16:9",
+    "source": "src/claim-evidence-verdict.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "claims",
+      "label": "AI 요약 다섯 주장",
+      "frame": "frames/claim-evidence-verdict/claims.webp",
+      "alt": "AI 요약의 다섯 문장이 각각 카드로 놓이고 검산과 판정 칸은 아직 비어 있는 상태"
+     },
+     {
+      "id": "evidence",
+      "label": "원본에서 다시 세기",
+      "frame": "frames/claim-evidence-verdict/evidence.webp",
+      "alt": "다섯 주장 각각에 대응하는 pandas 한 줄 코드와 실제 값이 오른쪽에 채워진 상태"
+     },
+     {
+      "id": "verdict",
+      "label": "MATCH · MISMATCH · NEEDS CONTEXT",
+      "frame": "frames/claim-evidence-verdict/verdict.webp",
+      "alt": "고유 송장과 고객 결측이 MISMATCH, 평균 수량이 NEEDS CONTEXT로 판정되어 세 가지 판정이 구분된 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "series-vs-dataframe-states",
+   "title": "Series와 DataFrame — 대괄호 하나 차이",
+   "type": "frames",
+   "bound_section": "series-and-dataframe",
+   "frames": {
+    "default_state": "frame",
+    "aspect_ratio": "16:9",
+    "source": "src/series-vs-dataframe-states.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "frame",
+      "label": "DataFrame",
+      "frame": "frames/series-vs-dataframe-states/frame.webp",
+      "alt": "행 인덱스 0부터 9까지와 네 개의 열로 이루어진 표 전체를 보여 주는 상태"
+     },
+     {
+      "id": "series",
+      "label": "df[\"sessions\"] -> Series",
+      "frame": "frames/series-vs-dataframe-states/series.webp",
+      "alt": "sessions 열 하나가 표에서 떨어져 나와 인덱스와 이름만 가진 1차원 Series로 오른쪽에 표시된 상태"
+     },
+     {
+      "id": "subframe",
+      "label": "df[[\"sessions\"]] -> DataFrame",
+      "frame": "frames/series-vs-dataframe-states/subframe.webp",
+      "alt": "같은 sessions 열이 헤더 칸을 유지한 채 열 하나짜리 DataFrame으로 오른쪽에 표시된 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "file-roundtrip-states",
+   "title": "파일 왕복 — 형식마다 살아남는 정보",
+   "type": "frames",
+   "bound_section": "loading-files",
+   "frames": {
+    "default_state": "csv",
+    "aspect_ratio": "16:9",
+    "source": "src/file-roundtrip-states.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "csv",
+      "label": "csv — dtype 유실",
+      "frame": "frames/file-roundtrip-states/csv.webp",
+      "alt": "csv로 저장했다 읽으면 signup 열이 datetime64에서 str로 바뀌는 것을 보여 주는 상태"
+     },
+     {
+      "id": "parquet",
+      "label": "parquet — dtype 보존",
+      "frame": "frames/file-roundtrip-states/parquet.webp",
+      "alt": "parquet 왕복에서는 다섯 열의 타입이 저장 전과 동일하게 돌아오는 것을 보여 주는 상태"
+     },
+     {
+      "id": "csv-parsed",
+      "label": "csv + parse_dates",
+      "frame": "frames/file-roundtrip-states/csv-parsed.webp",
+      "alt": "읽는 쪽에서 parse_dates로 날짜 열을 지정해 csv에서도 타입이 복원된 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "filter-sort-states",
+   "title": "필터링과 정렬 — 조건에서 선택, 그리고 순서",
+   "type": "frames",
+   "bound_section": "filtering-and-sorting",
+   "frames": {
+    "default_state": "table",
+    "aspect_ratio": "16:9",
+    "source": "src/filter-sort-states.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "table",
+      "label": "원본 10행",
+      "frame": "frames/filter-sort-states/table.webp",
+      "alt": "아무 조건도 적용하지 않은 인덱스 0부터 9까지의 표 전체"
+     },
+     {
+      "id": "mask",
+      "label": "조건 → True/False 열",
+      "frame": "frames/filter-sort-states/mask.webp",
+      "alt": "minutes 100 초과 조건이 행마다 True 또는 False가 담긴 열로 표 옆에 생긴 상태"
+     },
+     {
+      "id": "filtered",
+      "label": "선택된 행",
+      "frame": "frames/filter-sort-states/filtered.webp",
+      "alt": "True인 세 행만 강조되고 나머지는 흐려져, 남은 행의 인덱스가 1, 4, 7임을 보여 주는 상태"
+     },
+     {
+      "id": "sorted",
+      "label": "정렬",
+      "frame": "frames/filter-sort-states/sorted.webp",
+      "alt": "minutes 내림차순으로 행 순서가 바뀌고 인덱스가 값과 함께 움직이며 결측 행이 맨 아래로 간 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "verify-summary-states",
+   "title": "AI 요약을 원본에서 다시 세어 맞춰 보기",
+   "type": "frames",
+   "bound_section": "ai-link-verify-summary",
+   "frames": {
+    "default_state": "claim",
+    "aspect_ratio": "16:9",
+    "source": "src/verify-summary-states.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "claim",
+      "label": "AI 요약",
+      "frame": "frames/verify-summary-states/claim.webp",
+      "alt": "행 수, 요금제 종류, 평균 이용 시간, 결측치 네 항목의 주장만 있고 검산 칸은 비어 있는 상태"
+     },
+     {
+      "id": "recount",
+      "label": "원본에서 다시 세기",
+      "frame": "frames/verify-summary-states/recount.webp",
+      "alt": "네 주장 각각에 대응하는 pandas 검산 코드와 그 결과가 오른쪽에 채워진 상태"
+     },
+     {
+      "id": "mismatch",
+      "label": "어긋난 항목",
+      "frame": "frames/verify-summary-states/mismatch.webp",
+      "alt": "행 수만 일치하고 요금제 종류와 결측치는 사실과 다르며 평균은 오해를 부른다고 표시된 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "csv-loading-contract",
+   "title": "CSV 로딩 계약 — 옵션 없는 로딩 vs 선언 로딩",
+   "type": "frames",
+   "bound_section": "loading-files",
+   "frames": {
+    "default_state": "naive",
+    "aspect_ratio": "16:9",
+    "source": "src/csv-loading-contract.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "naive",
+      "label": "옵션 없는 로딩",
+      "frame": "frames/csv-loading-contract/naive.webp",
+      "alt": "옵션 없는 read_csv가 날짜를 str, 결측 식별자를 float64로 추론하는 상태"
+     },
+     {
+      "id": "typed",
+      "label": "선언 로딩",
+      "frame": "frames/csv-loading-contract/typed.webp",
+      "alt": "dtype와 parse_dates 선언으로 datetime·Int64·string을 보존하는 상태"
+     }
+    ]
+   }
+  },
+  {
+   "id": "first-impression-retail",
+   "title": "head·info·describe — 거래표 첫인상",
+   "type": "frames",
+   "bound_section": "first-impression",
+   "frames": {
+    "default_state": "head",
+    "aspect_ratio": "16:9",
+    "source": "src/first-impression-retail.py",
+    "renderer": "matplotlib",
+    "states": [
+     {
+      "id": "head",
+      "label": "head",
+      "frame": "frames/first-impression-retail/head.webp",
+      "alt": "앞 3행만 보여 결측을 알 수 없는 head 패널"
+     },
+     {
+      "id": "info",
+      "label": "info",
+      "frame": "frames/first-impression-retail/info.webp",
+      "alt": "Customer ID 6/8 non-null로 결측 2행이 드러나는 info 패널"
+     },
+     {
+      "id": "describe",
+      "label": "describe",
+      "frame": "frames/first-impression-retail/describe.webp",
+      "alt": "수량 최솟값 -240이 중앙값 3에서 먼 describe 패널"
+     }
+    ]
+   }
+  }
+ ]
+}

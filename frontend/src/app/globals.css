@@ -10,6 +10,23 @@
   font-display: swap;
 }
 
+/* JetBrains Mono 자체 호스팅(OFL) — 코드 셀·출력 전용 모노스페이스.
+   variable woff2 하나로 100~800 전 무게. 한글은 --font-mono 폴백 체인이 처리. */
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 모노 텍스트 기본 무게 = Medium(500) — JetBrains Mono Regular는 소형 크기에서
+   과하게 얇아 보인다(2026-07-20 사용자 확정). :where()로 특이도 0을 유지해
+   font-bold/font-semibold 등 명시적 무게 유틸리티가 항상 이긴다. */
+:where(.font-mono) {
+  font-weight: 500;
+}
+
 /*
   SsenbAI v2 design tokens — SOURCE: design.md / frontend/design-ref (ssenbai-v2-app.dc.html).
   This is the ONLY file permitted to contain raw hex values.
@@ -25,7 +42,7 @@
      라틴·숫자 = Inter(Google Fonts), 한글 = Pretendard(self-host) → Noto Sans KR(폴백) */
   --font-heading: Inter, Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-sans: Inter, Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* ---- Ink / text (Notion 따뜻한 회색 램프) ---- */
   --color-ink: #37352f;         /* 따뜻한 근-검정 — 순검정 아님 */
@@ -57,6 +74,14 @@
   --color-surface-code: #f7f6f3;
   --color-accent-surface: #ddebf1; /* 선택/활성 — 옅은 블루 */
   --color-code-inline: #ebeced;
+  /* 실습 존 "회색 데스크"(주피터의 회색 바탕 + 흰 노트북 문서 감각) — code-inline과
+     같은 중립 회색 계열. 크림(canvas-soft)은 코드 표면(surface-code)과 겹쳐 시트
+     분리감이 죽으므로 데스크는 이 회색을 쓴다(2026-07-20). */
+  --color-desk: #ebeced;
+  /* 주피터 프롬프트 거터 — In[n]=네이비(tag-blue-text 값), Out[n]=적갈(tag-orange-text 값).
+     범주 태그가 아닌 노트북 셀 메타 라벨 전용 시맨틱 별칭. */
+  --color-jup-in: #0b6e99;
+  --color-jup-out: #d9730d;
 
   /* ---- Borders / hairlines ---- */
   --color-hairline: #e9e9e7;     /* 1px 구조선 — 시스템의 핵심 */
@@ -123,6 +148,18 @@
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 관련 개념 사이드 피크(RelatedConcepts) — 우측에서 미끄러져 들어오는 등장 */
+@keyframes ssb-peek-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
   }
   to {
     opacity: 1;
@@ -451,6 +488,35 @@ body {
 }
 /* blockquote = 강조 콜아웃 카드(2026-07-08) — 구간 정리("한 줄 정리")·도입 훅
    ("왜 배우나요/AI 어디에")을 본문과 시각적으로 분리해 쉬는 구간을 만든다 */
+/* GFM 표(2026-07-20) — 학습자료의 비교 표. Paper & Ink: 1px 헤어라인 격자,
+   헤더는 크림 배경, 각진 모서리. 좁은 화면에서는 가로 스크롤(본문은 안 밀림). */
+.concept-prose .ssb-table-wrap {
+  overflow-x: auto;
+  margin: 1.15em 0;
+}
+.concept-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+.concept-prose thead th {
+  background: var(--color-surface-muted);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.concept-prose th,
+.concept-prose td {
+  border: 1px solid var(--color-hairline);
+  padding: 0.5em 0.7em;
+  text-align: left;
+  vertical-align: top;
+}
+/* GFM 정렬 지정(:---: 등)은 인라인 style로 오므로 그대로 존중된다. */
+.concept-prose td code {
+  white-space: nowrap;
+}
+
 .concept-prose blockquote {
   margin: 1.2em 0;
   padding: 0.85em 1.1rem;
@@ -467,6 +533,7 @@ body {
 }
 .concept-prose code {
   font-family: var(--font-mono);
+  font-weight: 500;
   font-size: 0.86em;
   background: var(--color-code-inline);
   padding: 0.1em 0.36em;
@@ -522,6 +589,7 @@ body {
   background: var(--color-surface-muted);
   padding: 0 3px;
   font-family: var(--font-mono);
+  font-weight: 500;
   font-size: 0.88em;
   color: var(--color-secondary);
   user-select: none;
@@ -534,6 +602,7 @@ body {
   box-sizing: border-box;
   resize: vertical;
   font-family: var(--font-mono);
+  font-weight: 500;
   font-size: 13px;
   line-height: 1.5;
   color: var(--color-ink);

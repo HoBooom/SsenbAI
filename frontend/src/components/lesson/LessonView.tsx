@@ -4,12 +4,14 @@ import { PracticePane } from "@/components/notebook/PracticePane";
 import { ArchitectureDiagram } from "@/components/architecture/ArchitectureDiagram";
 import { ButtonLink } from "@/components/ui/Button";
 import { CurriculumToc } from "./CurriculumToc";
+import { ResizableSplit } from "./ResizableSplit";
 
 export const TRACK_TITLE: Record<string, string> = {
   ml: "기계학습",
   nlp: "자연어처리",
   cv: "컴퓨터 비전",
   math: "수학 for 인공지능",
+  programming: "프로그래밍·데이터 for 인공지능",
 };
 
 /**
@@ -42,8 +44,8 @@ export function LessonView({
   return (
     <CurriculumToc lessonId={lessonId}>
       <div className="bg-canvas">
-        {/* header */}
-        <div className="mx-auto max-w-[1280px] px-6 pt-6">
+        {/* header — 2단(실습) 모드는 본문과 같은 전폭 좌측 정렬(px-5), 개념 전용은 기존 중앙 컨테이너 */}
+        <div className={conceptOnly ? "mx-auto max-w-[1280px] px-6 pt-6" : "w-full px-5 pt-6"}>
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-faint">
           <span>딥러닝</span>
           <span>›</span>
@@ -90,24 +92,28 @@ export function LessonView({
           <ConceptPane concept={concept} viz={viz} showResources={false} />
         </div>
       ) : (
-        /* two panes */
-        <div className="mx-auto flex max-w-[1280px] flex-col items-start gap-9 px-6 pb-16 pt-5 lg:flex-row">
-          {/* LEFT: concept */}
-          <div className="ssb-scroll min-w-0 flex-1 self-stretch pr-2 lg:sticky lg:top-4 lg:max-h-[calc(100vh-32px)] lg:self-start lg:overflow-y-auto">
-            <ConceptPane concept={concept} viz={viz} />
-            {applied && (
-              <div className="mt-8 border-t border-hairline pt-6">
-                <h3 className="mb-3 text-[18px] font-bold text-ink">모델 아키텍처</h3>
-                <ArchitectureDiagram arch={applied.architecture} />
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT: practice */}
-          <div className="ssb-scroll min-w-0 flex-1 self-stretch pl-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-32px)] lg:self-start lg:overflow-y-auto lg:border-l lg:border-hairline lg:pl-9">
+        /* two panes — 전폭 사용 + 가운데 리사이저블 스플리터(30~70%, 더블클릭 리셋) */
+        <ResizableSplit
+          className="w-full px-5 pb-16 pt-5"
+          leftClassName="ssb-scroll self-stretch lg:sticky lg:top-4 lg:max-h-[calc(100vh-32px)] lg:self-start lg:overflow-y-auto"
+          rightClassName="ssb-scroll self-stretch lg:sticky lg:top-4 lg:max-h-[calc(100vh-32px)] lg:self-start lg:overflow-y-auto"
+          left={
+            /* 산문 행 길이 보호 — 페인이 넓어져도 읽기 폭은 개념 전용과 같은 860px 캡 */
+            <div className="mx-auto w-full max-w-[860px]">
+              <ConceptPane concept={concept} viz={viz} />
+              {applied && (
+                <div className="mt-8 border-t border-hairline pt-6">
+                  <h3 className="mb-3 text-[18px] font-bold text-ink">모델 아키텍처</h3>
+                  <ArchitectureDiagram arch={applied.architecture} />
+                </div>
+              )}
+            </div>
+          }
+          right={
+            /* 회색 데스크 + 흰 노트북 시트(헤더는 시트 안 첫 요소) — PracticePane이 조립 */
             <PracticePane notebookId={lessonId} notebook={notebook!} />
-          </div>
-        </div>
+          }
+        />
       )}
       </div>
     </CurriculumToc>

@@ -36,6 +36,7 @@ import type {
   Lesson,
   NewsDoc,
   Notebook,
+  NotebookEditResponse,
   ProgressDoc,
   ProgressUpdate,
   SectionProgressUpdate,
@@ -44,6 +45,7 @@ import type {
   VizIndexDoc,
 } from "./types";
 import { verifyPlacement } from "./verify";
+import { resolveVariant } from "./cell";
 import { API_BASE_URL, DATA_SOURCE } from "./config";
 import { authFetch, getAccessToken } from "./auth";
 
@@ -466,12 +468,15 @@ export async function verifyCell(
   ) as CodeCell | undefined;
   if (!cell) throw new Error(`unknown code cell: ${req.cell_id}`);
 
-  const variant = cell.frameworks[req.framework].variants[req.difficulty];
+  // archived_implementations는 조회하지 않는다 — API 모드의 404와 동작을 맞춘다.
+  const impl = cell.implementations.find((i) => i.stack === req.stack);
+  if (!impl) throw new Error(`unknown implementation: ${req.stack}`);
+  const variant = resolveVariant(impl, req.difficulty);
 
   return verifyPlacement({
     cellId: req.cell_id,
     difficulty: req.difficulty,
-    framework: req.framework,
+    stack: req.stack,
     variant,
     intentionalError: cell.intentional_error,
     placements: req.placements,
@@ -582,6 +587,57 @@ export async function putConcept(
   const data: unknown = await res.json();
   if (!isConceptEditResponse(data)) {
     throw new Error(`API 응답 shape 불일치: ConceptEditResponse (PUT ${path})`);
+  }
+  return data;
+}
+
+function isNotebookEditResponse(d: unknown): d is NotebookEditResponse {
+  return (
+    isObj(d) &&
+    typeof d.lesson_id === "string" &&
+    typeof d.status === "string" &&
+    typeof d.content_version === "number" &&
+    typeof d.updated_at === "string" &&
+    isObj(d.notebook) &&
+    typeof (d.notebook as { schema_version?: unknown }).schema_version === "string" &&
+    Array.isArray((d.notebook as { cells?: unknown }).cells)
+  );
+}
+
+/**
+ * PUT /lessons/{lesson_key}/notebook (🔒 content.edit) — F-CONTENT-001 슬라이스4.
+ * 전체 notebook.v1 문서 교체(계약 notebook-inline-edit §2). 성공 시 서버가 DB에서
+ * 재조립한 정준 문서 + 다음 저장의 updated_at 토큰을 반환한다. 실패는 ApiError:
+ *   409 EDIT_CONFLICT / EDIT_FORBIDDEN_STATUS ·
+ *   422 NOTEBOOK_INVALID / NOTEBOOK_LOCKED_FIELD_MODIFIED ·
+ *   403 FORBIDDEN · 404 LESSON_NOT_FOUND / NOTEBOOK_NOT_FOUND · 507 CONTENT_EXPORT_FAILED.
+ *
+ * 주의: 편집자 한정 필드인 `notebook.updated_at`은 요청 본문에서 제거한다 — 서버의
+ * 정준 문서(`get_notebook_doc(viewer=None)`)에는 이 키가 없어 잠금 diff의 잡음이 된다.
+ */
+export async function putNotebook(
+  lessonId: string,
+  notebook: Notebook,
+  expectedUpdatedAt?: string
+): Promise<NotebookEditResponse> {
+  if (!IS_API) {
+    throw new ApiError(0, "MOCK_MODE", "편집 저장은 API 모드에서만 가능합니다.", null);
+  }
+  const path = `/lessons/${encodeURIComponent(lessonId)}/notebook`;
+  const { updated_at: _token, ...doc } = notebook;
+  const body: { notebook: Notebook; expected_updated_at?: string } = {
+    notebook: doc as Notebook,
+  };
+  if (expectedUpdatedAt) body.expected_updated_at = expectedUpdatedAt;
+  const res = await authFetch(`${API_BASE_URL}${path}`, {
+    method: "PUT",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await readApiError(res);
+  const data: unknown = await res.json();
+  if (!isNotebookEditResponse(data)) {
+    throw new Error(`API 응답 shape 불일치: NotebookEditResponse (PUT ${path})`);
   }
   return data;
 }

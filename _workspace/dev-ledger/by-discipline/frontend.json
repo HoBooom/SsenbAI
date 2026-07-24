@@ -4,10 +4,10 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "frontend",
   "summary": {
-    "not_started": 15,
+    "not_started": 14,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 7,
+    "passing": 8,
     "total": 22
   },
   "tasks": [
@@ -111,7 +111,10 @@
         "evidence": [
           "QA B6/B8(권한·토큰 가시성)·B11~13(저장·dual-write·미편집 필드 보존)·재시드 보존 — _workspace/qa/report-inline-edit.md · FE 왕복 항등 실측: 5개 레슨 편집대상 67필드 parse→serialize mismatch 0(WYSIWYG 59·소스 폴백 8) · tsc/npm run build 통과 · 구현: frontend/src/lib/inline-{md,dom}.ts + components/lesson/edit/* + SectionView 편집 흐름",
           "[슬라이스2] QA 12/12 PASS(_workspace/qa/report-inline-edit.md 슬라이스2 절) — enum 6소스 문자 단위 정합·라이브 e2e(정준형 3종 200+바이트 보존+git 반영, 금지형 4종 422)·렌더 프로브(정준형→요소, style=/<div>→literal)·roundtrip-check.mjs corpus 78필드 0회귀+신규 20/20 · tsc/build 통과 · 구현: inline-md/inline-dom/remark-style-spans/inline-edit-commands/InlineToolbar",
-          "2026-07-13 AdminV2 '진단 문항' 뷰(DiagItemsPanel): 상태 4칩+6유형 커버리지, 필터/검색, 테이블+상세(정답·해설·stimulus), 상태 전이 버튼(승인/발행/반려/회수), mock=읽기 전용 — tsc·build 통과"
+          "2026-07-13 AdminV2 '진단 문항' 뷰(DiagItemsPanel): 상태 4칩+6유형 커버리지, 필터/검색, 테이블+상세(정답·해설·stimulus), 상태 전이 버튼(승인/발행/반려/회수), mock=읽기 전용 — tsc·build 통과",
+          "[슬라이스3 — 2026-07-19] notebook 스키마 이관(frameworks 고정축 → implementations[] §4.0): alembic 0011(stack/role/position/archived, CHECK 19종 Literal 파생) · seed normalize_notebook_doc(레거시 1회 정규화)+왕복 deep-diff=0 · service implementations[] 응답 · execution_proxy served_difficulty 폴백 수정(hard 폴백 422 차단 버그) · progress/engine stack 개명 · frontend 타입+컴포넌트 5종(셀별 구현 탭) · cv 픽스처 무손실 변환(변형 72개 byte 동일). 증거: backend 220 passed · engine 34 passed · tsc/roundtrip PASS · QA 경계면 5개 리포트(_workspace/qa/report-notebook-implementations.md, FAIL-1 수정 후 재검증) · 라이브 API 확인",
+          "[슬라이스3 후속 — 2026-07-19] alembic 0012(lessons.has_golden) · 프로그래밍 트랙 노트북 8종 시드 왕복 deep-diff=0 · 라이브 API 스택별 implementations 확인(python/numpy/pandas/sql/matplotlib, 탭셀 1건) · backend 220·engine 34 passed",
+          "[슬라이스4 — 2026-07-20] 노트북 인라인 편집: PUT /lessons/{key}/notebook(RBAC·상태가드·낙관적 잠금은 notebooks.updated_at 별도 토큰·git dual-write·감사) · validate_notebook(렌더러 블록 계약 V12/V13을 cell.ts·CodeSkeleton.tsx에서 Python 이식, 픽스처 900변형 교차 통과) · 잠금 필드 변경 422 하드 반려 · 공용 writer 추출(seed와 편집이 동일 upsert+프루닝 공유) · alembic 0013(notebooks.updated_by) · 프론트 노트북 편집 UI(markdown source·learning_objective·hints 편집, 코드 원본 LockBadge, 개념 먼저 저장·dirty 쪽만 PUT·부분 실패 시 재시도 멱등, study↔problem 모드 전환 시 편집분 유실 레이스 해소). 증거: backend 253 passed · seed 왕복 deep-diff=0(멱등) · tsc/roundtrip 회귀 0 · 라이브 e2e(markdown 편집 200 → 토큰 재사용 409 EDIT_CONFLICT → 잠금 변경 422 NOTEBOOK_LOCKED_FIELD_MODIFIED → 원복 후 파일==응답 일치)"
         ]
       }
     },
@@ -377,22 +380,24 @@
     },
     {
       "feature_id": "F-REFVIEW-001",
-      "title": "교차 참조 학습(멀티뷰) — 개념 그래프 기반 참조 링크·분할 패널",
+      "title": "관련 개념 같이보기 — 노션식 사이드 피크 드로어",
       "priority": 16,
       "phase": "P1",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
-        "F-DIAG-001"
+        "F-LEARN-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "1단계: 본문 개념 용어 참조 배지 + 딥링크·돌아오기. 2단계: 우측 패널 '참조' 탭 — SectionView 읽기 전용 재사용 인라인 렌더. 원칙: 읽기 전용·요청 시(on-demand)만 — 자동 상시 노출 금지(이중학습 방지).",
+        "status": "passing",
+        "scope": "RelatedConcepts.tsx(버튼·드롭다운·RelatedPeekBody·RelatedPeekOverlay) + SectionView 통합. v1 주피터식 탭은 폐기(2026-07-21 사용자 결정) — 노트북 영역은 기능 이전 UI 그대로. 오버레이 좌측 경계는 노트북 페인 rect를 ResizeObserver로 측정(스플리터 드래그 추종), 개념 전용 lg는 인플로우 sticky 패널, lg 미만은 우측 시트+딤 배경. 편집 시작 시 드로어 자동 닫힘.",
         "verification": [
-          "[ ] 1. 참조 배지→딥링크→돌아오기 e2e",
-          "[ ] 2. 분할 패널 읽기 전용·on-demand 동작"
+          "[x] 1. cv 절 페이지 SSR — 탭 잔재 없음·원래 노트북 UI·버튼 렌더 ✅ 2026-07-21",
+          "[x] 2. tsc·next build 통과 ✅ 2026-07-21"
         ],
-        "evidence": []
+        "evidence": [
+          "curl :3000/lessons/cv.image-classifier-cnn/s/1 → \"실습 노트북\"(탭) 부재·\"코드로 이해하기\"·버튼 렌더; npx tsc clean; next build ✓"
+        ]
       }
     },
     {

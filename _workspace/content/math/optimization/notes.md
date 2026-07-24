@@ -47,3 +47,43 @@
 
 ### 2026-07-09 데이터 이상 교정
 확산 작업(에이전트 자체 검증)에서 발견된 기존 데이터 이상 1건 수정: `gradient-descent` 섹션 formula 블록의 `note` 필드에 (자산 보존 지시로 손대지 않고 남아있던) 옛 도입 산문 전체가 통째로 들어 있던 것을 한 줄 해석으로 교정("기울기의 반대 방향으로 학습률만큼 이동해 손실을 낮춤"). katex/vars/plain 등 다른 필드는 무변경.
+
+## 2026-07-18 §4.1~§4.6 개선본 이관 (ssenbai_학습자료)
+
+소스 `수학 for 인공지능/04_최적화/4.1.md~4.6.md`를 conversion-spec(2026-07-18)에 따라 전 6섹션 `body.flow`로 재저작. 섹션 id·citations·katex 유지, title은 md `#` 제목에서 절 번호 제거(하이픈은 기존 챕터 관례에 맞춰 em dash로 정규화). md의 시각자료 설계 메모 13개 전부에 visual 블록 배치 — 신규 렌더 9종(25프레임) + 기존 재사용 4종.
+
+### 섹션별 콘텐츠 축 ①~⑤
+- **gradient-descent**: ①손실/파라미터/경사하강 도입 산문 ②훅+§학습률 실무 다이얼(축② 훅에서, AI 학습 루프 서술은 md에 따라 마무리로) ③code explanation에서 `lr`↔$\eta$·`grad`↔$\nabla L$ 대응 ④numpy 4스텝 GD(출력 실측 일치) ⑤loss 폭주 시 lr부터 의심·3~10배 감소 관행.
+- **sgd-and-mini-batch**: ①full-batch 비용→미니배치 어림 ②훅+DataLoader 연결 ③"수학의 $\frac{1}{N}\sum$ vs 코드의 무작위 배치" 소제목·용어 절 ④full vs mini 시뮬레이션(시드 42 결정론) ⑤batch size 조절·accumulation·shuffling.
+- **momentum-and-adam**: ①지그재그 문제→관성 ②훅+AdamW 실무 기본값 ③"수학 표기와 코드 표기의 차이" 소제목(재귀식 vs optimizer 객체) ④GD vs momentum 비교 코드 ⑤betas/weight_decay 설정 읽기. PyTorch AdamW 스니펫은 실행 불가(torch·model 미정의)라 code 블록이 아닌 text 블록 내 fenced code로 유지(md 원문에도 출력 없음).
+- **lr-schedule-and-clipping**: ①고정 lr 한계→schedule/warmup/cosine/clipping ②훅+대형 모델 설정표 ③$\eta_t$ 함수 vs `lr_at`/scheduler 객체(code explanation) ④schedule·clipping 코드 2개 ⑤warmup 스텝 관행·loss spike 시 점검 순서(md 그대로).
+- **regularization**: ①과적합→weight decay/dropout/early stopping/증강 ②훅+AdamW `weight_decay` 인자 ③수식의 $+\lambda\lVert w\rVert^2$ vs 옵티마이저 인자 하나(AdamW 소제목, 스니펫은 text 내 fenced) ④vander 9차 다항식 벌점 코드 ⑤bias/LayerNorm 제외 관행·train/val 손실 동시 관찰.
+- **ai-connections**: ①네 박자 공통 루프 ②전체가 축②(LLM ft·diffusion·RL 세 장면) ③yaml 설정표↔루프 다이어그램 ④하강/상승 부호 대비 코드 ⑤설정표 디버깅 감각(증상→다이얼). 서사 중심 섹션이지만 md에 코드 1개 존재(억지 아님).
+
+### viz 설계 기록 (§4.0: 난점→표현→상태)
+- **gd-parabola-position-states(신규 3상태)**: 난점=손실 함수와 파라미터 위치를 별개 개념으로 혼동 → 포물선 위 한 점을 상태 버튼으로 옮기며 w(가로 점선)·L(세로 점선)을 분리 표기. 상태 w5/w2/w0(본문 예시 수치와 결속).
+- **gd-lr-compare-states(신규 3상태)**: 난점=학습률이 '빠르기만' 결정한다는 오해 → 같은 시작점 실계산 경로 3개(0.1 느림/0.3 안착/1.1 발산), 걸음 순서 번호로 md 메모의 "점 순서" 요구 반영. 기존 `gd-lr-frames`(0.3/0.9/1.1)는 메모의 0.1/0.3/1.1 구성과 상태 불일치라 재사용하지 않고 신규 제작(기존 엔트리는 보존, flow 참조 해제로 자동 미노출).
+- **minibatch-cost-states(신규 3상태)**: 난점=정확한 gradient의 계산 비용 실감 부족 → 데이터 격자(전부 vs 일부 칠함)+비용 막대(같은 눈금, 미니배치는 안 보임=요점). 격자는 개략 표현(144칸), alt·해설에 명시.
+- **adam-adaptive-step-states(신규 3상태)**: 난점=Adam을 '더 좋은 SGD'로만 암기 → 파라미터 3개(요동/일정/중간)의 gradient 8개 막대 기록 + 상대 보폭 화살표(실계산 mean/rms: 0.01x/1.00x/0.51x). md 메모의 "2.5D"는 §4.1 매핑상 막대 기록 비교가 더 명확해 2D 행 비교로 구현.
+- **grad-clip-vector-states(신규 3상태)**: 난점=clipping이 방향을 왜곡한다는 오해 → 원점 벡터 + max_norm 점선 원, [평상시]/[절벽]/[잘린 뒤 겹침]. 본문 코드 수치([0.6,-0.8]·[6,-8]·c=1.0)와 결속.
+- **overfit-vs-trend-states(신규 2상태)**: 난점=낮은 훈련 손실=좋은 모델 오해 → 같은 점 10개에 9차 정확 보간(요동) vs 1차 추세(부드러움). weight decay viz와 별개의 개념용 데이터(결정론 노이즈 수기 지정) — §5 도입 메모 전용.
+- **training-loop-anatomy-states(신규 4상태)**: 난점=용어를 따로 외워 조립 구조를 놓침 → 4칸 루프에 태그 누적 부착(loop→+mini-batch→+clipping→+옵티마이저 3종). md 메모 4프레임 그대로.
+- **diffusion-training-flow-states(신규 3상태)**: 난점=diffusion을 신비한 절차로 인식 → 6×6 격자 이미지(결정론 패턴/시드 3)로 노이즈 섞기→예측→손실·AdamW 3단계 강조 전환.
+- **config-to-loop-map(신규 1상태, 정적)**: 난점=설정표가 암호처럼 느껴짐 → 8개 설정 항목을 루프 4칸에 선으로 연결(다수가 step 칸에 모이는 것이 인사이트).
+- **재사용 4종(프레임 Read 검수 후 판정)**: `sgd-noise-tradeoff-states`(4.2 경로 비교 메모와 상태·수치 일치 — 6걸음/600만 vs 40걸음/5,120 vs 겹침 1,172배), `momentum-smoothing-states`(4.3 등고선 GD vs momentum 2상태 일치), `lr-schedule-shape-states`(4.4 곡선+경로 병치 2상태 일치, 끝점 1.32/0.0), `regularization-smoothness-states`(4.5 계수 27.5/0.3 곡선 메모와 일치).
+- 전 신규 프레임 고정 캔버스 1280×720(§6.1 파일럿 규칙 — bbox_inches 미사용), 프레임 안 한글 0, vizstyle 팔레트.
+
+### code static_output 재검증 (tools/viz/.venv/bin/python 실측)
+7개 코드 블록 전건 문자 단위 일치 확인: §1 GD 4스텝 / §2 full-vs-mini(시드 42) / §3 momentum 비교표 / §4 lr_at 5포인트·clip_grad 2건 / §5 vander 27.5·0.3 / §6 하강 0.320·상승 2.872. md의 "예상 출력"과도 전건 동일(불일치 0건).
+
+### md 원문과 달리한 점
+- 훅을 flow 첫 블록으로 이동(md는 학습목표가 먼저 — spec §6.5), 학습목표 산문을 내용 무손실 불릿 3개로 변환(spec §6.3).
+- 대표 display 수식 8개를 formula 블록으로 이관하고 md의 기호 풀이 산문은 `vars[]`로 흡수(중복 제거, spec §2.7): §1 갱신식, §2 full/mini 2개, §3 momentum(두 줄 식을 $\qquad$로 한 블록 결합), §4 warmup+cosine·clipping, §6 하강/상승 2개. 그 외 display·inline 수식은 text 유지.
+- 시각자료 설계 메모 원문은 제거하고 실제 렌더 프레임을 해설하는 visual.body_md 신규 저작(상태 라벨 **[…]** 인용, 수치 결속).
+- "한 줄 정리"·훅 라벨 뒤 구분자를 md의 하이픈에서 챕터 관례 em dash(—)로 정규화(문구 자체는 verbatim).
+- torch 스니펫 2건(§3 AdamW 생성, §5 weight_decay 인자)은 실행 불가 코드라 text 블록 내 fenced code로 배치(code 블록 아님 — 게이트 12/13 AST·static_output 요건과 무관).
+- citations는 기존 값 유지 — 내용상 어긋남 없음(4.2 Robbins-Monro·large-batch, 4.3 heavy-ball~adamw, 4.4 sgdr·clipping, 4.5 weight-decay·dropout, 4.6 gpt3·lora·ddpm·ppo 모두 개선본 서술 범위와 부합).
+
+## 2026-07-19 "스스로 확인하기" 섹션 폐지
+
+사용자 결정. 개선본 이관 때 md에서 따라온 `### 스스로 확인하기`(자가 점검 질문 목록)를 전 섹션에서 제거했다. 소제목 블록 + 질문 목록 블록 + 앞선 구분선을 함께 지워 구분선 중복 없이 [본문 → 흔한 오해 → 마무리] 리듬을 유지한다. 개념 본문은 읽기 흐름 중심으로 두고, 확인 문항은 별도 assessment(문항 뱅크) 소관으로 분리한다는 방침.

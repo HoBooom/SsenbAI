@@ -1,0 +1,1242 @@
+{
+  "schema_version": "concept.v1",
+  "sections": [
+    {
+      "id": "global-local-explanations",
+      "title": "global·local 설명과 설명의 한계",
+      "body": {
+        "katex": true,
+        "citations": [
+          "UCI-Adult",
+          "UCI-WDBC"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 모델이 전체적으로 어떤 특징에 의존하고 특정 예측에서 어떤 입력이 점수를 움직였는지 구분해 검토하되, 이를 인과나 정당성 증명으로 오해하지 않을 때 쓰입니다. 처음 배우는 분은 이 부분을 '모델 코드를 쓰기 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 모델 개발자, 도메인 검토자, 영향을 받는 사람은 필요로 하는 설명이 서로 다르며, '왜'가 원인·예측 근거·오류 분석 중 무엇인지 먼저 정의합니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 설명은 누구에게, 무엇을 위한 것인지 먼저 정합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "개발자는 leakage와 불안정성을 찾고, 검토자는 안전·공정성·운영 위험을 보며, 현장 사용자는 어떤 정보를 확인해야 하는지를 알아야 합니다. 하나의 중요도 차트를 모든 사람에게 같은 의미로 제시하지 않습니다. 설명을 만들기 전에 대상 사용자, 그들이 내릴 결정, 그 결정에 필요한 근거를 먼저 정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "global-local-explanations-v1",
+            "caption": "사용자별로 필요한 설명이 다릅니다",
+            "body_md": "이 그림은 개발자·검토자·운영자라는 세 사용자와 그들이 필요로 하는 설명(global·local·오류 근거)을 연결한 표를 보여 줍니다.\n\n버튼으로 사용자를 선택하면 그 사용자에게 필요한 설명과 해서는 안 되는 해석이 강조됩니다.\n\nlocal 기여 하나가 거버넌스 검토 전체를 대신하지 않는다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### global 설명은 모델 전체의 의존 패턴을 요약합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "계수(coefficient), 불순도 기반 중요도, permutation importance, PDP는 서로 다른 질문에 답합니다. 계수는 스케일과 연결 함수 조건에서 방향을, permutation은 평가 성능에 대한 의존을, PDP는 평균 예측 반응을 봅니다. 순위가 비슷해 보여도 측정하는 대상이 다릅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "global 평균은 slice(부분집단)·상호작용·드문 경로를 숨깁니다. 전체와 함께 중요한 slice, 그리고 seed·fold를 바꾼 반복을 함께 보고, 어떤 artifact와 데이터 스냅숏에서 계산했는지 명시합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "global-local-explanations-v2",
+            "caption": "같은 순위라도 도구마다 의미가 다릅니다",
+            "body_md": "이 그림은 계수·permutation·PDP가 각각 무엇을 입력·출력으로 측정하는지, 상관 위험과 인과 주장 가능 여부까지 비교하는 표를 보여 줍니다.\n\n도구를 선택하면 그 도구의 예시 차트와 한계가 펼쳐집니다.\n\n중요도 순위만 같아도 세 도구가 답하는 질문은 서로 다르다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### local 설명은 한 예측의 기여를 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "선형 모델에서는 표준화한 입력과 계수의 곱을 절편(intercept)에 더해 하나의 로짓(logit)을 복원할 수 있습니다. 양의 기여는 그 예측 점수를 양성 방향으로, 음의 기여는 반대 방향으로 움직입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "z = b + \\sum_j w_j \\tilde{x}_j",
+            "note": "절편에 특징별 (표준화 입력 $\\tilde{x}_j$ × 계수 $w_j$)를 더해 로짓을 복원",
+            "plain": "각 특징이 밀고 당긴 값을 모두 더하면 그 예측의 점수가 됩니다",
+            "vars": [
+              {
+                "sym": "b",
+                "meaning": "절편(intercept)"
+              },
+              {
+                "sym": "w_j",
+                "meaning": "특징 $j$의 계수"
+              },
+              {
+                "sym": "\\tilde{x}_j",
+                "meaning": "표준화한 특징 값"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "local 기여는 그 입력과 baseline·모델 파라미터에 대한 산술적 설명일 뿐입니다. '이 특징이 사람의 결과를 원인적으로 만들었다'거나 '이 결정을 내려도 된다'는 증거가 아닙니다."
+          },
+          {
+            "type": "visual",
+            "viz": "global-local-explanations-v3",
+            "caption": "절편에서 시작해 기여를 더해 로짓에 도달합니다",
+            "body_md": "이 그림은 절편에서 시작해 특징별 양·음 기여를 차례로 더해 최종 로짓에 도달하는 워터폴(waterfall)을 보여 줍니다.\n\n사례를 선택하면 특징별 기여 폭이 바뀝니다.\n\nglobal 계수가 커도 그 사례의 값이 baseline에 가까우면 local 기여는 작아진다는 점을 관찰하세요. 이 셀은 우측 실습 `ml-15-01-global-local-linear`와 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### baseline이 바뀌면 설명도 바뀝니다"
+          },
+          {
+            "type": "text",
+            "body_md": "기여는 '무엇과 비교하는가'에 의존합니다. 전체 평균, 학습 background, 특정 peer 집단, 정책 baseline은 서로 다른 기여를 만듭니다. 어떤 background를 얼마나·어떻게 뽑았는지를 설명 artifact에 기록합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "상관 특징에서는 한 특징만 따로 바꾸는 반사실(counterfactual)이 현실에 없는 조합을 만들 수 있습니다. 실현 가능성 제약과 도메인 검토 없이 '이 값을 바꾸면 결과가 바뀐다'고 권고하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "global-local-explanations-v4",
+            "caption": "같은 예측도 baseline에 따라 기여가 달라집니다",
+            "body_md": "이 그림은 같은 모델·사례를 전체 baseline과 peer baseline 두 기준으로 각각 워터폴로 비교합니다.\n\nbackground를 전환하면 baseline 대비 차이와 특징별 기여 배분이 달라집니다.\n\n예측값 자체는 같지만 baseline이 바뀌면 이야기가 달라진다는 점을 관찰하세요. 이 비교는 실습 `ml-15-01-local-cases`와 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 설명은 인과관계가 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "모델이 소득과 직업을 사용한다고 해서 직업을 바꾸면 소득 레이블이 그만큼 변한다고 결론지을 수 없습니다. 교란(confounding), 선택(selection), 측정(measurement), 정책이 함께 작동하기 때문입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "UCI Adult는 1994년 인구조사 추출물의 과거 레이블과 민감 속성을 포함합니다. 모델 설명은 당시 데이터의 패턴과 모델 의존을 보여 줄 뿐, 개인의 능력·가치나 2026년의 사회적 원인을 설명하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "global-local-explanations-v5",
+            "caption": "예측 그래프와 인과 그래프는 다릅니다",
+            "body_md": "이 그림은 왼쪽에 모델 계산 그래프를, 오른쪽에 교란 변수와 정책이 포함된 인과 가설 그래프를 나란히 보여 줍니다.\n\n그래프 종류를 전환하면 같은 세 변수라도 연결 방식이 달라집니다.\n\n모델의 특징→예측 화살표만으로는 개입 효과를 식별할 수 없다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 의료 예시는 진단 근거가 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "UCI WDBC는 1993년 유방 종괴 세침흡인 이미지에서 유래한 특징을 담은 교육용 데이터입니다. local 특징 기여가 높게 나와도 환자의 진단·치료 결정을 정당화하지 않습니다. 기관·장비·인구 외부 검증, 임상 워크플로, 규제와 전문의 검토가 빠져 있기 때문입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "설명 화면에는 비진단 경고, 모델 적용 범위, 불확실성, 빠진 근거, 사람 검토 경로를 함께 표시합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "global-local-explanations-v6",
+            "caption": "설명이 있다고 안전·승인이 되는 것은 아닙니다",
+            "body_md": "이 그림은 교육용 특징 기여 카드와, 실제 임상 승인에 필요한 외부 검증 게이트를 분리해 보여 줍니다.\n\n사용 시나리오를 선택하면 허용·금지되는 행동이 표시됩니다.\n\n설명이 존재한다는 사실이 안전이나 규제 승인을 제공하지 않는다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 설명의 안정성을 검증합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "seed, fold, background, 상관 특징 처리 방식에 따라 순위와 local 기여가 바뀔 수 있습니다. 반복 실행에서 상위 top-k 겹침, 순위 상관, 부호 뒤집힘, 기여 범위를 보고합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "예측은 안정적인데 설명만 불안정할 수 있습니다. 이때는 하나의 이야기를 확정적으로 말하지 않고 대체 설명과 상관 클러스터, 불확실성을 함께 보여 줍니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 설명으로 leakage와 오류를 찾습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "ID, 미래 시점의 타임스탬프, 사후 처리 플래그의 global 중요도가 높다면 모델이 똑똑하다는 뜻보다 leakage(누수) 가능성을 의심합니다. local 설명에서 이상한 특징이 반복해서 나타나면 데이터 계보와 시점 컷오프를 조사합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "설명은 릴리스 게이트의 진단 근거이지, 자동 승인의 근거가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026: 프롬프트와 검증 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "AI 코딩 도구에 설명 코드를 요청할 때는 대상 사용자, 결정, 모델·데이터 버전, global/local, baseline, 상관, 허용되는 주장 범위를 함께 요구합니다. 출력 스키마는 관찰·불확실성·한계·금지된 인과 표현을 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "검증 하네스는 local 기여 합의 일관성, seed·background 안정성, leakage 카나리아, slice 커버리지, 출처 인용을 검사합니다. SHAP·Fairlearn이 설치되지 않은 환경에서 그 결과를 실행했다고 서술하면 발행을 차단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — global 설명은 모델 전체의 의존을, local 설명은 특정 입력의 baseline 대비 점수 기여를 보여 주며, 둘 다 인과·정당성·안전성 증명이 아닙니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-15-01-global-local-linear",
+        "ml-15-01-local-cases"
+      ]
+    },
+    {
+      "id": "permutation-pdp-ale",
+      "title": "permutation importance·PDP·ALE",
+      "body": {
+        "katex": true,
+        "citations": [
+          "UCI-Adult",
+          "sklearn-inspection"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — held-out 성능에 대한 의존, 평균 예측 반응, 지역 구간 효과를 서로 다른 관점에서 검사하고, 상관 특징·비현실 조합의 함정을 줄일 때 쓰입니다. 처음 배우는 분은 이 부분을 '모델 코드를 쓰기 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — permutation은 열과 목표의 관계를 깨고, PDP는 한 특징을 grid 값으로 강제해 평균하며, ALE는 관측 구간 안의 지역 예측 차이를 누적합니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 세 도구는 서로 다른 조작을 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "결과가 모두 특징별 차트처럼 보여도 측정하는 양과 가정이 다릅니다. 도구 이름, 평가 분할, 지표, grid/bin, 상관 관계를 모델 카드에 기록해 혼동을 막습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "permutation-pdp-ale-v1",
+            "caption": "같은 표에 세 가지 다른 조작을 가합니다",
+            "body_md": "이 그림은 같은 표에서 permutation(열 섞기), PDP(grid 값으로 강제), ALE(구간 안 low/high 복사)가 각각 어떤 행을 만드는지 세 갈래로 보여 줍니다.\n\n도구를 전환하면 변형된 행이 강조됩니다.\n\n각 도구가 모델에게 묻는 반사실적 조건이 서로 다르다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### permutation importance는 평가 지표의 감소입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "held-out에서 기준 점수를 구하고, 한 열을 섞어 성능이 얼마나 떨어지는지 여러 번 측정합니다. 모델 종류를 가리지 않고 실제 평가 지표와 연결되지만, 모델이 이미 쓸 만한 성능을 내야 해석 가치가 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "평균이 음수로 나오는 것은 잡음·반복 변동·가짜 의존 때문일 수 있습니다. 곧바로 '해로운 특징'이라고 단정하지 않고, 반복 분포와 '제거 후 재학습' 실험을 구분합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "permutation-pdp-ale-v2",
+            "caption": "중요도는 한 번의 값이 아니라 분포입니다",
+            "body_md": "이 그림은 기준 점수에서 여러 번의 섞기 점수, 그리고 감소의 평균·표준편차로 이어지는 단계와 분포를 보여 줍니다.\n\n특징을 선택하면 그 특징의 반복 분포가 나타납니다.\n\n평균이 같아도 반복 변동이 다를 수 있다는 점을 관찰하세요. 이 개념은 실습 `ml-15-02-permutation`과 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 상관 특징은 서로를 대신합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "A와 B가 같은 신호를 담으면 A만 섞어도 B가 예측을 유지해 두 중요도가 모두 작아질 수 있습니다. 반대로 학습 기반 불순도 중요도(MDI)는 둘에 중요도를 나눠 줄 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "상관 클러스터를 확인하고, 묶음 permutation·특징 제거 후 재학습·도메인 특징 계열을 보조로 사용합니다. 묶음 permutation도 현실의 결합 분포를 완전히 보존하지는 못합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "permutation-pdp-ale-v3",
+            "caption": "단독 섞기와 묶음 섞기의 감소가 다릅니다",
+            "body_md": "이 그림은 A와 B의 상관 관계와, A만/B만/A+B를 섞었을 때의 성능 감소 막대를 함께 보여 줍니다.\n\n섞는 특징 집합을 선택하면 해당 감소가 강조됩니다.\n\n단독 감소의 합보다 묶음 감소가 더 클 수 있다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### PDP는 평균적인 반응을 보여 줍니다"
+          },
+          {
+            "type": "text",
+            "body_md": "특징 j를 grid 값 v로 모든 행에 강제하고 모델 예측을 평균합니다. 곡선은 모델의 평균 반응이며 실제 개별 사례의 변화나 인과 효과가 아닙니다. ICE는 행별 곡선을 보여 상호작용의 이질성을 드러냅니다."
+          },
+          {
+            "type": "visual",
+            "viz": "permutation-pdp-ale-v4",
+            "caption": "PDP는 여러 ICE 곡선의 평균입니다",
+            "body_md": "이 그림은 여러 개의 ICE 곡선과 그것을 평균한 굵은 PDP 곡선을, 두 부분집단 색으로 겹쳐 보여 줍니다.\n\n부분집단이나 특징을 전환하면 곡선 묶음이 바뀝니다.\n\n평균은 평평해도 부분집단별 곡선의 방향이 서로 반대일 수 있다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### PDP는 상관 특징에서 비현실 조합을 만듭니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Adult에서 학력과 직업·나이처럼 연관된 특징을 한 값으로 고정하면 학습 데이터에 거의 없는 조합이 생깁니다. 모델은 이 외삽(extrapolation) 영역에서 임의의 예측을 내고, PDP는 그것을 평균합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "결합 support, 볼록 껍질, 최근접 이웃 거리를 표시하고, support가 낮은 grid는 음영으로 처리합니다. 곡선을 행동 권고로 바꾸지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "permutation-pdp-ale-v5",
+            "caption": "강제한 grid 값이 실제 분포를 벗어납니다",
+            "body_md": "이 그림은 두 상관 특징의 산점도와, PDP가 만든 수직 합성 행, 그리고 support 밀도를 겹쳐 보여 줍니다.\n\ngrid 점을 선택하면 그 값으로 강제된 행들이 나타납니다.\n\n극단 grid에서는 많은 합성 조합이 support 밖에 놓인다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### ALE는 관측 구간 안의 지역 차이를 누적합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "특징을 분위수 구간(bin)으로 나누고, 그 구간의 실제 행만 low/high 경계로 바꾸어 예측 차이를 평균합니다. 이 지역 효과를 누적하고 중심을 맞춰 곡선을 만듭니다. 상관 데이터에서 PDP보다 support를 덜 벗어나는 직관이 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "ALE도 bin 수·경계·표본과 모델에 의존하며 인과 효과가 아닙니다. 작은 bin, 범주형, 강한 상호작용에서는 불확실성과 2D ALE를 함께 검토합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "permutation-pdp-ale-v6",
+            "caption": "구간별 차이를 누적해 곡선을 만듭니다",
+            "body_md": "이 그림은 분위수 구간, 구간 안의 행, 두 경계의 예측, 지역 효과, 누적 곡선의 다섯 단계를 보여 줍니다.\n\nbin을 선택하면 포함된 행과 그 구간의 예측 차이가 강조됩니다.\n\n각 bin이 그 구간에 실제로 존재한 행의 다른 특징 값을 유지한다는 점을 관찰하세요. 이 원리는 실습 `ml-15-02-pdp-ale`와 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### WDBC에서는 설명보다 적용 경계가 먼저입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "WDBC의 texture·radius·perimeter 특징은 상관이 강할 수 있어 중요도 가림과 PDP support 문제가 큽니다. 이 1993년 교육 자료는 의료 진단용이 아니며, 설명 차트가 임상적 타당성을 제공하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "상관 클러스터와 외부 기관·장비 shift를 검토하고, 결과를 '이 스냅숏에서의 모델 행동'으로만 제한합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 불확실성과 안정성을 함께 보고합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "permutation 반복 표준편차, fold·seed 순위, PDP 부트스트랩 밴드, ALE bin support를 제공합니다. 곡선의 작은 요동을 의미 있는 임계점으로 해석하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "후보 모델 사이에서 설명이 달라지면 예측 성능뿐 아니라 의존 구조의 변화도 릴리스 검토에 포함합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026: 프롬프트와 검증 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 모델·데이터 버전, held-out 분할, 지표, 상관 클러스터, grid/bin, support 임계값을 요구합니다. 출력은 측정량·관찰·한계·금지된 인과 주장을 구조화합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 permutation 기준선, seed, 묶음 섞기, PDP support, ALE bin 개수와 재현성을 검사합니다. SHAP/Fairlearn 미설치 환경에서 그 결과를 생성했다고 주장하면 차단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — permutation은 held-out 지표에 대한 의존, PDP는 강제 grid 평균 반응, ALE는 관측 bin의 지역 효과 누적이며, 상관·support·반복 불확실성을 함께 보지 않으면 해석을 과장하기 쉽습니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-15-02-permutation",
+        "ml-15-02-pdp-ale"
+      ]
+    },
+    {
+      "id": "shap-correlated-features",
+      "title": "SHAP와 상관 특징의 함정",
+      "body": {
+        "katex": true,
+        "citations": [
+          "UCI-Adult",
+          "UCI-WDBC"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 가법적 특징 기여(additive attribution)의 baseline·지역 합 직관을 이해하고, background·masker·상관 구조가 기여 배분을 바꾼다는 한계 아래에서 SHAP 결과를 검토할 때 쓰입니다. 처음 배우는 분은 이 부분을 '모델 코드를 쓰기 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — local SHAP 값의 합은 모델 출력과 기대 baseline의 차이를 복원하지만, 그 배분은 모델·출력 스케일·background·masking 가정에 의존합니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### SHAP는 예측과 baseline의 차이를 가법적으로 나눕니다"
+          },
+          {
+            "type": "text",
+            "body_md": "SHAP은 예측을 기대 출력과 특징별 기여의 합으로 읽습니다. 확률·로짓·원시 마진 중 어느 스케일인지 확인하고, 서로 다른 출력 스케일의 값을 같은 차트에서 비교하지 않습니다."
+          },
+          {
+            "type": "formula",
+            "katex": "f(x) = E[f(X)] + \\sum_j \\phi_j",
+            "note": "예측 $f(x)$ = 기대 출력 $E[f(X)]$ + 특징별 기여 $\\phi_j$의 합",
+            "plain": "baseline에서 시작해 각 특징의 몫을 더하면 그 예측이 됩니다",
+            "vars": [
+              {
+                "sym": "E[f(X)]",
+                "meaning": "background에 대한 기대 출력(baseline)"
+              },
+              {
+                "sym": "\\phi_j",
+                "meaning": "특징 $j$의 기여(SHAP 값)"
+              }
+            ]
+          },
+          {
+            "type": "visual",
+            "viz": "shap-correlated-features-v1",
+            "caption": "baseline에서 기여를 더해 예측에 도달합니다",
+            "body_md": "이 그림은 기대 출력에서 시작해 각 특징의 양·음 기여 막대를 더해 그 사례의 출력에 도달하는 워터폴을 보여 줍니다.\n\n확률/로짓 표시를 전환하면 값과 합산의 의미가 달라집니다.\n\n스케일이 바뀌면 같은 예측이라도 기여 값과 합의 의미가 달라진다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 연합 게임은 '특징 없음'을 정의해야 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Shapley 값은 특징 부분집합이 있을 때 모델 값을 비교합니다. 하지만 표 데이터 모델은 실제로 '없는 특징'을 받을 수 없으므로, 주변화·조건부 기대·background 대체 같은 masker가 '없음'을 구현합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "masker 선택은 단순한 계산 옵션이 아니라 추정 대상 자체를 바꿉니다. 독립 가정이 현실의 결합 분포를 깨는지, 조건부 방법이 데이터·모델 가정을 추가하는지 기록합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "shap-correlated-features-v2",
+            "caption": "'특징 제거'는 background로 채워 구현됩니다",
+            "body_md": "이 그림은 세 특징의 연합(coalition) 격자와, 빠진 특징을 background 행으로 채워 합성 행을 만드는 과정을 보여 줍니다.\n\n연합을 선택하면 어떤 특징이 유지되고 어떤 특징이 채워지는지 표시됩니다.\n\n같은 연합이라도 masker 규칙에 따라 합성 행이 달라진다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### background가 바뀌면 설명 기준이 바뀝니다"
+          },
+          {
+            "type": "text",
+            "body_md": "전체 학습 background는 전체 평균 대비, 특정 peer background는 peer 대비 기여를 만듭니다. 같은 예측이라도 baseline과 각 기여가 달라질 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "peer background를 민감 속성으로 나누면 규범적 비교가 끼어들 수 있습니다. 법률·윤리·제품 담당자와 목적을 정하고, 왜 그 기준 집단이 적절한지 공개합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "shap-correlated-features-v3",
+            "caption": "전체 기준과 peer 기준의 설명이 다릅니다",
+            "body_md": "이 그림은 같은 행에 대해 전체 baseline과 peer baseline의 워터폴을, background 분포 미니 플롯과 함께 보여 줍니다.\n\nbackground 집합을 전환하면 baseline과 기여 배분이 달라집니다.\n\n출력은 같지만 baseline 차이와 특징 배분이 달라진다는 점을 관찰하세요. 이 원리는 실습 `ml-15-03-background-contribution`과 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 상관 특징은 몫을 여러 방식으로 나눌 수 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "두 특징이 거의 같은 신호라면 모델은 둘 중 하나만, 또는 둘 모두를 쓸 수 있습니다. 주변 masking은 비현실 조합을 만들고, 조건부 masking은 공유 정보를 서로 다르게 배분할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "따라서 '특징 A가 60%의 원인'처럼 말하지 않습니다. 상관 클러스터와 묶음 기여, 다른 explainer 설정, 특징 제거 후 재학습을 함께 봅니다."
+          },
+          {
+            "type": "visual",
+            "viz": "shap-correlated-features-v4",
+            "caption": "같은 신호가 여러 방식으로 배분됩니다",
+            "body_md": "이 그림은 A와 B가 거의 같은 상관 구름과, 주변/조건부/묶음 masking 세 가지의 기여 막대를 보여 줍니다.\n\nmasking 가정을 전환하면 A·B의 몫이 달라집니다.\n\n전체 차이는 비슷해도 A와 B의 몫은 달라진다는 점을 관찰하세요. 이 원리는 실습 `ml-15-03-correlated-masking`과 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### global SHAP 요약도 지역 표본의 집계입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "평균 절대 SHAP는 선택된 행들의 지역 크기 평균입니다. 표본 집단·클래스·background가 바뀌면 global 순위가 달라집니다. 부호가 사라지므로 방향을 보려면 의존성 플롯과 분포가 필요합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "작은 slice의 평균은 불안정합니다. support, 부트스트랩 구간, fold·seed 안정성을 함께 보고합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "shap-correlated-features-v5",
+            "caption": "global 막대는 지역 기여 행렬의 집계입니다",
+            "body_md": "이 그림은 행×특징 기여 히트맵에서 절댓값을 취하고 열 평균을 내는 계산 흐름을 보여 줍니다.\n\n집단 slice를 전환하면 표본 구성이 바뀝니다.\n\nslice 구성이 바뀌면 global 순위도 바뀐다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### SHAP 패키지가 없어도 원리를 가장하지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "현재 환경에는 SHAP이 설치되어 있지 않습니다. 이 절의 코드는 SHAP 결과가 아니라, 선형 가법 기여와 상관 permutation masking을 명시적으로 구현한 시뮬레이션입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "실제 SHAP을 도입할 때는 패키지 버전, explainer, 모델 출력, masker, background, 근사, seed를 기록하고 정확한 지역 합·실행 시간·안정성을 검증합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "shap-correlated-features-v6",
+            "caption": "개념 시뮬레이션과 실제 실행 증거를 구분합니다",
+            "body_md": "이 그림은 선형 기여·permutation 시뮬레이션과, 실제 SHAP explainer 설정을 분리한 경계 카드를 보여 줍니다.\n\nartifact 종류를 선택하면 그것이 개념인지 실행 결과인지 표시됩니다.\n\n현재 출력에는 SHAP 객체나 패키지 메타데이터가 없다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### Adult 공정성 결정을 설명 차트로 정당화하지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Adult의 과거 레이블과 민감 속성·대리 변수(proxy)는 1994년 인구조사의 사회 구조를 반영합니다. SHAP에서 민감 속성 기여가 낮게 나와도 상관된 대리 변수가 그 효과를 전달할 수 있고, 공정성이 증명되지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "global/local 설명을 slice 오류·공정성 지표·데이터 카드와 함께 검토하고, 개인의 권리에 관한 결정에 자동으로 사용하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### WDBC 설명은 의료 비진단입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "WDBC의 상관 특징에서는 기여 배분이 특히 불안정할 수 있습니다. 설명은 교육용 모델 행동일 뿐 환자별 진단·치료 근거가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "임상 외부 검증·전문의 검토·규제 근거가 없는 상태에서 local 워터폴을 환자에게 확정 설명으로 제공하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026: 프롬프트와 검증 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 모델 출력, 대상 행, background, masker, 상관, 대상 사용자, 금지 주장을 요구합니다. 출력은 관찰·가정·대안·불확실성을 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 지역 합, background 민감도, 상관 묶음 테스트, 표본 support, 패키지 출처를 검사합니다. SHAP 미설치인데 실행 결과라고 표시하거나 인과 표현을 쓰면 차단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — SHAP의 가법적 지역 합은 baseline·masker·특징 의존에 조건부이며, 상관 특징의 몫과 global 순위는 유일한 원인 설명이 아닙니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-15-03-background-contribution",
+        "ml-15-03-correlated-masking"
+      ]
+    },
+    {
+      "id": "sensitive-attributes-slice",
+      "title": "민감 속성·slice 성능·오류 분포",
+      "body": {
+        "katex": true,
+        "citations": [
+          "UCI-Adult",
+          "UCI-WDBC"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 전체 평균이 숨기는 집단별 support·TP·FP·FN·calibration 차이를 찾아 데이터·모델·정책 위험을 검토할 때 쓰입니다. 처음 배우는 분은 이 부분을 '모델 코드를 쓰기 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 같은 정확도라도 한 집단은 FN(놓침), 다른 집단은 FP(오경보)가 많을 수 있으므로 집단별 혼동행렬 수·비율·support를 함께 봅니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 전체 지표는 서로 다른 오류를 평균냅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "평균이 높은 모델도 작은 집단에서는 재현율(recall)이 낮거나 오경보가 많을 수 있습니다. 릴리스 전에 사전 등록한 slice와 새로 발견한 위험 slice를 구분합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensitive-attributes-slice-v1",
+            "caption": "전체 혼동행렬은 집단별 오류를 숨깁니다",
+            "body_md": "이 그림은 전체 2×2 혼동행렬이 A·B 두 집단 행렬로 갈라졌다가 다시 합계로 일치하는 과정을 보여 줍니다.\n\n전체/A/B 보기를 전환하면 각 집단의 오류 구조가 나타납니다.\n\n합계가 같아도 집단별 TPR·FPR 차이가 보인다는 점을 관찰하세요. 이 분해는 실습 `ml-15-04-group-errors`와 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 민감 속성은 삭제만으로 끝나지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Adult에는 성별·인종·나이 같은 인구통계 정보와 대리 변수가 있을 수 있습니다. 직접 열을 빼도 직업, 학력, 결혼 상태, 지역이 민감 정보를 대리할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "민감 속성을 모델 입력으로 쓸지, 감사(audit)용으로 보존할지는 별개의 결정입니다. 감사 데이터는 접근·목적·보존을 엄격히 통제하되, 없으면 집단 오류를 볼 수 없다는 상충이 있습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensitive-attributes-slice-v2",
+            "caption": "입력 제거와 감사 필요성은 공존합니다",
+            "body_md": "이 그림은 민감 노드에서 직접 입력·대리 특징·감사 전용 저장소로 갈라지는 데이터 거버넌스 그래프를 보여 줍니다.\n\n필드를 선택하면 모델/감사에서의 사용 여부가 표시됩니다.\n\n입력에서 뺐다고 해서 민감 효과가 없다는 증명이 되지 않는다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 비율에는 분모와 support가 필요합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "TPR의 분모는 실제 양성, FPR의 분모는 실제 음성입니다. 집단에 양성이 2명뿐이면 한 건의 변화가 50%p입니다. 비율만 히트맵으로 칠하지 않고 분자·분모와 구간을 함께 표시합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "분모가 0이면 지표를 0으로 채우지 않고 '측정 불가'로 둡니다. 최소 support 아래는 검토 전용으로 두거나 더 긴 기간을 집계합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensitive-attributes-slice-v3",
+            "caption": "같은 비율도 표본 크기에 따라 불확실성이 다릅니다",
+            "body_md": "이 그림은 같은 80%라도 8/10과 800/1000을 아이콘 개수와 Wilson 구간으로 비교합니다.\n\nsupport를 조절하면 구간 폭이 달라집니다.\n\n작은 집단은 같은 비율에도 구간이 훨씬 넓다는 점을 관찰하세요. 이 원리는 실습 `ml-15-04-support-interval`과 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 교차 slice는 위험과 다중성이 함께 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "성별×인종×나이×국가를 모두 교차하면 작은 칸과 우연한 극단값이 폭증합니다. 도메인과 영향 경로로 핵심 교차를 사전 등록하고 최소 support·계층적 보고를 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "사후에 탐색한 slice는 가설 생성용으로 표시하고 새로운 holdout에서 재검증합니다. 작은 집단을 보호한다는 이유로 신원을 노출하는 표를 공개하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensitive-attributes-slice-v4",
+            "caption": "교차가 깊어질수록 support가 줄고 위험이 커집니다",
+            "body_md": "이 그림은 전체→단일 집단→교차 집단으로 내려가는 트리에 각 노드의 표본 수·지표·발행/검토 전용 상태를 표시합니다.\n\n교차 깊이를 확장하면 하위 노드가 펼쳐집니다.\n\n깊은 노드에서는 지표보다 support·프라이버시 경고가 먼저 나타난다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 점수·threshold·calibration을 집단별로 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "같은 점수 분포라도 유병률(prevalence)이 다르면 정밀도가 달라집니다. 같은 threshold에서 선택률·TPR·FPR을 보고, 신뢰도 곡선과 Brier 점수도 집단별 support와 함께 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "집단별 threshold는 지표 격차를 줄일 수 있지만, 법적·윤리적 허용, 개인 공정성, 운영 복잡성이라는 새 상충을 만듭니다. 자동 적용하지 않고 사람이 승인합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensitive-attributes-slice-v5",
+            "caption": "점수 분포와 threshold가 오류율 차이를 만듭니다",
+            "body_md": "이 그림은 A/B 점수 히스토그램, 공통 threshold, 혼동 비율, 신뢰도 패널을 연결해 보여 줍니다.\n\nthreshold와 집단을 전환하면 각 집단의 오류율이 움직입니다.\n\nthreshold 이동이 두 집단의 TPR·FPR에 다르게 작용한다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 레이블 자체의 과거 편향을 검토합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Adult의 `income >50K` 레이블은 1994년의 경제·노동시장·측정·불평등을 반영합니다. 이를 능력이나 자격으로 해석하지 않습니다. 레이블이 정확해도 사회적으로 적절한 결정 목표라는 보장은 없습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "모델이 레이블을 똑같이 예측하는 공정성과, 레이블·행동의 정당성은 별개입니다. 데이터 카드에 출처, 과거 맥락, 의도된/금지된 용도를 적습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensitive-attributes-slice-v6",
+            "caption": "관측 레이블은 중립적 진실이 아닙니다",
+            "body_md": "이 그림은 노동시장·설문·소득 기준→레이블→모델→결정으로 이어지는 맥락 DAG를 보여 줍니다.\n\n단계를 선택하면 그 단계의 편향과 빠진 요인이 표시됩니다.\n\n모델 감사만으로는 상류의 레이블 문제를 해결하지 못한다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 오류 검토는 수에서 사례로 내려갑니다"
+          },
+          {
+            "type": "text",
+            "body_md": "집단 격차를 찾으면 대표적인 FP/FN, 데이터 품질, 결측 패턴, 결정 마진, 레이블 출처를 검토합니다. 개인을 비난하거나 집단 고정관념을 만들지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "근본 원인이 데이터 커버리지·threshold·특징·레이블 중 어디인지 구분하고, 완화 후 새 holdout에서 재검증합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026: 프롬프트와 검증 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 민감/감사 필드, slice 등록부, 지표 분모, 최소 support, 구간, 프라이버시 임계값, 사용 경계를 요구합니다. 출력은 수·비율·불확실성·미지를 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 집단 소속 버전, 분모 0, 구간, 다중성 태그, PII 삭제, WDBC 비진단·Adult 과거 레이블 경고를 검사합니다. Fairlearn 미설치 상태에서 실행 결과라고 주장하면 차단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — slice 감사는 민감 속성·대리 변수·과거 레이블을 고려해 집단별 오류 수·비율·support·구간을 보고하며, 작은 교차집단과 프라이버시 한계를 숨기지 않습니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-15-04-group-errors",
+        "ml-15-04-support-interval"
+      ]
+    },
+    {
+      "id": "fairness-metrics-tradeoff",
+      "title": "fairness 지표와 trade-off",
+      "body": {
+        "katex": true,
+        "citations": [
+          "UCI-Adult"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 의사결정 맥락에 맞는 인구통계 동등성(demographic parity)·기회 균등(equal opportunity)·오차 균등(equalized odds)·calibration 관점을 비교하고, 충돌하는 요구를 사람 심의로 결정할 때 쓰입니다. 처음 배우는 분은 이 부분을 '모델 코드를 쓰기 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 선택률·TPR·FPR·calibration 중 무엇을 같게 할지는 행동·레이블 적합성·피해 유형·법적 맥락에 따라 달라집니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### fairness 지표 선택은 기술이 아니라 가치 판단을 포함합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "지표 격차가 작다고 공정한 시스템이 증명되지 않고, 격차가 크다고 원인이 모델이라고 단정할 수 없습니다. 상류의 접근성, 레이블, 정책, 자원 배분을 함께 검토합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "fairness-metrics-tradeoff-v1",
+            "caption": "상황에 따라 맞는 지표가 다릅니다",
+            "body_md": "이 그림은 배분·선별·위험 점수 사용 사례에서 DP·TPR·FPR·calibration으로 이어지는 결정 지도를 보여 줍니다.\n\n사용 사례와 피해 유형을 선택하면 알맞은 관점이 강조됩니다.\n\n하나의 지표가 모든 상황의 기본 정답이 아니라는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### demographic parity는 선택률을 비교합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "집단 간 선택률이 같은지 봅니다. 레이블을 쓰지 않아 결과 접근을 관찰하지만, 실제 자격·기저율·레이블 편향과 무관하게 같음을 요구하는 규범적 선택입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "P(\\hat Y = 1 \\mid A = a)",
+            "note": "집단 $a$에서 양성으로 예측될 비율(선택률)",
+            "plain": "집단마다 '뽑히는 비율'이 같은지를 봅니다",
+            "vars": [
+              {
+                "sym": "\\hat Y",
+                "meaning": "모델의 예측(양성=1)"
+              },
+              {
+                "sym": "A",
+                "meaning": "민감 속성(집단)"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "선택률 격차가 0이어도 TPR·FPR 차이를 숨길 수 있습니다. 비율의 분자·분모와 그 행동의 의미를 함께 적습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "fairness-metrics-tradeoff-v2",
+            "caption": "같은 선택률, 다른 오류",
+            "body_md": "이 그림은 A/B의 선택률을 50%로 유지하면서 TP·FP 구성이 다른 두 혼동행렬을 보여 줍니다.\n\nTP/FP 배분을 전환하면 오류 구조가 바뀝니다.\n\nDP 차이가 0인데도 TPR·FPR 차이가 남는다는 점을 관찰하세요. 이 원리는 실습 `ml-15-05-fairness-gaps`와 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### equal opportunity는 실제 양성의 포착률을 비교합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "집단별 TPR이 같은지 봅니다. 이로운 결과를 놓치는 피해가 중심이며, 레이블이 적절한 정답이라는 가정을 가집니다. 과거 레이블이 차별적이라면 그 레이블에 대한 균등만으로는 충분하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Adult의 소득 레이블은 1994년 인구조사의 사회·경제 구조가 낳은 결과입니다. 이를 능력·자격의 진실로 두고 equal opportunity만 맞춘다고 공정성이 증명되지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "fairness-metrics-tradeoff-v3",
+            "caption": "TPR의 분모는 실제 양성입니다",
+            "body_md": "이 그림은 A/B의 실제 양성 풀에서 잡아낸 TP와 놓친 FN을 블록으로 비교합니다.\n\nthreshold를 이동하면 두 집단의 TP/FN 구성이 바뀝니다.\n\nTPR 격차는 threshold에 따라 변하며 음성 쪽 오류는 직접 제한하지 않는다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### equalized odds는 TPR과 FPR을 함께 비교합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "실제 양성과 음성 양쪽에서 예측 비율을 같게 하려 합니다. 두 제약을 동시에 맞추려면 집단별 threshold나 무작위화 결정이 필요할 수 있고, 정확도·calibration·개인 일관성과 충돌할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "사후 처리(post-processing)는 점수 모델을 바꾸지 않고도 행동을 집단별로 다르게 만들 수 있습니다. 법적·윤리적 허용과 운영 투명성을 심의합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "fairness-metrics-tradeoff-v4",
+            "caption": "ROC 공간에서 공통 지점을 찾습니다",
+            "body_md": "이 그림은 A/B의 ROC 곡선과, 두 곡선에서 함께 가능한 TPR·FPR 지점, threshold·무작위화 설명을 보여 줍니다.\n\n공통 목표 지점을 선택하면 각 집단의 threshold가 표시됩니다.\n\n정확한 지점이 각 곡선에 없으면 무작위화나 성능 손실이 생길 수 있다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### calibration과 오차 균등은 기저율에서 충돌할 수 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "집단별로 calibrated된 점수는 같은 점수에서 결과 빈도가 같다는 뜻입니다. 기저율과 모델 정확도가 집단별로 다르면, calibration과 equalized odds를 동시에 완벽히 만족하기 어려운 조건이 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 상충을 모델 결함 하나로 숨기지 않고 지표 집합·레이블 가정·비용을 공개합니다. '모든 fairness 지표 통과'라는 모호한 주장을 금지합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "fairness-metrics-tradeoff-v5",
+            "caption": "세 요구를 동시에 만족하기 어렵습니다",
+            "body_md": "이 그림은 calibration, 오차 균등(TPR/FPR), 예측 정확도라는 세 꼭짓점과 후보 모델의 위치를 삼각형으로 보여 줍니다.\n\nthreshold·calibration 매핑을 조절하면 후보 위치가 이동합니다.\n\n한 지표의 개선이 다른 지표·효용을 악화시킬 수 있다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 집단별 threshold는 완화책이자 새 정책입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "집단별 threshold로 TPR 격차를 줄일 수 있지만 선택률·FPR·개인 결정이 바뀝니다. 민감 속성의 서빙 사용·대리 변수·결측·오분류, 법, 사용자 소통을 함께 검토해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "공통 threshold와 대안 정책의 모든 집단 지표·support·비용을 같은 검증셋에서 비교하고, 테스트 전에 결정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "fairness-metrics-tradeoff-v6",
+            "caption": "공통 vs 집단별 threshold 스코어카드",
+            "body_md": "이 그림은 두 정책의 A/B 선택률·TPR·FPR·정밀도·비용 비교표와 점수 히스토그램을 보여 줍니다.\n\n공통/집단별 정책을 전환하면 각 지표가 바뀝니다.\n\nTPR 격차 감소가 선택률·FPR 변화와 함께 나타난다는 점을 관찰하세요. 이 원리는 실습 `ml-15-05-threshold-tradeoff`와 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 지표는 법적·윤리적 증명이 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "법적 보호 집단, 허용된 용도, 차별적 영향(disparate impact) 판단은 관할과 업무마다 다릅니다. fairness 지표 계산기가 법률 자문이나 윤리 검토를 대신하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "영향을 받는 이해관계자, 도메인 전문가, 법률·프라이버시, 운영 검토자와 함께 행동·구제·이의 절차를 설계합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### WDBC에는 fairness 레이블이 부족합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "WDBC는 인구통계·기관 메타데이터가 충분하지 않아 의료 집단 공정성을 평가할 수 없습니다. 사용 가능한 특징 slice의 동등성을 환자 부분집단 안전으로 오해하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 교육 데이터는 비진단이며, 임상 배포에는 별도의 대표 데이터·외부 검증·규제 검토가 필요합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026: 프롬프트와 검증 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 행동, 이익/피해, 민감 집단, 레이블 타당성, 지표 집합, support, 구간, 법률·윤리 검토자를 요구합니다. 출력은 지표·규범적 가정·상충·미지를 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 수→비율 일관성, 분모 0, threshold 정책, slice support, 금지 주장을 검사합니다. Fairlearn은 미설치이므로 실행했다고 가장하지 않고 명시적 계산만 허용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — fairness 지표는 서로 다른 피해·분모·가정을 수치화하며 동시에 충돌할 수 있으므로, support·레이블 타당성·효용·법률·윤리 심의와 함께 선택해야 합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-15-05-fairness-gaps",
+        "ml-15-05-threshold-tradeoff"
+      ]
+    },
+    {
+      "id": "robustness-model-card",
+      "title": "shift·robustness·model card 위험 소통",
+      "body": {
+        "katex": true,
+        "citations": [
+          "UCI-Adult",
+          "UCI-WDBC"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 모델을 잡음·결측·단위·집단·시간 이동에 stress test하고, 알려진 한계·금지 용도·모니터·롤백을 model card로 전달할 때 쓰입니다. 처음 배우는 분은 이 부분을 '모델 코드를 쓰기 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 무작위 잡음 하나만이 아니라 실제 파이프라인의 단위·결측·범주·시간·기관·정책 변화를 테스트 행렬로 만들고 최악의 경우를 봅니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### robustness는 예상되는 변화에서 성능을 유지하는 정도입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "강건한 모델이 모든 분포에서 안전하다는 뜻은 아닙니다. 의도한 도메인·stress 강도·지표·허용 하락 폭을 먼저 정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "robustness-model-card-v1",
+            "caption": "stress를 체계적인 테스트 행렬로 정리합니다",
+            "body_md": "이 그림은 stress 종류를 행으로, 강도·영향 특징·기대 동작·지표를 열로 하는 행렬을 보여 줍니다.\n\nstress 시나리오를 선택하면 그 변환과 결과가 펼쳐집니다.\n\n같은 모델이 시나리오마다 다른 실패 패턴을 보인다는 점을 관찰하세요. 이 개념은 실습 `ml-15-06-robustness-stress`와 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 무작위 잡음과 체계적 shift를 구분합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "측정 잡음은 값 주변의 작은 흔들림이고, 체계적 shift는 calibration 오프셋, 단위 변경, 센서 교체, 정책 변경처럼 방향이 있습니다. IID 가우시안 잡음만 통과했다고 실제 shift에 강하다고 말하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "특징 손상, 결측 블록, 미지 범주, 지연된 타임스탬프를 도메인 강도에 맞춰 생성합니다. 실제 개인정보 행을 복제하지 않고 합성 fixture나 승인된 스냅숏에서 수행합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "robustness-model-card-v2",
+            "caption": "무작위 흔들림과 한 방향 이동은 다릅니다",
+            "body_md": "이 그림은 2D 기준 점, 등방성 잡음 구름, 특징 축 방향 shift를 세 패널로 비교합니다.\n\n잡음 크기와 shift 크기를 조절하면 점들이 움직입니다.\n\n평균 0의 잡음과 일정한 오프셋이 점수·calibration을 다르게 바꾼다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 상관·실현 가능한 stress를 설계합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Adult에서 나이만 비현실적으로 바꾸거나 학력·직업의 관계를 깨면 모델 support 밖 동작을 측정할 수 있지만, 현실 가능성과는 구분해야 합니다. 실현 가능한 시나리오와 적대적 support 밖 시나리오를 태그로 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "WDBC의 상관 특징도 radius·perimeter·area를 독립적으로 흔들면 물리적으로 이상한 조합이 됩니다. 결합 섭동이나 실제 장비별 외부 데이터를 우선합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "robustness-model-card-v3",
+            "caption": "실현 가능한 stress와 support 밖 stress를 구분합니다",
+            "body_md": "이 그림은 경험적 결합 support, 실현 가능한 경로, 독립 특징 손상 점을 함께 표시합니다.\n\nstress 종류를 전환하면 점의 위치가 달라집니다.\n\nsupport 밖 실패는 가드레일 설계에는 유용하지만 기대 빈도가 아니라는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 집단·slice의 최악 경우를 함께 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "전체 AUC 하락이 0.01이어도 작은 집단의 재현율은 0.20 떨어질 수 있습니다. stress 전후의 집단 지표·support·구간과 예측 뒤집힘을 쌍으로 비교합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "작은 slice는 변동이 크므로 최소 표본 수·더 긴 기간·불확실성을 표시합니다. robustness 격차가 공정성 위험을 악화시킬 수 있습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "robustness-model-card-v4",
+            "caption": "특정 slice만 크게 하락할 수 있습니다",
+            "body_md": "이 그림은 slice별 baseline과 stress 지표를 잇는 기울기 차트와 support 크기를 표시합니다.\n\nstress와 slice 종류를 선택하면 기울기가 바뀝니다.\n\n특정 slice만 크게 하락하는 경우가 있다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### model card는 성능 광고가 아니라 위험 계약입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "의도한 사용자·용도, 금지 용도, 데이터 출처, 레이블 정의, 지표·slice, calibration, robustness, 설명, 공정성, 프라이버시, 모니터링, 재학습, 롤백, 검토자를 포함합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "'미지'와 '미평가'를 빈칸으로 숨기지 않습니다. 근거 링크·버전·기준일(as-of date)과 담당자를 적고, 위험이 바뀌면 카드 버전을 갱신합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "robustness-model-card-v5",
+            "caption": "카드의 문장은 근거와 연결되어야 합니다",
+            "body_md": "이 그림은 카드 섹션에서 리포트 해시·데이터 카드·모니터 쿼리·런북으로 이어지는 링크 그래프를 보여 줍니다.\n\n섹션을 선택하면 출처·최신성·상태가 표시됩니다.\n\n근거 없는 주장과 만료된 근거가 강조된다는 점을 관찰하세요. 이 게이트 원리는 실습 `ml-15-06-model-card-gate`와 연결됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 사용 경계를 반복해서 분명히 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Adult는 1994년 인구조사 과거 데이터이며, 고용·신용·복지 같은 개인 권리 결정에 교육용 모델을 사용하지 않습니다. fairness 지표는 법적·윤리적 증명이 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "WDBC는 1993년 교육용 의료 데이터이고 비진단입니다. 설명·robustness·공정성 차트가 임상 안전·진단·치료 승인을 제공하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "robustness-model-card-v6",
+            "caption": "라이선스 재사용과 용도 승인은 별개입니다",
+            "body_md": "이 그림은 Adult/WDBC의 교육용 허용 레인과, 권리·임상 금지 레인, 필요한 근거 게이트를 보여 줍니다.\n\n사용 사례를 선택하면 결정과 근거가 표시됩니다.\n\nCC BY 4.0 재사용 가능성이 고위험 용도의 적합성을 뜻하지 않는다는 점을 관찰하세요."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 모니터링은 stress 목록과 이어집니다"
+          },
+          {
+            "type": "text",
+            "body_md": "오프라인에서 중요했던 특징 shift·미지 범주·결측 블록·slice 격차를 운영 모니터로 전환합니다. 레이블이 나오기 전에는 입력·예측을, 레이블 후에는 성능·calibration·집단 격차를 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "경보가 발생하면 같은 stress 변환으로 재현(replay)하고 근본 원인을 조사합니다. 자동 재학습이 실제 사고를 정상으로 흡수하지 않도록 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 완화책도 새 위험을 만듭니다"
+          },
+          {
+            "type": "text",
+            "body_md": "클리핑·대체(imputation)·특징 제거·threshold 조정은 한 실패를 줄이지만 정보 손실·집단 오류·calibration을 바꿀 수 있습니다. 모든 완화책은 baseline과 같은 holdout에서 종단으로 재검증합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "모든 가드레일을 만족하지 못하면 릴리스를 차단하고 명시적 예외·만료·담당자를 요구합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026: 프롬프트와 검증 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 의도한 도메인, stress 목록, 강도, 실현 가능성, slice, 지표, 예산, 사용 경계를 요구합니다. 출력은 측정된 것·모의된 것·미지를 구분하고 안전·법적 주장을 생성하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 결정론적 섭동, 쌍 지표, 최악 slice, model card 근거 링크, 금지 용도, 모니터 커버리지를 검사합니다. SHAP·Fairlearn 미설치와 시뮬레이션 출처를 명시하지 않으면 차단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — robustness는 버전 관리된 stress에서 전체·slice 성능과 불확실성을 측정하는 일이며, model card는 그 결과·미지·금지 용도·모니터·롤백을 근거와 연결해 소통합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-15-06-robustness-stress",
+        "ml-15-06-model-card-gate"
+      ]
+    }
+  ]
+}

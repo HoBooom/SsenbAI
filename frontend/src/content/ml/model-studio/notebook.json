@@ -1,0 +1,515 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "nb-knn-distance-scale-vote-intro",
+      "type": "markdown",
+      "source": "## kNN — 거리·스케일·이웃 투표\n\n실습 1에서 raw와 표준화 거리로 이웃 순위가 뒤바뀌는 것을 확인하고, 실습 2에서 누수 없는 kNN Pipeline으로 두 지표와 confusion matrix를 함께 읽습니다."
+    },
+    {
+      "id": "ml-07-01-scale-neighbors",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "raw와 scaled 이웃 순위를 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.preprocessing import StandardScaler\n\nX, _ = load_breast_cancer(return_X_y=True)\nquery, candidates = X[0], X[1:6]\nraw = np.linalg.norm(candidates - query, axis=1)\nscaler = StandardScaler().fit(X)\nscaled = np.linalg.norm(scaler.transform(candidates) - scaler.transform(query.reshape(1, -1)), axis=1)\nprint(\"raw_order\", (np.argsort(raw) + 1).tolist())\nprint(\"scaled_order\", (np.argsort(scaled) + 1).tolist())\nprint(\"raw_nearest\", f\"{raw.min():.3f}\")\nprint(\"scaled_nearest\", f\"{scaled.min():.3f}\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "raw = np.linalg.norm(candidates - query, axis=1)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "scaler = StandardScaler().fit(X)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "scaled = np.linalg.norm(scaler.transform(candidates) - scaler.transform(query.reshape(1, -1)), axis=1)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "raw = np.linalg.norm(candidates - query, axis=1)",
+                  "scaler = StandardScaler().fit(X)",
+                  "scaled = np.linalg.norm(scaler.transform(candidates) - scaler.transform(query.reshape(1, -1)), axis=1)"
+                ]
+              },
+              "static_output": "raw_order [1, 2, 4, 5, 3]\nscaled_order [2, 5, 4, 1, 3]\nraw_nearest 341.730\nscaled_nearest 6.778\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-07-01-knn-pipeline",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "누수 없는 kNN Pipeline을 평가합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.metrics import accuracy_score, balanced_accuracy_score, confusion_matrix\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)\nmodel = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5, weights=\"distance\"))\nmodel.fit(X_train, y_train)\nprediction = model.predict(X_test)\nprint(\"rows\", len(y_train), len(y_test))\nprint(\"accuracy\", f\"{accuracy_score(y_test, prediction):.3f}\")\nprint(\"balanced_accuracy\", f\"{balanced_accuracy_score(y_test, prediction):.3f}\")\nprint(\"confusion\", confusion_matrix(y_test, prediction).tolist())\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5, weights=\"distance\"))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "model.fit(X_train, y_train)\nprediction = model.predict(X_test)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)",
+                  "model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5, weights=\"distance\"))",
+                  "model.fit(X_train, y_train)\nprediction = model.predict(X_test)"
+                ]
+              },
+              "static_output": "rows 455 114\naccuracy 0.956\nbalanced_accuracy 0.950\nconfusion [[39, 3], [2, 70]]\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-knn-curse-search-embedding-intro",
+      "type": "markdown",
+      "source": "## kNN 사례 — 차원의 저주·검색 비용·임베딩 이웃\n\n실습 1에서 차원별 nearest/median 비로 거리 집중을 측정하고, 실습 2에서 exact 이웃 id와 검색 비용 단위를 감사 가능하게 출력합니다."
+    },
+    {
+      "id": "ml-07-02-distance-concentration",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "차원별 거리 집중을 측정합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.preprocessing import StandardScaler\n\nX, _ = load_breast_cancer(return_X_y=True)\nZ = StandardScaler().fit_transform(X)\nquery = Z[0]\nfor dims in (2, 10, 30):\n    distance = np.linalg.norm(Z[1:, :dims] - query[:dims], axis=1)\n    print(\"dims\", dims, \"nearest\", f\"{distance.min():.3f}\",\n          \"median\", f\"{np.median(distance):.3f}\",\n          \"ratio\", f\"{distance.min() / np.median(distance):.3f}\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "Z = StandardScaler().fit_transform(X)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "distance = np.linalg.norm(Z[1:, :dims] - query[:dims], axis=1)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "distance.min() / np.median(distance)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "Z = StandardScaler().fit_transform(X)",
+                  "distance = np.linalg.norm(Z[1:, :dims] - query[:dims], axis=1)",
+                  "distance.min() / np.median(distance)"
+                ]
+              },
+              "static_output": "dims 2 nearest 0.664 median 2.518 ratio 0.264\ndims 10 nearest 2.617 median 7.512 ratio 0.348\ndims 30 nearest 4.830 median 12.322 ratio 0.392\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-07-02-exact-neighbor-audit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "exact 이웃과 비용 단위를 출력합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.neighbors import NearestNeighbors\nfrom sklearn.preprocessing import StandardScaler\n\nX, _ = load_breast_cancer(return_X_y=True)\nZ = StandardScaler().fit_transform(X)\nindex = NearestNeighbors(n_neighbors=4, algorithm=\"brute\").fit(Z)\ndistance, neighbor_id = index.kneighbors(Z[[0]])\nprint(\"indices\", neighbor_id[0].tolist())\nprint(\"distances\", np.round(distance[0], 3).tolist())\nprint(\"exact_distance_evals\", len(X))\nprint(\"matrix_bytes\", len(X) * 30 * 8)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "index = NearestNeighbors(n_neighbors=4, algorithm=\"brute\").fit(Z)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "distance, neighbor_id = index.kneighbors(Z[[0]])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "len(X) * 30 * 8"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "index = NearestNeighbors(n_neighbors=4, algorithm=\"brute\").fit(Z)",
+                  "distance, neighbor_id = index.kneighbors(Z[[0]])",
+                  "len(X) * 30 * 8"
+                ]
+              },
+              "static_output": "indices [0, 77, 25, 108]\ndistances [0.0, 4.83, 4.911, 5.964]\nexact_distance_evals 569\nmatrix_bytes 136560\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-naive-bayes-spam-intro",
+      "type": "markdown",
+      "source": "## Naive Bayes — 조건부 확률과 스팸 분류\n\n실습 1에서 클래스 prior와 단어 likelihood를 관찰하고, 실습 2에서 train-only vocabulary Pipeline으로 스팸 확률을 확인합니다."
+    },
+    {
+      "id": "ml-07-03-nb-terms",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "클래스 prior와 단어 likelihood를 관찰합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.naive_bayes import MultinomialNB\n\ntexts = [\n 'Did you hear about the new \"Divorce Barbie\"? It comes with all of Ken\\'s stuff!',\n 'You have an important customer service announcement from PREMIER.',\n 'For sale - arsenal dartboard. Good condition but no doubles or trebles!',\n 'FreeMsg>FAV XMAS TONES!Reply REAL',\n 'Free Msg: get Gnarls Barkleys \"Crazy\" ringtone TOTALLY FREE just reply GO to this message right now!',\n \"You will be receiving this week's Triple Echo ringtone shortly. Enjoy it!\",\n 'For your chance to WIN a FREE Bluetooth Headset then simply reply back with \"ADP\"',\n 'Latest News! Police station toilet stolen, cops have nothing to go on!',\n 'Ok lar... Joking wif u oni...', 'U dun say so early hor... U c already then say...',\n \"Nah I don't think he goes to usf, he lives around here though\", 'I HAVE A DATE ON SUNDAY WITH WILL!!',\n \"Oh k...i'm watching here:)\", 'Is that seriously how you spell his name?',\n 'Lol your always so convincing.', 'K tell me anything about you.'\n]\ny = np.array([1] * 8 + [0] * 8)\nvectorizer = CountVectorizer(lowercase=True, binary=True)\nX = vectorizer.fit_transform(texts)\nmodel = MultinomialNB(alpha=1.0).fit(X, y)\nterms = [\"free\", \"reply\", \"you\"]\nindices = [vectorizer.vocabulary_[term] for term in terms]\nprint(\"vocab\", len(vectorizer.vocabulary_))\nprint(\"class_log_prior\", np.round(model.class_log_prior_, 3).tolist())\nprint(\"spam_term_log_prob\", dict(zip(terms, np.round(model.feature_log_prob_[1, indices], 3).tolist())))\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X = vectorizer.fit_transform(texts)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = MultinomialNB(alpha=1.0).fit(X, y)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "indices = [vectorizer.vocabulary_[term] for term in terms]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X = vectorizer.fit_transform(texts)",
+                  "model = MultinomialNB(alpha=1.0).fit(X, y)",
+                  "indices = [vectorizer.vocabulary_[term] for term in terms]"
+                ]
+              },
+              "static_output": "vocab 119\nclass_log_prior [-0.693, -0.693]\nspam_term_log_prob {'free': -4.267, 'reply': -3.98, 'you': -3.98}\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-07-03-sms-pipeline",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "train-only vocabulary Pipeline을 평가합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.metrics import accuracy_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.naive_bayes import MultinomialNB\nfrom sklearn.pipeline import make_pipeline\n\ntexts = np.array([\n 'Did you hear about the new \"Divorce Barbie\"? It comes with all of Ken\\'s stuff!',\n 'You have an important customer service announcement from PREMIER.',\n 'For sale - arsenal dartboard. Good condition but no doubles or trebles!', 'FreeMsg>FAV XMAS TONES!Reply REAL',\n 'Free Msg: get Gnarls Barkleys \"Crazy\" ringtone TOTALLY FREE just reply GO to this message right now!',\n \"You will be receiving this week's Triple Echo ringtone shortly. Enjoy it!\",\n 'For your chance to WIN a FREE Bluetooth Headset then simply reply back with \"ADP\"',\n 'Latest News! Police station toilet stolen, cops have nothing to go on!',\n 'Ok lar... Joking wif u oni...', 'U dun say so early hor... U c already then say...',\n \"Nah I don't think he goes to usf, he lives around here though\", 'I HAVE A DATE ON SUNDAY WITH WILL!!',\n \"Oh k...i'm watching here:)\", 'Is that seriously how you spell his name?',\n 'Lol your always so convincing.', 'K tell me anything about you.'\n], dtype=object)\ny = np.array([1] * 8 + [0] * 8)\nX_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)\nmodel = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)\nprediction = model.predict(X_test)\nspam_probability = model.predict_proba(X_test)[:, 1]\nprint(\"test_labels\", y_test.tolist())\nprint(\"pred\", prediction.tolist())\nprint(\"spam_prob\", np.round(spam_probability, 3).tolist())\nprint(\"accuracy\", f\"{accuracy_score(y_test, prediction):.3f}\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "prediction = model.predict(X_test)\nspam_probability = model.predict_proba(X_test)[:, 1]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)",
+                  "model = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)",
+                  "prediction = model.predict(X_test)\nspam_probability = model.predict_proba(X_test)[:, 1]"
+                ]
+              },
+              "static_output": "test_labels [0, 1, 0, 1]\npred [1, 1, 0, 1]\nspam_prob [0.875, 0.57, 0.289, 0.887]\naccuracy 0.750\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-svm-max-margin-intro",
+      "type": "markdown",
+      "source": "## SVM — 최대 마진과 support vector\n\n실습 1에서 support vector 수와 margin proxy를 출력하고, 실습 2에서 C 후보를 동일 fold로 비교합니다."
+    },
+    {
+      "id": "ml-07-04-linear-margin",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "support vector와 margin proxy를 출력합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.metrics import accuracy_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)\nmodel = make_pipeline(StandardScaler(), SVC(kernel=\"linear\", C=1.0)).fit(X_train, y_train)\nprediction = model.predict(X_test)\nsvc = model[-1]\nprint(\"support_per_class\", svc.n_support_.tolist())\nprint(\"support_total\", len(svc.support_))\nprint(\"accuracy\", f\"{accuracy_score(y_test, prediction):.3f}\")\nprint(\"margin_proxy\", f\"{1 / np.linalg.norm(svc.coef_):.3f}\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "model = make_pipeline(StandardScaler(), SVC(kernel=\"linear\", C=1.0)).fit(X_train, y_train)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "prediction = model.predict(X_test)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "1 / np.linalg.norm(svc.coef_)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "model = make_pipeline(StandardScaler(), SVC(kernel=\"linear\", C=1.0)).fit(X_train, y_train)",
+                  "prediction = model.predict(X_test)",
+                  "1 / np.linalg.norm(svc.coef_)"
+                ]
+              },
+              "static_output": "support_per_class [15, 17]\nsupport_total 32\naccuracy 0.974\nmargin_proxy 0.326\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-07-04-c-validation",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "C 후보를 동일 fold로 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.metrics import make_scorer, balanced_accuracy_score\nfrom sklearn.model_selection import StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\ncv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)\nfor C in (0.1, 1.0, 10.0):\n    model = make_pipeline(StandardScaler(), SVC(kernel=\"linear\", C=C))\n    score = cross_val_score(model, X, y, cv=cv, scoring=make_scorer(balanced_accuracy_score))\n    print(\"C\", C, \"folds\", np.round(score, 3).tolist(), \"mean\", f\"{score.mean():.3f}\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = make_pipeline(StandardScaler(), SVC(kernel=\"linear\", C=C))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "score = cross_val_score(model, X, y, cv=cv, scoring=make_scorer(balanced_accuracy_score))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)",
+                  "model = make_pipeline(StandardScaler(), SVC(kernel=\"linear\", C=C))",
+                  "score = cross_val_score(model, X, y, cv=cv, scoring=make_scorer(balanced_accuracy_score))"
+                ]
+              },
+              "static_output": "C 0.1 folds [0.985, 0.953, 0.957, 0.991] mean 0.971\nC 1.0 folds [0.978, 0.953, 0.966, 0.991] mean 0.972\nC 10.0 folds [0.963, 0.953, 0.957, 0.991] mean 0.966\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-svm-kernel-tuning-cost-intro",
+      "type": "markdown",
+      "source": "## SVM 사례 — kernel·튜닝·calibration·비용\n\n실습 1에서 RBF 튜닝 뒤 확률을 보정하고, 실습 2에서 kernel 메모리와 예측 proxy 비용을 계산합니다."
+    },
+    {
+      "id": "ml-07-05-rbf-calibration",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "RBF 튜닝 뒤 확률을 보정합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.calibration import CalibratedClassifierCV\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.metrics import balanced_accuracy_score, brier_score_loss\nfrom sklearn.model_selection import GridSearchCV, train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)\nbase = make_pipeline(StandardScaler(), SVC(kernel=\"rbf\"))\nsearch = GridSearchCV(base, {\"svc__C\": [1, 10], \"svc__gamma\": [\"scale\", 0.01]}, cv=3,\n                      scoring=\"balanced_accuracy\", n_jobs=1).fit(X_train, y_train)\nmodel = CalibratedClassifierCV(search.best_estimator_, method=\"sigmoid\", cv=3).fit(X_train, y_train)\nprobability = model.predict_proba(X_test)[:, 1]\nprediction = model.predict(X_test)\nprint(\"best\", search.best_params_)\nprint(\"balanced_accuracy\", f\"{balanced_accuracy_score(y_test, prediction):.3f}\")\nprint(\"brier\", f\"{brier_score_loss(y_test, probability):.3f}\")\nprint(\"prob_range\", [round(float(probability.min()), 3), round(float(probability.max()), 3)])\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "search = GridSearchCV(base, {\"svc__C\": [1, 10], \"svc__gamma\": [\"scale\", 0.01]}, cv=3,\n                      scoring=\"balanced_accuracy\", n_jobs=1).fit(X_train, y_train)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = CalibratedClassifierCV(search.best_estimator_, method=\"sigmoid\", cv=3).fit(X_train, y_train)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "probability = model.predict_proba(X_test)[:, 1]\nprediction = model.predict(X_test)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "search = GridSearchCV(base, {\"svc__C\": [1, 10], \"svc__gamma\": [\"scale\", 0.01]}, cv=3,\n                      scoring=\"balanced_accuracy\", n_jobs=1).fit(X_train, y_train)",
+                  "model = CalibratedClassifierCV(search.best_estimator_, method=\"sigmoid\", cv=3).fit(X_train, y_train)",
+                  "probability = model.predict_proba(X_test)[:, 1]\nprediction = model.predict(X_test)"
+                ]
+              },
+              "static_output": "best {'svc__C': 10, 'svc__gamma': 0.01}\nbalanced_accuracy 0.981\nbrier 0.023\nprob_range [0.0, 1.0]\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-07-05-kernel-cost",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "kernel 메모리와 예측 proxy를 계산합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import GridSearchCV, train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)\nsearch = GridSearchCV(make_pipeline(StandardScaler(), SVC(kernel=\"rbf\")),\n                      {\"svc__C\": [1, 10], \"svc__gamma\": [\"scale\", 0.01]},\n                      cv=3, scoring=\"balanced_accuracy\", n_jobs=1).fit(X_train, y_train)\nfor n in (569, 5000, 50000):\n    print(\"n\", n, \"kernel_mb\", f\"{n * n * 8 / 1024 ** 2:.1f}\", \"pair_scores\", n * n)\nprint(\"support_predict_ops\", len(search.best_estimator_[-1].support_) * len(X_test))\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "n * n * 8 / 1024 ** 2"
+                },
+                {
+                  "id": "s2",
+                  "answer": "\"pair_scores\", n * n"
+                },
+                {
+                  "id": "s3",
+                  "answer": "len(search.best_estimator_[-1].support_) * len(X_test)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "n * n * 8 / 1024 ** 2",
+                  "\"pair_scores\", n * n",
+                  "len(search.best_estimator_[-1].support_) * len(X_test)"
+                ]
+              },
+              "static_output": "n 569 kernel_mb 2.5 pair_scores 323761\nn 5000 kernel_mb 190.7 pair_scores 25000000\nn 50000 kernel_mb 19073.5 pair_scores 2500000000\nsupport_predict_ops 5928\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-model-selection-2026-intro",
+      "type": "markdown",
+      "source": "## 2026 모델 선택 — 언제 여전히 합리적인가\n\n실습 1에서 동일 fold로 세 모델을 비교하고, 실습 2에서 요구사항으로부터 후보와 모니터를 규칙으로 생성합니다."
+    },
+    {
+      "id": "ml-07-06-studio-benchmark",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "동일 fold에서 세 모델을 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import StratifiedKFold, cross_val_score\nfrom sklearn.naive_bayes import GaussianNB\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\ncv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)\nmodels = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}\nfor name, model in models.items():\n    score = cross_val_score(model, X, y, cv=cv, scoring=\"balanced_accuracy\")\n    print(name, \"mean\", f\"{score.mean():.3f}\", \"spread\", f\"{score.std():.3f}\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "models = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}"
+                },
+                {
+                  "id": "s3",
+                  "answer": "score = cross_val_score(model, X, y, cv=cv, scoring=\"balanced_accuracy\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)",
+                  "models = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}",
+                  "score = cross_val_score(model, X, y, cv=cv, scoring=\"balanced_accuracy\")"
+                ]
+              },
+              "static_output": "kNN mean 0.954 spread 0.017\nGaussianNB mean 0.926 spread 0.028\nRBF_SVM mean 0.967 spread 0.017\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-07-06-selection-harness",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "요구사항에서 후보와 모니터를 생성합니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "def choose_model(n: int, p: int, sparse: bool, updates: bool, probability: bool) -> str:\n    if sparse and updates:\n        return \"MultinomialNB\"\n    if n < 20000 and p < 2000 and not updates:\n        return \"SVM\"\n    return \"kNN-index\" if not probability else \"linear-baseline\"\n\ncases = [\n    (\"WDBC\", 569, 30, False, False, False),\n    (\"SMS\", 5574, 8000, True, True, True),\n    (\"embedding\", 1000000, 768, False, True, False),\n]\nfor name, *requirements in cases:\n    print(name, choose_model(*requirements))\nprint(\"monitor\", [\"schema_error_rate\", \"latency_p95\", \"slice_recall\", \"score_drift\"])\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "if sparse and updates:\n        return \"MultinomialNB\""
+                },
+                {
+                  "id": "s2",
+                  "answer": "if n < 20000 and p < 2000 and not updates:\n        return \"SVM\""
+                },
+                {
+                  "id": "s3",
+                  "answer": "return \"kNN-index\" if not probability else \"linear-baseline\""
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "if sparse and updates:\n        return \"MultinomialNB\"",
+                  "if n < 20000 and p < 2000 and not updates:\n        return \"SVM\"",
+                  "return \"kNN-index\" if not probability else \"linear-baseline\""
+                ]
+              },
+              "static_output": "WDBC SVM\nSMS MultinomialNB\nembedding kNN-index\nmonitor ['schema_error_rate', 'latency_p95', 'slice_recall', 'score_drift']\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

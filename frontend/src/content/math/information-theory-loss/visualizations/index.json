@@ -136,6 +136,238 @@
           }
         ]
       }
+    },
+    {
+      "id": "information-surprise-states",
+      "title": "정보량 — 확률과 놀라움의 반비례",
+      "type": "frames",
+      "bound_section": "entropy",
+      "frames": {
+        "default_state": "p-100",
+        "aspect_ratio": "16:9",
+        "source": "src/information-surprise-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "p-100",
+            "label": "확률 1.0 — 놀라움 0",
+            "frame": "frames/information-surprise-states/p-100.webp",
+            "alt": "확률 1.0인 확실한 사건. 왼쪽 확률 막대는 가득 차 있지만 오른쪽 정보량은 -ln 1 = 0.00 nat."
+          },
+          {
+            "id": "p-050",
+            "label": "확률 0.5 — 놀라움 0.69",
+            "frame": "frames/information-surprise-states/p-050.webp",
+            "alt": "확률 0.5인 동전 던지기. 확률 막대가 절반이고 정보량은 -ln 0.5 = 0.69 nat."
+          },
+          {
+            "id": "p-001",
+            "label": "확률 0.01 — 놀라움 4.61",
+            "frame": "frames/information-surprise-states/p-001.webp",
+            "alt": "확률 0.01인 희귀 사건. 확률 막대는 거의 보이지 않고 정보량은 -ln 0.01 = 4.61 nat까지 커짐."
+          }
+        ]
+      }
+    },
+    {
+      "id": "one-hot-mask-grid",
+      "title": "one-hot 정답 — 한 항만 살아남는 계산 격자",
+      "type": "frames",
+      "bound_section": "cross-entropy",
+      "frames": {
+        "default_state": "grid",
+        "aspect_ratio": "3:2",
+        "source": "src/one-hot-mask-grid.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "grid",
+            "label": "계산 격자",
+            "frame": "frames/one-hot-mask-grid/grid.webp",
+            "alt": "예측 q, 놀라움 -ln q, one-hot 정답 p를 성분별로 곱해 정답 class 2의 0.2231 한 항만 남는 계산 격자. 합은 H(p,q) = 0.2231 = -ln q(y)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kl-pull-family-states",
+      "title": "AI 속 KL — 같은 그림, 다른 이름 (VAE·증류·RLHF)",
+      "type": "frames",
+      "bound_section": "kl-divergence-and-mutual-information",
+      "frames": {
+        "default_state": "vae",
+        "aspect_ratio": "16:9",
+        "source": "src/kl-pull-family-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "vae",
+            "label": "VAE — 잠재분포를 prior로",
+            "frame": "frames/kl-pull-family-states/vae.webp",
+            "alt": "고정 prior p = N(0,1)(검은 곡선) 쪽으로 인코더 잠재분포 q(파란 곡선)를 KL 화살표가 끌어당기는 VAE 구조."
+          },
+          {
+            "id": "distillation",
+            "label": "지식 증류 — student를 teacher로",
+            "frame": "frames/kl-pull-family-states/distillation.webp",
+            "alt": "같은 그림에서 p = teacher 분포, q = student 분포로 라벨만 바뀐 지식 증류 구조. loss = D_KL(p||q)."
+          },
+          {
+            "id": "rlhf",
+            "label": "RLHF — 새 정책을 원본 곁에",
+            "frame": "frames/kl-pull-family-states/rlhf.webp",
+            "alt": "같은 그림에서 p = 원본 정책, q = 새 정책으로 라벨만 바뀐 RLHF KL penalty 구조."
+          }
+        ]
+      }
+    },
+    {
+      "id": "softmax-stability-states",
+      "title": "softmax 안정화 — overflow와 최댓값 빼기",
+      "type": "frames",
+      "bound_section": "softmax-and-log-sum-exp",
+      "frames": {
+        "default_state": "overflow",
+        "aspect_ratio": "16:9",
+        "source": "src/softmax-stability-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "overflow",
+            "label": "그대로 exp — overflow",
+            "frame": "frames/softmax-stability-states/overflow.webp",
+            "alt": "큰 로짓 [1000, 999, 998]에 np.exp를 그대로 적용해 세 값이 전부 inf가 되는 overflow 상태. inf/inf는 nan."
+          },
+          {
+            "id": "shifted",
+            "label": "최댓값 빼기 — 안전",
+            "frame": "frames/softmax-stability-states/shifted.webp",
+            "alt": "최댓값 1000을 빼서 [0, -1, -2]로 만든 뒤 exp하면 [1.000, 0.368, 0.135]로 안전하게 계산되고 합은 1.503."
+          },
+          {
+            "id": "same-result",
+            "label": "결과는 동일",
+            "frame": "frames/softmax-stability-states/same-result.webp",
+            "alt": "e^z/합 = e^(z-m)/합 등식에 따라 두 경로의 softmax가 [0.665, 0.245, 0.090]으로 완전히 같음."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ece-binning-states",
+      "title": "ECE — 구간별 gap과 가중합",
+      "type": "frames",
+      "bound_section": "calibration",
+      "frames": {
+        "default_state": "conf-vs-acc",
+        "aspect_ratio": "16:9",
+        "source": "src/ece-binning-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "conf-vs-acc",
+            "label": "구간별 확신도 vs 정답률",
+            "frame": "frames/ece-binning-states/conf-vs-acc.webp",
+            "alt": "과신 모델(seed 7, N=4000)의 다섯 확신도 구간별 평균 확신도와 실제 정답률 쌍막대. 모든 구간에서 정답률이 확신도보다 낮음."
+          },
+          {
+            "id": "gaps",
+            "label": "구간별 gap",
+            "frame": "frames/ece-binning-states/gaps.webp",
+            "alt": "구간마다 |정답률 - 확신도| gap(0.147~0.199)이 주황 화살표로 표시된 상태."
+          },
+          {
+            "id": "weighted-sum",
+            "label": "가중합 -> ECE 0.174",
+            "frame": "frames/ece-binning-states/weighted-sum.webp",
+            "alt": "각 구간의 gap에 샘플 비중 |B_m|/n을 곱한 기여분을 모두 더해 ECE = 0.174가 되는 계산 흐름."
+          }
+        ]
+      }
+    },
+    {
+      "id": "loss-family-pipeline",
+      "title": "손실 가족 파이프라인 — 로짓에서 calibration까지",
+      "type": "frames",
+      "bound_section": "ai-link-loss-family",
+      "frames": {
+        "default_state": "pipeline",
+        "aspect_ratio": "2:1",
+        "source": "src/loss-family-pipeline.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "pipeline",
+            "label": "파이프라인 지도",
+            "frame": "frames/loss-family-pipeline/pipeline.webp",
+            "alt": "로짓 z가 softmax(6.4)를 거쳐 확률 q가 되고, target p와 만나 cross-entropy/KL 손실(6.2, 6.3)로 gradient를 만들며, q에서 calibration 점검(6.5)으로 이어지는 파이프라인 지도."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ce-decomposition-states",
+      "title": "cross-entropy 분해 — H(p) + KL 누적 막대",
+      "type": "frames",
+      "bound_section": "ai-link-loss-family",
+      "frames": {
+        "default_state": "entropy-only",
+        "aspect_ratio": "16:9",
+        "source": "src/ce-decomposition-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "entropy-only",
+            "label": "H(p)만",
+            "frame": "frames/ce-decomposition-states/entropy-only.webp",
+            "alt": "p=[0.7,0.2,0.1]의 피할 수 없는 불확실성 H(p) = 0.8018 막대 하나만 있는 상태."
+          },
+          {
+            "id": "add-kl",
+            "label": "+ D_KL 쌓기",
+            "frame": "frames/ce-decomposition-states/add-kl.webp",
+            "alt": "H(p) 위에 초과 벌점 D_KL(p||q) = 0.0851 조각을 쌓아 총합 0.8869가 된 누적 막대."
+          },
+          {
+            "id": "equals-ce",
+            "label": "= H(p,q)",
+            "frame": "frames/ce-decomposition-states/equals-ce.webp",
+            "alt": "쌓은 막대와 cross-entropy H(p,q) = 0.8869 단일 막대가 같은 높이임을 점선으로 비교하는 상태."
+          }
+        ]
+      }
+    },
+    {
+      "id": "rlhf-kl-anchor-states",
+      "title": "RLHF의 KL penalty — 정책 이탈 방지",
+      "type": "frames",
+      "bound_section": "ai-link-loss-family",
+      "frames": {
+        "default_state": "original",
+        "aspect_ratio": "16:9",
+        "source": "src/rlhf-kl-anchor-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "original",
+            "label": "원래 정책",
+            "frame": "frames/rlhf-kl-anchor-states/original.webp",
+            "alt": "fine-tuning 전 원래 언어 모델의 정책 분포 p(검은 곡선)만 있는 상태."
+          },
+          {
+            "id": "reward-only",
+            "label": "보상만 — 멀리 이탈",
+            "frame": "frames/rlhf-kl-anchor-states/reward-only.webp",
+            "alt": "KL penalty 없이 보상만 좇은 새 정책 q(주황 곡선)가 shift = 3.5만큼 멀리 이동해 원래 분포와의 겹침이 거의 사라진 상태."
+          },
+          {
+            "id": "with-kl",
+            "label": "KL penalty — 곁에 정박",
+            "frame": "frames/rlhf-kl-anchor-states/with-kl.webp",
+            "alt": "KL penalty가 붙어 새 정책 q(파란 곡선)가 shift = 1.0만 이동한 채 원래 분포 곁에 머무는 상태."
+          }
+        ]
+      }
     }
   ]
 }

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>극단값 조사 보드 — 삭제가 아니라 조사</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b; --ok: #2e7d5b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.55; }
+  .row { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: flex-start; }
+  .btns { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+  button { font-family: inherit; font-size: 12.5px; text-align: left; padding: 8px 12px;
+    border: 1px solid var(--hairline); border-radius: 4px; background: var(--canvas);
+    color: var(--ink); cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 8%, var(--canvas)); font-weight: 600; }
+  svg { display: block; }
+  .panel { flex: 1 1 320px; min-width: 300px; }
+  .rec { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 3px 10px;
+    border-radius: 4px; margin-bottom: var(--s1); }
+  .rec.keep { color: var(--ok); border: 1px solid var(--ok); }
+  .rec.fix { color: var(--warn); border: 1px solid var(--warn); }
+  .rec.hold { color: var(--muted); border: 1px solid var(--muted); }
+  table { border-collapse: collapse; font-size: 12px; margin-top: var(--s1); width: 100%; }
+  th, td { border: 1px solid var(--hairline); padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .dot { cursor: pointer; }
+  .dot.sel { stroke: var(--ink); stroke-width: 2; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>극단값 조사 보드 — 통계적으로 먼 값 ≠ 데이터 오류</h1>
+  <p class="sub">box plot의 먼 점을 누르면 원시 행·시간 이웃·집계 계보·사건 메모가 열립니다. 통계적으로 멀다는 이유만으로 삭제하지 않고, 계약 위반인지 실제 현상인지 조사해 <b>수정 / 보존 / 보류</b>를 기록합니다.</p>
+  <div class="row">
+    <div class="btns" role="group" aria-label="극단값 사례 선택">
+      <button data-k="high"   aria-pressed="true">① 정상 고수요 (출퇴근)</button>
+      <button data-k="dup"    aria-pressed="false">② 중복 집계</button>
+      <button data-k="neg"    aria-pressed="false">③ 음수 수요</button>
+      <button data-k="event"  aria-pressed="false">④ 행사 수요</button>
+    </div>
+    <svg id="box" width="300" height="180" viewBox="0 0 300 180" role="img"
+         aria-label="수요 box plot과 극단점"></svg>
+    <div class="panel">
+      <div id="rec" class="rec keep">보존</div>
+      <div id="cards" style="font-size:12.5px;line-height:1.6"></div>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th>사례</th><th>값</th><th>계약 위반?</th><th>사유</th><th>권고</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+</div>
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+  // 고정 fixture — box plot 요약 + 4개 극단 사례
+  var BOX = { min: 0, q1: 6, med: 14, q3: 33, whisker: 60 };
+  var CASES = {
+    high:  { x: 78,  val: 78,  viol: false, rec: 'keep', recL: '보존',
+             raw: '원시 이벤트에서 재현됨', nb: '같은 요일 08시 이웃과 일치',
+             lin: 'clean_v1 집계와 합계 보존', memo: '출퇴근 피크 — 실제 고수요' },
+    dup:   { x: 132, val: 132, viol: true,  rec: 'fix', recL: '수정',
+             raw: '원시 3건이 조인으로 6행', nb: '이웃 시간 대비 2배',
+             lin: 'many-to-many 조인에서 행 폭발', memo: '중복 집계 — 정본화 필요' },
+    neg:   { x: 6,   val: -4,  viol: true,  rec: 'fix', recL: '수정',
+             raw: 'cnt = -4 (음수)', nb: 'schema 허용 범위 [0, ∞) 위반',
+             lin: '파싱/부호 오류 의심', memo: '분포가 아니라 계약 위반' },
+    event: { x: 96,  val: 96,  viol: false, rec: 'hold', recL: '보류',
+             raw: '원시 이벤트에서 재현됨', nb: '주변 기록은 낮음(단발 급증)',
+             lin: '외부 행사 로그 대조 필요', memo: '설명 가능하면 보존, 아니면 보류' }
+  };
+  var box = document.getElementById('box');
+  var recEl = document.getElementById('rec');
+  var cards = document.getElementById('cards');
+  function el(n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; return e; }
+  function sx(v) { return 20 + (v + 10) / 150 * 260; }  // -10..140 → 20..280
+
+  function drawBox(sel) {
+    box.innerHTML = '';
+    var cy = 70;
+    // whisker line
+    box.appendChild(el('line', { x1: sx(BOX.min), y1: cy, x2: sx(BOX.whisker), y2: cy, stroke: 'var(--muted)', 'stroke-width': 1.4 }));
+    // box q1..q3
+    box.appendChild(el('rect', { x: sx(BOX.q1), y: cy - 16, width: sx(BOX.q3) - sx(BOX.q1), height: 32, fill: 'color-mix(in srgb, var(--primary) 10%, var(--canvas))', stroke: 'var(--primary)', 'stroke-width': 1.6, rx: 3 }));
+    box.appendChild(el('line', { x1: sx(BOX.med), y1: cy - 16, x2: sx(BOX.med), y2: cy + 16, stroke: 'var(--primary)', 'stroke-width': 2.2 }));
+    // axis ticks
+    [0, 50, 100].forEach(function (t) {
+      box.appendChild(el('line', { x1: sx(t), y1: cy + 34, x2: sx(t), y2: cy + 39, stroke: 'var(--muted)', 'stroke-width': 1 }));
+      box.appendChild(el('text', { x: sx(t), y: cy + 52, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--muted)' }, String(t)));
+    });
+    // extreme points
+    Object.keys(CASES).forEach(function (k) {
+      var c = CASES[k];
+      var col = c.viol ? 'var(--warn)' : 'var(--primary)';
+      var cx = sx(c.val);
+      var dot = el('circle', { cx: cx, cy: cy, r: 7, fill: col, 'fill-opacity': 0.85, 'class': 'dot' + (k === sel ? ' sel' : ''), tabindex: 0, role: 'button', 'aria-label': '사례 ' + k });
+      dot.addEventListener('click', function () { select(k); });
+      dot.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(k); } });
+      box.appendChild(dot);
+    });
+    box.appendChild(el('text', { x: 150, y: 150, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--muted)' }, 'demand (box: q1–q3, line: median)'));
+  }
+
+  function renderPanel(k) {
+    var c = CASES[k];
+    recEl.className = 'rec ' + c.rec;
+    recEl.textContent = c.recL + (c.viol ? ' · 계약 위반' : ' · 계약 통과');
+    cards.innerHTML =
+      '<div><b>① 원시 행</b> — ' + c.raw + '</div>' +
+      '<div><b>② 시간 이웃</b> — ' + c.nb + '</div>' +
+      '<div><b>③ 집계 계보</b> — ' + c.lin + '</div>' +
+      '<div><b>④ 사건 메모</b> — ' + c.memo + '</div>';
+  }
+
+  function select(k) {
+    document.querySelectorAll('.btns button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-k') === k ? 'true' : 'false');
+    });
+    drawBox(k); renderPanel(k);
+  }
+  document.querySelectorAll('.btns button').forEach(function (b) {
+    b.addEventListener('click', function () { select(b.getAttribute('data-k')); });
+  });
+
+  // accessibility table
+  var tb = document.getElementById('tb');
+  var order = [['high', '① 정상 고수요'], ['dup', '② 중복 집계'], ['neg', '③ 음수 수요'], ['event', '④ 행사 수요']];
+  order.forEach(function (o) {
+    var c = CASES[o[0]];
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + o[1] + '</td><td>' + c.val + '</td><td>' + (c.viol ? '예' : '아니오') +
+      '</td><td>' + c.memo + '</td><td>' + c.recL + '</td>';
+    tb.appendChild(tr);
+  });
+
+  select('high');
+</script>
+</body>
+</html>

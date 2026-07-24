@@ -35,7 +35,7 @@ def validate(req: ValidateRequest):
     return verify_placement(
         cell_id=req.cell_id,
         difficulty=req.difficulty,
-        framework=req.framework,
+        stack=req.stack,
         variant=req.variant,
         intentional_error=req.intentional_error,
         placements=req.placements,

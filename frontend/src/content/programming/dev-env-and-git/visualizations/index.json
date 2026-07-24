@@ -1,0 +1,371 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "venv-isolation-states",
+      "title": "환경을 공유할 때와 나눌 때",
+      "type": "frames",
+      "bound_section": "venv-and-packages",
+      "frames": {
+        "default_state": "shared",
+        "aspect_ratio": "16:9",
+        "source": "src/venv-isolation-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "shared",
+            "label": "환경 하나를 공유할 때",
+            "frame": "frames/venv-isolation-states/shared.webp",
+            "alt": "서로 다른 pandas 버전을 요구하는 두 프로젝트가 하나의 시스템 파이썬을 함께 쓰다가 나중에 설치한 버전만 남아 한쪽이 깨지는 다이어그램"
+          },
+          {
+            "id": "isolated",
+            "label": "프로젝트마다 환경을 둘 때",
+            "frame": "frames/venv-isolation-states/isolated.webp",
+            "alt": "두 프로젝트가 각자의 .venv 안에 서로 다른 패키지 버전을 담고 인터프리터만 공유하는 다이어그램"
+          },
+          {
+            "id": "pinned",
+            "label": "버전을 고정해 재현할 때",
+            "frame": "frames/venv-isolation-states/pinned.webp",
+            "alt": "프로젝트의 정확한 버전 목록이 requirements 파일로 나갔다가 다른 컴퓨터에서 같은 환경으로 복원되는 다이어그램"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cwd-resolution-states",
+      "title": "같은 상대경로, 다른 결과 — 작업 폴더가 정한다",
+      "type": "frames",
+      "bound_section": "paths-and-files",
+      "frames": {
+        "default_state": "tree",
+        "aspect_ratio": "16:9",
+        "source": "src/cwd-resolution-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "tree",
+            "label": "폴더 구조와 코드 한 줄",
+            "frame": "frames/cwd-resolution-states/tree.webp",
+            "alt": "project/data/train.csv와 notebooks 폴더로 이루어진 트리 옆에 data/train.csv를 여는 코드 한 줄이 놓인 상태"
+          },
+          {
+            "id": "from-project",
+            "label": "project/에서 실행할 때",
+            "frame": "frames/cwd-resolution-states/from-project.webp",
+            "alt": "작업 폴더가 project일 때 상대경로가 project/data/train.csv로 해석되어 파일이 존재하는 상태"
+          },
+          {
+            "id": "from-notebooks",
+            "label": "notebooks/에서 실행할 때",
+            "frame": "frames/cwd-resolution-states/from-notebooks.webp",
+            "alt": "작업 폴더가 notebooks일 때 같은 상대경로가 notebooks/data/train.csv로 해석되어 FileNotFoundError가 나는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "git-safety-net-states",
+      "title": "커밋은 스냅샷, 되돌리기는 그 스냅샷으로 돌아가는 일",
+      "type": "frames",
+      "bound_section": "git-basics",
+      "frames": {
+        "default_state": "commits",
+        "aspect_ratio": "16:9",
+        "source": "src/git-safety-net-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "commits",
+            "label": "커밋 = 그 시점의 전체 스냅샷",
+            "frame": "frames/git-safety-net-states/commits.webp",
+            "alt": "세 개의 커밋 상자가 화살표로 이어진 커밋 그래프와 HEAD 표시"
+          },
+          {
+            "id": "dirty",
+            "label": "AI가 고친 작업본",
+            "frame": "frames/git-safety-net-states/dirty.webp",
+            "alt": "마지막 커밋 옆에 아직 저장되지 않은 작업본 상자가 붙어 둘의 차이가 diff임을 보여 주는 다이어그램"
+          },
+          {
+            "id": "choose",
+            "label": "버리기 vs 새 커밋으로 남기기",
+            "frame": "frames/git-safety-net-states/choose.webp",
+            "alt": "작업본에서 마지막 스냅샷으로 되돌리는 길과 새 커밋으로 남기는 길이 두 갈래로 나뉘는 다이어그램"
+          }
+        ]
+      }
+    },
+    {
+      "id": "file-format-layout-states",
+      "title": "행으로 쌓느냐 열로 쌓느냐 — csv와 parquet의 배치 차이",
+      "type": "frames",
+      "bound_section": "data-file-formats",
+      "frames": {
+        "default_state": "row",
+        "aspect_ratio": "16:9",
+        "source": "src/file-format-layout-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "row",
+            "label": "행 단위 저장(csv)",
+            "frame": "frames/file-format-layout-states/row.webp",
+            "alt": "id·label·score 3행 표와, 한 행의 세 값이 나란히 놓인 디스크 배치 스트립"
+          },
+          {
+            "id": "column",
+            "label": "열 단위 저장(parquet)",
+            "frame": "frames/file-format-layout-states/column.webp",
+            "alt": "같은 표의 값들이 id 블록·label 블록·score 블록 순으로 다시 배열된 디스크 배치 스트립"
+          },
+          {
+            "id": "scan",
+            "label": "score 한 열만 읽을 때",
+            "frame": "frames/file-format-layout-states/scan.webp",
+            "alt": "행 배치에서는 전체를 읽어야 하고 열 배치에서는 score 블록만 읽으면 되는 두 스트립의 대비"
+          }
+        ]
+      }
+    },
+    {
+      "id": "secret-flow-states",
+      "title": "키가 저장소로 흘러가는 구조와 막는 구조",
+      "type": "frames",
+      "bound_section": "env-and-secrets",
+      "frames": {
+        "default_state": "hardcoded",
+        "aspect_ratio": "16:9",
+        "source": "src/secret-flow-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "hardcoded",
+            "label": "코드 안에 키를 적었을 때",
+            "frame": "frames/secret-flow-states/hardcoded.webp",
+            "alt": "키 문자열이 들어 있는 코드 파일이 커밋을 거쳐 공유 저장소와 모든 복제본으로 퍼지는 다이어그램"
+          },
+          {
+            "id": "injected",
+            "label": "환경변수로 주입할 때",
+            "frame": "frames/secret-flow-states/injected.webp",
+            "alt": "실제 값은 git이 무시하는 .env에 남고 저장소에는 값이 빈 .env.example만 올라가는 다이어그램"
+          }
+        ]
+      }
+    },
+    {
+      "id": "api-response-layers-states",
+      "title": "JSON 응답의 층과 값까지 가는 길",
+      "type": "frames",
+      "bound_section": "http-and-api-response",
+      "frames": {
+        "default_state": "shape",
+        "aspect_ratio": "16:9",
+        "source": "src/api-response-layers-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "shape",
+            "label": "응답의 층 구조",
+            "frame": "frames/api-response-layers-states/shape.webp",
+            "alt": "response 딕셔너리 안에 choices 리스트, 그 안의 dict, 다시 message dict가 중첩된 상자 다이어그램"
+          },
+          {
+            "id": "path",
+            "label": "content까지 가는 네 걸음",
+            "frame": "frames/api-response-layers-states/path.webp",
+            "alt": "response에서 choices, 0번 항목, message, content 순으로 네 단계 경로가 번호와 함께 강조된 상태"
+          },
+          {
+            "id": "guard",
+            "label": "실패 응답은 층이 다르다",
+            "frame": "frames/api-response-layers-states/guard.webp",
+            "alt": "choices 없이 error 딕셔너리만 담긴 실패 응답 구조와 같은 경로로 접근하면 KeyError가 난다는 표시"
+          }
+        ]
+      }
+    },
+    {
+      "id": "interpreter-split-states",
+      "title": "한 파일, 두 인터프리터 — 실행 환경 연결도",
+      "type": "frames",
+      "bound_section": "venv-and-packages",
+      "frames": {
+        "default_state": "file",
+        "aspect_ratio": "16:9",
+        "source": "src/interpreter-split-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "file",
+            "label": "one file",
+            "frame": "frames/interpreter-split-states/file.webp",
+            "alt": "import pandas와 sklearn 두 줄이 든 train.py 상자 하나만 놓여 있고 아직 어느 환경에서도 실행되지 않은 상태"
+          },
+          {
+            "id": "split",
+            "label": "two interpreters",
+            "frame": "frames/interpreter-split-states/split.webp",
+            "alt": "같은 train.py에서 화살표가 갈라져 /project/.venv/bin/python과 /usr/bin/python3로 이어지고 각 인터프리터 아래에 pandas 2.2.2·scikit-learn 1.5.1과 pandas 1.5.3·scikit-learn 없음이 각각 적힌 site-packages 상자가 놓인 다이어그램"
+          },
+          {
+            "id": "break",
+            "label": "what breaks",
+            "frame": "frames/interpreter-split-states/break.webp",
+            "alt": "오른쪽 시스템 파이썬의 site-packages에 scikit-learn이 없어 X 표시와 함께 ModuleNotFoundError로 끝나는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "path-resolution-states",
+      "title": "같은 상대경로, 다른 기준점 — 경로 해석도",
+      "type": "frames",
+      "bound_section": "paths-and-files",
+      "frames": {
+        "default_state": "from-project",
+        "aspect_ratio": "16:9",
+        "source": "src/path-resolution-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "from-project",
+            "label": "from project",
+            "frame": "frames/path-resolution-states/from-project.webp",
+            "alt": "왼쪽 penguin-lab 트리와 오른쪽의 Path(\"data/raw/penguins.csv\") 한 줄, 작업 폴더 /workspace/penguin-lab이 이어져 실제 penguins.csv에 닿고 exists=True로 끝나는 상태"
+          },
+          {
+            "id": "from-notebooks",
+            "label": "from notebooks",
+            "frame": "frames/path-resolution-states/from-notebooks.webp",
+            "alt": "작업 폴더가 notebooks일 때 같은 한 줄이 penguin-lab/notebooks/data/raw/penguins.csv로 계산되어 X 표시와 exists=False로 끝나는 상태"
+          },
+          {
+            "id": "from-workspace",
+            "label": "from workspace",
+            "frame": "frames/path-resolution-states/from-workspace.webp",
+            "alt": "작업 폴더가 /workspace일 때 같은 한 줄이 /workspace/data/raw/penguins.csv로 계산되어 프로젝트 바깥을 가리키는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "git-change-spaces-states",
+      "title": "변경이 머무는 네 자리 — 커밋·작업 트리·스테이징·새 커밋",
+      "type": "frames",
+      "bound_section": "git-basics",
+      "frames": {
+        "default_state": "spaces",
+        "aspect_ratio": "16:9",
+        "source": "src/git-change-spaces-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "spaces",
+            "label": "four spaces",
+            "frame": "frames/git-change-spaces-states/spaces.webp",
+            "alt": "마지막 커밋·작업 트리·스테이징 영역·새 커밋 네 상자가 대표 확인 명령과 함께 왼쪽에서 오른쪽으로 놓인 다이어그램"
+          },
+          {
+            "id": "ai-edits",
+            "label": "ai edits",
+            "frame": "frames/git-change-spaces-states/ai-edits.webp",
+            "alt": "에이전트가 고친 세 파일이 작업 트리 상자에만 화살표로 도착하고 마지막 커밋은 그대로 남아 둘의 차이가 git diff임을 표시한 상태"
+          },
+          {
+            "id": "review",
+            "label": "review and commit",
+            "frame": "frames/git-change-spaces-states/review.webp",
+            "alt": "검토를 통과한 변경이 스테이징을 거쳐 새 커밋으로 가는 오른쪽 경로와 통과하지 못한 변경이 git restore로 마지막 커밋 상태로 돌아가는 왼쪽 경로가 함께 표시된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "format-layout-states",
+      "title": "같은 다섯 건, 다른 배치 — csv·json·parquet",
+      "type": "frames",
+      "bound_section": "data-file-formats",
+      "frames": {
+        "default_state": "csv",
+        "aspect_ratio": "16:9",
+        "source": "src/format-layout-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "csv",
+            "label": "csv rows",
+            "frame": "frames/format-layout-states/csv.webp",
+            "alt": "여섯 열 다섯 행의 요청 로그 표와 그 아래 한 행이 쉼표로 이어진 텍스트 한 줄, tags 리스트가 cache_miss|retry 한 칸으로 눌렸다는 표시"
+          },
+          {
+            "id": "json",
+            "label": "json records",
+            "frame": "frames/format-layout-states/json.webp",
+            "alt": "같은 여섯 열 표 아래에 user 객체와 model 문자열, tags 리스트가 살아 있는 JSON 레코드 한 건이 놓인 상태"
+          },
+          {
+            "id": "parquet",
+            "label": "parquet columns",
+            "frame": "frames/format-layout-states/parquet.webp",
+            "alt": "표의 latency_ms 열이 강조되고 디스크 배치가 열 블록 여섯 개로 다시 묶여 그중 latency_ms 블록만 읽고 나머지 다섯 블록은 건너뛰는 경로가 표시된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "secret-injection-states",
+      "title": "키가 퍼지는 경로와 주입으로 끊는 경로",
+      "type": "frames",
+      "bound_section": "env-and-secrets",
+      "frames": {
+        "default_state": "leak",
+        "aspect_ratio": "16:9",
+        "source": "src/secret-injection-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "leak",
+            "label": "key in code",
+            "frame": "frames/secret-injection-states/leak.webp",
+            "alt": "실제 키가 든 app.py가 커밋과 공유 저장소로 이어지고 동시에 로그·노트북 출력으로도 복제되는 주황색 다이어그램"
+          },
+          {
+            "id": "inject",
+            "label": "name in code",
+            "frame": "frames/secret-injection-states/inject.webp",
+            "alt": "코드에는 MODEL_API_KEY 이름만 남고 값은 로컬 .env와 배포 비밀 저장소에서 들어오며 .env에서 커밋으로 가는 경로는 X로 끊긴 다이어그램"
+          }
+        ]
+      }
+    },
+    {
+      "id": "response-branch-states",
+      "title": "응답의 세 층과 상태 코드별 분기",
+      "type": "frames",
+      "bound_section": "http-and-api-response",
+      "frames": {
+        "default_state": "layers",
+        "aspect_ratio": "16:9",
+        "source": "src/response-branch-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "layers",
+            "label": "three layers",
+            "frame": "frames/response-branch-states/layers.webp",
+            "alt": "한 저장 응답이 상태 코드·헤더·본문 세 층 상자로 쌓여 있고, 위층 상태가 200이면 본문을 읽고 401/429/500이면 오류로 처리하며 헤더의 Retry-After는 429에만 있고 본문은 성공 data와 실패 error로 갈리며 200 하나만으로는 결과가 아니라는 표시가 붙은 다이어그램"
+          },
+          {
+            "id": "branches",
+            "label": "four branches",
+            "frame": "frames/response-branch-states/branches.webp",
+            "alt": "status code 상자에서 200·401·429·500 네 갈래로 화살표가 갈라지고 각각 data 필드 검증·인증 키 점검·Retry-After 읽고 대기·기록 후 정책 재시도라는 서로 다른 상자로 끝나는 분기도"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+<style>
+  :root {
+    --canvas:#ffffff; --ink:#1d1d1f; --muted:#6b7280; --hair:#e5e7eb;
+    --blue:#0066cc; --blue-fill:#eef5fe; --bad:#9ca3af; --bad-fill:#f3f4f6;
+    --forbid:#b91c1c; --forbid-fill:#fdecec;
+  }
+  * { box-sizing:border-box; }
+  .src-wrap {
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink); background:var(--canvas);
+    border:1px solid var(--hair); border-radius:6px; padding:16px 18px;
+    max-width:900px; margin:0 auto;
+  }
+  .src-head { font-size:15px; font-weight:700; margin:0 0 2px; }
+  .src-sub { font-size:12.5px; color:var(--muted); margin:0 0 12px; }
+  .src-zones { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .zone {
+    flex:1 1 160px; min-width:150px; min-height:118px;
+    border:1px solid var(--hair); border-radius:6px; padding:8px 8px 10px;
+    background:#fafafa; display:flex; flex-direction:column;
+  }
+  .zone-hd { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+  .badge {
+    width:22px; height:22px; flex:0 0 22px; border-radius:4px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:800; color:#fff;
+  }
+  .zone-train .badge { background:var(--blue); }
+  .zone-validation .badge { background:#2563eb; border-radius:11px; }   /* round = distinct shape */
+  .zone-test .badge { background:#111827; clip-path:polygon(50% 0,100% 100%,0 100%); border-radius:0; } /* triangle */
+  .zone-forbidden .badge { background:var(--forbid); transform:rotate(45deg); } /* diamond */
+  .zone-forbidden .badge > span { transform:rotate(-45deg); display:block; }   /* keep glyph upright */
+  .zone-forbidden { border-color:#f0caca; background:#fdf5f5; }
+  .zone-name { font-size:12.5px; font-weight:700; line-height:1.25; }
+  .zone-drop { flex:1 1 auto; display:flex; flex-direction:column; gap:5px; }
+  .zone-hint { font-size:11px; color:var(--muted); margin-top:auto; padding-top:4px; }
+
+  .tray-hd { font-size:12px; font-weight:700; color:var(--muted);
+    text-transform:uppercase; letter-spacing:.04em; margin:2px 0 6px; }
+  .tray { display:flex; gap:8px; flex-wrap:wrap; min-height:44px;
+    border:1px dashed var(--hair); border-radius:6px; padding:8px; }
+
+  .card {
+    font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer;
+    border:1px solid var(--muted); border-radius:5px; padding:7px 9px;
+    background:#fff; color:var(--ink); text-align:left; line-height:1.2;
+    display:flex; align-items:center; gap:6px;
+  }
+  .card .mark { font-size:12px; font-weight:800; }
+  .card.ok { border-color:var(--blue); background:var(--blue-fill); color:var(--blue); }
+  .card.ok .mark::before { content:"\2714"; }               /* check */
+  .card.bad { border-color:var(--bad); background:var(--bad-fill); color:#4b5563; }
+  .card.bad .mark::before { content:"\2717"; color:var(--forbid); }  /* cross */
+  .card.neutral .mark { display:none; }
+
+  .src-actions { margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .btn {
+    font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer;
+    border:1px solid var(--blue); border-radius:5px; padding:8px 14px;
+    background:var(--blue); color:#fff;
+  }
+  .btn.ghost { background:#fff; color:var(--blue); }
+  .src-note { font-size:12px; color:var(--muted); }
+  .legend { font-size:11.5px; color:var(--muted); margin-left:auto; }
+</style>
+
+<div class="src-wrap">
+  <p class="src-head">train · validation · test — 저장소가 아니라 세 가지 결정</p>
+  <p class="src-sub">각 카드를 눌러 방을 순환 배치하세요. fit&nbsp;&rarr;&nbsp;choose&nbsp;&rarr;&nbsp;report 순서를 지키고, test 누수는 ✗ 금지로 보냅니다.</p>
+
+  <div class="src-zones">
+    <div class="zone zone-train" id="zone-train">
+      <div class="zone-hd"><span class="badge">1</span>
+        <span class="zone-name">① train — fit<br>(계수·스케일러 학습)</span></div>
+      <div class="zone-drop" data-zone="train"></div>
+      <div class="zone-hint">여기서만 학습</div>
+    </div>
+    <div class="zone zone-validation" id="zone-validation">
+      <div class="zone-hd"><span class="badge">2</span>
+        <span class="zone-name">② validation — choose<br>(설정·C·임계값 선택)</span></div>
+      <div class="zone-drop" data-zone="validation"></div>
+      <div class="zone-hint">여기서만 선택</div>
+    </div>
+    <div class="zone zone-test" id="zone-test">
+      <div class="zone-hd"><span class="badge">3</span>
+        <span class="zone-name">③ test — report<br>(최종 한 번 보고)</span></div>
+      <div class="zone-drop" data-zone="test"></div>
+      <div class="zone-hint">단 1회 보고</div>
+    </div>
+    <div class="zone zone-forbidden" id="zone-forbidden">
+      <div class="zone-hd"><span class="badge"><span>✗</span></span>
+        <span class="zone-name">✗ 금지<br>(test 누수)</span></div>
+      <div class="zone-drop" data-zone="forbidden"></div>
+      <div class="zone-hint">test로 학습·선택 금지</div>
+    </div>
+  </div>
+
+  <div class="tray-hd">카드 트레이 (클릭 → train → validation → test → 금지 → 트레이)</div>
+  <div class="tray" id="tray" data-zone="tray">
+    <button class="card neutral" data-correct="train">모델 계수 fit<span class="mark"></span></button>
+    <button class="card neutral" data-correct="train">StandardScaler fit<span class="mark"></span></button>
+    <button class="card neutral" data-correct="validation">C 값 후보 비교<span class="mark"></span></button>
+    <button class="card neutral" data-correct="validation">임계값 선택<span class="mark"></span></button>
+    <button class="card neutral" data-correct="test">최종 점수 1회 보고<span class="mark"></span></button>
+    <button class="card neutral" data-correct="forbidden">scaler.fit(test)<span class="mark"></span></button>
+    <button class="card neutral" data-correct="forbidden">test 점수로 C 선택<span class="mark"></span></button>
+  </div>
+
+  <div class="src-actions">
+    <button class="btn" id="btn-answer">정답 보기</button>
+    <button class="btn ghost" id="btn-reset">트레이로 초기화</button>
+    <span class="src-note" id="src-status">0 / 7 정답</span>
+    <span class="legend">✓ app blue = 올바른 방 · ✗ 회색 = 잘못된 방</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  var ORDER = ["tray", "train", "validation", "test", "forbidden"];
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+  var drops = {};
+  ["train","validation","test","forbidden","tray"].forEach(function (z) {
+    drops[z] = document.querySelector('[data-zone="' + z + '"]');
+  });
+  var status = document.getElementById("src-status");
+
+  function place(card, zone) {
+    drops[zone].appendChild(card);
+    card.setAttribute("data-zone", zone);
+    var correct = card.getAttribute("data-correct");
+    card.classList.remove("ok", "bad", "neutral");
+    if (zone === "tray") { card.classList.add("neutral"); }
+    else if (zone === correct) { card.classList.add("ok"); }
+    else { card.classList.add("bad"); }
+    refresh();
+  }
+
+  function refresh() {
+    var ok = 0;
+    cards.forEach(function (c) {
+      if (c.getAttribute("data-zone") === c.getAttribute("data-correct")) ok++;
+    });
+    status.textContent = ok + " / 7 정답";
+  }
+
+  cards.forEach(function (card) {
+    card.setAttribute("data-zone", "tray");
+    card.addEventListener("click", function () {
+      var cur = card.getAttribute("data-zone") || "tray";
+      var next = ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length];
+      place(card, next);
+    });
+  });
+
+  document.getElementById("btn-answer").addEventListener("click", function () {
+    cards.forEach(function (c) { place(c, c.getAttribute("data-correct")); });
+  });
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    cards.forEach(function (c) { place(c, "tray"); });
+  });
+
+  refresh();
+})();
+</script>

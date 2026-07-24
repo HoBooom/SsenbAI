@@ -17,7 +17,7 @@
 
 레거시 정리 카드(summary+narrative+code_illustration, §3.1)·단일 body_md를 전부 `body.flow` [시각→설명] 교차 블록으로 이관. 5개 섹션 모두 flow 전환 완료(챕터 6/6).
 
-### §2 rank-inverse — flow 8블록
+### §2 rank-inverse — flow 8블록 [대체됨: 2026-07-16 최신 기록 참조]
 콘텐츠 축: ①그림자/믹서기·종이접기 비유 ②LoRA(Hu2022) 저랭크 근사+표현 붕괴 경고 ③**수학 $A^{-1}$ ↔ 코드 `np.linalg.inv` 존재하나 실무는 `np.linalg.solve`**(수치 안정성) ④rank/rank-deficient 재현 코드 ⑤선형계·LoRA·표현 진단. **frames `rank-collapse-states`**(2상태: full-rank/rank-deficient) — B=[[1,2],[2,4]]가 서로 다른 두 입력을 같은 출력(1,2)로 뭉개는 것을 시각화. narrative의 how_md(2×2 역행렬 유도)는 리서치 깊이로 배제.
 
 ### §3 broadcasting — flow 7블록
@@ -42,7 +42,7 @@
 챕터1(data-representation) 파일럿에서 확정한 가독성 리듬 표준(도입 훅 콜아웃·`### 소제목` 독립 블록 분할·`> **한 줄 정리**` 콜아웃·비유 1개 원칙·볼드 무색화)을 6개 섹션 전체에 확산. **visual/formula/code 자산 블록은 전 필드 바이트 보존**(스크립트가 원본 dict를 참조 재사용 → before/after 지문 6/6 일치 검증), text(산문) 블록만 재구성.
 
 - **§1 matmul-transpose** (9→17블록): 훅 O, 소제목 5(행렬곱/왜 엔진/전치/표기/실무), 정리 2, 비유 1(저울 — 1:1 대응·착지 명시로 압축). 전치 도입의 '성적표 돌려보기'는 직접 예시로 재서술(비유 아님). 실무 소제목 중복 볼드 리드 제거.
-- **§2 rank-inverse** (8→16블록): 훅 O, 소제목 5(되돌리기/역행렬/AI·LoRA/표기/실무), 정리 2, 비유 1(그림자 — 물체=입력공간·그림자=출력·두께=정보 1:1). 기존 이중 비유 정리: 믹서기·종이접기 삭제, '변환 취소 버튼' → 직접 정의($AA^{-1}=I$)로 대체.
+- **§2 rank-inverse** (8→16블록): 훅 O, 소제목 5(되돌리기/역행렬/AI·LoRA/표기/실무), 정리 2, 비유 1(그림자 — 물체=입력공간·그림자=출력·두께=정보 1:1). 기존 이중 비유 정리: 믹서기·종이접기 삭제, '변환 취소 버튼' → 직접 정의($AA^{-1}=I$)로 대체. **[대체됨: 2026-07-16 최신 기록 참조]**
 - **§3 broadcasting** (7→15블록): 훅 O, 소제목 4(더해지는 이유/코드만의 규칙/끝축 규칙/딥러닝 활용), 정리 2, 비유 1(도장 — 도장=작은배열·각 행=큰배열 각 행 1:1). block3(수학엔 없음+규칙)을 두 소제목 단위로 분할.
 - **§4 floating-point-stability** (9→17블록): 훅 O, 소제목 5(근사값/큰수 옆 작은수/등호 vs ==/AI 함정/계산순서), 정리 2, 비유 0(과학적 표기법·눈금자는 정의형 설명). visual body_md의 '트럭 저울' 비유는 자산 보존분(불변).
 - **§5 condition-number** (7→14블록): 훅 O, 소제목 4(오차 증폭/부동소수점 연결/표기/정규화 실무), 정리 2, 비유 1(가위 두 날 — 두 날=두 직선·벌어진 각=교차각 1:1, 압축). 실무 블록의 가위 콜백은 동일 비유 재참조.
@@ -112,3 +112,11 @@
 - 이미지 클릭 시퀀스(3차) 철회 → **컨트롤 2줄**: 윗줄 = 각 상태 열 위의 step 버튼(CPU: step 20·21·22 — 한 스텝에 정확히 한 칸 / GPU: 발사 전·발사!), 아랫줄 = CPU/GPU 상태 버튼. step 클릭 = 상태 전환+해당 프레임.
 - **스키마 교체**: `states[].sequence`(경로 배열) → `states[].steps`([{id,label,frame,alt?}]) — content-schema §6.1·seed 게이트(§8-14 확장: 배열≥2·id/label·실재·steps[0].frame==frame)·types(VizFrameStep)·learner-web-frontend 스킬 동기화. steps 없는 기존 viz는 종전 단일 세그먼트 컨트롤 그대로(렌더 분기).
 - 프레임 5장만 유지(cpu-020/021/022·gpu-0/1, 121장 시퀀스 삭제 — public 404 확인), 렌더 소스 CPU_STEPS=[20,21,22]. body_md "버튼으로 CPU/GPU 선택 → 위 step 버튼 차례로" 재저작. tsc 통과, seed roundtrip=0, API steps 응답, s/6 200.
+
+### 2026-07-16 §2 rank·역행렬 서사 재구성
+- **flow 재구성(21블록)**: rank의 독립 방향 정의 → 기존 Manim 3D 프레임의 깊이 소실·입력 겹침 → 되돌리는 기계의 조건 → 단위행렬 $I$와 역행렬 직관 → $B$의 입력 충돌 → $A^{-1}A=I$ 검산 → 행렬식의 넓이 붕괴 의미 → 마지막에 $2\times2$ 역행렬 공식 순서로 개정. 정방행렬에서만 full rank와 보통의 역행렬 존재가 동치임을 명시.
+- **AI 연결**: 데이터·임베딩 행렬의 독립 방향, LoRA의 의도한 저랭크 변화량, 표현 붕괴의 의도하지 않은 유효 rank 저하를 구분하고, 낮은 rank는 맥락에 따라 효율 또는 경고라는 기준을 추가. 구 혼합 소제목은 사용자 결정에 따라 `### 코드로 생각하기`로 교체하고 `matrix_rank` → 입력 충돌 → 단위행렬 검산 → `solve` 흐름으로 정리.
+- **시각자료 판단**: `rank-collapse-states` 3상태(object→shadow→collapse)를 유지. 학습 난점은 '차원 감소'보다 '서로 다른 입력이 같은 출력으로 겹쳐 복원이 불가능해지는 이유'이므로, 3D 깊이 $z$ 소실 장면을 중심 서사로 배치하고 caption·body_md를 장면과 1:1로 맞춤.
+- **독립 검수 교정**: `matrix_rank`의 허용오차 기반 numerical rank와 특이값 분포로 별도 판단하는 effective rank를 구분. 3D 설명은 'rank가 3→2로 변함'이 아니라 '3차원 입력을 받는 바닥 투영의 rank가 2'로 교정. 행렬식은 부호 있는 넓이 배율(절댓값=넓이 배율, 부호=평면 방향 보존·반전), LoRA 변화량은 rank가 최대 $r$, 유효 rank 저하는 표현 붕괴의 신호 중 하나로 범위를 한정.
+- **3D 프레임 재검수·재렌더**: 구 843×696 crop과 주황·금색 보조색을 폐기. Manim 소스를 최신 화이트·잉크 `#1d1d1f`·단일 블루 `#0066cc` 팔레트로 교정하고 A=blue/B=ink·S=blue로 구분, 라벨 겹침을 정리. 세 상태 union crop+동일 scale 후 1280×720 WebP로 중앙 패딩하는 재현 가능한 `--postprocess` 경로를 소스에 추가해 index의 `aspect_ratio:16:9`와 일치시킴.
+- **검증**: concept.json JSON 파싱·flow 전용 구조·KaTeX 3공식·Python AST·코드 stdout↔static_output 바이트 일치, 3프레임 1280×720·source/index/public 미러 정합, 전체 seed 왕복 `deep-diff=0`, frontend `tsc --noEmit`, 로컬 섹션 페이지 200, 독립 content-reviewer 재심 **PASS**. 사람 최종 검수 준비 상태이며 status는 `in_review` 유지(발행 아님).

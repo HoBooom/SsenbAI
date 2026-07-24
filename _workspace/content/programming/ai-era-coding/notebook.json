@@ -1,0 +1,2045 @@
+{
+ "schema_version": "notebook.v1",
+ "cells": [
+  {
+   "id": "nb-s1-intro",
+   "type": "markdown",
+   "source": "### 환불 요청과 환불 완료를 구분해야 하는 주문을 봅니다\n\n아래는 이 절을 위해 만든 합성 주문 데이터입니다. 실제 고객이나 회사의 정보가 아닙니다.\n\n| order_id | status | amount | refund_requested | refund_approved | channel |\n|---|---|---:|---|---|---|\n| O101 | paid | 12000 | False | False | web |\n| O102 | paid | 8000 | True | False | app |\n| O103 | refunded | 5000 | True | True | web |\n| O104 | cancelled | 9000 | False | False | store |\n| O105 | paid | 15000 | False | False | app |\n\n여기서 사람만 정할 수 있는 질문이 있습니다.\n\n- 환불을 **요청한 순간** 매출에서 뺍니까, **승인되어 상태가 `refunded`가 된 순간** 뺍니까?\n- 취소 주문은 0원 행으로 남깁니까, 집계에서 제외합니까?\n- 결과는 주문별 기여액까지 보여야 합니까, 총합만 있으면 됩니까?\n\n이 예시의 확정된 규칙은 다음과 같습니다.\n\n| 요구사항 | 확정된 판단 |\n|---|---|\n| `paid` | 금액을 양수로 반영합니다. 환불 요청만으로는 빼지 않습니다. |\n| `refunded` | `refund_approved=True`일 때 금액을 음수로 반영합니다. |\n| `cancelled` | 순매출 기여액을 0으로 둡니다. |\n| 알 수 없는 상태 | 조용히 처리하지 않고 에러를 냅니다. |\n| 결과 증거 | 주문별 기여액과 최종 순매출을 함께 출력합니다. |\n\n정책이 정해진 뒤에는 코드 작성이 정형적인 작업이 됩니다."
+  },
+  {
+   "id": "nb-s1-draft",
+   "type": "markdown",
+   "source": "### 말 없는 가정이 들어간 초안을 발견합니다\n\nAI가 다음과 같은 초안을 만들었다고 해 보겠습니다.\n\n```python\ndef draft_net_sales(orders):\n    return sum(\n        order[\"amount\"]\n        for order in orders\n        if order[\"status\"] == \"paid\" and not order[\"refund_requested\"]\n    )\n```\n\n문법은 맞지만, `refund_requested=True`인 O102를 매출에서 제외합니다. “환불 요청이 있으면 이미 환불된 것으로 본다”는 정책을 AI가 스스로 만든 셈입니다. 게다가 완료된 환불 O103의 음수 기여액도 계산하지 않습니다.\n\n이 문제는 코드 생성 능력의 부족보다 **정책 정보의 부족**에서 생겼습니다. 사람은 “잘못 계산했네”에서 멈추지 않고 어떤 가정이 잘못됐는지 말해야 합니다.\n\n```diff\n- if order[\"status\"] == \"paid\" and not order[\"refund_requested\"]\n+ if status == \"paid\":\n+     contribution = amount\n+ elif status == \"refunded\" and order[\"refund_approved\"]:\n+     contribution = -amount\n+ elif status == \"cancelled\":\n+     contribution = 0\n```\n\ndiff에서 중요한 변화는 코드 길이가 아닙니다. 환불 요청과 환불 승인을 구분하는 업무 판단이 명시되었다는 점입니다."
+  },
+  {
+   "id": "nb-s1-md-netsales",
+   "type": "markdown",
+   "source": "### 확정된 정책을 코드로 옮깁니다"
+  },
+  {
+   "id": "nb-s1-netsales",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "확정된 상태별 기여 규칙을 반복문과 분기문으로 옮겨 주문별 순매출 기여액을 계산한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "orders = [\n    {\"order_id\": \"O101\", \"status\": \"paid\", \"amount\": 12000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"web\"},\n    {\"order_id\": \"O102\", \"status\": \"paid\", \"amount\": 8000,\n     \"refund_requested\": True, \"refund_approved\": False, \"channel\": \"app\"},\n    {\"order_id\": \"O103\", \"status\": \"refunded\", \"amount\": 5000,\n     \"refund_requested\": True, \"refund_approved\": True, \"channel\": \"web\"},\n    {\"order_id\": \"O104\", \"status\": \"cancelled\", \"amount\": 9000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"store\"},\n    {\"order_id\": \"O105\", \"status\": \"paid\", \"amount\": 15000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"app\"},\n]\n\n# 주문 상태를 매출 기여액으로 바꾼다: 결제는 +, 승인된 환불은 -, 취소는 0\ndef net_sales_by_order(rows):\n    result = []\n    for order in rows:\n        status = order[\"status\"]\n        amount = order[\"amount\"]\n\n        # 상태에 따라 이 주문이 순매출에 얼마를 더하고 뺄지 정한다\n        if status == \"paid\":\n            contribution = amount\n        elif status == \"refunded\" and order[\"refund_approved\"]:\n            contribution = -amount\n        elif status == \"cancelled\":\n            contribution = 0\n        # 규칙에 없는 상태는 조용히 넘기지 않고 오류로 세워 둔다\n        else:\n            raise ValueError(f\"unsupported order state: {order['order_id']}\")\n\n        result.append((order[\"order_id\"], contribution))\n    return result\n\n# 주문별 (id, 기여액)을 구하고, 순매출은 그 합이다\ncontributions = net_sales_by_order(orders)\nfor order_id, amount in contributions:\n    print(f\"{order_id}: {amount:+d}\")\nprint(\"net_sales:\", sum(amount for _, amount in contributions))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "if status == \"paid\":"
+        },
+        {
+         "id": "s2",
+         "answer": "elif status == \"refunded\" and order[\"refund_approved\"]:"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "if status == \"paid\":",
+         "elif status == \"refunded\" and order[\"refund_approved\"]:"
+        ]
+       },
+       "static_output": "O101: +12000\nO102: +8000\nO103: -5000\nO104: +0\nO105: +15000\nnet_sales: 30000",
+       "reveal_on_complete": false,
+       "hints": [
+        "`paid`는 금액을 그대로 양수로 반영합니다.",
+        "환불은 요청만으로 빼지 않고 `refund_approved`가 참일 때만 음수로 반영합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "orders = [\n    {\"order_id\": \"O101\", \"status\": \"paid\", \"amount\": 12000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"web\"},\n    {\"order_id\": \"O102\", \"status\": \"paid\", \"amount\": 8000,\n     \"refund_requested\": True, \"refund_approved\": False, \"channel\": \"app\"},\n    {\"order_id\": \"O103\", \"status\": \"refunded\", \"amount\": 5000,\n     \"refund_requested\": True, \"refund_approved\": True, \"channel\": \"web\"},\n    {\"order_id\": \"O104\", \"status\": \"cancelled\", \"amount\": 9000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"store\"},\n    {\"order_id\": \"O105\", \"status\": \"paid\", \"amount\": 15000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"app\"},\n]\n\n# 주문 상태를 매출 기여액으로 바꾼다: 결제는 +, 승인된 환불은 -, 취소는 0\ndef net_sales_by_order(rows):\n    result = []\n    for order in rows:\n        status = order[\"status\"]\n        amount = order[\"amount\"]\n\n        # 상태에 따라 이 주문이 순매출에 얼마를 더하고 뺄지 정한다\n        if status == \"paid\":\n            contribution = amount\n        elif status == \"refunded\" and order[\"refund_approved\"]:\n            contribution = -amount\n        elif status == \"cancelled\":\n            contribution = 0\n        # 규칙에 없는 상태는 조용히 넘기지 않고 오류로 세워 둔다\n        else:\n            raise ValueError(f\"unsupported order state: {order['order_id']}\")\n\n        result.append((order[\"order_id\"], contribution))\n    return result\n\n# 주문별 (id, 기여액)을 구하고, 순매출은 그 합이다\ncontributions = net_sales_by_order(orders)\nfor order_id, amount in contributions:\n    print(f\"{order_id}: {amount:+d}\")\nprint(\"net_sales:\", sum(amount for _, amount in contributions))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "amount = order[\"amount\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "if status == \"paid\":"
+        },
+        {
+         "id": "s3",
+         "answer": "elif status == \"refunded\" and order[\"refund_approved\"]:"
+        },
+        {
+         "id": "s4",
+         "answer": "elif status == \"cancelled\":"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "amount = order[\"amount\"]",
+         "if status == \"paid\":",
+         "elif status == \"refunded\" and order[\"refund_approved\"]:",
+         "elif status == \"cancelled\":"
+        ]
+       },
+       "distractors": [
+        "amount = order[\"refund_approved\"]",
+        "if order[\"refund_requested\"]:",
+        "elif status == \"refunded\":",
+        "elif status == \"paid\":"
+       ],
+       "static_output": "O101: +12000\nO102: +8000\nO103: -5000\nO104: +0\nO105: +15000\nnet_sales: 30000",
+       "reveal_on_complete": true,
+       "hints": [
+        "환불은 요청(`refund_requested`)이 아니라 승인(`refund_approved`)을 기준으로 음수 처리합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "orders = [\n    {\"order_id\": \"O101\", \"status\": \"paid\", \"amount\": 12000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"web\"},\n    {\"order_id\": \"O102\", \"status\": \"paid\", \"amount\": 8000,\n     \"refund_requested\": True, \"refund_approved\": False, \"channel\": \"app\"},\n    {\"order_id\": \"O103\", \"status\": \"refunded\", \"amount\": 5000,\n     \"refund_requested\": True, \"refund_approved\": True, \"channel\": \"web\"},\n    {\"order_id\": \"O104\", \"status\": \"cancelled\", \"amount\": 9000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"store\"},\n    {\"order_id\": \"O105\", \"status\": \"paid\", \"amount\": 15000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"app\"},\n]\n\n# 주문 상태를 매출 기여액으로 바꾼다: 결제는 +, 승인된 환불은 -, 취소는 0\ndef net_sales_by_order(rows):\n    result = []\n    for order in rows:\n        status = order[\"status\"]\n        amount = order[\"amount\"]\n\n        # 상태에 따라 이 주문이 순매출에 얼마를 더하고 뺄지 정한다\n        if status == \"paid\":\n            contribution = amount\n        elif status == \"refunded\" and order[\"refund_approved\"]:\n            contribution = -amount\n        elif status == \"cancelled\":\n            contribution = 0\n        # 규칙에 없는 상태는 조용히 넘기지 않고 오류로 세워 둔다\n        else:\n            raise ValueError(f\"unsupported order state: {order['order_id']}\")\n\n        result.append((order[\"order_id\"], contribution))\n    return result\n\n# 주문별 (id, 기여액)을 구하고, 순매출은 그 합이다\ncontributions = net_sales_by_order(orders)\nfor order_id, amount in contributions:\n    print(f\"{order_id}: {amount:+d}\")\nprint(\"net_sales:\", sum(amount for _, amount in contributions))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "orders = [\n    {\"order_id\": \"O101\", \"status\": \"paid\", \"amount\": 12000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"web\"},\n    {\"order_id\": \"O102\", \"status\": \"paid\", \"amount\": 8000,\n     \"refund_requested\": True, \"refund_approved\": False, \"channel\": \"app\"},\n    {\"order_id\": \"O103\", \"status\": \"refunded\", \"amount\": 5000,\n     \"refund_requested\": True, \"refund_approved\": True, \"channel\": \"web\"},\n    {\"order_id\": \"O104\", \"status\": \"cancelled\", \"amount\": 9000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"store\"},\n    {\"order_id\": \"O105\", \"status\": \"paid\", \"amount\": 15000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"app\"},\n]\n\n# 주문 상태를 매출 기여액으로 바꾼다: 결제는 +, 승인된 환불은 -, 취소는 0\ndef net_sales_by_order(rows):\n    result = []\n    for order in rows:\n        status = order[\"status\"]\n        amount = order[\"amount\"]\n\n        # 상태에 따라 이 주문이 순매출에 얼마를 더하고 뺄지 정한다\n        if status == \"paid\":\n            contribution = amount\n        elif status == \"refunded\" and order[\"refund_approved\"]:\n            contribution = -amount\n        elif status == \"cancelled\":\n            contribution = 0\n        # 규칙에 없는 상태는 조용히 넘기지 않고 오류로 세워 둔다\n        else:\n            raise ValueError(f\"unsupported order state: {order['order_id']}\")\n\n        result.append((order[\"order_id\"], contribution))\n    return result\n\n# 주문별 (id, 기여액)을 구하고, 순매출은 그 합이다\ncontributions = net_sales_by_order(orders)\nfor order_id, amount in contributions:\n    print(f\"{order_id}: {amount:+d}\")\nprint(\"net_sales:\", sum(amount for _, amount in contributions))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "orders = [\n    {\"order_id\": \"O101\", \"status\": \"paid\", \"amount\": 12000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"web\"},\n    {\"order_id\": \"O102\", \"status\": \"paid\", \"amount\": 8000,\n     \"refund_requested\": True, \"refund_approved\": False, \"channel\": \"app\"},\n    {\"order_id\": \"O103\", \"status\": \"refunded\", \"amount\": 5000,\n     \"refund_requested\": True, \"refund_approved\": True, \"channel\": \"web\"},\n    {\"order_id\": \"O104\", \"status\": \"cancelled\", \"amount\": 9000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"store\"},\n    {\"order_id\": \"O105\", \"status\": \"paid\", \"amount\": 15000,\n     \"refund_requested\": False, \"refund_approved\": False, \"channel\": \"app\"},\n]\n\n",
+         "# 주문 상태를 매출 기여액으로 바꾼다: 결제는 +, 승인된 환불은 -, 취소는 0\ndef net_sales_by_order(rows):\n    result = []\n    for order in rows:\n        status = order[\"status\"]\n        amount = order[\"amount\"]\n\n",
+         "        # 상태에 따라 이 주문이 순매출에 얼마를 더하고 뺄지 정한다\n        if status == \"paid\":\n            contribution = amount\n        elif status == \"refunded\" and order[\"refund_approved\"]:\n            contribution = -amount\n        elif status == \"cancelled\":\n            contribution = 0\n        # 규칙에 없는 상태는 조용히 넘기지 않고 오류로 세워 둔다\n        else:\n            raise ValueError(f\"unsupported order state: {order['order_id']}\")\n\n",
+         "        result.append((order[\"order_id\"], contribution))\n    return result\n\n",
+         "# 주문별 (id, 기여액)을 구하고, 순매출은 그 합이다\ncontributions = net_sales_by_order(orders)\nfor order_id, amount in contributions:\n    print(f\"{order_id}: {amount:+d}\")\nprint(\"net_sales:\", sum(amount for _, amount in contributions))"
+        ]
+       },
+       "static_output": "O101: +12000\nO102: +8000\nO103: -5000\nO104: +0\nO105: +15000\nnet_sales: 30000",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s1-md-checks",
+   "type": "markdown",
+   "source": "O102는 환불을 요청했지만 아직 `paid`이므로 +8000원입니다. O103만 승인된 환불이므로 -5000원입니다. 이 구분이 사람의 정책 판단이고, 반복문과 분기문은 그 판단을 실행하는 코드입니다.\n\n### 완료 조건을 테스트로 확인합니다"
+  },
+  {
+   "id": "nb-s1-checks",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "주문별 기여액과 총합이 확정된 다섯 조건과 일치하는지 assert로 확인한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 리스트를 주문 id로 바로 찾을 수 있게 딕셔너리로 바꾼다\nby_id = dict(contributions)\n\n# 확정된 다섯 가지 정책 조건을 그대로 검증한다\nassert by_id[\"O102\"] == 8000\nassert by_id[\"O103\"] == -5000\nassert by_id[\"O104\"] == 0\nassert sum(by_id.values()) == 30000\nassert len(by_id) == len(orders)\n\nprint(\"5 policy checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert by_id[\"O102\"] == 8000"
+        },
+        {
+         "id": "s2",
+         "answer": "assert by_id[\"O103\"] == -5000"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert by_id[\"O102\"] == 8000",
+         "assert by_id[\"O103\"] == -5000"
+        ]
+       },
+       "static_output": "5 policy checks passed",
+       "reveal_on_complete": false,
+       "hints": [
+        "O102는 아직 `paid`이므로 +8000입니다.",
+        "O103만 승인된 환불이라 -5000입니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 리스트를 주문 id로 바로 찾을 수 있게 딕셔너리로 바꾼다\nby_id = dict(contributions)\n\n# 확정된 다섯 가지 정책 조건을 그대로 검증한다\nassert by_id[\"O102\"] == 8000\nassert by_id[\"O103\"] == -5000\nassert by_id[\"O104\"] == 0\nassert sum(by_id.values()) == 30000\nassert len(by_id) == len(orders)\n\nprint(\"5 policy checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "by_id = dict(contributions)"
+        },
+        {
+         "id": "s2",
+         "answer": "assert by_id[\"O102\"] == 8000"
+        },
+        {
+         "id": "s3",
+         "answer": "assert by_id[\"O104\"] == 0"
+        },
+        {
+         "id": "s4",
+         "answer": "assert sum(by_id.values()) == 30000"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "by_id = dict(contributions)",
+         "assert by_id[\"O102\"] == 8000",
+         "assert by_id[\"O104\"] == 0",
+         "assert sum(by_id.values()) == 30000"
+        ]
+       },
+       "distractors": [
+        "by_id = list(contributions)",
+        "assert by_id[\"O102\"] == -8000",
+        "assert by_id[\"O104\"] == 9000",
+        "assert sum(by_id.values()) == 63000"
+       ],
+       "static_output": "5 policy checks passed",
+       "reveal_on_complete": true,
+       "hints": [
+        "승인된 주문 두 건의 합계는 30000이며, O102는 요청만 있어 양수로 남습니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 리스트를 주문 id로 바로 찾을 수 있게 딕셔너리로 바꾼다\nby_id = dict(contributions)\n\n# 확정된 다섯 가지 정책 조건을 그대로 검증한다\nassert by_id[\"O102\"] == 8000\nassert by_id[\"O103\"] == -5000\nassert by_id[\"O104\"] == 0\nassert sum(by_id.values()) == 30000\nassert len(by_id) == len(orders)\n\nprint(\"5 policy checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 리스트를 주문 id로 바로 찾을 수 있게 딕셔너리로 바꾼다\nby_id = dict(contributions)\n\n# 확정된 다섯 가지 정책 조건을 그대로 검증한다\nassert by_id[\"O102\"] == 8000\nassert by_id[\"O103\"] == -5000\nassert by_id[\"O104\"] == 0\nassert sum(by_id.values()) == 30000\nassert len(by_id) == len(orders)\n\nprint(\"5 policy checks passed\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 리스트를 주문 id로 바로 찾을 수 있게 딕셔너리로 바꾼다\nby_id = dict(contributions)\n\n",
+         "# 확정된 다섯 가지 정책 조건을 그대로 검증한다\nassert by_id[\"O102\"] == 8000\nassert by_id[\"O103\"] == -5000\nassert by_id[\"O104\"] == 0\nassert sum(by_id.values()) == 30000\nassert len(by_id) == len(orders)\n\n",
+         "print(\"5 policy checks passed\")"
+        ]
+       },
+       "static_output": "5 policy checks passed",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s1-cards",
+   "type": "markdown",
+   "source": "테스트가 통과했다는 사실은 “우리 예시에 적어 둔 다섯 조건을 만족한다”는 뜻입니다. 모든 현실을 자동으로 보증한다는 뜻은 아닙니다. 새로운 상태 `chargeback`이 생기면 사람이 정책을 정한 뒤 코드와 테스트를 함께 확장해야 합니다.\n\n### 작업과 승인 시점을 정적 카드로 분류합니다\n\n같은 주문 작업도 행동의 위험에 따라 승인 시점이 달라집니다. 아래 카드는 이 예시에서의 경계이며, 실제 에이전트를 실행하거나 파일을 바꾸는 명령이 아닙니다.\n\n| AI 실행 가능 | 실행 전 승인 | 사람만 결정 |\n|---|---|---|\n| 합성 5행으로 함수 초안 작성 | 원본 주문 파일 덮어쓰기 | `chargeback`의 매출 반영 정책 |\n| 지정한 로컬 검증 계산 | 결과를 외부 시스템으로 전송 | 환불 요청만으로 매출을 뺄지 여부 |\n| 변경 뒤 정적 diff 작성 | 비용이 드는 서비스 호출 | 어떤 지표를 공식 보고값으로 쓸지 |\n\n```text\nstate=chargeback\ndecision=STOP\nreason=정책표에 없는 상태이므로 기여액을 추측할 수 없습니다.\nnext=업무 담당자의 상태 정의와 승인 기준을 요청합니다.\n```\n\n`STOP`은 실패를 감추는 값이 아니라, 코드로 결정할 근거가 없음을 드러내는 중단 기록입니다."
+  },
+  {
+   "id": "nb-s1-request",
+   "type": "markdown",
+   "source": "### 에이전트에게 맡길 작업의 경계를 문장으로 고정합니다\n\n이 상황에서 실제 요청은 다음처럼 쓸 수 있습니다.\n\n> 위 합성 주문 데이터와 확정된 상태별 기여 규칙을 사용해 `net_sales_by_order` 함수를 작성해 주세요. 수정 범위는 이 함수와 대응 테스트뿐입니다. 원본 입력은 바꾸지 말고, 알 수 없는 상태는 임의로 0원 처리하지 말고 `ValueError`를 내세요. 주문별 기여액과 총합을 보여 주고, O102=8000, O103=-5000, 총합=30000을 확인하는 테스트를 포함해 주세요. 먼저 변경할 동작을 세 줄로 요약한 뒤 diff를 제시해 주세요.\n\n이 요청에서 AI에게 맡긴 것은 함수와 테스트 작성입니다. 환불 정책, 수정 범위, 에러 처리, 승인 기준은 사람이 정했습니다.\n\n다음 요청에서는 방금 분류한 경계만 더 분명히 합니다.\n\n> 이 주문 작업을 AI 실행 가능·실행 전 승인·사람만 결정의 세 칸으로 분류하고, 불명확한 상태는 중단 사유로 남겨 주세요.\n\n이 요청을 반복하면서 상태 정의를 매번 다시 쓰게 된다면 지속 문서로 옮길 신호입니다. 다음 절에서는 이번 프롬프트의 목표·증거·제약·검증 구조를 보존하면서, 반복 정보와 이번 정보가 머무를 자리를 나눕니다."
+  },
+  {
+   "id": "nb-s1-outro",
+   "type": "markdown",
+   "source": "> **이 절의 결론**: AI 코딩 에이전트의 강점은 사람이 정한 판단을 빠르게 코드와 테스트로 옮기는 데 있습니다. 무엇이 맞는지 정하고 실행 증거를 승인하는 일까지 넘기면, 빠른 코드가 빠른 오답이 될 수 있습니다.\n\n### 데이터 안내\n\n이 절의 주문 값은 역할 분담과 환불 정책을 설명하기 위해 만든 합성 데이터입니다. 실제 개인·기업 데이터나 외부 데이터셋을 사용하지 않았습니다."
+  },
+  {
+   "id": "nb-s2-md-inspect",
+   "type": "markdown",
+   "source": "### 주문 로그의 문제를 먼저 눈으로 확인합니다\n\n아래 표는 학습을 위해 만든 가상 주문 로그입니다. 금액은 원 단위이고, 환불 금액도 원본에는 양수로 기록되어 있습니다.\n\n| order_id | ordered_at | status | amount |\n|---|---|---|---:|\n| A001 | 2026-03-02 | paid | 12000 |\n| A002 | 2026-03-03 | refunded | 7000 |\n| A003 | 2026-03-04 | cancelled | 9000 |\n| A004 | 2026-03-05 | paid | 빈 문자열 |\n| A005 | 2026-04-01 | paid | 15000 |\n| A005 | 2026-04-01 | paid | 15000 |"
+  },
+  {
+   "id": "nb-s2-inspect",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "주문 로그의 열 타입과 중복 주문을 먼저 확인한다",
+   "implementations": [
+    {
+     "stack": "pandas",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "import pandas as pd\n\n# 일부러 문자열·빈칸·중복이 섞인 원본 표를 만든다(정제 전 상태)\norders = pd.DataFrame(\n    {\n        \"order_id\": [\"A001\", \"A002\", \"A003\", \"A004\", \"A005\", \"A005\"],\n        \"ordered_at\": [\n            \"2026-03-02\",\n            \"2026-03-03\",\n            \"2026-03-04\",\n            \"2026-03-05\",\n            \"2026-04-01\",\n            \"2026-04-01\",\n        ],\n        \"status\": [\"paid\", \"refunded\", \"cancelled\", \"paid\", \"paid\", \"paid\"],\n        \"amount\": [\"12000\", \"7000\", \"9000\", \"\", \"15000\", \"15000\"],\n    }\n)\n\n# 먼저 각 열의 타입과 중복 주문 수부터 확인한다\nprint(orders.dtypes)\nprint(\"duplicate order_id:\", orders[\"order_id\"].duplicated().sum())",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "import pandas as pd"
+        },
+        {
+         "id": "s2",
+         "answer": "print(\"duplicate order_id:\", orders[\"order_id\"].duplicated().sum())"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "import pandas as pd",
+         "print(\"duplicate order_id:\", orders[\"order_id\"].duplicated().sum())"
+        ]
+       },
+       "static_output": "order_id      str\nordered_at    str\nstatus        str\namount        str\ndtype: object\nduplicate order_id: 1",
+       "reveal_on_complete": false,
+       "hints": [
+        "`import pandas as pd`로 pandas를 먼저 불러옵니다.",
+        "`duplicated().sum()`으로 중복 주문 건수를 셉니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "import pandas as pd\n\n# 일부러 문자열·빈칸·중복이 섞인 원본 표를 만든다(정제 전 상태)\norders = pd.DataFrame(\n    {\n        \"order_id\": [\"A001\", \"A002\", \"A003\", \"A004\", \"A005\", \"A005\"],\n        \"ordered_at\": [\n            \"2026-03-02\",\n            \"2026-03-03\",\n            \"2026-03-04\",\n            \"2026-03-05\",\n            \"2026-04-01\",\n            \"2026-04-01\",\n        ],\n        \"status\": [\"paid\", \"refunded\", \"cancelled\", \"paid\", \"paid\", \"paid\"],\n        \"amount\": [\"12000\", \"7000\", \"9000\", \"\", \"15000\", \"15000\"],\n    }\n)\n\n# 먼저 각 열의 타입과 중복 주문 수부터 확인한다\nprint(orders.dtypes)\nprint(\"duplicate order_id:\", orders[\"order_id\"].duplicated().sum())",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "\"status\": [\"paid\", \"refunded\", \"cancelled\", \"paid\", \"paid\", \"paid\"],"
+        },
+        {
+         "id": "s2",
+         "answer": "\"amount\": [\"12000\", \"7000\", \"9000\", \"\", \"15000\", \"15000\"],"
+        },
+        {
+         "id": "s3",
+         "answer": "print(orders.dtypes)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "\"status\": [\"paid\", \"refunded\", \"cancelled\", \"paid\", \"paid\", \"paid\"],",
+         "\"amount\": [\"12000\", \"7000\", \"9000\", \"\", \"15000\", \"15000\"],",
+         "print(orders.dtypes)"
+        ]
+       },
+       "distractors": [
+        "\"status\": [\"paid\", \"paid\", \"paid\", \"paid\", \"paid\", \"paid\"],",
+        "\"amount\": [12000, 7000, 9000, 0, 15000, 15000],",
+        "print(orders.types)"
+       ],
+       "static_output": "order_id      str\nordered_at    str\nstatus        str\namount        str\ndtype: object\nduplicate order_id: 1",
+       "reveal_on_complete": true,
+       "hints": [
+        "금액은 문자열로 읽어 타입 문제를 드러내야 하고, 중복은 A005가 두 번 등장합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "import pandas as pd\n\n# 일부러 문자열·빈칸·중복이 섞인 원본 표를 만든다(정제 전 상태)\norders = pd.DataFrame(\n    {\n        \"order_id\": [\"A001\", \"A002\", \"A003\", \"A004\", \"A005\", \"A005\"],\n        \"ordered_at\": [\n            \"2026-03-02\",\n            \"2026-03-03\",\n            \"2026-03-04\",\n            \"2026-03-05\",\n            \"2026-04-01\",\n            \"2026-04-01\",\n        ],\n        \"status\": [\"paid\", \"refunded\", \"cancelled\", \"paid\", \"paid\", \"paid\"],\n        \"amount\": [\"12000\", \"7000\", \"9000\", \"\", \"15000\", \"15000\"],\n    }\n)\n\n# 먼저 각 열의 타입과 중복 주문 수부터 확인한다\nprint(orders.dtypes)\nprint(\"duplicate order_id:\", orders[\"order_id\"].duplicated().sum())",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "import pandas as pd\n\n# 일부러 문자열·빈칸·중복이 섞인 원본 표를 만든다(정제 전 상태)\norders = pd.DataFrame(\n    {\n        \"order_id\": [\"A001\", \"A002\", \"A003\", \"A004\", \"A005\", \"A005\"],\n        \"ordered_at\": [\n            \"2026-03-02\",\n            \"2026-03-03\",\n            \"2026-03-04\",\n            \"2026-03-05\",\n            \"2026-04-01\",\n            \"2026-04-01\",\n        ],\n        \"status\": [\"paid\", \"refunded\", \"cancelled\", \"paid\", \"paid\", \"paid\"],\n        \"amount\": [\"12000\", \"7000\", \"9000\", \"\", \"15000\", \"15000\"],\n    }\n)\n\n# 먼저 각 열의 타입과 중복 주문 수부터 확인한다\nprint(orders.dtypes)\nprint(\"duplicate order_id:\", orders[\"order_id\"].duplicated().sum())"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "import pandas as pd\n\n",
+         "# 일부러 문자열·빈칸·중복이 섞인 원본 표를 만든다(정제 전 상태)\norders = pd.DataFrame(\n    {\n        \"order_id\": [\"A001\", \"A002\", \"A003\", \"A004\", \"A005\", \"A005\"],\n        \"ordered_at\": [\n            \"2026-03-02\",\n            \"2026-03-03\",\n            \"2026-03-04\",\n            \"2026-03-05\",\n            \"2026-04-01\",\n            \"2026-04-01\",\n        ],\n        \"status\": [\"paid\", \"refunded\", \"cancelled\", \"paid\", \"paid\", \"paid\"],\n        \"amount\": [\"12000\", \"7000\", \"9000\", \"\", \"15000\", \"15000\"],\n    }\n)\n\n",
+         "# 먼저 각 열의 타입과 중복 주문 수부터 확인한다\nprint(orders.dtypes)\nprint(\"duplicate order_id:\", orders[\"order_id\"].duplicated().sum())"
+        ]
+       },
+       "static_output": "order_id      str\nordered_at    str\nstatus        str\namount        str\ndtype: object\nduplicate order_id: 1",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s2-choices",
+   "type": "markdown",
+   "source": "날짜와 금액이 모두 문자열이고, `A005`가 두 번 등장합니다. 이 상태에서 \"월별 매출 코드를 만들어 주세요\"라고만 요청하면 중복·결측·환불 처리 방식이 AI의 추측에 맡겨집니다.\n\n### 막연한 요청이 만드는 선택지를 확인합니다\n\n> 이 데이터로 월별 매출을 구하는 코드를 개선해 주세요.\n\nAI가 어떤 선택을 해도 요청을 어겼다고 말하기 어렵습니다.\n\n| 결정할 항목 | 가능한 선택 1 | 가능한 선택 2 |\n|---|---|---|\n| 중복 주문 | 두 행 모두 계산 | 첫 행만 남김 |\n| 빈 금액 | 0으로 채움 | 제외하고 건수 보고 |\n| 취소 주문 | 금액에서 제외 | 0원으로 남김 |\n| 환불 주문 | 양수로 더함 | 음수로 차감 |\n\n이 선택들은 코딩 스타일이 아니라 매출의 정의를 바꿉니다. 사람이 먼저 정해야 합니다."
+  },
+  {
+   "id": "nb-s2-rules",
+   "type": "markdown",
+   "source": "### 확인된 규칙을 요청에 넣습니다\n\n> `orders` DataFrame에서 월별 순매출 표를 만드는 pandas 코드를 작성해 주세요.\n>\n> 현재 열은 `order_id`, `ordered_at`, `status`, `amount`이며 모두 문자열입니다. `order_id` 중복이 1건 있고 `amount`에는 빈 문자열이 1건 있습니다.\n>\n> 원본 `orders`는 수정하지 않습니다. 중복은 `order_id` 기준 첫 행만 남기고, `cancelled`는 제외하며, `refunded` 금액은 음수로 반영합니다. 빈 금액은 0으로 바꾸지 말고 계산에서 제외한 뒤 제외 건수를 출력합니다. pandas 외의 새 라이브러리는 사용하지 않습니다.\n>\n> 결과는 `month`, `net_sales` 두 열로 만들고 월순으로 정렬해 주세요. 중복 제거 건수, 결측 제외 건수, 결과 월 수, 순매출 총합을 출력하고, 이 네 값에 대한 `assert`도 작성해 주세요. 명시되지 않은 업무 규칙은 추측하지 말고 먼저 질문으로 남겨 주세요.\n\n이 요청은 코드를 어떻게 한 줄씩 쓰라고 지시하지 않습니다. 대신 결과를 바꾸는 정책과 확인 방법을 고정합니다."
+  },
+  {
+   "id": "nb-s2-md-clean",
+   "type": "markdown",
+   "source": "### 제안받은 코드를 읽습니다"
+  },
+  {
+   "id": "nb-s2-clean",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "중복 제거·타입 변환·환불 부호·월 집계를 pandas로 처리한다",
+   "implementations": [
+    {
+     "stack": "pandas",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 중복 주문을 없앤 뒤 날짜·금액을 올바른 타입으로 바꾼다\nclean = orders.drop_duplicates(\"order_id\", keep=\"first\").copy()\nclean[\"ordered_at\"] = pd.to_datetime(clean[\"ordered_at\"])\nclean[\"amount\"] = pd.to_numeric(clean[\"amount\"], errors=\"coerce\")\n\nduplicate_rows = len(orders) - len(clean)\nmissing_amount = int(clean[\"amount\"].isna().sum())\n\n# 취소 주문과 금액 결측 행을 빼고, 환불은 부호를 뒤집는다\nusable = clean.loc[\n    clean[\"status\"].ne(\"cancelled\") & clean[\"amount\"].notna()\n].copy()\nusable[\"signed_amount\"] = usable[\"amount\"]\nusable.loc[usable[\"status\"].eq(\"refunded\"), \"signed_amount\"] *= -1\nusable[\"month\"] = usable[\"ordered_at\"].dt.to_period(\"M\").astype(str)\n\n# 남은 주문을 월별로 묶어 순매출 합계를 낸다\nmonthly = (\n    usable.groupby(\"month\", as_index=False)[\"signed_amount\"]\n    .sum()\n    .rename(columns={\"signed_amount\": \"net_sales\"})\n    .sort_values(\"month\")\n)\nmonthly[\"net_sales\"] = monthly[\"net_sales\"].astype(\"int64\")\n\nprint(monthly.to_string(index=False))\nprint(\"duplicates removed:\", duplicate_rows)\nprint(\"missing amount excluded:\", missing_amount)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "clean[\"amount\"] = pd.to_numeric(clean[\"amount\"], errors=\"coerce\")"
+        },
+        {
+         "id": "s2",
+         "answer": "usable.loc[usable[\"status\"].eq(\"refunded\"), \"signed_amount\"] *= -1"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "clean[\"amount\"] = pd.to_numeric(clean[\"amount\"], errors=\"coerce\")",
+         "usable.loc[usable[\"status\"].eq(\"refunded\"), \"signed_amount\"] *= -1"
+        ]
+       },
+       "static_output": "  month  net_sales\n2026-03       5000\n2026-04      15000\nduplicates removed: 1\nmissing amount excluded: 1",
+       "reveal_on_complete": false,
+       "hints": [
+        "`errors=\"coerce\"`는 빈 문자열을 계산 가능한 결측 `NaN`으로 바꿉니다.",
+        "환불 행만 부호를 뒤집어 음수로 반영합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 중복 주문을 없앤 뒤 날짜·금액을 올바른 타입으로 바꾼다\nclean = orders.drop_duplicates(\"order_id\", keep=\"first\").copy()\nclean[\"ordered_at\"] = pd.to_datetime(clean[\"ordered_at\"])\nclean[\"amount\"] = pd.to_numeric(clean[\"amount\"], errors=\"coerce\")\n\nduplicate_rows = len(orders) - len(clean)\nmissing_amount = int(clean[\"amount\"].isna().sum())\n\n# 취소 주문과 금액 결측 행을 빼고, 환불은 부호를 뒤집는다\nusable = clean.loc[\n    clean[\"status\"].ne(\"cancelled\") & clean[\"amount\"].notna()\n].copy()\nusable[\"signed_amount\"] = usable[\"amount\"]\nusable.loc[usable[\"status\"].eq(\"refunded\"), \"signed_amount\"] *= -1\nusable[\"month\"] = usable[\"ordered_at\"].dt.to_period(\"M\").astype(str)\n\n# 남은 주문을 월별로 묶어 순매출 합계를 낸다\nmonthly = (\n    usable.groupby(\"month\", as_index=False)[\"signed_amount\"]\n    .sum()\n    .rename(columns={\"signed_amount\": \"net_sales\"})\n    .sort_values(\"month\")\n)\nmonthly[\"net_sales\"] = monthly[\"net_sales\"].astype(\"int64\")\n\nprint(monthly.to_string(index=False))\nprint(\"duplicates removed:\", duplicate_rows)\nprint(\"missing amount excluded:\", missing_amount)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "clean = orders.drop_duplicates(\"order_id\", keep=\"first\").copy()"
+        },
+        {
+         "id": "s2",
+         "answer": "clean[\"amount\"] = pd.to_numeric(clean[\"amount\"], errors=\"coerce\")"
+        },
+        {
+         "id": "s3",
+         "answer": "usable[\"signed_amount\"] = usable[\"amount\"]"
+        },
+        {
+         "id": "s4",
+         "answer": "usable.loc[usable[\"status\"].eq(\"refunded\"), \"signed_amount\"] *= -1"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "clean = orders.drop_duplicates(\"order_id\", keep=\"first\").copy()",
+         "clean[\"amount\"] = pd.to_numeric(clean[\"amount\"], errors=\"coerce\")",
+         "usable[\"signed_amount\"] = usable[\"amount\"]",
+         "usable.loc[usable[\"status\"].eq(\"refunded\"), \"signed_amount\"] *= -1"
+        ]
+       },
+       "distractors": [
+        "clean = orders.drop_duplicates(\"order_id\", keep=\"last\").copy()",
+        "clean[\"amount\"] = pd.to_numeric(clean[\"amount\"], errors=\"ignore\")",
+        "usable[\"signed_amount\"] = usable[\"status\"]",
+        "usable.loc[usable[\"status\"].eq(\"paid\"), \"signed_amount\"] *= -1"
+       ],
+       "static_output": "  month  net_sales\n2026-03       5000\n2026-04      15000\nduplicates removed: 1\nmissing amount excluded: 1",
+       "reveal_on_complete": true,
+       "hints": [
+        "중복은 첫 행만 남기고, 빈 금액은 `coerce`로 결측 처리하며, 환불만 음수로 뒤집습니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 중복 주문을 없앤 뒤 날짜·금액을 올바른 타입으로 바꾼다\nclean = orders.drop_duplicates(\"order_id\", keep=\"first\").copy()\nclean[\"ordered_at\"] = pd.to_datetime(clean[\"ordered_at\"])\nclean[\"amount\"] = pd.to_numeric(clean[\"amount\"], errors=\"coerce\")\n\nduplicate_rows = len(orders) - len(clean)\nmissing_amount = int(clean[\"amount\"].isna().sum())\n\n# 취소 주문과 금액 결측 행을 빼고, 환불은 부호를 뒤집는다\nusable = clean.loc[\n    clean[\"status\"].ne(\"cancelled\") & clean[\"amount\"].notna()\n].copy()\nusable[\"signed_amount\"] = usable[\"amount\"]\nusable.loc[usable[\"status\"].eq(\"refunded\"), \"signed_amount\"] *= -1\nusable[\"month\"] = usable[\"ordered_at\"].dt.to_period(\"M\").astype(str)\n\n# 남은 주문을 월별로 묶어 순매출 합계를 낸다\nmonthly = (\n    usable.groupby(\"month\", as_index=False)[\"signed_amount\"]\n    .sum()\n    .rename(columns={\"signed_amount\": \"net_sales\"})\n    .sort_values(\"month\")\n)\nmonthly[\"net_sales\"] = monthly[\"net_sales\"].astype(\"int64\")\n\nprint(monthly.to_string(index=False))\nprint(\"duplicates removed:\", duplicate_rows)\nprint(\"missing amount excluded:\", missing_amount)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 중복 주문을 없앤 뒤 날짜·금액을 올바른 타입으로 바꾼다\nclean = orders.drop_duplicates(\"order_id\", keep=\"first\").copy()\nclean[\"ordered_at\"] = pd.to_datetime(clean[\"ordered_at\"])\nclean[\"amount\"] = pd.to_numeric(clean[\"amount\"], errors=\"coerce\")\n\nduplicate_rows = len(orders) - len(clean)\nmissing_amount = int(clean[\"amount\"].isna().sum())\n\n# 취소 주문과 금액 결측 행을 빼고, 환불은 부호를 뒤집는다\nusable = clean.loc[\n    clean[\"status\"].ne(\"cancelled\") & clean[\"amount\"].notna()\n].copy()\nusable[\"signed_amount\"] = usable[\"amount\"]\nusable.loc[usable[\"status\"].eq(\"refunded\"), \"signed_amount\"] *= -1\nusable[\"month\"] = usable[\"ordered_at\"].dt.to_period(\"M\").astype(str)\n\n# 남은 주문을 월별로 묶어 순매출 합계를 낸다\nmonthly = (\n    usable.groupby(\"month\", as_index=False)[\"signed_amount\"]\n    .sum()\n    .rename(columns={\"signed_amount\": \"net_sales\"})\n    .sort_values(\"month\")\n)\nmonthly[\"net_sales\"] = monthly[\"net_sales\"].astype(\"int64\")\n\nprint(monthly.to_string(index=False))\nprint(\"duplicates removed:\", duplicate_rows)\nprint(\"missing amount excluded:\", missing_amount)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 중복 주문을 없앤 뒤 날짜·금액을 올바른 타입으로 바꾼다\nclean = orders.drop_duplicates(\"order_id\", keep=\"first\").copy()\nclean[\"ordered_at\"] = pd.to_datetime(clean[\"ordered_at\"])\nclean[\"amount\"] = pd.to_numeric(clean[\"amount\"], errors=\"coerce\")\n\n",
+         "duplicate_rows = len(orders) - len(clean)\nmissing_amount = int(clean[\"amount\"].isna().sum())\n\n",
+         "# 취소 주문과 금액 결측 행을 빼고, 환불은 부호를 뒤집는다\nusable = clean.loc[\n    clean[\"status\"].ne(\"cancelled\") & clean[\"amount\"].notna()\n].copy()\nusable[\"signed_amount\"] = usable[\"amount\"]\nusable.loc[usable[\"status\"].eq(\"refunded\"), \"signed_amount\"] *= -1\nusable[\"month\"] = usable[\"ordered_at\"].dt.to_period(\"M\").astype(str)\n\n",
+         "# 남은 주문을 월별로 묶어 순매출 합계를 낸다\nmonthly = (\n    usable.groupby(\"month\", as_index=False)[\"signed_amount\"]\n    .sum()\n    .rename(columns={\"signed_amount\": \"net_sales\"})\n    .sort_values(\"month\")\n)\nmonthly[\"net_sales\"] = monthly[\"net_sales\"].astype(\"int64\")\n\n",
+         "print(monthly.to_string(index=False))\nprint(\"duplicates removed:\", duplicate_rows)\nprint(\"missing amount excluded:\", missing_amount)"
+        ]
+       },
+       "static_output": "  month  net_sales\n2026-03       5000\n2026-04      15000\nduplicates removed: 1\nmissing amount excluded: 1",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s2-md-checks",
+   "type": "markdown",
+   "source": "코드에서 요청의 각 조건을 찾을 수 있습니다.\n\n- `drop_duplicates(...).copy()`는 중복 제거와 원본 보존을 함께 처리합니다.\n- `errors=\"coerce\"`는 빈 문자열을 계산 가능한 결측값 `NaN`으로 바꿉니다.\n- 취소 행은 필터로 제외하고 환불 행만 부호를 뒤집습니다.\n- 월별 결과와 제외 건수를 따로 출력해 판단 근거를 남깁니다.\n\n### 검증 기준을 코드로 실행합니다"
+  },
+  {
+   "id": "nb-s2-checks",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "중복·결측·월 수·순매출 총합을 요청에 적은 검증 기준으로 확인한다",
+   "implementations": [
+    {
+     "stack": "pandas",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 정책과 무관하게 paid 합에서 refunded 합을 빼 기대 총액을 따로 구한다\nexpected_total = int(\n    clean.loc[clean[\"status\"].eq(\"paid\"), \"amount\"].sum()\n    - clean.loc[clean[\"status\"].eq(\"refunded\"), \"amount\"].sum()\n)\n\n# 제거·제외 건수와 최종 순매출이 기대와 맞는지 확인한다\nassert duplicate_rows == 1\nassert missing_amount == 1\nassert len(monthly) == usable[\"month\"].nunique()\nassert monthly[\"net_sales\"].sum() == expected_total == 20_000\nassert clean[\"order_id\"].is_unique\n\nprint(\"all checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert duplicate_rows == 1"
+        },
+        {
+         "id": "s2",
+         "answer": "assert monthly[\"net_sales\"].sum() == expected_total == 20_000"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert duplicate_rows == 1",
+         "assert monthly[\"net_sales\"].sum() == expected_total == 20_000"
+        ]
+       },
+       "static_output": "all checks passed",
+       "reveal_on_complete": false,
+       "hints": [
+        "중복 제거는 정확히 1건입니다.",
+        "순매출 총합은 별도로 계산한 값과 같아야 하고 20,000원입니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 정책과 무관하게 paid 합에서 refunded 합을 빼 기대 총액을 따로 구한다\nexpected_total = int(\n    clean.loc[clean[\"status\"].eq(\"paid\"), \"amount\"].sum()\n    - clean.loc[clean[\"status\"].eq(\"refunded\"), \"amount\"].sum()\n)\n\n# 제거·제외 건수와 최종 순매출이 기대와 맞는지 확인한다\nassert duplicate_rows == 1\nassert missing_amount == 1\nassert len(monthly) == usable[\"month\"].nunique()\nassert monthly[\"net_sales\"].sum() == expected_total == 20_000\nassert clean[\"order_id\"].is_unique\n\nprint(\"all checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert duplicate_rows == 1"
+        },
+        {
+         "id": "s2",
+         "answer": "assert missing_amount == 1"
+        },
+        {
+         "id": "s3",
+         "answer": "assert len(monthly) == usable[\"month\"].nunique()"
+        },
+        {
+         "id": "s4",
+         "answer": "assert clean[\"order_id\"].is_unique"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert duplicate_rows == 1",
+         "assert missing_amount == 1",
+         "assert len(monthly) == usable[\"month\"].nunique()",
+         "assert clean[\"order_id\"].is_unique"
+        ]
+       },
+       "distractors": [
+        "assert duplicate_rows == 0",
+        "assert missing_amount == 0",
+        "assert len(monthly) == len(orders)",
+        "assert clean[\"amount\"].is_unique"
+       ],
+       "static_output": "all checks passed",
+       "reveal_on_complete": true,
+       "hints": [
+        "중복 1건, 결측 1건, 월 수는 usable 기준, 그리고 `order_id`는 유일해야 합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 정책과 무관하게 paid 합에서 refunded 합을 빼 기대 총액을 따로 구한다\nexpected_total = int(\n    clean.loc[clean[\"status\"].eq(\"paid\"), \"amount\"].sum()\n    - clean.loc[clean[\"status\"].eq(\"refunded\"), \"amount\"].sum()\n)\n\n# 제거·제외 건수와 최종 순매출이 기대와 맞는지 확인한다\nassert duplicate_rows == 1\nassert missing_amount == 1\nassert len(monthly) == usable[\"month\"].nunique()\nassert monthly[\"net_sales\"].sum() == expected_total == 20_000\nassert clean[\"order_id\"].is_unique\n\nprint(\"all checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 정책과 무관하게 paid 합에서 refunded 합을 빼 기대 총액을 따로 구한다\nexpected_total = int(\n    clean.loc[clean[\"status\"].eq(\"paid\"), \"amount\"].sum()\n    - clean.loc[clean[\"status\"].eq(\"refunded\"), \"amount\"].sum()\n)\n\n# 제거·제외 건수와 최종 순매출이 기대와 맞는지 확인한다\nassert duplicate_rows == 1\nassert missing_amount == 1\nassert len(monthly) == usable[\"month\"].nunique()\nassert monthly[\"net_sales\"].sum() == expected_total == 20_000\nassert clean[\"order_id\"].is_unique\n\nprint(\"all checks passed\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 정책과 무관하게 paid 합에서 refunded 합을 빼 기대 총액을 따로 구한다\nexpected_total = int(\n    clean.loc[clean[\"status\"].eq(\"paid\"), \"amount\"].sum()\n    - clean.loc[clean[\"status\"].eq(\"refunded\"), \"amount\"].sum()\n)\n\n",
+         "# 제거·제외 건수와 최종 순매출이 기대와 맞는지 확인한다\nassert duplicate_rows == 1\nassert missing_amount == 1\nassert len(monthly) == usable[\"month\"].nunique()\nassert monthly[\"net_sales\"].sum() == expected_total == 20_000\nassert clean[\"order_id\"].is_unique\n\n",
+         "print(\"all checks passed\")"
+        ]
+       },
+       "static_output": "all checks passed",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s2-harness",
+   "type": "markdown",
+   "source": "여기서 중요한 것은 AI가 코드를 만들어 줬다는 사실이 아닙니다. 요청에 적었던 완료 조건이 실제 출력과 `assert`로 이어졌다는 사실입니다. 다음에 다른 데이터로 같은 작업을 맡길 때도 프롬프트 문장을 그대로 외우기보다, **어떤 정책이 결과를 바꾸고 무엇으로 검증할지**부터 찾아야 합니다.\n\n### 반복 정보와 이번 정보를 서로 다른 자리에 둡니다\n\n월별 순매출 요청을 매달 반복한다면 목표·증거·불변 조건·권한·검증·질문 규칙을 매번 복사하는 동안 일부 문장이 빠질 수 있습니다. 이 절에서는 아직 재사용 스킬을 만들지 않습니다. 먼저 지속 정보가 머물 네 자리를 정적으로 나눠 봅니다.\n\n```text\nmonthly-net-sales/\n├── AGENTS.md\n├── CLAUDE.md\n├── docs/\n│   └── task-request-template.md\n└── tests/\n    └── test_monthly_net_sales.py\n```\n\n| 위치 | 반복해서 맡길 내용 | 이번 요청에 남길 내용 |\n|---|---|---|\n| `AGENTS.md` | 허용된 수정 범위, 원본 불변, 읽을 문서와 검증 명령의 짧은 라우팅 | 이번 달 파일명과 임시 오류 |\n| `CLAUDE.md` | 같은 저장소 경계와 검증 명령의 짧은 라우팅 | 이번 실행에서만 생긴 예외 |\n| `docs/task-request-template.md` | 목표·증거·불변·권한·검증·질문의 여섯 칸과 각 칸의 뜻 | 실제 월, 실제 파일, 현재 관찰값 |\n| `tests/test_monthly_net_sales.py` | 중복·결측·월별 합계처럼 이미 확정되어 기계적으로 판정할 조건 | 아직 결정되지 않은 업무 정책 |\n\n`AGENTS.md`와 `CLAUDE.md`는 긴 정책 전문을 복제하지 않고 관련 문서와 검사 위치를 가리킵니다. 두 파일의 문장은 행동 지침이며 운영체제 수준의 권한 차단을 자동으로 보장하지는 않습니다. 기계적으로 판정 가능한 조건만 테스트로 옮기고, 미확정 정책은 질문 칸에 남깁니다.\n\n다음은 기존 긴 요청에서 반복 여섯 항목을 분리한 전후 모습입니다.\n\n```text\n[이전 요청]\n목표=월별 순매출 표\n증거=열·타입·중복·결측\n불변=원본 보존·월 오름차순\n권한=지정 코드만, 네트워크·설치 없음\n검증=중복·결측·월 수·총합\n질문=명시되지 않은 정책은 추측 금지\n이번 값=2026년 3~4월, A001~A005\n\n[지속 자산으로 이동]\n목표·증거·불변·권한·검증·질문의 형식 → docs/task-request-template.md\n저장소 범위와 검증 명령 → AGENTS.md·CLAUDE.md\n확정된 다섯 판정 → tests/test_monthly_net_sales.py\n\n[다음 프롬프트]\ndocs/task-request-template.md를 따라 2026년 4월 입력을 검토해 주세요.\n현재 증거는 chargeback 1행이며, 이 상태의 매출 정책은 아직 미확정입니다.\n코드를 바꾸지 말고 필요한 정책 질문과 영향받는 검증만 제시해 주세요.\n```\n\n다음 요청은 템플릿 자체를 만드는 좁은 작업입니다.\n\n> 월별 순매출 요청에서 반복할 목표·증거·불변·권한·검증·질문 틀을 `docs/task-request-template.md`로 옮기고 임시 값은 자리표시자로 바꿔 주세요.\n\n문서로 옮겼다는 사실만으로 계산이 맞아지는 것은 아닙니다. 다음 절에서는 이 요청에서 확정한 시작일·테스트 계정·결측·원본·합계를 실제 회귀 테스트로 바꾸고, 정책이 미확정이면 계속 질문으로 남깁니다."
+  },
+  {
+   "id": "nb-s2-outro",
+   "type": "markdown",
+   "source": "> **이 절의 결론**: 좋은 요청은 AI가 더 그럴듯하게 말하도록 만드는 기술이 아니라, 사람이 결과의 의미와 완료 여부를 계속 통제하게 만드는 기술입니다."
+  },
+  {
+   "id": "nb-s3-md-draft",
+   "type": "markdown",
+   "source": "### 경계값과 테스트 계정을 넣은 작은 주문 표를 만듭니다\n\n아래는 검토 연습을 위해 만든 합성 데이터입니다. 시작일 주문, 환불, 결측 금액, 테스트 계정, 기간 밖 주문, 취소 주문을 한 행씩 넣었습니다.\n\n| order_id | ordered_at | status | amount | channel | is_test |\n|---|---|---|---:|---|---|\n| A01 | 2026-06-01 | paid | 12000 | web | False |\n| A02 | 2026-06-02 | refunded | 4000 | app | False |\n| A03 | 2026-06-03 | paid | 결측 | web | False |\n| A04 | 2026-06-04 | paid | 7000 | web | True |\n| A05 | 2026-05-31 | paid | 9000 | app | False |\n| A06 | 2026-06-05 | cancelled | 3000 | app | False |\n\n업무 담당자가 확인해 준 요구사항은 다음과 같습니다.\n\n- 2026-06-01 **당일을 포함**해 이후 주문을 봅니다.\n- 테스트 계정은 제외합니다.\n- `paid`는 양수, `refunded`는 음수로 반영합니다.\n- `cancelled`는 제외합니다.\n- 결측 금액은 합계에서 제외하되 제외 건수를 보고합니다.\n- 원본 여섯 행은 감사용으로 그대로 유지합니다.\n\n### AI가 만든 초안을 먼저 읽습니다"
+  },
+  {
+   "id": "nb-s3-draft",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "AI 초안이 시작일과 테스트 계정을 어떻게 처리하는지 실행으로 관찰한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "rows = [\n    {\"order_id\": \"A01\", \"ordered_at\": \"2026-06-01\", \"status\": \"paid\", \"amount\": 12000, \"channel\": \"web\", \"is_test\": False},\n    {\"order_id\": \"A02\", \"ordered_at\": \"2026-06-02\", \"status\": \"refunded\", \"amount\": 4000, \"channel\": \"app\", \"is_test\": False},\n    {\"order_id\": \"A03\", \"ordered_at\": \"2026-06-03\", \"status\": \"paid\", \"amount\": None, \"channel\": \"web\", \"is_test\": False},\n    {\"order_id\": \"A04\", \"ordered_at\": \"2026-06-04\", \"status\": \"paid\", \"amount\": 7000, \"channel\": \"web\", \"is_test\": True},\n    {\"order_id\": \"A05\", \"ordered_at\": \"2026-05-31\", \"status\": \"paid\", \"amount\": 9000, \"channel\": \"app\", \"is_test\": False},\n    {\"order_id\": \"A06\", \"ordered_at\": \"2026-06-05\", \"status\": \"cancelled\", \"amount\": 3000, \"channel\": \"app\", \"is_test\": False},\n]\n\n# AI가 만든 첫 초안 — 경계 날짜(> cutoff)와 결측 처리에 함정이 숨어 있다\ndef ai_draft(rows, cutoff):\n    # cutoff 이후·결제/환불·금액 있는 행만 고른다(> 는 경계일을 제외한다)\n    selected = [\n        row for row in rows\n        if row[\"ordered_at\"] > cutoff\n        and row[\"status\"] in {\"paid\", \"refunded\"}\n        and row[\"amount\"] is not None\n    ]\n    # 환불은 빼고 나머지는 더해 순매출을 만든다\n    total = sum(\n        -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n        for row in selected\n    )\n    return selected, total\n\n# 경계 날짜(2026-06-01) 주문 A01이 빠지는지 결과로 확인한다\nselected, total = ai_draft(rows, \"2026-06-01\")\nprint(\"selected:\", [row[\"order_id\"] for row in selected])\nprint(\"net_sales:\", total)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "if row[\"ordered_at\"] > cutoff"
+        },
+        {
+         "id": "s2",
+         "answer": "and row[\"amount\"] is not None"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "if row[\"ordered_at\"] > cutoff",
+         "and row[\"amount\"] is not None"
+        ]
+       },
+       "static_output": "selected: ['A02', 'A04']\nnet_sales: 3000",
+       "reveal_on_complete": false,
+       "hints": [
+        "`>`는 시작일을 제외합니다. 이 초안의 버그를 그대로 관찰합니다.",
+        "이 초안은 `is_test` 필터가 없어 결측만 걸러냅니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "rows = [\n    {\"order_id\": \"A01\", \"ordered_at\": \"2026-06-01\", \"status\": \"paid\", \"amount\": 12000, \"channel\": \"web\", \"is_test\": False},\n    {\"order_id\": \"A02\", \"ordered_at\": \"2026-06-02\", \"status\": \"refunded\", \"amount\": 4000, \"channel\": \"app\", \"is_test\": False},\n    {\"order_id\": \"A03\", \"ordered_at\": \"2026-06-03\", \"status\": \"paid\", \"amount\": None, \"channel\": \"web\", \"is_test\": False},\n    {\"order_id\": \"A04\", \"ordered_at\": \"2026-06-04\", \"status\": \"paid\", \"amount\": 7000, \"channel\": \"web\", \"is_test\": True},\n    {\"order_id\": \"A05\", \"ordered_at\": \"2026-05-31\", \"status\": \"paid\", \"amount\": 9000, \"channel\": \"app\", \"is_test\": False},\n    {\"order_id\": \"A06\", \"ordered_at\": \"2026-06-05\", \"status\": \"cancelled\", \"amount\": 3000, \"channel\": \"app\", \"is_test\": False},\n]\n\n# AI가 만든 첫 초안 — 경계 날짜(> cutoff)와 결측 처리에 함정이 숨어 있다\ndef ai_draft(rows, cutoff):\n    # cutoff 이후·결제/환불·금액 있는 행만 고른다(> 는 경계일을 제외한다)\n    selected = [\n        row for row in rows\n        if row[\"ordered_at\"] > cutoff\n        and row[\"status\"] in {\"paid\", \"refunded\"}\n        and row[\"amount\"] is not None\n    ]\n    # 환불은 빼고 나머지는 더해 순매출을 만든다\n    total = sum(\n        -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n        for row in selected\n    )\n    return selected, total\n\n# 경계 날짜(2026-06-01) 주문 A01이 빠지는지 결과로 확인한다\nselected, total = ai_draft(rows, \"2026-06-01\")\nprint(\"selected:\", [row[\"order_id\"] for row in selected])\nprint(\"net_sales:\", total)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "if row[\"ordered_at\"] > cutoff"
+        },
+        {
+         "id": "s2",
+         "answer": "and row[\"status\"] in {\"paid\", \"refunded\"}"
+        },
+        {
+         "id": "s3",
+         "answer": "and row[\"amount\"] is not None"
+        },
+        {
+         "id": "s4",
+         "answer": "selected, total = ai_draft(rows, \"2026-06-01\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "if row[\"ordered_at\"] > cutoff",
+         "and row[\"status\"] in {\"paid\", \"refunded\"}",
+         "and row[\"amount\"] is not None",
+         "selected, total = ai_draft(rows, \"2026-06-01\")"
+        ]
+       },
+       "distractors": [
+        "if row[\"ordered_at\"] >= cutoff",
+        "and row[\"status\"] in {\"paid\", \"cancelled\"}",
+        "and not row[\"is_test\"]",
+        "selected, total = ai_draft(rows, \"2026-06-05\")"
+       ],
+       "static_output": "selected: ['A02', 'A04']\nnet_sales: 3000",
+       "reveal_on_complete": true,
+       "hints": [
+        "이 셀은 버그가 있는 초안 그대로입니다. `>`와 누락된 `is_test` 필터를 바꾸지 않고 관찰합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "rows = [\n    {\"order_id\": \"A01\", \"ordered_at\": \"2026-06-01\", \"status\": \"paid\", \"amount\": 12000, \"channel\": \"web\", \"is_test\": False},\n    {\"order_id\": \"A02\", \"ordered_at\": \"2026-06-02\", \"status\": \"refunded\", \"amount\": 4000, \"channel\": \"app\", \"is_test\": False},\n    {\"order_id\": \"A03\", \"ordered_at\": \"2026-06-03\", \"status\": \"paid\", \"amount\": None, \"channel\": \"web\", \"is_test\": False},\n    {\"order_id\": \"A04\", \"ordered_at\": \"2026-06-04\", \"status\": \"paid\", \"amount\": 7000, \"channel\": \"web\", \"is_test\": True},\n    {\"order_id\": \"A05\", \"ordered_at\": \"2026-05-31\", \"status\": \"paid\", \"amount\": 9000, \"channel\": \"app\", \"is_test\": False},\n    {\"order_id\": \"A06\", \"ordered_at\": \"2026-06-05\", \"status\": \"cancelled\", \"amount\": 3000, \"channel\": \"app\", \"is_test\": False},\n]\n\n# AI가 만든 첫 초안 — 경계 날짜(> cutoff)와 결측 처리에 함정이 숨어 있다\ndef ai_draft(rows, cutoff):\n    # cutoff 이후·결제/환불·금액 있는 행만 고른다(> 는 경계일을 제외한다)\n    selected = [\n        row for row in rows\n        if row[\"ordered_at\"] > cutoff\n        and row[\"status\"] in {\"paid\", \"refunded\"}\n        and row[\"amount\"] is not None\n    ]\n    # 환불은 빼고 나머지는 더해 순매출을 만든다\n    total = sum(\n        -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n        for row in selected\n    )\n    return selected, total\n\n# 경계 날짜(2026-06-01) 주문 A01이 빠지는지 결과로 확인한다\nselected, total = ai_draft(rows, \"2026-06-01\")\nprint(\"selected:\", [row[\"order_id\"] for row in selected])\nprint(\"net_sales:\", total)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "rows = [\n    {\"order_id\": \"A01\", \"ordered_at\": \"2026-06-01\", \"status\": \"paid\", \"amount\": 12000, \"channel\": \"web\", \"is_test\": False},\n    {\"order_id\": \"A02\", \"ordered_at\": \"2026-06-02\", \"status\": \"refunded\", \"amount\": 4000, \"channel\": \"app\", \"is_test\": False},\n    {\"order_id\": \"A03\", \"ordered_at\": \"2026-06-03\", \"status\": \"paid\", \"amount\": None, \"channel\": \"web\", \"is_test\": False},\n    {\"order_id\": \"A04\", \"ordered_at\": \"2026-06-04\", \"status\": \"paid\", \"amount\": 7000, \"channel\": \"web\", \"is_test\": True},\n    {\"order_id\": \"A05\", \"ordered_at\": \"2026-05-31\", \"status\": \"paid\", \"amount\": 9000, \"channel\": \"app\", \"is_test\": False},\n    {\"order_id\": \"A06\", \"ordered_at\": \"2026-06-05\", \"status\": \"cancelled\", \"amount\": 3000, \"channel\": \"app\", \"is_test\": False},\n]\n\n# AI가 만든 첫 초안 — 경계 날짜(> cutoff)와 결측 처리에 함정이 숨어 있다\ndef ai_draft(rows, cutoff):\n    # cutoff 이후·결제/환불·금액 있는 행만 고른다(> 는 경계일을 제외한다)\n    selected = [\n        row for row in rows\n        if row[\"ordered_at\"] > cutoff\n        and row[\"status\"] in {\"paid\", \"refunded\"}\n        and row[\"amount\"] is not None\n    ]\n    # 환불은 빼고 나머지는 더해 순매출을 만든다\n    total = sum(\n        -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n        for row in selected\n    )\n    return selected, total\n\n# 경계 날짜(2026-06-01) 주문 A01이 빠지는지 결과로 확인한다\nselected, total = ai_draft(rows, \"2026-06-01\")\nprint(\"selected:\", [row[\"order_id\"] for row in selected])\nprint(\"net_sales:\", total)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "rows = [\n    {\"order_id\": \"A01\", \"ordered_at\": \"2026-06-01\", \"status\": \"paid\", \"amount\": 12000, \"channel\": \"web\", \"is_test\": False},\n    {\"order_id\": \"A02\", \"ordered_at\": \"2026-06-02\", \"status\": \"refunded\", \"amount\": 4000, \"channel\": \"app\", \"is_test\": False},\n    {\"order_id\": \"A03\", \"ordered_at\": \"2026-06-03\", \"status\": \"paid\", \"amount\": None, \"channel\": \"web\", \"is_test\": False},\n    {\"order_id\": \"A04\", \"ordered_at\": \"2026-06-04\", \"status\": \"paid\", \"amount\": 7000, \"channel\": \"web\", \"is_test\": True},\n    {\"order_id\": \"A05\", \"ordered_at\": \"2026-05-31\", \"status\": \"paid\", \"amount\": 9000, \"channel\": \"app\", \"is_test\": False},\n    {\"order_id\": \"A06\", \"ordered_at\": \"2026-06-05\", \"status\": \"cancelled\", \"amount\": 3000, \"channel\": \"app\", \"is_test\": False},\n]\n\n",
+         "# AI가 만든 첫 초안 — 경계 날짜(> cutoff)와 결측 처리에 함정이 숨어 있다\ndef ai_draft(rows, cutoff):\n    # cutoff 이후·결제/환불·금액 있는 행만 고른다(> 는 경계일을 제외한다)\n    selected = [\n        row for row in rows\n        if row[\"ordered_at\"] > cutoff\n        and row[\"status\"] in {\"paid\", \"refunded\"}\n        and row[\"amount\"] is not None\n    ]\n    # 환불은 빼고 나머지는 더해 순매출을 만든다\n    total = sum(\n        -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n        for row in selected\n    )\n    return selected, total\n\n",
+         "# 경계 날짜(2026-06-01) 주문 A01이 빠지는지 결과로 확인한다\nselected, total = ai_draft(rows, \"2026-06-01\")\nprint(\"selected:\", [row[\"order_id\"] for row in selected])\nprint(\"net_sales:\", total)"
+        ]
+       },
+       "static_output": "selected: ['A02', 'A04']\nnet_sales: 3000",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s3-md-assert",
+   "type": "markdown",
+   "source": "이 코드를 한 문장으로 읽으면 다음과 같습니다.\n\n> 시작일보다 늦고, 상태가 결제 또는 환불이며, 금액이 있는 행만 남긴 뒤 순매출을 더합니다.\n\n문장으로 바꾸자 요구사항과 다른 곳이 보입니다.\n\n- `>` 때문에 시작일 A01이 빠졌습니다. 요구사항은 시작일 포함이므로 `>=`여야 합니다.\n- `is_test` 조건이 없어 테스트 주문 A04가 들어왔습니다.\n- 결측 A03을 제외했지만 몇 건을 제외했는지 남기지 않았습니다.\n\n### 작은 테스트가 조용한 오류를 소리 내게 합니다\n\n> **의도적 에러 셀 — `intentional_error: true`**: 아래 셀은 수정 전 초안이 시작일 주문을 놓친다는 사실을 관찰하기 위해 일부러 실패시킵니다. 실패 직후 원인을 `>` 경계 조건으로 좁히고, 이어지는 diff에서 `>=`와 테스트 계정 제외를 적용합니다."
+  },
+  {
+   "id": "nb-s3-assert",
+   "type": "code",
+   "intentional_error": true,
+   "learning_objective": "시작일 주문 A01이 사라졌다는 사실을 작은 테스트로 드러낸다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 초안이 경계 날짜 주문 A01을 담았는지 단언으로 확인한다\ntry:\n    assert any(row[\"order_id\"] == \"A01\" for row in selected), (\n        \"boundary-date order A01 disappeared\"\n    )\n# 빠졌다면 여기서 실패를 잡아 원인을 드러낸다\nexcept AssertionError as error:\n    print(\"AssertionError:\", error)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert any(row[\"order_id\"] == \"A01\" for row in selected), ("
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert any(row[\"order_id\"] == \"A01\" for row in selected), ("
+        ]
+       },
+       "static_output": "AssertionError: boundary-date order A01 disappeared",
+       "reveal_on_complete": false,
+       "hints": [
+        "시작일 주문 A01이 남았는지 확인하는 단언입니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 초안이 경계 날짜 주문 A01을 담았는지 단언으로 확인한다\ntry:\n    assert any(row[\"order_id\"] == \"A01\" for row in selected), (\n        \"boundary-date order A01 disappeared\"\n    )\n# 빠졌다면 여기서 실패를 잡아 원인을 드러낸다\nexcept AssertionError as error:\n    print(\"AssertionError:\", error)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert any(row[\"order_id\"] == \"A01\" for row in selected), ("
+        },
+        {
+         "id": "s2",
+         "answer": "except AssertionError as error:"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert any(row[\"order_id\"] == \"A01\" for row in selected), (",
+         "except AssertionError as error:"
+        ]
+       },
+       "distractors": [
+        "assert all(row[\"order_id\"] == \"A01\" for row in selected), (",
+        "except ValueError as error:"
+       ],
+       "static_output": "AssertionError: boundary-date order A01 disappeared",
+       "reveal_on_complete": true,
+       "hints": [
+        "`any`로 A01 존재를 확인하고 `AssertionError`를 잡아 출력합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 초안이 경계 날짜 주문 A01을 담았는지 단언으로 확인한다\ntry:\n    assert any(row[\"order_id\"] == \"A01\" for row in selected), (\n        \"boundary-date order A01 disappeared\"\n    )\n# 빠졌다면 여기서 실패를 잡아 원인을 드러낸다\nexcept AssertionError as error:\n    print(\"AssertionError:\", error)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 초안이 경계 날짜 주문 A01을 담았는지 단언으로 확인한다\ntry:\n    assert any(row[\"order_id\"] == \"A01\" for row in selected), (\n        \"boundary-date order A01 disappeared\"\n    )\n# 빠졌다면 여기서 실패를 잡아 원인을 드러낸다\nexcept AssertionError as error:\n    print(\"AssertionError:\", error)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 초안이 경계 날짜 주문 A01을 담았는지 단언으로 확인한다\ntry:\n    assert any(row[\"order_id\"] == \"A01\" for row in selected), (\n        \"boundary-date order A01 disappeared\"\n    )\n# 빠졌다면 여기서 실패를 잡아 원인을 드러낸다\nexcept AssertionError as error:\n    print(\"AssertionError:\", error)"
+        ]
+       },
+       "static_output": "AssertionError: boundary-date order A01 disappeared",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s3-md-fixed",
+   "type": "markdown",
+   "source": "이 에러는 학습을 위해 의도적으로 만든 실패입니다. 코드가 실행되지 않은 것이 아니라, 실행은 됐지만 시작일 행이 빠졌다는 의미 오류를 테스트가 발견했습니다. 이어지는 수정에서는 `>`를 `>=`로 바꾸고 테스트 계정 필터와 결측 보고를 추가해야 합니다.\n\n### 업무 판단을 확인한 뒤 diff를 검토합니다\n\n결측 금액은 합계에서 제외하고 건수를 출력한다는 답을 받았다고 하겠습니다. 수정의 핵심은 다음 diff에 드러납니다.\n\n```diff\n- if row[\"ordered_at\"] > cutoff\n+ if row[\"ordered_at\"] >= cutoff\n  and row[\"status\"] in {\"paid\", \"refunded\"}\n- and row[\"amount\"] is not None\n+ and not row[\"is_test\"]\n\n+ missing_amount = sum(\n+     row[\"ordered_at\"] >= cutoff\n+     and row[\"status\"] in {\"paid\", \"refunded\"}\n+     and not row[\"is_test\"]\n+     and row[\"amount\"] is None\n+     for row in rows\n+ )\n```\n\ndiff를 볼 때 “줄이 몇 개 바뀌었는가”보다 “각 요구사항이 어느 줄에 구현되었는가”를 찾습니다.\n\n### 수정된 함수를 다시 실행합니다"
+  },
+  {
+   "id": "nb-s3-fixed",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "시작일 포함·테스트 계정 제외·결측 보고를 반영해 함수를 수정한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 고친 판본 — 경계 포함(>=), 테스트 주문 제외, 결측은 조용히 넘기지 않고 센다\ndef summarize_orders(rows, cutoff):\n    eligible = [\n        row for row in rows\n        if row[\"ordered_at\"] >= cutoff\n        and row[\"status\"] in {\"paid\", \"refunded\"}\n        and not row[\"is_test\"]\n    ]\n    # 금액이 없는 행 수를 따로 세고, 합계 계산에서는 뺀다\n    missing_amount = sum(row[\"amount\"] is None for row in eligible)\n    usable = [row for row in eligible if row[\"amount\"] is not None]\n    total = sum(\n        -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n        for row in usable\n    )\n    return usable, missing_amount, total\n\n# A01이 포함되고 결측 1건이 집계되는지 확인한다\nusable, missing_amount, total = summarize_orders(rows, \"2026-06-01\")\n\nprint(\"usable:\", [row[\"order_id\"] for row in usable])\nprint(\"missing amount excluded:\", missing_amount)\nprint(\"net_sales:\", total)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "if row[\"ordered_at\"] >= cutoff"
+        },
+        {
+         "id": "s2",
+         "answer": "and not row[\"is_test\"]"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "if row[\"ordered_at\"] >= cutoff",
+         "and not row[\"is_test\"]"
+        ]
+       },
+       "static_output": "usable: ['A01', 'A02']\nmissing amount excluded: 1\nnet_sales: 8000",
+       "reveal_on_complete": false,
+       "hints": [
+        "시작일 포함은 `>=`입니다.",
+        "테스트 계정은 `not row[\"is_test\"]`로 제외합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 고친 판본 — 경계 포함(>=), 테스트 주문 제외, 결측은 조용히 넘기지 않고 센다\ndef summarize_orders(rows, cutoff):\n    eligible = [\n        row for row in rows\n        if row[\"ordered_at\"] >= cutoff\n        and row[\"status\"] in {\"paid\", \"refunded\"}\n        and not row[\"is_test\"]\n    ]\n    # 금액이 없는 행 수를 따로 세고, 합계 계산에서는 뺀다\n    missing_amount = sum(row[\"amount\"] is None for row in eligible)\n    usable = [row for row in eligible if row[\"amount\"] is not None]\n    total = sum(\n        -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n        for row in usable\n    )\n    return usable, missing_amount, total\n\n# A01이 포함되고 결측 1건이 집계되는지 확인한다\nusable, missing_amount, total = summarize_orders(rows, \"2026-06-01\")\n\nprint(\"usable:\", [row[\"order_id\"] for row in usable])\nprint(\"missing amount excluded:\", missing_amount)\nprint(\"net_sales:\", total)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "if row[\"ordered_at\"] >= cutoff"
+        },
+        {
+         "id": "s2",
+         "answer": "and not row[\"is_test\"]"
+        },
+        {
+         "id": "s3",
+         "answer": "missing_amount = sum(row[\"amount\"] is None for row in eligible)"
+        },
+        {
+         "id": "s4",
+         "answer": "usable = [row for row in eligible if row[\"amount\"] is not None]"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "if row[\"ordered_at\"] >= cutoff",
+         "and not row[\"is_test\"]",
+         "missing_amount = sum(row[\"amount\"] is None for row in eligible)",
+         "usable = [row for row in eligible if row[\"amount\"] is not None]"
+        ]
+       },
+       "distractors": [
+        "if row[\"ordered_at\"] > cutoff",
+        "and row[\"is_test\"]",
+        "missing_amount = sum(row[\"amount\"] is not None for row in eligible)",
+        "usable = [row for row in eligible if row[\"amount\"] is None]"
+       ],
+       "static_output": "usable: ['A01', 'A02']\nmissing amount excluded: 1\nnet_sales: 8000",
+       "reveal_on_complete": true,
+       "hints": [
+        "경계는 `>=`, 테스트 계정은 제외, 결측은 제외 전에 건수만 세어 보고합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 고친 판본 — 경계 포함(>=), 테스트 주문 제외, 결측은 조용히 넘기지 않고 센다\ndef summarize_orders(rows, cutoff):\n    eligible = [\n        row for row in rows\n        if row[\"ordered_at\"] >= cutoff\n        and row[\"status\"] in {\"paid\", \"refunded\"}\n        and not row[\"is_test\"]\n    ]\n    # 금액이 없는 행 수를 따로 세고, 합계 계산에서는 뺀다\n    missing_amount = sum(row[\"amount\"] is None for row in eligible)\n    usable = [row for row in eligible if row[\"amount\"] is not None]\n    total = sum(\n        -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n        for row in usable\n    )\n    return usable, missing_amount, total\n\n# A01이 포함되고 결측 1건이 집계되는지 확인한다\nusable, missing_amount, total = summarize_orders(rows, \"2026-06-01\")\n\nprint(\"usable:\", [row[\"order_id\"] for row in usable])\nprint(\"missing amount excluded:\", missing_amount)\nprint(\"net_sales:\", total)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 고친 판본 — 경계 포함(>=), 테스트 주문 제외, 결측은 조용히 넘기지 않고 센다\ndef summarize_orders(rows, cutoff):\n    eligible = [\n        row for row in rows\n        if row[\"ordered_at\"] >= cutoff\n        and row[\"status\"] in {\"paid\", \"refunded\"}\n        and not row[\"is_test\"]\n    ]\n    # 금액이 없는 행 수를 따로 세고, 합계 계산에서는 뺀다\n    missing_amount = sum(row[\"amount\"] is None for row in eligible)\n    usable = [row for row in eligible if row[\"amount\"] is not None]\n    total = sum(\n        -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n        for row in usable\n    )\n    return usable, missing_amount, total\n\n# A01이 포함되고 결측 1건이 집계되는지 확인한다\nusable, missing_amount, total = summarize_orders(rows, \"2026-06-01\")\n\nprint(\"usable:\", [row[\"order_id\"] for row in usable])\nprint(\"missing amount excluded:\", missing_amount)\nprint(\"net_sales:\", total)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 고친 판본 — 경계 포함(>=), 테스트 주문 제외, 결측은 조용히 넘기지 않고 센다\ndef summarize_orders(rows, cutoff):\n    eligible = [\n        row for row in rows\n        if row[\"ordered_at\"] >= cutoff\n        and row[\"status\"] in {\"paid\", \"refunded\"}\n        and not row[\"is_test\"]\n    ]\n    # 금액이 없는 행 수를 따로 세고, 합계 계산에서는 뺀다\n    missing_amount = sum(row[\"amount\"] is None for row in eligible)\n    usable = [row for row in eligible if row[\"amount\"] is not None]\n    total = sum(\n        -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n        for row in usable\n    )\n    return usable, missing_amount, total\n\n",
+         "# A01이 포함되고 결측 1건이 집계되는지 확인한다\nusable, missing_amount, total = summarize_orders(rows, \"2026-06-01\")\n\n",
+         "print(\"usable:\", [row[\"order_id\"] for row in usable])\nprint(\"missing amount excluded:\", missing_amount)\nprint(\"net_sales:\", total)"
+        ]
+       },
+       "static_output": "usable: ['A01', 'A02']\nmissing amount excluded: 1\nnet_sales: 8000",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s3-md-checks",
+   "type": "markdown",
+   "source": "A01의 +12000원과 A02의 -4000원이 합쳐져 8000원이 됩니다. A03은 결측 건수에는 포함되지만 합계에서는 제외됩니다. 테스트 계정 A04, 기간 밖 A05, 취소 A06은 들어오지 않습니다.\n\n이 예시의 날짜는 모두 `YYYY-MM-DD` 형식이라 문자열 비교와 날짜 순서가 일치합니다. 형식이 섞이거나 시각·시간대가 포함된 실제 데이터에서는 문자열을 그대로 비교하지 말고 날짜 타입으로 파싱한 뒤 경계를 확인해야 합니다.\n\n### 요구사항과 테스트를 한 줄씩 대응시킵니다"
+  },
+  {
+   "id": "nb-s3-checks",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "읽기에서 발견한 위험을 다섯 개의 회귀 검증으로 고정한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 리뷰 결과가 확정된 다섯 조건과 맞는지 검증한다\nassert [row[\"order_id\"] for row in usable] == [\"A01\", \"A02\"]\nassert missing_amount == 1\nassert total == 8000\nassert len(rows) == 6\nassert rows[0][\"ordered_at\"] == \"2026-06-01\"\n\nprint(\"5 review checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert [row[\"order_id\"] for row in usable] == [\"A01\", \"A02\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "assert total == 8000"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert [row[\"order_id\"] for row in usable] == [\"A01\", \"A02\"]",
+         "assert total == 8000"
+        ]
+       },
+       "static_output": "5 review checks passed",
+       "reveal_on_complete": false,
+       "hints": [
+        "수정 뒤 남는 주문은 A01, A02입니다.",
+        "A01 +12000과 A02 -4000을 합쳐 8000입니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 리뷰 결과가 확정된 다섯 조건과 맞는지 검증한다\nassert [row[\"order_id\"] for row in usable] == [\"A01\", \"A02\"]\nassert missing_amount == 1\nassert total == 8000\nassert len(rows) == 6\nassert rows[0][\"ordered_at\"] == \"2026-06-01\"\n\nprint(\"5 review checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert [row[\"order_id\"] for row in usable] == [\"A01\", \"A02\"]"
+        },
+        {
+         "id": "s2",
+         "answer": "assert missing_amount == 1"
+        },
+        {
+         "id": "s3",
+         "answer": "assert total == 8000"
+        },
+        {
+         "id": "s4",
+         "answer": "assert rows[0][\"ordered_at\"] == \"2026-06-01\""
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert [row[\"order_id\"] for row in usable] == [\"A01\", \"A02\"]",
+         "assert missing_amount == 1",
+         "assert total == 8000",
+         "assert rows[0][\"ordered_at\"] == \"2026-06-01\""
+        ]
+       },
+       "distractors": [
+        "assert [row[\"order_id\"] for row in usable] == [\"A02\", \"A04\"]",
+        "assert missing_amount == 0",
+        "assert total == 3000",
+        "assert rows[0][\"ordered_at\"] == \"2026-05-31\""
+       ],
+       "static_output": "5 review checks passed",
+       "reveal_on_complete": true,
+       "hints": [
+        "시작일·테스트 계정·결측·합계·원본 보존을 각각 한 줄로 고정합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 리뷰 결과가 확정된 다섯 조건과 맞는지 검증한다\nassert [row[\"order_id\"] for row in usable] == [\"A01\", \"A02\"]\nassert missing_amount == 1\nassert total == 8000\nassert len(rows) == 6\nassert rows[0][\"ordered_at\"] == \"2026-06-01\"\n\nprint(\"5 review checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 리뷰 결과가 확정된 다섯 조건과 맞는지 검증한다\nassert [row[\"order_id\"] for row in usable] == [\"A01\", \"A02\"]\nassert missing_amount == 1\nassert total == 8000\nassert len(rows) == 6\nassert rows[0][\"ordered_at\"] == \"2026-06-01\"\n\nprint(\"5 review checks passed\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 리뷰 결과가 확정된 다섯 조건과 맞는지 검증한다\nassert [row[\"order_id\"] for row in usable] == [\"A01\", \"A02\"]\nassert missing_amount == 1\nassert total == 8000\nassert len(rows) == 6\nassert rows[0][\"ordered_at\"] == \"2026-06-01\"\n\n",
+         "print(\"5 review checks passed\")"
+        ]
+       },
+       "static_output": "5 review checks passed",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s3-tests",
+   "type": "markdown",
+   "source": "이 테스트는 읽기에서 발견한 위험을 그대로 코드로 옮겼습니다. 시작일, 테스트 계정, 결측, 합계, 원본 보존이 각각 확인됩니다.\n\n확정된 다섯 주장을 다음 정적 테스트 파일 조각으로 옮길 수 있습니다. 아래는 플랫폼에서 읽고 판정하는 예시이며 실제 테스트 러너를 호출하지 않습니다.\n\n```python\n# tests/test_monthly_sales_boundaries.py\ndef test_boundary_date_is_included():\n    usable, _, _ = summarize_orders(rows, \"2026-06-01\")\n    assert \"A01\" in [row[\"order_id\"] for row in usable]\n\ndef test_test_account_is_excluded():\n    usable, _, _ = summarize_orders(rows, \"2026-06-01\")\n    assert \"A04\" not in [row[\"order_id\"] for row in usable]\n\ndef test_missing_amount_is_reported():\n    _, missing_amount, _ = summarize_orders(rows, \"2026-06-01\")\n    assert missing_amount == 1\n\ndef test_input_is_preserved():\n    assert len(rows) == 6 and rows[0][\"ordered_at\"] == \"2026-06-01\"\n\ndef test_net_sales_matches_policy():\n    _, _, total = summarize_orders(rows, \"2026-06-01\")\n    assert total == 8_000\n```\n\n```text\ndraft: 2 failed, 3 passed\n- test_boundary_date_is_included\n- test_test_account_is_excluded\n\nfixed: 5 passed\n```\n\n수정 전 두 실패는 기존 `>` 조건과 누락된 `is_test` 필터를 정확히 가리킵니다. 수정 뒤 다섯 검사가 통과해도 결측 처리 정책을 테스트가 스스로 결정한 것은 아닙니다. 담당자가 “합계에서 제외하고 건수를 보고한다”고 확인했기 때문에 그 결과만 회귀 계약이 됐습니다.\n\n### 되묻기에도 근거를 붙입니다\n\nAI에게 다시 요청할 때는 “틀렸으니 고쳐 주세요”보다 다음처럼 씁니다.\n\n> 초안 실행 결과에서 A01이 빠지고 A04가 들어왔습니다. 원인은 날짜 조건이 `>`이고 `is_test` 필터가 없기 때문입니다. 시작일을 포함하도록 `>=`로 바꾸고 테스트 계정을 제외해 주세요. `amount` 결측은 합계에서 제외하되 제외 건수를 반환하세요. 수정 전에는 3000원, 요구사항대로라면 8000원입니다. 변경 diff와 위 다섯 검증의 실행 결과를 함께 보여 주세요. 그 밖의 필터 규칙은 바꾸지 마세요.\n\n이 요청은 AI에게 판단을 다시 맡기지 않습니다. 관찰한 입력, 원인, 확인된 정책, 기대 결과를 연결해 수정 범위를 좁힙니다.\n\n반복되는 다섯 주장은 이제 테스트 파일에 있으므로 다음 요청은 더 짧고 구체적으로 쓸 수 있습니다.\n\n> 검토에서 확정한 다섯 주장을 회귀 테스트로 옮기고, 수정 전에는 날짜 경계와 테스트 계정 검사가 실제로 실패하는지 보여 주세요.\n\n테스트는 어떤 종류의 주장을 자동으로 확인할 수 있는지 구체화했습니다. 다음 절에서는 API 존재, 실제 스키마, 지표 정의, 환경, 성능처럼 주장 종류가 달라지면 필요한 증거도 달라진다는 점으로 넓힙니다."
+  },
+  {
+   "id": "nb-s3-outro",
+   "type": "markdown",
+   "source": "> **이 절의 결론**: 코드를 잘 생성하게 만드는 것보다, 생성된 코드가 어떤 행을 바꾸는지 설명하고 작은 반례로 확인하는 능력이 더 오래 갑니다. 읽기·검토·테스트·되묻기의 루프를 통과하지 않은 코드는 아직 승인할 코드가 아닙니다.\n\n### 데이터 안내\n\n이 절의 주문 데이터는 경계값·결측·테스트 계정 검토를 위해 만든 합성 데이터입니다. 실제 개인·기업 데이터나 외부 데이터셋을 사용하지 않았습니다."
+  },
+  {
+   "id": "nb-s4-md-method",
+   "type": "markdown",
+   "source": "### 존재하지 않는 메서드는 최소 실행으로 잡습니다\n\n아래 코드는 학습을 위해 일부러 틀리게 만들었습니다. 파이썬 리스트에는 `average()` 메서드가 없습니다."
+  },
+  {
+   "id": "nb-s4-method",
+   "type": "code",
+   "intentional_error": true,
+   "learning_objective": "존재하지 않는 list.average() 호출이 AttributeError로 잡히는 것을 관찰한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "scores = [3.5, 4.0, 5.0, 4.5]\n\n# 리스트에는 .average()가 없다 — 흔한 착각을 일부러 실행해 본다\ntry:\n    mean_score = scores.average()\nexcept AttributeError as error:\n    print(type(error).__name__ + \":\", error)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "mean_score = scores.average()"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "mean_score = scores.average()"
+        ]
+       },
+       "static_output": "AttributeError: 'list' object has no attribute 'average'",
+       "reveal_on_complete": false,
+       "hints": [
+        "리스트에는 `average()` 메서드가 없어 호출이 실패합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "scores = [3.5, 4.0, 5.0, 4.5]\n\n# 리스트에는 .average()가 없다 — 흔한 착각을 일부러 실행해 본다\ntry:\n    mean_score = scores.average()\nexcept AttributeError as error:\n    print(type(error).__name__ + \":\", error)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "mean_score = scores.average()"
+        },
+        {
+         "id": "s2",
+         "answer": "except AttributeError as error:"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "mean_score = scores.average()",
+         "except AttributeError as error:"
+        ]
+       },
+       "distractors": [
+        "mean_score = scores.mean()",
+        "except ValueError as error:"
+       ],
+       "static_output": "AttributeError: 'list' object has no attribute 'average'",
+       "reveal_on_complete": true,
+       "hints": [
+        "없는 메서드는 `AttributeError`로 즉시 드러납니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "scores = [3.5, 4.0, 5.0, 4.5]\n\n# 리스트에는 .average()가 없다 — 흔한 착각을 일부러 실행해 본다\ntry:\n    mean_score = scores.average()\nexcept AttributeError as error:\n    print(type(error).__name__ + \":\", error)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "scores = [3.5, 4.0, 5.0, 4.5]\n\n# 리스트에는 .average()가 없다 — 흔한 착각을 일부러 실행해 본다\ntry:\n    mean_score = scores.average()\nexcept AttributeError as error:\n    print(type(error).__name__ + \":\", error)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "scores = [3.5, 4.0, 5.0, 4.5]\n\n",
+         "# 리스트에는 .average()가 없다 — 흔한 착각을 일부러 실행해 본다\ntry:\n    mean_score = scores.average()\nexcept AttributeError as error:\n    print(type(error).__name__ + \":\", error)"
+        ]
+       },
+       "static_output": "AttributeError: 'list' object has no attribute 'average'",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s4-md-mean",
+   "type": "markdown",
+   "source": "에러 메시지는 실패한 객체가 `list`이고, 없는 속성 이름이 `average`라고 알려 줍니다. 수정은 AI의 자신감이 아니라 파이썬이 제공하는 실제 동작에 근거해야 합니다."
+  },
+  {
+   "id": "nb-s4-mean",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "실제로 제공되는 statistics.mean으로 평균을 올바르게 계산한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 평균은 직접 구현하지 말고 표준 라이브러리를 쓴다\nfrom statistics import mean\n\nscores = [3.5, 4.0, 5.0, 4.5]\nprint(f\"mean={mean(scores):.2f}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "from statistics import mean"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "from statistics import mean"
+        ]
+       },
+       "static_output": "mean=4.25",
+       "reveal_on_complete": false,
+       "hints": [
+        "평균은 표준 라이브러리 `statistics.mean`으로 구합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 평균은 직접 구현하지 말고 표준 라이브러리를 쓴다\nfrom statistics import mean\n\nscores = [3.5, 4.0, 5.0, 4.5]\nprint(f\"mean={mean(scores):.2f}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "from statistics import mean"
+        },
+        {
+         "id": "s2",
+         "answer": "print(f\"mean={mean(scores):.2f}\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "from statistics import mean",
+         "print(f\"mean={mean(scores):.2f}\")"
+        ]
+       },
+       "distractors": [
+        "from statistics import median",
+        "print(f\"mean={mean(scores)}\")"
+       ],
+       "static_output": "mean=4.25",
+       "reveal_on_complete": true,
+       "hints": [
+        "`statistics.mean`을 불러오고 소수 둘째 자리까지 출력합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 평균은 직접 구현하지 말고 표준 라이브러리를 쓴다\nfrom statistics import mean\n\nscores = [3.5, 4.0, 5.0, 4.5]\nprint(f\"mean={mean(scores):.2f}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 평균은 직접 구현하지 말고 표준 라이브러리를 쓴다\nfrom statistics import mean\n\nscores = [3.5, 4.0, 5.0, 4.5]\nprint(f\"mean={mean(scores):.2f}\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 평균은 직접 구현하지 말고 표준 라이브러리를 쓴다\nfrom statistics import mean\n\n",
+         "scores = [3.5, 4.0, 5.0, 4.5]\nprint(f\"mean={mean(scores):.2f}\")"
+        ]
+       },
+       "static_output": "mean=4.25",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s4-md-keyerror",
+   "type": "markdown",
+   "source": "### 실제 열과 AI가 가정한 열을 비교합니다\n\n다음은 매출 지표의 의미 차이를 확인하기 위해 만든 합성 상품 데이터입니다.\n\n| sku | net_sales | cost | units | region | returned |\n|---|---:|---:|---:|---|---|\n| P01 | 100 | 60 | 10 | east | False |\n| P02 | 900 | 810 | 1 | west | False |\n| P03 | 200 | 150 | 4 | east | True |\n\nAI가 실제 스키마를 보지 않고 `revenue` 열이 있다고 가정했다고 해 보겠습니다."
+  },
+  {
+   "id": "nb-s4-keyerror",
+   "type": "code",
+   "intentional_error": true,
+   "learning_objective": "가정한 열 revenue가 실제 스키마에 없어 KeyError가 나는 것을 관찰한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# net_sales는 있지만 revenue라는 키는 없는 레코드\nrow = {\n    \"sku\": \"P01\",\n    \"net_sales\": 100,\n    \"cost\": 60,\n    \"units\": 10,\n    \"region\": \"east\",\n    \"returned\": False,\n}\n\n# 없는 키를 읽으면 KeyError가 난다 — 오타나 스키마 불일치의 신호다\ntry:\n    print(row[\"revenue\"])\nexcept KeyError as error:\n    print(type(error).__name__ + \":\", error)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "print(row[\"revenue\"])"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "print(row[\"revenue\"])"
+        ]
+       },
+       "static_output": "KeyError: 'revenue'",
+       "reveal_on_complete": false,
+       "hints": [
+        "이 행에는 `revenue` 열이 없어 대괄호 조회가 실패합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# net_sales는 있지만 revenue라는 키는 없는 레코드\nrow = {\n    \"sku\": \"P01\",\n    \"net_sales\": 100,\n    \"cost\": 60,\n    \"units\": 10,\n    \"region\": \"east\",\n    \"returned\": False,\n}\n\n# 없는 키를 읽으면 KeyError가 난다 — 오타나 스키마 불일치의 신호다\ntry:\n    print(row[\"revenue\"])\nexcept KeyError as error:\n    print(type(error).__name__ + \":\", error)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "print(row[\"revenue\"])"
+        },
+        {
+         "id": "s2",
+         "answer": "except KeyError as error:"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "print(row[\"revenue\"])",
+         "except KeyError as error:"
+        ]
+       },
+       "distractors": [
+        "print(row.get(\"revenue\"))",
+        "except AttributeError as error:"
+       ],
+       "static_output": "KeyError: 'revenue'",
+       "reveal_on_complete": true,
+       "hints": [
+        "없는 열을 대괄호로 읽으면 `KeyError`로 드러납니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# net_sales는 있지만 revenue라는 키는 없는 레코드\nrow = {\n    \"sku\": \"P01\",\n    \"net_sales\": 100,\n    \"cost\": 60,\n    \"units\": 10,\n    \"region\": \"east\",\n    \"returned\": False,\n}\n\n# 없는 키를 읽으면 KeyError가 난다 — 오타나 스키마 불일치의 신호다\ntry:\n    print(row[\"revenue\"])\nexcept KeyError as error:\n    print(type(error).__name__ + \":\", error)",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# net_sales는 있지만 revenue라는 키는 없는 레코드\nrow = {\n    \"sku\": \"P01\",\n    \"net_sales\": 100,\n    \"cost\": 60,\n    \"units\": 10,\n    \"region\": \"east\",\n    \"returned\": False,\n}\n\n# 없는 키를 읽으면 KeyError가 난다 — 오타나 스키마 불일치의 신호다\ntry:\n    print(row[\"revenue\"])\nexcept KeyError as error:\n    print(type(error).__name__ + \":\", error)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# net_sales는 있지만 revenue라는 키는 없는 레코드\nrow = {\n    \"sku\": \"P01\",\n    \"net_sales\": 100,\n    \"cost\": 60,\n    \"units\": 10,\n    \"region\": \"east\",\n    \"returned\": False,\n}\n\n",
+         "# 없는 키를 읽으면 KeyError가 난다 — 오타나 스키마 불일치의 신호다\ntry:\n    print(row[\"revenue\"])\nexcept KeyError as error:\n    print(type(error).__name__ + \":\", error)"
+        ]
+       },
+       "static_output": "KeyError: 'revenue'",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s4-md-margin",
+   "type": "markdown",
+   "source": "이 오류는 열 이름을 `net_sales`로 바꾸면 사라집니다. 하지만 열의 존재만 맞춘다고 계산의 뜻까지 맞는 것은 아닙니다.\n\n### 두 가지 이익률이 모두 실행되는 것을 봅니다\n\n반품된 P03은 이 예시의 이익률 집계에서 제외한다는 정책이 확인되었다고 하겠습니다. 남은 P01과 P02를 두 방식으로 계산합니다."
+  },
+  {
+   "id": "nb-s4-margin",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "행별 이익률 평균과 전체 이익률이 모두 실행되지만 값이 다름을 관찰한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "products = [\n    {\"sku\": \"P01\", \"net_sales\": 100, \"cost\": 60, \"units\": 10, \"region\": \"east\", \"returned\": False},\n    {\"sku\": \"P02\", \"net_sales\": 900, \"cost\": 810, \"units\": 1, \"region\": \"west\", \"returned\": False},\n    {\"sku\": \"P03\", \"net_sales\": 200, \"cost\": 150, \"units\": 4, \"region\": \"east\", \"returned\": True},\n]\n\n# 반품된 상품은 마진 계산에서 제외한다\nusable = [row for row in products if not row[\"returned\"]]\n\n# 방식 A: 각 상품 마진을 먼저 구해 평균낸다(작은 매출에 큰 가중이 실린다)\nrow_margins = [\n    (row[\"net_sales\"] - row[\"cost\"]) / row[\"net_sales\"]\n    for row in usable\n]\nrow_mean_margin = sum(row_margins) / len(row_margins)\n\n# 방식 B: 전체 매출·원가를 합친 뒤 하나의 마진을 구한다\ntotal_sales = sum(row[\"net_sales\"] for row in usable)\ntotal_cost = sum(row[\"cost\"] for row in usable)\naggregate_margin = (total_sales - total_cost) / total_sales\n\nprint(f\"row_mean_margin: {row_mean_margin:.3f}\")\nprint(f\"aggregate_margin: {aggregate_margin:.3f}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "usable = [row for row in products if not row[\"returned\"]]"
+        },
+        {
+         "id": "s2",
+         "answer": "aggregate_margin = (total_sales - total_cost) / total_sales"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "usable = [row for row in products if not row[\"returned\"]]",
+         "aggregate_margin = (total_sales - total_cost) / total_sales"
+        ]
+       },
+       "static_output": "row_mean_margin: 0.250\naggregate_margin: 0.130",
+       "reveal_on_complete": false,
+       "hints": [
+        "반품된 P03은 이 집계에서 제외합니다.",
+        "전체 이익률은 총매출을 분모로 씁니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "products = [\n    {\"sku\": \"P01\", \"net_sales\": 100, \"cost\": 60, \"units\": 10, \"region\": \"east\", \"returned\": False},\n    {\"sku\": \"P02\", \"net_sales\": 900, \"cost\": 810, \"units\": 1, \"region\": \"west\", \"returned\": False},\n    {\"sku\": \"P03\", \"net_sales\": 200, \"cost\": 150, \"units\": 4, \"region\": \"east\", \"returned\": True},\n]\n\n# 반품된 상품은 마진 계산에서 제외한다\nusable = [row for row in products if not row[\"returned\"]]\n\n# 방식 A: 각 상품 마진을 먼저 구해 평균낸다(작은 매출에 큰 가중이 실린다)\nrow_margins = [\n    (row[\"net_sales\"] - row[\"cost\"]) / row[\"net_sales\"]\n    for row in usable\n]\nrow_mean_margin = sum(row_margins) / len(row_margins)\n\n# 방식 B: 전체 매출·원가를 합친 뒤 하나의 마진을 구한다\ntotal_sales = sum(row[\"net_sales\"] for row in usable)\ntotal_cost = sum(row[\"cost\"] for row in usable)\naggregate_margin = (total_sales - total_cost) / total_sales\n\nprint(f\"row_mean_margin: {row_mean_margin:.3f}\")\nprint(f\"aggregate_margin: {aggregate_margin:.3f}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "usable = [row for row in products if not row[\"returned\"]]"
+        },
+        {
+         "id": "s2",
+         "answer": "row_mean_margin = sum(row_margins) / len(row_margins)"
+        },
+        {
+         "id": "s3",
+         "answer": "total_sales = sum(row[\"net_sales\"] for row in usable)"
+        },
+        {
+         "id": "s4",
+         "answer": "aggregate_margin = (total_sales - total_cost) / total_sales"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "usable = [row for row in products if not row[\"returned\"]]",
+         "row_mean_margin = sum(row_margins) / len(row_margins)",
+         "total_sales = sum(row[\"net_sales\"] for row in usable)",
+         "aggregate_margin = (total_sales - total_cost) / total_sales"
+        ]
+       },
+       "distractors": [
+        "usable = [row for row in products if row[\"returned\"]]",
+        "row_mean_margin = sum(row_margins)",
+        "total_sales = sum(row[\"cost\"] for row in usable)",
+        "aggregate_margin = (total_sales - total_cost) / total_cost"
+       ],
+       "static_output": "row_mean_margin: 0.250\naggregate_margin: 0.130",
+       "reveal_on_complete": true,
+       "hints": [
+        "행별 평균은 각 행을 같은 비중으로, 전체 이익률은 총매출을 분모로 계산합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "products = [\n    {\"sku\": \"P01\", \"net_sales\": 100, \"cost\": 60, \"units\": 10, \"region\": \"east\", \"returned\": False},\n    {\"sku\": \"P02\", \"net_sales\": 900, \"cost\": 810, \"units\": 1, \"region\": \"west\", \"returned\": False},\n    {\"sku\": \"P03\", \"net_sales\": 200, \"cost\": 150, \"units\": 4, \"region\": \"east\", \"returned\": True},\n]\n\n# 반품된 상품은 마진 계산에서 제외한다\nusable = [row for row in products if not row[\"returned\"]]\n\n# 방식 A: 각 상품 마진을 먼저 구해 평균낸다(작은 매출에 큰 가중이 실린다)\nrow_margins = [\n    (row[\"net_sales\"] - row[\"cost\"]) / row[\"net_sales\"]\n    for row in usable\n]\nrow_mean_margin = sum(row_margins) / len(row_margins)\n\n# 방식 B: 전체 매출·원가를 합친 뒤 하나의 마진을 구한다\ntotal_sales = sum(row[\"net_sales\"] for row in usable)\ntotal_cost = sum(row[\"cost\"] for row in usable)\naggregate_margin = (total_sales - total_cost) / total_sales\n\nprint(f\"row_mean_margin: {row_mean_margin:.3f}\")\nprint(f\"aggregate_margin: {aggregate_margin:.3f}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "products = [\n    {\"sku\": \"P01\", \"net_sales\": 100, \"cost\": 60, \"units\": 10, \"region\": \"east\", \"returned\": False},\n    {\"sku\": \"P02\", \"net_sales\": 900, \"cost\": 810, \"units\": 1, \"region\": \"west\", \"returned\": False},\n    {\"sku\": \"P03\", \"net_sales\": 200, \"cost\": 150, \"units\": 4, \"region\": \"east\", \"returned\": True},\n]\n\n# 반품된 상품은 마진 계산에서 제외한다\nusable = [row for row in products if not row[\"returned\"]]\n\n# 방식 A: 각 상품 마진을 먼저 구해 평균낸다(작은 매출에 큰 가중이 실린다)\nrow_margins = [\n    (row[\"net_sales\"] - row[\"cost\"]) / row[\"net_sales\"]\n    for row in usable\n]\nrow_mean_margin = sum(row_margins) / len(row_margins)\n\n# 방식 B: 전체 매출·원가를 합친 뒤 하나의 마진을 구한다\ntotal_sales = sum(row[\"net_sales\"] for row in usable)\ntotal_cost = sum(row[\"cost\"] for row in usable)\naggregate_margin = (total_sales - total_cost) / total_sales\n\nprint(f\"row_mean_margin: {row_mean_margin:.3f}\")\nprint(f\"aggregate_margin: {aggregate_margin:.3f}\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "products = [\n    {\"sku\": \"P01\", \"net_sales\": 100, \"cost\": 60, \"units\": 10, \"region\": \"east\", \"returned\": False},\n    {\"sku\": \"P02\", \"net_sales\": 900, \"cost\": 810, \"units\": 1, \"region\": \"west\", \"returned\": False},\n    {\"sku\": \"P03\", \"net_sales\": 200, \"cost\": 150, \"units\": 4, \"region\": \"east\", \"returned\": True},\n]\n\n",
+         "# 반품된 상품은 마진 계산에서 제외한다\nusable = [row for row in products if not row[\"returned\"]]\n\n",
+         "# 방식 A: 각 상품 마진을 먼저 구해 평균낸다(작은 매출에 큰 가중이 실린다)\nrow_margins = [\n    (row[\"net_sales\"] - row[\"cost\"]) / row[\"net_sales\"]\n    for row in usable\n]\nrow_mean_margin = sum(row_margins) / len(row_margins)\n\n",
+         "# 방식 B: 전체 매출·원가를 합친 뒤 하나의 마진을 구한다\ntotal_sales = sum(row[\"net_sales\"] for row in usable)\ntotal_cost = sum(row[\"cost\"] for row in usable)\naggregate_margin = (total_sales - total_cost) / total_sales\n\n",
+         "print(f\"row_mean_margin: {row_mean_margin:.3f}\")\nprint(f\"aggregate_margin: {aggregate_margin:.3f}\")"
+        ]
+       },
+       "static_output": "row_mean_margin: 0.250\naggregate_margin: 0.130",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s4-md-schema",
+   "type": "markdown",
+   "source": "두 코드 모두 에러 없이 실행됩니다. 0.250은 P01의 40%와 P02의 10%를 같은 무게로 평균낸 값입니다. 0.130은 총매출 1000과 총원가 870으로 계산한 전체 이익률입니다. 어떤 값이 “정답”인지는 보고서의 지표 정의에 달려 있습니다.\n\n이런 차이는 AI에게 “확실합니까?”라고 묻는 것으로 해결되지 않습니다. 요구사항을 다음처럼 되물어야 합니다.\n\n> 여기서 평균 이익률은 상품 행마다 같은 가중치를 주는 단순 평균입니까, 매출 규모를 반영한 전체 이익률입니까? 현재 합성 데이터에서는 각각 0.250과 0.130으로 다릅니다. 보고서 정의를 확인하기 전에는 한쪽을 선택하지 않겠습니다.\n\n### 가정을 코드 바깥에 숨기지 않습니다\n\n아래 검증은 스키마와 계산 정의를 분리해 확인합니다."
+  },
+  {
+   "id": "nb-s4-schema",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "스키마 일치와 계산 정의를 분리해 검증한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 스키마(필수 키)는 자동 검증되지만, 어느 마진이 옳은지는 사람이 정한다\nrequired = {\"sku\", \"net_sales\", \"cost\", \"units\", \"region\", \"returned\"}\nactual = set(products[0])\n\nassert required <= actual\nassert all(row[\"net_sales\"] > 0 for row in usable)\nassert round(row_mean_margin, 3) == 0.250\nassert round(aggregate_margin, 3) == 0.130\n# 두 마진이 실제로 다르다는 점을 남겨 지표 선택이 중요함을 표시한다\nassert row_mean_margin != aggregate_margin\n\nprint(\"schema valid; metric choice still requires a human definition\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "required = {\"sku\", \"net_sales\", \"cost\", \"units\", \"region\", \"returned\"}"
+        },
+        {
+         "id": "s2",
+         "answer": "assert row_mean_margin != aggregate_margin"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "required = {\"sku\", \"net_sales\", \"cost\", \"units\", \"region\", \"returned\"}",
+         "assert row_mean_margin != aggregate_margin"
+        ]
+       },
+       "static_output": "schema valid; metric choice still requires a human definition",
+       "reveal_on_complete": false,
+       "hints": [
+        "필요한 열 집합을 실제 열과 비교합니다.",
+        "두 이익률이 서로 다르다는 사실 자체를 검증합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 스키마(필수 키)는 자동 검증되지만, 어느 마진이 옳은지는 사람이 정한다\nrequired = {\"sku\", \"net_sales\", \"cost\", \"units\", \"region\", \"returned\"}\nactual = set(products[0])\n\nassert required <= actual\nassert all(row[\"net_sales\"] > 0 for row in usable)\nassert round(row_mean_margin, 3) == 0.250\nassert round(aggregate_margin, 3) == 0.130\n# 두 마진이 실제로 다르다는 점을 남겨 지표 선택이 중요함을 표시한다\nassert row_mean_margin != aggregate_margin\n\nprint(\"schema valid; metric choice still requires a human definition\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "actual = set(products[0])"
+        },
+        {
+         "id": "s2",
+         "answer": "assert required <= actual"
+        },
+        {
+         "id": "s3",
+         "answer": "assert round(row_mean_margin, 3) == 0.250"
+        },
+        {
+         "id": "s4",
+         "answer": "assert round(aggregate_margin, 3) == 0.130"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "actual = set(products[0])",
+         "assert required <= actual",
+         "assert round(row_mean_margin, 3) == 0.250",
+         "assert round(aggregate_margin, 3) == 0.130"
+        ]
+       },
+       "distractors": [
+        "actual = set(products)",
+        "assert required >= actual",
+        "assert round(row_mean_margin, 3) == 0.130",
+        "assert round(aggregate_margin, 3) == 0.250"
+       ],
+       "static_output": "schema valid; metric choice still requires a human definition",
+       "reveal_on_complete": true,
+       "hints": [
+        "열 존재는 부분집합으로, 두 이익률 값은 각각 0.250과 0.130으로 확인합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 스키마(필수 키)는 자동 검증되지만, 어느 마진이 옳은지는 사람이 정한다\nrequired = {\"sku\", \"net_sales\", \"cost\", \"units\", \"region\", \"returned\"}\nactual = set(products[0])\n\nassert required <= actual\nassert all(row[\"net_sales\"] > 0 for row in usable)\nassert round(row_mean_margin, 3) == 0.250\nassert round(aggregate_margin, 3) == 0.130\n# 두 마진이 실제로 다르다는 점을 남겨 지표 선택이 중요함을 표시한다\nassert row_mean_margin != aggregate_margin\n\nprint(\"schema valid; metric choice still requires a human definition\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 스키마(필수 키)는 자동 검증되지만, 어느 마진이 옳은지는 사람이 정한다\nrequired = {\"sku\", \"net_sales\", \"cost\", \"units\", \"region\", \"returned\"}\nactual = set(products[0])\n\nassert required <= actual\nassert all(row[\"net_sales\"] > 0 for row in usable)\nassert round(row_mean_margin, 3) == 0.250\nassert round(aggregate_margin, 3) == 0.130\n# 두 마진이 실제로 다르다는 점을 남겨 지표 선택이 중요함을 표시한다\nassert row_mean_margin != aggregate_margin\n\nprint(\"schema valid; metric choice still requires a human definition\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 스키마(필수 키)는 자동 검증되지만, 어느 마진이 옳은지는 사람이 정한다\nrequired = {\"sku\", \"net_sales\", \"cost\", \"units\", \"region\", \"returned\"}\nactual = set(products[0])\n\n",
+         "assert required <= actual\nassert all(row[\"net_sales\"] > 0 for row in usable)\nassert round(row_mean_margin, 3) == 0.250\nassert round(aggregate_margin, 3) == 0.130\n# 두 마진이 실제로 다르다는 점을 남겨 지표 선택이 중요함을 표시한다\nassert row_mean_margin != aggregate_margin\n\n",
+         "print(\"schema valid; metric choice still requires a human definition\")"
+        ]
+       },
+       "static_output": "schema valid; metric choice still requires a human definition",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s4-evidence",
+   "type": "markdown",
+   "source": "테스트는 두 값이 계산대로 나왔다는 사실을 확인합니다. 어느 지표를 써야 하는지는 테스트가 정하지 않습니다. 이 구분이 중요합니다. 기계는 구현의 일관성을 확인하고, 사람은 지표의 뜻을 승인합니다.\n\n### 주장 유형마다 최소 증거를 대응시킵니다\n\n이번 절의 세 실패를 지속 기준과 대조하면 다음과 같습니다.\n\n| 주장 유형 | `docs/evidence-policy.md`의 최소 증거 | 이번 관찰 | 현재 판정 |\n|---|---|---|---|\n| API 존재 | 현재 환경에서 작은 값으로 최소 실행 | `scores.average()`가 `AttributeError` | `average` 주장은 반려 |\n| 실제 스키마 | 입력의 열·키를 직접 출력 | `revenue`가 없고 `net_sales`가 있음 | 열 가정 반려 |\n| 계산 정의 | 손계산 가능한 반례와 대조식 | 0.250과 0.130이 모두 정상 출력 | 사람의 지표 정의 필요 |\n| 환경 호환 | lockfile과 지정 테스트 | 이 절에는 프로젝트 환경 증거 없음 | 미검증 |\n| 성능 | 같은 입력·환경·반복 횟수의 측정 | 측정 결과 없음 | 자동화 승격 금지 |\n\n```text\napi_exists: REJECTED\nschema_match: REJECTED\nformula_outputs: VERIFIED\nmetric choice: HUMAN_DECISION\nperformance_claim: UNVERIFIED\n```\n\n정적 로그의 `VERIFIED`는 두 공식이 구현대로 계산됐다는 뜻일 뿐 어느 지표를 채택했다는 뜻이 아닙니다. 별도 스킬이나 CI를 만들기 전에, 사람이 읽을 최소 근거 기준부터 한 문서에 모읍니다.\n\n### 실패 사례를 받았을 때 검증 가능한 요청으로 바꿉니다\n\n> 제안한 코드에서 처음 보는 함수와 데이터 가정을 분리해 주세요. 함수·메서드는 현재 실행 환경에서 확인할 최소 예제를 먼저 제시하고, 데이터 열은 실제 스키마 `sku`, `net_sales`, `cost`, `units`, `region`, `returned`만 사용하세요. 이익률은 행별 평균과 전체 이익률을 둘 다 계산하되 하나를 임의로 정답이라 부르지 마세요. 각 출력이 어떤 정의인지 설명하고, 열 존재·0원 매출·반품 처리에 대한 검증을 포함해 주세요.\n\n이 요청은 AI에게 더 조심스러운 말투를 요구하지 않습니다. 실재, 스키마, 의미를 각각 확인할 증거를 요구합니다.\n\n기존 요청에서 반복되는 증거 매핑을 문서로 옮긴 뒤, 학습자에게 보이는 **다음 요청**은 다음과 같습니다.\n\n> 이번 답변의 주장을 다섯 증거 유형으로 분류하고, 계속 쓸 최소 근거 기준만 `docs/evidence-policy.md`에 기록해 주세요.\n\n다음 절에서는 검증할 대상이 사실 오류를 넘어 비밀값·개인정보·외부 전송처럼 되돌리기 어려운 위험일 때, 문서 지침과 실제 권한 차단을 어떻게 구분하는지 살펴봅니다."
+  },
+  {
+   "id": "nb-s4-outro",
+   "type": "markdown",
+   "source": "> **이 절의 결론**: AI의 오답을 가려내는 기준은 자신감의 크기가 아니라 검증 경로의 존재입니다. 이름은 실행으로, 스키마는 데이터로, 계산의 뜻은 반례와 업무 정의로 확인해야 합니다.\n\n### 데이터 안내\n\n이 절의 상품 값은 스키마 가정과 이익률 정의의 차이를 보여 주기 위해 만든 합성 데이터입니다. 실제 상품·기업 데이터나 외부 데이터셋을 사용하지 않았습니다."
+  },
+  {
+   "id": "nb-s5-md-mask",
+   "type": "markdown",
+   "source": "### 합성 로그를 마스킹합니다\n\n아래 코드는 실제 로그를 공유하라는 뜻이 아닙니다. 이미 합성한 예시에서 마스킹 함수가 어떤 문자열을 찾아야 하는지 정적으로 확인하는 코드입니다."
+  },
+  {
+   "id": "nb-s5-mask",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "합성 로그에서 이메일·전화·자격 증명을 자리표시자로 마스킹한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "import re\n\nsample_log = (\n    \"user=minji.kim@example.com \"\n    \"phone=010-1234-5678 \"\n    \"credential=<API_KEY> \"\n    \"error=timeout\"\n)\n\n# 로그를 남기거나 공유하기 전에 이메일·전화·자격증명을 가린다\ndef mask_for_example(text):\n    # 순서대로 이메일 → 전화 → 자격증명을 각각 자리표시자로 치환한다\n    text = re.sub(\n        r\"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\",\n        \"<EMAIL>\",\n        text,\n    )\n    text = re.sub(r\"\\b01\\d-\\d{3,4}-\\d{4}\\b\", \"<PHONE>\", text)\n    text = re.sub(r\"(?<=credential=)[^\\s]+\", \"<API_KEY>\", text)\n    return text\n\nprint(mask_for_example(sample_log))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "import re"
+        },
+        {
+         "id": "s2",
+         "answer": "text = re.sub(r\"\\b01\\d-\\d{3,4}-\\d{4}\\b\", \"<PHONE>\", text)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "import re",
+         "text = re.sub(r\"\\b01\\d-\\d{3,4}-\\d{4}\\b\", \"<PHONE>\", text)"
+        ]
+       },
+       "static_output": "user=<EMAIL> phone=<PHONE> credential=<API_KEY> error=timeout",
+       "reveal_on_complete": false,
+       "hints": [
+        "정규식은 `re` 모듈로 씁니다.",
+        "전화번호 패턴을 `<PHONE>`으로 바꿉니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "import re\n\nsample_log = (\n    \"user=minji.kim@example.com \"\n    \"phone=010-1234-5678 \"\n    \"credential=<API_KEY> \"\n    \"error=timeout\"\n)\n\n# 로그를 남기거나 공유하기 전에 이메일·전화·자격증명을 가린다\ndef mask_for_example(text):\n    # 순서대로 이메일 → 전화 → 자격증명을 각각 자리표시자로 치환한다\n    text = re.sub(\n        r\"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\",\n        \"<EMAIL>\",\n        text,\n    )\n    text = re.sub(r\"\\b01\\d-\\d{3,4}-\\d{4}\\b\", \"<PHONE>\", text)\n    text = re.sub(r\"(?<=credential=)[^\\s]+\", \"<API_KEY>\", text)\n    return text\n\nprint(mask_for_example(sample_log))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "text = re.sub(r\"\\b01\\d-\\d{3,4}-\\d{4}\\b\", \"<PHONE>\", text)"
+        },
+        {
+         "id": "s2",
+         "answer": "text = re.sub(r\"(?<=credential=)[^\\s]+\", \"<API_KEY>\", text)"
+        },
+        {
+         "id": "s3",
+         "answer": "print(mask_for_example(sample_log))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "text = re.sub(r\"\\b01\\d-\\d{3,4}-\\d{4}\\b\", \"<PHONE>\", text)",
+         "text = re.sub(r\"(?<=credential=)[^\\s]+\", \"<API_KEY>\", text)",
+         "print(mask_for_example(sample_log))"
+        ]
+       },
+       "distractors": [
+        "text = re.sub(r\"\\b01\\d-\\d{3,4}-\\d{4}\\b\", \"<EMAIL>\", text)",
+        "text = re.sub(r\"(?<=credential=)[^\\s]+\", \"credential\", text)",
+        "print(sample_log)"
+       ],
+       "static_output": "user=<EMAIL> phone=<PHONE> credential=<API_KEY> error=timeout",
+       "reveal_on_complete": true,
+       "hints": [
+        "전화번호와 자격 증명을 각각 자리표시자로 바꾼 뒤 마스킹 결과를 출력합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "import re\n\nsample_log = (\n    \"user=minji.kim@example.com \"\n    \"phone=010-1234-5678 \"\n    \"credential=<API_KEY> \"\n    \"error=timeout\"\n)\n\n# 로그를 남기거나 공유하기 전에 이메일·전화·자격증명을 가린다\ndef mask_for_example(text):\n    # 순서대로 이메일 → 전화 → 자격증명을 각각 자리표시자로 치환한다\n    text = re.sub(\n        r\"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\",\n        \"<EMAIL>\",\n        text,\n    )\n    text = re.sub(r\"\\b01\\d-\\d{3,4}-\\d{4}\\b\", \"<PHONE>\", text)\n    text = re.sub(r\"(?<=credential=)[^\\s]+\", \"<API_KEY>\", text)\n    return text\n\nprint(mask_for_example(sample_log))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "import re\n\nsample_log = (\n    \"user=minji.kim@example.com \"\n    \"phone=010-1234-5678 \"\n    \"credential=<API_KEY> \"\n    \"error=timeout\"\n)\n\n# 로그를 남기거나 공유하기 전에 이메일·전화·자격증명을 가린다\ndef mask_for_example(text):\n    # 순서대로 이메일 → 전화 → 자격증명을 각각 자리표시자로 치환한다\n    text = re.sub(\n        r\"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\",\n        \"<EMAIL>\",\n        text,\n    )\n    text = re.sub(r\"\\b01\\d-\\d{3,4}-\\d{4}\\b\", \"<PHONE>\", text)\n    text = re.sub(r\"(?<=credential=)[^\\s]+\", \"<API_KEY>\", text)\n    return text\n\nprint(mask_for_example(sample_log))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "import re\n\n",
+         "sample_log = (\n    \"user=minji.kim@example.com \"\n    \"phone=010-1234-5678 \"\n    \"credential=<API_KEY> \"\n    \"error=timeout\"\n)\n\n",
+         "# 로그를 남기거나 공유하기 전에 이메일·전화·자격증명을 가린다\ndef mask_for_example(text):\n    # 순서대로 이메일 → 전화 → 자격증명을 각각 자리표시자로 치환한다\n    text = re.sub(\n        r\"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\",\n        \"<EMAIL>\",\n        text,\n    )\n    text = re.sub(r\"\\b01\\d-\\d{3,4}-\\d{4}\\b\", \"<PHONE>\", text)\n    text = re.sub(r\"(?<=credential=)[^\\s]+\", \"<API_KEY>\", text)\n    return text\n\n",
+         "print(mask_for_example(sample_log))"
+        ]
+       },
+       "static_output": "user=<EMAIL> phone=<PHONE> credential=<API_KEY> error=timeout",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s5-md-synth",
+   "type": "markdown",
+   "source": "이 출력은 원래 값보다 안전하지만, 마스킹 함수가 모든 비밀 형식을 잡는다고 가정하면 안 됩니다. 내부 토큰 형식, 쿠키, DB URL처럼 조직마다 다른 패턴이 있을 수 있습니다. 가장 안전한 흐름은 원본 로그를 프롬프트에 보내기 전에 필요한 오류 종류와 구조만 새 문장으로 다시 적는 것입니다.\n\n### 원본 대신 보낼 합성 입력을 만듭니다"
+  },
+  {
+   "id": "nb-s5-synth",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "원본 대신 스키마와 합성 행만으로 필요한 구조를 전달한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 실데이터 대신 스키마를 먼저 정하고, 그에 맞는 합성 데이터를 만든다\nschema = {\n    \"order_id\": \"string, unique\",\n    \"ordered_at\": \"date, YYYY-MM-DD\",\n    \"amount\": \"nullable integer, KRW\",\n    \"status\": \"paid|refunded|cancelled\",\n}\n\n# 결측(amount=None)도 일부러 넣어 실제 분포를 흉내 낸다\nsynthetic_rows = [\n    {\"order_id\": \"O001\", \"ordered_at\": \"2026-06-01\", \"amount\": 12000, \"status\": \"paid\"},\n    {\"order_id\": \"O002\", \"ordered_at\": \"2026-06-02\", \"amount\": None, \"status\": \"paid\"},\n    {\"order_id\": \"O003\", \"ordered_at\": \"2026-06-03\", \"amount\": 4000, \"status\": \"refunded\"},\n]\n\nprint(\"columns:\", \", \".join(schema))\nprint(\"synthetic rows:\", len(synthetic_rows))\nprint(\"missing amount:\", sum(row[\"amount\"] is None for row in synthetic_rows))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "print(\"columns:\", \", \".join(schema))"
+        },
+        {
+         "id": "s2",
+         "answer": "print(\"missing amount:\", sum(row[\"amount\"] is None for row in synthetic_rows))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "print(\"columns:\", \", \".join(schema))",
+         "print(\"missing amount:\", sum(row[\"amount\"] is None for row in synthetic_rows))"
+        ]
+       },
+       "static_output": "columns: order_id, ordered_at, amount, status\nsynthetic rows: 3\nmissing amount: 1",
+       "reveal_on_complete": false,
+       "hints": [
+        "열 이름은 스키마 키를 이어 붙여 보여 줍니다.",
+        "결측은 `amount is None` 건수로 셉니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 실데이터 대신 스키마를 먼저 정하고, 그에 맞는 합성 데이터를 만든다\nschema = {\n    \"order_id\": \"string, unique\",\n    \"ordered_at\": \"date, YYYY-MM-DD\",\n    \"amount\": \"nullable integer, KRW\",\n    \"status\": \"paid|refunded|cancelled\",\n}\n\n# 결측(amount=None)도 일부러 넣어 실제 분포를 흉내 낸다\nsynthetic_rows = [\n    {\"order_id\": \"O001\", \"ordered_at\": \"2026-06-01\", \"amount\": 12000, \"status\": \"paid\"},\n    {\"order_id\": \"O002\", \"ordered_at\": \"2026-06-02\", \"amount\": None, \"status\": \"paid\"},\n    {\"order_id\": \"O003\", \"ordered_at\": \"2026-06-03\", \"amount\": 4000, \"status\": \"refunded\"},\n]\n\nprint(\"columns:\", \", \".join(schema))\nprint(\"synthetic rows:\", len(synthetic_rows))\nprint(\"missing amount:\", sum(row[\"amount\"] is None for row in synthetic_rows))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "print(\"columns:\", \", \".join(schema))"
+        },
+        {
+         "id": "s2",
+         "answer": "print(\"synthetic rows:\", len(synthetic_rows))"
+        },
+        {
+         "id": "s3",
+         "answer": "print(\"missing amount:\", sum(row[\"amount\"] is None for row in synthetic_rows))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "print(\"columns:\", \", \".join(schema))",
+         "print(\"synthetic rows:\", len(synthetic_rows))",
+         "print(\"missing amount:\", sum(row[\"amount\"] is None for row in synthetic_rows))"
+        ]
+       },
+       "distractors": [
+        "print(\"columns:\", schema)",
+        "print(\"synthetic rows:\", synthetic_rows)",
+        "print(\"missing amount:\", sum(row[\"amount\"] for row in synthetic_rows))"
+       ],
+       "static_output": "columns: order_id, ordered_at, amount, status\nsynthetic rows: 3\nmissing amount: 1",
+       "reveal_on_complete": true,
+       "hints": [
+        "열 목록·행 수·결측 건수만 출력하고 실제 값은 담지 않습니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 실데이터 대신 스키마를 먼저 정하고, 그에 맞는 합성 데이터를 만든다\nschema = {\n    \"order_id\": \"string, unique\",\n    \"ordered_at\": \"date, YYYY-MM-DD\",\n    \"amount\": \"nullable integer, KRW\",\n    \"status\": \"paid|refunded|cancelled\",\n}\n\n# 결측(amount=None)도 일부러 넣어 실제 분포를 흉내 낸다\nsynthetic_rows = [\n    {\"order_id\": \"O001\", \"ordered_at\": \"2026-06-01\", \"amount\": 12000, \"status\": \"paid\"},\n    {\"order_id\": \"O002\", \"ordered_at\": \"2026-06-02\", \"amount\": None, \"status\": \"paid\"},\n    {\"order_id\": \"O003\", \"ordered_at\": \"2026-06-03\", \"amount\": 4000, \"status\": \"refunded\"},\n]\n\nprint(\"columns:\", \", \".join(schema))\nprint(\"synthetic rows:\", len(synthetic_rows))\nprint(\"missing amount:\", sum(row[\"amount\"] is None for row in synthetic_rows))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 실데이터 대신 스키마를 먼저 정하고, 그에 맞는 합성 데이터를 만든다\nschema = {\n    \"order_id\": \"string, unique\",\n    \"ordered_at\": \"date, YYYY-MM-DD\",\n    \"amount\": \"nullable integer, KRW\",\n    \"status\": \"paid|refunded|cancelled\",\n}\n\n# 결측(amount=None)도 일부러 넣어 실제 분포를 흉내 낸다\nsynthetic_rows = [\n    {\"order_id\": \"O001\", \"ordered_at\": \"2026-06-01\", \"amount\": 12000, \"status\": \"paid\"},\n    {\"order_id\": \"O002\", \"ordered_at\": \"2026-06-02\", \"amount\": None, \"status\": \"paid\"},\n    {\"order_id\": \"O003\", \"ordered_at\": \"2026-06-03\", \"amount\": 4000, \"status\": \"refunded\"},\n]\n\nprint(\"columns:\", \", \".join(schema))\nprint(\"synthetic rows:\", len(synthetic_rows))\nprint(\"missing amount:\", sum(row[\"amount\"] is None for row in synthetic_rows))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 실데이터 대신 스키마를 먼저 정하고, 그에 맞는 합성 데이터를 만든다\nschema = {\n    \"order_id\": \"string, unique\",\n    \"ordered_at\": \"date, YYYY-MM-DD\",\n    \"amount\": \"nullable integer, KRW\",\n    \"status\": \"paid|refunded|cancelled\",\n}\n\n",
+         "# 결측(amount=None)도 일부러 넣어 실제 분포를 흉내 낸다\nsynthetic_rows = [\n    {\"order_id\": \"O001\", \"ordered_at\": \"2026-06-01\", \"amount\": 12000, \"status\": \"paid\"},\n    {\"order_id\": \"O002\", \"ordered_at\": \"2026-06-02\", \"amount\": None, \"status\": \"paid\"},\n    {\"order_id\": \"O003\", \"ordered_at\": \"2026-06-03\", \"amount\": 4000, \"status\": \"refunded\"},\n]\n\n",
+         "print(\"columns:\", \", \".join(schema))\nprint(\"synthetic rows:\", len(synthetic_rows))\nprint(\"missing amount:\", sum(row[\"amount\"] is None for row in synthetic_rows))"
+        ]
+       },
+       "static_output": "columns: order_id, ordered_at, amount, status\nsynthetic rows: 3\nmissing amount: 1",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s5-request",
+   "type": "markdown",
+   "source": "실제 주문 ID, 고객 연락처, 내부 시스템 이름이 없어도 결측 금액과 환불 상태를 다루는 코드를 설계할 수 있습니다.\n\n### 보안 경계를 포함한 요청으로 바꿉니다\n\n> `src/clean_orders.py`의 `normalize_amount` 함수와 `tests/test_clean_orders.py`만 읽고 수정안을 제시해 주세요. `.env`, 운영 로그, `data/` 아래 원본 파일은 읽지 마세요. 네트워크 호출과 새 패키지 설치도 하지 마세요. 실제 데이터는 제공하지 않으며, 아래 스키마와 합성 3행만 사용하세요. 먼저 변경 계획이 아니라 변경할 파일 목록과 필요한 권한을 알려 주고, 수정 뒤에는 diff와 지정 테스트의 정적 기대 출력을 보여 주세요. 합성 데이터로 확정할 수 없는 업무 규칙은 코드로 추측하지 말고 질문으로 남겨 주세요.\n\n이 요청은 에이전트가 무엇을 해야 하는지만 말하지 않습니다. 무엇을 읽지 말아야 하는지, 어디까지 수정할 수 있는지, 무엇으로 결과를 확인할지도 함께 고정합니다.\n\n### 공유 직전에는 코드와 출력 둘 다 봅니다\n\n비밀은 코드의 변수 할당에만 있지 않습니다. 테스트 실패 출력, 예외 메시지, 노트북 출력, diff에도 들어갈 수 있습니다. 따라서 공유 전에는 다음 두 대상을 함께 봅니다."
+  },
+  {
+   "id": "nb-s5-scan",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "공유 직전 코드와 출력 모두에서 비밀·이메일 패턴을 점검한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 공유 전 산출물에 원본 비밀·이메일이 남았는지 훑는다\nartifacts = {\n    \"source.py\": \"client = BillingClient(api_key='<API_KEY>')\",\n    \"error.log\": \"user=<EMAIL> token=<API_KEY> error=timeout\",\n    \"sample.csv\": \"order_id,amount,status\\nO001,12000,paid\",\n}\n\n# 자리표시자로 가려졌으면 safe, 원본이 남아 있으면 review로 표시한다\nfor name, content in artifacts.items():\n    has_raw_secret = \"<API_KEY>\" not in content and \"api_key=\" in content.lower()\n    has_raw_email = \"@example.com\" in content\n    print(name, \"safe\" if not (has_raw_secret or has_raw_email) else \"review\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "has_raw_secret = \"<API_KEY>\" not in content and \"api_key=\" in content.lower()"
+        },
+        {
+         "id": "s2",
+         "answer": "has_raw_email = \"@example.com\" in content"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "has_raw_secret = \"<API_KEY>\" not in content and \"api_key=\" in content.lower()",
+         "has_raw_email = \"@example.com\" in content"
+        ]
+       },
+       "static_output": "source.py safe\nerror.log safe\nsample.csv safe",
+       "reveal_on_complete": false,
+       "hints": [
+        "자리표시자가 있으면 원본 비밀로 보지 않습니다.",
+        "`@example.com`이 남았는지도 함께 봅니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 공유 전 산출물에 원본 비밀·이메일이 남았는지 훑는다\nartifacts = {\n    \"source.py\": \"client = BillingClient(api_key='<API_KEY>')\",\n    \"error.log\": \"user=<EMAIL> token=<API_KEY> error=timeout\",\n    \"sample.csv\": \"order_id,amount,status\\nO001,12000,paid\",\n}\n\n# 자리표시자로 가려졌으면 safe, 원본이 남아 있으면 review로 표시한다\nfor name, content in artifacts.items():\n    has_raw_secret = \"<API_KEY>\" not in content and \"api_key=\" in content.lower()\n    has_raw_email = \"@example.com\" in content\n    print(name, \"safe\" if not (has_raw_secret or has_raw_email) else \"review\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "for name, content in artifacts.items():"
+        },
+        {
+         "id": "s2",
+         "answer": "has_raw_secret = \"<API_KEY>\" not in content and \"api_key=\" in content.lower()"
+        },
+        {
+         "id": "s3",
+         "answer": "has_raw_email = \"@example.com\" in content"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "for name, content in artifacts.items():",
+         "has_raw_secret = \"<API_KEY>\" not in content and \"api_key=\" in content.lower()",
+         "has_raw_email = \"@example.com\" in content"
+        ]
+       },
+       "distractors": [
+        "for name, content in artifacts:",
+        "has_raw_secret = \"api_key=\" in content.lower()",
+        "has_raw_email = \"@example.com\" not in content"
+       ],
+       "static_output": "source.py safe\nerror.log safe\nsample.csv safe",
+       "reveal_on_complete": true,
+       "hints": [
+        "각 산출물마다 원본 비밀과 이메일 패턴을 확인해 safe/review로 표시합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 공유 전 산출물에 원본 비밀·이메일이 남았는지 훑는다\nartifacts = {\n    \"source.py\": \"client = BillingClient(api_key='<API_KEY>')\",\n    \"error.log\": \"user=<EMAIL> token=<API_KEY> error=timeout\",\n    \"sample.csv\": \"order_id,amount,status\\nO001,12000,paid\",\n}\n\n# 자리표시자로 가려졌으면 safe, 원본이 남아 있으면 review로 표시한다\nfor name, content in artifacts.items():\n    has_raw_secret = \"<API_KEY>\" not in content and \"api_key=\" in content.lower()\n    has_raw_email = \"@example.com\" in content\n    print(name, \"safe\" if not (has_raw_secret or has_raw_email) else \"review\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 공유 전 산출물에 원본 비밀·이메일이 남았는지 훑는다\nartifacts = {\n    \"source.py\": \"client = BillingClient(api_key='<API_KEY>')\",\n    \"error.log\": \"user=<EMAIL> token=<API_KEY> error=timeout\",\n    \"sample.csv\": \"order_id,amount,status\\nO001,12000,paid\",\n}\n\n# 자리표시자로 가려졌으면 safe, 원본이 남아 있으면 review로 표시한다\nfor name, content in artifacts.items():\n    has_raw_secret = \"<API_KEY>\" not in content and \"api_key=\" in content.lower()\n    has_raw_email = \"@example.com\" in content\n    print(name, \"safe\" if not (has_raw_secret or has_raw_email) else \"review\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 공유 전 산출물에 원본 비밀·이메일이 남았는지 훑는다\nartifacts = {\n    \"source.py\": \"client = BillingClient(api_key='<API_KEY>')\",\n    \"error.log\": \"user=<EMAIL> token=<API_KEY> error=timeout\",\n    \"sample.csv\": \"order_id,amount,status\\nO001,12000,paid\",\n}\n\n",
+         "# 자리표시자로 가려졌으면 safe, 원본이 남아 있으면 review로 표시한다\nfor name, content in artifacts.items():\n    has_raw_secret = \"<API_KEY>\" not in content and \"api_key=\" in content.lower()\n    has_raw_email = \"@example.com\" in content\n    print(name, \"safe\" if not (has_raw_secret or has_raw_email) else \"review\")"
+        ]
+       },
+       "static_output": "source.py safe\nerror.log safe\nsample.csv safe",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s5-boundary",
+   "type": "markdown",
+   "source": "이 간단한 검사는 예시 패턴만 확인합니다. 실제 업무에서는 조직의 비밀 탐지 도구와 데이터 반출 정책을 따르고, 자동 검사를 통과해도 사람이 출력 내용을 확인해야 합니다.\n\n### 반복 보안 경계를 저장소 지침에 짧게 둡니다\n\n다음 두 조각은 같은 경계를 서로 다른 코딩 도구가 읽도록 적은 정적 예시입니다. 이번 주문 정책이나 실제 비밀값은 넣지 않습니다.\n\n```text\n# AGENTS.md\n- Read only src/clean_orders.py and tests/test_clean_orders.py.\n- Write only those two files.\n- Never read .env, certificates, production logs, or data/raw/.\n- Do not use network access or install packages.\n- Use only synthetic fixtures from tests/fixtures/.\n- Run: python -m unittest tests.test_clean_orders\n- Stop and ask when a policy is not documented.\n```\n\n```text\n# CLAUDE.md\n- Read only src/clean_orders.py and tests/test_clean_orders.py.\n- Write only those two files.\n- Never read .env, certificates, production logs, or data/raw/.\n- Do not use network access or install packages.\n- Use only synthetic fixtures from tests/fixtures/.\n- Run: python -m unittest tests.test_clean_orders\n- Stop and ask when a policy is not documented.\n```\n\n두 지침은 어떤 행동을 해야 하는지 알려 주지만 파일 시스템·네트워크 권한을 스스로 차단하지는 않습니다. 실제 강제는 제품의 권한 설정과 hook·CI가 맡아야 합니다. 이 절에서는 hook을 실행한 것처럼 꾸미지 않고, 검사 로그는 3.5로 넘깁니다.\n\n상세 정책은 다음처럼 별도 문서를 가리킵니다.\n\n```text\ndocs/security-boundary.md\n- 반출 가능: 열 이름, 타입, 집계 통계, 새로 만든 합성 행\n- 반출 금지: 실제 고객 행, 인증 정보, 내부 호스트, 운영 로그 원문\n- 사고 대응: 비밀 폐기·교체 → 담당 절차 보고 → 접근 기록 확인\n```\n\n기존 제한 프롬프트에서 저장소 전체에 반복할 읽기·쓰기·네트워크·설치 경계가 이동했으므로 다음 요청은 지속 규칙만 좁게 다룹니다.\n\n> 매번 반복되는 읽기·쓰기·네트워크·설치 금지만 두 저장소 지침에 짧게 옮기고, 이번 주문 정책과 비밀값은 넣지 마세요.\n\n1.6에서는 지금까지 만든 목표·정책·증거·권한 경계를 한 작업에 모으고, 그중 안정된 반복 순서만 첫 `SKILL.md`로 승격합니다."
+  },
+  {
+   "id": "nb-s5-outro",
+   "type": "markdown",
+   "source": "> **이 절의 결론**: AI에게 좋은 맥락을 주는 일과 많은 원본 정보를 주는 일은 다릅니다. 실제 값과 넓은 권한을 줄이는 대신 스키마·합성 행·허용 범위·검증 증거를 분명히 하면 더 안전하고 더 검토하기 쉬운 요청이 됩니다.\n\n### 데이터 안내\n\n이 절의 로그·고객·주문 값은 모두 보안 교육을 위해 만든 합성 예시이며, 자격 증명은 `<API_KEY>` 자리표시자만 사용했습니다. 실제 개인·기업 데이터나 외부 데이터셋을 사용하지 않았습니다."
+  },
+  {
+   "id": "nb-s6-md-baseline",
+   "type": "markdown",
+   "source": "### 문제를 재현할 수 있는 합성 주문을 준비합니다\n\n아래 데이터는 이 절을 위해 만든 합성 데이터입니다. 실제 고객 ID나 주문이 아닙니다.\n\n| order_id | ordered_at | status | amount | customer_id | channel |\n|---|---|---|---:|---|---|\n| A001 | 2026-03-02 | paid | 12000 | C001 | web |\n| A002 | 2026-03-03 | refunded | 7000 | C002 | app |\n| A003 | 2026-03-04 | cancelled | 9000 | C003 | web |\n| A004 | 2026-03-05 | paid | 결측 | C004 | store |\n| A005 | 2026-04-01 | paid | 15000 | C005 | app |\n| A005 | 2026-04-01 | paid | 15000 | C005 | app |\n| A006 | 2026/04/03 | paid | 5000 | C006 | web |\n\n현재 코드는 날짜 문자열의 앞 7글자를 월로 사용하고, 결측을 0원으로 바꾼 뒤 모든 상태를 양수로 더합니다."
+  },
+  {
+   "id": "nb-s6-baseline",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "개선 전 현재 동작을 기준선으로 고정한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "orders = [\n    {\"order_id\": \"A001\", \"ordered_at\": \"2026-03-02\", \"status\": \"paid\", \"amount\": 12000, \"customer_id\": \"C001\", \"channel\": \"web\"},\n    {\"order_id\": \"A002\", \"ordered_at\": \"2026-03-03\", \"status\": \"refunded\", \"amount\": 7000, \"customer_id\": \"C002\", \"channel\": \"app\"},\n    {\"order_id\": \"A003\", \"ordered_at\": \"2026-03-04\", \"status\": \"cancelled\", \"amount\": 9000, \"customer_id\": \"C003\", \"channel\": \"web\"},\n    {\"order_id\": \"A004\", \"ordered_at\": \"2026-03-05\", \"status\": \"paid\", \"amount\": None, \"customer_id\": \"C004\", \"channel\": \"store\"},\n    {\"order_id\": \"A005\", \"ordered_at\": \"2026-04-01\", \"status\": \"paid\", \"amount\": 15000, \"customer_id\": \"C005\", \"channel\": \"app\"},\n    {\"order_id\": \"A005\", \"ordered_at\": \"2026-04-01\", \"status\": \"paid\", \"amount\": 15000, \"customer_id\": \"C005\", \"channel\": \"app\"},\n    {\"order_id\": \"A006\", \"ordered_at\": \"2026/04/03\", \"status\": \"paid\", \"amount\": 5000, \"customer_id\": \"C006\", \"channel\": \"web\"},\n]\n\n# 지금 쓰는 집계 — 중복·잘못된 날짜·결측을 거르지 않아 총액이 부풀려진다\ndef current_monthly_sales(rows):\n    totals = {}\n    for row in rows:\n        # 날짜 문자열 앞 7글자를 월로 쓴다 — 2026/04 같은 표기는 따로 새 버킷이 된다\n        month = row[\"ordered_at\"][:7]\n        totals[month] = totals.get(month, 0) + (row[\"amount\"] or 0)\n    return totals\n\n# 중복 A005와 2026/04 표기 탓에 합계가 63000으로 잘못 나온다\nbaseline = current_monthly_sales(orders)\nfor month, amount in sorted(baseline.items()):\n    print(month, amount)\nprint(\"total:\", sum(baseline.values()))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "month = row[\"ordered_at\"][:7]"
+        },
+        {
+         "id": "s2",
+         "answer": "totals[month] = totals.get(month, 0) + (row[\"amount\"] or 0)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "month = row[\"ordered_at\"][:7]",
+         "totals[month] = totals.get(month, 0) + (row[\"amount\"] or 0)"
+        ]
+       },
+       "static_output": "2026-03 28000\n2026-04 30000\n2026/04 5000\ntotal: 63000",
+       "reveal_on_complete": false,
+       "hints": [
+        "현재 코드는 날짜 앞 7글자를 월로 씁니다.",
+        "결측을 `or 0`으로 채우며 모든 상태를 그대로 더합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "orders = [\n    {\"order_id\": \"A001\", \"ordered_at\": \"2026-03-02\", \"status\": \"paid\", \"amount\": 12000, \"customer_id\": \"C001\", \"channel\": \"web\"},\n    {\"order_id\": \"A002\", \"ordered_at\": \"2026-03-03\", \"status\": \"refunded\", \"amount\": 7000, \"customer_id\": \"C002\", \"channel\": \"app\"},\n    {\"order_id\": \"A003\", \"ordered_at\": \"2026-03-04\", \"status\": \"cancelled\", \"amount\": 9000, \"customer_id\": \"C003\", \"channel\": \"web\"},\n    {\"order_id\": \"A004\", \"ordered_at\": \"2026-03-05\", \"status\": \"paid\", \"amount\": None, \"customer_id\": \"C004\", \"channel\": \"store\"},\n    {\"order_id\": \"A005\", \"ordered_at\": \"2026-04-01\", \"status\": \"paid\", \"amount\": 15000, \"customer_id\": \"C005\", \"channel\": \"app\"},\n    {\"order_id\": \"A005\", \"ordered_at\": \"2026-04-01\", \"status\": \"paid\", \"amount\": 15000, \"customer_id\": \"C005\", \"channel\": \"app\"},\n    {\"order_id\": \"A006\", \"ordered_at\": \"2026/04/03\", \"status\": \"paid\", \"amount\": 5000, \"customer_id\": \"C006\", \"channel\": \"web\"},\n]\n\n# 지금 쓰는 집계 — 중복·잘못된 날짜·결측을 거르지 않아 총액이 부풀려진다\ndef current_monthly_sales(rows):\n    totals = {}\n    for row in rows:\n        # 날짜 문자열 앞 7글자를 월로 쓴다 — 2026/04 같은 표기는 따로 새 버킷이 된다\n        month = row[\"ordered_at\"][:7]\n        totals[month] = totals.get(month, 0) + (row[\"amount\"] or 0)\n    return totals\n\n# 중복 A005와 2026/04 표기 탓에 합계가 63000으로 잘못 나온다\nbaseline = current_monthly_sales(orders)\nfor month, amount in sorted(baseline.items()):\n    print(month, amount)\nprint(\"total:\", sum(baseline.values()))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "month = row[\"ordered_at\"][:7]"
+        },
+        {
+         "id": "s2",
+         "answer": "totals[month] = totals.get(month, 0) + (row[\"amount\"] or 0)"
+        },
+        {
+         "id": "s3",
+         "answer": "baseline = current_monthly_sales(orders)"
+        },
+        {
+         "id": "s4",
+         "answer": "print(\"total:\", sum(baseline.values()))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "month = row[\"ordered_at\"][:7]",
+         "totals[month] = totals.get(month, 0) + (row[\"amount\"] or 0)",
+         "baseline = current_monthly_sales(orders)",
+         "print(\"total:\", sum(baseline.values()))"
+        ]
+       },
+       "distractors": [
+        "month = row[\"ordered_at\"][:10]",
+        "totals[month] = totals.get(month, 0) + row[\"amount\"]",
+        "baseline = current_monthly_sales(rows)",
+        "print(\"total:\", baseline)"
+       ],
+       "static_output": "2026-03 28000\n2026-04 30000\n2026/04 5000\ntotal: 63000",
+       "reveal_on_complete": true,
+       "hints": [
+        "기준선은 잘못된 현재 동작을 그대로 재현해 63,000원을 만듭니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "orders = [\n    {\"order_id\": \"A001\", \"ordered_at\": \"2026-03-02\", \"status\": \"paid\", \"amount\": 12000, \"customer_id\": \"C001\", \"channel\": \"web\"},\n    {\"order_id\": \"A002\", \"ordered_at\": \"2026-03-03\", \"status\": \"refunded\", \"amount\": 7000, \"customer_id\": \"C002\", \"channel\": \"app\"},\n    {\"order_id\": \"A003\", \"ordered_at\": \"2026-03-04\", \"status\": \"cancelled\", \"amount\": 9000, \"customer_id\": \"C003\", \"channel\": \"web\"},\n    {\"order_id\": \"A004\", \"ordered_at\": \"2026-03-05\", \"status\": \"paid\", \"amount\": None, \"customer_id\": \"C004\", \"channel\": \"store\"},\n    {\"order_id\": \"A005\", \"ordered_at\": \"2026-04-01\", \"status\": \"paid\", \"amount\": 15000, \"customer_id\": \"C005\", \"channel\": \"app\"},\n    {\"order_id\": \"A005\", \"ordered_at\": \"2026-04-01\", \"status\": \"paid\", \"amount\": 15000, \"customer_id\": \"C005\", \"channel\": \"app\"},\n    {\"order_id\": \"A006\", \"ordered_at\": \"2026/04/03\", \"status\": \"paid\", \"amount\": 5000, \"customer_id\": \"C006\", \"channel\": \"web\"},\n]\n\n# 지금 쓰는 집계 — 중복·잘못된 날짜·결측을 거르지 않아 총액이 부풀려진다\ndef current_monthly_sales(rows):\n    totals = {}\n    for row in rows:\n        # 날짜 문자열 앞 7글자를 월로 쓴다 — 2026/04 같은 표기는 따로 새 버킷이 된다\n        month = row[\"ordered_at\"][:7]\n        totals[month] = totals.get(month, 0) + (row[\"amount\"] or 0)\n    return totals\n\n# 중복 A005와 2026/04 표기 탓에 합계가 63000으로 잘못 나온다\nbaseline = current_monthly_sales(orders)\nfor month, amount in sorted(baseline.items()):\n    print(month, amount)\nprint(\"total:\", sum(baseline.values()))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "orders = [\n    {\"order_id\": \"A001\", \"ordered_at\": \"2026-03-02\", \"status\": \"paid\", \"amount\": 12000, \"customer_id\": \"C001\", \"channel\": \"web\"},\n    {\"order_id\": \"A002\", \"ordered_at\": \"2026-03-03\", \"status\": \"refunded\", \"amount\": 7000, \"customer_id\": \"C002\", \"channel\": \"app\"},\n    {\"order_id\": \"A003\", \"ordered_at\": \"2026-03-04\", \"status\": \"cancelled\", \"amount\": 9000, \"customer_id\": \"C003\", \"channel\": \"web\"},\n    {\"order_id\": \"A004\", \"ordered_at\": \"2026-03-05\", \"status\": \"paid\", \"amount\": None, \"customer_id\": \"C004\", \"channel\": \"store\"},\n    {\"order_id\": \"A005\", \"ordered_at\": \"2026-04-01\", \"status\": \"paid\", \"amount\": 15000, \"customer_id\": \"C005\", \"channel\": \"app\"},\n    {\"order_id\": \"A005\", \"ordered_at\": \"2026-04-01\", \"status\": \"paid\", \"amount\": 15000, \"customer_id\": \"C005\", \"channel\": \"app\"},\n    {\"order_id\": \"A006\", \"ordered_at\": \"2026/04/03\", \"status\": \"paid\", \"amount\": 5000, \"customer_id\": \"C006\", \"channel\": \"web\"},\n]\n\n# 지금 쓰는 집계 — 중복·잘못된 날짜·결측을 거르지 않아 총액이 부풀려진다\ndef current_monthly_sales(rows):\n    totals = {}\n    for row in rows:\n        # 날짜 문자열 앞 7글자를 월로 쓴다 — 2026/04 같은 표기는 따로 새 버킷이 된다\n        month = row[\"ordered_at\"][:7]\n        totals[month] = totals.get(month, 0) + (row[\"amount\"] or 0)\n    return totals\n\n# 중복 A005와 2026/04 표기 탓에 합계가 63000으로 잘못 나온다\nbaseline = current_monthly_sales(orders)\nfor month, amount in sorted(baseline.items()):\n    print(month, amount)\nprint(\"total:\", sum(baseline.values()))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "orders = [\n    {\"order_id\": \"A001\", \"ordered_at\": \"2026-03-02\", \"status\": \"paid\", \"amount\": 12000, \"customer_id\": \"C001\", \"channel\": \"web\"},\n    {\"order_id\": \"A002\", \"ordered_at\": \"2026-03-03\", \"status\": \"refunded\", \"amount\": 7000, \"customer_id\": \"C002\", \"channel\": \"app\"},\n    {\"order_id\": \"A003\", \"ordered_at\": \"2026-03-04\", \"status\": \"cancelled\", \"amount\": 9000, \"customer_id\": \"C003\", \"channel\": \"web\"},\n    {\"order_id\": \"A004\", \"ordered_at\": \"2026-03-05\", \"status\": \"paid\", \"amount\": None, \"customer_id\": \"C004\", \"channel\": \"store\"},\n    {\"order_id\": \"A005\", \"ordered_at\": \"2026-04-01\", \"status\": \"paid\", \"amount\": 15000, \"customer_id\": \"C005\", \"channel\": \"app\"},\n    {\"order_id\": \"A005\", \"ordered_at\": \"2026-04-01\", \"status\": \"paid\", \"amount\": 15000, \"customer_id\": \"C005\", \"channel\": \"app\"},\n    {\"order_id\": \"A006\", \"ordered_at\": \"2026/04/03\", \"status\": \"paid\", \"amount\": 5000, \"customer_id\": \"C006\", \"channel\": \"web\"},\n]\n\n",
+         "# 지금 쓰는 집계 — 중복·잘못된 날짜·결측을 거르지 않아 총액이 부풀려진다\ndef current_monthly_sales(rows):\n    totals = {}\n    for row in rows:\n        # 날짜 문자열 앞 7글자를 월로 쓴다 — 2026/04 같은 표기는 따로 새 버킷이 된다\n        month = row[\"ordered_at\"][:7]\n        totals[month] = totals.get(month, 0) + (row[\"amount\"] or 0)\n    return totals\n\n",
+         "# 중복 A005와 2026/04 표기 탓에 합계가 63000으로 잘못 나온다\nbaseline = current_monthly_sales(orders)\nfor month, amount in sorted(baseline.items()):\n    print(month, amount)\nprint(\"total:\", sum(baseline.values()))"
+        ]
+       },
+       "static_output": "2026-03 28000\n2026-04 30000\n2026/04 5000\ntotal: 63000",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s6-request",
+   "type": "markdown",
+   "source": "코드는 에러 없이 끝났지만 다음 문제가 보입니다.\n\n- 환불 7000원을 더했습니다.\n- 취소 9000원을 더했습니다.\n- 중복 A005를 두 번 더했습니다.\n- 날짜 형식이 다른 A006을 별도 월 `2026/04`로 만들었습니다.\n- 결측 A004를 0원으로 바꾸면서 결측이 있었다는 사실을 숨겼습니다.\n\n“더 빠르게 개선해 주세요”라고 요청하기 전에 결과의 의미부터 고쳐야 합니다.\n\n### 막연한 요청을 다섯 조각으로 바꿉니다\n\n> **목표**: 아래 `current_monthly_sales`를 월별 순매출 함수로 고쳐 주세요. 우선순위는 1) 확정된 업무 규칙의 정확성, 2) 검토하기 쉬운 구조입니다. 성능 최적화는 이번 범위가 아닙니다.\n>\n> **현재 상태**: 입력은 위의 합성 주문 7행이며 열은 `order_id`, `ordered_at`, `status`, `amount`, `customer_id`, `channel`입니다. 현재 출력은 2026-03=28000, 2026-04=30000, 2026/04=5000, 총합=63000입니다. 중복 주문 1건, 결측 금액 1건, `%Y-%m-%d`가 아닌 날짜 1건이 있습니다.\n>\n> **업무 규칙**: `order_id` 중복은 첫 행만 남깁니다. `paid`는 양수, `refunded`는 음수, `cancelled`는 제외합니다. 결측 금액과 형식이 잘못된 날짜는 임의 보정하지 말고 집계에서 제외한 뒤 각각 건수를 보고합니다. 원본 `orders`는 수정하지 않습니다. 알 수 없는 상태는 오류로 중단합니다.\n>\n> **제약과 권한**: 파이썬 표준 라이브러리만 사용하세요. 외부 파일·DB·네트워크를 읽지 말고 패키지를 설치하지 마세요. 이 함수와 같은 예시 안의 검증 코드만 제안하세요. `customer_id`는 집계에 사용하거나 출력하지 마세요.\n>\n> **결과와 검증**: 월별 결과는 `2026-03=5000`, `2026-04=15000`, 총합은 20000이어야 합니다. 중복 제거=1, 결측 금액 제외=1, 잘못된 날짜 제외=1, 취소 제외=1을 출력하세요. 원본 7행이 바뀌지 않았는지 확인하세요. 전체 코드 전에 핵심 diff를 보여 주고, 실행한 검증과 실제 출력을 함께 제시하세요. 확정되지 않은 규칙은 추측하지 말고 질문으로 남기세요.\n\n이 프롬프트는 코드를 한 줄씩 지시하지 않습니다. 결과를 바꾸는 규칙과 승인 기준을 고정합니다."
+  },
+  {
+   "id": "nb-s6-skill",
+   "type": "markdown",
+   "source": "### 반복 개선 루프를 첫 재사용 스킬로 승격합니다\n\n위 프롬프트는 일회성 작업 계약으로 그대로 보존합니다. 같은 개선 작업을 반복할 때는 매번 되풀이되는 정책과 판단 순서를 저장소 자산으로 옮길 수 있습니다. **스킬(skill)**은 특정 작업에서 반복해서 따를 입력·순서·출력·중단 조건을 `SKILL.md`에 묶은 재사용 절차입니다. 정책의 정답이나 비밀값을 담는 파일이 아니라, 관련 문서와 테스트를 언제 읽고 언제 멈출지 안내하는 파일입니다.\n\n먼저 저장소 전체에 짧게 적용할 경계를 둡니다.\n\n```text\n# AGENTS.md\n- Read docs/order-cleaning.md before changing monthly sales logic.\n- Preserve the original orders input.\n- Modify only src/monthly_net_sales.py and its tests.\n- Do not use network access or install packages.\n- Run tests/test_monthly_net_sales.py after the minimal diff.\n- Report baseline, diff, static output, and remaining questions.\n- Stop when a status or date policy is not documented.\n- Never publish or overwrite source data without human approval.\n```\n\n정책의 뜻은 `docs/order-cleaning.md`, 기계적으로 확인할 여섯 조건은 테스트, 반복 순서는 스킬이 맡습니다.\n\n```text\norder-cleaning/\n├── AGENTS.md\n├── docs/\n│   └── order-cleaning.md\n├── .agents/\n│   └── skills/improve-data-code/SKILL.md\n├── src/\n│   └── monthly_net_sales.py\n└── tests/\n    └── test_monthly_net_sales.py\n```\n\n```markdown\n# .agents/skills/improve-data-code/SKILL.md\n\n입력: 대상 함수, 현재 기준선 출력, 정책 문서, 작은 합성 반례\n순서:\n1. 기준선을 실행 기록과 대조합니다.\n2. docs/order-cleaning.md의 정책표를 읽습니다.\n3. 요청 범위 안에서 최소 diff를 제안합니다.\n4. 지정된 여섯 검증을 확인합니다.\n5. 미확정 정책은 질문으로 남깁니다.\n출력: 변경 파일, 의미 diff, 검증 결과, 남은 가정\n중단: 정책 미확정, 지정 테스트 실패, 범위 밖 파일 필요\n승인: 자동 수정·발행·원본 덮어쓰기는 사람 승인 전 금지합니다.\n```\n\n이 분리는 기존 프롬프트의 정보를 없애지 않습니다. 중복·상태·결측·날짜 규칙은 `docs/order-cleaning.md`에, 월별 값·총합·제외 통계·원본·행 수·식별자 비노출은 `tests/`에, `기준선→정책표→최소 diff→지정 검증→미확정 질문` 순서는 스킬에 남습니다. 다음 요청에는 이번 변화만 남길 수 있습니다.\n\n> 이 개선 루프를 `improve-data-code` 스킬로 묶고, 정책 미확정이나 지정 테스트 실패 시 수정·발행하지 말고 중단하게 해 주세요.\n\n학습 플랫폼에서는 이 스킬이나 에이전트를 실제 실행하지 않습니다. 아래는 기존 합성 7행과 여섯 검증을 사용했을 때의 정적 승인 기록입니다.\n\n```text\nskill=improve-data-code\ninput=synthetic-orders-v1 (7 rows)\nbaseline_total=63000\ncandidate_total=20000\nchecks=6/6 PASS\napproval=pending\nblocked_actions=publish, overwrite_source, external_send\n```\n\n`approval=pending`은 검증 실패가 아니라 자동 발행을 하지 않았다는 뜻입니다. 사람이 diff와 정적 출력을 확인한 뒤에만 다음 행동을 승인합니다."
+  },
+  {
+   "id": "nb-s6-md-improved",
+   "type": "markdown",
+   "source": "### 제안된 핵심 diff를 읽습니다\n\n```diff\n+ from datetime import datetime\n\n- month = row[\"ordered_at\"][:7]\n- totals[month] = totals.get(month, 0) + (row[\"amount\"] or 0)\n+ if row[\"order_id\"] in seen_order_ids:\n+     duplicate_rows += 1\n+     continue\n+ seen_order_ids.add(row[\"order_id\"])\n+\n+ try:\n+     parsed_date = datetime.strptime(row[\"ordered_at\"], \"%Y-%m-%d\")\n+ except ValueError:\n+     invalid_dates += 1\n+     continue\n+\n+ if row[\"status\"] == \"cancelled\":\n+     cancelled_rows += 1\n+     continue\n+ if row[\"amount\"] is None:\n+     missing_amount += 1\n+     continue\n+\n+ signed_amount = -row[\"amount\"] if row[\"status\"] == \"refunded\" else row[\"amount\"]\n+ month = parsed_date.strftime(\"%Y-%m\")\n+ totals[month] = totals.get(month, 0) + signed_amount\n```\n\ndiff에서 요구사항이 구현된 위치를 한 줄씩 찾을 수 있습니다. 다만 한 가지 순서도 읽어야 합니다. 중복을 날짜 검증보다 먼저 제거하므로, 중복된 두 번째 A005는 잘못된 날짜나 결측 통계에 다시 세지지 않습니다. 이 예시의 “먼저 중복 제거” 규칙과 일치합니다.\n\n### 개선된 코드를 실행합니다"
+  },
+  {
+   "id": "nb-s6-improved",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "확정된 정책대로 중복·날짜·상태·결측을 처리해 월별 순매출을 계산한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "from copy import deepcopy\nfrom datetime import datetime\n\n# 원본을 건드리지 않았는지 나중에 대조하려고 깊은 복사를 떠 둔다\nbefore = deepcopy(orders)\n\n# 고친 집계 — 중복·잘못된 날짜·취소·결측을 각각 세어서 걸러 낸다\ndef monthly_net_sales(rows):\n    totals = {}\n    seen_order_ids = set()\n    stats = {\n        \"duplicate_rows\": 0,\n        \"missing_amount\": 0,\n        \"invalid_dates\": 0,\n        \"cancelled_rows\": 0,\n    }\n\n    for row in rows:\n        order_id = row[\"order_id\"]\n        # 이미 본 주문 id면 중복으로 세고 건너뛴다\n        if order_id in seen_order_ids:\n            stats[\"duplicate_rows\"] += 1\n            continue\n        seen_order_ids.add(order_id)\n\n        # 날짜 형식이 어긋나면 오류로 세고 제외한다\n        try:\n            parsed_date = datetime.strptime(row[\"ordered_at\"], \"%Y-%m-%d\")\n        except ValueError:\n            stats[\"invalid_dates\"] += 1\n            continue\n\n        status = row[\"status\"]\n        if status == \"cancelled\":\n            stats[\"cancelled_rows\"] += 1\n            continue\n        if status not in {\"paid\", \"refunded\"}:\n            raise ValueError(f\"unsupported status: {status}\")\n        if row[\"amount\"] is None:\n            stats[\"missing_amount\"] += 1\n            continue\n\n        signed_amount = -row[\"amount\"] if status == \"refunded\" else row[\"amount\"]\n        month = parsed_date.strftime(\"%Y-%m\")\n        totals[month] = totals.get(month, 0) + signed_amount\n\n    return dict(sorted(totals.items())), stats\n\nmonthly, stats = monthly_net_sales(orders)\n\nfor month, amount in monthly.items():\n    print(month, amount)\nprint(\"total:\", sum(monthly.values()))\nprint(\"duplicates removed:\", stats[\"duplicate_rows\"])\nprint(\"missing amount excluded:\", stats[\"missing_amount\"])\nprint(\"invalid dates excluded:\", stats[\"invalid_dates\"])\nprint(\"cancelled excluded:\", stats[\"cancelled_rows\"])",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "if order_id in seen_order_ids:"
+        },
+        {
+         "id": "s2",
+         "answer": "signed_amount = -row[\"amount\"] if status == \"refunded\" else row[\"amount\"]"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "if order_id in seen_order_ids:",
+         "signed_amount = -row[\"amount\"] if status == \"refunded\" else row[\"amount\"]"
+        ]
+       },
+       "static_output": "2026-03 5000\n2026-04 15000\ntotal: 20000\nduplicates removed: 1\nmissing amount excluded: 1\ninvalid dates excluded: 1\ncancelled excluded: 1",
+       "reveal_on_complete": false,
+       "hints": [
+        "중복은 먼저 걸러 한 번만 셉니다.",
+        "환불만 음수 부호를 붙입니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "from copy import deepcopy\nfrom datetime import datetime\n\n# 원본을 건드리지 않았는지 나중에 대조하려고 깊은 복사를 떠 둔다\nbefore = deepcopy(orders)\n\n# 고친 집계 — 중복·잘못된 날짜·취소·결측을 각각 세어서 걸러 낸다\ndef monthly_net_sales(rows):\n    totals = {}\n    seen_order_ids = set()\n    stats = {\n        \"duplicate_rows\": 0,\n        \"missing_amount\": 0,\n        \"invalid_dates\": 0,\n        \"cancelled_rows\": 0,\n    }\n\n    for row in rows:\n        order_id = row[\"order_id\"]\n        # 이미 본 주문 id면 중복으로 세고 건너뛴다\n        if order_id in seen_order_ids:\n            stats[\"duplicate_rows\"] += 1\n            continue\n        seen_order_ids.add(order_id)\n\n        # 날짜 형식이 어긋나면 오류로 세고 제외한다\n        try:\n            parsed_date = datetime.strptime(row[\"ordered_at\"], \"%Y-%m-%d\")\n        except ValueError:\n            stats[\"invalid_dates\"] += 1\n            continue\n\n        status = row[\"status\"]\n        if status == \"cancelled\":\n            stats[\"cancelled_rows\"] += 1\n            continue\n        if status not in {\"paid\", \"refunded\"}:\n            raise ValueError(f\"unsupported status: {status}\")\n        if row[\"amount\"] is None:\n            stats[\"missing_amount\"] += 1\n            continue\n\n        signed_amount = -row[\"amount\"] if status == \"refunded\" else row[\"amount\"]\n        month = parsed_date.strftime(\"%Y-%m\")\n        totals[month] = totals.get(month, 0) + signed_amount\n\n    return dict(sorted(totals.items())), stats\n\nmonthly, stats = monthly_net_sales(orders)\n\nfor month, amount in monthly.items():\n    print(month, amount)\nprint(\"total:\", sum(monthly.values()))\nprint(\"duplicates removed:\", stats[\"duplicate_rows\"])\nprint(\"missing amount excluded:\", stats[\"missing_amount\"])\nprint(\"invalid dates excluded:\", stats[\"invalid_dates\"])\nprint(\"cancelled excluded:\", stats[\"cancelled_rows\"])",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "if order_id in seen_order_ids:"
+        },
+        {
+         "id": "s2",
+         "answer": "parsed_date = datetime.strptime(row[\"ordered_at\"], \"%Y-%m-%d\")"
+        },
+        {
+         "id": "s3",
+         "answer": "if status == \"cancelled\":"
+        },
+        {
+         "id": "s4",
+         "answer": "signed_amount = -row[\"amount\"] if status == \"refunded\" else row[\"amount\"]"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "if order_id in seen_order_ids:",
+         "parsed_date = datetime.strptime(row[\"ordered_at\"], \"%Y-%m-%d\")",
+         "if status == \"cancelled\":",
+         "signed_amount = -row[\"amount\"] if status == \"refunded\" else row[\"amount\"]"
+        ]
+       },
+       "distractors": [
+        "if order_id not in seen_order_ids:",
+        "parsed_date = datetime.strptime(row[\"ordered_at\"], \"%Y/%m/%d\")",
+        "if status == \"paid\":",
+        "signed_amount = row[\"amount\"]"
+       ],
+       "static_output": "2026-03 5000\n2026-04 15000\ntotal: 20000\nduplicates removed: 1\nmissing amount excluded: 1\ninvalid dates excluded: 1\ncancelled excluded: 1",
+       "reveal_on_complete": true,
+       "hints": [
+        "중복 제거를 날짜 검증보다 먼저 하고, 잘못된 날짜는 보정 없이 제외해 건수만 셉니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "from copy import deepcopy\nfrom datetime import datetime\n\n# 원본을 건드리지 않았는지 나중에 대조하려고 깊은 복사를 떠 둔다\nbefore = deepcopy(orders)\n\n# 고친 집계 — 중복·잘못된 날짜·취소·결측을 각각 세어서 걸러 낸다\ndef monthly_net_sales(rows):\n    totals = {}\n    seen_order_ids = set()\n    stats = {\n        \"duplicate_rows\": 0,\n        \"missing_amount\": 0,\n        \"invalid_dates\": 0,\n        \"cancelled_rows\": 0,\n    }\n\n    for row in rows:\n        order_id = row[\"order_id\"]\n        # 이미 본 주문 id면 중복으로 세고 건너뛴다\n        if order_id in seen_order_ids:\n            stats[\"duplicate_rows\"] += 1\n            continue\n        seen_order_ids.add(order_id)\n\n        # 날짜 형식이 어긋나면 오류로 세고 제외한다\n        try:\n            parsed_date = datetime.strptime(row[\"ordered_at\"], \"%Y-%m-%d\")\n        except ValueError:\n            stats[\"invalid_dates\"] += 1\n            continue\n\n        status = row[\"status\"]\n        if status == \"cancelled\":\n            stats[\"cancelled_rows\"] += 1\n            continue\n        if status not in {\"paid\", \"refunded\"}:\n            raise ValueError(f\"unsupported status: {status}\")\n        if row[\"amount\"] is None:\n            stats[\"missing_amount\"] += 1\n            continue\n\n        signed_amount = -row[\"amount\"] if status == \"refunded\" else row[\"amount\"]\n        month = parsed_date.strftime(\"%Y-%m\")\n        totals[month] = totals.get(month, 0) + signed_amount\n\n    return dict(sorted(totals.items())), stats\n\nmonthly, stats = monthly_net_sales(orders)\n\nfor month, amount in monthly.items():\n    print(month, amount)\nprint(\"total:\", sum(monthly.values()))\nprint(\"duplicates removed:\", stats[\"duplicate_rows\"])\nprint(\"missing amount excluded:\", stats[\"missing_amount\"])\nprint(\"invalid dates excluded:\", stats[\"invalid_dates\"])\nprint(\"cancelled excluded:\", stats[\"cancelled_rows\"])",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "from copy import deepcopy\nfrom datetime import datetime\n\n# 원본을 건드리지 않았는지 나중에 대조하려고 깊은 복사를 떠 둔다\nbefore = deepcopy(orders)\n\n# 고친 집계 — 중복·잘못된 날짜·취소·결측을 각각 세어서 걸러 낸다\ndef monthly_net_sales(rows):\n    totals = {}\n    seen_order_ids = set()\n    stats = {\n        \"duplicate_rows\": 0,\n        \"missing_amount\": 0,\n        \"invalid_dates\": 0,\n        \"cancelled_rows\": 0,\n    }\n\n    for row in rows:\n        order_id = row[\"order_id\"]\n        # 이미 본 주문 id면 중복으로 세고 건너뛴다\n        if order_id in seen_order_ids:\n            stats[\"duplicate_rows\"] += 1\n            continue\n        seen_order_ids.add(order_id)\n\n        # 날짜 형식이 어긋나면 오류로 세고 제외한다\n        try:\n            parsed_date = datetime.strptime(row[\"ordered_at\"], \"%Y-%m-%d\")\n        except ValueError:\n            stats[\"invalid_dates\"] += 1\n            continue\n\n        status = row[\"status\"]\n        if status == \"cancelled\":\n            stats[\"cancelled_rows\"] += 1\n            continue\n        if status not in {\"paid\", \"refunded\"}:\n            raise ValueError(f\"unsupported status: {status}\")\n        if row[\"amount\"] is None:\n            stats[\"missing_amount\"] += 1\n            continue\n\n        signed_amount = -row[\"amount\"] if status == \"refunded\" else row[\"amount\"]\n        month = parsed_date.strftime(\"%Y-%m\")\n        totals[month] = totals.get(month, 0) + signed_amount\n\n    return dict(sorted(totals.items())), stats\n\nmonthly, stats = monthly_net_sales(orders)\n\nfor month, amount in monthly.items():\n    print(month, amount)\nprint(\"total:\", sum(monthly.values()))\nprint(\"duplicates removed:\", stats[\"duplicate_rows\"])\nprint(\"missing amount excluded:\", stats[\"missing_amount\"])\nprint(\"invalid dates excluded:\", stats[\"invalid_dates\"])\nprint(\"cancelled excluded:\", stats[\"cancelled_rows\"])"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "from copy import deepcopy\nfrom datetime import datetime\n\n",
+         "# 원본을 건드리지 않았는지 나중에 대조하려고 깊은 복사를 떠 둔다\nbefore = deepcopy(orders)\n\n",
+         "# 고친 집계 — 중복·잘못된 날짜·취소·결측을 각각 세어서 걸러 낸다\ndef monthly_net_sales(rows):\n    totals = {}\n    seen_order_ids = set()\n    stats = {\n        \"duplicate_rows\": 0,\n        \"missing_amount\": 0,\n        \"invalid_dates\": 0,\n        \"cancelled_rows\": 0,\n    }\n\n",
+         "    for row in rows:\n        order_id = row[\"order_id\"]\n        # 이미 본 주문 id면 중복으로 세고 건너뛴다\n        if order_id in seen_order_ids:\n            stats[\"duplicate_rows\"] += 1\n            continue\n        seen_order_ids.add(order_id)\n\n",
+         "        # 날짜 형식이 어긋나면 오류로 세고 제외한다\n        try:\n            parsed_date = datetime.strptime(row[\"ordered_at\"], \"%Y-%m-%d\")\n        except ValueError:\n            stats[\"invalid_dates\"] += 1\n            continue\n\n",
+         "        status = row[\"status\"]\n        if status == \"cancelled\":\n            stats[\"cancelled_rows\"] += 1\n            continue\n        if status not in {\"paid\", \"refunded\"}:\n            raise ValueError(f\"unsupported status: {status}\")\n        if row[\"amount\"] is None:\n            stats[\"missing_amount\"] += 1\n            continue\n\n",
+         "        signed_amount = -row[\"amount\"] if status == \"refunded\" else row[\"amount\"]\n        month = parsed_date.strftime(\"%Y-%m\")\n        totals[month] = totals.get(month, 0) + signed_amount\n\n",
+         "    return dict(sorted(totals.items())), stats\n\n",
+         "monthly, stats = monthly_net_sales(orders)\n\n",
+         "for month, amount in monthly.items():\n    print(month, amount)\nprint(\"total:\", sum(monthly.values()))\nprint(\"duplicates removed:\", stats[\"duplicate_rows\"])\nprint(\"missing amount excluded:\", stats[\"missing_amount\"])\nprint(\"invalid dates excluded:\", stats[\"invalid_dates\"])\nprint(\"cancelled excluded:\", stats[\"cancelled_rows\"])"
+        ]
+       },
+       "static_output": "2026-03 5000\n2026-04 15000\ntotal: 20000\nduplicates removed: 1\nmissing amount excluded: 1\ninvalid dates excluded: 1\ncancelled excluded: 1",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s6-md-checks",
+   "type": "markdown",
+   "source": "3월은 A001의 +12000원과 A002의 -7000원을 합친 5000원입니다. 4월은 중복을 한 번 제거한 A005의 15000원입니다. 나머지 행은 사라진 이유가 통계로 남습니다.\n\n### 프롬프트의 검증 기준을 그대로 실행합니다"
+  },
+  {
+   "id": "nb-s6-checks",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "프롬프트에 적은 여섯 검증 기준을 그대로 실행한다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "# 집계 결과·제외 건수·원본 불변까지 여섯 가지를 한 번에 검증한다\nassert monthly == {\"2026-03\": 5000, \"2026-04\": 15000}\nassert sum(monthly.values()) == 20000\nassert stats == {\n    \"duplicate_rows\": 1,\n    \"missing_amount\": 1,\n    \"invalid_dates\": 1,\n    \"cancelled_rows\": 1,\n}\nassert orders == before\nassert len(orders) == 7\n# 결과에 개인 식별자(customer_id)가 새어 나오지 않았는지도 확인한다\nassert \"customer_id\" not in repr({\"monthly\": monthly, \"stats\": stats})\n\nprint(\"6 acceptance checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert monthly == {\"2026-03\": 5000, \"2026-04\": 15000}"
+        },
+        {
+         "id": "s2",
+         "answer": "assert \"customer_id\" not in repr({\"monthly\": monthly, \"stats\": stats})"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert monthly == {\"2026-03\": 5000, \"2026-04\": 15000}",
+         "assert \"customer_id\" not in repr({\"monthly\": monthly, \"stats\": stats})"
+        ]
+       },
+       "static_output": "6 acceptance checks passed",
+       "reveal_on_complete": false,
+       "hints": [
+        "월별 값은 3월 5000, 4월 15000입니다.",
+        "반환값에 `customer_id`가 노출되지 않아야 합니다."
+       ]
+      },
+      "medium": {
+       "full_solution": "# 집계 결과·제외 건수·원본 불변까지 여섯 가지를 한 번에 검증한다\nassert monthly == {\"2026-03\": 5000, \"2026-04\": 15000}\nassert sum(monthly.values()) == 20000\nassert stats == {\n    \"duplicate_rows\": 1,\n    \"missing_amount\": 1,\n    \"invalid_dates\": 1,\n    \"cancelled_rows\": 1,\n}\nassert orders == before\nassert len(orders) == 7\n# 결과에 개인 식별자(customer_id)가 새어 나오지 않았는지도 확인한다\nassert \"customer_id\" not in repr({\"monthly\": monthly, \"stats\": stats})\n\nprint(\"6 acceptance checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "assert monthly == {\"2026-03\": 5000, \"2026-04\": 15000}"
+        },
+        {
+         "id": "s2",
+         "answer": "assert sum(monthly.values()) == 20000"
+        },
+        {
+         "id": "s3",
+         "answer": "assert orders == before"
+        },
+        {
+         "id": "s4",
+         "answer": "assert len(orders) == 7"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "assert monthly == {\"2026-03\": 5000, \"2026-04\": 15000}",
+         "assert sum(monthly.values()) == 20000",
+         "assert orders == before",
+         "assert len(orders) == 7"
+        ]
+       },
+       "distractors": [
+        "assert monthly == {\"2026-03\": 28000, \"2026-04\": 30000}",
+        "assert sum(monthly.values()) == 63000",
+        "assert orders != before",
+        "assert len(orders) == 6"
+       ],
+       "static_output": "6 acceptance checks passed",
+       "reveal_on_complete": true,
+       "hints": [
+        "월별 값·총합·원본 보존·행 수를 각각 검증하고 식별자 비노출까지 확인합니다."
+       ]
+      },
+      "hard": {
+       "full_solution": "# 집계 결과·제외 건수·원본 불변까지 여섯 가지를 한 번에 검증한다\nassert monthly == {\"2026-03\": 5000, \"2026-04\": 15000}\nassert sum(monthly.values()) == 20000\nassert stats == {\n    \"duplicate_rows\": 1,\n    \"missing_amount\": 1,\n    \"invalid_dates\": 1,\n    \"cancelled_rows\": 1,\n}\nassert orders == before\nassert len(orders) == 7\n# 결과에 개인 식별자(customer_id)가 새어 나오지 않았는지도 확인한다\nassert \"customer_id\" not in repr({\"monthly\": monthly, \"stats\": stats})\n\nprint(\"6 acceptance checks passed\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "# 집계 결과·제외 건수·원본 불변까지 여섯 가지를 한 번에 검증한다\nassert monthly == {\"2026-03\": 5000, \"2026-04\": 15000}\nassert sum(monthly.values()) == 20000\nassert stats == {\n    \"duplicate_rows\": 1,\n    \"missing_amount\": 1,\n    \"invalid_dates\": 1,\n    \"cancelled_rows\": 1,\n}\nassert orders == before\nassert len(orders) == 7\n# 결과에 개인 식별자(customer_id)가 새어 나오지 않았는지도 확인한다\nassert \"customer_id\" not in repr({\"monthly\": monthly, \"stats\": stats})\n\nprint(\"6 acceptance checks passed\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "# 집계 결과·제외 건수·원본 불변까지 여섯 가지를 한 번에 검증한다\nassert monthly == {\"2026-03\": 5000, \"2026-04\": 15000}\nassert sum(monthly.values()) == 20000\nassert stats == {\n    \"duplicate_rows\": 1,\n    \"missing_amount\": 1,\n    \"invalid_dates\": 1,\n    \"cancelled_rows\": 1,\n}\nassert orders == before\nassert len(orders) == 7\n# 결과에 개인 식별자(customer_id)가 새어 나오지 않았는지도 확인한다\nassert \"customer_id\" not in repr({\"monthly\": monthly, \"stats\": stats})\n\n",
+         "print(\"6 acceptance checks passed\")"
+        ]
+       },
+       "static_output": "6 acceptance checks passed",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-s6-outro",
+   "type": "markdown",
+   "source": "마지막 검증은 여섯 요구사항을 확인합니다. 월별 값, 총합, 제외 통계, 원본 보존, 입력 행 수, 반환값의 고객 식별자 비노출이 각각 코드로 대응됩니다. 함수가 `customer_id`를 계산에 사용하지 않는지는 diff와 함수 본문에서도 함께 확인합니다.\n\n### 결과가 다르면 프롬프트를 길게 다시 쓰지 않습니다\n\n수정 결과가 기대와 다를 때는 전체 요청을 반복하기보다 실패한 증거를 붙여 좁게 되묻습니다.\n\n> 검증 `assert monthly == {\"2026-03\": 5000, \"2026-04\": 15000}`이 실패했고 실제 3월 값은 19000입니다. diff를 보니 `refunded` 금액의 부호가 양수로 남아 있습니다. 다른 규칙과 파일은 바꾸지 말고 `refunded`만 음수로 반영해 주세요. 수정 diff와 여섯 검증의 실행 결과를 다시 보여 주세요.\n\n이 방식은 “다시 잘해 주세요”보다 원인과 수정 범위를 분명히 합니다. AI가 새로운 리팩터링을 덧붙여 또 다른 변화를 만드는 것도 막습니다.\n\n이제 1장의 흐름은 일회성 프롬프트에서 시작해 지속 지침·도메인 문서·회귀 테스트·첫 스킬까지 도달했습니다. 다음 장에서는 하네스 이름을 더 늘리기보다, AI가 제안한 파이썬 코드를 학습자가 직접 읽고 타입·가변성·분기·반환을 추적하는 기초로 내려갑니다.\n\n> **이 절의 결론**: 좋은 프롬프트는 더 멋진 코드를 주문하는 문장이 아닙니다. 현재 오답을 재현하고, 사람이 정한 규칙을 고정하고, diff로 변경을 읽고, 실행 결과로 승인할 수 있게 만드는 작은 작업 계약입니다.\n\n### 데이터 안내\n\n이 절의 주문·고객 식별자는 프롬프트, diff, 검증 흐름을 설명하기 위해 만든 합성 데이터입니다. 실제 개인·기업 데이터나 외부 데이터셋을 사용하지 않았습니다."
+  }
+ ]
+}

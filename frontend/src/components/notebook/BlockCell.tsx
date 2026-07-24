@@ -5,26 +5,39 @@ import type {
   BlockVerifyResponse,
   CodeCell,
   Difficulty,
-  Framework,
+  Implementation,
 } from "@/lib/types";
 import {
   getPaletteBlocks,
   getPositions,
   hashString,
+  isFallbackVariant,
   isWholeCell,
+  resolveVariant,
   seededShuffle,
 } from "@/lib/cell";
 import { putProgress, verifyCell } from "@/lib/api";
+import { useConceptEdit } from "@/components/lesson/edit/ConceptEditContext";
+import { EditableText } from "@/components/lesson/edit/EditableText";
+import { EditableHints } from "@/components/lesson/edit/EditableHints";
+import { hintsPathBase, objectivePath } from "@/components/lesson/edit/notebookPaths";
+import { useNotebookEditOps } from "./NotebookEditContext";
 import { CodeSkeleton } from "./CodeSkeleton";
 import { BlockPalette, type PaletteItem } from "./BlockPalette";
 import { OutputPanel } from "./OutputPanel";
+import { ImplementationTabs } from "./ImplementationTabs";
 
 type Placement = { value: string; paletteId: number } | null;
 
 interface BlockCellProps {
   notebookId: string;
   cell: CodeCell;
-  framework: Framework;
+  /** 현재 선택된 구현 — implementations[activeImplIndex] */
+  implementation: Implementation;
+  /** 이 셀의 렌더 대상 구현 전체(탭 목록). archived는 포함되지 않는다. */
+  implementations: Implementation[];
+  activeImplIndex: number;
+  onPickImpl: (index: number) => void;
   difficulty: Difficulty;
   index: number;
   onSolved: (cellId: string) => void;
@@ -33,21 +46,36 @@ interface BlockCellProps {
 export function BlockCell({
   notebookId,
   cell,
-  framework,
+  implementation,
+  implementations,
+  activeImplIndex,
+  onPickImpl,
   difficulty,
   index,
   onSolved,
 }: BlockCellProps) {
-  const variant = cell.frameworks[framework].variants[difficulty];
+  const { editing } = useConceptEdit();
+  const ops = useNotebookEditOps();
+  const variant = resolveVariant(implementation, difficulty);
+  const fallback = isFallbackVariant(implementation, difficulty);
+  // 미저작 난이도는 폴백 변형을 서빙한다(resolveVariant — medium→easy 순). 편집 경로는
+  // **실제로 렌더 중인 변형**을 가리켜야 한다 — difficulty를 그대로 쓰면 존재하지 않는
+  // 변형을 가리켜 힌트 편집분이 조용히 사라진다.
+  const editDifficulty: Difficulty = fallback
+    ? (["medium", "easy", "hard"] as const).find((d) => implementation.variants[d]) ??
+      "medium"
+    : difficulty;
   const positions = useMemo(() => getPositions(variant), [variant]);
   const whole = isWholeCell(variant);
   const hasDistractors = difficulty === "medium" && !!variant.distractors?.length;
 
   const palette: PaletteItem[] = useMemo(() => {
     const values = getPaletteBlocks(variant, difficulty);
-    const seed = hashString(`${cell.id}:${framework}:${difficulty}`);
+    // 셔플 시드는 stack 기준 — 배열 인덱스는 저작 순서가 바뀌면 변하지만
+    // 셔플 배치는 안정적이어야 한다(계약 §5.5).
+    const seed = hashString(`${cell.id}:${implementation.stack}:${difficulty}`);
     return seededShuffle(values, seed).map((value, id) => ({ id, value }));
-  }, [variant, difficulty, cell.id, framework]);
+  }, [variant, difficulty, cell.id, implementation.stack]);
 
   const [placements, setPlacements] = useState<Placement[]>(
     Array(positions.length).fill(null)
@@ -73,8 +101,10 @@ export function BlockCell({
       const res = await verifyCell({
         notebook_id: notebookId,
         cell_id: cell.id,
-        framework,
-        difficulty,
+        stack: implementation.stack,
+        // 서버는 존재하는 변형의 난이도로 검증한다 — 미저작 난이도(폴백 렌더)를
+        // 그대로 보내면 hard 외에는 404다(단일 구성 셀의 medium 요청 등).
+        difficulty: fallback && difficulty !== "hard" ? editDifficulty : difficulty,
         placements: next.map((p) => p?.value ?? ""),
       });
       setResult(res);
@@ -84,7 +114,7 @@ export function BlockCell({
         void putProgress({
           lesson_id: notebookId,
           cell_id: cell.id,
-          framework,
+          stack: implementation.stack,
           difficulty,
           correct: true,
         });
@@ -130,7 +160,7 @@ export function BlockCell({
           : { label: "대기", cls: "border-hairline bg-canvas text-faint" };
 
   return (
-    <div className="rounded-lg border border-hairline bg-canvas p-5">
+    <div className="rounded-slot border border-hairline bg-canvas p-5">
       <div className="mb-3 flex items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="text-[12px] text-faint">셀 {index + 1}</span>
@@ -141,16 +171,33 @@ export function BlockCell({
             </span>
           )}
         </div>
-        <span
-          className={`shrink-0 rounded-pill border px-[11px] py-[3px] text-[12px] ${status.cls}`}
-        >
-          {status.label}
-        </span>
+        <div className="flex shrink-0 items-center gap-2.5">
+          <ImplementationTabs
+            implementations={implementations}
+            activeIndex={activeImplIndex}
+            onChange={onPickImpl}
+          />
+          <span
+            className={`shrink-0 rounded-pill border px-[11px] py-[3px] text-[12px] ${status.cls}`}
+          >
+            {status.label}
+          </span>
+        </div>
       </div>
 
       <p className="mb-3 text-[14px] leading-snug text-secondary">
-        {cell.learning_objective}
+        <EditableText
+          path={objectivePath(cell.id)}
+          value={cell.learning_objective}
+          ariaLabel={`${cell.id} 학습 목표 편집`}
+        />
       </p>
+
+      {fallback && (
+        <p className="mb-3 text-[12px] text-faint">
+          이 구현은 원리 확인용이라 hard 대신 medium을 풉니다.
+        </p>
+      )}
 
       <CodeSkeleton
         fullSolution={variant.full_solution}
@@ -161,15 +208,20 @@ export function BlockCell({
         onSlotClick={handleSlotClick}
       />
 
-      {variant.hints && variant.hints.length > 0 && (
-        <ul className="mt-3 flex list-none flex-col gap-1 p-0">
-          {variant.hints.map((h, i) => (
-            <li key={i} className="text-[12px] text-faint">
-              힌트: {h}
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* 힌트는 표시 전용 목록이라 편집 가능(계약 §1.1) — verify.ts는 hints를 읽지 않는다.
+          힌트 경로는 변형(구현 stack × 난이도) 단위다. */}
+      <EditableHints
+        hints={variant.hints}
+        pathBase={hintsPathBase(cell.id, implementation.stack, editDifficulty)}
+        onAdd={
+          ops ? () => ops.addHint(cell.id, implementation.stack, editDifficulty) : undefined
+        }
+        onRemove={
+          ops
+            ? (i) => ops.removeHint(cell.id, implementation.stack, editDifficulty, i)
+            : undefined
+        }
+      />
 
       <div className="mt-3.5">
         <BlockPalette
@@ -183,7 +235,7 @@ export function BlockCell({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           onClick={reset}
-          disabled={verifying}
+          disabled={verifying || editing}
           className="rounded-sm bg-ink px-[15px] py-2 text-[13px] text-on-dark transition-transform duration-100 active:scale-95 disabled:opacity-40"
         >
           다시 풀기

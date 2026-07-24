@@ -1,0 +1,345 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "axis-collapse-states",
+      "title": "axis — 방향이 아니라 사라지는 축",
+      "type": "frames",
+      "bound_section": "shape-and-axis",
+      "frames": {
+        "default_state": "grid",
+        "aspect_ratio": "16:9",
+        "source": "src/axis-collapse-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "grid",
+            "label": "원본 (3, 4)",
+            "frame": "frames/axis-collapse-states/grid.webp",
+            "alt": "3행 4열 숫자 격자에 아래로 향한 axis 0 화살표와 오른쪽으로 향한 axis 1 화살표가 함께 표시된 상태"
+          },
+          {
+            "id": "axis0",
+            "label": "axis=0 — 0번 축이 접힘",
+            "frame": "frames/axis-collapse-states/axis0.webp",
+            "alt": "격자 전체가 강조되고 열마다 합이 아래로 모여 12 14 11 11 네 칸의 (4,) 결과가 생긴 상태"
+          },
+          {
+            "id": "axis1",
+            "label": "axis=1 — 1번 축이 접힘",
+            "frame": "frames/axis-collapse-states/axis1.webp",
+            "alt": "격자 전체가 강조되고 행마다 합이 오른쪽으로 모여 21 3 24 세 칸의 (3,) 결과가 생긴 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "view-vs-copy-states",
+      "title": "꺼낸 조각이 원본과 이어져 있는가 — view와 copy",
+      "type": "frames",
+      "bound_section": "indexing-and-slicing",
+      "frames": {
+        "default_state": "view",
+        "aspect_ratio": "16:9",
+        "source": "src/view-vs-copy-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "view",
+            "label": "슬라이스 — view",
+            "frame": "frames/view-vs-copy-states/view.webp",
+            "alt": "원본 격자와 슬라이스 조각이 양방향 화살표로 이어지고 조각의 대입이 원본의 같은 칸까지 0으로 바꾼 상태"
+          },
+          {
+            "id": "copy",
+            "label": "팬시 인덱싱 — copy",
+            "frame": "frames/view-vs-copy-states/copy.webp",
+            "alt": "원본 격자에서 두 행이 복사돼 나가고, 복사본의 첫 칸만 0이 된 채 원본은 10 그대로인 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "broadcast-mistake-states",
+      "title": "축 하나 차이 — 오차 3개와 오차 9개",
+      "type": "frames",
+      "bound_section": "broadcasting-in-practice",
+      "frames": {
+        "default_state": "aligned",
+        "aspect_ratio": "16:9",
+        "source": "src/broadcast-mistake-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "aligned",
+            "label": "shape이 맞은 경우",
+            "frame": "frames/broadcast-mistake-states/aligned.webp",
+            "alt": "가로로 누운 두 배열의 뺄셈 결과가 -0.5 세 칸의 (3,)로 나오고 평균 제곱 오차가 0.25인 상태"
+          },
+          {
+            "id": "exploded",
+            "label": "축 하나가 어긋난 경우",
+            "frame": "frames/broadcast-mistake-states/exploded.webp",
+            "alt": "오른쪽 배열이 세로로 선 (3, 1)이라 뺄셈 결과가 3×3 격자로 부풀고 평균 제곱 오차가 1.58로 커진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "shape-error-read-states",
+      "title": "shape 에러 메시지에서 뽑아야 할 세 가지",
+      "type": "frames",
+      "bound_section": "debugging-shape-errors",
+      "frames": {
+        "default_state": "full",
+        "aspect_ratio": "16:9",
+        "source": "src/shape-error-read-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "full",
+            "label": "에러 전문",
+            "frame": "frames/shape-error-read-states/full.webp",
+            "alt": "matmul ValueError로 끝나는 traceback 전문에 내 코드 구역과 메시지 구역이 표시된 상태"
+          },
+          {
+            "id": "decode",
+            "label": "1단계 — 어느 operand, 어느 축, 몇 대 몇",
+            "frame": "frames/shape-error-read-states/decode.webp",
+            "alt": "마지막 ValueError 줄이 강조되고 operand 1은 W, core dimension 0은 W.shape[0], 5 대 10이라는 해석이 붙은 상태"
+          },
+          {
+            "id": "fix",
+            "label": "2단계 — 두 shape을 쥐고 있는 줄",
+            "frame": "frames/shape-error-read-states/fix.webp",
+            "alt": "forward 함수의 return X @ W 프레임이 강조되고 그 위에 두 shape을 출력하라는 안내가 붙은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dtype-pipeline-states",
+      "title": "dtype 파이프라인 — 소수는 어디서 사라지는가",
+      "type": "frames",
+      "bound_section": "arrays-and-dtype",
+      "frames": {
+        "default_state": "raw",
+        "aspect_ratio": "16:9",
+        "source": "src/dtype-pipeline-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "raw",
+            "label": "step 1 — uint16 buffer",
+            "frame": "frames/dtype-pipeline-states/raw.webp",
+            "alt": "장치가 보낸 uint16 값 0 1024 2048 3072 4095가 한 줄로 놓이고 값당 2바이트·전체 10바이트·범위 0~4095가 위에 적힌 상태"
+          },
+          {
+            "id": "float32",
+            "label": "step 2 — astype(float32)",
+            "frame": "frames/dtype-pipeline-states/float32.webp",
+            "alt": "같은 값이 float32로 변환돼 0.0 0.2501 0.5001 0.7502 1.0이 되고 값당 4바이트·전체 20바이트로 늘어난 상태"
+          },
+          {
+            "id": "truncated",
+            "label": "the wrong branch — uint16 buffer",
+            "frame": "frames/dtype-pipeline-states/truncated.webp",
+            "alt": "정수 버퍼에 나눗셈 결과를 다시 담아 0 0 0 0 1만 남았는데 예외는 발생하지 않았음을 주황색으로 표시한 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "axis-meaning-states",
+      "title": "축 번호가 가리키는 것 — 배치·채널·특성",
+      "type": "frames",
+      "bound_section": "shape-and-axis",
+      "frames": {
+        "default_state": "batch",
+        "aspect_ratio": "16:9",
+        "source": "src/axis-meaning-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "batch",
+            "label": "axis 0 — the next image",
+            "frame": "frames/axis-meaning-states/batch.webp",
+            "alt": "2x2 이미지 세 장이 가로로 놓이고 0번 축을 옮기면 그림 한 장이 통째로 바뀐다는 것을 1번 이미지 강조로 보여 주는 상태"
+          },
+          {
+            "id": "channel",
+            "label": "last axis — one pixel, three channels",
+            "frame": "frames/axis-meaning-states/channel.webp",
+            "alt": "1번 이미지의 픽셀 [0, 1]이 주황 테두리로 표시되고 그 아래로 R 0.9 G 0.4 B 0.1 세 칸이 펼쳐진 상태"
+          },
+          {
+            "id": "tabular",
+            "label": "the same reading on a table",
+            "frame": "frames/axis-meaning-states/tabular.webp",
+            "alt": "4x4 펭귄 특성 표에 axis 0은 샘플 4개, axis 1은 특성 4개라는 화살표와 이름이 붙은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mask-shape-states",
+      "title": "행 마스크와 값 마스크 — 결과의 구조가 다르다",
+      "type": "frames",
+      "bound_section": "indexing-and-slicing",
+      "frames": {
+        "default_state": "row-mask",
+        "aspect_ratio": "16:9",
+        "source": "src/mask-shape-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "row-mask",
+            "label": "(6,) row mask -> (4, 4)",
+            "frame": "frames/mask-shape-states/row-mask.webp",
+            "alt": "6x4 센서 격자 왼쪽에 (6,) 불리언 마스크가 붙어 참인 네 행이 열 구조를 유지한 채 오른쪽 (4, 4) 표로 남은 상태"
+          },
+          {
+            "id": "value-mask",
+            "label": "(6, 4) value mask -> (7,)",
+            "frame": "frames/mask-shape-states/value-mask.webp",
+            "alt": "6x4 격자의 칸마다 100 초과 조건을 따져 참인 일곱 값이 한 줄 (7,)로 모이고 행·열 위치가 사라진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "broadcast-cases-states",
+      "title": "브로드캐스팅 세 갈래 — 정상·에러·조용한 확장",
+      "type": "frames",
+      "bound_section": "broadcasting-in-practice",
+      "frames": {
+        "default_state": "aligned",
+        "aspect_ratio": "16:9",
+        "source": "src/broadcast-cases-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "aligned",
+            "label": "(4, 3) - (1, 3) -> (4, 3)",
+            "frame": "frames/broadcast-cases-states/aligned.webp",
+            "alt": "(1, 3) 평균 행이 점선으로 네 행까지 늘어나 (4, 3) 중심화 결과를 만들고 열별 평균이 0임을 적은 상태"
+          },
+          {
+            "id": "mismatch",
+            "label": "(4, 3) + (4,) -> ValueError",
+            "frame": "frames/broadcast-cases-states/mismatch.webp",
+            "alt": "두 배열의 오른쪽 끝 축 3과 4가 빨간 테두리로 대조되고 어느 쪽도 1이 아니어서 멈춘다는 에러 문구가 적힌 상태"
+          },
+          {
+            "id": "exploded",
+            "label": "(4,) - (4, 1) -> (4, 4)",
+            "frame": "frames/broadcast-cases-states/exploded.webp",
+            "alt": "(4,) 예측과 (4, 1) 정답의 뺄셈이 4x4 열여섯 칸으로 부풀고 대각선 네 칸만 주황으로 강조돼 평균 제곱 오차가 2.75가 된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vectorize-unfold-states",
+      "title": "벡터화 전개 — 반복문 두 겹이 네 단계로",
+      "type": "frames",
+      "bound_section": "vectorization",
+      "frames": {
+        "default_state": "subtract",
+        "aspect_ratio": "16:9",
+        "source": "src/vectorize-unfold-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "subtract",
+            "label": "step 1 — docs - query",
+            "frame": "frames/vectorize-unfold-states/subtract.webp",
+            "alt": "5x3 문서 행렬에서 (3,) 질의 행을 빼 5x3 차이 행렬이 만들어지고 질의 행이 다섯 문서에 모두 쓰인 상태"
+          },
+          {
+            "id": "square",
+            "label": "step 2 — ** 2",
+            "frame": "frames/vectorize-unfold-states/square.webp",
+            "alt": "차이 행렬의 각 칸이 제곱돼 모두 양수가 되지만 shape은 여전히 (5, 3)인 상태"
+          },
+          {
+            "id": "sum",
+            "label": "step 3 — .sum(axis=1)",
+            "frame": "frames/vectorize-unfold-states/sum.webp",
+            "alt": "행마다 화살표가 오른쪽으로 모여 3개 값이 1개 합이 되고 (5,) 열이 만들어지며 axis 1이 사라진 상태"
+          },
+          {
+            "id": "sqrt",
+            "label": "step 4 — np.sqrt",
+            "frame": "frames/vectorize-unfold-states/sqrt.webp",
+            "alt": "제곱합 다섯 개에 제곱근이 씌워져 거리 (5,)가 되고 argmin 위치 2번 문서가 주황 테두리로 표시된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "matmul-error-read-states",
+      "title": "matmul shape 에러 — 사실 뽑기에서 생성 지점 수정까지",
+      "type": "frames",
+      "bound_section": "debugging-shape-errors",
+      "frames": {
+        "default_state": "inner",
+        "aspect_ratio": "16:9",
+        "source": "src/matmul-error-read-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "inner",
+            "label": "1 — which two axes must meet",
+            "frame": "frames/matmul-error-read-states/inner.webp",
+            "alt": "X (4, 3)의 마지막 열 축 3과 W (2, 5)의 첫 행 축 2가 각각 빨간 테두리로 강조되고 서로 다르다는 것을 보여 주는 상태"
+          },
+          {
+            "id": "decode",
+            "label": "2 — read the message as facts",
+            "frame": "frames/matmul-error-read-states/decode.webp",
+            "alt": "ValueError 마지막 줄이 붉은 띠 안에 놓이고 operand 1·core dimension 0·size 2 vs 3이 각각 무엇을 가리키는지 아래에 풀린 상태"
+          },
+          {
+            "id": "fix",
+            "label": "3 — fix the creation site",
+            "frame": "frames/matmul-error-read-states/fix.webp",
+            "alt": "W를 (3, 2)로 다시 만들어 X (4, 3)와 곱해 scores (4, 2)가 나오고 곱셈 줄은 손대지 않았음을 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "axis-square-counterexample",
+      "title": "정사각 배열의 축 반례",
+      "type": "frames",
+      "bound_section": "shape-and-axis",
+      "frames": {
+        "default_state": "feature",
+        "aspect_ratio": "16:9",
+        "source": "src/axis-square-counterexample.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "feature",
+            "label": "axis=0 특성 평균",
+            "frame": "frames/axis-square-counterexample/feature.webp",
+            "alt": "4x4 X에서 axis 0을 접어 특성 평균 (4,)를 만드는 상태"
+          },
+          {
+            "id": "sample",
+            "label": "axis=1 샘플 평균",
+            "frame": "frames/axis-square-counterexample/sample.webp",
+            "alt": "4x4 X에서 axis 1을 접어 샘플 평균 (4,)를 만드는 상태"
+          },
+          {
+            "id": "probe",
+            "label": "비대칭 반례",
+            "frame": "frames/axis-square-counterexample/probe.webp",
+            "alt": "첫 열이 0인 3x3 프로브에서 올바른 축만 0,20,200을 내는 상태"
+          }
+        ]
+      }
+    }
+  ]
+}

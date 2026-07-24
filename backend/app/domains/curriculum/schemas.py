@@ -6,12 +6,51 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from pydantic import BaseModel
 
 ContentStatus = Literal["draft", "in_review", "approved", "published"]
-Framework = Literal["numpy", "pytorch", "tensorflow"]
+
+# 등록 스택 enum — content-schema §4.0. 이 목록이 backend 단일 진실 원천이며
+# frontend `Stack` 타입 · engine `Stack` Literal · DB CHECK와 문자열 집합이 정확히 일치해야 한다.
+Stack = Literal[
+    "python",
+    "numpy",
+    "pandas",
+    "sql",
+    "matplotlib",
+    "seaborn",
+    "sklearn",
+    "xgboost",
+    "pytorch",
+    "torchvision",
+    "transformers",
+    "openai_compat_api",
+    "diffusers",
+    "gymnasium",
+    "dockerfile",
+    "yaml",
+    "cli",
+    "onnx",
+    "cpp",
+    # 보존 전용 — 신규 저작 금지(content-schema §4.0). archived_implementations[]에만 올 수 있으며
+    # implementations[]에 오면 시드가 반려한다(_assert_stacks). enum에는 등록되어 있으므로
+    # DB CHECK·Pydantic·경계면 4곳의 문자열 집합은 예외 없이 일치한다.
+    "tensorflow",
+]
+STACKS: tuple[str, ...] = get_args(Stack)
+
+# 보존 전용 스택 — 기존 저작분 보존만 허용하고 신규 렌더·검증 경로 진입은 금지.
+PRESERVED_ONLY_STACKS: frozenset[str] = frozenset({"tensorflow"})
+
+# DB CHECK 본문은 위 Literal에서 파생 — 목록이 두 곳에 존재하지 않게 한다(§6.4 경계면 일치).
+STACK_CHECK_SQL = "stack IN (" + ",".join(f"'{s}'" for s in STACKS) + ")"
+
+# practice = 실무(기본) / scratch = 원리
+ImplementationRole = Literal["practice", "scratch"]
+IMPLEMENTATION_ROLES: tuple[str, ...] = get_args(ImplementationRole)
+
 Difficulty = Literal["easy", "medium", "hard"]
 
 
@@ -41,12 +80,18 @@ class CurriculumDoc(BaseModel):
     tracks: list[TrackDoc]
 
 
+class RelatedLessonRefDoc(BaseModel):
+    lesson_id: str  # "{track}.{slug}" 정규형 — 저작 콘텐츠가 실재하는 레슨만(content-schema §2)
+    note: str | None = None  # 드롭다운 한 줄 이유(선택)
+
+
 class LessonMetadataDoc(BaseModel):
     track: str
     level: str
     title: str
     slug: str
     prerequisites: list[str]
+    related_lessons: list[RelatedLessonRefDoc] | None = None  # 0014 — 부재 시 키 생략
     tags: list[str]
     is_model_lesson: bool
     content_version: int
@@ -91,6 +136,25 @@ class ConceptEditResponse(BaseModel):
     content_version: int  # 편집은 미증분 — 발행 시에만 ++
     updated_at: str  # 다음 저장의 expected_updated_at 토큰
     concept: dict[str, Any]  # 저장된 문서 에코
+
+
+class NotebookEditRequest(BaseModel):
+    """PUT /lessons/{key}/notebook — notebook.v1 전체 문서(구조 단언은 service.validate_notebook).
+
+    부분 PATCH를 받지 않는 이유: 잠금 필드 diff 가드를 수행할 기준이 요청에 없어
+    "무엇이 바뀌었는가"를 서버가 판정할 수 없다(계약 §2.1).
+    """
+
+    notebook: dict[str, Any]
+    expected_updated_at: str | None = None  # 선택 — 토큰 소스는 notebooks.updated_at(§2.5)
+
+
+class NotebookEditResponse(BaseModel):
+    lesson_id: str
+    status: ContentStatus  # 편집으로 불변(draft|in_review)
+    content_version: int  # 편집은 미증분 — 발행 시에만 ++
+    updated_at: str  # notebooks.updated_at — 다음 저장의 expected_updated_at
+    notebook: dict[str, Any]  # 요청 에코가 아니라 DB 재조립 문서(§2.3)
 
 
 class DictEditRequest(BaseModel):

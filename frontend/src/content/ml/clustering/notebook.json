@@ -1,0 +1,545 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "ml-12-01-palmer-unlabeled-audit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "species를 fit 입력에서 제외하고 intrinsic metric과 post-hoc external audit을 분리한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score, silhouette_score\nfrom sklearn.preprocessing import StandardScaler\n\nspecies = np.array([\"Adelie\"] * 4 + [\"Gentoo\"] * 4 + [\"Chinstrap\"] * 4)\n# bill length mm, bill depth mm, flipper length mm, body mass g\nX = np.array([\n    [39.1, 18.7, 181, 3750], [39.5, 17.4, 186, 3800],\n    [40.3, 18.0, 195, 3250], [36.7, 19.3, 193, 3450],\n    [46.1, 13.2, 211, 4500], [50.0, 16.3, 230, 5700],\n    [48.7, 14.1, 210, 4450], [50.0, 15.2, 218, 5700],\n    [46.5, 17.9, 192, 3500], [50.0, 19.5, 196, 3900],\n    [51.3, 19.2, 193, 3650], [45.4, 18.7, 188, 3525],\n], dtype=float)\n\nZ = StandardScaler().fit_transform(X)\nmodel = KMeans(\n    n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\"\n).fit(Z)\ntruth_map = {name: idx for idx, name in enumerate(sorted(set(species)))}\ny_audit = np.array([truth_map[name] for name in species])\n\nprint(\"feature_shape\", Z.shape)\nprint(\"cluster_counts\", np.bincount(model.labels_).tolist())\nprint(\"silhouette\", f\"{silhouette_score(Z, model.labels_):.4f}\")\nprint(\"species_used_for_fit\", False)\nprint(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "Z = StandardScaler().fit_transform(X)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\""
+                },
+                {
+                  "id": "s3",
+                  "answer": "y_audit = np.array([truth_map[name] for name in species])"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "Z = StandardScaler().fit_transform(X)",
+                  "    n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\"",
+                  "y_audit = np.array([truth_map[name] for name in species])",
+                  "print(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")"
+                ]
+              },
+              "static_output": "feature_shape (12, 4)\ncluster_counts [4, 4, 4]\nsilhouette 0.4892\nspecies_used_for_fit False\nposthoc_ari 1.0000",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-01-label-permutation",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "raw label equality와 partition equality를 분리하고 action evidence 부재를 표시한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\n\nX = np.array([\n    [-2.0, -1.0], [-2.2, -0.8], [-1.8, -1.2],\n    [0.0, 2.0], [0.2, 2.1], [-0.2, 1.9],\n    [2.0, -1.0], [2.2, -0.9], [1.8, -1.1],\n])\na = KMeans(3, init=\"random\", n_init=1, random_state=2).fit_predict(X)\nb = KMeans(3, init=\"random\", n_init=1, random_state=5).fit_predict(X)\n\nsame_pairs_a = a[:, None] == a[None, :]\nsame_pairs_b = b[:, None] == b[None, :]\nprint(\"labels_a\", a.tolist())\nprint(\"labels_b\", b.tolist())\nprint(\"raw_labels_equal\", np.array_equal(a, b))\nprint(\"partition_ari\", f\"{adjusted_rand_score(a, b):.1f}\")\nprint(\"co_membership_equal\", np.array_equal(same_pairs_a, same_pairs_b))\nprint(\"action_ready\", False)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "a = KMeans(3, init=\"random\", n_init=1, random_state=2).fit_predict(X)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "b = KMeans(3, init=\"random\", n_init=1, random_state=5).fit_predict(X)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "same_pairs_a = a[:, None] == a[None, :]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"action_ready\", False)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "a = KMeans(3, init=\"random\", n_init=1, random_state=2).fit_predict(X)",
+                  "b = KMeans(3, init=\"random\", n_init=1, random_state=5).fit_predict(X)",
+                  "same_pairs_a = a[:, None] == a[None, :]",
+                  "print(\"action_ready\", False)"
+                ]
+              },
+              "static_output": "labels_a [1, 1, 1, 0, 0, 0, 2, 2, 2]\nlabels_b [0, 0, 0, 2, 2, 2, 1, 1, 1]\nraw_labels_equal False\npartition_ari 1.0\nco_membership_equal True\naction_ready False",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-02-manual-kmeans",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "거리→할당→평균→inertia 계산을 한 iteration 단위로 관찰한다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nX = np.array([\n    [0.0, 0.0], [0.0, 2.0], [2.0, 0.0],\n    [8.0, 8.0], [8.0, 10.0], [10.0, 8.0],\n])\ncenters = np.array([[0.0, 0.0], [8.0, 8.0]])\n\ndef step(points, current_centers):\n    squared = ((points[:, None, :] - current_centers[None, :, :]) ** 2).sum(axis=2)\n    labels = squared.argmin(axis=1)\n    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])\n    inertia = ((points - updated[labels]) ** 2).sum()\n    return labels, updated, inertia\n\nlabels_1, centers_1, inertia_1 = step(X, centers)\nlabels_2, centers_2, inertia_2 = step(X, centers_1)\nprint(\"labels_1\", labels_1.tolist())\nprint(\"centers_1\", np.round(centers_1, 3).tolist())\nprint(\"inertia_1\", f\"{inertia_1:.3f}\")\nprint(\"labels_2\", labels_2.tolist())\nprint(\"centers_stable\", np.allclose(centers_1, centers_2))\nprint(\"inertia_2\", f\"{inertia_2:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "centers = np.array([[0.0, 0.0], [8.0, 8.0]])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    labels = squared.argmin(axis=1)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"centers_stable\", np.allclose(centers_1, centers_2))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "centers = np.array([[0.0, 0.0], [8.0, 8.0]])",
+                  "    labels = squared.argmin(axis=1)",
+                  "    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])",
+                  "print(\"centers_stable\", np.allclose(centers_1, centers_2))"
+                ]
+              },
+              "static_output": "labels_1 [0, 0, 0, 1, 1, 1]\ncenters_1 [[0.667, 0.667], [8.667, 8.667]]\ninertia_1 10.667\nlabels_2 [0, 0, 0, 1, 1, 1]\ncenters_stable True\ninertia_2 10.667",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-02-palmer-scaling",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "동일한 k·seed에서도 단위 scaling이 partition을 바꾸는지 확인한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\nfrom sklearn.preprocessing import StandardScaler\n\nX = np.array([\n    [39.1, 18.7, 181, 3750], [39.5, 17.4, 186, 3800],\n    [40.3, 18.0, 195, 3250], [36.7, 19.3, 193, 3450],\n    [46.1, 13.2, 211, 4500], [50.0, 16.3, 230, 5700],\n    [48.7, 14.1, 210, 4450], [50.0, 15.2, 218, 5700],\n    [46.5, 17.9, 192, 3500], [50.0, 19.5, 196, 3900],\n    [51.3, 19.2, 193, 3650], [45.4, 18.7, 188, 3525],\n], dtype=float)\nconfig = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")\nraw_labels = KMeans(**config).fit_predict(X)\nZ = StandardScaler().fit_transform(X)\nstd_labels = KMeans(**config).fit_predict(Z)\n\nprint(\"raw_counts\", np.bincount(raw_labels).tolist())\nprint(\"standardized_counts\", np.bincount(std_labels).tolist())\nprint(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")\nprint(\"raw_labels\", raw_labels.tolist())\nprint(\"standardized_labels\", std_labels.tolist())\nprint(\"feature_units\", [\"mm\", \"mm\", \"mm\", \"g\"])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "config = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "raw_labels = KMeans(**config).fit_predict(X)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "Z = StandardScaler().fit_transform(X)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "config = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")",
+                  "raw_labels = KMeans(**config).fit_predict(X)",
+                  "Z = StandardScaler().fit_transform(X)",
+                  "print(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")"
+                ]
+              },
+              "static_output": "raw_counts [2, 2, 8]\nstandardized_counts [4, 4, 4]\npartition_ari 0.3678\nraw_labels [2, 2, 2, 2, 0, 1, 0, 1, 2, 2, 2, 2]\nstandardized_labels [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]\nfeature_units ['mm', 'mm', 'mm', 'g']",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-03-manual-em",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "density를 행별 정규화해 responsibility를 만들고 가중 평균을 갱신한다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nX = np.array([-1.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0])\nmeans = np.array([0.0, 4.0])\nvariance = np.array([1.44, 1.44])\nweights = np.array([0.5, 0.5])\n\ndensity = np.exp(-0.5 * (X[:, None] - means) ** 2 / variance)\ndensity /= np.sqrt(2 * np.pi * variance)\nweighted = density * weights\nresponsibility = weighted / weighted.sum(axis=1, keepdims=True)\neffective_count = responsibility.sum(axis=0)\nupdated_weights = responsibility.mean(axis=0)\nupdated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count\n\nprint(\"responsibility\", np.round(responsibility, 3).tolist())\nprint(\"row_sums\", np.round(responsibility.sum(axis=1), 3).tolist())\nprint(\"updated_weights\", np.round(updated_weights, 3).tolist())\nprint(\"updated_means\", np.round(updated_means, 3).tolist())\nprint(\"most_ambiguous_x\", float(X[np.argmin(np.abs(responsibility[:, 0] - 0.5))]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "weights = np.array([0.5, 0.5])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "density = np.exp(-0.5 * (X[:, None] - means) ** 2 / variance)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "responsibility = weighted / weighted.sum(axis=1, keepdims=True)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "updated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "weights = np.array([0.5, 0.5])",
+                  "density = np.exp(-0.5 * (X[:, None] - means) ** 2 / variance)",
+                  "responsibility = weighted / weighted.sum(axis=1, keepdims=True)",
+                  "updated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count"
+                ]
+              },
+              "static_output": "responsibility [[1.0, 0.0], [0.996, 0.004], [0.941, 0.059], [0.5, 0.5], [0.059, 0.941], [0.004, 0.996], [0.0, 1.0]]\nrow_sums [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]\nupdated_weights [0.5, 0.5]\nupdated_means [0.324, 3.676]\nmost_ambiguous_x 2.0",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-03-sklearn-gmm",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "convergence·component weight·hard count와 max responsibility 분포를 분리한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.mixture import GaussianMixture\n\nrng = np.random.default_rng(12)\nX = np.r_[rng.normal(-0.8, 1.0, 30), rng.normal(0.8, 1.0, 30)].reshape(-1, 1)\nmodel = GaussianMixture(\n    n_components=2,\n    covariance_type=\"full\",\n    reg_covar=1e-4,\n    n_init=10,\n    random_state=12,\n    max_iter=200,\n).fit(X)\nprobability = model.predict_proba(X)\nhard = probability.argmax(axis=1)\n\nprint(\"converged\", model.converged_)\nprint(\"iterations\", model.n_iter_)\nprint(\"component_weights\", np.round(model.weights_, 3).tolist())\nprint(\"component_means\", np.round(model.means_.ravel(), 3).tolist())\nprint(\"hard_counts\", np.bincount(hard).tolist())\nprint(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))\nprint(\n    \"membership_quantiles\",\n    np.round(np.quantile(probability.max(axis=1), [0, 0.5, 1]), 3).tolist(),\n)\nprint(\"probability_row_sums\", np.allclose(probability.sum(axis=1), 1.0))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X = np.r_[rng.normal(-0.8, 1.0, 30), rng.normal(0.8, 1.0, 30)].reshape(-1, 1)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    reg_covar=1e-4,"
+                },
+                {
+                  "id": "s3",
+                  "answer": "probability = model.predict_proba(X)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X = np.r_[rng.normal(-0.8, 1.0, 30), rng.normal(0.8, 1.0, 30)].reshape(-1, 1)",
+                  "    reg_covar=1e-4,",
+                  "probability = model.predict_proba(X)",
+                  "print(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))"
+                ]
+              },
+              "static_output": "converged True\niterations 5\ncomponent_weights [0.691, 0.309]\ncomponent_means [0.757, -1.226]\nhard_counts [41, 19]\nambiguous_count 14\nmembership_quantiles [0.516, 0.913, 1.0]\nprobability_row_sums True",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-04-dbscan-density",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "고정 eps·min_samples에서 core index, cluster count, noise index를 구분한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import DBSCAN\n\nX = np.array([\n    [0.0, 0.0], [0.1, 0.0], [0.0, 0.1], [0.1, 0.1], [0.2, 0.05],\n    [2.0, 2.0], [2.1, 2.0], [2.0, 2.1], [2.1, 2.1], [1.9, 2.05],\n    [1.0, 1.0], [4.0, 0.0],\n])\nmodel = DBSCAN(\n    eps=0.25,\n    min_samples=3,\n    metric=\"euclidean\",\n    algorithm=\"brute\",\n    n_jobs=1,\n).fit(X)\n\nprint(\"labels\", model.labels_.tolist())\nprint(\"core_indices\", model.core_sample_indices_.tolist())\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())\nprint(\"noise_is_value_judgment\", False)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    eps=0.25,"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    min_samples=3,"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"core_indices\", model.core_sample_indices_.tolist())"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    eps=0.25,",
+                  "    min_samples=3,",
+                  "print(\"core_indices\", model.core_sample_indices_.tolist())",
+                  "print(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())"
+                ]
+              },
+              "static_output": "labels [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, -1, -1]\ncore_indices [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\ncluster_count 2\nnoise_indices [10, 11]\nnoise_is_value_judgment False",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-04-hdbscan-hierarchy",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "HDBSCAN cluster support·noise·assigned-cluster membership strength를 구분한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import HDBSCAN\n\nrng = np.random.default_rng(12)\ndense = rng.normal([0.0, 0.0], [0.05, 0.05], size=(30, 2))\nsparse = rng.normal([1.0, 1.0], [0.20, 0.20], size=(30, 2))\noutliers = np.array([[2.0, 0.0], [-1.0, 1.0], [0.5, 2.0]])\nX = np.vstack([dense, sparse, outliers])\nmodel = HDBSCAN(\n    min_cluster_size=10,\n    min_samples=5,\n    cluster_selection_method=\"eom\",\n    metric=\"euclidean\",\n    n_jobs=1,\n    copy=True,\n).fit(X)\nclustered = model.labels_ >= 0\n\nprint(\"labels_tail\", model.labels_[-8:].tolist())\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"cluster_counts\", np.bincount(model.labels_[clustered]).tolist())\nprint(\"noise_count\", int((model.labels_ == -1).sum()))\nprint(\n    \"membership_quantiles\",\n    np.round(np.quantile(model.probabilities_[clustered], [0, 0.5, 1]), 3).tolist(),\n)\nprint(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    min_cluster_size=10,"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    min_samples=5,"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    cluster_selection_method=\"eom\","
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    min_cluster_size=10,",
+                  "    min_samples=5,",
+                  "    cluster_selection_method=\"eom\",",
+                  "print(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())"
+                ]
+              },
+              "static_output": "labels_tail [1, 1, 1, 1, 1, -1, -1, -1]\ncluster_count 2\ncluster_counts [30, 30]\nnoise_count 3\nmembership_quantiles [0.325, 0.903, 1.0]\nnoise_probabilities [0.0, 0.0, 0.0]",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-05-kmeans-stability",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "초기화 seed pair와 80% deterministic subsample의 partition 안정성을 별도로 요약한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import itertools\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\n\nrng = np.random.default_rng(12)\nX = np.vstack([\n    rng.normal([-1.0, 0.0], 0.9, (30, 2)),\n    rng.normal([1.0, 0.0], 0.9, (30, 2)),\n    rng.normal([0.0, 1.5], 0.9, (30, 2)),\n])\nseeds = [1, 2, 3, 4]\nlabels, inertias = [], []\nfor seed in seeds:\n    model = KMeans(\n        3, init=\"random\", n_init=1, random_state=seed, algorithm=\"lloyd\"\n    ).fit(X)\n    labels.append(model.labels_)\n    inertias.append(model.inertia_)\n\npair_ari = [\n    adjusted_rand_score(labels[i], labels[j])\n    for i, j in itertools.combinations(range(len(seeds)), 2)\n]\nbase = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X)\nkeep = np.arange(len(X)) % 5 != 0\nsubsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])\n\nprint(\"seed_inertia\", [round(value, 2) for value in inertias])\nprint(\n    \"seed_ari_min_median_max\",\n    np.round([min(pair_ari), np.median(pair_ari), max(pair_ari)], 3).tolist(),\n)\nprint(\"base_counts\", np.bincount(base.labels_).tolist())\nprint(\"subsample_kept\", int(keep.sum()))\nprint(\n    \"subsample_prediction_ari\",\n    f\"{adjusted_rand_score(base.labels_, subsample.predict(X)):.3f}\",\n)\nprint(\"stability_is_action_effect\", False)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "seeds = [1, 2, 3, 4]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    adjusted_rand_score(labels[i], labels[j])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "keep = np.arange(len(X)) % 5 != 0"
+                },
+                {
+                  "id": "s4",
+                  "answer": "subsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "seeds = [1, 2, 3, 4]",
+                  "    adjusted_rand_score(labels[i], labels[j])",
+                  "keep = np.arange(len(X)) % 5 != 0",
+                  "subsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])"
+                ]
+              },
+              "static_output": "seed_inertia [81.28, 81.26, 81.28, 81.26]\nseed_ari_min_median_max [0.869, 0.869, 1.0]\nbase_counts [29, 28, 33]\nsubsample_kept 72\nsubsample_prediction_ari 1.000\nstability_is_action_effect False",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-05-eps-stability",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "사전 고정한 eps 세 점의 support·noise·adjacent ARI를 출력하되 자동 선택하지 않는다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import DBSCAN\nfrom sklearn.metrics import adjusted_rand_score\n\nrng = np.random.default_rng(12)\ndense = rng.normal([0.0, 0.0], [0.05, 0.05], (30, 2))\nsparse = rng.normal([1.0, 1.0], [0.20, 0.20], (30, 2))\noutliers = np.array([[2.0, 0.0], [-1.0, 1.0], [0.5, 2.0]])\nX = np.vstack([dense, sparse, outliers])\neps_values = [0.12, 0.25, 0.45]\nlabels = [\n    DBSCAN(\n        eps=eps,\n        min_samples=5,\n        metric=\"euclidean\",\n        algorithm=\"brute\",\n        n_jobs=1,\n    ).fit_predict(X)\n    for eps in eps_values\n]\n\nfor eps, current in zip(eps_values, labels):\n    support = sorted(np.bincount(current[current >= 0]).tolist())\n    print(\n        f\"eps={eps:.2f}\",\n        \"clusters\", len(set(current) - {-1}),\n        \"noise\", int((current == -1).sum()),\n        \"support\", support,\n    )\nadjacent = [adjusted_rand_score(labels[i], labels[i + 1]) for i in range(2)]\nprint(\"adjacent_ari\", [round(value, 3) for value in adjacent])\nprint(\"chosen_eps\", None)\nprint(\"reason\", \"needs stability and domain review\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "eps_values = [0.12, 0.25, 0.45]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "        eps=eps,"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    support = sorted(np.bincount(current[current >= 0]).tolist())"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"chosen_eps\", None)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "eps_values = [0.12, 0.25, 0.45]",
+                  "        eps=eps,",
+                  "    support = sorted(np.bincount(current[current >= 0]).tolist())",
+                  "print(\"chosen_eps\", None)"
+                ]
+              },
+              "static_output": "eps=0.12 clusters 2 noise 12 support [21, 30]\neps=0.25 clusters 2 noise 3 support [30, 30]\neps=0.45 clusters 2 noise 3 support [30, 30]\nadjacent_ari [0.772, 1.0]\nchosen_eps None\nreason needs stability and domain review",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-06-retail-clean-rfm",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "취소·비양수 수량·비양수 가격·Customer ID 결측을 독립 계수하고 GBP·기준일 계약으로 집계한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from collections import defaultdict\nfrom datetime import date\n\n# invoice, date, quantity, unit price GBP, customer ID\n# UCI Online Retail II 실제 행의 RFM 열 projection입니다.\nrows = [\n    (\"529924\", \"2010-10-31\", 6, 2.95, 12347),\n    (\"581180\", \"2011-12-07\", 12, 1.45, 12347),\n    (\"524140\", \"2010-09-27\", 24, 0.55, 12348),\n    (\"568172\", \"2011-09-25\", 120, 1.25, 12348),\n    (\"506394\", \"2010-04-29\", 12, 1.65, 12349),\n    (\"577609\", \"2011-11-21\", 2, 7.50, 12349),\n    (\"532430\", \"2010-11-12\", 12, 2.10, 12352),\n    (\"574275\", \"2011-11-03\", 12, 1.65, 12352),\n    (\"529304\", \"2010-10-27\", 12, 0.65, 12353),\n    (\"553900\", \"2011-05-19\", 2, 9.95, 12353),\n    (\"550911\", \"2011-04-21\", 10, 2.08, 12354),\n    (\"C489449\", \"2009-12-01\", -12, 2.95, 16321),\n    (\"489525\", \"2009-12-01\", 1, 0.55, None),\n    (\"489464\", \"2009-12-01\", -96, 0.00, None),\n]\n\nprint(\"raw_rows\", len(rows))\nprint(\"cancel_prefix\", sum(row[0].upper().startswith(\"C\") for row in rows))\nprint(\"quantity_le_0\", sum(row[2] <= 0 for row in rows))\nprint(\"price_le_0\", sum(row[3] <= 0 for row in rows))\nprint(\"customer_id_missing\", sum(row[4] is None for row in rows))\n\nvalid = [\n    row for row in rows\n    if not row[0].upper().startswith(\"C\")\n    and row[2] > 0\n    and row[3] > 0\n    and row[4] is not None\n]\nprint(\"valid_rows\", len(valid))\n\nreference_date = date(2011, 12, 10)\naggregate = defaultdict(lambda: {\"last\": date.min, \"invoices\": set(), \"money\": 0.0})\nfor invoice, day, quantity, price, customer_id in valid:\n    current = aggregate[customer_id]\n    current[\"last\"] = max(current[\"last\"], date.fromisoformat(day))\n    current[\"invoices\"].add(invoice)\n    current[\"money\"] += quantity * price\n\nfor customer_id, values in sorted(aggregate.items()):\n    print(\n        customer_id,\n        (reference_date - values[\"last\"]).days,\n        len(values[\"invoices\"]),\n        f\"{values['money']:.2f}\",\n    )\nprint(\"currency\", \"GBP\")\nprint(\"reference_date\", reference_date.isoformat())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(\"cancel_prefix\", sum(row[0].upper().startswith(\"C\") for row in rows))"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    if not row[0].upper().startswith(\"C\")"
+                },
+                {
+                  "id": "s3",
+                  "answer": "reference_date = date(2011, 12, 10)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "    current[\"money\"] += quantity * price"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(\"cancel_prefix\", sum(row[0].upper().startswith(\"C\") for row in rows))",
+                  "    if not row[0].upper().startswith(\"C\")",
+                  "reference_date = date(2011, 12, 10)",
+                  "    current[\"money\"] += quantity * price"
+                ]
+              },
+              "static_output": "raw_rows 14\ncancel_prefix 1\nquantity_le_0 2\nprice_le_0 1\ncustomer_id_missing 2\nvalid_rows 11\n12347 3 2 35.10\n12348 76 2 163.20\n12349 19 2 34.80\n12352 37 2 45.00\n12353 205 2 27.70\n12354 233 1 20.80\ncurrency GBP\nreference_date 2011-12-10",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-12-06-profile-action-contract",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "log transform·scale·KMeans·neutral hash·정책 completeness·production 차단을 한 계약으로 확인한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import hashlib\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.preprocessing import StandardScaler\n\n# customer_id, recency_days, frequency, monetary_gbp\n# UCI 전체 정제 RFM에서 고정 표본한 실제 파생 행입니다.\nprofiles = np.array([\n    [12989, 4, 33, 13551.75], [13646, 400, 2, 326.25],\n    [14028, 551, 3, 10396.50], [14330, 624, 1, 200.63],\n    [15591, 583, 3, 217.90], [15729, 213, 3, 192.55],\n    [15796, 2, 17, 5175.83], [15810, 79, 8, 2999.04],\n    [16091, 155, 2, 315.06], [16146, 158, 4, 946.38],\n    [16965, 227, 1, 201.19], [17108, 664, 1, 174.95],\n    [17403, 37, 2, 400.57], [17491, 2, 17, 5981.07],\n    [17660, 142, 2, 359.47],\n], dtype=float)\nrfm = profiles[:, 1:]\ntransformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]\nZ = StandardScaler().fit_transform(transformed)\nmodel = KMeans(\n    n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\"\n).fit(Z)\n\nprofile_by_raw = {}\nfor raw_label in range(3):\n    center = rfm[model.labels_ == raw_label].mean(axis=0)\n    signature = \",\".join(f\"{value:.2f}\" for value in center)\n    profile_by_raw[raw_label] = (\n        \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]\n    )\nprofile_ids = np.array([profile_by_raw[label] for label in model.labels_])\n\n# 저자 human-review fixture: 실제 승인·효과 증거가 아닙니다.\npolicy = {\n    \"profile_f037864d\": \"message_A_holdout\",\n    \"profile_9cf78ad3\": \"message_B_holdout\",\n    \"profile_fb6189f8\": \"message_C_holdout\",\n}\nknown_profiles = sorted(map(str, set(profile_ids)))\nprint(\n    \"profile_support\",\n    [(profile_id, int((profile_ids == profile_id).sum())) for profile_id in known_profiles],\n)\nfor profile_id in known_profiles:\n    center = rfm[profile_ids == profile_id].mean(axis=0)\n    print(profile_id, \"centroid\", [round(float(value), 2) for value in center])\nprint(\"policy_complete\", set(known_profiles) == set(policy))\nactions = [policy[str(profile_id)] for profile_id in profile_ids]\nprint(\"action_counts\", [(action, actions.count(action)) for action in sorted(set(actions))])\nprint(\"human_review_fixture\", True)\nprint(\"production_approval\", False)\nprint(\"holdout_required\", True)\nprint(\"automatic_value_name\", False)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "transformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "Z = StandardScaler().fit_transform(transformed)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "        \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"production_approval\", False)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "transformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]",
+                  "Z = StandardScaler().fit_transform(transformed)",
+                  "        \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]",
+                  "print(\"production_approval\", False)"
+                ]
+              },
+              "static_output": "profile_support [('profile_9cf78ad3', 5), ('profile_f037864d', 4), ('profile_fb6189f8', 6)]\nprofile_9cf78ad3 centroid [564.4, 2.0, 2263.25]\nprofile_f037864d centroid [21.75, 18.75, 6926.92]\nprofile_fb6189f8 centroid [155.33, 2.33, 402.54]\npolicy_complete True\naction_counts [('message_A_holdout', 4), ('message_B_holdout', 5), ('message_C_holdout', 6)]\nhuman_review_fixture True\nproduction_approval False\nholdout_required True\nautomatic_value_name False",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

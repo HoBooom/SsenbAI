@@ -138,3 +138,87 @@
 - **배선**: curriculum.json(소스+frontend 복사본) sub_topics[1] 삽입, curriculum-data.ts 챕터3 subs 배열 2번째 삽입, 3.1 말미 예고 문장 "미분 → 그다음 연쇄법칙"으로 갱신, 구 연쇄법칙 절 도입 2곳을 "앞 절에서 배운/세운" 참조로 경미 수정(사용자 병행 편집본 기준 — 빵공장 비유 제거·ai-common-functions viz 추가 등 사용자 개정 확인 후 신선본 위에서 작업).
 - **검증**: 구조 점검(새 섹션 시각 벽 0·소제목 독립·$ 균형·bound_section·버튼명-라벨 일치) 통과 — 기존 섹션의 라벨 참조 스타일 플래그는 사용자 저작분(미수정). sync 39파일, seed roundtrip deep-diff=0, s/1~s/7 전부 200, /curriculum 200.
 - (개정) §2 미분 섹션 전면 재저작(사용자 초안 반영) — 제목 "미분 — 조금 밀었을 때 얼마나 변할까?"(curriculum 3곳 동기화), "조금 밀었을 때 얼마나 반응하나"를 관통 표현으로: 훅(학습의 출발점)→평균 변화율 수치 수열(리스트체)→h="미는 폭" formula vars 재저작→할선→접선(2D viz body_md에 위치별 −3/+3/0 서술 이관+"위치마다 달라지는 값" 강조)→접평면("가까이 보면 평면")→손실 지형(곡선/곡면/지형 사다리, 기울면 내리막 잔존/수평이면 바닥 후보)→마무리(핵심 질문 재확인+연쇄법칙·역전파 예고). 콜아웃은 정리 2개 유지(초안의 인용 남발은 산문 볼드로 흡수), 문장 밀도 완화.
+
+## 2026-07-17 §3.3~§3.7 직관·AI 연결 개선
+
+사용자 요청에 따라 3.3~3.7 본문을 부분 재저작. 새 시각자료는 만들지 않고 기존 frames를 유지하면서, 각 섹션에서 수학적 대상 → 기하 직관 → AI 코드/실무 대응이 더 직접 연결되도록 수정했다.
+
+- **3.3 연쇄법칙**: 합성함수 설명을 $x \to u \to y$ 변화 릴레이 중심으로 압축하고, $f'(g(x))$는 안쪽 결과 지점에서 재는 민감도라는 점을 코드 도입부에 명확히 추가.
+- **3.4 편미분·gradient**: 비유 의존도를 낮추고, 다변수 손실에서 "한 파라미터만 움직여 보는 민감도" → 곡면 절단 → gradient 방향 → optimizer 한 걸음 순서로 재정렬.
+- **3.5 Jacobian·Hessian**: Jacobian을 단순 표가 아니라 $\Delta y \approx J\Delta x$인 국소 선형 지도까지 확장. 코드 블록에 `J @ dx`와 실제 변화량 비교를 추가. Hessian은 곡률 의미와 실무 근사 사용을 더 명확히 설명.
+- **3.6 gradient check**: 유한차분 설명을 중앙차분 중심으로 개선하고, static code도 중앙차분으로 교체. backprop은 학습 엔진, gradient check는 검산기라는 역할 분리 강조.
+- **3.7 backpropagation**: 빵 공장 비유를 계산 그래프 설명으로 대체. 코드 예시는 출력 자체 대신 실제 제곱오차 손실 $L=\frac12(y-target)^2$에서 역전파가 시작되도록 교체.
+
+검증 예정: code 블록 static_output 실제 실행 일치, JSON 구조, flow 참조, frontend mirror 동기화, seed roundtrip, tsc.
+
+## 2026-07-17 §3.4~§3.7 구분선 리듬 복구
+
+사용자 지적 반영. 직전 3.3~3.7 부분 재저작에서 flow 배열을 재구성하면서 소제목 사이의 전용 separator 블록(`<br>---<br>`)을 보존 대상에 포함하지 않아 3.4 이후 쉬는 구간이 사라졌다. 3.4~3.7의 주요 `###` 구간 앞에 separator를 복구하고, 같은 재구성 과정에서 남은 수식 문자열 오타(`\approx pprox`, `h \to o 0`, `x \to o u`)를 교정했다. 시각자료·코드 내용은 유지, 코드 static_output은 재검증 대상.
+
+## 2026-07-17 §3.3 MLP 합성함수 시각자료 추가
+
+사용자 지적 반영. 기존 `layers-as-composition`은 층 이름과 수식 괄호 대응을 보여 주지만, 실제 AI의 MLP가 선형층·활성화·출력 함수로 이어진 합성함수라는 점은 약했다. 새 frames viz `mlp-as-composition`을 추가해 ① MLP 순전파 구조($x \to L_1 \to \phi \to L_2 \to \sigma \to y$) ② 각 층을 $f_1..f_4$ 함수 상자로 보는 관점 ③ $F(x)=f_4(f_3(f_2(f_1(x))))$ 합성식으로 접히는 과정을 3상태로 보여 준다.
+
+설계: 데이터 흐름·아키텍처 표현이므로 matplotlib/vizstyle 사용. 프레임 안 한글 없음, 각진 박스, 고대비 선, 상태 3개. flow에는 기존 추상 대응 그림 뒤에 MLP 구체 예시 visual을 배치해 [추상 대응 → 실제 MLP → 학습/역전파 연결] 순서로 정리했다.
+
+## 2026-07-17 §3.4 "한 방향씩 → 화살표" 흐름 단순화 재저작
+
+사용자 제시 초안 반영. 기존 본문이 정확하나 편미분·gradient·등고선·optimizer·autograd가 촘촘히 붙어 초보자에게 호흡이 가쁘다는 지적에 따라, "한 번에 한 방향씩 물어보고, 그 답들을 모아 화살표를 만든다"는 단일 서사로 재구성했다(19→21블록).
+
+- **골격(소제목 5)**: 훅 → `### 편미분 — 한 번에 한 방향씩 물어보기`(질문 나누기 → ∂ 정의 → 곡면 절단, partial-slice-3d) → `### gradient — 답들을 모아 화살표 만들기`(∇f=(3, 2) 구체 예 — gradient-direction-states의 수치와 결속, 한 줄 정리, formula) → `### 산을 신경망으로 바꾸면`(높이=손실 대응, ∇L 민감도 목록, w←w−η∇L, 학습 4단계 반복) → `### 코드로 확인하기` → `### 정리와 다음 걸음: 경사 하강법`.
+- **밀도 완화 핵심**: (1) optimizer 업데이트 규칙·학습 루프를 AI 연결 소제목으로 격리, (2) 코드 앞 autograd 장문 도입을 "코드 뒤 짧은 한 문단"으로 이동(손계산 → .grad 순서), (3) gradient 도입에 ∂f/∂x=3, ∂f/∂y=2 → ∇f=(3, 2) 구체 수치 예 추가.
+- **유지**: partial-slice-3d·gradient-direction-states 시각자료(내용 무변경), ∇f formula 블록, numpy code 블록. code static_output 실제 실행 일치 재검증 완료(f=12.0 / grad=[12. 4.] / approx=12.0003).
+- 섹션 구성 표준(2026-07-16)과의 차이: 사용자 초안에 따라 AI 연결(산을 신경망으로)이 코드 소제목 앞에 온다(최신 사용자 결정 우선). 표기 대응(∇L ↔ parameter.grad)은 코드 구간에서 처리.
+- 사전 심사(2026-07-17, review-functions-and-differentiation-s34-rewrite.md): 조건부 통과 → D1(학습 4단계 리스트 ~습니다체 통일)·D2(업데이트 규칙을 "파라미터 전체를 한꺼번에"로 정밀화)·D3(소제목 "산을"→"곡면을 신경망으로 바꾸면") 반영 완료. frontend 미러는 §3.4만 동기화(§3.2~3.3은 두 사본이 독립 분기 상태라 미러 쪽 미변경 — 정리 필요).
+- §3.3 분기 해소(2026-07-17): 사용자가 렌더 스크린샷 2장(3.2 미분·3.3 연쇄법칙)으로 정본 상태를 확정 — 워크스페이스 판(구분선 리듬 + layers-as-composition 미배치, MLP 그림 직행)이 정본. frontend 미러 §3.3을 워크스페이스 판으로 동기화해 두 사본 전체 일치 확인. (3.2는 이미 두 사본 동일 — 스크린샷과 일치.)
+- §3.4 미반영 원인 해소(2026-07-17): 실행 중 프론트가 `NEXT_PUBLIC_DATA_SOURCE=api` 모드로 backend DB(JSONB)를 읽고 있어 파일(_workspace·frontend 미러) 수정만으로는 화면에 반영되지 않았음. `cd backend && .venv/bin/python scripts/seed.py` 재시드(멱등, roundtrip deep-diff=0)로 DB 반영, GET /lessons/math.functions-and-differentiation/concept 응답에서 새 21블록·소제목 5종 확인. 파일 편집 후에는 재시드가 필요하고, 편집기 저장은 반대로 DB→_workspace dual-write로 흐른다.
+
+## 2026-07-18 §3.5·§3.6·§3.7 개선본 이관 (ssenbai_학습자료)
+
+사용자 개선 마크다운(3.5.md·3.6.md·3.7.md)을 conversion-spec(2026-07-18 리더 배포)대로 sections[4..6] flow로 전면 재저작. sections[0..3]은 무변경. 기존 index.json 엔트리는 보존(새 flow가 참조하지 않는 hessian-curvature-states·jacobian-sensitivity-table·secant-to-tangent-states·backprop-relay-states는 자동 미노출).
+
+### 섹션별 콘텐츠 축 (①~⑤)
+- **§3.5 jacobian-and-hessian (38블록·소제목 8·viz 3·code 1·정리 2)**: ①gradient→Jacobian→Hessian 확장 서사 ②훅(역전파의 Jacobian 곱·곡률 옵티마이저)+HVP/K-FAC/Shampoo 실무 ③1-기반 수학 첨자 $J_{12}$ ↔ 0-기반 `J[0,1]` 차이를 본문에서 명시(md 원문 유지) ④f:R²→R² Jacobian 손채움 + `J @ dx` 1차 근사 코드 ⑤"전체 Hessian을 만들지 않는다" 실무 소제목.
+- **§3.6 gradient-check (33블록·소제목 8·viz 3·code 1·정리 2)**: ①수치 미분=검산 절차 ②훅(커스텀 레이어 backward 검증)+검산 시 랜덤성/dropout 끄기 실무 ③극한(수학의 언어) ↔ 유한 h(코드의 언어) 소제목이 축③ 그 자체 ④f(x,y)=x²y 전방차분 검산 코드 ⑤"학습기가 아니라 검산기" 역할 분리.
+- **§3.7 ai-link-backpropagation (38블록·소제목 9·viz 4·code 1·정리 2)**: ①역전파=민감도의 역방향 릴레이 ②훅(LLM 포함 전 모델 학습)+`loss.backward()`/`optimizer.step()` 실무 ③생략(새 표기 없음 — 수식↔코드 대응은 code 블록 explanation이 담당) ④h=w1x, y=w2h 손 역전파 코드 ⑤학습 루프 4박자.
+- 학습목표: 3.6·3.7 md는 산문형이라 스펙 형식(`**학습목표**\n\n- ...`)에 맞춰 문장 단위 리스트로 변환(내용 무손실). 3.5는 md 리스트 그대로.
+
+### viz 설계 기록 (§4.0: 난점→표현→상태) — 10개 전부 신규 렌더
+| viz | 난점 | 표현 선택 | 상태 |
+|---|---|---|---|
+| jacobian-fill-states | 행/열 역할 뒤바꿈 혼동 | 2×2 기호 격자 + "행 훑기" 화살표(계산 구조, §4.1) | y0행/y1행/완성 3 |
+| jacobian-chain-shapes-states | J_fJ_g 곱 순서·shape 암기 | 체인 x(4)→z(3)→y(2) + 격자 3개, 안쪽 p=3 주황 괄호 | step-g/step-f/combined 3 |
+| hessian-surfaces-states | 곡률 부호↔공간 모양 | 3D 곡면(공통 카메라·축) + x/y 단면 곡선 + 실제 고유값 ±2 | bowl/dome/saddle 3 |
+| secant-h-shrink-states | "조금 밀어 본다"→기울기 비교 연결 | f=x², x=1, 할선(2+h) vs 접선(2.00) — 기울기 해석적 3.00/2.20/2.05 | h=1.0/0.2/0.05 3 |
+| fd-error-ushape-states | "h는 작을수록 좋다" 오해 | float64 실측 로그-로그 U곡선(전방차분, x=2) — 최저 h=1e-8·오차 2.4e-8 실측 | big-h/small-h/full 3 |
+| gradcheck-vs-backprop | gradient check=학습 알고리즘 오해 | 좌: f(x)·f(x+h) 검사 루프 / 우: 층 스택+역방향 1회 화살표 | 정적 1 |
+| forward-backward-flow-states | 값 흐름 vs gradient 흐름 방향 혼동 | 체인+파라미터 박스, 파랑 정방향/주황 역방향+∂L/∂w 하강 | forward/backward 2 |
+| backprop-graph-steps-states | 연쇄법칙 항↔그래프 화살표 대응 | 계산 그래프(x=1,w1=2,w2=3 — 본문·코드와 동일 수치) 단계별 태그 | 4 |
+| backprop-one-pass-states | "파라미터마다 따로 민다" 오해 | 세로 층 스택 + 좌측 저장값 h_i + 우측 ∂L/∂w_i 동시 점등 | 3 |
+| training-loop-cycle | 앞 절 개념의 루프 내 위치 정리 | 4상자 시계방향 순환 + 키워드(function/loss/chain rule/gradient descent) | 정적 1 |
+
+- **기존 viz 미재사용 사유**: hessian-curvature-states — 커밋 프레임이 2D 단면 곡선(고유값 미표시)으로 md 메모(3D 곡면+eigenvalue signs)와 불일치(index alt는 3D를 서술 — 프로버넌스 불일치 발견). secant-to-tangent-states — 커밋 프레임 h=1.2/0.6/0.15로 index(h=1.5)와도, md 메모(h=1.0/0.2/0.05)와도 불일치 + 구 디자인. backprop-relay-states — 파라미터 노드 없음(md 메모는 w2·w1로 내려가는 gradient 요구), 소스가 레거시 ch3-b.py. jacobian-sensitivity-table — md 메모는 기호 ∂y_i/∂x_j를 하나씩 채우는 3프레임(구체값 2프레임과 다름). "애매하면 새로 만든다" 원칙 적용, 4종 모두 index에 보존.
+- **렌더 검수**: 27프레임 전부 Read로 육안 확인. 수정 이력 — jacobian-fill(제목·열라벨 겹침, 훑기 화살표가 수식 관통 → 셀 하단으로), jacobian-chain(상하 여백·p=3 rows 라벨 겹침·J_fJ_g 커닝), fd-error(제목/부제 겹침·best here 주석 위치), gradcheck(loss 박스가 부제 침범 → 스택 하향, f(x−h)→f(x)로 교체 — md가 전방차분만 도입하므로 중앙차분 요소 제거), backprop-graph(값 텍스트와 grad 태그 겹침 → 값을 노드 안으로), 상태 간 프레임 크기 불일치 2건(jacobian-fill·backprop-one-pass → 고정 캔버스 1280×720 저장으로 교정, backprop-one-pass 우측 곱셈 주석은 하단 캡션으로 이동). 프레임 내 한글 0건 확인.
+
+### code static_output 재검증
+- §3.5 `J @ dx`(f(x)=[5. 6.] / J shape=(2, 2) / [[4. 1.],[3. 6.]] / [ 0.02 -0.09] / [ 0.0201 -0.0906]) — 실행 일치 PASS
+- §3.6 전방차분(formula [12.  4.] / numeric [12.00003  4.     ] / max diff 3.0000081094883058e-05) — 실행 일치 PASS
+- §3.7 손 역전파(forward h=2.0, y=6.0 / backward grad_w1=3.0, grad_w2=2.0) — 실행 일치 PASS
+- 검증 스크립트로 3블록 모두 문자 단위 대조(자동), md의 "정적 출력"과도 전부 동일(불일치 0건).
+
+### md 원문과 달리한 점
+- 훅을 첫 블록으로 이동(3.5 md는 학습목표가 훅보다 앞 — 스펙 §2.1·2 순서 우선), 3.6·3.7 학습목표 산문→리스트 변환.
+- 대표 공식 이동: 3.5 J·H 정의, 3.6 전방차분 근사식, 3.7 ∂y/∂w1 연쇄식 → formula 블록(text에서 display 제거). 극한 정의·합성 shape 검산 등 나머지 display는 text 유지.
+- 3.6 md의 "이 절을 마치면 ... 설명할 수 있습니다" 산문 목표를 4개 불릿으로 분해. 3.5 viz①은 md 메모의 "하나씩 채워지는 과정"을 셀 4프레임이 아닌 행 단위 3프레임으로 구성(메모의 3프레임 제약 + 행=gradient 메시지 강화).
+- fd-error 곡선의 실측 최저점(h=1e-8)이 본문 권장 범위(1e-4~1e-6)와 다른 값이라, visual body_md에서 "이 예제의 최저점"과 "실무 통용 범위"를 구분해 정직하게 서술.
+- citations는 기존 값 유지(3.5 Petersen2012·Pearlmutter1994·Nocedal2006, 3.6 Nocedal2006, 3.7 Rumelhart1986-backprop·Baydin2018 — 새 본문 내용과 어긋남 없음).
+
+## 2026-07-19 학습목표 블록 폐지 + 훅 TL;DR 도입 (전 챕터 1~11)
+
+사용자 결정. (1) 3.5~11장에 있던 `**학습목표**` 블록 51개를 전량 제거하고, (2) 전 챕터 67개 섹션의 훅 첫 블록 맨 위에 `> **TL;DR** — {결론 1~2문장}` 줄을 추가했다. TL;DR은 예고형("무엇을 배웁니다")이 아니라 결론형("이것은 결국 ~이다")으로, 각 절 마무리 단락의 결론과 일관되게 저작한다. 표준은 math-track.md §2b에 반영(훅 순서 TL;DR → 왜 배우나요 → AI 어디에, 학습목표 블록 폐지 명시).
+
+**편집기 동시 편집 충돌(중요 기록)**: 작업 중 이 레슨 파일이 두 차례 되돌아갔다. 원인은 실행 중인 앱의 콘텐츠 편집기 세션 — 편집기 저장이 DB→`_workspace` dual-write를 수행하는데, 그 탭이 들고 있던 클라이언트 상태가 파일 수정 이전 판이라 작업분을 덮어썼다(DB `lessons.updated_by`에 사용자 UUID + 시드 이후 시각으로 확인). 최종 처리는 덮어쓰기가 아니라 **병합**: 편집기 판에만 있던 사용자 수동 편집 2건(§3.5 소제목 "작은 함수의 네 편미분 채우기" → "Jacobian 예시를 통해 이해하기", 같은 절 numpy code 블록 삭제)을 보존한 위에 TL;DR 추가·학습목표 제거만 적용했다. 파일 저작과 편집기 세션을 동시에 열지 말 것.
+
+## 2026-07-19 "스스로 확인하기" 섹션 폐지
+
+사용자 결정. 개선본 이관 때 md에서 따라온 `### 스스로 확인하기`(자가 점검 질문 목록)를 전 섹션에서 제거했다. 소제목 블록 + 질문 목록 블록 + 앞선 구분선을 함께 지워 구분선 중복 없이 [본문 → 흔한 오해 → 마무리] 리듬을 유지한다. 개념 본문은 읽기 흐름 중심으로 두고, 확인 문항은 별도 assessment(문항 뱅크) 소관으로 분리한다는 방침.

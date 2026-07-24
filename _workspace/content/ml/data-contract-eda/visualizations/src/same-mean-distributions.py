@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""same-mean-distributions (V2-11) — 평균은 같고 모양은 다른 세 분포.
+
+상태(summary overlay): mean / median / p90.
+세 히스토그램(symmetric·right-tail·bimodal)은 평균이 모두 20.0으로 같지만
+중앙값·90분위수는 크게 다르다 — 평균 하나로 분포를 대표할 수 없음을 보인다.
+프레임 안 한글 없음(ASCII·수식만). 세 상태 동일 픽셀 크기(1280x720, bbox 크롭 안 함).
+실행: python3 same-mean-distributions.py → ../frames/same-mean-distributions/{state}.webp
+"""
+from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+plt.rcParams["font.family"] = "DejaVu Sans"
+plt.rcParams["axes.unicode_minus"] = False
+
+CANVAS = "#ffffff"; INK = "#1a1a1a"; PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
+ORANGE = "#e8730c"; MUTED = "#6b7280"; FAINT = "#d3d8e0"
+
+OUT = Path(__file__).resolve().parent.parent / "frames" / "same-mean-distributions"
+
+# 세 교육용 배열 — 평균이 모두 정확히 20.0 (합=200, n=10)
+DISTS = {
+    "symmetric": np.array([11, 14, 17, 19, 20, 20, 21, 23, 26, 29]),
+    "right-tail": np.array([4, 5, 6, 7, 8, 9, 11, 14, 26, 110]),
+    "bimodal": np.array([2, 3, 4, 5, 6, 34, 35, 36, 37, 38]),
+}
+BINS = np.arange(0, 121, 10)
+STAT = {"mean": ("mean", PRIMARY), "median": ("median", ORANGE), "p90": ("p90", "#b23b3b")}
+
+
+def stat_val(arr, which):
+    if which == "mean":
+        return float(arr.mean())
+    if which == "median":
+        return float(np.median(arr))
+    return float(np.quantile(arr, 0.90))
+
+
+def render(state):
+    label, color = STAT[state]
+    fig, axes = plt.subplots(1, 3, figsize=(12.8, 7.2), dpi=100)
+    fig.patch.set_facecolor(CANVAS)
+    fig.subplots_adjust(left=0.06, right=0.97, top=0.80, bottom=0.12, wspace=0.22)
+    fig.suptitle(f"Same mean (=20.0), different shapes   |   overlay: {label}",
+                 fontsize=19, fontweight="bold", color=INK, y=0.93)
+
+    for ax, (name, arr) in zip(axes, DISTS.items()):
+        ax.set_facecolor(CANVAS)
+        ax.hist(arr, bins=BINS, color=PRIMARY_FILL, edgecolor=PRIMARY, linewidth=1.8, zorder=2)
+        v = stat_val(arr, state)
+        ax.axvline(v, color=color, linewidth=3.0, zorder=4)
+        ax.text(v, 4.35, f"{label}={v:.1f}", color=color, fontsize=13, fontweight="bold",
+                ha="center", va="bottom", zorder=5)
+        # 세 요약값을 항상 작게 병기(강조는 현재 상태만)
+        mn, md, p9 = arr.mean(), np.median(arr), np.quantile(arr, 0.90)
+        ax.text(0.5, 0.97, f"mean={mn:.1f}  median={md:.1f}  p90={p9:.1f}",
+                transform=ax.transAxes, ha="center", va="top", fontsize=10.5, color=MUTED)
+        ax.set_title(name, fontsize=15, fontweight="bold", color=INK, pad=8)
+        ax.set_xlim(0, 120); ax.set_ylim(0, 5)
+        ax.set_yticks([0, 1, 2, 3, 4])
+        ax.tick_params(labelsize=10, colors=MUTED)
+        for s in ax.spines.values():
+            s.set_color(FAINT)
+        ax.set_xlabel("value", fontsize=11, color=MUTED)
+    axes[0].set_ylabel("count", fontsize=11, color=MUTED)
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    fig.savefig(OUT / f"{state}.webp", format="webp", facecolor=CANVAS, dpi=100)
+    plt.close(fig)
+    print("rendered", state)
+
+
+if __name__ == "__main__":
+    for s in ["mean", "median", "p90"]:
+        render(s)

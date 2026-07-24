@@ -1,0 +1,671 @@
+{
+  "schema_version": "concept.v1",
+  "sections": [
+    {
+      "id": "defining-anomalies",
+      "title": "무엇을 이상으로 정의할 것인가",
+      "body": {
+        "katex": true,
+        "citations": [
+          "uci-ai4i-2020"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 모델을 고르기 전에 어떤 설비·시점·맥락의 변화가 조사할 가치가 있는지와 정상 기준·alert 단위·조치 비용을 정의할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 절에서 배우는 것\n\n통계적으로 드문 값과 운영상 위험한 사건을 구분하고, 관찰 단위·맥락·시간창을 어떻게 계약하는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 드물다는 사실만으로 고장이 아니며, 정상 범위·맥락·조치 가능성·오류 비용을 합쳐 “검토할 이상”을 정의합니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 이상은 데이터가 아니라 목적이 정의합니다\n\n센서 torque가 높은 값이어도 고부하 모드에서는 정상일 수 있고, 보통 값이어도 저부하 모드에서는 비정상일 수 있습니다. anomaly score는 모델이 학습한 정상 패턴에서 벗어난 정도이며 fault verdict가 아닙니다."
+          },
+          {
+            "type": "visual",
+            "viz": "defining-anomalies-v1",
+            "body_md": "이 그림은 rare에서 action까지의 정의 사슬을 sensor event→context→anomaly score→rule→human review→fault label 흐름으로 보여 줍니다. 설비 A·한 시점·score는 고정하고 운전 모드와 조치 비용을 바꾸면 alert 여부가 달라집니다. 같은 score라도 맥락과 정책에 따라 조사 대상이 되기도, 안 되기도 한다는 점을 관찰하세요.",
+            "caption": "rare에서 action까지의 정의 사슬"
+          },
+          {
+            "type": "text",
+            "body_md": "### point·contextual·collective anomaly를 구분합니다\n\npoint anomaly는 한 행 자체가 멀리 떨어진 경우입니다. contextual anomaly는 운전 모드·계절·제품 type을 고려할 때 이상인 경우입니다. collective anomaly는 각 값은 정상 범위지만 연속 순서나 조합이 비정상인 경우입니다.\n\n고장 전 진동이 천천히 상승하는 패턴은 단일 시점 threshold로 놓칠 수 있습니다. rolling slope, change point, window embedding처럼 정의에 맞는 관찰 단위를 먼저 만듭니다."
+          },
+          {
+            "type": "visual",
+            "viz": "defining-anomalies-v2",
+            "body_md": "이 그림은 같은 센서에서 point·contextual·collective 이상이 어떻게 다르게 보이는지 세 패널로 보여 줍니다. 60분 센서축과 mode 구간은 고정하고 anomaly 유형을 전환하면 강조되는 패턴이 spike·야간 mode의 보통값·완만한 연속 상승으로 바뀝니다. collective 패턴이 개별 점 threshold를 넘지 않을 수 있다는 점을 관찰하세요.",
+            "caption": "세 종류 anomaly의 센서 타임라인"
+          },
+          {
+            "type": "formula",
+            "katex": "z_g = \\dfrac{x - \\mu_g}{\\sigma_g}",
+            "note": "같은 운전 mode 그룹 $g$ 안의 평균·표준편차로 재는 맥락 z-score — 전역 z와 결론이 달라질 수 있습니다",
+            "vars": [
+              {
+                "sym": "x",
+                "meaning": "관측값"
+              },
+              {
+                "sym": "\\mu_g",
+                "meaning": "그룹 $g$의 평균"
+              },
+              {
+                "sym": "\\sigma_g",
+                "meaning": "그룹 $g$의 표준편차"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### 관찰 단위와 horizon을 고정합니다\n\n한 행이 1초 센서인지, 10분 평균인지, 작업 cycle 요약인지에 따라 score가 달라집니다. alert는 행, window, episode, machine 중 어떤 단위인지 정하고 중복 알림을 묶는 cooldown을 설계합니다.\n\n고장 예측이면 “지금 고장인가”와 “24시간 안에 고장할 것인가”를 구분합니다. feature cutoff 이후의 센서·정비 기록이 입력에 들어가지 않도록 event time과 label horizon을 고정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "defining-anomalies-v3",
+            "body_md": "이 그림은 sampling·window·episode 집계가 alert 수와 의미를 바꾸는 과정을 1초 raw series→5분 feature window→score→cooldown episode로 보여 줍니다. sampling rate·window 길이·stride는 고정하고 window·cooldown 값을 조절하면 단계별 행 수와 alert 수가 달라집니다. 같은 spike 묶음이 여러 행 alert에서 한 episode로 줄어드는 것을 관찰하세요.",
+            "caption": "원시 센서에서 alert episode까지"
+          },
+          {
+            "type": "text",
+            "body_md": "### AI4I 2020은 반복해서 합성 데이터로 읽습니다\n\nAI4I 2020 Predictive Maintenance는 실제 산업 패턴을 반영하도록 만든 **합성 데이터**입니다. UCI 기준 10,000행과 6개 모델 입력 특징을 가지며 CC BY 4.0입니다. 실제 설비에서 측정한 고장 이력이 아닙니다.\n\n공기·공정 온도, 회전 속도, torque, tool wear 같은 값과 합성 failure mode 규칙을 학습할 수 있습니다. 그러나 이 합성 규칙에서 높은 성능이 나와도 실제 공장 고장률·센서 noise·정비 정책·안전성을 증명하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "defining-anomalies-v4",
+            "body_md": "이 그림은 AI4I 데이터의 공식 속성과 실제 운영 일반화 한계를 동시에 담은 provenance 카드입니다. UCI metadata·DOI·CC BY 4.0은 고정하고 feature를 선택하면 단위·가용 시점·누수 검토가 펼쳐집니다. 공개 라이선스와 실제 설비 사용 적합성이 별개라는 점을 관찰하세요.",
+            "caption": "AI4I 합성 생성 맥락 카드"
+          },
+          {
+            "type": "text",
+            "body_md": "### 정상 데이터도 오염되어 있을 수 있습니다\n\n비지도 학습은 label을 쓰지 않지만 train이 완전히 정상이라는 보장은 없습니다. 정비 직전 구간, sensor 교체, startup·shutdown 같은 상태가 섞이면 모델의 정상 경계가 달라집니다.\n\n정상 학습 기간을 domain expert와 고르고 known incident window는 별도 보관합니다. contamination parameter를 실제 고장률이라고 보지 않고 threshold 설계 가정으로 취급합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "defining-anomalies-v5",
+            "body_md": "이 그림은 label이 없다는 것과 정상이라는 것이 다름을 시간축 위에 운전 mode·정비·sensor 교체·incident window와 train 포함 상태로 겹쳐 보여 줍니다. 30일 timeline과 사건 log는 고정하고 train window를 이동합니다. known incident가 train에 들어가면 경계가 그 패턴을 정상으로 흡수할 수 있다는 점을 관찰하세요.",
+            "caption": "정상 학습창 오염 지도"
+          },
+          {
+            "type": "text",
+            "body_md": "### 비지도 탐색과 label 회고 평가를 분리합니다\n\n탐색 단계에서는 fault label을 feature 선택·parameter·threshold에 사용하지 않습니다. score와 sensor 맥락을 보고 candidate event를 만듭니다. 잠긴 과거 기간에서 label을 열어 precision@k·recall·lead time을 회고 평가합니다.\n\nlabel을 본 뒤 detector를 바꾸면 그 기간은 더 이상 독립 평가가 아닙니다. 새 시간 holdout을 만들고 실험 lineage를 갱신합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 누수 ID와 결과 변수를 제거합니다\n\nAI4I의 UID·Product ID는 식별 목적이며 신규 설비 일반화에서 shortcut이 될 수 있습니다. Machine failure과 TWF·HDF·PWF·OSF·RNF 같은 결과 target을 anomaly detector 입력으로 넣으면 답을 미리 본 누수입니다.\n\n각 특징의 생성 시점과 serving 가용성을 data contract에 기록합니다. 정비 후에만 기록되는 필드는 offline에서 강해 보여도 예측 시점에는 사용할 수 없습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### alert의 가치는 검토 가능한 action에서 생깁니다\n\n현장팀이 하루 20건만 검토할 수 있다면 score 상위 20개와 episode aggregation이 핵심입니다. alarm flood는 실제 fault를 놓치게 만들 수 있으므로 alert budget·cooldown·severity를 정의합니다.\n\nfalse alert 비용, missed fault 비용, 조기 경보 lead time, 검토자 피로를 비용표에 넣습니다. score threshold를 모델 개발자가 단독으로 결정하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 asset, sensor unit, operating mode, event time, window, horizon, known incident, review budget, 금지 feature를 요구합니다. 출력은 anomaly 정의, 탐색 단계, 회고 평가 계획, alert 단위와 한계를 구조화합니다.\n\n하네스는 schema·단위·timestamp 순서·target leakage·train incident overlap을 검사합니다. anomaly score를 fault label로 이름 붙이거나 AI4I를 실제 센서 데이터라고 서술하면 발행을 차단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리\n\n> <span data-color=\"emphasis\">**한 줄 정리**</span> — 이상은 드문 값이 아니라 맥락·시간창·조치 비용으로 정의한 검토 대상이며, score는 fault 판정이 아니고 비지도 탐색과 label 회고 평가를 분리합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-14-01-context-rule",
+        "ml-14-01-context-zscore"
+      ]
+    },
+    {
+      "id": "isolation-forest",
+      "title": "Isolation Forest와 isolation path",
+      "body": {
+        "katex": true,
+        "citations": [
+          "sklearn-isolation-forest"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 정상 label이 많지 않은 표 데이터에서 무작위 분할로 빨리 고립되는 행을 찾아 조사 우선순위 score를 만들 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 절에서 배우는 것\n\n무작위 tree의 isolation path가 왜 희귀성을 나타내며 score·threshold·실제 고장 판정을 어떻게 구분하는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 특징과 cut을 무작위로 고르는 tree에서 군집 바깥 점은 짧은 path로 고립되고, 밀집한 정상점은 더 많은 분할이 필요합니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 이상점은 적은 분할로 혼자 남는다는 직관입니다\n\n결정트리 분류처럼 label을 맞추는 최적 split을 찾지 않습니다. 무작위 feature와 해당 node 값 범위 안의 무작위 cut으로 데이터를 나누며, 한 행만 남거나 깊이 제한에 도달할 때까지 진행합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "isolation-forest-v1",
+            "body_md": "이 그림은 외곽 점과 밀집 점의 isolation path 차이를 2D 좌표계에서 기하적으로 보여 줍니다. 정상 cluster·외곽 점·tree seed는 고정하고 대상 점과 분할 단계를 바꾸면 cut 선이 하나씩 추가되며 path counter가 증가합니다. 외곽 점은 한두 cut, 중심 점은 여러 cut 뒤 고립된다는 점을 관찰하세요.",
+            "caption": "2D 점을 고립시키는 무작위 cut"
+          },
+          {
+            "type": "text",
+            "body_md": "### path length는 leaf까지 거친 edge 수입니다\n\nroot 깊이를 0으로 두면 한 split 후 도달한 child 깊이는 1입니다. 실제 구현은 `max_samples`보다 작은 subtree의 미완전 고립을 보정한 평균 path length를 score 계산에 사용합니다. 단순히 tree depth 하나만 anomaly score로 쓰지 않습니다.\n\n여러 tree의 path를 평균해 무작위 cut 운을 줄입니다. 한 tree에서 우연히 빨리 잘렸더라도 다른 tree에서는 cluster 안에 남을 수 있습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "isolation-forest-v2",
+            "body_md": "이 그림은 forest score가 여러 isolation path의 집계임을 probe 세 개×tree 다섯 개의 path length 격자와 평균 막대로 보여 줍니다. train 8점·5tree·seed는 고정하고 probe를 선택하면 각 tree의 경로가 강조됩니다. 외곽 probe가 대부분 tree에서 path가 짧다는 점을 관찰하세요.",
+            "caption": "tree 다섯 개의 path ledger"
+          },
+          {
+            "type": "formula",
+            "katex": "s(x) = 2^{-\\,\\frac{\\mathbb{E}[h(x)]}{c(n)}}",
+            "note": "평균 path length $\\mathbb{E}[h(x)]$가 짧을수록 score $s(x)$는 1에 가까워집니다 — 방향은 라이브러리마다 다르니 계약에 기록합니다",
+            "vars": [
+              {
+                "sym": "h(x)",
+                "meaning": "한 tree에서 $x$의 isolation path 길이"
+              },
+              {
+                "sym": "c(n)",
+                "meaning": "표본 $n$개의 정규화 상수"
+              },
+              {
+                "sym": "n",
+                "meaning": "subsample 크기"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### score 방향을 API마다 확인합니다\n\nscikit-learn `score_samples`는 낮을수록 더 비정상인 방향이고, `decision_function = score_samples - offset_`입니다. `decision_function<0`이면 설정된 threshold 아래라 `predict=-1`, 0 이상이면 `predict=1`입니다.\n\n다른 라이브러리는 anomaly가 클수록 높은 score를 반환할 수 있습니다. 데이터 계약에 원시 score 방향, 변환식, threshold, class encoding을 기록하고 chart·alert·serving이 같은 방향을 쓰는지 fixture로 검증합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "isolation-forest-v3",
+            "body_md": "이 그림은 `score_samples`, `offset_`, `decision_function`, label의 관계를 낮은 raw score 축이 offset을 빼며 0 기준 decision 축으로 이동하는 두 수직선으로 보여 줍니다. 여덟 raw score와 offset은 고정하고 행을 선택하면 두 score와 판정이 표시됩니다. raw score가 낮을수록 anomaly이고 decision 0 아래가 -1이라는 점을 관찰하세요.",
+            "caption": "raw score에서 alert까지의 축 변환"
+          },
+          {
+            "type": "text",
+            "body_md": "### max_samples는 국소성·비용·재현을 바꿉니다\n\n각 tree가 보는 행 수가 작으면 학습·추론 비용이 줄고 서로 다른 부분표본을 봅니다. 너무 작으면 정상 구조를 충분히 보지 못해 불안정하고, 너무 크면 tree 비용이 늘어납니다. sklearn 기본 `auto`의 실제 값을 model artifact에 기록합니다.\n\ntree 수는 무작위 path 평균의 안정성을 높이지만 비용도 증가합니다. seed 반복 score rank 안정성, top-k overlap, 실제 latency·memory로 멈춤점을 정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "isolation-forest-v4",
+            "body_md": "이 그림은 sampling·ensemble 크기가 top anomaly 목록 안정성과 비용에 미치는 영향을 top-20 Jaccard·score variance·총 node·latency의 병렬 곡선으로 보여 줍니다. train snapshot·seed 목록·top-k는 고정하고 max_samples와 tree 수를 조절합니다. rank 안정성은 plateau에 도달하지만 node와 latency는 계속 증가한다는 점을 관찰하세요.",
+            "caption": "max_samples·tree 수와 rank 안정성"
+          },
+          {
+            "type": "text",
+            "body_md": "### 특징 scale보다 표현·상관·고차원이 더 중요할 수 있습니다\n\ntree split은 한 특징의 최소·최대 사이 cut을 사용하므로 거리 기반 모델만큼 scale에 직접 민감하지 않습니다. 그러나 단위 오류, 매우 긴 tail, 범주 인코딩, 중복·상관 특징은 cut 기회와 score를 바꿀 수 있습니다.\n\n고차원에서 많은 무관 특징이 있으면 무작위 split이 신호 차원을 자주 놓칩니다. domain 기반 feature engineering, window statistic, feature subsampling과 top-k 안정성을 검토합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "isolation-forest-v5",
+            "body_md": "이 그림은 고차원 잡음이 유용한 isolation cut을 희석할 수 있음을 신호 2개에 잡음 0·10·100개를 더한 tree feature 선택 비율과 top-k overlap 비교로 보여 줍니다. 신호 데이터·anomaly 행·tree budget은 고정하고 잡음 특징 수를 전환합니다. 잡음 차원이 늘면 신호 feature 선택 비율과 rank 안정성이 떨어질 수 있다는 점을 관찰하세요.",
+            "caption": "무관 특징이 path를 소비하는 과정"
+          },
+          {
+            "type": "text",
+            "body_md": "### contamination은 path 학습이 아니라 판정 threshold에 가깝습니다\n\n모델은 score 순위를 만들고 contamination 설정은 offset을 정해 -1 비율에 영향을 줍니다. contamination을 실제 fault prevalence나 모델이 추정한 고장 확률로 해석하지 않습니다.\n\nreview budget과 회고 cost가 있다면 raw score를 저장하고 별도 validation에서 alert threshold를 정합니다. threshold가 바뀌어도 detector artifact와 policy artifact를 각각 versioning합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### AI4I label은 fit이 아니라 잠긴 회고 평가에 씁니다\n\nAI4I는 **합성 데이터**이며 machine failure과 다섯 failure mode target이 있습니다. 비지도 실험에서는 이 target을 fit·feature selection·threshold에 넣지 않고, 과거 evaluation window를 잠근 뒤 precision@k·recall·lead time에만 사용합니다.\n\n합성 생성 규칙이 feature에 직접 반영되어 있어 실제 공장보다 탐지가 쉬울 수 있습니다. 실제 설비 validation 없이 안전·정비 결정을 자동화하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### score 설명은 조사 가설이지 원인 판정이 아닙니다\n\n짧은 path를 만든 feature·cut을 보여 줄 수 있지만 “torque가 고장을 일으켰다”는 인과 설명은 아닙니다. sensor calibration, 운전 mode, maintenance log를 사람이 함께 검토합니다.\n\nalert UI에는 score, 주변 시계열, 비슷한 정상 window, 데이터 품질 flag, model·threshold version을 제공합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 정상 train window, 제외 incident, feature units, `max_samples`, tree budget, review k를 요구합니다. 출력은 score 방향·offset·top-k·rank stability·한계를 구조화하며 score를 fault probability라고 부르지 못하게 합니다.\n\n하네스는 target leakage, seed, `n_jobs`, dependency, raw score↔decision 관계, exact prediction을 golden fixture로 검사합니다. score drift는 alert하되 자동 재학습 전에 데이터 품질·mode mix를 진단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리\n\n> <span data-color=\"emphasis\">**한 줄 정리**</span> — Isolation Forest는 무작위 분할에서 평균 path가 짧은 행에 더 비정상적인 score를 주며, score·offset·alert 정책·실제 fault 확인은 서로 다른 단계입니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-14-02-isolation-score",
+        "ml-14-02-path-length"
+      ]
+    },
+    {
+      "id": "lof-ocsvm-density",
+      "title": "LOF·One-Class SVM — 지역 밀도와 경계",
+      "body": {
+        "katex": true,
+        "citations": [
+          "sklearn-lof",
+          "sklearn-ocsvm"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 전역 분포보다 이웃 밀도 차이가 중요한 데이터에는 LOF를, 정상 영역을 kernel 경계로 감싸 신규 요청을 판정하려면 One-Class SVM을 검토할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 절에서 배우는 것\n\nLOF의 지역 밀도비와 OCSVM의 정상 경계가 어떤 데이터·serving 계약을 요구하는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 한 점의 local reachability density를 이웃 밀도와 비교해, 주변보다 훨씬 낮은 밀도면 local outlier로 봅니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### LOF는 이웃보다 혼자 성긴 점을 찾습니다\n\n전역으로는 멀리 떨어진 작은 cluster도 자체 밀도가 높으면 정상일 수 있습니다. LOF는 밀도가 다른 여러 cluster가 공존할 때 전역 거리보다 유용할 수 있지만, 이웃 정의가 의미 있어야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "lof-ocsvm-density-v1",
+            "body_md": "이 그림은 전역 거리와 지역 밀도비가 서로 다른 anomaly를 선택할 수 있음을 조밀한 작은 cluster·성긴 큰 cluster·각 cluster 외곽점으로 보여 줍니다. 점 위치와 k=5 이웃은 고정하고 probe를 선택하면 k-distance·reachability·LOF 계산이 펼쳐집니다. 멀리 있는 정상 cluster보다 이웃 대비 고립된 점의 LOF가 크다는 점을 관찰하세요.",
+            "caption": "두 밀도 cluster와 local outlier"
+          },
+          {
+            "type": "formula",
+            "katex": "\\mathrm{LOF}_k(p) = \\frac{1}{|N_k(p)|}\\sum_{o \\in N_k(p)} \\frac{\\mathrm{lrd}_k(o)}{\\mathrm{lrd}_k(p)}",
+            "note": "이웃들의 local reachability density를 자기 밀도로 나눈 평균 비율 — 1보다 크게 클수록 이웃 대비 성긴 점입니다",
+            "vars": [
+              {
+                "sym": "N_k(p)",
+                "meaning": "$p$의 $k$-최근접 이웃 집합"
+              },
+              {
+                "sym": "\\mathrm{lrd}_k",
+                "meaning": "local reachability density"
+              },
+              {
+                "sym": "p",
+                "meaning": "판정 대상 점"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### n_neighbors는 locality의 크기를 정합니다\n\nk가 너무 작으면 noise와 duplicate에 민감하고, 너무 크면 작은 지역 구조가 전역 평균에 섞입니다. 예상 정상 군집의 최소 크기와 sampling density를 바탕으로 후보를 정하고 top-k stability를 봅니다.\n\n운전 mode별 표본 수가 다르면 하나의 k가 모든 mode에 적합하지 않을 수 있습니다. mode를 분리하거나 context feature를 설계하고, 작은 mode는 별도 rule·보류 정책을 둘 수 있습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "lof-ocsvm-density-v2",
+            "body_md": "이 그림은 이웃 수가 local 기준의 공간 범위를 어떻게 바꾸는지 probe 중심의 k=3·10·30 이웃 원과 LOF rank 변화로 보여 줍니다. 2D fixture·거리 metric은 고정하고 k를 움직입니다. k가 커질수록 다른 cluster가 이웃에 들어와 local 비교가 달라진다는 점을 관찰하세요.",
+            "caption": "k에 따른 neighborhood 팽창"
+          },
+          {
+            "type": "text",
+            "body_md": "### LOF의 outlier detection과 novelty detection을 구분합니다\n\n기본 `novelty=False`는 train 안에서 이상점을 찾는 용도입니다. `fit_predict`와 `negative_outlier_factor_`를 train에서 사용하며 새 데이터에 `predict`를 호출하는 serving 계약이 없습니다.\n\n새 요청을 판정하려면 `novelty=True`로 정상 train을 fit하고 **새 데이터에만** `predict`·`decision_function`을 사용합니다. 같은 train 행에 novelty API를 적용한 값은 기본 outlier 결과와 다를 수 있어 혼용하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "lof-ocsvm-density-v3",
+            "body_md": "이 그림은 train 탐색과 신규 요청 scoring의 API·데이터 역할을 `novelty=False`와 `True` 두 lane의 허용 fit·fit_predict·predict 호출로 구분해 보여 줍니다. train·new partition과 메서드 목록은 고정하고 mode를 선택하면 허용·금지 호출이 강조됩니다. 기본 모드에는 새 데이터 predict 경로가 없다는 점을 관찰하세요.",
+            "caption": "LOF 두 모드의 API 상태도"
+          },
+          {
+            "type": "text",
+            "body_md": "### OCSVM은 정상 데이터를 감싸는 kernel 경계를 배웁니다\n\nOne-Class SVM은 feature space에서 정상점 대부분을 포함하면서 원점과 분리하는 경계를 찾습니다. RBF kernel은 비선형 경계를 만들며 `nu`는 training error와 support vector 비율에 대한 제약 성격을 가집니다.\n\n`nu`를 실제 anomaly prevalence나 고장 확률로 해석하지 않습니다. gamma가 크면 경계가 잘게 휘어 정상 train noise를 따라갈 수 있고, 작으면 복잡한 정상 영역을 뭉뚱그립니다."
+          },
+          {
+            "type": "visual",
+            "viz": "lof-ocsvm-density-v4",
+            "body_md": "이 그림은 gamma와 nu가 정상 영역의 매끄러움·포함 비율에 미치는 영향을 같은 2D train의 decision contour small multiple로 보여 줍니다. 정상 train·scaler·seed는 고정하고 gamma·nu를 전환합니다. 큰 gamma가 작은 섬과 구멍을 만들 수 있다는 점을 관찰하세요.",
+            "caption": "RBF 정상 경계의 gamma·nu 변화"
+          },
+          {
+            "type": "text",
+            "body_md": "### OCSVM은 scaling과 kernel 비용에 민감합니다\n\nRBF 거리는 단위가 큰 특징에 지배되므로 StandardScaler 같은 변환을 Pipeline 안에서 정상 train에 fit합니다. sensor 단위 오류나 clip 변화가 있으면 경계 전체가 바뀔 수 있습니다.\n\nkernel OCSVM은 sample 수가 커질수록 학습·메모리 비용이 빠르게 증가할 수 있습니다. 10,000행 **합성** AI4I에서는 실습할 수 있어도 실제 고빈도 센서 window 수가 수백만이면 sampling·linear approximation·다른 detector를 검토합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "lof-ocsvm-density-v5",
+            "body_md": "이 그림은 단위가 다른 특징이 kernel 거리에 미치는 영향을 원 단위 좌표와 표준화 좌표에서 같은 세 점의 거리·RBF similarity로 비교해 보여 줍니다. 세 점·scaler train 통계·gamma는 고정하고 raw/scaled 상태를 전환합니다. scaling 전에는 큰 수치 단위가 거리 대부분을 차지한다는 점을 관찰하세요.",
+            "caption": "scaling 전후 OCSVM 거리"
+          },
+          {
+            "type": "text",
+            "body_md": "### 모델 선택은 정상 구조와 serving 요구에서 시작합니다\n\ntrain 안의 후보 이상을 탐색하면 LOF 기본 모드가 자연스럽습니다. 정상 reference가 있고 새 요청을 낮은 latency로 score해야 하면 Isolation Forest·LOF novelty·OCSVM을 같은 시간 split에서 비교합니다.\n\ndistance 기반 모델은 범주 encoding과 missing policy에 민감합니다. Product Type을 임의 정수 1·2·3으로 두면 가짜 거리 순서가 생길 수 있어 one-hot 또는 mode 분리를 검토합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 비지도 fit과 label 평가를 분리합니다\n\nAI4I의 machine failure target은 fit과 parameter 선택에서 감춥니다. 정상 reference window와 운영 budget으로 detector를 고정한 뒤 잠긴 미래 합성 window에서 label을 열어 precision@k·recall을 계산합니다.\n\nAI4I는 반복해서 **합성 데이터**입니다. failure rules가 실제 설비보다 단순해 score가 잘 분리될 수 있으며 실제 안전 성능 근거가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### score는 모델 간 같은 단위가 아닙니다\n\nLOF negative factor, LOF decision, OCSVM decision, IsolationForest score는 범위와 방향이 다릅니다. 원시 값을 직접 평균하지 않고 모델별 rank·quantile 또는 validation 정책으로 alert를 만듭니다.\n\nartifact에는 score name, anomaly direction, offset, scaler, threshold version을 저장합니다. UI는 “고장확률 83%”처럼 확률이 아닌 score를 확률로 표시하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 train이 정상 reference인지, 신규 scoring 필요 여부, sample·feature 수, scale·거리, context mode, latency budget을 요구합니다. 출력은 LOF mode·k 또는 OCSVM scaler·kernel·gamma·nu와 평가 계획을 구조화합니다.\n\n하네스는 LOF mode별 금지 API, OCSVM Pipeline scaling, target leakage, score 방향, dependency를 검사합니다. model comparison은 동일 out-of-time window·alert budget에서 수행하고 사람 reviewer가 실제 조치 적합성을 승인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리\n\n> <span data-color=\"emphasis\">**한 줄 정리**</span> — LOF는 이웃 대비 지역 밀도를, OCSVM은 scaling된 feature space의 정상 kernel 경계를 사용하며, LOF 모드·신규 scoring·score 방향을 명시해야 합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-14-03-lof-outlier",
+        "ml-14-03-novelty-boundary"
+      ]
+    },
+    {
+      "id": "contamination-alert-threshold",
+      "title": "contamination·score·alert threshold",
+      "body": {
+        "katex": true,
+        "citations": [
+          "sklearn-isolation-forest"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — detector의 연속 score를 검토 가능한 alert 수로 바꾸고, 예상 이상 비율·현장 capacity·오탐·놓침 비용을 분리해 정책 threshold를 정할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 절에서 배우는 것\n\ncontamination, raw anomaly score, 모델 offset, 운영 threshold가 각각 무엇을 결정하며 어떻게 versioning하는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — detector는 연속적인 희귀성 순위를 만들고, contamination·offset·alert threshold가 일부를 -1 또는 alert로 자릅니다. 그 결과도 fault 확정이 아닙니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### score와 verdict 사이에 정책이 있습니다\n\nscore는 조사 우선순위이고 threshold는 조직의 review capacity와 오류 비용을 반영한 정책입니다. model artifact와 threshold policy artifact를 분리하면 같은 detector를 유지하며 alert budget을 승인 절차로 조정할 수 있습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "contamination-alert-threshold-v1",
+            "body_md": "이 그림은 model score, sklearn prediction, 운영 alert가 서로 다른 단계를 거침을 raw score 축에 model offset과 더 엄격한 운영 threshold 두 선으로 보여 줍니다. 30개 score·offset·policy version은 고정하고 운영 threshold를 움직입니다. -1 prediction 전부를 alert하지 않을 수 있고 반대 정책도 가능하다는 점을 관찰하세요.",
+            "caption": "raw score→offset→alert policy"
+          },
+          {
+            "type": "text",
+            "body_md": "### contamination은 알려진 고장률이 아닙니다\n\nIsolationForest와 LOF의 contamination은 train score에서 cutoff를 정하는 데 쓰입니다. “데이터의 1%가 실제 고장”이라는 확률 추정이 아닙니다. train 오염, mode mix, sample window가 바뀌면 같은 값도 다른 cutoff를 만듭니다.\n\n`auto` 같은 기본 정책도 의미를 문서화해야 합니다. 운영에서 top-k를 쓸 예정이라면 raw score 순위를 보존하고 contamination prediction을 최종 alert로 오해하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "contamination-alert-threshold-v2",
+            "body_md": "이 그림은 contamination이 score 분포의 꼬리 비율을 자르는 parameter임을 같은 train score histogram에 1·5·10% cutoff 선을 겹쳐 보여 줍니다. train score와 detector는 고정하고 contamination 비율을 전환합니다. score 순위는 같아도 -1 개수와 offset이 바뀐다는 점을 관찰하세요.",
+            "caption": "contamination별 잘리는 score 꼬리"
+          },
+          {
+            "type": "formula",
+            "katex": "\\mathrm{decision}(x) = \\mathrm{score\\_samples}(x) - \\mathrm{offset\\_}",
+            "note": "sklearn IsolationForest의 decision 관계 — decision이 음수면 label $-1$이고, offset은 contamination이 정합니다",
+            "vars": [
+              {
+                "sym": "\\mathrm{score\\_samples}",
+                "meaning": "낮을수록 비정상인 raw score"
+              },
+              {
+                "sym": "\\mathrm{offset\\_}",
+                "meaning": "contamination이 정한 cutoff"
+              },
+              {
+                "sym": "x",
+                "meaning": "한 관측 행"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### score 방향과 offset 관계를 검증합니다\n\nscikit-learn IsolationForest에서 `decision_function = score_samples - offset_`이고 decision이 음수면 outlier label -1입니다. anomaly가 클수록 양수로 표시하고 싶다면 `anomaly_score=-score_samples`처럼 명시적 변환을 한 곳에서 수행합니다.\n\nchart는 양수가 위험, API는 음수가 위험처럼 방향이 엇갈리면 가장 위험한 행을 버릴 수 있습니다. 고정 fixture의 최소·최대 행과 threshold 결과를 contract test로 둡니다."
+          },
+          {
+            "type": "visual",
+            "viz": "contamination-alert-threshold-v3",
+            "body_md": "이 그림은 API score 방향 불일치가 alert 순서를 뒤집는 실패를 올바른 오름차순 raw score와 잘못된 내림차순 queue의 좌우 비교로 보여 줍니다. 행 ID·raw score·정답 순위는 고정하고 방향 metadata를 `lower/higher is anomalous`로 전환합니다. 잘못된 방향에서는 가장 정상적인 행이 queue 선두가 된다는 점을 관찰하세요.",
+            "caption": "score 방향 뒤집기 오류"
+          },
+          {
+            "type": "text",
+            "body_md": "### alert budget은 top-k 정책으로 직접 표현할 수 있습니다\n\n현장팀이 하루 20개 episode를 검토할 수 있다면 threshold 값보다 “일별 설비별 top 20”이 안정적인 capacity 계약일 수 있습니다. score 분포가 이동해도 업무량은 고정되지만 위험의 절대 수준은 달라질 수 있습니다.\n\n동률 score가 k 경계에 걸리면 전체 포함, 안정된 secondary key, seeded lottery 중 하나를 정합니다. 안전 관련이면 동률 전체 포함으로 capacity 초과가 가능한지와 escalation을 설계합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "contamination-alert-threshold-v4",
+            "body_md": "이 그림은 고정 threshold와 고정 workload 정책의 서로 다른 drift 반응을 baseline·shifted score histogram에서 threshold alert 수와 top-k cutoff를 비교해 보여 줍니다. 두 score snapshot·k·threshold는 고정하고 snapshot과 policy를 전환합니다. threshold는 alert 수가 변하고 top-k는 cutoff score가 변한다는 점을 관찰하세요.",
+            "caption": "threshold 정책과 top-k budget 비교"
+          },
+          {
+            "type": "text",
+            "body_md": "### 비용 곡선에는 검토·정지·놓침 비용이 들어갑니다\n\nfalse alert는 검토 시간과 불필요 정지를 만들고 missed fault는 손상·downtime·안전 비용을 만들 수 있습니다. alert threshold마다 episode count, retrospective TP·FP·FN, lead time, 예상 비용을 계산합니다.\n\n고장 비용은 매우 불확실하므로 단일 숫자를 사실처럼 쓰지 않습니다. 비용 범위와 review capacity 시나리오에서 선택이 유지되는지 sensitivity analysis를 제공합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "contamination-alert-threshold-v5",
+            "body_md": "이 그림은 가장 낮은 score threshold가 최저 운영 비용이라는 보장이 없음을 threshold별 review cost·missed fault cost·총비용과 capacity 초과 영역으로 보여 줍니다. 잠긴 회고 label·episode aggregation·비용표는 고정하고 missed fault 비용 범위와 capacity를 조절합니다. 비용 가정에 따라 선택 threshold가 이동한다는 점을 관찰하세요.",
+            "caption": "alert 비용과 capacity frontier"
+          },
+          {
+            "type": "text",
+            "body_md": "### threshold는 시간·설비·mode에서 검증합니다\n\n전체 score quantile은 특정 설비나 high-load mode에 alert를 몰아줄 수 있습니다. 설비별 baseline 차이를 정상화하거나 mode별 detector를 두되, 작은 group의 불안정 threshold와 유지보수 복잡성을 검토합니다.\n\n미래 window에서 alert rate, precision@k, lead time을 재평가합니다. 같은 기간 label을 보며 threshold를 계속 바꾸지 않고 변경마다 새 holdout을 사용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### AI4I 합성 label은 회고 실습용입니다\n\nAI4I는 10,000행의 **합성 데이터**이고 failure mode도 합성 규칙으로 만들어졌습니다. 비지도 detector fit과 threshold 초기 설계에서는 target을 감추고, 잠긴 회고 window에서만 label을 열어 정책을 비교합니다.\n\n합성 failure prevalence를 실제 공장의 contamination 기본값으로 옮기지 않습니다. 실제 센서 quality와 정비 workflow에서 review budget·base rate를 다시 추정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### alert flood와 silence 모두 monitor합니다\n\nalert rate 급증은 고장 증가, sensor 오류, mode mix 변화, schema 문제일 수 있습니다. 급감도 detector 실패·missing data·threshold version 오류일 수 있습니다. raw score distribution과 input quality를 함께 봅니다.\n\n자동 threshold 재설정은 실제 이상 증가를 정상화해 숨길 수 있습니다. alert는 원인을 triage하고 사람 승인 후 변경하며 이전 policy로 rollback 가능해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 score direction, contamination 의미, review budget, episode rule, cost range, group/time validation을 요구합니다. 출력은 model offset과 운영 threshold를 별도 필드로 반환하고 fault probability 표현을 금지합니다.\n\n하네스는 `decision=raw-offset` 관계, rank 방향, top-k 동률, threshold version, alert count golden fixture를 검사합니다. label 접근 로그와 policy 승인자를 model card에 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리\n\n> <span data-color=\"emphasis\">**한 줄 정리**</span> — contamination은 score cutoff 가정이고 운영 threshold는 review capacity·비용으로 정하는 별도 정책이며, 어느 쪽도 anomaly score를 fault verdict나 확률로 바꾸지 않습니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-14-04-score-offset",
+        "ml-14-04-alert-budget"
+      ]
+    },
+    {
+      "id": "evaluation-scarce-labels",
+      "title": "라벨이 부족할 때의 평가",
+      "body": {
+        "katex": true,
+        "citations": [
+          "uci-ai4i-2020"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 고장 label이 드물고 늦거나 일부 alert에만 붙는 상황에서 detector를 과장하지 않고 precision@k·alert budget·시간 holdout·사람 검토로 평가할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 절에서 배우는 것\n\n완전한 정답표가 없을 때 어떤 증거를 분리해 모으고 selection bias·작은 표본·label 지연을 어떻게 다루는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 정답이 없다고 top anomaly가 fault가 되는 것은 아닙니다. known incident, expert review, proxy signal을 출처별로 구분하고 불확실성을 남깁니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### label 부족은 score를 진실로 만들지 않습니다\n\n정비 log는 심각한 사건만 기록하고 경미한 이상은 빠질 수 있습니다. 반대로 예방 정비가 성공하면 fault가 발생하지 않아 좋은 조기 alert가 false positive처럼 보일 수 있습니다. label 생성 과정을 먼저 그립니다."
+          },
+          {
+            "type": "visual",
+            "viz": "evaluation-scarce-labels-v1",
+            "body_md": "이 그림은 fault label이 단일 완전 truth가 아니라 여러 지연·편향 출처에서 만들어짐을 sensor score·maintenance log·operator review·downstream failure가 evidence ledger로 합쳐지는 흐름으로 보여 줍니다. event ID·timestamp·source·confidence schema는 고정하고 label source를 선택하면 지연·누락·오류 위험이 표시됩니다. 출처마다 관측 가능한 사건과 bias가 다르다는 점을 관찰하세요.",
+            "caption": "score와 세 label 출처의 합류"
+          },
+          {
+            "type": "formula",
+            "katex": "\\mathrm{precision@}k = \\frac{|\\{\\text{top-}k\\ \\text{alerts}\\} \\cap \\text{faults}|}{k}, \\quad \\mathrm{recall@}k = \\frac{|\\{\\text{top-}k\\} \\cap \\text{faults}|}{|\\text{faults}|}",
+            "note": "review budget $k$에 직접 맞는 지표 — precision은 검토 밀도, recall은 알려진 fault 포착 비율입니다",
+            "vars": [
+              {
+                "sym": "k",
+                "meaning": "검토 가능한 상위 alert 수"
+              },
+              {
+                "sym": "\\text{top-}k",
+                "meaning": "score 상위 $k$개 alert"
+              },
+              {
+                "sym": "\\text{faults}",
+                "meaning": "확인된 known fault 집합"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "body_md": "### precision@k는 review budget에 맞는 직접 지표입니다\n\nscore 상위 k개 중 확인된 fault 비율이 precision@k입니다. 하루 20개만 검토할 수 있다면 k=20의 alert 품질을 직접 보여 줍니다. 전체 anomaly prevalence를 몰라도 계산할 수 있지만 검토된 label이 정확해야 합니다.\n\nrecall@k는 전체 known fault 중 top-k가 포착한 비율입니다. 미기록 fault가 많으면 분모가 불완전합니다. precision·recall과 함께 label coverage를 보고합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "evaluation-scarce-labels-v2",
+            "body_md": "이 그림은 k 증가가 포착 수·precision·review workload에 만드는 절충을 score 순 queue의 상위 k bracket과 known fault 색, precision·recall 카드로 보여 줍니다. 20 event score·label과 stable order는 고정하고 k를 조절합니다. k가 늘면 recall은 유지·증가하지만 precision은 떨어질 수 있다는 점을 관찰하세요.",
+            "caption": "top-k queue와 포착 밀도"
+          },
+          {
+            "type": "text",
+            "body_md": "### 무작위 label 표본도 따로 필요합니다\n\ntop score만 전문가가 검토하면 low-score 영역의 fault를 알 수 없어 recall과 false negative를 추정하기 어렵습니다. alert queue 외에 score 전 구간에서 무작위 audit sample을 뽑아 verification bias를 줄입니다.\n\n검토자는 model score를 보지 않는 blind review와 이중 판독·합의 규칙을 검토할 수 있습니다. reviewer ID, evidence, confidence, adjudication을 label ledger에 남깁니다."
+          },
+          {
+            "type": "visual",
+            "viz": "evaluation-scarce-labels-v3",
+            "body_md": "이 그림은 alert만 검토할 때 생기는 selection bias와 보완 sampling을 전체 score histogram에서 상위 queue와 전 구간 stratified random sample을 다른 색으로 표시해 보여 줍니다. daily review budget과 audit 비율은 고정하고 queue/audit 배분을 조절합니다. audit가 없으면 낮은 score의 missed fault를 관찰할 수 없다는 점을 관찰하세요.",
+            "caption": "top-k review와 random audit 이중 표본"
+          },
+          {
+            "type": "text",
+            "body_md": "### temporal validation으로 미래 alert를 모사합니다\n\n과거 정상 reference에 detector를 fit하고, 미래 기간 score를 계산한 뒤 잠긴 label을 열어 평가합니다. 미래 label을 feature·parameter·threshold 선택에 사용하지 않습니다. 같은 설비의 인접 window가 train과 evaluation에 겹치지 않도록 gap을 둡니다.\n\nsensor 교체·정비 이후 분포가 바뀌면 과거 boundary가 많은 alert를 낼 수 있습니다. 이것은 detector 실패일 수도 실제 change일 수도 있어 mode·data quality·incident log로 분해합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "evaluation-scarce-labels-v4",
+            "body_md": "이 그림은 비지도 fit과 label 회고 평가의 시간·데이터 역할을 past normal train→gap→future scoring→label maturity→metric 타임라인으로 보여 줍니다. cutoff·gap·label delay·top-k는 고정하고 evaluation window를 월별로 전환합니다. future label은 detector·threshold가 잠긴 뒤에만 열린다는 점을 관찰하세요.",
+            "caption": "과거 fit과 미래 회고 평가"
+          },
+          {
+            "type": "text",
+            "body_md": "### 작은 fault 수에서는 count와 interval을 우선합니다\n\nfault가 4건인데 3건을 잡아 recall 75%라고 쓰면 한 건이 25%p입니다. point estimate만 소수점 세 자리로 꾸미지 않고 TP·FP·FN, known fault 수, binomial 또는 bootstrap interval을 함께 적습니다.\n\nepisode가 연속 window 여러 개를 만들면 행 bootstrap이 uncertainty를 과소평가합니다. machine·episode 단위로 resample하고 clustering 구조를 보존합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "evaluation-scarce-labels-v5",
+            "body_md": "이 그림은 같은 비율도 label·episode 수에 따라 증거 강도가 다름을 3/4와 300/400 precision을 count icon과 interval 폭으로 비교해 보여 줍니다. point estimate 0.75는 고정하고 검토 event 수와 episode cluster 크기를 바꿉니다. 작은 n과 반복 window에서 interval이 넓어진다는 점을 관찰하세요.",
+            "caption": "같은 precision, 다른 검토 표본"
+          },
+          {
+            "type": "text",
+            "body_md": "### proxy label은 이름과 한계를 보존합니다\n\n정비 ticket, sensor limit 초과, operator note는 fault의 proxy일 수 있습니다. proxy를 “고장 정답”으로 합치지 말고 source별 metric을 보고합니다. ticket가 많은 설비는 관측이 더 잘 되어 detector가 편향되어 보일 수 있습니다.\n\n약한 label을 학습에 사용하면 더 이상 순수 비지도 detector가 아닙니다. semi-supervised 단계로 version을 분리하고 새로운 미래 holdout에서 검증합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### AI4I는 합성 label이 완전해도 실제 label 문제를 대신하지 않습니다\n\nAI4I 2020은 failure mode 규칙과 machine failure target이 있는 **합성 데이터**입니다. 그래서 교육에서는 precision@k·recall을 정확히 계산할 수 있지만, 실제 정비 log의 누락·지연·개입 효과는 재현하지 않습니다.\n\nAI4I 결과는 평가 코드의 기능 검증에 쓰고 실제 공장 성능 주장에 쓰지 않습니다. DOI `10.24432/C5HS5C`와 CC BY 4.0 provenance를 유지합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### lead time과 episode 단위 가치를 봅니다\n\n고장 1분 전 alert와 24시간 전 alert는 같은 TP라도 조치 가치가 다릅니다. 각 fault마다 첫 유효 alert에서 fault까지 lead time을 계산하고 너무 이른·늦은 alert window를 domain owner와 정합니다.\n\n같은 fault 전에 100개 alert가 나와도 episode TP는 하나일 수 있습니다. event-level precision과 fault-level recall, alert burden을 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 label source·delay·coverage, review k, random audit budget, episode window, time split, lead-time 요구를 입력으로 받습니다. 출력은 count·ratio·interval·missing-label 한계를 분리합니다.\n\n하네스는 label maturity, train/evaluation 시간 역전, incident overlap, top-k 동률, event→episode 집계를 검사합니다. metric이 좋아도 검토 표본이 alert에만 편향되었으면 release gate를 통과시키지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리\n\n> <span data-color=\"emphasis\">**한 줄 정리**</span> — 희소 label에서는 top-k와 시간 holdout을 중심으로 count·support·interval·lead time을 보고하고, random audit와 label 출처 추적으로 보이지 않는 놓침을 줄입니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-14-05-precision-at-k",
+        "ml-14-05-temporal-evaluation"
+      ]
+    },
+    {
+      "id": "sensor-anomaly-ops-review",
+      "title": "센서 이상 운영 심의 — alert에서 feedback까지",
+      "body": {
+        "katex": true,
+        "citations": [
+          "uci-ai4i-2020"
+        ],
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — anomaly detector를 센서 ingestion·episode alert·사람 검토·정비 결과·재학습으로 연결하고, flood·silence·drift·rollback을 심의할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 절에서 배우는 것\n\n연속 score를 현장 workflow에 넣으면서 모델·정책·사람 feedback의 계약과 안전 장치를 어떻게 운영하는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 매초 threshold를 넘는 score를 각각 ticket로 만들지 않고 같은 설비·원인의 연속 hit를 episode로 묶어 현장팀이 검토 가능한 사건으로 만듭니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 운영 단위는 alert episode입니다\n\ncooldown, minimum duration, severity escalation, recovery 조건을 정책으로 정의합니다. 너무 짧은 cooldown은 alarm flood를, 너무 긴 cooldown은 새로운 fault를 합쳐 놓침을 만들 수 있습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensor-anomaly-ops-review-v1",
+            "body_md": "이 그림은 point score와 현장 ticket 수의 차이를 초 단위 score→threshold hit→cooldown merge→episode ID→ticket 타임라인으로 보여 줍니다. 20분 score·threshold는 고정하고 cooldown과 recovery rule을 조절합니다. 연속 hit 다섯 개가 하나 또는 여러 episode로 바뀐다는 점을 관찰하세요.",
+            "caption": "raw hit에서 episode ticket까지"
+          },
+          {
+            "type": "text",
+            "body_md": "### serving 전에 sensor contract를 검증합니다\n\nsensor name, unit, sampling rate, timezone, machine ID, valid range, missing·late event policy를 schema로 검사합니다. K와 °C, rpm과 rad/s가 바뀌면 score가 크게 흔들리므로 단위 metadata를 값과 함께 versioning합니다.\n\nlate event로 window가 수정될 때 재계산 여부와 이미 발송된 alert 처리도 정합니다. invalid input을 정상값 0으로 조용히 채우지 않고 quarantine·data quality alert로 분리합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensor-anomaly-ops-review-v2",
+            "body_md": "이 그림은 모델 score 전에 차단해야 할 데이터 품질 오류를 정상 요청·단위 오류·timestamp 역전·missing sensor가 validator에서 분기되는 상태도로 보여 줍니다. schema version·unit·range·오류 code는 고정하고 요청 fixture를 선택합니다. 잘못된 sensor payload가 detector에 도달하지 않는다는 점을 관찰하세요.",
+            "caption": "sensor ingestion schema gate"
+          },
+          {
+            "type": "text",
+            "body_md": "### model artifact와 policy artifact를 분리합니다\n\ndetector에는 scaler·feature order·window transform·score direction·library version이 들어갑니다. policy에는 threshold, top-k, cooldown, severity, routing, rollback이 들어갑니다. 둘을 별도 version으로 조합해 prediction log에 남깁니다.\n\nthreshold만 바꿔도 alert workload와 missed fault 비용이 바뀌므로 코드 없는 설정 변경이라도 심의 대상입니다. shadow replay로 과거 score에 새 policy를 적용해 영향을 확인합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensor-anomaly-ops-review-v3",
+            "body_md": "이 그림은 score 생성과 alert 의사결정의 독립 versioning을 detector v1/v2 행과 policy p1/p2 열의 조합별 alert count·overlap matrix로 보여 줍니다. replay score·event ID·policy rule은 고정하고 조합을 선택하면 변경 원인과 영향이 표시됩니다. model이 같아도 policy 변경만으로 alert 수가 달라진다는 점을 관찰하세요.",
+            "caption": "detector×policy 조합 matrix"
+          },
+          {
+            "type": "text",
+            "body_md": "### 사람 검토 queue에는 맥락과 선택 이유를 제공합니다\n\nticket에는 score 하나가 아니라 주변 sensor plot, 운전 mode, 최근 정비, 유사 과거 episode, data quality flag, model·policy version을 제공합니다. reviewer가 fault, 정상 변동, sensor 오류, 정보 부족을 구분할 수 있어야 합니다.\n\nanomaly score를 “고장 90%”로 표시하지 않습니다. 원인 설명도 “torque가 고장을 일으켰다”가 아니라 “이 window가 정상 reference와 다른 주요 관찰”로 제한합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensor-anomaly-ops-review-v4",
+            "body_md": "이 그림은 사람이 score를 검토 가능한 사건과 데이터 품질 맥락으로 바꾸는 과정을 episode timeline·주요 feature deviation·similar normal·maintenance log·feedback form의 UI wireframe으로 보여 줍니다. 필수 evidence field와 feedback label은 고정하고 episode를 선택하면 모든 패널이 같은 시간창으로 갱신됩니다. reviewer가 score만 보지 않고 전후 맥락과 sensor quality를 확인한다는 점을 관찰하세요.",
+            "caption": "reviewer evidence panel"
+          },
+          {
+            "type": "text",
+            "body_md": "### feedback은 label이 아니라 provenance가 있는 사건 기록입니다\n\nreviewer 판단, 정비 작업, 부품 교체, 후속 fault, confidence, timestamp를 별도 event로 저장합니다. 의견 불일치와 미확정 상태를 보존하고 단일 0/1로 즉시 덮어쓰지 않습니다.\n\nalert된 사례만 review되면 selection bias가 생깁니다. 낮은 score random audit와 실제 fault log를 함께 수집해 missed event를 찾습니다. feedback을 재학습에 넣기 전 label guideline·adjudication·maturity를 검사합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensor-anomaly-ops-review-v5",
+            "body_md": "이 그림은 사람 feedback이 지연된 여러 event에서 성숙 label로 만들어짐을 alert ID를 중심으로 review·work order·failure event·adjudication이 연결되는 event graph로 보여 줍니다. ID schema·label state·maturity rule은 고정하고 사건을 선택하면 연결된 evidence와 상태 전이가 표시됩니다. pending feedback은 음성 label이 아니며 재학습에서 제외된다는 점을 관찰하세요.",
+            "caption": "alert–review–maintenance–label 계보"
+          },
+          {
+            "type": "text",
+            "body_md": "### monitoring은 label 전과 후를 나눕니다\n\nlabel 전에는 input schema error, missing, mode mix, score distribution, alert rate, queue age, serving latency를 봅니다. label 성숙 후에는 episode precision, known fault recall, lead time, slice별 performance를 계산합니다.\n\nalert rate 급증을 detector drift로 바로 단정하지 않습니다. 실제 process 변화, sensor calibration, ingestion duplicate, policy version 오류를 순서대로 triage합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "sensor-anomaly-ops-review-v6",
+            "body_md": "이 그림은 즉시 관찰 지표와 label 이후 성능 지표의 시간 차이를 request→score/alert monitor와 30일 후 feedback metric이 나뉘는 이중 타임라인으로 보여 줍니다. label horizon·alert SLA·metric 정의는 고정하고 날짜와 machine slice를 전환합니다. 최근 alert 성능은 label이 성숙하기 전에는 확정할 수 없다는 점을 관찰하세요.",
+            "caption": "조기 신호와 지연 성능 monitor"
+          },
+          {
+            "type": "text",
+            "body_md": "### retraining은 alert에 대한 자동 반사가 아닙니다\n\nscore drift나 alert flood가 생겼다고 자동 재학습하면 실제 fault regime를 정상으로 흡수할 수 있습니다. data quality와 process change를 조사하고 known incident window를 제외한 새 reference를 승인합니다.\n\n새 detector는 shadow에서 이전 policy와 비교하고 time holdout·random audit를 통과한 뒤 canary로 배포합니다. rollback artifact와 전환 조건을 먼저 준비합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 안전과 보안 경계를 둡니다\n\nanomaly detector가 설비 정지를 자동 명령한다면 false alert 비용이 매우 큽니다. 고위험 action에는 이중 확인·rate limit·manual override·fail-safe가 필요합니다. 모델은 보조 신호로 시작합니다.\n\n공격자가 sensor 값을 조작하거나 alert queue를 flood할 수 있으므로 authentication, input rate, immutable log, access control을 검토합니다. prompt나 LLM 설명이 control command를 직접 실행하지 못하게 권한을 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 schema, model·policy version, review capacity, escalation, label maturity, rollback을 입력 계약으로 요구합니다. 출력은 triage summary와 누락 evidence만 제안하며 fault verdict·정비 명령을 자동 확정하지 않습니다.\n\n하네스는 golden sensor fixtures, score replay, cooldown·top-k rule, monitoring query, rollback smoke를 검증합니다. AI4I는 끝까지 **합성 데이터**로 표시하고 실제 공장 승인에는 현장 shadow·canary·사람 검토 증거를 요구합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리\n\n> <span data-color=\"emphasis\">**한 줄 정리**</span> — 센서 이상 운영은 score를 episode로 묶고 schema·정책·사람 feedback·지연 label·monitoring·rollback을 연결하는 시스템이며 자동 fault 판정과 분리해야 합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-14-06-alert-cooldown",
+        "ml-14-06-monitor-feedback"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+<!--
+score-river-threshold (V11-7, section threshold-cost-curves)
+결정론적 자체완결 SVG. 40건 고정 fixture를 score 순으로 늘어놓고 threshold(수문)를
+움직이면 양성 판정 집합과 TN·FP·FN·TP가 한 건씩 바뀐다. `>=` 규칙 고정.
+Math.random/Date/네트워크 없음(LCG 고정 시드). Paper & Ink 토큰 인라인.
+CSP: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'.
+-->
+<div id="srt-root">
+<style>
+  #srt-root{
+    --canvas:#ffffff; --ink:#1a1a1a; --primary:#0066cc; --primary-fill:#dbe9fb;
+    --orange:#e8730c; --orange-fill:#fce4cf; --muted:#6b7280; --faint:#d3d8e0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink); background:var(--canvas); padding:14px 16px; box-sizing:border-box; max-width:100%;
+  }
+  #srt-root *{box-sizing:border-box;}
+  #srt-root h2{font-size:15px;margin:0 0 2px;font-weight:700;}
+  #srt-root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;}
+  #srt-root .ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;}
+  #srt-root label{font-size:12.5px;font-weight:600;min-width:90px;}
+  #srt-root input[type=range]{flex:1 1 220px;min-width:180px;accent-color:var(--primary);height:22px;}
+  #srt-root .val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--primary);min-width:52px;text-align:right;}
+  #srt-root .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:10px;}
+  #srt-root .card{border:2px solid var(--ink);border-radius:4px;padding:8px 10px;background:var(--canvas);text-align:center;}
+  #srt-root .card .k{font-size:11.5px;color:var(--muted);font-weight:600;}
+  #srt-root .card .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;}
+  #srt-root svg{width:100%;height:auto;display:block;margin-top:6px;}
+  #srt-root .legend{font-size:12px;color:var(--muted);margin-top:4px;}
+  #srt-root .legend b{color:var(--primary);} #srt-root .legend i{color:var(--orange);font-style:normal;}
+</style>
+
+<h2>score의 강과 threshold라는 수문</h2>
+<p class="sub">40건 고정 fixture · 규칙 score ≥ threshold. 수문을 옮기면 판정이 한 건씩 바뀝니다.</p>
+
+<div class="ctl">
+  <label for="srt-th">threshold</label>
+  <input id="srt-th" type="range" min="0" max="1" step="0.01" value="0.50" aria-label="threshold">
+  <span class="val" id="srt-th-v">0.50</span>
+</div>
+
+<svg id="srt-svg" viewBox="0 0 1000 170" role="img" aria-label="score 순으로 늘어놓은 40건과 threshold 수문">
+  <line x1="20" y1="150" x2="980" y2="150" stroke="#1a1a1a" stroke-width="2"></line>
+  <g id="srt-marks"></g>
+  <line id="srt-line" x1="500" y1="20" x2="500" y2="150" stroke="#1a1a1a" stroke-width="3"></line>
+  <text id="srt-line-lab" x="500" y="14" text-anchor="middle" font-size="12" font-weight="700" fill="#1a1a1a">t=0.50</text>
+  <text x="20" y="165" font-size="11.5" fill="#6b7280">score 0</text>
+  <text x="980" y="165" font-size="11.5" fill="#6b7280" text-anchor="end">score 1</text>
+</svg>
+<p class="legend"><b>■ 실제 양성</b> &nbsp; <span style="color:#d3d8e0">■</span> 실제 음성 &nbsp; | &nbsp; 채워진 칸 = 양성 판정(연락), <i>주황</i> = 오경보 FP</p>
+
+<div class="cards">
+  <div class="card"><div class="k">양성 판정</div><div class="v" id="srt-pos">–</div></div>
+  <div class="card"><div class="k">TP</div><div class="v" id="srt-tp">–</div></div>
+  <div class="card"><div class="k">FP</div><div class="v" id="srt-fp">–</div></div>
+  <div class="card"><div class="k">FN</div><div class="v" id="srt-fn">–</div></div>
+  <div class="card"><div class="k">TN</div><div class="v" id="srt-tn">–</div></div>
+</div>
+
+<script>
+(function(){
+  var seed=24681357;
+  function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+  var data=[];
+  for(var i=0;i<40;i++){
+    var s=0.03+0.94*rnd();
+    var y=(rnd() < (0.10+0.60*s))?1:0;
+    data.push({s:s,y:y});
+  }
+  data.sort(function(a,b){return a.s-b.s;});
+  var P=0; for(var j=0;j<data.length;j++) P+=data[j].y;
+
+  var marksG=document.getElementById("srt-marks");
+  var x0=20,x1=980,yBase=150;
+  var rects=[];
+  for(var k=0;k<data.length;k++){
+    var d=data[k];
+    var px=x0+(x1-x0)*d.s;
+    var h=d.y===1?26:16;
+    var r=document.createElementNS("http://www.w3.org/2000/svg","rect");
+    r.setAttribute("x",(px-4).toFixed(1)); r.setAttribute("y",(yBase-h).toFixed(1));
+    r.setAttribute("width","8"); r.setAttribute("height",h);
+    r.setAttribute("stroke","#1a1a1a"); r.setAttribute("stroke-width","1.4");
+    marksG.appendChild(r); rects.push({el:r,d:d});
+  }
+  var line=document.getElementById("srt-line"), lineLab=document.getElementById("srt-line-lab");
+  var thEl=document.getElementById("srt-th"), thV=document.getElementById("srt-th-v");
+
+  function update(){
+    var t=parseFloat(thEl.value); thV.textContent=t.toFixed(2);
+    var lx=x0+(x1-x0)*t;
+    line.setAttribute("x1",lx.toFixed(1)); line.setAttribute("x2",lx.toFixed(1));
+    lineLab.setAttribute("x",Math.max(24,Math.min(976,lx)).toFixed(1));
+    lineLab.textContent="t="+t.toFixed(2);
+    var TP=0,FP=0,FN=0,TN=0;
+    for(var k=0;k<rects.length;k++){
+      var o=rects[k], pred=(o.d.s>=t)?1:0, fill;
+      if(o.d.y===1){ if(pred){TP++; fill="#0066cc";} else {FN++; fill="#dbe9fb";} }
+      else { if(pred){FP++; fill="#e8730c";} else {TN++; fill="#ffffff";} }
+      o.el.setAttribute("fill",fill);
+    }
+    document.getElementById("srt-pos").textContent=(TP+FP);
+    document.getElementById("srt-tp").textContent=TP;
+    document.getElementById("srt-fp").textContent=FP;
+    document.getElementById("srt-fn").textContent=FN;
+    document.getElementById("srt-tn").textContent=TN;
+  }
+  thEl.addEventListener("input",update);
+  update();
+})();
+</script>
+</div>

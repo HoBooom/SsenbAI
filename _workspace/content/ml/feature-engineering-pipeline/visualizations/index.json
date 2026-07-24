@@ -1,0 +1,874 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "numeric-missing-cause-branches",
+      "title": "결측 원인 분기 — 같은 NaN, 다른 처리",
+      "type": "frames",
+      "bound_section": "numeric-transforms-missing",
+      "frames": {
+        "default_state": "not-collected",
+        "aspect_ratio": "16:9",
+        "source": "src/numeric-missing-cause-branches.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "not-collected",
+            "label": "값은 있었지만 수집 실패",
+            "frame": "frames/numeric-missing-cause-branches/not-collected.webp",
+            "alt": "가운데 NaN 칸에서 not-collected 갈래만 진하게 켜져 impute + missing indicator 처리와 data owner로 이어지는 상태"
+          },
+          {
+            "id": "not-applicable",
+            "label": "해당 사항이 없음",
+            "frame": "frames/numeric-missing-cause-branches/not-applicable.webp",
+            "alt": "not-applicable 갈래만 켜져 별도 범주(own category) 처리로 이어지고 대치 금지 경고가 붙은 상태"
+          },
+          {
+            "id": "collection-failed",
+            "label": "수집 채널 고장",
+            "frame": "frames/numeric-missing-cause-branches/collection-failed.webp",
+            "alt": "collection-failed 갈래만 켜져 원천 복구 요청(recover source)과 채널별 결측률 점검으로 이어지는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "numeric-train-median-boundary",
+      "title": "train median 경계 — 전체 fit vs train-only fit",
+      "type": "frames",
+      "bound_section": "numeric-transforms-missing",
+      "frames": {
+        "default_state": "train-only",
+        "aspect_ratio": "16:9",
+        "source": "src/numeric-train-median-boundary.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "full-fit",
+            "label": "전체 데이터로 fit(누수)",
+            "frame": "frames/numeric-train-median-boundary/full-fit.webp",
+            "alt": "train과 holdout을 합쳐 median을 계산해 holdout의 큰 값이 통계 상자로 역류하는 경로가 강조된 상태"
+          },
+          {
+            "id": "train-only",
+            "label": "train만으로 fit(안전)",
+            "frame": "frames/numeric-train-median-boundary/train-only.webp",
+            "alt": "split 경계를 넘는 화살표가 차단되고 train [20, 30, NaN, 40]만으로 median 30을 계산해 holdout에 적용하는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "numeric-standardize-ruler",
+      "title": "표준화 자 — 원 단위가 z-score로",
+      "type": "frames",
+      "bound_section": "numeric-transforms-missing",
+      "frames": {
+        "default_state": "row-a",
+        "aspect_ratio": "16:9",
+        "source": "src/numeric-standardize-ruler.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "row-a",
+            "label": "행 A 선택",
+            "frame": "frames/numeric-standardize-ruler/row-a.webp",
+            "alt": "age·hours 두 축에 train 평균·표준편차 눈금이 고정되고 행 A의 원 단위 값이 각 축의 z-score 위치로 표시된 상태"
+          },
+          {
+            "id": "row-b",
+            "label": "행 B 선택",
+            "frame": "frames/numeric-standardize-ruler/row-b.webp",
+            "alt": "같은 두 축에서 행 B가 선택돼 age와 hours의 z-score 위치가 함께 이동한 상태"
+          },
+          {
+            "id": "row-c",
+            "label": "행 C 선택",
+            "frame": "frames/numeric-standardize-ruler/row-c.webp",
+            "alt": "행 C가 선택돼 두 축 모두 z=1 근처여도 원 단위로는 몇 년과 몇 시간이라는 서로 다른 차이임을 보이는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "numeric-outlier-review-gate",
+      "title": "극단값 심의대 — 삭제·보존·검토 큐",
+      "type": "frames",
+      "bound_section": "numeric-transforms-missing",
+      "frames": {
+        "default_state": "sensor-error",
+        "aspect_ratio": "16:9",
+        "source": "src/numeric-outlier-review-gate.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "sensor-error",
+            "label": "센서 오류로 확인",
+            "frame": "frames/numeric-outlier-review-gate/sensor-error.webp",
+            "alt": "오류 여부·현실 가능성·비용 gate 카드에서 sensor-error 경로가 켜져 block + recover source 판정으로 이어진 상태"
+          },
+          {
+            "id": "rare-real",
+            "label": "현실 가능한 희귀값",
+            "frame": "frames/numeric-outlier-review-gate/rare-real.webp",
+            "alt": "rare-real 경로가 켜져 keep baseline + clip 후보 비교 판정으로 이어진 상태"
+          },
+          {
+            "id": "unconfirmed",
+            "label": "근거 미확인",
+            "frame": "frames/numeric-outlier-review-gate/unconfirmed.webp",
+            "alt": "unconfirmed 경로가 켜져 자동 삭제 대신 review queue로 보내는 판정이 강조된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "numeric-ops-distribution-dashboard",
+      "title": "운영 분포 계기판 — missing·below·above 비율",
+      "type": "frames",
+      "bound_section": "numeric-transforms-missing",
+      "frames": {
+        "default_state": "stable",
+        "aspect_ratio": "16:9",
+        "source": "src/numeric-ops-distribution-dashboard.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "stable",
+            "label": "배포 전 — 안정 구간",
+            "frame": "frames/numeric-ops-distribution-dashboard/stable.webp",
+            "alt": "30일 window에서 missing·below·above 세 비율선이 train 기준 임계 아래로 평평하게 유지된 상태"
+          },
+          {
+            "id": "post-deploy",
+            "label": "배포 후 — above 상승",
+            "frame": "frames/numeric-ops-distribution-dashboard/post-deploy.webp",
+            "alt": "배포일 이후 above-rate 선이 먼저 임계 위로 올라 결과 라벨 전에도 원천 변화를 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "categorical-nominal-ordinal-fork",
+      "title": "명목과 순서 갈림길 — one-hot vs ordinal",
+      "type": "frames",
+      "bound_section": "categorical-encoding",
+      "frames": {
+        "default_state": "nominal",
+        "aspect_ratio": "16:9",
+        "source": "src/categorical-nominal-ordinal-fork.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "nominal",
+            "label": "job — 명목(one-hot)",
+            "frame": "frames/categorical-nominal-ordinal-fork/nominal.webp",
+            "alt": "job 카드가 선택돼 순서 없는 독립 스위치, 즉 one-hot 경로가 강조된 상태"
+          },
+          {
+            "id": "ordinal",
+            "label": "education grade — 순서(ordinal)",
+            "frame": "frames/categorical-nominal-ordinal-fork/ordinal.webp",
+            "alt": "education-grade 카드가 선택돼 합의된 오름차순 계단, 즉 ordinal 경로가 강조된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "categorical-onehot-switchboard",
+      "title": "one-hot 스위치판 — 한 열만 켜진다",
+      "type": "frames",
+      "bound_section": "categorical-encoding",
+      "frames": {
+        "default_state": "tech",
+        "aspect_ratio": "16:9",
+        "source": "src/categorical-onehot-switchboard.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "admin",
+            "label": "admin 선택",
+            "frame": "frames/categorical-onehot-switchboard/admin.webp",
+            "alt": "admin·service·tech 세 열 순서가 고정된 전구판에서 admin 열만 켜져 [1, 0, 0]이 된 상태"
+          },
+          {
+            "id": "service",
+            "label": "service 선택",
+            "frame": "frames/categorical-onehot-switchboard/service.webp",
+            "alt": "같은 순서에서 service 열만 켜져 [0, 1, 0]이 된 상태"
+          },
+          {
+            "id": "tech",
+            "label": "tech 선택",
+            "frame": "frames/categorical-onehot-switchboard/tech.webp",
+            "alt": "tech 열만 켜져 [0, 0, 1]이 되고 나머지 두 열은 0으로 유지된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "categorical-ordinal-stairs",
+      "title": "ordinal 계단 — 순서가 수치 거리로",
+      "type": "frames",
+      "bound_section": "categorical-encoding",
+      "frames": {
+        "default_state": "high",
+        "aspect_ratio": "16:9",
+        "source": "src/categorical-ordinal-stairs.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "low",
+            "label": "low 선택",
+            "frame": "frames/categorical-ordinal-stairs/low.webp",
+            "alt": "low=0, medium=1, high=2 계단에서 low 칸이 강조된 상태"
+          },
+          {
+            "id": "medium",
+            "label": "medium 선택",
+            "frame": "frames/categorical-ordinal-stairs/medium.webp",
+            "alt": "계단에서 medium=1 칸이 강조된 상태"
+          },
+          {
+            "id": "high",
+            "label": "high 선택",
+            "frame": "frames/categorical-ordinal-stairs/high.webp",
+            "alt": "계단에서 high=2 칸이 강조된 상태"
+          },
+          {
+            "id": "unknown",
+            "label": "unknown(-1) 선택",
+            "frame": "frames/categorical-ordinal-stairs/unknown.webp",
+            "alt": "계단 밖 점선 상자의 unknown=-1이 강조돼 low보다 낮은 등급이 아니라 순서 밖 상태임을 보이는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "categorical-unknown-empty-vector",
+      "title": "unknown 빈 벡터 — ignore vs bucket",
+      "type": "frames",
+      "bound_section": "categorical-encoding",
+      "frames": {
+        "default_state": "ignore",
+        "aspect_ratio": "16:9",
+        "source": "src/categorical-unknown-empty-vector.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "ignore",
+            "label": "ignore 정책",
+            "frame": "frames/categorical-unknown-empty-vector/ignore.webp",
+            "alt": "known 세 범주와 새 요청 artist가 있는 상태에서 ignore가 artist를 [0, 0, 0]으로 만들어 정보가 사라진 상태"
+          },
+          {
+            "id": "bucket",
+            "label": "explicit unknown bucket",
+            "frame": "frames/categorical-unknown-empty-vector/bucket.webp",
+            "alt": "같은 요청에서 unknown bucket 정책이 별도 비트를 1로 켜 unseen임을 표시하며 정보량이 달라진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "categorical-dictionary-drift",
+      "title": "범주 사전 drift — unknown 급증",
+      "type": "frames",
+      "bound_section": "categorical-encoding",
+      "frames": {
+        "default_state": "baseline",
+        "aspect_ratio": "16:9",
+        "source": "src/categorical-dictionary-drift.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "baseline",
+            "label": "안정 주간",
+            "frame": "frames/categorical-dictionary-drift/baseline.webp",
+            "alt": "known·rare·unknown 누적 막대에서 known 상위 범주가 대부분을 차지하는 안정 주간 상태"
+          },
+          {
+            "id": "deploy",
+            "label": "업스트림 배포 주간",
+            "frame": "frames/categorical-dictionary-drift/deploy.webp",
+            "alt": "업스트림 코드 배포 주간에 unknown 구간이 급증하고 known 상위 구성도 함께 바뀐 상태"
+          },
+          {
+            "id": "after",
+            "label": "배포 이후 주간",
+            "frame": "frames/categorical-dictionary-drift/after.webp",
+            "alt": "배포 다음 주간에 unknown이 높게 유지돼 사전 갱신이 필요함을 보이는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "target-self-label-leak-loop",
+      "title": "자기 정답 누수 고리 — naive 평균",
+      "type": "frames",
+      "bound_section": "target-encoding-leakage",
+      "frames": {
+        "default_state": "cat-c",
+        "aspect_ratio": "16:9",
+        "source": "src/target-self-label-leak-loop.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "cat-c",
+            "label": "범주 C — 한 행",
+            "frame": "frames/target-self-label-leak-loop/cat-c.webp",
+            "alt": "범주 C가 한 행뿐이라 naive 평균 1.0이 그 행의 정답 y=1을 그대로 복사하는 순환 화살표가 강조된 상태"
+          },
+          {
+            "id": "cat-a",
+            "label": "범주 A — 세 행",
+            "frame": "frames/target-self-label-leak-loop/cat-a.webp",
+            "alt": "범주 A는 세 행이라 자기 라벨 기여가 작아 누수가 옅어지지만 0은 아님을 보이는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "target-crossfit-rotation",
+      "title": "3-fold cross-fit 회전문",
+      "type": "frames",
+      "bound_section": "target-encoding-leakage",
+      "frames": {
+        "default_state": "fold-0",
+        "aspect_ratio": "16:9",
+        "source": "src/target-crossfit-rotation.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fold-0",
+            "label": "validation fold 0",
+            "frame": "frames/target-crossfit-rotation/fold-0.webp",
+            "alt": "fold 0이 validation일 때 그 행들이 fold 1·2의 통계만 사용하고 자기 화살표가 사라진 상태"
+          },
+          {
+            "id": "fold-1",
+            "label": "validation fold 1",
+            "frame": "frames/target-crossfit-rotation/fold-1.webp",
+            "alt": "fold 1이 validation일 때 fold 0·2 통계만 사용하는 상태"
+          },
+          {
+            "id": "fold-2",
+            "label": "validation fold 2",
+            "frame": "frames/target-crossfit-rotation/fold-2.webp",
+            "alt": "fold 2가 validation일 때 fold 0·1 통계만 사용하는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "target-smoothing-scale",
+      "title": "smoothing 저울 — count에 따른 가중",
+      "type": "interactive",
+      "bound_section": "target-encoding-leakage",
+      "asset": "target-smoothing-scale.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 460
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "target-rare-merge-sankey",
+      "title": "rare 병합 전후 — 차원과 정보",
+      "type": "frames",
+      "bound_section": "target-encoding-leakage",
+      "frames": {
+        "default_state": "before",
+        "aspect_ratio": "16:9",
+        "source": "src/target-rare-merge-sankey.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "before",
+            "label": "병합 전",
+            "frame": "frames/target-rare-merge-sankey/before.webp",
+            "alt": "u1~u5 다섯 범주가 각각 별도 노드로 있는 병합 전 상태(빈도 1인 u1·u3·u5 표시)"
+          },
+          {
+            "id": "after",
+            "label": "병합 후",
+            "frame": "frames/target-rare-merge-sankey/after.webp",
+            "alt": "빈도 1인 u1·u3·u5가 __RARE__ 하나로 합쳐져 차원은 줄지만 개별 차이는 사라진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "target-encoding-lineage-audit",
+      "title": "encoding lineage 감사표",
+      "type": "frames",
+      "bound_section": "target-encoding-leakage",
+      "frames": {
+        "default_state": "pass",
+        "aspect_ratio": "16:9",
+        "source": "src/target-encoding-lineage-audit.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "pass",
+            "label": "정상 행 — PASS",
+            "frame": "frames/target-encoding-lineage-audit/pass.webp",
+            "alt": "선택 행의 ID가 source indices에 없고 source timestamp가 미래가 아니어서 PASS로 표시된 상태"
+          },
+          {
+            "id": "fail",
+            "label": "위반 행 — FAIL",
+            "frame": "frames/target-encoding-lineage-audit/fail.webp",
+            "alt": "선택 행의 ID가 자기 source indices에 포함되거나 source timestamp가 미래여서 FAIL로 표시된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "time-prediction-gate",
+      "title": "예측 시점 문 — event·available·prediction",
+      "type": "frames",
+      "bound_section": "time-lag-aggregation",
+      "frames": {
+        "default_state": "cutoff-mid",
+        "aspect_ratio": "16:9",
+        "source": "src/time-prediction-gate.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "cutoff-early",
+            "label": "이른 예측 시점",
+            "frame": "frames/time-prediction-gate/cutoff-early.webp",
+            "alt": "event·available·prediction 세 시간선에서 prediction time이 이른 위치라 통과 record가 적은 상태"
+          },
+          {
+            "id": "cutoff-mid",
+            "label": "중간 예측 시점",
+            "frame": "frames/time-prediction-gate/cutoff-mid.webp",
+            "alt": "prediction time이 중간이라 available time이 그보다 이른 record만 feature gate를 통과한 상태"
+          },
+          {
+            "id": "cutoff-late",
+            "label": "늦은 예측 시점",
+            "frame": "frames/time-prediction-gate/cutoff-late.webp",
+            "alt": "prediction time이 늦어 event가 과거여도 available time이 오른쪽인 record는 여전히 막히는 것을 보이는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "time-shift-lag-table",
+      "title": "shift 전후 표 — 현재 타깃 포함 누수",
+      "type": "frames",
+      "bound_section": "time-lag-aggregation",
+      "frames": {
+        "default_state": "lag1",
+        "aspect_ratio": "16:9",
+        "source": "src/time-shift-lag-table.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "raw",
+            "label": "raw demand",
+            "frame": "frames/time-shift-lag-table/raw.webp",
+            "alt": "6일 demand [10,12,14,16,18,20] 원본 열만 표시된 상태"
+          },
+          {
+            "id": "lag1",
+            "label": "lag1 = shift(1)",
+            "frame": "frames/time-shift-lag-table/lag1.webp",
+            "alt": "lag1 열이 추가돼 첫 행이 과거가 없어 NaN인 올바른 lag 상태"
+          },
+          {
+            "id": "rolling3",
+            "label": "shift(1) 뒤 rolling3",
+            "frame": "frames/time-shift-lag-table/rolling3.webp",
+            "alt": "rolling3 열이 추가돼 필요한 과거 수가 찰 때까지 값이 비고 현재 값을 포함하지 않는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "time-asof-window",
+      "title": "as-of 집계 창 — 예측 시점마다 닫힘",
+      "type": "frames",
+      "bound_section": "time-lag-aggregation",
+      "frames": {
+        "default_state": "t2",
+        "aspect_ratio": "16:9",
+        "source": "src/time-asof-window.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "t1",
+            "label": "예측 시점 T1",
+            "frame": "frames/time-asof-window/t1.webp",
+            "alt": "고객 A의 거래 7건 중 T1 왼쪽의 과거 거래만 누적 집계에 포함되고 오른쪽은 제외된 상태"
+          },
+          {
+            "id": "t2",
+            "label": "예측 시점 T2",
+            "frame": "frames/time-asof-window/t2.webp",
+            "alt": "T2로 창이 넓어져 더 많은 과거 거래가 집계에 포함되고 동일 timestamp는 tie-break 순서로 처리된 상태"
+          },
+          {
+            "id": "t3",
+            "label": "예측 시점 T3",
+            "frame": "frames/time-asof-window/t3.webp",
+            "alt": "T3에서 창이 더 닫혀 미래 거래 0건으로 누적 count·mean이 갱신된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "time-forecast-vs-observed",
+      "title": "예보와 관측 갈림길",
+      "type": "frames",
+      "bound_section": "time-lag-aggregation",
+      "frames": {
+        "default_state": "forecast",
+        "aspect_ratio": "16:9",
+        "source": "src/time-forecast-vs-observed.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "forecast",
+            "label": "당시 발행된 예보",
+            "frame": "frames/time-forecast-vs-observed/forecast.webp",
+            "alt": "내일 09시 예측에서 prediction time 전에 발행된 forecast snapshot만 입력 레일에 남은 상태"
+          },
+          {
+            "id": "observed",
+            "label": "사후 관측(금지)",
+            "frame": "frames/time-forecast-vs-observed/observed.webp",
+            "alt": "최신 API의 실제 관측 날씨가 입력 레일로 들어오려다 차단되고 사후 오류 분석용으로만 분리된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "time-dst-clock",
+      "title": "DST 시계 — 중복·누락 시각",
+      "type": "frames",
+      "bound_section": "time-lag-aggregation",
+      "frames": {
+        "default_state": "fall-back",
+        "aspect_ratio": "16:9",
+        "source": "src/time-dst-clock.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fall-back",
+            "label": "가을 전환 — 시각 중복",
+            "frame": "frames/time-dst-clock/fall-back.webp",
+            "alt": "UTC key는 계속 증가하지만 지역 local hour가 한 번 두 번 나타나는 가을 전환 표 상태"
+          },
+          {
+            "id": "spring-forward",
+            "label": "봄 전환 — 시각 누락",
+            "frame": "frames/time-dst-clock/spring-forward.webp",
+            "alt": "봄 전환에서 지역 local hour 하나가 빠져 건너뛴 표 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pipeline-column-rails",
+      "title": "열별 분기 레일 — num·cat 경로",
+      "type": "frames",
+      "bound_section": "columntransformer-pipeline",
+      "frames": {
+        "default_state": "job",
+        "aspect_ratio": "16:9",
+        "source": "src/pipeline-column-rails.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "age",
+            "label": "age 열 선택",
+            "frame": "frames/pipeline-column-rails/age.webp",
+            "alt": "age·hours·job 세 원본 열에서 age가 선택돼 num 레일(imputer·scaler)을 거쳐 num__age 한 위치로 가는 경로가 강조된 상태"
+          },
+          {
+            "id": "hours",
+            "label": "hours 열 선택",
+            "frame": "frames/pipeline-column-rails/hours.webp",
+            "alt": "hours가 선택돼 num 레일을 거쳐 num__hours 위치로 가는 경로가 강조된 상태"
+          },
+          {
+            "id": "job",
+            "label": "job 열 선택",
+            "frame": "frames/pipeline-column-rails/job.webp",
+            "alt": "job이 선택돼 cat 레일(one-hot)에서 여러 출력 열로 펼쳐지는 경로가 강조된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pipeline-fold-fit-transform",
+      "title": "fold 안의 Pipeline — fit vs transform",
+      "type": "frames",
+      "bound_section": "columntransformer-pipeline",
+      "frames": {
+        "default_state": "fold-0",
+        "aspect_ratio": "16:9",
+        "source": "src/pipeline-fold-fit-transform.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fold-0",
+            "label": "fold 0 validation",
+            "frame": "frames/pipeline-fold-fit-transform/fold-0.webp",
+            "alt": "fold 0이 validation일 때 나머지 두 fold만 fit 상자에 연결되고 fold 0은 transform 화살표만 받는 상태"
+          },
+          {
+            "id": "fold-1",
+            "label": "fold 1 validation",
+            "frame": "frames/pipeline-fold-fit-transform/fold-1.webp",
+            "alt": "fold 1이 validation일 때 fold 0·2가 fit에 들어가는 상태"
+          },
+          {
+            "id": "fold-2",
+            "label": "fold 2 validation",
+            "frame": "frames/pipeline-fold-fit-transform/fold-2.webp",
+            "alt": "fold 2가 validation일 때 fold 0·1이 fit에 들어가는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pipeline-feature-name-tree",
+      "title": "feature 이름 펼침 — job의 lineage",
+      "type": "frames",
+      "bound_section": "columntransformer-pipeline",
+      "frames": {
+        "default_state": "expanded",
+        "aspect_ratio": "16:9",
+        "source": "src/pipeline-feature-name-tree.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "source",
+            "label": "원본 열 보기",
+            "frame": "frames/pipeline-feature-name-tree/source.webp",
+            "alt": "age·hours·job 세 원본 열이 각 transformer prefix와 연결되기 전 상태"
+          },
+          {
+            "id": "expanded",
+            "label": "출력 이름 펼침",
+            "frame": "frames/pipeline-feature-name-tree/expanded.webp",
+            "alt": "job이 job_admin·job_service·job_tech 세 출력 이름으로 분기되고 각 이름에 cat__job_ lineage가 보존된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pipeline-artifact-seal",
+      "title": "artifact 봉인 상자 — schema·통계·버전",
+      "type": "frames",
+      "bound_section": "columntransformer-pipeline",
+      "frames": {
+        "default_state": "v1",
+        "aspect_ratio": "16:9",
+        "source": "src/pipeline-artifact-seal.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "v1",
+            "label": "버전 1 — 봉인",
+            "frame": "frames/pipeline-artifact-seal/v1.webp",
+            "alt": "pipeline DAG·schema·environment·fixture 구성품이 하나의 hash로 봉인되고 parity가 PASS인 상태"
+          },
+          {
+            "id": "v2",
+            "label": "버전 2 — 통계 변경",
+            "frame": "frames/pipeline-artifact-seal/v2.webp",
+            "alt": "scaler 통계나 category order 하나가 달라져 봉인 hash 조각과 parity 상태가 함께 바뀐 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pipeline-raw-transformed-monitor",
+      "title": "raw→transformed 모니터",
+      "type": "frames",
+      "bound_section": "columntransformer-pipeline",
+      "frames": {
+        "default_state": "normal",
+        "aspect_ratio": "16:9",
+        "source": "src/pipeline-raw-transformed-monitor.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "normal",
+            "label": "정상 — 두 패널 안정",
+            "frame": "frames/pipeline-raw-transformed-monitor/normal.webp",
+            "alt": "raw missing·unknown과 transformed zero·imputed 두 패널이 train baseline 근처로 안정된 상태"
+          },
+          {
+            "id": "encoder-bug",
+            "label": "encoder 사전 오류",
+            "frame": "frames/pipeline-raw-transformed-monitor/encoder-bug.webp",
+            "alt": "raw job 빈도는 안정적이어도 encoder 사전 오류로 transformed all-zero vector 비율이 상승한 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema-passport",
+      "title": "schema 여권 — 이름·dtype·범위·tz·owner",
+      "type": "frames",
+      "bound_section": "schema-test-parity",
+      "frames": {
+        "default_state": "event-time",
+        "aspect_ratio": "16:9",
+        "source": "src/schema-passport.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "age",
+            "label": "age 여권 카드",
+            "frame": "frames/schema-passport/age.webp",
+            "alt": "age 열 카드가 펼쳐져 dtype int64·허용 범위·owner 항목이 모두 통과한 상태"
+          },
+          {
+            "id": "job",
+            "label": "job 여권 카드",
+            "frame": "frames/schema-passport/job.webp",
+            "alt": "job 열 카드가 펼쳐져 범주 사전·dtype·owner 항목을 보이는 상태"
+          },
+          {
+            "id": "event-time",
+            "label": "event_time 여권 카드",
+            "frame": "frames/schema-passport/event-time.webp",
+            "alt": "event_time이 datetime dtype만 맞아도 naive이면 timezone·availability 항목에서 실패로 표시된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema-missing-extra-dtype-gate",
+      "title": "missing/extra/dtype gate — 세 오류 분리",
+      "type": "frames",
+      "bound_section": "schema-test-parity",
+      "frames": {
+        "default_state": "wrong-dtype",
+        "aspect_ratio": "16:9",
+        "source": "src/schema-missing-extra-dtype-gate.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "missing",
+            "label": "필수 열 누락",
+            "frame": "frames/schema-missing-extra-dtype-gate/missing.webp",
+            "alt": "요청이 name gate에서 필수 열 누락으로 막혀 복구 대상으로 표시된 상태"
+          },
+          {
+            "id": "extra",
+            "label": "extra 열",
+            "frame": "frames/schema-missing-extra-dtype-gate/extra.webp",
+            "alt": "요청에 예상 밖 열이 있어 metadata로 분리되고 모델 입력에는 자동 포함되지 않는 상태"
+          },
+          {
+            "id": "wrong-dtype",
+            "label": "문자열 age(dtype 실패)",
+            "frame": "frames/schema-missing-extra-dtype-gate/wrong-dtype.webp",
+            "alt": "문자열 age 요청이 name gate는 통과하지만 dtype/coercion gate에서 실패 행을 남긴 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema-column-order-shuffle",
+      "title": "열 순서 셔플 — 이름 선택은 안전",
+      "type": "frames",
+      "bound_section": "schema-test-parity",
+      "frames": {
+        "default_state": "order-1",
+        "aspect_ratio": "16:9",
+        "source": "src/schema-column-order-shuffle.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "order-1",
+            "label": "순서 1",
+            "frame": "frames/schema-column-order-shuffle/order-1.webp",
+            "alt": "age·hours·job 한 행이 순서 1일 때 이름 기반 reindex로 같은 vector·prediction을 내는 상태"
+          },
+          {
+            "id": "order-2",
+            "label": "순서 2",
+            "frame": "frames/schema-column-order-shuffle/order-2.webp",
+            "alt": "같은 행을 순서 2로 섞어도 이름 선택 Pipeline이 동일한 vector·prediction을 유지한 상태"
+          },
+          {
+            "id": "order-3",
+            "label": "순서 3 vs 위치 배열",
+            "frame": "frames/schema-column-order-shuffle/order-3.webp",
+            "alt": "순서 3에서 위치 배열은 age와 hours를 바꿔 silent corruption이 생기지만 이름 기반은 그대로인 것을 대비한 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema-timezone-parity",
+      "title": "timezone parity — aware vs naive",
+      "type": "frames",
+      "bound_section": "schema-test-parity",
+      "frames": {
+        "default_state": "aware",
+        "aspect_ratio": "16:9",
+        "source": "src/schema-timezone-parity.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "aware",
+            "label": "aware UTC",
+            "frame": "frames/schema-timezone-parity/aware.webp",
+            "alt": "aware UTC timestamp가 명시된 tz 변환으로 같은 Asia/Seoul hour를 재현한 상태"
+          },
+          {
+            "id": "naive",
+            "label": "naive(차단)",
+            "frame": "frames/schema-timezone-parity/naive.webp",
+            "alt": "naive 문자열은 서버 timezone 추측 전에 명시적 schema error로 차단된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "schema-e2e-parity-signal",
+      "title": "E2E parity 신호등 — train·batch·online",
+      "type": "frames",
+      "bound_section": "schema-test-parity",
+      "frames": {
+        "default_state": "online",
+        "aspect_ratio": "16:9",
+        "source": "src/schema-e2e-parity-signal.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "train",
+            "label": "train 레일",
+            "frame": "frames/schema-e2e-parity-signal/train.webp",
+            "alt": "같은 세 원시 행이 train 레일에서 raw·vector·prediction 단계 hash가 승인본과 일치한 상태"
+          },
+          {
+            "id": "batch",
+            "label": "batch 레일",
+            "frame": "frames/schema-e2e-parity-signal/batch.webp",
+            "alt": "batch 레일에서도 단계별 hash가 train과 일치해 PASS인 상태"
+          },
+          {
+            "id": "online",
+            "label": "online 레일 — vector 불일치",
+            "frame": "frames/schema-e2e-parity-signal/online.webp",
+            "alt": "online 레일에서 최종 class는 우연히 같아도 transformed vector hash가 달라 중간 단계 parity 실패로 표시된 상태"
+          }
+        ]
+      }
+    }
+  ]
+}

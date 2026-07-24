@@ -1,0 +1,977 @@
+{
+  "schema_version": "concept.v1",
+  "sections": [
+    {
+      "id": "venv-and-packages",
+      "title": "가상환경과 패키지 — 왜 환경 오류가 생기는가",
+      "binds_cells": [
+        "nb-venv-1",
+        "nb-venv-2",
+        "nb-venv-3",
+        "nb-venv-4",
+        "nb-venv-5",
+        "nb-venv-6",
+        "nb-venv-7",
+        "nb-venv-8",
+        "nb-venv-9",
+        "nb-venv-10"
+      ],
+      "body": {
+        "katex": false,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 환경 오류는 대개 코드가 기대하는 파이썬·패키지 버전과 실제 실행 환경이 다를 때 생깁니다. 설치부터 다시 하기 전에 인터프리터 경로, 파이썬 버전, 패키지 버전, 잠금 파일을 한 묶음으로 읽어야 합니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 같은 `train.py`가 한 컴퓨터에서는 성공하고 다른 컴퓨터에서는 실패할 수 있습니다. 원인을 코드로 오해하면 멀쩡한 로직을 고치다가 재현 가능한 기준까지 잃습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — AI 코딩 에이전트에게 환경 오류를 진단하게 할 때는 설치 권한을 주기 전에 환경 보고서와 의존성 파일을 보여 줍니다. 에이전트가 제안한 변경도 어떤 버전이 왜 바뀌는지 lockfile diff로 확인해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 코드는 혼자 실행되지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "파이썬 파일을 실행하는 주체는 **인터프리터(interpreter)**입니다. `import pandas`를 만났을 때 인터프리터는 자신에게 연결된 패키지 폴더에서 pandas를 찾습니다. 따라서 파일 내용이 같아도 어떤 인터프리터로 실행했는지에 따라 보이는 패키지가 달라집니다."
+          },
+          {
+            "type": "text",
+            "body_md": "다음 두 환경은 같은 프로젝트를 가리키지만 실제 실행 조건은 다릅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 항목 | 개발자 A | 개발자 B | 결과에 미치는 영향 |\n|---|---|---|---|\n| 인터프리터 | `/project/.venv/bin/python` | `/usr/bin/python3` | 서로 다른 패키지 폴더를 봅니다. |\n| Python | 3.12.4 | 3.10.13 | 지원 문법과 패키지 호환 범위가 달라집니다. |\n| pandas | 2.2.2 | 1.5.3 | 함수 인자와 반환 타입이 달라질 수 있습니다. |\n| scikit-learn | 1.5.1 | 미설치 | B에서는 import 단계에서 멈춥니다. |\n| lockfile | 커밋과 일치 | 확인하지 않음 | B의 환경을 재현했다고 말할 근거가 없습니다. |"
+          },
+          {
+            "type": "text",
+            "body_md": "**가상환경(virtual environment)**은 프로젝트마다 인터프리터와 패키지 위치를 분리하는 경계입니다. 핵심은 `.venv`라는 폴더 이름이 아니라, 설치할 때와 실행할 때 같은 인터프리터를 가리키는 것입니다. 터미널에 `(.venv)`가 표시돼도 실제 경로를 확인하지 않았다면 증거가 부족합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **판단 기준**: `python`의 경로와 그 `python`이 보고하는 패키지 목록이 한 환경을 가리켜야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "interpreter-split-states",
+            "caption": "파일은 하나인데 실행 조건은 둘입니다",
+            "body_md": "버튼으로 세 상태를 넘겨 보세요.\n\n**[one file]** 상태의 `train.py`는 어느 쪽에서 실행되든 글자 하나 다르지 않습니다.\n\n**[two interpreters]** 상태에서 같은 파일이 두 인터프리터로 갈라지고, 각 인터프리터가 자기 `site-packages`만 바라보기 때문에 pandas가 2.2.2와 1.5.3으로 나뉩니다.\n\n**[what breaks]** 상태는 오른쪽 환경에 scikit-learn 자체가 없어 `import` 단계에서 멈추는 지점을 짚습니다. 결과를 가른 것은 코드가 아니라 코드 바깥의 실행 좌표입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 에러 이름보다 환경의 네 가지 좌표를 읽습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "환경 문제를 진단할 때는 다음 네 가지를 함께 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "1. **실행 파일**: 실제 인터프리터 경로가 어디인지 봅니다.\n2. **언어 버전**: Python의 주·부 버전을 봅니다.\n3. **직접 의존성**: 프로젝트가 명시한 패키지와 버전 범위를 봅니다.\n4. **해결된 의존성**: lockfile에 확정된 직접·간접 패키지 버전을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "`requirements.txt`처럼 사람이 직접 관리하는 파일에는 보통 프로젝트가 요구하는 패키지가 적힙니다. **lockfile(잠금 파일)**에는 의존성 해결기가 선택한 정확한 버전과 하위 의존성까지 기록됩니다. 전자는 “무엇이 필요하다”는 요구이고, 후자는 “이번에 무엇으로 재현했다”는 결과에 가깝습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "예를 들어 `pandas==2.2.2`는 pandas만 혼자 존재한다는 뜻이 아닙니다. pandas가 의존하는 NumPy와 날짜 처리 패키지도 함께 맞아야 합니다. 직접 설치한 패키지 이름만 비교하면 하위 의존성 차이를 놓칠 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 설치 명령보다 먼저 실패 층을 구분합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "환경 관련 실패는 모양이 비슷해도 층이 다릅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 관찰한 신호 | 가장 먼저 의심할 층 | 바로 확인할 증거 | 성급한 대응 |\n|---|---|---|---|\n| `ModuleNotFoundError` | 현재 환경에 패키지가 없음 | 인터프리터 경로와 패키지 목록 | 아무 환경에나 다시 설치하기 |\n| `ImportError: cannot import name ...` | 패키지 버전 또는 API 변화 | 설치 버전과 lockfile | 함수 이름을 추측해 바꾸기 |\n| `Requires-Python >=3.11` | Python 버전 불일치 | `python_version` | 패키지 버전만 무작정 낮추기 |\n| 한 사람에게만 다른 결과 | 환경 재현 실패 | lockfile 상태와 OS·Python 정보 | 모델 코드부터 수정하기 |\n| 어제와 오늘 결과 차이 | 버전 또는 입력 변화 | lockfile diff와 데이터 버전 | 난수 탓으로 단정하기 |"
+          },
+          {
+            "type": "text",
+            "body_md": "에러 메시지는 결론이 아니라 시작점입니다. “패키지가 없다”는 메시지를 봤다면 먼저 **어느 환경에 없다는 뜻인지** 확인해야 합니다. 설치 명령을 곧바로 실행하면 잘못된 인터프리터에 패키지를 더 얹어 문제가 복잡해질 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 잠금 파일의 diff는 환경 변경 기록입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "다음 diff는 AI 에이전트가 “호환성 문제를 해결했습니다”라고 보고한 뒤 남긴 잠금 파일 변경입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```diff\n dependencies = [\n-  \"pandas==2.2.2\",\n-  \"scikit-learn==1.5.1\",\n+  \"pandas==2.2.3\",\n+  \"scikit-learn==1.5.1\",\n ]\n \n-numpy==2.0.1\n+numpy==2.1.0\n python-dateutil==2.9.0.post0\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "겉으로는 pandas의 패치 버전만 바뀐 것처럼 보이지만 NumPy도 `2.0.1`에서 `2.1.0`으로 바뀌었습니다. 검토할 질문은 “업데이트됐는가?”가 아니라 다음과 같습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "- 요청한 문제를 해결하는 데 NumPy 변경도 필요했습니까?\n- 기존 모델 결과를 재현해야 하는 프로젝트에서 허용할 변화입니까?\n- 테스트는 두 직접 의존성뿐 아니라 데이터 타입과 모델 입력까지 확인합니까?"
+          },
+          {
+            "type": "text",
+            "body_md": "AI 에이전트가 lockfile을 다시 생성하면 요청하지 않은 하위 의존성 변경이 많이 생길 수 있습니다. 이때 전체 파일을 받아들이기보다 변경 이유를 패키지별로 설명하게 하고, 범위를 줄인 뒤 다시 diff를 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### lockfile만 같아도 끝은 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "잠금 파일은 파이썬 패키지 버전을 강하게 고정하지만 운영체제와 CPU 구조, 시스템 라이브러리까지 모두 담는 것은 아닙니다. 같은 버전의 패키지도 macOS의 Apple Silicon과 Linux x86 서버에서 서로 다른 빌드 파일을 사용할 수 있습니다. 이미지·오디오·GPU 패키지는 운영체제 바깥의 라이브러리와 연결되기도 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "따라서 “lockfile이 같으니 환경도 완전히 같다”가 아니라 “파이썬 의존성 차이는 크게 줄였다”고 이해하는 편이 정확합니다. 재현 문제가 남으면 다음 정보를 보고서에 덧붙입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 정보 | 예시 | 구분할 수 있는 문제 | 비밀값입니까? |\n|---|---|---|---|\n| 운영체제 | Linux 6.x | 파일 경로·시스템 라이브러리 차이 | 아니요 |\n| CPU 구조 | x86_64, arm64 | 설치 가능한 빌드 차이 | 아니요 |\n| 실행 장치 | CPU, CUDA 장치 | 연산 지원과 결과 차이 | 보통 아니요 |\n| 로케일·시간대 | `ko_KR`, `Asia/Seoul` | 날짜·문자열 정렬 차이 | 보통 아니요 |"
+          },
+          {
+            "type": "text",
+            "body_md": "전체 시스템 정보를 무작정 수집할 필요는 없습니다. 현재 오류를 가르는 데 필요한 항목만 남기고, 사용자명·홈 경로·토큰처럼 공유할 필요가 없는 값은 제거합니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "paths-and-files",
+      "title": "경로와 파일 — 상대경로, 절대경로, 작업 폴더",
+      "binds_cells": [
+        "nb-path-1",
+        "nb-path-2",
+        "nb-path-3",
+        "nb-path-4",
+        "nb-path-5",
+        "nb-path-6"
+      ],
+      "body": {
+        "katex": false,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 상대경로는 파일의 고정 주소가 아니라 현재 작업 폴더에서 계산하는 경로입니다. 파일을 못 찾았을 때는 경로 문자열을 고치기 전에 작업 폴더와 프로젝트 트리를 함께 봐야 합니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 노트북에서는 열리던 `data/train.csv`가 스크립트나 테스트에서는 사라지는 일이 흔합니다. 파일이 이동한 것이 아니라 실행 기준점이 달라졌을 가능성이 큽니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — AI 코딩 에이전트에게 경로 오류를 맡길 때는 전체 디스크가 아니라 관련 파일 트리, 실행 명령, 현재 작업 폴더를 보여 줍니다. 그래야 `../../..`를 덧붙이는 임시 수리가 아니라 프로젝트 구조에 맞는 기준점을 제안할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 파일 경로에는 반드시 기준점이 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "**절대경로(absolute path)**는 파일 시스템의 시작점부터 적습니다. 예를 들어 `/workspace/penguin-lab/data/raw/penguins.csv`는 그 컴퓨터 안에서 하나의 위치를 가리킵니다. **상대경로(relative path)**는 기준점 이후만 적습니다. `data/raw/penguins.csv`만으로는 기준점이 없으므로 아직 완전한 위치가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "파이썬이 상대경로를 만났을 때 사용하는 기준은 보통 **현재 작업 폴더(current working directory, cwd)**입니다. 코드 파일이 놓인 폴더와 같을 수도 있지만 반드시 같지는 않습니다. 터미널을 어디서 열었는지, 편집기가 어떤 폴더를 기준으로 실행하는지, 테스트 러너가 어디에서 시작하는지에 따라 달라집니다."
+          },
+          {
+            "type": "text",
+            "body_md": "다음 프로젝트 트리를 보겠습니다. 이 구조와 파일 내용은 학습용 합성 예시입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```text\npenguin-lab/\n├── data/\n│   ├── raw/\n│   │   └── penguins.csv\n│   └── processed/\n├── notebooks/\n│   └── explore.ipynb\n├── src/\n│   └── train.py\n├── tests/\n│   └── test_paths.py\n└── pyproject.toml\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "같은 `Path(\"data/raw/penguins.csv\")`도 실행 위치에 따라 다르게 계산됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 실행 위치(cwd) | 실행 대상 | 상대경로 계산 결과 | 파일 존재 | 판단 |\n|---|---|---|---|---|\n| `/workspace/penguin-lab` | `src/train.py` | `/workspace/penguin-lab/data/raw/penguins.csv` | 예 | 프로젝트 루트 기준이 맞습니다. |\n| `/workspace/penguin-lab/notebooks` | `explore.ipynb` | `/workspace/penguin-lab/notebooks/data/raw/penguins.csv` | 아니요 | cwd가 한 단계 아래입니다. |\n| `/workspace` | `penguin-lab/src/train.py` | `/workspace/data/raw/penguins.csv` | 아니요 | 프로젝트 바깥에서 실행했습니다. |\n| `/workspace/penguin-lab/tests` | 테스트 러너 | `/workspace/penguin-lab/tests/data/raw/penguins.csv` | 아니요 | 테스트 시작점이 다릅니다. |"
+          },
+          {
+            "type": "text",
+            "body_md": "`./data/raw/penguins.csv`라고 쓰면 해결될까요? `./`는 “현재 작업 폴더”라는 뜻이므로 계산은 똑같습니다. 슬래시를 하나 더 붙이는 것이 기준점을 바꾸지는 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **판단 기준**: 상대경로 오류를 만나면 “파일이 어디 있나?”와 함께 “프로그램이 어디에 서 있나?”를 묻습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "path-resolution-states",
+            "caption": "같은 한 줄이 서 있는 자리에 따라 다른 파일을 찾습니다",
+            "body_md": "왼쪽 트리는 고정입니다. 버튼으로 서 있는 자리만 바꿔 보세요.\n\n**[from project]** 상태에서만 `data/raw/penguins.csv`가 실제 파일에 닿고, **[from notebooks]**와 **[from workspace]** 상태에서는 같은 문자열이 존재하지 않는 경로로 향합니다. 화살표가 가리키는 끝을 보면, 고쳐야 할 것이 경로 문자열이 아니라 기준점이라는 사실이 드러납니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### `Path`는 경로를 의미 있는 조각으로 다룹니다"
+          },
+          {
+            "type": "text",
+            "body_md": "경로를 문자열로 이어 붙이면 운영체제별 구분자와 중복 슬래시를 사람이 관리해야 합니다. 표준 라이브러리 `pathlib`의 `Path`는 경로를 조각으로 보고 `/` 연산자로 안전하게 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```python\nfrom pathlib import PurePosixPath\n\nproject = PurePosixPath(\"/workspace/penguin-lab\")\n# / 연산자로 경로 조각을 이어 붙인다\ntarget = project / \"data\" / \"raw\" / \"penguins.csv\"\n\nprint(\"target :\", target)\nprint(\"parent :\", target.parent)\nprint(\"name   :\", target.name)\nprint(\"suffix :\", target.suffix)\nprint(\"parts  :\", target.parts[-4:])\n```\n\n```text\ntarget : /workspace/penguin-lab/data/raw/penguins.csv\nparent : /workspace/penguin-lab/data/raw\nname   : penguins.csv\nsuffix : .csv\nparts  : ('penguin-lab', 'data', 'raw', 'penguins.csv')\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "마지막 출력은 주의해서 읽어야 합니다. 코드의 `target.parts[-4:]`는 마지막 네 조각을 요청하므로 `penguin-lab`부터 나옵니다. `[-3:]`을 썼다면 `data`부터 나왔을 것입니다. 경로 코드에서는 이런 **한 단계 차이(off-by-one)**가 자주 생기므로, `.parent`를 몇 번 적용했는지와 `parents[0]`, `parents[1]`이 각각 어디인지 출력으로 확인해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 프로젝트 루트를 어떻게 정할지 먼저 합의합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "상대경로를 안정적으로 쓰려면 프로젝트가 어디에서 실행돼도 변하지 않는 기준점을 정해야 합니다. 스크립트에서는 보통 코드 파일 위치를 이용할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```python\nfrom pathlib import Path\n\n# src/train.py 안이라고 가정합니다.\nPROJECT_ROOT = Path(__file__).resolve().parents[1]\nDATA_FILE = PROJECT_ROOT / \"data\" / \"raw\" / \"penguins.csv\"\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "`Path(__file__).resolve()`가 `/workspace/penguin-lab/src/train.py`라면 다음과 같이 계산됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 표현 | 계산된 경로 | 의미 |\n|---|---|---|\n| `Path(__file__).resolve()` | `/workspace/penguin-lab/src/train.py` | 현재 코드 파일 |\n| `.parent` 또는 `.parents[0]` | `/workspace/penguin-lab/src` | 코드 파일의 폴더 |\n| `.parents[1]` | `/workspace/penguin-lab` | 이 구조에서의 프로젝트 루트 |\n| `PROJECT_ROOT / \"data\" / \"raw\"` | `/workspace/penguin-lab/data/raw` | 데이터 폴더 |"
+          },
+          {
+            "type": "text",
+            "body_md": "노트북에는 일반적으로 `__file__`이 없습니다. 따라서 노트북에서 스크립트와 똑같은 코드를 억지로 쓰지 않습니다. 노트북 실행 규칙을 “프로젝트 루트에서 서버를 시작한다”로 정하고 `Path.cwd()`를 출력해 확인하거나, 설정값으로 프로젝트 루트를 명시합니다. 중요한 것은 모든 상황에 같은 한 줄을 쓰는 것이 아니라 **기준점 규칙이 드러나게 하는 것**입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "절대경로를 소스에 직접 적는 방법은 한 컴퓨터에서는 확실해 보입니다. 하지만 `/Users/minji/...`는 팀원의 Linux 서버에 존재하지 않습니다. 이동 가능한 코드는 절대경로를 박아 두는 코드가 아니라, 각 환경에서 프로젝트 루트를 계산하거나 주입받는 코드입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 경로 에러는 존재·종류·권한을 나눠 읽습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "“파일이 안 열린다”는 한 문장에는 여러 문제가 섞일 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 확인 항목 | 질문 | 실패 예시 | 다음 판단 |\n|---|---|---|---|\n| 존재 | 계산된 위치에 대상이 있습니까? | `FileNotFoundError` | cwd와 계산 경로를 출력합니다. |\n| 종류 | 파일을 기대했는데 폴더입니까? | `IsADirectoryError` | `.name`, `.suffix`, 트리를 봅니다. |\n| 권한 | 존재하지만 읽을 수 없습니까? | `PermissionError` | 소유자와 실행 환경 정책을 확인합니다. |\n| 대소문자 | `Train.csv`와 `train.csv`가 다릅니까? | 서버에서만 실패 | 실제 파일명을 그대로 비교합니다. |\n| 확장자 | `penguins.csv.csv`가 되었습니까? | 파일 선택기 뒤 실패 | 전체 이름과 suffix를 봅니다. |"
+          },
+          {
+            "type": "text",
+            "body_md": "에러를 만난 뒤 `../`를 여러 번 붙여 성공시키는 방식은 현재 cwd 하나에만 맞춘 우연한 해결입니다. 실행 위치가 바뀌면 다시 깨지고, 어느 폴더를 기준으로 하는지 코드에서 읽을 수 없게 됩니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "git-basics",
+      "title": "git 기초 — 스냅샷·되돌리기·diff, AI가 바꾼 코드의 안전망",
+      "binds_cells": [
+        "nb-git-1",
+        "nb-git-2",
+        "nb-git-3",
+        "nb-git-4",
+        "nb-git-5",
+        "nb-git-6",
+        "nb-git-7",
+        "nb-git-8",
+        "nb-git-9"
+      ],
+      "body": {
+        "katex": false,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — git은 파일의 시간표를 남깁니다. AI에게 코드를 맡기기 전에는 정상 상태를 커밋하고, 받은 뒤에는 `status`로 범위를 보고 `diff`로 줄을 읽으며, 검증에 실패하면 변경 상태에 맞는 방법으로 되돌립니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — AI 코딩 에이전트는 여러 파일을 빠르게 바꿀 수 있지만, 속도가 곧 정확성은 아닙니다. 마지막 정상 상태와 현재 변경의 차이를 모르면 요청 밖 수정이나 조용한 의미 변화를 찾기 어렵습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 함수 수정, 테스트 추가, 리팩터링처럼 에이전트가 실제 파일을 편집하는 작업에 쓰입니다. git은 AI를 더 똑똑하게 만드는 도구가 아니라, 사람이 변경 범위와 복구 가능성을 계속 통제하게 하는 안전망입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 커밋은 변경 목록이 아니라 전체 상태를 가리킵니다"
+          },
+          {
+            "type": "text",
+            "body_md": "**커밋(commit)**은 특정 시점의 프로젝트 상태를 다시 찾을 수 있게 남긴 기록입니다. 내부적으로 git은 바뀌지 않은 파일을 효율적으로 재사용하지만, 학습자가 가져야 할 감각은 “그 시점의 프로젝트 전체를 가리키는 스냅샷”입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "다음은 작은 전처리 프로젝트의 기록입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```text\n7c91e2a (HEAD -> main) add score validation\n3bd218f normalize missing scores\n84a0c16 load sample rows\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "`HEAD`는 현재 체크아웃한 커밋을 가리킵니다. AI가 아직 커밋되지 않은 파일을 수정해도 위 세 기록은 사라지지 않습니다. 마지막 커밋과 현재 작업 폴더 사이에 차이가 생길 뿐입니다. 그 차이를 확인하는 것이 `git status`와 `git diff`입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 공간 | 무엇이 들어 있습니까? | 대표 확인 명령 | 아직 커밋됐습니까? | 실수했을 때 |\n|---|---|---|---|---|\n| 마지막 커밋 | 마지막으로 저장한 정상 상태 | `git show HEAD` | 예 | 돌아올 기준점이 됩니다. |\n| 작업 트리 | 현재 디스크의 파일 | `git status` | 아니요 | 검토 전에는 덮어쓰지 않습니다. |\n| 스테이징 영역 | 다음 커밋에 넣기로 고른 변경 | `git diff --staged` | 아니요 | 선택을 다시 조정할 수 있습니다. |\n| 새 커밋 | 검토 후 확정한 새 상태 | `git log --oneline` | 예 | 공유 후에는 `revert`를 고려합니다. |"
+          },
+          {
+            "type": "text",
+            "body_md": "`git add`는 인터넷으로 올리는 명령이 아닙니다. 다음 커밋에 포함할 변경을 스테이징 영역에 고르는 동작입니다. `git commit`도 로컬 기록이며, 원격 저장소로 보내는 `git push`와는 별개입니다."
+          },
+          {
+            "type": "visual",
+            "viz": "git-change-spaces-states",
+            "caption": "AI의 수정은 작업 트리에만 도착합니다",
+            "body_md": "네 칸을 왼쪽부터 읽어 보세요.\n\n**[four spaces]** 상태는 마지막 커밋·작업 트리·스테이징 영역·새 커밋이라는 자리를 보여 줍니다.\n\n**[ai edits]** 상태에서 에이전트의 수정은 작업 트리에만 들어오고, 마지막 커밋과의 차이가 곧 `git diff`입니다.\n\n**[review and commit]** 상태에서는 검토를 통과한 변경만 스테이징을 거쳐 새 커밋이 되고, 통과하지 못한 변경은 왼쪽 화살표를 따라 마지막 커밋 상태로 되돌아갑니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### `status`는 범위를, `diff`는 내용을 보여 줍니다"
+          },
+          {
+            "type": "text",
+            "body_md": "AI가 “`clean.py`의 빈 점수 처리만 수정했습니다”라고 보고했다고 가정하겠습니다. 실제 `git status --short`가 다음과 같다면 보고와 상태가 다릅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```text\n M src/clean.py\n M src/train.py\n?? debug_scores.csv\n?? notes.txt\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "두 글자 상태에서 `M`은 수정된 추적 파일, `??`는 아직 추적하지 않는 새 파일을 뜻합니다. 요청한 `clean.py` 외에 `train.py`가 바뀌었고, 데이터 파일과 메모 파일도 생겼습니다. 이때 바로 `git add .`를 하면 네 변경을 모두 다음 커밋 후보로 올릴 수 있습니다. 먼저 파일마다 역할을 판단해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 경로 | 상태 | 요청 범위 | 검토 질문 | 기본 판단 |\n|---|---|---|---|---|\n| `src/clean.py` | 수정 | 포함 | 빈 문자열만 처리합니까? | diff와 테스트를 봅니다. |\n| `src/train.py` | 수정 | 제외 | 왜 학습 코드가 바뀌었습니까? | 이유가 없으면 제외합니다. |\n| `debug_scores.csv` | 새 파일 | 제외 | 실제 데이터나 개인정보가 있습니까? | 커밋하지 않습니다. |\n| `notes.txt` | 새 파일 | 불명확 | 프로젝트 문서로 필요한가요? | 별도 판단합니다. |"
+          },
+          {
+            "type": "text",
+            "body_md": "`status`만으로는 `clean.py`의 의미가 어떻게 바뀌었는지 알 수 없습니다. 줄 수준의 변화는 diff에서 읽습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "diff도 어느 두 상태를 비교하는지 구분해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```text\ngit diff             작업 트리 ↔ 스테이징 영역\ngit diff --staged    스테이징 영역 ↔ 마지막 커밋\ngit diff HEAD        추적 파일의 작업 트리·스테이징 변경 ↔ 마지막 커밋\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "파일을 `git add`한 뒤 평소의 `git diff`가 비어 있다고 변경이 사라진 것은 아닙니다. 비교 대상이 스테이징 영역으로 옮겨졌으므로 `git diff --staged`에서 보입니다. 또한 새로 생긴 추적 전 파일은 `status`에는 `??`로 나타나지만 일반 diff 본문에는 바로 나오지 않을 수 있습니다. 그래서 `status`와 diff를 한쪽만 보지 않고 순서대로 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```diff\n def to_score(row):\n-    return float(row[\"score\"])\n+    raw = row.get(\"score\", \"\")\n+    return float(raw) if raw else 0.0\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "`-`는 이전 상태에서 사라진 줄, `+`는 새 상태에 추가된 줄입니다. 이 diff는 빈 문자열뿐 아니라 키가 없는 행도 `0.0`으로 처리합니다. 요청이 “빈 문자열만 0.0”이었다면 `row.get`이 결측 키까지 조용히 삼키는 범위 확대인지 물어야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **판단 기준**: diff에서는 문법보다 입력 집합이 넓어졌는지, 실패가 값으로 바뀌었는지, 요청 밖 파일이 섞였는지를 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 짧은 diff도 데이터 의미를 바꿀 수 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "AI가 학습 데이터 행을 유지하기 위해 다음 한 줄을 제안했다고 하겠습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```diff\n-clean = rows.dropna(subset=[\"score\"])\n+clean = rows.fillna({\"score\": 0.0})\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "두 코드는 모두 에러 없이 실행될 수 있지만 데이터의 뜻은 다릅니다. 첫 줄은 점수가 없는 행을 학습 대상에서 제외합니다. 둘째 줄은 “점수가 없음”을 실제 점수 0으로 바꿉니다. 행 수는 늘지만 0점이라는 관측을 새로 만들어 낸 셈입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "따라서 diff 검토는 코딩 스타일 검사가 아닙니다. 입력 행 수, 결측 정책, 라벨 분포처럼 결과의 의미가 바뀌는 지점을 찾는 일입니다. AI에게는 “코드를 더 깔끔하게”보다 “행 수와 점수 합계가 어떻게 바뀌는지 함께 보여 달라”고 요청하는 편이 검토에 유리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 되돌리기는 변경 상태에 따라 선택합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "되돌리기 명령을 외우기 전에 변경이 어느 상태인지 판단해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 상황 | 보존된 기준점 | 적합한 선택 | 주의점 |\n|---|---|---|---|\n| 아직 커밋하지 않은 한 파일 변경 | 마지막 커밋 | 검토 후 `git restore 경로` | 작업 내용이 사라지므로 대상 파일을 정확히 확인합니다. |\n| 스테이징만 취소 | 작업 트리 변경 | `git restore --staged 경로` | 파일 수정 자체는 남습니다. |\n| 로컬 커밋이지만 아직 공유하지 않음 | 이전 커밋 | 팀 규칙에 따라 이력 수정 가능 | 초심자는 상태를 확인한 뒤 결정합니다. |\n| 이미 공유한 잘못된 커밋 | 공유된 이력 | `git revert 커밋` | 기존 이력을 지우지 않고 취소 커밋을 추가합니다. |"
+          },
+          {
+            "type": "text",
+            "body_md": "`git restore`는 커밋되지 않은 내용을 버릴 수 있으므로 자동으로 실행하게 두기에는 위험합니다. 어떤 경로를 복구할지 diff로 확인하고 사람이 승인해야 합니다. `git revert`는 지정한 커밋의 반대 변경을 새 커밋으로 남기므로 공유된 이력을 보존합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "큰 변경 전에 정상 상태를 커밋하는 이유가 여기 있습니다. 기준점이 있으면 실패한 시도를 버릴 수 있지만, 기준점 없이 여러 파일을 덮어쓰면 무엇이 정상 상태였는지 복원하기 어렵습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### AI 작업은 작은 변경 단위로 요청합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "다음 두 요청의 차이는 예의나 길이가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> 전처리 코드를 전반적으로 개선해 주세요."
+          },
+          {
+            "type": "text",
+            "body_md": "> `src/clean.py`의 `to_score`만 수정해 주세요. `score`가 빈 문자열일 때만 `0.0`을 반환하고, 키가 없거나 숫자로 바꿀 수 없는 문자열이면 기존처럼 예외가 나야 합니다. 다른 파일은 수정하지 마세요. 수정 전후 동작을 정상값·빈 문자열·키 없음 세 입력으로 비교하고 diff를 보여 주세요."
+          },
+          {
+            "type": "text",
+            "body_md": "두 번째 요청은 파일, 함수, 정책, 유지해야 할 실패, 검증 입력을 정합니다. 변경 범위가 작으면 diff도 짧아지고 실제 검토가 가능합니다. 한 번에 여러 목적을 섞으면 어느 변경이 어떤 테스트를 통과시켰는지 알기 어려워집니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-file-formats",
+      "title": "csv, json, parquet — 데이터 파일의 역할 차이",
+      "binds_cells": [
+        "nb-fmt-1",
+        "nb-fmt-2",
+        "nb-fmt-3",
+        "nb-fmt-4",
+        "nb-fmt-5",
+        "nb-fmt-6"
+      ],
+      "body": {
+        "katex": false,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — CSV는 평평한 표를 널리 교환할 때, JSON은 중첩된 원본 구조를 남길 때, Parquet은 타입이 있는 큰 표에서 필요한 열을 반복해 읽을 때 유리합니다. 형식 선택은 확장자 취향이 아니라 다음 사용 단계의 계약입니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 같은 데이터를 다른 형식에 넣으면 타입, 중첩 구조, 읽기 방식이 달라집니다. 파일이 열렸다는 이유만으로 변환이 성공했다고 보면 식별자·시간·리스트 정보가 조용히 바뀔 수 있습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 모델 API 응답을 보관하고, 분석용 표로 펴고, 학습 파이프라인의 중간 결과를 저장할 때 형식을 고릅니다. AI 에이전트에게 변환 코드를 맡기더라도 보존할 열·타입·행 수·중첩 정책은 사람이 먼저 정해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 세 형식은 서로 다른 질문에 답합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "추천 모델의 추론 로그 다섯 건을 예로 들겠습니다. 한 요청에는 사용자 정보, 모델 이름, 지연 시간, 성공 여부, 여러 태그가 함께 들어 있습니다. 다음 표는 학습용 합성 데이터입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| request_id | user_id | model | latency_ms | ok | tags |\n|---|---:|---|---:|---|---|\n| req-101 | 7 | ranker-v2 | 42 | true | cache_miss |\n| req-102 | 9 | ranker-v2 | 128 | true | cache_miss, retry |\n| req-103 | 7 | ranker-v1 | 31 | true | 없음 |\n| req-104 | 12 | ranker-v2 | 0 | false | validation_error |\n| req-105 | 15 | ranker-v2 | 87 | true | cold_start |"
+          },
+          {
+            "type": "text",
+            "body_md": "화면에는 평평한 표로 보이지만 원본 JSON에서는 `user_id`가 `user` 객체 안에 있고 `tags`는 리스트입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```json\n{\n  \"request_id\": \"req-102\",\n  \"user\": {\"id\": 9, \"tier\": \"free\"},\n  \"model\": \"ranker-v2\",\n  \"latency_ms\": 128,\n  \"ok\": true,\n  \"tags\": [\"cache_miss\", \"retry\"]\n}\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "세 형식은 같은 역할을 하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 형식 | 저장 구조 | 타입 보존 | 일부 열 읽기 | 사람이 직접 읽기 | 적합한 자리 |\n|---|---|---|---|---|---|\n| CSV | 행과 열의 텍스트 | 파일 자체에는 거의 없음 | 보통 전체를 훑음 | 쉬움 | 검토용 표본, 단순 교환 |\n| JSON/JSONL | 객체·배열의 텍스트 | 숫자·문자열·참거짓·중첩 보존 | 레코드 단위 처리는 쉬움 | 비교적 쉬움 | API 원본, 이벤트 로그 |\n| Parquet | 열 중심 이진 표 | 스키마와 nullable 타입 보존 | 필요한 열만 선택 가능 | 전용 도구 필요 | 반복 분석, 학습 피처 |"
+          },
+          {
+            "type": "text",
+            "body_md": "> **판단 기준**: 원본을 그대로 보존할 것인지, 사람이 볼 것인지, 같은 열을 반복해서 읽을 것인지부터 정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "format-layout-states",
+            "caption": "같은 다섯 건이 형식마다 다르게 눕습니다",
+            "body_md": "세 상태는 모두 위 표의 같은 다섯 건입니다.\n\n**[csv rows]** 상태에서는 한 행의 여섯 값이 한 줄로 이어지고 `tags` 리스트가 `cache_miss|retry`라는 문자열 한 칸으로 눌립니다.\n\n**[json records]** 상태에서는 레코드마다 `user` 객체와 `model` 문자열, `tags` 리스트가 그대로 살아 있습니다.\n\n**[parquet columns]** 상태에서는 값이 여섯 개의 열 블록으로 다시 묶이고, `latency_ms` 블록 하나만 읽어 가는 경로가 강조됩니다. 형식이 바꾸는 것은 값이 아니라 값이 놓이는 배치와 꺼내는 방법입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### CSV는 단순하지만 복원 규칙을 따로 요구합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "CSV는 쉼표와 줄바꿈으로 표를 적는 텍스트 형식입니다. 거의 모든 도구가 읽을 수 있지만 다음 정보는 파일만 보고 확정하기 어렵습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "- `007`이 숫자 7인지 앞자리 0을 보존해야 하는 코드인지\n- `2026-07-20`이 날짜인지 단순 문자열인지\n- 빈 칸이 결측인지 빈 문자열인지\n- `false`가 불리언인지 글자 다섯 개인 문자열인지\n- `cache_miss|retry`가 리스트인지 원래부터 구분자가 든 문자열인지"
+          },
+          {
+            "type": "text",
+            "body_md": "따라서 JSON의 `tags` 리스트를 CSV 한 칸으로 바꾸려면 구분자와 복원 규칙을 함께 정해야 합니다. 태그 자체에 `|`가 들어올 수 있다면 단순한 `join`은 안전하지 않습니다. 중첩을 평탄화할 때도 `user.id`를 `user_id`로 바꿨다는 매핑을 문서화해야 원래 의미를 찾을 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "CSV가 나쁜 형식인 것은 아닙니다. 사람이 열어 표본을 검토하고 다른 도구로 전달하는 목적에는 가장 단순한 선택일 수 있습니다. 다만 타입과 구조를 **받는 쪽이 다시 해석한다**는 비용을 인정해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### JSON은 원본 구조에 가깝지만 표 계약은 보장하지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "JSON은 딕셔너리·리스트·숫자·문자열·참거짓·null을 표현합니다. API 응답과 이벤트 로그처럼 항목마다 중첩이 있는 데이터에 자연스럽습니다. 한 줄에 JSON 객체 하나를 적는 **JSON Lines(JSONL)**는 큰 로그를 한 레코드씩 처리하기 좋습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하지만 JSON이 구조를 표현한다고 해서 모든 레코드의 구조가 같다는 뜻은 아닙니다. `req-104`에는 `error`가 있고 `latency_ms`가 없을 수도 있으며, 어떤 레코드는 `tags` 자체가 없을 수 있습니다. JSON 파일을 읽은 뒤에는 필수 키, 선택 키, 타입을 따로 검증해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "또한 날짜는 JSON에 독립된 날짜 타입이 없습니다. 보통 ISO 8601 문자열로 보내고 받는 쪽에서 날짜로 해석합니다. “JSON은 타입을 모두 보존한다”는 설명은 숫자·참거짓·리스트에는 유용하지만 날짜·정밀한 소수·사용자 정의 타입까지 자동 보존한다는 뜻은 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### Parquet은 표의 스키마와 열 선택을 위해 씁니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Parquet은 표 데이터를 열 단위로 저장하는 이진 형식입니다. 같은 타입의 값이 모여 있어 압축에 유리하고, 열이 100개인 파일에서 `user_id`, `latency_ms`, `ok` 세 열만 읽는 식의 **열 선택(column projection)**이 가능합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Parquet의 강점은 단지 파일 크기가 작다는 데 있지 않습니다. `latency_ms`가 정수인지, `ok`가 불리언인지 같은 스키마를 파일 안에 기록합니다. 반복해서 학습 데이터를 읽을 때 매번 CSV 타입을 추론하는 일을 줄여 줍니다."
+          },
+          {
+            "type": "text",
+            "body_md": "다만 원본 JSON의 임의 중첩을 그대로 유지하려는 목적에는 신중해야 합니다. Parquet도 리스트와 구조체를 표현할 수 있지만, 분석용 표에서는 보통 필요한 중첩을 명시적으로 펴고 안정된 스키마를 설계합니다. 사람이 텍스트 편집기로 열 수 없으므로 표본 검토용 CSV를 별도로 만드는 흐름도 자연스럽습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 형식 변환은 무엇을 잃었는지 기록하는 일입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "원본 이벤트를 `raw/events.jsonl`에 보존하고, 분석에 필요한 필드를 펴서 `features/events.parquet`으로 만들며, 검토할 100행만 `samples/events_review.csv`로 내보낸다고 하겠습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 단계 | 입력 | 출력 | 의도적으로 유지 | 변환하며 바뀌는 것 |\n|---|---|---|---|---|\n| 수집 | HTTP 응답 | JSONL | 중첩 응답, 오류 본문 | 한 줄당 한 이벤트 규칙 추가 |\n| 정제 | JSONL | Parquet | 행 수, ID, 수치·불리언 타입 | `user.id`를 `user_id`로 평탄화 |\n| 학습 | Parquet | 메모리 표 | 필요한 열과 스키마 | 일부 열만 선택 |\n| 검토 | Parquet | CSV | 사람이 볼 핵심 열 | 리스트를 표시 문자열로 변환 |"
+          },
+          {
+            "type": "text",
+            "body_md": "변환 검증에는 최소한 다음이 포함돼야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "- 입력과 출력의 레코드 수가 정책대로 일치합니다.\n- `request_id`가 중복되거나 사라지지 않습니다.\n- `latency_ms`는 정수, `ok`는 불리언으로 유지됩니다.\n- `tags`의 빈 리스트와 누락 키를 구분할지 정책을 정합니다.\n- 오류 레코드를 제외했다면 제외 건수와 이유를 남깁니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-and-secrets",
+      "title": ".env와 비밀값 — API 키를 안전하게 다루기",
+      "binds_cells": [
+        "nb-env-1",
+        "nb-env-2",
+        "nb-env-3",
+        "nb-env-4",
+        "nb-env-5",
+        "nb-env-6",
+        "nb-env-7",
+        "nb-env-8"
+      ],
+      "body": {
+        "katex": false,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 비밀값은 코드와 저장소에 넣지 않고 실행 환경에서 주입합니다. `.env`는 로컬 개발용 텍스트 파일일 뿐 암호화 장치가 아니며, `.gitignore`, `.env.example`, 시작 시 검증, 유출 시 폐기가 함께 있어야 합니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — API 키가 코드에 들어가면 정상적인 커밋·공유·로그 출력만으로도 복제됩니다. 나중에 그 줄을 지워도 이전 커밋과 이미 복제된 저장소에는 남습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — AI 코딩 에이전트가 API 연동 코드를 고칠 때 실제 키를 보여 줄 필요는 없습니다. 키 이름, 가짜 토큰, 마스킹된 상태, 필요한 설정 목록만 제공하고, 에이전트가 비밀값을 코드·테스트·로그에 새로 남기지 않았는지 diff로 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 비밀값과 일반 설정을 먼저 구분합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "환경변수는 이름과 문자열 값의 쌍입니다. 모든 환경변수가 비밀은 아니지만, 저장소에 들어가면 안 되는 값은 구분해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 이름 | 예시 값 | 비밀 여부 | 저장소에 둘 형태 | 이유 |\n|---|---|---|---|---|\n| `MODEL_API_KEY` | `<API_KEY>` | 비밀 | 이름만 `.env.example`에 기록 | 호출 권한과 과금에 연결됩니다. |\n| `DATABASE_URL` | `postgresql://app:<PASSWORD>@db.example.invalid/test` | 비밀 | 실제 값 제외 | 사용자명·비밀번호가 포함될 수 있습니다. |\n| `MODEL_NAME` | `ranker-v2` | 보통 일반 설정 | 기본값 기록 가능 | 권한을 주지 않습니다. |\n| `BATCH_SIZE` | `32` | 일반 설정 | 기본값 기록 가능 | 실행 동작만 바꿉니다. |\n| `LOG_LEVEL` | `INFO` | 일반 설정 | 기본값 기록 가능 | 관측 수준을 정합니다. |\n| `APP_ENV` | `development` | 일반 설정 | 기본값 기록 가능 | 실행 환경을 구분합니다. |"
+          },
+          {
+            "type": "text",
+            "body_md": "이 표의 토큰과 주소는 모두 작동하지 않는 학습용 가짜 값입니다. 실제 토큰은 학습 문서, 프롬프트, 이슈, 스크린샷에도 넣지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "코드에는 값을 찾을 **이름**만 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```python\nimport os\n\napi_key = os.environ[\"MODEL_API_KEY\"]\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "이 코드만 저장소에 올라가면 키의 실제 값은 드러나지 않습니다. 로컬 개발에서는 `.env`, 배포 환경에서는 플랫폼의 비밀 저장소나 실행 설정이 같은 이름으로 값을 주입할 수 있습니다. 코드가 환경마다 바뀌지 않는다는 점도 장점입니다."
+          },
+          {
+            "type": "visual",
+            "viz": "secret-injection-states",
+            "caption": "값이 코드 안에 있느냐 옆에 있느냐가 갈림길입니다",
+            "body_md": "두 상태는 같은 프로그램의 두 설계입니다.\n\n**[key in code]** 상태에서는 실제 키가 `app.py` 안에 있으므로 커밋·원격 저장소·로그라는 정상 경로를 타고 그대로 복제됩니다. 잘못 눌린 버튼이 없는데도 값이 퍼진다는 점이 핵심입니다.\n\n**[name in code]** 상태에서는 코드에 `MODEL_API_KEY`라는 이름만 남고, 값은 로컬 `.env`와 배포 환경의 비밀 저장소가 실행 시점에 넣어 줍니다. `.gitignore`는 `.env`에서 커밋으로 가는 화살표를 끊는 장치입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### `.env`는 암호화 금고가 아니라 로컬 입력 파일입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "`.env`는 보통 다음처럼 생긴 평문 텍스트입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```dotenv\nMODEL_API_KEY=<API_KEY>\nMODEL_NAME=ranker-v2\nBATCH_SIZE=32\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "파일을 열 수 있는 사람은 값을 그대로 읽을 수 있습니다. `.env`의 역할은 비밀을 암호화하는 것이 아니라 **비밀을 코드에서 분리**해 커밋·복사 과정에 섞이지 않도록 하는 것입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "따라서 `.gitignore`에 실제 비밀 파일을 적습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```gitignore\n.env\n.env.*\n!.env.example\n.venv/\n__pycache__/\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "여기서 순서와 예외가 중요합니다. `.env.*`는 `.env.local`, `.env.production` 같은 변형도 무시합니다. 마지막의 `!.env.example`은 값이 비어 있는 안내 파일은 저장소에 포함한다는 뜻입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```dotenv\n# .env.example — 실제 비밀값을 넣지 않습니다.\nMODEL_API_KEY=\nMODEL_NAME=ranker-v2\nBATCH_SIZE=32\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "`.env.example`은 팀원이 어떤 이름의 설정을 준비해야 하는지 알려 주는 계약입니다. 실제 키를 복사해 두고 “예시”라고 이름만 바꾸면 안 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> **판단 기준**: `.env`에는 실제 로컬 값, `.env.example`에는 이름과 안전한 기본값만 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### `.gitignore`는 이미 추적된 파일을 지우지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "초심자가 가장 자주 놓치는 지점입니다. `.gitignore`는 **아직 추적하지 않는 파일을 앞으로 무시**하게 합니다. `.env`를 이미 커밋했다면 나중에 `.gitignore`에 추가해도 과거 커밋과 현재 추적 상태에서 자동으로 사라지지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "다음 상태를 비교해 보겠습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```text\n$ git check-ignore -v .env\n.gitignore:1:.env    .env\n\n$ git ls-files .env\n.env\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "첫 출력은 무시 규칙이 있다는 뜻이고, 둘째 출력은 `.env`가 이미 추적 중이라는 뜻입니다. 두 사실은 동시에 참일 수 있습니다. “무시되니 안전하다”고 결론 내리면 안 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이미 실제 키가 커밋됐다면 파일을 고치는 일보다 **키를 폐기(revoke)하고 새 키로 교체(rotate)**하는 일이 먼저입니다. 저장소에서 문자열을 삭제해도 누군가 이미 복제했을 수 있고 과거 커밋에도 남기 때문입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "안전한 대응 순서는 다음과 같습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "1. 노출된 키를 발급처에서 즉시 폐기합니다.\n2. 새 키를 발급하고 저장소 밖의 안전한 설정에 둡니다.\n3. 코드와 추적 파일에서 비밀값을 제거합니다.\n4. 사용 내역과 비정상 과금을 확인합니다.\n5. 저장소 이력 정리가 필요한지 보안 담당자와 결정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이력 삭제는 협업자 저장소까지 영향을 줄 수 있는 별도 작업입니다. 무엇보다 이력을 정리했다고 키가 다시 안전해지는 것은 아니므로 폐기가 첫 단계입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 환경변수는 모두 문자열입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "`.env`에 `BATCH_SIZE=32`, `DEBUG=false`라고 적어도 파이썬에서 읽으면 각각 문자열 `\"32\"`, `\"false\"`입니다. 타입 변환을 빼먹으면 조용한 오류가 생깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```python\nraw_batch = \"32\"\nprint(raw_batch * 2)\nprint(int(raw_batch) * 2)\n```\n\n```text\n3232\n64\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "불리언은 더 조심해야 합니다. 파이썬에서 비어 있지 않은 문자열은 모두 참이므로 `bool(\"false\")`도 `True`입니다. 허용 문자열을 명시적으로 정해 변환해야 합니다. 오른쪽 노트북에서는 이 규칙을 `parse_bool` 함수로 직접 만들어 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "설정 오류는 모델 학습 중간보다 프로그램 시작 시점에 발견하는 편이 낫습니다. 필수값 존재, 숫자 범위, 허용 선택지를 한 번에 검증하면 원인을 빠르게 찾을 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 로그에는 값이 아니라 존재와 마스킹된 표식만 남깁니다"
+          },
+          {
+            "type": "text",
+            "body_md": "키가 제대로 들어왔는지 확인하려고 `print(api_key)`를 실행하면 그 순간 비밀이 터미널 기록, 노트북 출력, CI 로그, 화면 캡처로 퍼질 수 있습니다. 확인할 때는 전체 값을 출력하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "마스킹도 신중해야 합니다. 짧은 키에서 앞뒤를 너무 많이 남기면 사실상 전체가 드러날 수 있습니다. 학습 단계에서는 값 자체를 보여 주지 않고 `configured=True`, 길이, 안전한 접두어 정도만 사용합니다. 오류 객체나 HTTP 헤더 전체를 로그로 남길 때 인증 헤더가 포함되지 않는지도 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "AI에게 에러 로그를 붙여 넣기 전에는 다음을 지웁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "- `Authorization`, `Cookie`, `Set-Cookie` 헤더\n- URL의 쿼리 문자열에 들어간 토큰\n- 데이터베이스 접속 문자열의 비밀번호\n- 노트북 출력에 찍힌 환경변수 값\n- 고객 이메일·전화번호·원문 프롬프트 같은 개인정보"
+          }
+        ]
+      }
+    },
+    {
+      "id": "http-and-api-response",
+      "title": "실무 — HTTP와 API 응답, 요청 결과의 모양에서 필요한 데이터 구조 읽기",
+      "binds_cells": [
+        "nb-http-1",
+        "nb-http-2",
+        "nb-http-3",
+        "nb-http-4",
+        "nb-http-5",
+        "nb-http-6",
+        "nb-http-7",
+        "nb-http-8",
+        "nb-http-9",
+        "nb-http-10",
+        "nb-http-11"
+      ],
+      "body": {
+        "katex": false,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — HTTP 응답은 상태 코드, 헤더, 본문을 함께 읽어야 합니다. 성공 본문과 실패 본문은 모양이 다를 수 있으므로, 값을 꺼내기 전에 상태와 최상위 구조를 분기하고 필요한 필드의 타입을 검증합니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 네트워크 요청이 끝났다는 사실은 필요한 데이터가 왔다는 뜻이 아닙니다. `200`이어도 결과 배열이 비어 있을 수 있고, `429` 응답에서 성공 경로의 키를 읽으면 원래 실패 원인을 `KeyError`로 가려 버립니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 모델 추론 결과, 임베딩, 사용량, 오류 코드를 파싱하는 코드를 AI에게 작성시킬 수 있습니다. 이때 실제 호출이나 키를 주는 대신 저장된 성공·실패 응답 예시와 원하는 출력 스키마를 제공해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### HTTP는 요청과 응답의 약속입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "HTTP 요청은 대체로 메서드, URL, 헤더, 본문으로 구성됩니다. 이 절에서는 네트워크를 호출하지 않고 저장된 예시만 읽습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```http\nPOST /v1/classify HTTP/1.1\nHost: api.example.invalid\nAuthorization: Bearer <API_KEY>\nContent-Type: application/json\nX-Request-Id: req-102\n\n{\"text\":\"무료 쿠폰 지급\",\"model\":\"text-classifier-v2\"}\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "`api.example.invalid`는 실제 서비스가 아닌 문서용 주소이고 인증값은 `<API_KEY>` 자리표시자입니다. 실제 로그를 공유할 때는 `Authorization` 값을 통째로 제거해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 요청 조각 | 예시 | 프로그램의 판단 | 흔한 실수 |\n|---|---|---|---|\n| 메서드 | `POST` | 서버에 분류 작업을 요청합니다. | 모든 요청을 `GET`으로 생각합니다. |\n| 경로 | `/v1/classify` | API 버전과 작업을 나타냅니다. | 버전이 바뀌어도 응답 구조가 같다고 가정합니다. |\n| 헤더 | `Content-Type`, 요청 ID | 본문 형식과 추적 정보를 전달합니다. | 인증 헤더 전체를 로그에 남깁니다. |\n| 본문 | JSON 객체 | 입력 텍스트와 모델을 전달합니다. | 필수 필드 타입을 검증하지 않습니다. |\n| timeout | 호출 코드의 제한값 | 무한 대기를 막습니다. | 실패와 느림을 구분하지 않습니다. |"
+          },
+          {
+            "type": "text",
+            "body_md": "응답도 세 부분을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```http\nHTTP/1.1 200 OK\nContent-Type: application/json\nX-Request-Id: req-102\n\n{\"request_id\":\"req-102\",\"data\":{\"label\":\"spam\",\"score\":0.97},\"usage\":{\"input_tokens\":8,\"output_tokens\":2}}\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "상태 코드 `200`, JSON이라는 본문 형식, 요청을 연결하는 `X-Request-Id`, 실제 결과 본문이 함께 있습니다. 본문만 복사하면 어떤 요청의 결과인지와 서버가 어떤 상태로 응답했는지 잃을 수 있습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "response-branch-states",
+            "caption": "응답은 상태·헤더·본문 세 부분이고, 상태 코드가 다음 행동을 가릅니다",
+            "body_md": "버튼으로 두 상태를 넘겨 보세요.\n\n**[three layers]** 상태는 저장 응답을 상태 코드·헤더·본문 세 부분으로 나눕니다. 위층인 상태 코드가 아래 본문을 읽을지 정하고, 헤더의 `Retry-After`는 `429`에만 있으며, 본문은 성공 `data`와 실패 `error`로 갈립니다. `200`이라는 상태 하나만으로는 아직 결과가 아닙니다.\n\n**[four branches]** 상태에서는 같은 응답이 `200`·`401`·`429`·`500`으로 갈라져 서로 다른 다음 행동으로 끝납니다. 하나의 `except`로 뭉뚱그리지 않고 상태마다 판정을 나누는 것이 핵심입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 상태 코드가 다음 행동을 정합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "상태 코드의 앞자리만으로 큰 범주를 나눌 수 있지만, 같은 범주 안에서도 대응은 달라집니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| 상태 | 의미 | 본문에서 볼 것 | 일반적인 다음 판단 | 바로 재시도합니까? |\n|---:|---|---|---|---|\n| 200 | 성공 | `data`, 사용량, 요청 ID | 결과 스키마를 검증합니다. | 필요 없음 |\n| 400 | 잘못된 입력 | 필드별 오류 | 입력을 고칩니다. | 아니요 |\n| 401 | 인증 실패 | 오류 코드 | 키 존재·권한을 점검합니다. | 같은 요청 반복은 의미 없음 |\n| 404 | 경로 또는 자원 없음 | 경로·자원 ID | URL과 버전을 확인합니다. | 보통 아니요 |\n| 429 | 요청 제한 | `Retry-After`, 제한 종류 | 기다림·속도 조절을 결정합니다. | 조건부 |\n| 500 | 서버 내부 오류 | 요청 ID, 오류 코드 | 기록 후 재시도 정책을 따릅니다. | 조건부 |"
+          },
+          {
+            "type": "text",
+            "body_md": "“4xx는 사용자 잘못, 5xx는 서버 잘못”은 첫 분류에는 유용하지만 충분하지 않습니다. `429`는 요청 내용이 틀렸다기보다 호출 속도 정책에 걸린 경우가 많고, `400`은 다시 보내기 전에 입력을 수정해야 합니다. 재시도 여부를 상태 코드 하나의 범위로만 정하면 같은 잘못된 요청을 반복할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 성공과 실패는 본문 스키마가 다릅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "성공 응답은 다음처럼 `data`와 `usage`를 가질 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```json\n{\n  \"request_id\": \"req-102\",\n  \"data\": {\"label\": \"spam\", \"score\": 0.97},\n  \"usage\": {\"input_tokens\": 8, \"output_tokens\": 2}\n}\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "실패 응답에는 `data`가 없고 `error`가 있을 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```json\n{\n  \"request_id\": \"req-104\",\n  \"error\": {\n    \"code\": \"rate_limit\",\n    \"message\": \"too many requests\"\n  }\n}\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "성공 경로만 가정한 `body[\"data\"][\"label\"]`을 실패 본문에 적용하면 `KeyError: 'data'`가 납니다. 이 에러만 로그에 남기면 원래 서버가 알려 준 `rate_limit`이 가려집니다. 값을 읽기 전에 상태 코드와 최상위 키를 확인해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### JSON의 층마다 자료형이 다릅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "파이썬에서 JSON 객체는 보통 `dict`, 배열은 `list`, 숫자는 `int` 또는 `float`, 참거짓은 `bool`, `null`은 `None`으로 바뀝니다. 경로를 읽을 때 키와 인덱스를 구분해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "```text\nbody                         dict\n└── data                     dict\n    ├── label                str\n    ├── score                float\n    └── alternatives         list\n        └── [0]              dict\n            ├── label        str\n            └── score        float\n```"
+          },
+          {
+            "type": "text",
+            "body_md": "`body[\"data\"][\"alternatives\"][0][\"label\"]`에서 `\"alternatives\"` 다음에 숫자 `0`이 오는 이유는 그 층이 리스트이기 때문입니다. 배열이 비어 있으면 `[0]`에서 `IndexError`가 나므로 길이 확인도 필요합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "응답 파서는 “키가 있나?”만 보면 부족합니다. `score`가 문자열 `\"0.97\"`로 왔거나 `data`가 리스트로 바뀌어도 키 존재 검사는 통과할 수 있습니다. 필요한 필드의 타입과 범위까지 계약으로 봐야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "<br>\n\n---\n\n<br>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 여러 응답을 한 표로 정규화합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "저장된 응답 다섯 건을 다음과 같이 관찰했다고 하겠습니다. 모든 값은 학습용 합성 정보입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| request_id | status | top-level key | data shape | retry_after | 기대 분류 |\n|---|---:|---|---|---:|---|\n| req-101 | 200 | `data`, `usage` | label·score | 없음 | OK |\n| req-102 | 200 | `data`, `usage` | label·score | 없음 | OK |\n| req-103 | 200 | `data`, `usage` | `null` | 없음 | INVALID |\n| req-104 | 429 | `error` | 없음 | 2 | RETRY |\n| req-105 | 401 | `error` | 없음 | 없음 | FAIL |"
+          },
+          {
+            "type": "text",
+            "body_md": "`req-103`은 HTTP 전송 자체는 성공했지만 애플리케이션 결과가 유효하지 않습니다. 따라서 `status == 200`만으로 OK를 정하면 안 됩니다. 반대로 `req-104`와 `req-105`를 같은 실패로 처리하면 재시도 정책이 흐려집니다."
+          },
+          {
+            "type": "text",
+            "body_md": "정규화된 결과는 성공과 실패를 같은 열로 비교할 수 있게 만듭니다."
+          },
+          {
+            "type": "text",
+            "body_md": "| request_id | state | label | score | error_code | retryable |\n|---|---|---|---:|---|---|\n| req-101 | OK | ham | 0.91 | 없음 | false |\n| req-102 | OK | spam | 0.97 | 없음 | false |\n| req-103 | INVALID | 없음 | 없음 | missing_data | false |\n| req-104 | RETRY | 없음 | 없음 | rate_limit | true |\n| req-105 | FAIL | 없음 | 없음 | unauthorized | false |"
+          },
+          {
+            "type": "text",
+            "body_md": "이 표에서 빈 label은 모두 같은 뜻이 아닙니다. `INVALID`, `RETRY`, `FAIL` 상태가 이유를 보존합니다. 빈 문자열 하나로 통일하면 학습 데이터에 실패 응답이 정상 예측처럼 섞일 수 있습니다."
+          }
+        ]
+      }
+    }
+  ]
+}

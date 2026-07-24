@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>target-copy-detour</title>
+<style>
+  :root{
+    --canvas:#ffffff; --ink:#1d1d1f; --blue:#0066cc; --blue-fill:#dbe9fb;
+    --orange:#e8730c; --orange-fill:#fce4cf; --muted:#6b7280; --hair:#d3d8e0;
+  }
+  *{box-sizing:border-box;}
+  .tcd-wrap{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Pretendard,Roboto,sans-serif;
+    color:var(--ink); background:var(--canvas); max-width:780px; margin:0 auto;
+    padding:14px 16px; max-height:480px; overflow:hidden;
+  }
+  .tcd-title{font-size:15px; font-weight:700; margin:0 0 2px;}
+  .tcd-sub{font-size:12.5px; color:var(--muted); margin:0 0 8px; line-height:1.35;}
+  .tcd-svg{width:100%; height:auto; max-height:236px; display:block;}
+  .tcd-node rect{fill:#f7f9fc; stroke:var(--ink); stroke-width:2;}
+  .tcd-node text{font-size:15px; font-weight:700; fill:var(--ink);}
+  .tcd-arrowline{stroke:var(--muted); stroke-width:3; transition:stroke .15s;}
+  .tcd-arrowhead{fill:var(--muted); transition:fill .15s;}
+  .tcd-anum circle{fill:#ffffff; stroke:var(--muted); stroke-width:1.6;}
+  .tcd-anum text{font-size:12px; font-weight:700; fill:var(--muted);}
+  .lit-blue .tcd-arrowline{stroke:var(--blue); stroke-width:5;}
+  .lit-blue .tcd-arrowhead{fill:var(--blue);}
+  .lit-orange .tcd-arrowline{stroke:var(--orange); stroke-width:5;}
+  .lit-orange .tcd-arrowhead{fill:var(--orange);}
+
+  .tcd-tray{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  .tcd-card{
+    flex:1 1 0; min-width:150px; text-align:left; cursor:pointer;
+    border:1.5px solid var(--hair); border-radius:6px; background:#ffffff;
+    padding:8px 10px; font-family:inherit; transition:border-color .15s,background .15s;
+  }
+  .tcd-card:hover{border-color:var(--ink);}
+  .tcd-card .cname{font-size:13px; font-weight:700; color:var(--ink);}
+  .tcd-card .ctime{font-size:11.5px; margin-top:2px; font-weight:600;}
+  .tcd-card.before .ctime{color:var(--blue);}
+  .tcd-card.after .ctime{color:var(--orange);}
+  .tcd-card[aria-pressed="true"].before{border-color:var(--blue); background:var(--blue-fill);}
+  .tcd-card[aria-pressed="true"].after{border-color:var(--orange); background:var(--orange-fill);}
+  .tcd-desc{
+    margin-top:10px; font-size:12.5px; line-height:1.45; color:var(--ink);
+    border-top:1px solid var(--hair); padding-top:8px; min-height:34px;
+  }
+  .tcd-desc b.blue{color:var(--blue);} .tcd-desc b.orange{color:var(--orange);}
+</style>
+</head>
+<body>
+<div class="tcd-wrap">
+  <p class="tcd-title">target-copy detour — 결과 이후 생성된 값이 예측 요청으로 되돌아 들어오는가</p>
+  <p class="tcd-sub">이벤트 순서는 고정입니다: ① 예측 요청 → ② 결과 발생 → ③ 후처리 DB → ④ feature table → 다시 ①. 아래에서 피처 카드를 골라 경로를 확인하세요.</p>
+
+  <svg class="tcd-svg" viewBox="0 0 720 250" role="img" aria-label="예측 사이클과 피처 생성 시점 다이어그램">
+    <!-- nodes -->
+    <g class="tcd-node">
+      <rect x="70"  y="26"  width="190" height="56" rx="6"/>
+      <text x="165" y="59" text-anchor="middle">① 예측 요청</text>
+      <rect x="460" y="26"  width="190" height="56" rx="6"/>
+      <text x="555" y="59" text-anchor="middle">② 결과 발생</text>
+      <rect x="460" y="168" width="190" height="56" rx="6"/>
+      <text x="555" y="201" text-anchor="middle">③ 후처리 DB</text>
+      <rect x="70"  y="168" width="190" height="56" rx="6"/>
+      <text x="165" y="201" text-anchor="middle">④ feature table</text>
+    </g>
+
+    <!-- arrow 1: (1)->(2) top, rightward -->
+    <g id="arrow1">
+      <line class="tcd-arrowline" x1="260" y1="54" x2="448" y2="54"/>
+      <polygon class="tcd-arrowhead" points="448,54 436,48 436,60"/>
+    </g>
+    <!-- arrow 2: (2)->(3) right, downward -->
+    <g id="arrow2">
+      <line class="tcd-arrowline" x1="600" y1="82" x2="600" y2="156"/>
+      <polygon class="tcd-arrowhead" points="600,168 594,156 606,156"/>
+    </g>
+    <!-- arrow 3: (3)->(4) bottom, leftward -->
+    <g id="arrow3">
+      <line class="tcd-arrowline" x1="460" y1="196" x2="272" y2="196"/>
+      <polygon class="tcd-arrowhead" points="272,196 284,190 284,202"/>
+    </g>
+    <!-- arrow 4: (4)->(1) left, upward -->
+    <g id="arrow4">
+      <line class="tcd-arrowline" x1="165" y1="168" x2="165" y2="94"/>
+      <polygon class="tcd-arrowhead" points="165,82 159,94 171,94"/>
+    </g>
+
+    <!-- arrow number badges -->
+    <g class="tcd-anum">
+      <circle cx="354" cy="54"  r="11"/><text x="354" y="58" text-anchor="middle">1</text>
+      <circle cx="600" cy="125" r="11"/><text x="600" y="129" text-anchor="middle">2</text>
+      <circle cx="366" cy="196" r="11"/><text x="366" y="200" text-anchor="middle">3</text>
+      <circle cx="165" cy="125" r="11"/><text x="165" y="129" text-anchor="middle">4</text>
+    </g>
+  </svg>
+
+  <div class="tcd-tray" role="group" aria-label="피처 카드">
+    <button class="tcd-card before" type="button" data-type="before" aria-pressed="false">
+      <div class="cname">age</div><div class="ctime">before · 예측 전 확정</div>
+    </button>
+    <button class="tcd-card before" type="button" data-type="before" aria-pressed="false">
+      <div class="cname">prior_contacts</div><div class="ctime">before · 예측 전 확정</div>
+    </button>
+    <button class="tcd-card after" type="button" data-type="after" aria-pressed="false">
+      <div class="cname">refund_amount</div><div class="ctime">after outcome · 결과 이후 생성</div>
+    </button>
+    <button class="tcd-card after" type="button" data-type="after" aria-pressed="false">
+      <div class="cname">final_status</div><div class="ctime">after outcome · 결과 이후 생성</div>
+    </button>
+  </div>
+
+  <div class="tcd-desc" id="tcd-desc" aria-live="polite">
+    카드를 선택하면 값이 feature table로 들어오는 경로가 표시됩니다. before 값은 <b class="blue">4 → 1</b> 안전 경로, after-outcome 값은 <b class="orange">3 → 4 → 1</b> 우회(누수) 경로입니다.
+  </div>
+</div>
+
+<script>
+(function(){
+  var wrap = document.currentScript.previousElementSibling;
+  var a1 = wrap.querySelector('#arrow1'),
+      a2 = wrap.querySelector('#arrow2'),
+      a3 = wrap.querySelector('#arrow3'),
+      a4 = wrap.querySelector('#arrow4');
+  var desc = wrap.querySelector('#tcd-desc');
+  var cards = wrap.querySelectorAll('.tcd-card');
+
+  function clearArrows(){
+    [a1,a2,a3,a4].forEach(function(g){ g.classList.remove('lit-blue','lit-orange'); });
+  }
+
+  function selectCard(card){
+    cards.forEach(function(c){ c.setAttribute('aria-pressed', c===card ? 'true':'false'); });
+    clearArrows();
+    var name = card.querySelector('.cname').textContent;
+    if(card.getAttribute('data-type') === 'after'){
+      a3.classList.add('lit-orange');
+      a4.classList.add('lit-orange');
+      desc.innerHTML = '<b class="orange">'+name+'</b> 은(는) ② 결과 발생 <b>이후</b> ③ 후처리 DB에서 만들어집니다. '
+        + '그 값이 <b class="orange">③ 후처리 DB → ④ feature table → ① 예측 요청</b>으로 되돌아 들어오면, '
+        + '예측 시점에 존재할 수 없는 정보가 피처가 됩니다 — 타깃 사본 누수입니다.';
+    } else {
+      a4.classList.add('lit-blue');
+      desc.innerHTML = '<b class="blue">'+name+'</b> 은(는) ① 예측 요청 <b>전에</b> 이미 확정된 값입니다. '
+        + '<b class="blue">④ feature table → ① 예측 요청</b>으로만 흘러 들어오며, '
+        + '③ 후처리 DB의 결과 이후 데이터를 거치지 않으므로 안전합니다.';
+    }
+  }
+
+  cards.forEach(function(card){
+    card.addEventListener('click', function(){ selectCard(card); });
+  });
+})();
+</script>
+</body>
+</html>

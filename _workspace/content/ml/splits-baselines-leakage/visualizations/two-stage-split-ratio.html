@@ -1,0 +1,209 @@
+<style>
+  :root {
+    --canvas:#ffffff; --ink:#1d1d1f; --muted:#6b7280; --hair:#e5e7eb;
+    --blue:#0066cc; --blue-fill:#dbe9fb; --orange:#e8730c; --orange-fill:#fce4cf;
+    --test-fill:#e5e7eb; --test-stroke:#9ca3af;
+  }
+  * { box-sizing:border-box; }
+  .tsr-wrap {
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink); background:var(--canvas);
+    border:1px solid var(--hair); border-radius:6px; padding:16px 18px;
+    max-width:820px; margin:0 auto;
+  }
+  .tsr-head { font-size:15px; font-weight:700; margin:0 0 2px; }
+  .tsr-sub { font-size:12.5px; color:var(--muted); margin:0 0 12px; }
+  .tsr-main { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; }
+  .tsr-grid { flex:0 0 auto; }
+  .tsr-panel { flex:1 1 260px; min-width:240px; }
+  .tsr-step { font-size:12px; font-weight:700; color:var(--muted);
+    text-transform:uppercase; letter-spacing:.04em; margin:2px 0 6px; }
+  .tsr-readout { display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap; }
+  .chip { border:1px solid var(--hair); border-radius:5px; padding:6px 10px;
+    font-size:13px; font-weight:700; display:flex; align-items:center; gap:6px; }
+  .sw { width:12px; height:12px; border-radius:2px; display:inline-block; }
+  .chip-train { border-color:var(--blue); color:var(--blue); background:var(--blue-fill); }
+  .chip-train .sw { background:var(--blue-fill); border:2px solid var(--blue); }
+  .chip-val { border-color:var(--orange); color:var(--orange); background:var(--orange-fill); }
+  .chip-val .sw { background:var(--orange-fill); border:2px solid var(--orange); }
+  .chip-test { border-color:var(--test-stroke); color:#4b5563; background:var(--test-fill); }
+  .chip-test .sw { background:var(--test-fill); border:2px solid var(--test-stroke); }
+  .tsr-slider { margin:6px 0 10px; }
+  .tsr-slider label { font-size:12.5px; font-weight:700; display:block; margin-bottom:4px; }
+  .tsr-slider input { width:100%; accent-color:var(--orange); }
+  .tsr-ratio { font-size:12.5px; color:var(--muted); }
+  .tsr-identity { margin-top:12px; padding:10px 12px; border:1px solid var(--hair);
+    border-radius:5px; background:#fafafa; font-size:13px; line-height:1.5; }
+  .tsr-identity b { color:var(--orange); }
+  .tsr-identity .blue { color:var(--blue); }
+</style>
+
+<div class="tsr-wrap">
+  <p class="tsr-head">2단계 분할: dev 안의 25% = 전체의 20%</p>
+  <p class="tsr-sub">n=100 · 1단계 test_size=0.20 (test 20) · 2단계 test_size는 dev(80)에만 적용됩니다.</p>
+
+  <div class="tsr-main">
+    <div class="tsr-grid">
+      <svg viewBox="0 0 345 345" width="345" height="345"
+           role="img" aria-label="100 samples split into train, validation and test">
+      <rect class="cell" data-dev="0" data-role="val" x="0" y="0" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="1" data-role="val" x="35" y="0" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="2" data-role="val" x="70" y="0" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="3" data-role="val" x="105" y="0" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="4" data-role="val" x="140" y="0" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="5" data-role="val" x="175" y="0" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="6" data-role="val" x="210" y="0" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="7" data-role="val" x="245" y="0" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="280" y="0" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="315" y="0" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-dev="8" data-role="val" x="0" y="35" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="9" data-role="val" x="35" y="35" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="10" data-role="val" x="70" y="35" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="11" data-role="val" x="105" y="35" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="12" data-role="val" x="140" y="35" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="13" data-role="val" x="175" y="35" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="14" data-role="val" x="210" y="35" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="15" data-role="val" x="245" y="35" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="280" y="35" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="315" y="35" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-dev="16" data-role="val" x="0" y="70" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="17" data-role="val" x="35" y="70" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="18" data-role="val" x="70" y="70" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="19" data-role="val" x="105" y="70" width="30" height="30" rx="3" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>
+      <rect class="cell" data-dev="20" data-role="train" x="140" y="70" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="21" data-role="train" x="175" y="70" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="22" data-role="train" x="210" y="70" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="23" data-role="train" x="245" y="70" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="280" y="70" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="315" y="70" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-dev="24" data-role="train" x="0" y="105" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="25" data-role="train" x="35" y="105" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="26" data-role="train" x="70" y="105" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="27" data-role="train" x="105" y="105" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="28" data-role="train" x="140" y="105" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="29" data-role="train" x="175" y="105" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="30" data-role="train" x="210" y="105" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="31" data-role="train" x="245" y="105" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="280" y="105" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="315" y="105" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-dev="32" data-role="train" x="0" y="140" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="33" data-role="train" x="35" y="140" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="34" data-role="train" x="70" y="140" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="35" data-role="train" x="105" y="140" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="36" data-role="train" x="140" y="140" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="37" data-role="train" x="175" y="140" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="38" data-role="train" x="210" y="140" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="39" data-role="train" x="245" y="140" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="280" y="140" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="315" y="140" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-dev="40" data-role="train" x="0" y="175" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="41" data-role="train" x="35" y="175" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="42" data-role="train" x="70" y="175" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="43" data-role="train" x="105" y="175" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="44" data-role="train" x="140" y="175" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="45" data-role="train" x="175" y="175" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="46" data-role="train" x="210" y="175" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="47" data-role="train" x="245" y="175" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="280" y="175" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="315" y="175" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-dev="48" data-role="train" x="0" y="210" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="49" data-role="train" x="35" y="210" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="50" data-role="train" x="70" y="210" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="51" data-role="train" x="105" y="210" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="52" data-role="train" x="140" y="210" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="53" data-role="train" x="175" y="210" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="54" data-role="train" x="210" y="210" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="55" data-role="train" x="245" y="210" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="280" y="210" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="315" y="210" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-dev="56" data-role="train" x="0" y="245" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="57" data-role="train" x="35" y="245" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="58" data-role="train" x="70" y="245" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="59" data-role="train" x="105" y="245" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="60" data-role="train" x="140" y="245" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="61" data-role="train" x="175" y="245" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="62" data-role="train" x="210" y="245" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="63" data-role="train" x="245" y="245" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="280" y="245" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="315" y="245" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-dev="64" data-role="train" x="0" y="280" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="65" data-role="train" x="35" y="280" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="66" data-role="train" x="70" y="280" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="67" data-role="train" x="105" y="280" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="68" data-role="train" x="140" y="280" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="69" data-role="train" x="175" y="280" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="70" data-role="train" x="210" y="280" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="71" data-role="train" x="245" y="280" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="280" y="280" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="315" y="280" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-dev="72" data-role="train" x="0" y="315" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="73" data-role="train" x="35" y="315" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="74" data-role="train" x="70" y="315" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="75" data-role="train" x="105" y="315" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="76" data-role="train" x="140" y="315" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="77" data-role="train" x="175" y="315" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="78" data-role="train" x="210" y="315" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-dev="79" data-role="train" x="245" y="315" width="30" height="30" rx="3" fill="#dbe9fb" stroke="#0066cc" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="280" y="315" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      <rect class="cell" data-role="test" x="315" y="315" width="30" height="30" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+      </svg>
+    </div>
+
+    <div class="tsr-panel">
+      <div class="tsr-step">Step 2 — validation ratio of dev(80)</div>
+      <div class="tsr-slider">
+        <label for="tsr-r">val_of_dev = <span id="tsr-rval">0.25</span></label>
+        <input type="range" id="tsr-r" min="0.10" max="0.40" step="0.05" value="0.25">
+        <div class="tsr-ratio">범위 0.10 – 0.40 · dev의 이 비율만 validation</div>
+      </div>
+
+      <div class="tsr-readout">
+        <span class="chip chip-train"><span class="sw"></span>train <span id="tsr-ntrain">60</span></span>
+        <span class="chip chip-val"><span class="sw"></span>val <span id="tsr-nval">20</span></span>
+        <span class="chip chip-test"><span class="sw"></span>test 20</span>
+      </div>
+
+      <div class="tsr-identity">
+        <b>val = round(80 &times; <span id="tsr-r2">0.25</span>) = <span id="tsr-nval2">20</span></b><br>
+        = <span id="tsr-pctdev">25</span>% of dev(80)
+        &nbsp;&rarr;&nbsp;
+        <span class="blue"><span id="tsr-pctall">20</span>% of all(100)</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var slider = document.getElementById("tsr-r");
+  if (!slider) return;
+  var cells = document.querySelectorAll(".cell[data-dev]");
+  var TRAIN_FILL="#dbe9fb", TRAIN_STROKE="#0066cc";
+  var VAL_FILL="#fce4cf", VAL_STROKE="#e8730c";
+
+  function round(x) { return Math.round(x); }   // half-away handled below
+
+  function update() {
+    var ratio = parseFloat(slider.value);
+    // deterministic round-half-up to match Python round on .5 boundaries used here
+    var k = Math.round(80 * ratio);
+    var train = 80 - k;
+    cells.forEach(function (el) {
+      var i = parseInt(el.getAttribute("data-dev"), 10);
+      if (i < k) { el.setAttribute("fill", VAL_FILL); el.setAttribute("stroke", VAL_STROKE); el.setAttribute("data-role","val"); }
+      else { el.setAttribute("fill", TRAIN_FILL); el.setAttribute("stroke", TRAIN_STROKE); el.setAttribute("data-role","train"); }
+    });
+    var rtxt = ratio.toFixed(2);
+    var pctdev = Math.round(ratio * 100);
+    document.getElementById("tsr-rval").textContent = rtxt;
+    document.getElementById("tsr-r2").textContent = rtxt;
+    document.getElementById("tsr-ntrain").textContent = train;
+    document.getElementById("tsr-nval").textContent = k;
+    document.getElementById("tsr-nval2").textContent = k;
+    document.getElementById("tsr-pctdev").textContent = pctdev;
+    document.getElementById("tsr-pctall").textContent = k;  // k out of 100 = k%
+  }
+  slider.addEventListener("input", update);
+  update();
+})();
+</script>

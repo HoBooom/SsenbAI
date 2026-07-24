@@ -1,0 +1,307 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "contract-windows-states",
+      "title": "문제 계약 — 두 시간창과 한 행의 단위",
+      "type": "frames",
+      "bound_section": "problem-to-data-task",
+      "frames": {
+        "default_state": "windows",
+        "aspect_ratio": "16:9",
+        "source": "src/contract-windows-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "windows",
+            "label": "기준선 — 입력 창과 라벨 창",
+            "frame": "frames/contract-windows-states/windows.webp",
+            "alt": "as-of 10:00 세로선을 기준으로 07:00~10:00 구간이 파란 입력 창, 10:00~11:00 구간이 주황 라벨 창으로 나뉜 상태"
+          },
+          {
+            "id": "events",
+            "label": "실제 8줄 — 어느 창에 떨어지나",
+            "frame": "frames/contract-windows-states/events.webp",
+            "alt": "07:45의 line_id 1-4가 파란 창에, 10:33의 취소 line_id 5-6이 주황 창에만 놓이고 고객이 없는 7-8은 보류로 표시된 상태"
+          },
+          {
+            "id": "grain",
+            "label": "한 행 — 등록 고객 한 명",
+            "frame": "frames/contract-windows-states/grain.webp",
+            "alt": "거래 줄이 접혀 13085·16321·12682 세 고객이 각각 한 행이 되고 거래가 없는 12682도 행으로 남는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "profile-lens-states",
+      "title": "프로파일 — 같은 8행을 읽는 다섯 렌즈",
+      "type": "frames",
+      "bound_section": "profiling-source-data",
+      "frames": {
+        "default_state": "table",
+        "aspect_ratio": "16:9",
+        "source": "src/profile-lens-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "table",
+            "label": "원천 — 손대지 않은 8행",
+            "frame": "frames/profile-lens-states/table.webp",
+            "alt": "8행 6열 거래 격자가 아무 강조 없이 그대로 놓여 프로파일이 값을 바꾸지 않음을 보여 주는 상태"
+          },
+          {
+            "id": "lenses",
+            "label": "다섯 렌즈 — 관측값",
+            "frame": "frames/profile-lens-states/lenses.webp",
+            "alt": "line_id와 InvoiceDate 열이 파랗게, 취소 송장·결측 고객·0원 셀이 주황으로 강조되고 아래에 다섯 관측값이 붙은 상태"
+          },
+          {
+            "id": "decisions",
+            "label": "산출물 — 정제 결정",
+            "frame": "frames/profile-lens-states/decisions.webp",
+            "alt": "격자가 옅어지고 다섯 관측값이 keep window·keep key·split missing·keep C rule·review zero rows라는 결정으로 바뀐 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cleanup-branch-states",
+      "title": "정제 단계 — 8에서 6, 그리고 두 갈래",
+      "type": "frames",
+      "bound_section": "staging-the-cleanup",
+      "frames": {
+        "default_state": "typed",
+        "aspect_ratio": "16:9",
+        "source": "src/cleanup-branch-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "typed",
+            "label": "타입 정리 — 8에서 8",
+            "frame": "frames/cleanup-branch-states/typed.webp",
+            "alt": "raw 8행이 typed 8행으로 가며 행 수가 변하지 않음을 8 -> 8 표기로 보여 주는 상태"
+          },
+          {
+            "id": "known",
+            "label": "고객 분리 — 8에서 6",
+            "frame": "frames/cleanup-branch-states/known.webp",
+            "alt": "고객이 없는 line_id 7, 8이 회색 보류 상자로 떨어져 나가 known customer 6행이 되는 상태"
+          },
+          {
+            "id": "branch",
+            "label": "역할 분기 — 6에서 4 더하기 2",
+            "frame": "frames/cleanup-branch-states/branch.webp",
+            "alt": "공통 6행이 파란 history 4행과 주황 label events 2행으로 갈라지고 Price > 0 게이트가 피처 갈래에만 놓인 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "validation-gates-states",
+      "title": "검증 게이트 — 관측값과 정지",
+      "type": "frames",
+      "bound_section": "validation-checklist",
+      "frames": {
+        "default_state": "pass",
+        "aspect_ratio": "16:9",
+        "source": "src/validation-gates-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "pass",
+            "label": "통과 — 여섯 게이트의 관측값",
+            "frame": "frames/validation-gates-states/pass.webp",
+            "alt": "여섯 게이트가 6/6 unique·{13085,16321}·min Price=2.10·max 07:45·10:33·overlap empty라는 실제 관측값을 달고 통과한 상태"
+          },
+          {
+            "id": "fail",
+            "label": "실패 — 중복 키에서 정지",
+            "frame": "frames/validation-gates-states/fail.webp",
+            "alt": "line_id 1이 중복되어 첫 게이트가 주황 정지 표식으로 막히고 이후 게이트가 not reached로 남은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feature-assembly-states",
+      "title": "피처 테이블 조립 — 접힘과 왼쪽 조인",
+      "type": "frames",
+      "bound_section": "feature-table-criteria",
+      "frames": {
+        "default_state": "inputs",
+        "aspect_ratio": "16:9",
+        "source": "src/feature-assembly-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "inputs",
+            "label": "세 입력 — 모집단·피처·라벨",
+            "frame": "frames/feature-assembly-states/inputs.webp",
+            "alt": "3행 customers와 4행 파란 history, 2행 주황 label_events 세 표가 나란히 놓인 상태"
+          },
+          {
+            "id": "folded",
+            "label": "접힘 — 고객별 한 행",
+            "frame": "frames/feature-assembly-states/folded.webp",
+            "alt": "history가 13085의 spend_3h 346.2 한 행으로, label_events가 16321의 cancel_next_1h 1 한 행으로 접힌 상태"
+          },
+          {
+            "id": "joined",
+            "label": "왼쪽 조인 — 3행과 정의된 0",
+            "frame": "frames/feature-assembly-states/joined.webp",
+            "alt": "두 집계가 customers에 LEFT JOIN되어 3행이 되고 사건이 없던 칸에 회색 0이 채워진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "leakage-path-states",
+      "title": "누수 경로 — 같은 두 줄이 양쪽으로",
+      "type": "frames",
+      "bound_section": "reviewing-ai-pipeline",
+      "frames": {
+        "default_state": "contaminated",
+        "aspect_ratio": "16:9",
+        "source": "src/leakage-path-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "contaminated",
+            "label": "오염 — GROUP ALL",
+            "frame": "frames/leakage-path-states/contaminated.webp",
+            "alt": "시간 필터 없는 집계에서 line_id 5, 6이 spend_all -45.3과 cancel_next_1h 1로 동시에 흐르는 주황 경로가 표시된 상태"
+          },
+          {
+            "id": "separated",
+            "label": "분리 — as_of 기준",
+            "frame": "frames/leakage-path-states/separated.webp",
+            "alt": "as_of 10:00 점선을 기준으로 1-4는 파란 피처로 5-6은 주황 라벨로 갈라져 교차 경로가 사라진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "label-window-states",
+      "title": "기준 시점 — 피처 창과 라벨 창",
+      "type": "frames",
+      "bound_section": "problem-to-data-task",
+      "frames": {
+        "default_state": "cutoff",
+        "aspect_ratio": "16:9",
+        "source": "src/label-window-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "cutoff",
+            "label": "기준선 — 한 행의 정체",
+            "frame": "frames/label-window-states/cutoff.webp",
+            "alt": "시간축 위에 as-of 2026-03-01 점선이 그어지고, 아래에 user_id와 as_of 짝이 한 행의 정체임을 보여 주는 상태"
+          },
+          {
+            "id": "features",
+            "label": "피처 창 — 입력이 될 수 있는 구간",
+            "frame": "frames/label-window-states/features.webp",
+            "alt": "기준선 왼쪽 90일 구간이 파란 띠로 강조되어 모델 입력으로 허용되는 범위를 보여 주는 상태"
+          },
+          {
+            "id": "label",
+            "label": "라벨 창 — 정답이 사는 구간",
+            "frame": "frames/label-window-states/label.webp",
+            "alt": "기준선 오른쪽 30일 구간이 주황 띠로 강조되어 정답 구간임을 보여 주고, 이 구간에서 만든 열은 누수라고 표시된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pipeline-stages-states",
+      "title": "한 덩어리 정제와 네 단계 파이프라인",
+      "type": "frames",
+      "bound_section": "staging-the-cleanup",
+      "frames": {
+        "default_state": "monolith",
+        "aspect_ratio": "16:9",
+        "source": "src/pipeline-stages-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "monolith",
+            "label": "한 덩어리 — 중간을 볼 수 없음",
+            "frame": "frames/pipeline-stages-states/monolith.webp",
+            "alt": "원천과 모델 사이에 clean_data 함수 상자 하나만 있는 다이어그램으로, 행이 어디서 줄었는지 알 수 없음을 보여 주는 상태"
+          },
+          {
+            "id": "staged",
+            "label": "네 단계 — 단계마다 산출물",
+            "frame": "frames/pipeline-stages-states/staged.webp",
+            "alt": "수집·정제·검증·피처 네 상자가 화살표로 이어지고 각 상자 아래에 parquet과 json 산출물 이름이 붙은 상태"
+          },
+          {
+            "id": "checkpoints",
+            "label": "단계 기록 — 행 수 장부",
+            "frame": "frames/pipeline-stages-states/checkpoints.webp",
+            "alt": "네 단계 아래에 10행·7행·7행 PASS·5행이 기록되어 사라진 세 행이 정제 단계에서 발생했음을 보여 주는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feature-table-grid-states",
+      "title": "피처 테이블에서 확인할 세 곳",
+      "type": "frames",
+      "bound_section": "feature-table-criteria",
+      "frames": {
+        "default_state": "grain",
+        "aspect_ratio": "16:9",
+        "source": "src/feature-table-grid-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "grain",
+            "label": "한 행의 정체 — 키 두 열",
+            "frame": "frames/feature-table-grid-states/grain.webp",
+            "alt": "피처 테이블 격자에서 user_id와 as_of 두 열이 파랗게 강조되어 한 행의 관측 단위를 보여 주는 상태"
+          },
+          {
+            "id": "timing",
+            "label": "피처의 시점 — as_of 이전에서 계산",
+            "frame": "frames/feature-table-grid-states/timing.webp",
+            "alt": "orders_30d와 amount_30d 두 열이 파랗게 강조되어 기준 시점 이전 구간에서 계산된 피처임을 보여 주는 상태"
+          },
+          {
+            "id": "leak",
+            "label": "미래를 보는 열 — 피처가 아님",
+            "frame": "frames/feature-table-grid-states/leak.webp",
+            "alt": "lifetime_orders 열이 주황으로 강조되어 기준 시점 이후 주문까지 세고 있음을 경고하는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pipeline-order-states",
+      "title": "결측 대치와 분리의 순서",
+      "type": "frames",
+      "bound_section": "reviewing-ai-pipeline",
+      "frames": {
+        "default_state": "wrong",
+        "aspect_ratio": "16:9",
+        "source": "src/pipeline-order-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "wrong",
+            "label": "잘못된 순서 — 채우고 나서 나누기",
+            "frame": "frames/pipeline-order-states/wrong.webp",
+            "alt": "전체 데이터에 평균 대치를 한 뒤 분리하는 흐름이 주황으로 표시되어 검증셋 정보가 대치값에 섞였음을 보여 주는 상태"
+          },
+          {
+            "id": "right",
+            "label": "올바른 순서 — 나누고 나서 채우기",
+            "frame": "frames/pipeline-order-states/right.webp",
+            "alt": "분리 후 학습셋에서 대치값을 계산해 검증셋에 적용하는 흐름이 파랗게 표시된 상태"
+          }
+        ]
+      }
+    }
+  ]
+}

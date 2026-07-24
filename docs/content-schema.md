@@ -80,6 +80,9 @@ _workspace/content/
     "title": "CNN 이미지 분류기 (CIFAR-10)",
     "slug": "image-classifier-cnn",
     "prerequisites": ["cv.cnn-fundamentals", "ml.training-loop-optimization"],  // 권장 선행(표시용) — 접근 잠금 아님 (§7)
+    "related_lessons": [                            // 선택(2026-07-21) — "관련 개념 같이보기" 데이터. 없으면 키 생략
+      { "lesson_id": "math.optimization", "note": "SGD·Adam이 어떤 원리로 손실을 낮추는지" }
+    ],
     "tags": ["cnn", "image-classification", "cifar-10", "supervised"],
     "is_model_lesson": true,                        // true면 applied.json 필수 (§5)
     "content_version": 1,
@@ -98,6 +101,8 @@ _workspace/content/
 ```
 
 `metadata`는 `lesson.json`에 단일 소스로 둔다(별도 metadata.json 금지). `status`/`content_version`은 `content-pipeline` 라이프사이클이 관리한다.
+
+**`related_lessons` (선택, 2026-07-21):** "관련 개념 같이보기" 기능의 데이터 소스다. `prerequisites`(학습 순서 추천)와 별개 축으로, **다른 챕터(주로 타 교과목)가 이 챕터의 배경 개념을 설명할 때** 그 챕터를 가리킨다 — 예: CNN 실습 챕터 ↔ 수학 트랙의 최적화 챕터. `lesson_id`는 `{track}.{slug}` 정규형이며 **저작 콘텐츠가 실재하는 레슨만** 가리킨다(스텁 금지 — 학습 페이지가 개념 문서를 탭으로 띄우므로). `note`는 드롭다운에 보이는 한 줄 이유(선택). 관계가 없으면 키를 생략한다(빈 배열 금지 — 왕복 무손실).
 
 ---
 
@@ -277,7 +282,7 @@ _workspace/content/
 - **제한 스타일 스팬(2026-07-07, 인라인 편집 2차)**: 학습자 산문 md 필드에 한해 제한된 인라인 스타일을 허용한다 —
   `<span data-color="primary|emphasis|muted|ink">…</span>`(폰트 색), `<span data-size="small|large">…</span>`(폰트 크기),
   `<span data-align="left|center|right">…</span>`(문단 정렬 — **문단 전체를 감싸는 단일 래퍼**로만; `<p>` HTML 블록은 내부 markdown/KaTeX 처리를 죽이므로 금지).
-  값은 **디자인 토큰 enum만** — 원시 hex·`style=` 속성·`<font>` 등 그 외 표현은 게이트 반려(§8-16, apple-design-system 인라인 hex 금지 정합).
+  값은 **디자인 토큰 enum만** — 원시 hex·`style=` 속성·`<font>` 등 그 외 표현은 게이트 반려(§8-16, paper-and-ink-design-system 토큰 규칙 정합).
   렌더러는 이 3패턴만 요소로 변환하고 **그 외 원시 HTML은 기존대로 literal 텍스트**(전면 rehype-raw 금지 — 기존 콘텐츠 렌더 시맨틱 불변).
   중첩은 color·size 조합까지(align은 최상위 래퍼만). 남용 주의 — 색·크기는 강조 보조 수단이고 본문 위계는 블록 구조가 담당한다.
 - 저작 상세 가이드: curriculum-authoring 스킬 `references/math-track.md`.
@@ -292,7 +297,8 @@ _workspace/content/
 
 각 코드 셀은 `implementations[]` **1개 이상**을 갖는다. 각 구현 = `{stack, role, variants{...}}`.
 
-- **`stack`(등록 enum)**: `python, numpy, pandas, sql, matplotlib, sklearn, xgboost, pytorch, torchvision, transformers, openai_compat_api, diffusers, gymnasium, dockerfile, yaml, cli, onnx, cpp(Production Lens 전용)`. 미등록 스택은 게이트 반려. 과목별 사용 스택은 `curriculum-authoring/references/subjects/` 가이드가 정본.
+- **`stack`(등록 enum)**: `python, numpy, pandas, sql, matplotlib, seaborn, sklearn, xgboost, pytorch, torchvision, transformers, openai_compat_api, diffusers, gymnasium, dockerfile, yaml, cli, onnx, cpp(Production Lens 전용), tensorflow(보존 전용 — 신규 저작 금지, 아래 이관 규칙 참조)`. 미등록 스택은 게이트 반려. 과목별 사용 스택은 `curriculum-authoring/references/subjects/` 가이드가 정본.
+  > **[2026-07-19 보정]** `tensorflow`는 3차 개정 당시 enum에서 누락됐으나, 같은 절의 이관 규칙이 "tensorflow 구현은 보존"을 요구해 **등록 enum과 보존 요구가 서로 모순**했다(구현 시 CHECK 제약과 충돌로 발견). enum에 추가해 해소하되, 신규 저작은 금지하고 `archived_implementations[]`로만 보존한다 — 렌더·검증 경로에는 올라오지 않는다.
 - **`role`**: `"practice"`(실무 — 기본) | `"scratch"`(원리). 원리 구현은 **결정적 개념 화이트리스트**(subjects/ 가이드의 소유표)에만 허용 — 억지 스크래치(실무 라이브러리의 from-scratch 재현) 반려.
 - **구현 1개 = 순차 배치형 셀(기본)**. 원리와 실무는 학습 목표가 다르므로 **별도 셀로 순차 배치**한다.
 - **구현 2개 = 탭 병기형 셀** — 허용 기준은 **셀 단위 1:1 대응**: 두 구현이 같은 학습 목표·같은 입출력 의미의 셀을 각자 완결되게 표현할 때만(예: ④DL 학습 루프 numpy↔pytorch, ①벡터화 python↔numpy). 줄 단위 대응은 요구하지 않음. 렌더러는 구현 개수로 자동 분기(모드 플래그 없음). 탭 셀은 notes.md에 사유 기록 + 게이트 warning + 검수 승인(math HTML viz 예외와 동일 패턴).
@@ -378,6 +384,8 @@ _workspace/content/
 **난이도 운영 = 시스템 순차 졸업**(easy → medium → hard). 단일 학습 경로이며 유저가 임의로 고르는 토글이 아니다. easy는 숙련자가 빠르게 통과하도록 가볍게 설계해 초반 이탈을 줄인다(이는 개념 본문 `body`와는 **별개 축**이다).
 
 **변형 수 정책 [3차 개정 2026-07-12 — 역할별 차등]:** `role:"practice"`(실무) 구현 = **3변형 필수**(순차 졸업의 본체). `role:"scratch"`(원리) 구현 = **easy·medium 2변형까지 허용**(hard 생략 가능 — hard 회차에는 medium 폴백 서빙). 근거: 원리 구현의 목적은 개념 확인이라 전체 재구성(hard)의 훈련 가치가 낮고 저작 비용은 최대 — "억지 hard" 방지. 생략 시 notes.md에 기록.
+
+**[4차 개정 2026-07-24 — 단일 구성 허용(트랙별 선택)]:** 트랙 표준이 채택하면 셀을 **단일 변형**(`variants`에 난이도 키 1개, 관례상 `easy`·`reveal_on_complete:false`·distractor 없음)으로 저작할 수 있다 — 난이도 축 없이 한 회차로 완결하는 관찰 중심 실습. 렌더러는 미저작 난이도 요청에 medium→easy 순 폴백으로 서빙하고, 노트북의 전 셀이 단일 변형이면 문제 풀기의 졸업 바를 숨긴다(2026-07-24, resolveVariant·ProblemView). 현재 채택: **ML 트랙**(ml-track.md v2 — 사용자 확정). math·programming·cv 기존 3변형 계약은 불변.
 
 ### 4.3 졸업 가능(graduation-ready) 원칙 [신규]
 
@@ -479,9 +487,9 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 }
 ```
 
-샌드박스·디자인 제약(`design.md` / `apple-design-system` 정합):
+샌드박스·디자인 제약(`tools/viz/DESIGN.md` / 수학 트랙 시각자료 표준 정합 — UI용 `design.md`와 별도):
 - iframe `sandbox="allow-scripts"`만(no `allow-same-origin`, no top-navigation). **외부 네트워크 호출 금지**(자체완결).
-- 부모가 디자인 토큰을 CSS 커스텀 속성으로 주입: `--color-primary:#0066cc`, `--canvas:#ffffff`, `--ink:#1d1d1f`, SF Pro/Inter 스택, 8px 간격 스케일. viz는 **인라인 hex 금지**, 토큰만 사용, 단일 블루 액센트.
+- 부모가 학습 시각자료 토큰을 CSS 커스텀 속성으로 주입: `--color-primary:#0066cc`, `--canvas:#ffffff`, `--ink:#1d1d1f`. viz는 **인라인 hex 금지**, 토큰만 사용하며 `tools/viz/DESIGN.md` 팔레트를 따른다.
 - 품질 게이트가 에셋의 `sandbox` 선언 존재와 외부 `http(s)://` 페치 부재를 검사한다.
 
 ### 6.1 `type:"frames"` — 사전 렌더 프레임 상태 시각자료 (2026-07-07 신설)
@@ -567,7 +575,7 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 ## 8. 품질 게이트 단언 (요약 — 상세는 content-pipeline/references/quality-gates.md)
 
 단계 2(Validate) 단언:
-1. **[변경됨 2026-07-12] 필수 프레임워크 존재**: 모든 코드 셀에 `numpy`·`pytorch` 변형이 모두 존재하고 비어있지 않음. `tensorflow`는 선택 — 존재하면 동일 변형 규칙(단언 5~10)으로 검증하되 부재는 통과(MVP 기본 탭 제외, 기존 3종 저작분은 보존).
+1. **[재개정 2026-07-19] 구현 배열 존재**: 모든 코드 셀에 `implementations[]`가 **1개 이상** 존재하고 각 구현의 `variants`가 비어있지 않음. `stack`은 §4.0 등록 enum 18종 중 하나(미등록 반려), `role`은 `practice|scratch`. **특정 스택을 필수로 요구하지 않는다** — 과목이 쓰는 스택은 `curriculum-authoring/references/subjects/` 가이드가 정본이며(①은 python·pandas·sql·matplotlib, ④는 numpy·pytorch 등), 셀에 필요한 스택만 저작한다. 구현 2개는 §4.0의 "셀 단위 1:1 대응" 기준을 만족할 때만(warning + notes 사유 + 검수 승인), 3개 이상은 반려. *(구 문구 "모든 코드 셀에 numpy·pytorch 변형 필수"는 2차 개정 잔여로, 고정 프레임워크 축을 폐기한 §4.0 3차 개정과 충돌해 폐기한다 — 그대로 두면 python/pandas/sql 노트북이 저작 즉시 반려된다.)*
 2. **개념 본문 존재 [2026-07-12 재개정]**: 전 트랙 — `body.flow`(신규 표준)가 비어있지 않거나 `body.body_md`(레거시 유예)가 비어있지 않음. **신규 저작에 `depth.easy/master`가 있으면 반려**(이중 깊이 폐지). 기존 depth 저작분은 레거시 유예 — `body`가 없고 `depth`만 있으면 warning(재저작 시 단일 body 이관 대상 플래그, 하드 반려 ✗). 구 `depth_parity` 단언은 폐기.
 3. **viz 샌드박스**: 모든 viz 에셋이 `sandbox` 선언을 갖고 외부 네트워크 참조가 없음.
 4. **모델 레슨 정합**: `is_model_lesson`이면 `applied.json`의 `applied_example`·`architecture`가 존재.

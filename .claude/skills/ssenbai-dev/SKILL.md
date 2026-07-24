@@ -20,7 +20,7 @@ SsenbAI 플랫폼(명세서 `docs/개발명세서.md`, 기획서 `docs/개발기
 | `tech-lead` | 커스텀 | 아키텍처·API/DB 계약·공유 타입 | system-architecture | `_workspace/contracts/` |
 | `backend-engineer` | 커스텀 | Core API(인증·코스·결제·진도·반·콘텐츠 상태머신) | core-api-backend, content-pipeline | 백엔드 코드 + `_workspace/backend/` |
 | `ai-compiler-engineer` | 커스텀 | [MVP] 블록 검증 엔진(슬롯 매칭·결정론·static_output 반환) / [향후 고도화] AI 컴파일러(분류·VKS·보정·캐싱) | ai-compiler-engine | 엔진 코드 + `_workspace/compiler/` |
-| `frontend-engineer` | 커스텀 | 학습자 웹·콘솔(노트북·빌더·CMS) | learner-web-frontend, apple-design-system, content-pipeline | 프론트 코드 + `_workspace/frontend/` |
+| `frontend-engineer` | 커스텀 | 학습자 웹·콘솔(노트북·빌더·CMS) | learner-web-frontend, paper-and-ink-design-system, content-pipeline | 프론트 코드 + `_workspace/frontend/` |
 | `qa-integration` | general-purpose | 경계면 교차검증(점진 QA) | integration-qa | `_workspace/qa/` |
 
 모든 팀원은 `model: "opus"`로 생성한다.
@@ -59,7 +59,7 @@ SsenbAI 플랫폼(명세서 `docs/개발명세서.md`, 기획서 `docs/개발기
      { name: "ai-compiler-engineer", agent_type: "ai-compiler-engineer", model: "opus",
        prompt: "ai-compiler-engine 스킬을 따라 실행 엔진을 구현하라. 실행응답 스키마 변경 시 즉시 통지." },
      { name: "frontend-engineer", agent_type: "frontend-engineer", model: "opus",
-       prompt: "learner-web-frontend + apple-design-system 스킬을 따라 UI를 구현하라. 통지된 실제 응답 shape에 정확히 맞춰라." },
+       prompt: "learner-web-frontend + paper-and-ink-design-system 스킬을 따라 UI를 구현하라. 통지된 실제 응답 shape에 정확히 맞춰라." },
      { name: "qa-integration", agent_type: "general-purpose", model: "opus",
        prompt: "integration-qa 스킬을 따라 각 모듈 완성 직후 경계면을 교차검증하라. 발견 즉시 양쪽 에이전트에 파일:라인+수정법을 통지." }
    ])

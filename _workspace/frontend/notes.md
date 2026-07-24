@@ -18,7 +18,7 @@ Routes:
 
 ## Tech
 - Next.js 15 (App Router) + TypeScript, React 19.
-- Tailwind v4; design.md tokens encoded as CSS variables in `src/app/globals.css` (`@theme`). Single blue `#0066cc`, 17px body, 8px grid, SF Pro/Inter stack, radii (lg 18px cards, pill CTAs), one product-shadow token.
+- Tailwind v4; `design.md` Paper & Ink tokens encoded as CSS variables in `src/app/globals.css` (`@theme`). Warm ink `#37352F`, hairline `#E9E9E7`, cream `#F7F6F3`, marketing coral `#EB5757`, in-app blue `#2EAADC`, 3–8px angular radii, Inter/Pretendard stack.
 - `react-markdown` + `remark-math` + `rehype-katex` (+ katex CSS) for concept `body_md`.
 
 ## Structure
@@ -430,3 +430,68 @@ decision-inline-editor.md 추보로 정정 확정). 값은 디자인 토큰 enum
 **mock/api 분기**: mock(DATA_SOURCE=mock)은 diag-core-v1 뱅크 사상(read-only, status=published 고정, 정답·해설 포함) — 전이 버튼 비활성 + "API 모드에서 사용 가능" 캡션. **mock 모드 /admin 정책 변경**: 기존 "콘솔 미제공" 안내 카드 → 읽기 전용 콘솔 렌더(상단바 배지 "mock · 읽기 전용"). api 모드 역할 가드(instructor/org_admin/super_admin)는 기존 그대로.
 
 **검증**: `npx tsc --noEmit`·`npm run build` 통과. 신규 라우트 없음(/admin 내 뷰) — qa-integration은 mock 정책 변경분과 admin diagnostics 경계면 확인 요망.
+
+## 2026-07-20 — static_output 렌더 가시성 개선 (CellOutput 공용화)
+
+**배경**: 사용자 피드백 "출력이 실제 출력처럼 안 보이고 선이 얇다". 출력 렌더가 CodeIllustration/StudyView/OutputPanel 3벌 중복(라벨 11px vs 12px 불일치 포함).
+
+**변경**:
+- 신규 `components/notebook/CellOutput.tsx` — static_output 공용 렌더러. `attached`(기본): 코드 셀 프레임 하단 섹션(border-t 구분선), `standalone`: 문제 풀기용 단독 프레임. 라벨 12px/600 + 상태 점(success/danger — 상태 점만 원형 허용), 출력 텍스트 text-ink, 표면 `bg-code-inline`(#EBECED), 에러는 err-surface/err-border 유지.
+- 코드+출력 = 한 실행 단위: CodeIllustration·StudyView의 코드 박스와 출력을 `rounded-md border-muted(#9B9A97) bg-surface-code` 단일 프레임으로 통합(주피터 In/Out 구조). 헤어라인 → 잉크 톤(ink-muted) 1px 승격.
+- CodeSkeleton(문제 풀기 코드 캔버스) 테두리도 border-muted로 통일. OutputPanel은 reveal 로직만 유지하고 CellOutput(standalone)에 위임 — reveal placeholder는 border-dashed border-faint로 강화.
+
+**검증**: tsc·roundtrip-check 0 회귀. Playwright(chrome)로 3노출면 실렌더 확인 — 개념 code 블록(math.optimization s/1, mock), 코드 학습·에러 트레이스백(cv s/1·s/4), 문제 풀기 standalone(easy 즉시 공개). 신규 라우트 없음.
+
+## 2026-07-20 — 학습 페이지 레이아웃 3축 개선(전폭 2단 · TOC 오버레이 · 리사이저블 스플리터)
+
+**변경 파일**: `components/lesson/ResizableSplit.tsx`(신규 공용), `LessonView.tsx`, `SectionView.tsx`, `CurriculumToc.tsx`, `next.config.ts`(NEXT_DIST_DIR 오버라이드).
+
+1. **전폭 2단**: LessonView 2단 분기·SectionView hasPractice 분기의 `mx-auto max-w-[1280px]` 캡 제거 → `w-full px-5`(우측 SideRail 60px는 앱 셸 pr 유지). 2단 모드 헤더도 `px-5`로 본문과 좌측 정렬 일치. **개념 전용 단일 컬럼은 기존 820/860px 읽기 폭 그대로**(수학 트랙 회귀 0). 페인 내부에 읽기 폭 캡(좌 개념 860px·우 실습 980px, mx-auto) — 전폭에서 산문 행 길이 폭주 방지(design.md 학습 측정폭 기준).
+2. **TOC 오버레이 통일**: `xl:pl-[var(--toc-w)]` 본문 push 제거, 전 구간 스크림+fixed 드로어(스크림 `xl:hidden` 제거). 열림 상태 localStorage 복원(OPEN_KEY) 폐지 — 오버레이는 항상 닫힘 시작. ESC 닫기 추가(스크림 클릭과 동일). 너비 드래그·WIDTH_KEY는 유지.
+3. **ResizableSplit(공용)**: lg+ 가운데 핸들(세로 헤어라인, 호버/드래그 시 app blue=--color-primary 힌트, pill 없음). flex-basis %(CSS 변수 --split) 방식이라 양 페인 lg:sticky+독립 스크롤과 공존. 한계 30~70% 클램프, 더블클릭 50:50, localStorage `ssenbai:lesson-split` 공유(레슨/섹션 페이지 동일 키), role="separator"+aria-valuenow+좌우 화살표 2%씩. lg 미만 세로 스택에서는 핸들 숨김.
+
+**검증**: tsc·roundtrip 0 회귀. Playwright 20항목 전부 PASS(cv s/1·레슨 전폭+스플리터, 드래그 클램프/리셋/새로고침 유지, TOC 오버레이·ESC·스크림, math 단일 컬럼 유지, lg 미만 핸들 숨김). 콘솔 에러 0(기존 VisualizationFrame srcDoc 하이드레이션 경고 1건은 선재 — `typeof window` 분기, 본 변경과 무관). 신규 라우트 없음.
+
+## 2026-07-20 — 실습 존 주피터 워크스페이스 재구성(데스크+시트 · In/Out 거터 · 리사이즈 그래버)
+
+**변경 파일**: `components/notebook/NotebookDesk.tsx`(신규), `StudyView.tsx`, `CellOutput.tsx`, `OutputPanel.tsx`, `ProblemView.tsx`, `lesson/LessonView.tsx`, `lesson/SectionView.tsx`, `lesson/ResizableSplit.tsx`, `app/globals.css`(토큰 3종).
+
+1. **존 분리 — 회색 데스크 + 흰 노트북 시트**: 우측 실습 페인 전체를 `NotebookDesk`로 감쌈 — 데스크 `--color-desk`(#EBECED, 신규 토큰·code-inline 계열) 위에 흰 시트(rounded-lg + shadow-card = 1px 링+얕은 그림자). 크림(canvas-soft)은 코드 표면(surface-code)과 겹쳐 분리감이 죽어 배제. 데스크는 스크롤 컨테이너 유일 자식 + `lg:min-h-[calc(100vh-32px)]`(페인 max-h와 동일)로 시트가 짧아도 끊기지 않음. 적용: LessonView(PracticePane)·SectionView(SectionPractice — 접힘 "이전 단계 보기" 포함 시트 안). 좌측 개념 페인·수학 단일 컬럼은 무변경.
+2. **주피터 셀 문법(StudyView)**: `In [n]:` 거터(우정렬 mono 11.5px/600, `--color-jup-in` #0B6E99 네이비) + 코드 박스(rounded-md border-muted bg-surface-code 유지), `Out[n]:` 거터 신설(`--color-jup-out` #D9730D 적갈). 마크다운 셀은 박스 제거 → 시트 위 산문(pl-[68px] 거터 정렬). In/Out 번호 연속(inCounter 유지). ProblemView 마크다운도 산문화, BlockCell 프레임·팔레트·거터 상호작용은 기존 유지.
+3. **CellOutput variant API**: `standalone` bool → `variant: "attached"|"standalone"|"jupyter"`. jupyter+비에러 = 맨 `<pre>`(프레임·라벨 없음 — Out 거터가 출력임을 말하므로 "출력 (stdout)" 라벨은 중복이라 제거, 주피터 관례), 에러만 상태 점+라벨 유지한 err 프레임. attached(개념 CodeIllustration)·standalone(OutputPanel) 렌더는 종전과 동일.
+4. **리사이즈 그래버**: ResizableSplit 디바이더 세로 중앙에 상시 그래버 마크(h-12 w-[5px] rounded-full — 스크롤바 썸 시각 언어) — 평시 dot-idle(#C4C3C0) → 호버 muted → 드래그/포커스 app blue. 기존 클램프·더블클릭·저장·키보드·col-resize 동작 불변.
+
+**검증**: tsc·roundtrip 0 회귀. Playwright 실렌더 — cv s/1(데스크+시트·In/Out 거터·그래버·호버 블루), s/4(에러 트레이스백 Out[n] 거터+err 프레임 정상), 레슨 페이지 문제 풀기 모드 동일 구조, math.optimization s/1(mock :3100 별도 distDir → 검증 후 종료) 단일 컬럼 회귀 0. 콘솔 에러 0(레슨 페이지 VisualizationFrame srcDoc 하이드레이션 경고 1건은 선재·기지). :3000 api 서버는 미변경 유지. 신규 라우트 없음 — qa-integration은 CellOutput variant 계약(3 소비처)·NotebookDesk 래핑 경계 확인 요망.
+
+## 2026-07-20 — 주피터 워크스페이스 사용자 피드백 5건 보완
+
+**변경 파일**: `notebook/NotebookDesk.tsx`(header 슬롯), `PracticePane.tsx`(데스크 조립 이관+prelude), `SectionPractice.tsx`, `StudyView.tsx`, `CellOutput.tsx`, `CodeSkeleton.tsx`, `OutputPanel.tsx`, `BlockCell.tsx`, `BlockPalette.tsx`, `ProblemView.tsx`, `lesson/LessonView.tsx`, `lesson/SectionView.tsx`, `lesson/ResizableSplit.tsx`, `concept/CodeIllustration.tsx`.
+
+1. **곡률 축소**: 시트·데스크·코드 셀 박스·출력 프레임(standalone)·CodeSkeleton·BlockCell 프레임·팔레트·"이전 단계 보기" 접힘 블록 전부 `rounded-slot`(3px)로 통일(주피터의 각진 감각 — 4px보다 3px 선택). CellOutput attached는 프레임 3px − border 1px = `rounded-b-[2px]`.
+2. **헤더 문구**: PracticePane study 모드 라벨 "실습 · 코드 학습" → "코드로 이해하기"(문제 풀기 모드는 "실습 · 문제 풀기" 유지). HomeV2·MLSectionPreview의 동일 문자열은 별도 정적 화면이라 범위 외(무변경).
+3. **상단 흰 띠 제거 — 구조 재편**: 페인 헤더를 시트 안(bg-canvas sticky)에서 **데스크 위로 이동** — NotebookDesk에 `header` 슬롯(sticky top-0 bg-desk) 신설, 헤더가 모드 상태에 의존하므로 데스크+시트 조립을 PracticePane으로 이관(LessonView·SectionView의 NotebookDesk 래핑 제거, SectionPractice는 접힘 컨텍스트를 `prelude` prop으로 시트 안에 전달). SectionView 우측 페인 `mt-7` 제거로 데스크가 페인 상단부터 시작. 스크롤 시 헤더가 회색 위에 고정 — 흰 띠 0(스크린샷 확인).
+4. **리사이즈 거터 재구성**: 1px 라인+dot-idle 그래버(안 보인다는 피드백) → **가시적 거터 밴드 12px(bg-desk, mx-1 흰 갭으로 윤곽)** + 중앙 그래버 바 5×48px 상시 `bg-muted`(#9B9A97), 호버/드래그/포커스 app blue. 드래그 중 거터는 accent-surface. 클램프·더블클릭·localStorage·키보드·aria 불변. 확대 스크린샷으로 그래버 상시 가시 확인(computed bg rgb(155,154,151) 실측).
+5. **개념 code 블록 미니 주피터**: CodeIllustration을 hairline 카드 → "회색 데스크(rounded-slot bg-desk) + 흰 시트(shadow-card)" 소형 워크스페이스로 재구성, 시트 안은 우측과 같은 셀 문법(잉크 테두리 코드 박스 + attached 출력). **In/Out 거터는 생략** — (a) 개념 예시는 세션 실행 순서가 없어 In[n] 번호 시맨틱 불성립·빈 프롬프트는 "실행 대기" 오독 여지, (b) 좁은 개념 페인에서 60px 거터가 가독폭 잠식. explanation_md는 시트 밖 흰 종이(개념 산문이므로). LockBadge·EditableMarkdown·DictHintBadge 경로 보존. visual·formula·text 블록 무변경.
+
+**검증**: `npx tsc --noEmit`·`node scripts/roundtrip-check.mjs` PASS(회귀 0). Playwright — cv s/1(top·페인 스크롤 sticky·호버 블루·문제 풀기 모드), s/2(prelude 시트 안), s/4(에러 Out 거터+err 프레임), 레슨 페이지 문제 풀기, math.optimization s/1(mock :3100 별도 distDir `.next-mock` → 검증 후 서버 종료·디렉터리 삭제; 데스크 radius 3px·separator 0=단일 컬럼 회귀 0). 콘솔 에러 0(선재 viz iframe 하이드레이션 경고 1건 기지). :3000 api dev 서버 무변경 유지.
+
+## 2026-07-20 — 주피터 워크스페이스 사용자 피드백 4건 재보완
+
+**변경 파일**: `notebook/NotebookDesk.tsx`(header 슬롯 제거), `notebook/PracticePane.tsx`(헤더 시트 안 이동), `concept/CodeIllustration.tsx`(빈 거터+해설 재결합), `lesson/ResizableSplit.tsx`(9px 도트 그립 핸들), `lesson/LessonView.tsx`·`lesson/SectionView.tsx`(주석 정리만).
+
+1. **모드 헤더 시트 안 이동**: NotebookDesk header 슬롯 폐지 → PracticePane이 h2("코드로 이해하기"/"실습 · 문제 풀기")를 시트 첫 요소로 렌더. **sticky 안 함** — 시트 안 sticky 흰 바는 스크롤 시 회색 데스크 위 "흰 띠"로 재발하는 구조라, 노트북 문서 제목처럼 함께 스크롤. 데스크 상단 회색 채움은 NotebookDesk 패딩 유지(스크롤 스크린샷으로 흰 띠 0 확인).
+2. **개념 code 블록 해설 재결합**: explanation_md를 시트 안 코드+출력 아래 hairline 구분선 뒤로 복귀(코드-해설 한 묶음, 사용자 결정). EditableMarkdown·LockBadge 경로 보존.
+3. **개념 code 블록 빈 거터**: `In [ ]:`/`Out[ ]:`(번호 공란) 거터 신설 — 색·폰트 우측 StudyView와 동일(--color-jup-in/out, mono 11.5px 우정렬). 거터 폭 60→**50px** 소폭 축소(공란 프롬프트는 7자 고정 ≈48px + 개념 페인이 좁음 — 한 줄 렌더 실측 확인). 출력은 CellOutput jupyter variant(우측과 동일 문법).
+4. **리사이즈 핸들 레퍼런스 스펙**: 12px bg-desk 밴드+그래버 바 → **9px 스트립 + 중앙 2열×4행 3px 도트 그립(⋮⋮) 상시 표시**. 평시 스트립 투명(도트 muted), 호버·포커스·**드래그 중 --color-accent-surface(#DDEBF1)** 틴트(신규 hex 0). 드래그 범위 30~**68%**(MAX_RATIO 0.68 — 저장값 0.68 초과분은 로드 시 기본 50%로 폴백), col-resize·더블클릭 리셋·전역 커서/선택 방지·키보드·localStorage 불변.
+
+**검증**: tsc·roundtrip PASS(회귀 0). Playwright — cv s/1(시트 내 헤더 DOM firstChild+bg-canvas, 도트 그립 확대 가시, 스크롤 상태 흰 띠 0, 드래그 중 computed bg rgb(221,235,241) 실측, 클램프 30/68·더블클릭 50·핸들 폭 9px 실측), s/2(prelude+헤더 시트 안 공존), 레슨 페이지 문제 풀기 회귀(h2·BlockCell·에러 트레이스백 정상), math.optimization s/1(mock :3100 `.next-mock` → 종료·삭제; separator 0=단일 컬럼 회귀 0, In[ ]/Out[ ] 각 1·색 실측 rgb(11,110,153)/rgb(217,115,13)·한 줄 렌더·해설 시트 안 결합). 참고: 거터 computed font-weight 500은 선재 `:where(.font-mono)` 전역 규칙(unlayered)이 유틸리티를 이기는 리포 공통 현상 — 좌우 동일 적용이라 통일성 충족. 콘솔 에러: cv s/1·math 0, s/2·레슨 각 1건(선재 viz srcDoc 하이드레이션 경고, 기지). :3000 api dev 서버 무변경.
+
+## 2026-07-20 — 리사이즈 핸들 레퍼런스 이미지 스펙 재개선(밴드+∥ 그립+뷰포트 추종)
+
+**변경 파일**: `lesson/ResizableSplit.tsx` 단일.
+
+1. **스트립 밴드화**: 투명 스트립 → **bg-surface-muted(#F7F6F3) + 좌우 1px border-border-input(#D3D1CB)**. 색 근거: 스트립은 좌 흰 종이(#FFF)·우 회색 데스크(#EBECED) 둘 다와 구분돼야 함 — surface-muted가 그 사이 warm 중간 톤. 테두리는 hairline(#E9E9E7)이 데스크 #EBECED와 delta ~2로 우측 융합 → 기존 회색 border 토큰 중 양쪽과 뚜렷한 border-input 채택(신규 hex 0). 호버·포커스·드래그 틴트 accent-surface(#DDEBF1)는 유지(밴드 위에 덮임).
+2. **그립 ∥**: 2열×4행 도트(⋮⋮) → **세로 줄 2개(각 2×28px, 간격 3px)**, 평시 muted(#9B9A97)·호버/드래그/포커스 secondary(#787774). 9px − border 2px = 내폭 7px에 2+3+2 정합.
+3. **그립 뷰포트 추종**: absolute 스트립 중앙 고정(긴 페이지에서 스크롤 시 화면 이탈) → **`sticky top:calc(50vh - 14px)`** — 그립이 항상 뷰포트 세로 중앙을 따라오고 스트립 상·하단에서는 sticky 한계로 스트립 안에 머문다. 스트립 자체는 self-stretch 전체 높이 유지. 드래그 30~68% 클램프·더블클릭 50 리셋·col-resize·전역 커서/선택 방지·키보드·localStorage 전부 불변.
+
+**검증**: tsc·roundtrip PASS. Playwright cv s/1 — computed 실측 bg rgb(247,246,243)·border 1px rgb(211,209,203)×2·폭 9px, 그립 span 2개(2×28px, position sticky top 436px), 스크롤 0/50%/최하단 3지점 그립 centerY=450px(뷰포트 중앙) 유지 스크린샷, 드래그 50→37·드래그 중 bg 블루 틴트·좌단 클램프 30·더블클릭 50·localStorage 0.5 회귀 확인. 레슨 페이지 3지점 동일 PASS. 콘솔 에러 0. :3000 dev 서버(8000 정본) 무변경.

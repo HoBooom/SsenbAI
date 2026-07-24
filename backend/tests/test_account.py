@@ -171,7 +171,7 @@ async def test_activity_summary(client, db_session, seeded):
             UserCellState(
                 user_id=user.id,
                 cell_id=c.id,
-                framework="pytorch",
+                stack="pytorch",
                 difficulty="medium" if i == 0 else "easy",
                 status="correct",
                 attempts=i + 1,

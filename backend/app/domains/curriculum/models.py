@@ -21,6 +21,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, PKMixin, TimestampMixin
+from app.domains.curriculum.schemas import STACK_CHECK_SQL
 from app.shared.ltree import LtreeType
 
 
@@ -71,17 +72,26 @@ class Lesson(PKMixin, TimestampMixin, Base):
     key_concepts: Mapped[Any | None] = mapped_column(JSONB)
     ai_links: Mapped[Any | None] = mapped_column(JSONB)
     sub_topics: Mapped[Any | None] = mapped_column(JSONB)  # 0005 — [{title, summary}]
+    # 0014 — "관련 개념 같이보기"(content-schema §2): [{lesson_id, note?}], 없으면 NULL(키 생략 왕복)
+    related_lessons: Mapped[Any | None] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(20), server_default=text("'draft'"))
     content_version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
     concept: Mapped[Any | None] = mapped_column(JSONB)
     applied: Mapped[Any | None] = mapped_column(JSONB)
     viz_index: Mapped[Any | None] = mapped_column(JSONB)
     viz_assets: Mapped[Any | None] = mapped_column(JSONB)  # 0006 — {viz_id: html}
+    # 0012 — 콘텐츠 디렉터리에 golden/이 실재하는가. manifest의 golden 선언 근거.
+    # [P-Gate 자산] MVP는 골든을 사용하지 않으므로 신규 레슨은 전부 false다.
+    has_golden: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     # 0008 (F-CONTENT-001) 인라인 편집 최근 편집자 귀속. updated_at(TimestampMixin)은 낙관적 잠금 토큰.
     updated_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     deleted_at: Mapped[datetime | None]
 
-    notebook: Mapped[Notebook | None] = relationship(back_populates="lesson")
+    # passive_deletes — 자식 삭제는 DB의 ON DELETE CASCADE에 위임한다.
+    # 미설정 시 ORM이 부모 삭제 전 자식 FK를 NULL로 UPDATE해 NOT NULL 위반이 난다.
+    notebook: Mapped[Notebook | None] = relationship(
+        back_populates="lesson", passive_deletes=True
+    )
 
 
 class Notebook(PKMixin, TimestampMixin, Base):
@@ -93,9 +103,12 @@ class Notebook(PKMixin, TimestampMixin, Base):
     schema_version: Mapped[str] = mapped_column(
         String(20), server_default=text("'notebook.v1'")
     )
+    # 0013 (F-CONTENT-001 슬라이스4) 노트북 인라인 편집 편집자 귀속.
+    # updated_at(TimestampMixin)은 **개념과 분리된** 노트북 전용 낙관적 잠금 토큰이다(계약 §2.5).
+    updated_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
 
     lesson: Mapped[Lesson] = relationship(back_populates="notebook")
-    cells: Mapped[list[Cell]] = relationship(back_populates="notebook")
+    cells: Mapped[list[Cell]] = relationship(back_populates="notebook", passive_deletes=True)
 
 
 class Cell(PKMixin, TimestampMixin, Base):
@@ -117,28 +130,36 @@ class Cell(PKMixin, TimestampMixin, Base):
     deleted_at: Mapped[datetime | None]
 
     notebook: Mapped[Notebook] = relationship(back_populates="cells")
-    variants: Mapped[list[CellVariant]] = relationship(back_populates="cell")
+    variants: Mapped[list[CellVariant]] = relationship(back_populates="cell", passive_deletes=True)
 
 
 class CellVariant(PKMixin, TimestampMixin, Base):
     __tablename__ = "cell_variants"
     __table_args__ = (
+        CheckConstraint(STACK_CHECK_SQL, name="ck_cell_variants_stack"),
         CheckConstraint(
-            "framework IN ('numpy','pytorch','tensorflow')",
-            name="ck_cell_variants_framework",
+            "role IN ('practice','scratch')",
+            name="ck_cell_variants_role",
         ),
         CheckConstraint(
             "difficulty IN ('easy','medium','hard')",
             name="ck_cell_variants_difficulty",
         ),
         UniqueConstraint(
-            "cell_id", "framework", "difficulty",
-            name="uq_cell_variants_cell_id_framework_difficulty",
+            "cell_id", "stack", "difficulty",
+            name="uq_cell_variants_cell_id_stack_difficulty",
         ),
+        Index("ix_cell_variants_cell_id_position", "cell_id", "position"),
     )
 
     cell_id: Mapped[UUID] = mapped_column(ForeignKey("cells.id", ondelete="CASCADE"))
-    framework: Mapped[str] = mapped_column(String(20))
+    stack: Mapped[str] = mapped_column(String(24))
+    role: Mapped[str] = mapped_column(String(10), server_default=text("'practice'"))
+    # 같은 셀 안 구현 표시 순서(= JSON 배열 인덱스). implementations[]/archived_implementations[]
+    # 각 배열에서 0부터 매겨진다 — 직렬화도 배열별로 정렬하므로 충돌 없음.
+    position: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    # true면 implementations[]가 아니라 archived_implementations[]로 직렬화(보존·미렌더).
+    archived: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     difficulty: Mapped[str] = mapped_column(String(10))
     full_solution: Mapped[str] = mapped_column(Text)
     slots: Mapped[Any] = mapped_column(JSONB)
@@ -152,6 +173,9 @@ class CellVariant(PKMixin, TimestampMixin, Base):
 
 
 class GoldenOutput(PKMixin, TimestampMixin, Base):
+    """[P-Gate 자산] MVP 미사용 — 캐시 축의 `framework`는 이번 stack 이관에서 **의도적으로 유예**한다
+    (계약 notebook-implementations-migration.md §7). P-Gate 착수 시 `stack`으로 정렬한다."""
+
     __tablename__ = "golden_outputs"
     __table_args__ = (
         CheckConstraint(

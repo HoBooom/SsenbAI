@@ -1,0 +1,44 @@
+<!-- global-local-explanations-v2 (section global-local-explanations). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
+<div id="global_local_explanations_v2_root">
+<style>
+  #global_local_explanations_v2_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
+    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
+  #global_local_explanations_v2_root *{box-sizing:border-box;}
+  #global_local_explanations_v2_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
+  #global_local_explanations_v2_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
+  #global_local_explanations_v2_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
+  #global_local_explanations_v2_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
+    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
+  #global_local_explanations_v2_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
+  #global_local_explanations_v2_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
+  #global_local_explanations_v2_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
+  #global_local_explanations_v2_root table.cmp th,#global_local_explanations_v2_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
+  #global_local_explanations_v2_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
+  #global_local_explanations_v2_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
+  #global_local_explanations_v2_root table.cmp tr.hi td:first-child{font-weight:800;}
+  #global_local_explanations_v2_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
+</style>
+<h2>global 설명 도구 지도</h2>
+<p class="sub">계수·permutation·PDP는 순위가 비슷해도 서로 다른 질문에 답합니다. 도구를 선택하세요.</p>
+<div class="btns" role="group"><button data-i="0" aria-pressed="true">계수</button><button data-i="1" aria-pressed="false">permutation</button><button data-i="2" aria-pressed="false">PDP</button></div>
+<div class="content" id="global_local_explanations_v2_root_c"></div>
+<div class="cap" id="global_local_explanations_v2_root_cap"></div>
+<script>
+(function(){
+  var S=[{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>측정 대상</th><th>필요 데이터</th><th>상관 위험</th><th>인과 주장</th></tr></thead><tbody><tr class=\"hi\"><td>계수(coefficient)</td><td>방향·크기(스케일 조건부)</td><td>학습된 파라미터</td><td>높음(스케일·다중공선성)</td><td>불가</td></tr><tr><td>permutation</td><td>held-out 성능 의존</td><td>평가 분할·지표</td><td>높음(대체 특징)</td><td>불가</td></tr><tr><td>PDP</td><td>평균 예측 반응</td><td>전체 행 강제 grid</td><td>높음(비현실 조합)</td><td>불가</td></tr></tbody></table>",c:"계수: 방향은 보이지만 스케일·연결함수 조건에서만 유효합니다."},{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>측정 대상</th><th>필요 데이터</th><th>상관 위험</th><th>인과 주장</th></tr></thead><tbody><tr><td>계수(coefficient)</td><td>방향·크기(스케일 조건부)</td><td>학습된 파라미터</td><td>높음(스케일·다중공선성)</td><td>불가</td></tr><tr class=\"hi\"><td>permutation</td><td>held-out 성능 의존</td><td>평가 분할·지표</td><td>높음(대체 특징)</td><td>불가</td></tr><tr><td>PDP</td><td>평균 예측 반응</td><td>전체 행 강제 grid</td><td>높음(비현실 조합)</td><td>불가</td></tr></tbody></table>",c:"permutation: 평가 성능에 대한 의존이며 상관 특징에서 과소평가됩니다."},{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>측정 대상</th><th>필요 데이터</th><th>상관 위험</th><th>인과 주장</th></tr></thead><tbody><tr><td>계수(coefficient)</td><td>방향·크기(스케일 조건부)</td><td>학습된 파라미터</td><td>높음(스케일·다중공선성)</td><td>불가</td></tr><tr><td>permutation</td><td>held-out 성능 의존</td><td>평가 분할·지표</td><td>높음(대체 특징)</td><td>불가</td></tr><tr class=\"hi\"><td>PDP</td><td>평균 예측 반응</td><td>전체 행 강제 grid</td><td>높음(비현실 조합)</td><td>불가</td></tr></tbody></table>",c:"PDP: 평균 반응 곡선이지만 상관 특징에서 비현실 조합을 만듭니다."}];
+  var root=document.getElementById("global_local_explanations_v2_root");
+  var c=document.getElementById("global_local_explanations_v2_root_c");
+  var cap=document.getElementById("global_local_explanations_v2_root_cap");
+  var btns=root.querySelectorAll("button");
+  function draw(i){
+    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
+    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
+  }
+  for(var j=0;j<btns.length;j++){
+    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
+  }
+  draw(0);
+})();
+</script>
+</div>

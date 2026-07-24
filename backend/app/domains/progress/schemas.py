@@ -4,11 +4,11 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.domains.curriculum.schemas import Difficulty, Framework
+from app.domains.curriculum.schemas import Difficulty, Stack
 
 
 class CellState(BaseModel):
-    framework: Framework
+    stack: Stack
     difficulty: Difficulty
     correct_at: str  # ISO datetime
 
@@ -27,7 +27,7 @@ class ProgressDoc(BaseModel):
 class ProgressUpdate(BaseModel):
     lesson_id: str
     cell_id: str  # cell_key
-    framework: Framework
+    stack: Stack
     difficulty: Difficulty
     correct: Literal[True]
 

@@ -1,0 +1,815 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "split-roles-cards",
+      "title": "세 방의 역할 카드 — fit·choose·report",
+      "asset": "split-roles-cards.html",
+      "type": "interactive",
+      "bound_section": "train-val-test-split",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 480
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "test-budget-gauge",
+      "title": "test 예산 계기판 — 반복 확인의 적응",
+      "type": "frames",
+      "bound_section": "train-val-test-split",
+      "frames": {
+        "default_state": "stage-1",
+        "aspect_ratio": "16:9",
+        "source": "src/test-budget-gauge.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "stage-1",
+            "label": "1단계 — 예산 1회, 미열람",
+            "frame": "frames/test-budget-gauge/stage-1.webp",
+            "alt": "test 예산이 1회 남아 있고 아직 아무것도 열람하지 않은 초기 상태"
+          },
+          {
+            "id": "stage-2",
+            "label": "2단계 — 1회 열람",
+            "frame": "frames/test-budget-gauge/stage-2.webp",
+            "alt": "test 점수를 한 번 확인해 예산이 소진되고 첫 경고가 표시된 상태"
+          },
+          {
+            "id": "stage-3",
+            "label": "3단계 — 열람 후 feature 변경",
+            "frame": "frames/test-budget-gauge/stage-3.webp",
+            "alt": "test 점수를 본 뒤 feature를 바꿔 test가 튜닝에 사용된 것으로 표시된 상태"
+          },
+          {
+            "id": "stage-4",
+            "label": "4단계 — 재열람·예산 소진",
+            "frame": "frames/test-budget-gauge/stage-4.webp",
+            "alt": "test를 다시 열람해 예산이 완전히 소진되고 최종 점수로 취급할 수 없다는 경고가 남은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "two-stage-split-ratio",
+      "title": "두 번 분할이 만드는 60/20/20",
+      "asset": "two-stage-split-ratio.html",
+      "type": "interactive",
+      "bound_section": "train-val-test-split",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 460
+      },
+      "design_tokens": "inherit",
+      "params": {
+        "n": 100,
+        "test_size": 0.2,
+        "val_of_dev": 0.25
+      }
+    },
+    {
+      "id": "split-audit-panel",
+      "title": "split audit 패널 — 행 수와 타깃 비율",
+      "type": "frames",
+      "bound_section": "train-val-test-split",
+      "frames": {
+        "default_state": "seed-42",
+        "aspect_ratio": "16:9",
+        "source": "src/split-audit-panel.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "seed-42",
+            "label": "seed 42",
+            "frame": "frames/split-audit-panel/seed-42.webp",
+            "alt": "seed 42의 비층화 3분할: 행 수 341/114/114, 양성 비율 0.633/0.614/0.623"
+          },
+          {
+            "id": "seed-1",
+            "label": "seed 1",
+            "frame": "frames/split-audit-panel/seed-1.webp",
+            "alt": "seed 1의 비층화 3분할: 행 수 341/114/114로 같지만 양성 비율은 0.619/0.649/0.632"
+          },
+          {
+            "id": "seed-7",
+            "label": "seed 7",
+            "frame": "frames/split-audit-panel/seed-7.webp",
+            "alt": "seed 7의 비층화 3분할: 행 수 341/114/114로 같은데 양성 비율은 0.592/0.711/0.649로 크게 흔들림"
+          }
+        ]
+      }
+    },
+    {
+      "id": "selection-log-report",
+      "title": "선택 로그와 최종 보고",
+      "type": "frames",
+      "bound_section": "train-val-test-split",
+      "frames": {
+        "default_state": "evaluating",
+        "aspect_ratio": "16:9",
+        "source": "src/selection-log-report.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "evaluating",
+            "label": "1단계 — 후보 평가",
+            "frame": "frames/selection-log-report/evaluating.webp",
+            "alt": "C=0.01/0.1/1.0의 validation 점수 0.939/0.974/0.991을 채우는 중이고 test 박스는 잠겨 있는 상태"
+          },
+          {
+            "id": "selected",
+            "label": "2단계 — C 확정",
+            "frame": "frames/selection-log-report/selected.webp",
+            "alt": "validation 최고인 C=1.0을 선택으로 확정했으나 test 박스는 아직 잠겨 있는 상태"
+          },
+          {
+            "id": "report",
+            "label": "3단계 — test 보고",
+            "frame": "frames/selection-log-report/report.webp",
+            "alt": "선택이 끝난 뒤 test 박스가 열려 test accuracy 0.982가 한 번만 공개된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "row-shuffle-baskets",
+      "title": "행 카드 섞기 — random 배치",
+      "type": "frames",
+      "bound_section": "random-stratified-group-split",
+      "frames": {
+        "default_state": "seed-10",
+        "aspect_ratio": "16:9",
+        "source": "src/row-shuffle-baskets.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "seed-10",
+            "label": "seed 10",
+            "frame": "frames/row-shuffle-baskets/seed-10.webp",
+            "alt": "seed 10 random 분할: 20개 행 중 test에 양성(1)이 0개로 한 클래스가 통째로 빠진 상태"
+          },
+          {
+            "id": "seed-0",
+            "label": "seed 0",
+            "frame": "frames/row-shuffle-baskets/seed-0.webp",
+            "alt": "seed 0 random 분할: 같은 16:4 구성인데 test 양성이 2개로 배치가 달라진 상태"
+          },
+          {
+            "id": "seed-3",
+            "label": "seed 3",
+            "frame": "frames/row-shuffle-baskets/seed-3.webp",
+            "alt": "seed 3 random 분할: test 양성이 1개로 seed마다 구성 비율이 흔들리는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "stratify-ratio-mirror",
+      "title": "random과 stratified 비율 거울",
+      "type": "frames",
+      "bound_section": "random-stratified-group-split",
+      "frames": {
+        "default_state": "random",
+        "aspect_ratio": "16:9",
+        "source": "src/stratify-ratio-mirror.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "random",
+            "label": "random",
+            "frame": "frames/stratify-ratio-mirror/random.webp",
+            "alt": "seed 10 random: 전체 20%(4/20)인 양성이 test에 0개, 비율 0.000으로 무너진 상태"
+          },
+          {
+            "id": "stratified",
+            "label": "stratified",
+            "frame": "frames/stratify-ratio-mirror/stratified.webp",
+            "alt": "seed 10 stratified: test에 양성 1개가 들어가 전체와 같은 0.200 비율이 보존된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "group-measurement-placement",
+      "title": "사람별 반복 측정 배치",
+      "type": "frames",
+      "bound_section": "random-stratified-group-split",
+      "frames": {
+        "default_state": "random",
+        "aspect_ratio": "16:9",
+        "source": "src/group-measurement-placement.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "random",
+            "label": "random",
+            "frame": "frames/group-measurement-placement/random.webp",
+            "alt": "random 분할: 고객 A·C·D의 측정이 train과 test 양쪽에 흩어져 개체가 중복된 상태"
+          },
+          {
+            "id": "group",
+            "label": "group",
+            "frame": "frames/group-measurement-placement/group.webp",
+            "alt": "group 분할: 고객 C 전체가 통째로 test로 이동해 train/test group 교집합이 빈 집합인 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "group-stratify-tension",
+      "title": "두 제약의 줄다리기",
+      "type": "frames",
+      "bound_section": "random-stratified-group-split",
+      "frames": {
+        "default_state": "fold-a",
+        "aspect_ratio": "16:9",
+        "source": "src/group-stratify-tension.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fold-a",
+            "label": "fold A",
+            "frame": "frames/group-stratify-tension/fold-a.webp",
+            "alt": "fold A: group 중복 0을 지키지만 train과 test의 양성 비율 차이가 큰 상태"
+          },
+          {
+            "id": "fold-b",
+            "label": "fold B",
+            "frame": "frames/group-stratify-tension/fold-b.webp",
+            "alt": "fold B: group 중복 0을 유지하면서 비율 차이를 줄였으나 완전히 0으로는 못 맞춘 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "deployment-question-tree",
+      "title": "배포 질문 → 분할 결정 트리",
+      "asset": "deployment-question-tree.html",
+      "type": "interactive",
+      "bound_section": "random-stratified-group-split",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 500
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "time-reversal-shuffle",
+      "title": "random 섞기의 시간 역전",
+      "type": "frames",
+      "bound_section": "time-based-split",
+      "frames": {
+        "default_state": "ordered",
+        "aspect_ratio": "16:9",
+        "source": "src/time-reversal-shuffle.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "ordered",
+            "label": "순서 분할",
+            "frame": "frames/time-reversal-shuffle/ordered.webp",
+            "alt": "12개 월 카드를 시간 순서대로 train과 test로 나눠 train이 test보다 앞선 상태"
+          },
+          {
+            "id": "shuffled",
+            "label": "무작위 분할",
+            "frame": "frames/time-reversal-shuffle/shuffled.webp",
+            "alt": "무작위로 섞어 train에 늦은 달이, test에 이른 달이 섞여 시간이 역전된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cutoff-timeline",
+      "title": "cutoff 문이 있는 시간선",
+      "asset": "cutoff-timeline.html",
+      "type": "interactive",
+      "bound_section": "time-based-split",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 440
+      },
+      "design_tokens": "inherit",
+      "params": {
+        "start": "2024-01-01",
+        "days": 10,
+        "cutoff": "2024-01-08"
+      }
+    },
+    {
+      "id": "label-horizon-gap",
+      "title": "label horizon과 gap",
+      "type": "frames",
+      "bound_section": "time-based-split",
+      "frames": {
+        "default_state": "no-gap",
+        "aspect_ratio": "16:9",
+        "source": "src/label-horizon-gap.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "no-gap",
+            "label": "gap 없음",
+            "frame": "frames/label-horizon-gap/no-gap.webp",
+            "alt": "gap이 없어 cutoff 직전 30일의 라벨 구간이 validation 기간과 겹쳐 미래 정답이 새는 상태"
+          },
+          {
+            "id": "with-gap",
+            "label": "gap 있음",
+            "frame": "frames/label-horizon-gap/with-gap.webp",
+            "alt": "train 끝과 validation 시작 사이에 30일 gap을 둬 라벨 구간 겹침이 사라진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "expanding-vs-rolling",
+      "title": "expanding과 rolling 창",
+      "type": "frames",
+      "bound_section": "time-based-split",
+      "frames": {
+        "default_state": "expanding",
+        "aspect_ratio": "16:9",
+        "source": "src/expanding-vs-rolling.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "expanding",
+            "label": "expanding",
+            "frame": "frames/expanding-vs-rolling/expanding.webp",
+            "alt": "expanding window: train 시작점은 고정되고 끝만 늘어나 과거를 누적 학습하는 상태"
+          },
+          {
+            "id": "rolling",
+            "label": "rolling",
+            "frame": "frames/expanding-vs-rolling/rolling.webp",
+            "alt": "rolling window: train 시작점도 함께 이동해 오래된 과거를 버리고 최근만 학습하는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "backtest-score-calendar",
+      "title": "backtest 점수 달력",
+      "type": "frames",
+      "bound_section": "time-based-split",
+      "frames": {
+        "default_state": "overall",
+        "aspect_ratio": "16:9",
+        "source": "src/backtest-score-calendar.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "overall",
+            "label": "전체 요약",
+            "frame": "frames/backtest-score-calendar/overall.webp",
+            "alt": "6개 fold 오차를 달력에 이어 전체 평균으로 요약해 안정적으로 보이는 상태"
+          },
+          {
+            "id": "recent-3",
+            "label": "최근 3개",
+            "frame": "frames/backtest-score-calendar/recent-3.webp",
+            "alt": "최근 3개 fold만 강조해 평균 뒤에 숨은 최근 성능 하락 패턴이 드러난 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dummy-three-strategies",
+      "title": "Dummy 세 사람",
+      "type": "frames",
+      "bound_section": "baseline-models",
+      "frames": {
+        "default_state": "most-frequent",
+        "aspect_ratio": "16:9",
+        "source": "src/dummy-three-strategies.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "most-frequent",
+            "label": "most_frequent",
+            "frame": "frames/dummy-three-strategies/most-frequent.webp",
+            "alt": "most_frequent 전략: feature와 무관하게 늘 최빈 클래스만 예측하는 리본"
+          },
+          {
+            "id": "stratified",
+            "label": "stratified",
+            "frame": "frames/dummy-three-strategies/stratified.webp",
+            "alt": "stratified 전략: train 클래스 비율에 따라 무작위로 예측을 뿌리는 리본"
+          },
+          {
+            "id": "uniform",
+            "label": "uniform",
+            "frame": "frames/dummy-three-strategies/uniform.webp",
+            "alt": "uniform 전략: 클래스를 균등 확률로 무작위 예측하는 리본"
+          }
+        ]
+      }
+    },
+    {
+      "id": "accuracy-balance-mirror",
+      "title": "accuracy와 balanced accuracy 두 거울",
+      "type": "frames",
+      "bound_section": "baseline-models",
+      "frames": {
+        "default_state": "most-frequent",
+        "aspect_ratio": "16:9",
+        "source": "src/accuracy-balance-mirror.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "most-frequent",
+            "label": "most_frequent",
+            "frame": "frames/accuracy-balance-mirror/most-frequent.webp",
+            "alt": "most_frequent: accuracy 0.629로 높아 보이지만 balanced accuracy 0.500으로 소수 클래스를 다 놓친 상태"
+          },
+          {
+            "id": "stratified",
+            "label": "stratified",
+            "frame": "frames/accuracy-balance-mirror/stratified.webp",
+            "alt": "stratified: accuracy 0.517·balanced accuracy 0.477로 두 지표가 모두 낮게 드러난 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "baseline-ladder",
+      "title": "Dummy → 규칙 → 현재 업무 사다리",
+      "type": "frames",
+      "bound_section": "baseline-models",
+      "frames": {
+        "default_state": "dummy",
+        "aspect_ratio": "16:9",
+        "source": "src/baseline-ladder.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "dummy",
+            "label": "Dummy",
+            "frame": "frames/baseline-ladder/dummy.webp",
+            "alt": "1단 Dummy: feature 없이 라벨 분포만 쓰는 가장 낮은 기준선"
+          },
+          {
+            "id": "rule",
+            "label": "규칙",
+            "frame": "frames/baseline-ladder/rule.webp",
+            "alt": "2단 규칙: 예측 시점에 아는 특징 하나로 만든 규칙 기준선"
+          },
+          {
+            "id": "business",
+            "label": "현재 업무",
+            "frame": "frames/baseline-ladder/business.webp",
+            "alt": "3단 현재 업무: 지금 운영 중인 방식을 그대로 재현한 도입 판단 기준선"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metric-ranking-shift",
+      "title": "지표 변경에 따른 순위 변화",
+      "type": "frames",
+      "bound_section": "baseline-models",
+      "frames": {
+        "default_state": "by-accuracy",
+        "aspect_ratio": "16:9",
+        "source": "src/metric-ranking-shift.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "by-accuracy",
+            "label": "accuracy 정렬",
+            "frame": "frames/metric-ranking-shift/by-accuracy.webp",
+            "alt": "accuracy로 정렬한 Dummy·규칙·모델 리더보드 순위"
+          },
+          {
+            "id": "by-f1",
+            "label": "F1 정렬",
+            "frame": "frames/metric-ranking-shift/by-f1.webp",
+            "alt": "F1으로 정렬하자 accuracy 1위와 다른 후보가 위로 올라온 순위"
+          },
+          {
+            "id": "by-cost",
+            "label": "업무 비용 정렬",
+            "frame": "frames/metric-ranking-shift/by-cost.webp",
+            "alt": "업무 비용으로 정렬해 또 다른 후보가 1위가 된 순위"
+          }
+        ]
+      }
+    },
+    {
+      "id": "baseline-contract-card",
+      "title": "baseline 계약서",
+      "type": "frames",
+      "bound_section": "baseline-models",
+      "frames": {
+        "default_state": "distance-rule",
+        "aspect_ratio": "16:9",
+        "source": "src/baseline-contract-card.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "distance-rule",
+            "label": "거리 규칙",
+            "frame": "frames/baseline-contract-card/distance-rule.webp",
+            "alt": "거리≥20km 규칙 계약: 이름·입력·규칙·적용 기간·지표가 모두 채워진 판정 가능 상태"
+          },
+          {
+            "id": "business-topk",
+            "label": "업무 상위 100",
+            "frame": "frames/baseline-contract-card/business-topk.webp",
+            "alt": "지난주 상위 100 업무 baseline 계약: 필드가 채워져 같은 기간·지표로 비교 가능한 상태"
+          },
+          {
+            "id": "leaky-rule",
+            "label": "적용 시점 없음",
+            "frame": "frames/baseline-contract-card/leaky-rule.webp",
+            "alt": "적용 기간이 비어 누수 여부를 판정할 수 없다는 경고가 뜬 미완성 계약 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "target-copy-detour",
+      "title": "정답 복사 우회로",
+      "asset": "target-copy-detour.html",
+      "type": "interactive",
+      "bound_section": "leakage-catalog",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 480
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "full-vs-asof-aggregate",
+      "title": "전체 집계와 as-of 집계",
+      "type": "frames",
+      "bound_section": "leakage-catalog",
+      "frames": {
+        "default_state": "full",
+        "aspect_ratio": "16:9",
+        "source": "src/full-vs-asof-aggregate.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "full",
+            "label": "전체 집계",
+            "frame": "frames/full-vs-asof-aggregate/full.webp",
+            "alt": "total_spend를 1~12월 전체로 집계해 3월 예측에 4~12월 미래 구매가 섞인 상태"
+          },
+          {
+            "id": "as-of",
+            "label": "as-of 집계",
+            "frame": "frames/full-vs-asof-aggregate/as-of.webp",
+            "alt": "as-of 집계로 3월 직전까지만 합산해 미래 거래가 빠진 안전한 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scaler-crossing-split",
+      "title": "split 경계를 넘는 scaler",
+      "type": "frames",
+      "bound_section": "leakage-catalog",
+      "frames": {
+        "default_state": "wrong",
+        "aspect_ratio": "16:9",
+        "source": "src/scaler-crossing-split.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "wrong",
+            "label": "scale → split",
+            "frame": "frames/scaler-crossing-split/wrong.webp",
+            "alt": "전체에 먼저 fit해 test 평균을 가리키는 화살표가 train scaler로 들어오는 잘못된 순서"
+          },
+          {
+            "id": "right",
+            "label": "split → fit train",
+            "frame": "frames/scaler-crossing-split/right.webp",
+            "alt": "split을 먼저 하고 train에만 fit해 test 분포가 변환에 새지 않는 올바른 순서"
+          }
+        ]
+      }
+    },
+    {
+      "id": "selection-max-boxplot",
+      "title": "test 반복 열람과 우연 최대값",
+      "type": "frames",
+      "bound_section": "leakage-catalog",
+      "frames": {
+        "default_state": "k-1",
+        "aspect_ratio": "16:9",
+        "source": "src/selection-max-boxplot.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "k-1",
+            "label": "후보 1",
+            "frame": "frames/selection-max-boxplot/k-1.webp",
+            "alt": "후보 1개일 때 최대 점수 분포의 중앙값이 약 0.800인 상태"
+          },
+          {
+            "id": "k-10",
+            "label": "후보 10",
+            "frame": "frames/selection-max-boxplot/k-10.webp",
+            "alt": "후보 10개일 때 최대 점수 중앙값이 약 0.829로 올라간 상태"
+          },
+          {
+            "id": "k-100",
+            "label": "후보 100",
+            "frame": "frames/selection-max-boxplot/k-100.webp",
+            "alt": "후보 100개일 때 최대 점수 중앙값이 약 0.849까지 올라가 우연한 최고가 뽑히는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feature-lifecycle-cards",
+      "title": "feature 생애주기 카드",
+      "type": "frames",
+      "bound_section": "leakage-catalog",
+      "frames": {
+        "default_state": "age",
+        "aspect_ratio": "16:9",
+        "source": "src/feature-lifecycle-cards.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "age",
+            "label": "age (배포 가능)",
+            "frame": "frames/feature-lifecycle-cards/age.webp",
+            "alt": "age 카드: 통화 전에 값이 있어 deployable True로 판정된 상태"
+          },
+          {
+            "id": "call-duration",
+            "label": "call_duration (차단)",
+            "frame": "frames/feature-lifecycle-cards/call-duration.webp",
+            "alt": "call_duration 카드: 통화 종료 후에만 알 수 있어 deployable False로 차단된 상태"
+          },
+          {
+            "id": "accepted-offer",
+            "label": "accepted_offer (차단)",
+            "frame": "frames/feature-lifecycle-cards/accepted-offer.webp",
+            "alt": "accepted_offer 카드: 결과 이후에 생겨 target을 복사한 값으로 차단된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "leakage-score-cliff",
+      "title": "누수 제거 전후 점수 절벽",
+      "type": "frames",
+      "bound_section": "leakage-catalog",
+      "frames": {
+        "default_state": "honest",
+        "aspect_ratio": "16:9",
+        "source": "src/leakage-score-cliff.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "honest",
+            "label": "honest feature",
+            "frame": "frames/leakage-score-cliff/honest.webp",
+            "alt": "honest feature만 쓴 정직한 모델의 test accuracy 0.567 상태"
+          },
+          {
+            "id": "with-post-outcome",
+            "label": "post-outcome 포함",
+            "frame": "frames/leakage-score-cliff/with-post-outcome.webp",
+            "alt": "타깃을 소음과 함께 복사한 post-outcome feature를 넣어 test accuracy가 1.000으로 치솟은 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "growing-train-cards",
+      "title": "자라는 train 카드 묶음",
+      "type": "frames",
+      "bound_section": "generalization-diagnostics",
+      "frames": {
+        "default_state": "size-91",
+        "aspect_ratio": "16:9",
+        "source": "src/growing-train-cards.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "size-91",
+            "label": "91개 (20%)",
+            "frame": "frames/growing-train-cards/size-91.webp",
+            "alt": "train 91개(20%)로 학습해 5-fold 점수를 낸 상태"
+          },
+          {
+            "id": "size-227",
+            "label": "227개 (50%)",
+            "frame": "frames/growing-train-cards/size-227.webp",
+            "alt": "train 227개(50%)로 다시 학습해 5-fold 점수를 낸 상태"
+          },
+          {
+            "id": "size-455",
+            "label": "455개 (100%)",
+            "frame": "frames/growing-train-cards/size-455.webp",
+            "alt": "train 455개(100%)로 다시 학습해 5-fold 점수를 낸 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "learning-gap-ribbon",
+      "title": "격차 리본",
+      "type": "frames",
+      "bound_section": "generalization-diagnostics",
+      "frames": {
+        "default_state": "gap-view",
+        "aspect_ratio": "16:9",
+        "source": "src/learning-gap-ribbon.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "train-view",
+            "label": "train 점수",
+            "frame": "frames/learning-gap-ribbon/train-view.webp",
+            "alt": "표본 91→455에서 train 점수 0.993→0.989를 보여 주는 곡선"
+          },
+          {
+            "id": "valid-view",
+            "label": "validation 점수",
+            "frame": "frames/learning-gap-ribbon/valid-view.webp",
+            "alt": "표본 91→455에서 validation 점수 0.972→0.981로 오르는 곡선"
+          },
+          {
+            "id": "gap-view",
+            "label": "gap 리본",
+            "frame": "frames/learning-gap-ribbon/gap-view.webp",
+            "alt": "두 곡선 사이 gap이 0.022→0.014→0.009로 좁아지는 리본"
+          }
+        ]
+      }
+    },
+    {
+      "id": "extrapolation-fan",
+      "title": "다음 데이터 크기 예상 구간",
+      "asset": "extrapolation-fan.html",
+      "type": "interactive",
+      "bound_section": "generalization-diagnostics",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 460
+      },
+      "design_tokens": "inherit"
+    },
+    {
+      "id": "seed-scatter",
+      "title": "seed 결과 점군",
+      "type": "frames",
+      "bound_section": "generalization-diagnostics",
+      "frames": {
+        "default_state": "all-seeds",
+        "aspect_ratio": "16:9",
+        "source": "src/seed-scatter.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "all-seeds",
+            "label": "전체 보고",
+            "frame": "frames/seed-scatter/all-seeds.webp",
+            "alt": "seed 0~9의 accuracy 점 0.937~0.979와 평균 0.958±0.012 리본을 함께 보여 주는 상태"
+          },
+          {
+            "id": "best-only",
+            "label": "최고만 보고",
+            "frame": "frames/seed-scatter/best-only.webp",
+            "alt": "최고 0.979 한 점만 강조해 분포를 감춘 잘못된 보고 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "improvement-vs-variation-scale",
+      "title": "향상폭과 변동폭 저울",
+      "type": "frames",
+      "bound_section": "generalization-diagnostics",
+      "frames": {
+        "default_state": "compare",
+        "aspect_ratio": "16:9",
+        "source": "src/improvement-vs-variation-scale.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "compare",
+            "label": "세 막대 비교",
+            "frame": "frames/improvement-vs-variation-scale/compare.webp",
+            "alt": "모델 향상 0.003이 seed 표준편차 0.012와 업무 기준 0.010보다 짧은 세 막대 비교"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -96,7 +96,7 @@ async def test_cell_update_union_still_works(client, db_session, seeded):
     _, headers = await _user(client, db_session, "sect-cellreg@t.dev")
     body = {
         "lesson_id": CV_LESSON, "cell_id": "cell-data-load",
-        "framework": "pytorch", "difficulty": "easy", "correct": True,
+        "stack": "pytorch", "difficulty": "easy", "correct": True,
     }
     res = await client.put("/me/progress", json=body, headers=headers)
     assert res.status_code == 204

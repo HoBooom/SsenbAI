@@ -1,0 +1,44 @@
+<!-- permutation-pdp-ale-v1 (section permutation-pdp-ale). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
+<div id="permutation_pdp_ale_v1_root">
+<style>
+  #permutation_pdp_ale_v1_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
+    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
+  #permutation_pdp_ale_v1_root *{box-sizing:border-box;}
+  #permutation_pdp_ale_v1_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
+  #permutation_pdp_ale_v1_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
+  #permutation_pdp_ale_v1_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
+  #permutation_pdp_ale_v1_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
+    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
+  #permutation_pdp_ale_v1_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
+  #permutation_pdp_ale_v1_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
+  #permutation_pdp_ale_v1_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
+  #permutation_pdp_ale_v1_root table.cmp th,#permutation_pdp_ale_v1_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
+  #permutation_pdp_ale_v1_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
+  #permutation_pdp_ale_v1_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
+  #permutation_pdp_ale_v1_root table.cmp tr.hi td:first-child{font-weight:800;}
+  #permutation_pdp_ale_v1_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
+</style>
+<h2>세 inspection 조작 비교</h2>
+<p class="sub">같은 표에 permutation·PDP·ALE가 서로 다른 조작을 가합니다. 도구를 선택하세요.</p>
+<div class="btns" role="group"><button data-i="0" aria-pressed="true">permutation</button><button data-i="1" aria-pressed="false">PDP</button><button data-i="2" aria-pressed="false">ALE</button></div>
+<div class="content" id="permutation_pdp_ale_v1_root_c"></div>
+<div class="cap" id="permutation_pdp_ale_v1_root_cap"></div>
+<script>
+(function(){
+  var S=[{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>조작</th><th>반사실 질문</th><th>산식</th></tr></thead><tbody><tr class=\"hi\"><td>permutation</td><td>한 열을 무작위로 섞음</td><td>이 열이 없다면 성능은?</td><td>baseline − 섞은 뒤 지표</td></tr><tr><td>PDP</td><td>모든 행의 그 특징을 grid 값으로 강제</td><td>모두 v라면 평균 예측은?</td><td>평균 predict(강제 행)</td></tr><tr><td>ALE</td><td>구간 안 실제 행만 low/high 경계로 복사</td><td>이 구간에서 국소 변화는?</td><td>평균(predict(high)−predict(low)) 누적</td></tr></tbody></table>",c:"permutation: 열과 목표의 관계를 깨고 평가 지표의 감소를 봅니다."},{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>조작</th><th>반사실 질문</th><th>산식</th></tr></thead><tbody><tr><td>permutation</td><td>한 열을 무작위로 섞음</td><td>이 열이 없다면 성능은?</td><td>baseline − 섞은 뒤 지표</td></tr><tr class=\"hi\"><td>PDP</td><td>모든 행의 그 특징을 grid 값으로 강제</td><td>모두 v라면 평균 예측은?</td><td>평균 predict(강제 행)</td></tr><tr><td>ALE</td><td>구간 안 실제 행만 low/high 경계로 복사</td><td>이 구간에서 국소 변화는?</td><td>평균(predict(high)−predict(low)) 누적</td></tr></tbody></table>",c:"PDP: 한 특징을 grid 값으로 강제해 평균 반응을 봅니다(상관 시 비현실 조합)."},{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>조작</th><th>반사실 질문</th><th>산식</th></tr></thead><tbody><tr><td>permutation</td><td>한 열을 무작위로 섞음</td><td>이 열이 없다면 성능은?</td><td>baseline − 섞은 뒤 지표</td></tr><tr><td>PDP</td><td>모든 행의 그 특징을 grid 값으로 강제</td><td>모두 v라면 평균 예측은?</td><td>평균 predict(강제 행)</td></tr><tr class=\"hi\"><td>ALE</td><td>구간 안 실제 행만 low/high 경계로 복사</td><td>이 구간에서 국소 변화는?</td><td>평균(predict(high)−predict(low)) 누적</td></tr></tbody></table>",c:"ALE: 관측 구간 안의 실제 행만 바꿔 지역 차이를 누적합니다."}];
+  var root=document.getElementById("permutation_pdp_ale_v1_root");
+  var c=document.getElementById("permutation_pdp_ale_v1_root_c");
+  var cap=document.getElementById("permutation_pdp_ale_v1_root_cap");
+  var btns=root.querySelectorAll("button");
+  function draw(i){
+    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
+    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
+  }
+  for(var j=0;j<btns.length;j++){
+    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
+  }
+  draw(0);
+})();
+</script>
+</div>

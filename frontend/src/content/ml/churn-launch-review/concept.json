@@ -1,0 +1,1319 @@
+{
+  "schema_version": "concept.v1",
+  "sections": [
+    {
+      "id": "problem-contract",
+      "title": "제품 요청을 예측 문제로 번역하기",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — “이탈을 줄여 달라”는 제품 요청을 누가·언제·무엇을 예측하고 어떤 행동으로 연결할지 검증 가능한 계약으로 바꿀 때 씁니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 처음 들어오는 학습자가 개념의 쓰임과 배울 내용을 먼저 잡도록 돕습니다. 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 제품 목표와 모델 출력은 다릅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "제품 요청을 예측 계약으로 바꾸면 모델의 책임 범위가 분명해집니다. “이탈 감소”는 제품 결과이고 모델은 고객×기준 시점의 score만 제공합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "예를 들어 연락 전략이 이탈을 오히려 자극할 수 있으므로 높은 score가 곧 제품 성공이라는 판단은 금지합니다. action owner와 비접촉 비교군이 없으면 효과 칸은 미확정으로 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "제품 결과를 모델 AUC로 대체한 packet은 HOLD합니다. 제품 담당자가 행동·대조·지연 결과 측정 계획을 보완한 뒤 다시 심의합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "problem-contract-v1",
+            "caption": "요청 번역 chain",
+            "body_md": "**무엇을 이해하나요** — 제품 목표에서 score까지 빠진 연결을 찾습니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: Iranian Churn 9→3→12 시간 계약. 변화: 목표·unit·score·action·outcome 노드를 하나씩 선택합니다. 상태 버튼 2개(full chain · goal -> outcome shortcut)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — score가 곧 이탈 감소가 아님을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### prediction unit은 고객×기준 시점입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "prediction unit은 고객 ID와 cutoff month의 조합입니다. 이 단위를 고정해야 feature와 label이 어느 시점의 누구에게 속하는지 재현할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "가족 계정 아래 여러 회선이 있거나 한 고객에게 여러 snapshot이 있으면 단순 customer row가 아닙니다. entity graph를 보고 group split 단위를 별도로 결정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "같은 고객의 다른 시점이 train과 holdout 양쪽에 섞이면 누수로 판정합니다. ID grouping evidence가 생길 때까지 HOLD합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "problem-contract-v2",
+            "caption": "prediction unit 카드",
+            "body_md": "**무엇을 이해하나요** — 행의 단위와 중복 위험을 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: customer 4명과 cutoff 2개. 변화: 동일 고객 연결 표시와 group split 상태를 전환합니다. 상태 버튼 2개(row = id x cutoff · same customer both sides)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 동일 고객이 train·holdout에 동시에 들어가는 경로를 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Iranian Churn의 시간축을 그대로 읽습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Iranian Churn 계약은 처음 9개월을 관찰하고 이어지는 3개월 gap 뒤 month-12 churn을 label로 둡니다. gap은 모델 score를 행동으로 옮길 시간을 확보합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "month 10 사용량처럼 label에 가까운 값은 예측력이 높아 보여도 금지 feature입니다. gap 길이를 바꾸려면 기존 실험의 수정이 아니라 새 문제 계약으로 심의합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "feature timestamp가 cutoff를 넘는 행이 하나라도 나오면 시간 gate를 실패시킵니다. 해당 열 제거와 lineage 재생성 뒤 전 fixture를 다시 실행합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "problem-contract-v3",
+            "caption": "9개월 -> 3개월 gap -> label",
+            "body_md": "**무엇을 이해하나요** — 관찰·gap·label 경계를 한눈에 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 월 1~12. 변화: 선택 feature의 available month를 옮겨 cutoff 통과 여부를 봅니다. 상태 버튼 3개(feature @ month 8 · feature @ month 9 (cutoff) · feature @ month 10 (STOP))로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — month 10 feature가 빨간 경계를 넘으면 누수임을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### label 정의에는 상태와 시점을 넣습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "label은 ‘언젠가 이탈’이 아니라 month-12 시점의 명시적 업무 상태입니다. 계약 종료·장기 정지·복귀·유예를 어떤 값으로 둘지 versioned rule로 기록합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "정지 뒤 복귀한 고객처럼 하나의 이벤트로 확정하기 어려운 사례는 unknown으로 남길 수 있습니다. unknown을 임의 negative로 바꾸면 비용표와 calibration이 왜곡됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "label SQL과 원 이벤트 표본이 일치하지 않으면 모델 심의를 시작하지 않습니다. label owner가 규칙·예외·정정 version을 승인해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "problem-contract-v4",
+            "caption": "label decision tree",
+            "body_md": "**무엇을 이해하나요** — 모호한 이탈 정의를 명시적 규칙으로 바꿉니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 네 고객 상태 이벤트. 변화: cancel·정지·복귀·unknown policy를 선택합니다. 상태 버튼 4개(contract ended -> 1 · long suspension -> 1 · returned -> 0 · ambiguous -> unknown)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 같은 고객 이벤트도 policy에 따라 label이 달라짐을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### actionability가 없는 feature는 제거 후보입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "feature eligibility는 생성 시점·serving 가용성·privacy·정책 허용을 함께 봅니다. 예측력이 높다는 사실만으로 사용을 허용하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "연락 뒤 생긴 상담 코드나 month 10 payment는 시점상 금지입니다. 민감 속성은 slice 감사에는 필요해도 score 입력에는 허용되지 않을 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "available_at이나 권한 owner가 비어 있는 열은 제거 후보가 아니라 gate 미결 상태입니다. 데이터 steward가 사용 근거를 채울 때까지 HOLD합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "problem-contract-v5",
+            "caption": "feature availability ledger",
+            "body_md": "**무엇을 이해하나요** — feature의 생성 시점·사용 목적·민감성을 함께 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: feature 다섯 개. 변화: cutoff·privacy 허용·serving SLA 조건을 켜고 끕니다. 상태 버튼 3개(raw ledger · cutoff applied · privacy applied)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 정확해 보여도 cutoff 뒤 생성된 열은 탈락함을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### threshold는 비즈니스 비용 계약입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "threshold는 score를 연락 행동으로 바꾸는 정책입니다. FP 연락 비용·FN 이탈 손실·상담 capacity를 같은 동결 합성 단위로 비교합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "비용 단가는 실제 회사 수치가 아니며 threshold 0.3의 낮은 fixture cost를 실제 정책으로 복사할 수 없습니다. complaint limit이나 일일 capacity가 비용 최저점보다 우선할 수도 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "비용 출처·capacity·abstain 경로가 없으면 threshold 결정을 보류합니다. 승인된 값으로 packet을 교체하고 동일 계산을 다시 실행합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "problem-contract-v6",
+            "caption": "threshold 비용 곡선",
+            "body_md": "**무엇을 이해하나요** — score threshold와 행동 비용을 연결합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: score·label·FP 2·FN 10. 변화: threshold를 0.3·0.5·0.7로 바꿉니다. 상태 버튼 3개(threshold 0.3 · threshold 0.5 · threshold 0.7)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 최고 accuracy와 최저 비용 threshold가 다를 수 있음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 성공 기준에는 모델과 제품 지표가 모두 필요합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "출시 전 증거는 AUC·calibration·slice처럼 offline 항목이고, retention·complaint는 label과 행동 뒤에 도착하는 제품 항목입니다. 두 층을 분리해야 미래 성과를 날조하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "초기에는 제품 결과 칸이 비어 있는 것이 정상입니다. 빈칸을 0이나 예상 향상률로 채우지 않고 관측 가능 시점을 적습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "offline metric만으로 ‘이탈이 감소했다’고 쓴 문장은 반려합니다. delayed outcome 수집 계획과 중단 기준을 추가합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "problem-contract-v7",
+            "caption": "두 층 success metric",
+            "body_md": "**무엇을 이해하나요** — offline model 지표와 출시 후 제품 지표를 분리합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: offline evidence snapshot. 변화: delayed outcome의 pending·arrived 상태를 전환합니다. 상태 버튼 2개(business pending · business arrived)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 출시 전 비어 있는 business effect 칸을 0으로 채우지 않음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Online Retail II는 transfer 비교일 뿐입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Online Retail II는 거래 재구매·휴면 계약을 비교하는 자료일 뿐 Iranian telecom label의 대체 데이터가 아닙니다. entity·반품·시간 단위가 달라 새 cutoff와 label이 필요합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Retail II에서 성공한 feature라도 telecom serving 시점에 존재하지 않을 수 있습니다. transfer note는 아이디어 출처이지 성능 evidence가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "두 dataset 지표를 한 표에서 직접 비교한 packet은 수정합니다. transfer 항목을 별도 참고 칸으로 이동합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 금지 조건과 중단 조건을 계약에 넣습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "금지 조건은 성능과 별개인 중단선입니다. 동의 없는 민감 활용, capacity 초과, mandatory security 실패는 다른 PASS로 상쇄할 수 없습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "수정 가능한 schema 결함은 HOLD지만 본질적으로 불법·비윤리적 행동 요구는 REJECT 후보입니다. 심의자가 둘을 구분해 근거를 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "중단선이 없는 계약은 승인하지 않습니다. owner·완화 조치·재심의 조건을 명시합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 prompt와 하네스는 계약 누락을 찾습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "2026 AI prompt는 unit·cutoff·gap·label·action·cost·금지 조건의 누락과 모순을 찾는 보조자입니다. 최종 계약 서명 권한은 사람에게 남습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "AI가 제안한 비용이나 제품 효과는 출처 없는 숫자이므로 evidence가 아닙니다. harness가 동결 fixture와 schema만 실행합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "prompt 산문과 실행 packet이 다르면 HOLD합니다. 사람이 차이를 해소하고 hash가 맞는 새 packet을 제출합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-18-01-timeline",
+        "ml-18-01-threshold-cost"
+      ]
+    },
+    {
+      "id": "data-room-audit",
+      "title": "데이터룸 감사",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 모델 결과를 보기 전에 데이터 provenance·시간 경계·중복·결측·label 생성·권한을 evidence packet으로 감사할 때 씁니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 처음 들어오는 학습자가 개념의 쓰임과 배울 내용을 먼저 잡도록 돕습니다. 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 데이터룸은 파일 목록보다 lineage입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "데이터룸 감사는 파일 존재 확인이 아니라 source에서 label까지 lineage를 따라가는 작업입니다. 그래야 한 score가 어느 snapshot과 규칙에서 나왔는지 되짚을 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "CSV가 같아 보여도 추출 query나 timezone이 다르면 다른 packet입니다. source owner와 query hash가 없는 행은 lineage 단절로 판단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "끊긴 edge가 있으면 모델 결과를 보지 않고 HOLD합니다. 데이터 owner가 source·query·snapshot hash를 연결해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "data-room-audit-v1",
+            "caption": "lineage graph",
+            "body_md": "**무엇을 이해하나요** — row 출처를 역추적합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: source·snapshot·feature row·label 네 노드. 변화: 선택 row의 lineage edge 완전성을 전환합니다. 상태 버튼 2개(all edges present · missing edge)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 끊긴 lineage edge를 찾습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### snapshot 시점을 고정합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "snapshot은 추출 시점·row count·schema·hash로 봉인합니다. 재실행 때 같은 이름의 최신 파일을 조용히 읽지 않게 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "사후 정정이 필요한 경우 기존 snapshot을 덮지 않고 새 version을 만듭니다. holdout 결과와 다른 snapshot의 통계를 섞지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "hash나 generated_at이 서로 다른 evidence가 한 packet에 있으면 HOLD합니다. 단일 snapshot으로 전 표를 재생성합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "data-room-audit-v2",
+            "caption": "snapshot seal",
+            "body_md": "**무엇을 이해하나요** — 동결 시점과 hash를 확인합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: snapshot timestamp·row count. 변화: hash 일치·불일치와 version을 전환합니다. 상태 버튼 2개(hash match · hash mismatch)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 재추출 전후 packet 혼용을 막습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 중복 entity와 중복 행을 분리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "중복 감사에서는 완전 동일 행과 동일 고객의 합법적 여러 시점을 구분합니다. 후자는 prediction unit 설계에 따라 보존될 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "customer 2의 두 행이 실제 중복인지 두 cutoff인지 timestamp 없이 판단할 수 없습니다. duplicated count만 보고 자동 삭제하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "중복 key 정의가 없으면 제거 script를 실행하지 않습니다. entity·cutoff composite key와 보존 규칙을 먼저 승인합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "data-room-audit-v3",
+            "caption": "중복 matrix",
+            "body_md": "**무엇을 이해하나요** — 중복 종류를 구분합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: customer·cutoff fixture. 변화: exact duplicate와 valid repeated entity 필터를 선택합니다. 상태 버튼 2개(exact duplicate · valid repeated entity)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 중복 제거 기준을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 결측은 원인·시점과 함께 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "결측은 미수집·해당 없음·수집 지연을 구분해야 합니다. 같은 NaN도 label과의 관계 및 serving 처리 방식이 다릅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "tenure 결측을 0개월로 바꾸면 신규 고객과 수집 실패가 합쳐집니다. reason code가 없으면 indicator와 slice를 검토합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "원인과 처리 owner가 없는 결측 열은 quality gate를 통과하지 못합니다. train-only imputation과 운영 missing-rate 경보를 함께 설계합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "data-room-audit-v4",
+            "caption": "결측 provenance",
+            "body_md": "**무엇을 이해하나요** — 결측 원인을 보존합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 열별 결측 row. 변화: reason code와 available_at 유무를 전환합니다. 상태 버튼 2개(reason present · reason missing)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 결측 0 대치 전 원인을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### feature month 10~12는 누수입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Iranian Churn feature는 month 1~9에만 있어야 합니다. month 10~12는 gap·label 구간이라 feature 한 행도 허용하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "집계명이 ‘최근 3개월’이어도 기준 월을 확인해야 합니다. month 10을 포함한 rolling 값은 이름만으로 발견하기 어렵습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "위반 row가 하나라도 있으면 시간 gate는 HOLD입니다. feature query를 고친 뒤 max event time 검사를 재실행합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "data-room-audit-v5",
+            "caption": "누수 달력",
+            "body_md": "**무엇을 이해하나요** — 시간 경계 위반을 찾습니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 월 1~12와 cutoff 9. 변화: feature event month를 8·9·10으로 옮깁니다. 상태 버튼 3개(feature @ month 8 · feature @ month 9 · feature @ month 10)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — month 10 feature가 차단되는지 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### label 생성 SQL도 artifact입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "label 생성 query는 모델 코드만큼 중요한 artifact입니다. month-12 churn 규칙·unknown 처리·정정 정책과 sample lineage를 저장합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "동일 고객이 cancel 후 복귀하면 최초 cancel만 볼지 month-12 상태를 볼지 결과가 달라집니다. rule version 없이 합치지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "label hash와 문서 version이 다르면 packet을 반려합니다. 원 이벤트 sample을 사람이 대조한 서명을 추가합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "data-room-audit-v6",
+            "caption": "label SQL card",
+            "body_md": "**무엇을 이해하나요** — label 생성 증거를 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: month-12 원 이벤트. 변화: label rule version과 unknown 처리 규칙을 선택합니다. 상태 버튼 2개(label matches event · label vs event mismatch)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — label과 원 이벤트를 대조합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### split은 시간·entity 경계를 지킵니다"
+          },
+          {
+            "type": "text",
+            "body_md": "split은 시간과 entity 경계를 동시에 지킵니다. 같은 고객의 다른 snapshot이 양쪽에 있지 않도록 group 기준을 사용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "시간 순 split이어도 장기 고객의 과거·미래 행이 양쪽에 남을 수 있습니다. product 목적에 맞게 new-customer 또는 future-period 일반화를 선택합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "split manifest에 entity overlap이 있으면 HOLD합니다. seed만 바꾸지 말고 grouping policy를 수정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "data-room-audit-v7",
+            "caption": "split wall",
+            "body_md": "**무엇을 이해하나요** — entity·시간 split을 확인합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: customer group과 time order. 변화: group split·row split 결과를 전환합니다. 상태 버튼 2개(no overlap · entity overlap)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 동일 고객이 양쪽에 없는지 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### privacy와 최소 수집을 확인합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "privacy 감사는 수집 최소화·목적 제한·보존 기간·접근권한을 확인합니다. 예측 가능한 열이 곧 허용 가능한 열은 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "민감 속성은 fairness slice 감사에 제한적으로 필요할 수 있으나 score 입력과 접근 role은 별도 결정입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "owner·법적 근거·삭제 SLA가 없는 열은 packet에서 제외하거나 HOLD합니다. 접근 log evidence를 요구합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Retail II 비교는 계약 차이를 기록합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Online Retail II는 거래·반품·고객 식별의 결측 패턴을 비교하는 transfer note로만 씁니다. Iranian telecom 행 통계처럼 제시하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Retail의 invoice 취소는 telecom churn과 다른 사건입니다. 같은 ‘이탈’ 이름으로 label을 합치지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "transfer 비교가 실제 품질 수치에 섞이면 표를 분리합니다. 출처와 적용 불가 조건을 명시합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 감사 실패는 모델 심의 전에 HOLD입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "data mandatory gate 실패는 모델 AUC로 상쇄할 수 없습니다. 문제 계약·lineage·시간·privacy가 모두 확인돼야 다음 심의로 넘어갑니다."
+          },
+          {
+            "type": "text",
+            "body_md": "결측률 경고처럼 수정 가능한 문제는 HOLD와 owner를 둡니다. 불법 수집 같은 본질적 문제는 REJECT 검토로 올립니다."
+          },
+          {
+            "type": "text",
+            "body_md": "실패를 warning으로 낮춘 packet은 승인하지 않습니다. 재심의 전 evidence hash와 상태를 갱신합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-18-02-row-audit",
+        "ml-18-02-time-audit"
+      ]
+    },
+    {
+      "id": "safe-pipeline-assembly",
+      "title": "안전한 파이프라인 조립",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 감사 통과 데이터가 train과 심의용 serving replay에서 같은 schema·변환·feature 순서를 쓰는지 evidence로 확인할 때 씁니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 처음 들어오는 학습자가 개념의 쓰임과 배울 내용을 먼저 잡도록 돕습니다. 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 전처리는 모델 artifact 일부입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "전처리는 모델 앞의 임시 코드가 아니라 함께 version되는 artifact입니다. raw schema에서 score까지 동일 DAG를 재현해야 train과 replay가 비교됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "모델 파일만 교체하고 encoder를 예전 version으로 두면 shape는 맞아도 의미가 바뀔 수 있습니다. artifact bundle hash를 단위로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "bundle 구성요소가 따로 version되면 HOLD합니다. pipeline 전체를 다시 직렬화하고 replay hash를 갱신합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "safe-pipeline-assembly-v1",
+            "caption": "pipeline DAG",
+            "body_md": "**무엇을 이해하나요** — fit·transform 경계를 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: usage·plan schema와 네 pipeline node. 변화: 선택 stage의 fit/transform·hash 상태를 전환합니다. 상태 버튼 2개(fit stage (train only) · transform stage (serving))로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — fit 통계가 train에서만 생김을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 수치 결측은 train 통계로 처리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "수치 결측 대치값과 scaler 통계는 train에서만 fit합니다. holdout 분포가 통계에 들어가면 성능 증거가 낙관적으로 변합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "운영 median이 바뀌었다고 serving에서 즉시 재계산하면 train 좌표계와 달라집니다. drift는 경보로 보고 재학습 절차를 따릅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "통계 source split이 증명되지 않으면 HOLD합니다. fit log에 row manifest와 statistics를 남깁니다."
+          },
+          {
+            "type": "visual",
+            "viz": "safe-pipeline-assembly-v2",
+            "caption": "train-only statistics",
+            "body_md": "**무엇을 이해하나요** — 누수 없는 통계를 확인합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: train 네 행·holdout 차단선. 변화: median·mean·scale 통계의 source split을 선택합니다. 상태 버튼 2개(leak-free · holdout leaked)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — holdout이 통계에 들어가지 않음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 범주는 unseen 값을 견뎌야 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "범주 encoder는 serving의 unseen 값을 계약대로 처리해야 합니다. 이 packet은 plan D를 error가 아닌 기존 열의 all-zero로 보냅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "all-zero가 ‘기타’와 같은 의미는 아닙니다. unseen 비율이 높아지면 score 신뢰와 product policy를 재검토합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "unseen 한 행이 전체 batch를 실패시키거나 열을 추가하면 parity 실패입니다. handle_unknown 정책과 경보를 고정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "safe-pipeline-assembly-v3",
+            "caption": "unseen category",
+            "body_md": "**무엇을 이해하나요** — 새 범주의 안전한 출력을 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: train category A/B/C. 변화: serving plan을 A와 unseen D로 전환합니다. 상태 버튼 2개(plan A -> one-hot · plan D -> all-zero)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — error 대신 고정 shape가 나옴을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### ColumnTransformer는 열 역할을 고정합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "ColumnTransformer는 열 역할과 출력 순서를 하나의 DAG에 묶습니다. numeric usage와 categorical plan이 잘못된 branch로 가지 않게 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "dtype가 object로 바뀐 usage는 범주처럼 보일 수 있습니다. 열 이름만 아니라 dtype과 nullable policy도 검사합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "branch selection이 환경마다 달라지면 HOLD합니다. explicit column list와 schema fixture를 사용합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "safe-pipeline-assembly-v4",
+            "caption": "ColumnTransformer branches",
+            "body_md": "**무엇을 이해하나요** — 열별 변환 경로를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: usage·plan 열. 변화: numeric/categorical branch 선택과 join 순서를 전환합니다. 상태 버튼 2개(column routing · joined index 0..3)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 합쳐진 열 순서를 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### feature name lineage를 저장합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "feature lineage는 변환 열을 원 열과 통계로 되돌립니다. num__usage와 plan one-hot 이름을 설명·monitoring·incident에서 공통 사용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "feature selection이나 encoder category 순서가 바뀌면 같은 index가 다른 의미를 가질 수 있습니다. 이름 없는 ndarray만 보존하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "get_feature_names_out 결과와 model input manifest가 다르면 HOLD합니다. 이름·순서·hash를 다시 맞춥니다."
+          },
+          {
+            "type": "visual",
+            "viz": "safe-pipeline-assembly-v5",
+            "caption": "feature lineage",
+            "body_md": "**무엇을 이해하나요** — 원 열과 출력 열을 연결합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 원 열 두 개. 변화: 출력 feature 네 개와 model index 연결을 선택합니다. 상태 버튼 2개(usage lineage · plan lineage)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 설명·monitoring lineage를 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### schema는 이름·dtype·순서를 검사합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "schema parity는 field set뿐 아니라 순서·dtype·nullability를 봅니다. expected와 actual의 set이 같아도 order가 다르면 score 의미가 바뀔 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "일부 framework는 이름으로 정렬하지만 이 packet은 그 동작을 가정하지 않습니다. 명시적 reorder 단계도 version된 코드여야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "순서 차이가 한 건이라도 있으면 mandatory gate는 HOLD입니다. 자동 정렬 추가 후 golden row를 재생합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "safe-pipeline-assembly-v6",
+            "caption": "schema diff",
+            "body_md": "**무엇을 이해하나요** — 순서·dtype 차이를 찾습니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: expected usage→plan. 변화: actual 순서·dtype·nullability 위반을 한 항목씩 전환합니다. 상태 버튼 2개(fields TRUE · order FALSE -> HOLD)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — set 같아도 order가 틀릴 수 있음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### batch와 single-row replay를 모두 돌립니다"
+          },
+          {
+            "type": "text",
+            "body_md": "batch replay와 single-row replay를 모두 실행합니다. 한 행에서 sparse/dense shape·unseen category·missing 처리의 serving 경계를 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "batch에서는 우연히 존재하던 category가 single request에는 없을 수 있습니다. fit을 요청마다 다시 수행하는 구현은 금지합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "single-row shape나 값이 golden output과 다르면 HOLD합니다. request schema부터 단계별 trace를 비교합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "safe-pipeline-assembly-v7",
+            "caption": "single-row replay",
+            "body_md": "**무엇을 이해하나요** — serving shape를 재현합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: fit된 preprocess와 golden request. 변화: batch 4행·single 1행 replay를 전환합니다. 상태 버튼 2개(batch (4,4) · single (1,4))로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 한 행에서도 batch와 같은 열 수를 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### artifact 로드는 보안 경계입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "artifact load는 보안 경계입니다. 허용 format·서명·checksum·최소 권한을 적용하고 임의 pickle을 신뢰하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "정확한 모델이라도 provenance 없는 artifact는 실행하지 않습니다. dependency lock과 scanner 결과도 evidence에 포함합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "서명이나 security scan이 빠지면 성능과 무관하게 HOLD합니다. 승인된 registry artifact로 교체합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### latency 값은 동결 합성 fixture입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "latency·memory 값은 반드시 측정 조건과 함께 표시합니다. 이 장의 수치는 실제 서비스 benchmark가 아니라 동결 합성 fixture입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "노트북 한 건 평균을 p95 serving latency처럼 쓰지 않습니다. 실행 장비·batch size·warmup·concurrency가 없으면 비교 불가입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "측정 provenance가 없는 latency 칸은 PASS로 채우지 않습니다. 승인 환경의 replay 결과가 생길 때까지 HOLD합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### parity 실패는 출시 심의 HOLD입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "parity 실패는 출시 심의 HOLD이며 즉석 수동 보정으로 우회하지 않습니다. 수정 뒤 같은 frozen request와 expected output을 다시 실행합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "열 순서를 회의 중 손으로 바꿔 통과시켜도 배포 코드가 바뀐 것은 아닙니다. 변경 commit과 새 hash가 필요합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "재실행 evidence가 없으면 상태를 유지합니다. owner·수정 내용·expiry가 있는 새 packet만 재심의합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-18-03-pipeline-replay",
+        "ml-18-03-schema-gate"
+      ]
+    },
+    {
+      "id": "model-threshold-review",
+      "title": "모델 심사와 threshold 결정",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 후보 모델의 baseline 대비 이득·calibration·slice·latency·설명 가능성 증거를 비교하고 행동 threshold를 합성 비용과 capacity 안에서 심의할 때 씁니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 처음 들어오는 학습자가 개념의 쓰임과 배울 내용을 먼저 잡도록 돕습니다. 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Dummy baseline은 필수입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Dummy prior baseline은 무정보 기준입니다. 모든 후보는 동일 holdout에서 이 기준을 넘어야 복잡성을 논할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "class imbalance가 심하면 accuracy는 높아도 AUC 0.5일 수 있습니다. baseline 전략과 label prevalence를 함께 기록합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "baseline run이 빠진 비교표는 HOLD합니다. 동일 split에서 Dummy를 다시 실행합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "model-threshold-review-v1",
+            "caption": "baseline ladder",
+            "body_md": "**무엇을 이해하나요** — 무정보 기준을 확인합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 동일 합성 split. 변화: Dummy·Logistic·RF·GBDT 후보를 선택합니다. 상태 버튼 4개(Dummy 0.500 · Logistic 0.858 · RF 0.914 · GBDT 0.931)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — Dummy 0.5를 기준으로 이득을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Logistic은 해석 가능한 선형 기준입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Logistic은 선형·해석 가능한 기준으로 복잡한 후보의 이득을 판단하게 합니다. preprocessing·regularization·calibration을 함께 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "계수 부호를 인과 효과로 읽지 않고 상관적 score 기여로만 해석합니다. 상호작용이 강하면 성능 한계가 있을 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "계수 lineage나 calibration evidence가 없으면 단순 모델이라는 이유로 승인하지 않습니다. 필요한 표를 보완합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "model-threshold-review-v2",
+            "caption": "Logistic evidence",
+            "body_md": "**무엇을 이해하나요** — 선형 기준 증거를 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: Logistic model·holdout. 변화: 계수 feature·calibration bin·support panel을 선택합니다. 상태 버튼 3개(coefficients · calibration bins · holdout support)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 해석과 성능을 함께 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### RF는 비선형 상호작용 후보입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Random Forest는 비선형 상호작용 후보이며 tree 수·depth·seed가 성능과 비용을 좌우합니다. n_jobs까지 재현 설정에 포함합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "AUC가 Logistic보다 높아도 작은 slice와 latency가 악화될 수 있습니다. feature importance는 고 cardinality bias도 검토합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "복잡성 설정이나 slice 결과가 없으면 HOLD합니다. 동일 packet에서 성능·비용을 다시 측정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "model-threshold-review-v3",
+            "caption": "RF complexity",
+            "body_md": "**무엇을 이해하나요** — 복잡성과 이득을 비교합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: RF seed 42. 변화: tree 수·max_depth와 동결 합성 latency row를 선택합니다. 상태 버튼 2개(small config · large config)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — RF가 더 좋더라도 비용 조건을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### GBDT는 강한 tabular 후보입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "GBDT는 tabular 자료의 강한 후보지만 실제 실행한 library와 설정만 보고합니다. 이 장은 sklearn HistGradientBoosting을 합성 fixture에서 직접 실행합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "설치되지 않은 외부 library의 점수나 latency 칸은 비워 둡니다. 다른 구현 이름을 GBDT라는 이유로 같은 run처럼 합치지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "fit log·version·output hash가 없는 결과는 삭제합니다. unavailable run을 추정값으로 채우지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "model-threshold-review-v4",
+            "caption": "GBDT provenance",
+            "body_md": "**무엇을 이해하나요** — 실행 provenance를 검증합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: sklearn HistGradientBoosting run. 변화: version·seed·fit log·hash 필드를 선택합니다. 상태 버튼 2개(all fields · missing run)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 실행 log 없는 칸은 비워 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### AUC는 ranking이고 threshold 정책이 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "AUC는 ranking 능력을 요약하지만 행동 threshold나 probability calibration을 정하지 않습니다. 비용·precision·recall·calibration은 별도 증거입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "AUC가 같아도 score scale이 달라 같은 0.5 threshold에서 action 수가 달라질 수 있습니다. threshold-free와 policy metric을 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "AUC 하나만 있는 packet은 HOLD합니다. calibration과 합성 비용표를 추가합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "model-threshold-review-v5",
+            "caption": "metric map",
+            "body_md": "**무엇을 이해하나요** — 지표 질문 범위를 구분합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 같은 score·label. 변화: AUC·calibration·cost 관점으로 전환합니다. 상태 버튼 3개(AUC = ranking · calibration = probability · cost = action)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 한 지표로 다른 질문에 답하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### slice는 전체 평균의 사각을 찾습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "slice 표는 전체 평균 아래의 tenure·plan·usage band 실패를 찾습니다. metric과 함께 support를 표시해 작은 표본 변동을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "작은 slice의 낮은 recall을 즉시 모델 결함으로 확정하지 않습니다. interval·업무 영향·data quality를 함께 검토합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "mandatory slice가 누락되거나 심각한 gap의 owner가 없으면 HOLD합니다. 원표본 gallery와 완화 계획을 요구합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "model-threshold-review-v6",
+            "caption": "slice matrix",
+            "body_md": "**무엇을 이해하나요** — 평균 아래 slice를 찾습니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: tenure·plan slice 정의. 변화: 선택 slice와 support·recall·calibration 열을 전환합니다. 상태 버튼 2개(full matrix · low-support slices)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 작은 support를 함께 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### threshold는 합성 비용과 capacity로 고릅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "threshold는 FP·FN 비용과 일일 action capacity를 동시에 만족해야 합니다. 이 장의 단가는 명시된 동결 합성 fixture입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "fixture 최저 비용 0.5를 실제 정책으로 복사할 수 없습니다. complaint limit이나 fairness constraint가 다른 threshold를 요구할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "실제 승인 단가·capacity·중단 조건이 없으면 threshold 상태는 HOLD입니다. 새 값으로 동일 계산을 실행합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "model-threshold-review-v7",
+            "caption": "threshold economics",
+            "body_md": "**무엇을 이해하나요** — threshold별 비용·행동량을 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: score·label·FP 3·FN 12. 변화: threshold 0.3·0.5·0.7을 선택합니다. 상태 버튼 3개(threshold 0.3 · threshold 0.5 · threshold 0.7)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 최저 비용과 capacity를 동시에 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### latency와 memory도 mandatory evidence입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "latency와 memory는 모델 성능과 독립인 운영 gate입니다. 표시된 dashboard 값은 합성이라 실제 benchmark를 대신하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "cold start·p95·concurrency 조건이 다르면 후보 순위가 바뀔 수 있습니다. 평균 한 값으로 SLA를 판단하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "승인 환경 측정 provenance가 없으면 latency PASS를 내리지 않습니다. replay 조건과 원 log를 요청합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### security·privacy·rollback은 metric보다 앞섭니다"
+          },
+          {
+            "type": "text",
+            "body_md": "security·privacy·rollback은 AUC로 상쇄할 수 없는 mandatory gate입니다. 하나라도 실패하면 전체 outcome은 HOLD입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "높은 성능 모델이 서명되지 않은 artifact이거나 rollback 불가라면 배포 후보가 아닙니다. 수정 가능성과 본질적 금지를 구분합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "실패 gate를 warning으로 낮추지 않습니다. owner와 재심의 evidence를 지정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 심의는 winner가 아니라 조건부 packet을 남깁니다"
+          },
+          {
+            "type": "text",
+            "body_md": "심의 결과는 단순 winner가 아니라 선택·기각 이유·조건·expiry가 있는 packet입니다. 새 data version이 오면 결론을 재사용하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "GBDT가 합성 AUC 1위여도 실제 승인 모델을 자동 결정하지 않습니다. 모든 mandatory 표가 함께 있어야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "근거가 만료되거나 hash가 섞이면 HOLD합니다. 한 version의 packet으로 재생성합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-18-04-model-evidence",
+        "ml-18-04-threshold-economics"
+      ]
+    },
+    {
+      "id": "incident-response",
+      "title": "출시 후 장애 대응",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 출시를 실제 수행하지 않고, 동결된 합성 incident packet으로 latency·error·score drift·delayed label 신호를 읽어 rollback·조사·소통 순서를 심의할 때 씁니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 처음 들어오는 학습자가 개념의 쓰임과 배울 내용을 먼저 잡도록 돕습니다. 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 장애 대응은 탐지 전에 준비합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "장애 대응은 alert가 울리기 전에 owner·pager·runbook·rollback artifact를 준비하는 일입니다. 준비 증거가 있어야 밤중에도 같은 결정을 반복할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "마지막 drill이 오래됐거나 rollback artifact가 현재 schema를 받지 못하면 ‘준비됨’이 아닙니다. 단순 문서 링크보다 실행 날짜와 결과를 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "owner·artifact·drill 중 하나라도 비면 출시 전 HOLD합니다. 담당자가 compatibility replay와 연락 경로를 갱신합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "incident-response-v1",
+            "caption": "runbook readiness",
+            "body_md": "**무엇을 이해하나요** — 대응 자산을 확인합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: owner·pager·artifact·drill 네 항목. 변화: 각 준비 상태를 PASS·MISSING·EXPIRED로 전환합니다. 상태 버튼 3개(all PASS · artifact missing · drill expired)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 준비 누락은 출시 전 HOLD입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 즉시 신호는 latency·error·traffic입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "latency·error·traffic은 label 없이 즉시 볼 수 있는 시스템 신호입니다. baseline·current·limit을 같은 window와 단위로 비교합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "traffic 급증이 latency 원인일 수 있고 error 0.04가 특정 device에만 집중될 수 있습니다. 전체 평균만으로 원인을 확정하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "mandatory limit breach 시 신규 action을 중지하고 triage를 시작합니다. device·endpoint slice와 raw log를 보존합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "incident-response-v2",
+            "caption": "즉시 신호 board",
+            "body_md": "**무엇을 이해하나요** — 즉시 breach를 찾습니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: baseline p95 80·error .01. 변화: current p95·error·traffic window를 선택합니다. 상태 버튼 2개(within limits · all breach)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 세 신호의 breach를 동시에 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### score 분포는 입력·모델 drift 신호입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "score 분포 이동은 입력 drift·pipeline skew·실제 고객 변화 중 하나일 수 있는 조사 신호입니다. baseline mean과 histogram을 함께 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "score mean 0.31→0.52가 실제 churn 증가를 뜻하지 않습니다. missing-rate·schema·feature distribution을 먼저 대조합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "원인을 모른 채 threshold만 높여 action 수를 맞추지 않습니다. pipeline replay와 input audit가 끝날 때까지 HOLD 또는 rollback합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "incident-response-v3",
+            "caption": "score drift panel",
+            "body_md": "**무엇을 이해하나요** — 분포 이동을 관찰합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: baseline score mean .31. 변화: current mean .52와 missing-rate source를 전환합니다. 상태 버튼 2개(score mean 0.31 · score mean 0.52)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — score 상승이 이탈 증가를 확정하지 않음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### churn label은 지연 도착합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Iranian Churn label은 9개월 관찰과 gap 뒤 month-12에 확정돼 즉시 도착하지 않습니다. pending week를 실패 0으로 채우면 metric이 왜곡됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "week 3·4처럼 label이 없는 기간에는 latency·error·score drift만 판단할 수 있습니다. 제품 효과는 미확정 상태로 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "pending label로 성능 회복을 선언하지 않습니다. arrival manifest를 확인하고 mature cohort만 재계산합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "incident-response-v4",
+            "caption": "delayed label lane",
+            "body_md": "**무엇을 이해하나요** — label 대기 상태를 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: week 1~4. 변화: labels_arrived를 1·0으로 바꾸며 mature cohort를 선택합니다. 상태 버튼 2개(weeks 1-2 arrived · weeks 3-4 pending)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 미도착 label 칸을 0으로 채우지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### incident timeline은 사실과 추정을 분리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "incident timeline은 관측 사실·가설·결정을 시간순으로 분리합니다. 각 행에 timestamp·owner·evidence link를 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "‘모델 drift’는 score 변화만 본 단계에서는 가설입니다. T+12 rollback처럼 실제 행위와 같은 칸에 쓰지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "사실과 추정이 섞인 timeline은 postmortem 근거로 쓰지 않습니다. raw alert에서 결정을 다시 재구성합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "incident-response-v5",
+            "caption": "incident timeline",
+            "body_md": "**무엇을 이해하나요** — 사실·결정을 시간순으로 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: T+0·5·12·30. 변화: 각 시점의 fact·hypothesis·decision lane을 엽니다. 상태 버튼 4개(T+0 alert (fact) · T+5 triage (hypothesis) · T+12 rollback (decision) · T+30 verify (fact))로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 추정이 사실 칸에 들어가지 않음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### rollback은 사전 trigger로 실행합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "rollback은 사전에 정한 error·latency·security trigger로 실행합니다. 장애 중 유리한 새 threshold를 협상하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "구모델 artifact가 현재 schema와 호환되지 않으면 rollback 자체가 위험합니다. 출시 전 compatibility fixture가 필요한 이유입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "trigger가 충족되고 healthy artifact가 검증됐으면 rollback합니다. verify 실패 시 traffic 차단과 상위 escalation으로 이동합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "incident-response-v6",
+            "caption": "rollback state machine",
+            "body_md": "**무엇을 이해하나요** — rollback 조건을 고정합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 네 상태와 error trigger .03. 변화: healthy→degraded→rollback→verify 전이를 진행합니다. 상태 버튼 4개(healthy · degraded · rollback · verify)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — error trigger 뒤 rollback으로 이동합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### security incident는 별도 escalation입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "credential·PII 의심은 성능 장애와 별도 security escalation입니다. containment·접근 차단·보안 owner 통지를 먼저 수행합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "error가 낮아도 민감 정보 노출 의심은 mandatory breach입니다. 일반 rollback만으로 이미 유출된 접근권한 문제가 끝나지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "security evidence가 미확정이면 outcome은 HOLD입니다. 보안 담당자의 containment·scope·notification 기록을 요구합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "incident-response-v7",
+            "caption": "security escalation",
+            "body_md": "**무엇을 이해하나요** — 보안 사건 분기를 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: PII·credential 두 suspect type. 변화: contain·notify·scope-confirm 단계를 진행합니다. 상태 버튼 3개(suspect · contain · notify)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — security gate가 독립 mandatory임을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### dashboard 수치는 모두 동결 합성 fixture입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "이 장의 p95 145ms·error 0.04·score mean 0.52는 모두 교육용 동결 합성 fixture입니다. 실제 dashboard나 Iranian Churn 운영 관측이 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "합성 값은 판단 규칙을 연습하기 위한 것이며 SLA나 business impact를 추정하는 데 쓸 수 없습니다. 화면에 fixture badge를 유지합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "출처 없는 값을 실제처럼 서술하면 콘텐츠를 반려합니다. 실제 심의에서는 측정 환경·query·원 log를 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### recovery 뒤 backfill과 재검증을 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "recovery 뒤에는 누락 score·중복 action·late label join을 backfill하고 재검증합니다. 서비스가 다시 응답한다고 데이터가 자동 복구된 것은 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "rollback window에 같은 고객에게 두 action이 나갔을 수 있습니다. idempotency key와 audit log로 중복을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "backfill 검증이 끝나기 전 제품 metric을 확정하지 않습니다. 수정 row count와 checksum을 evidence에 추가합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### postmortem은 gate를 갱신합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "postmortem은 개인 비난이 아니라 실패한 시스템 조건과 gate를 갱신합니다. 재발 방지 owner·기한·검증 방법을 적습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "‘주의한다’는 조치는 검증할 수 없습니다. 예를 들어 score drift와 missing-rate 동시 breach test처럼 실행 가능한 변경이어야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "새 gate가 harness에 들어가지 않으면 incident를 종료하지 않습니다. 다음 drill에서 실제로 trigger되는지 확인합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-18-05-alert-triage",
+        "ml-18-05-delayed-label"
+      ]
+    },
+    {
+      "id": "final-release-decision",
+      "title": "최종 출시 승인",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 문제·데이터·파이프라인·모델·threshold·slice·latency·security·rollback 증거를 한 표에서 확인하고 APPROVE·HOLD·REJECT 중 기록할 때 씁니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 처음 들어오는 학습자가 개념의 쓰임과 배울 내용을 먼저 잡도록 돕습니다. 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 최종 표는 이전 섹션 증거를 참조합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "최종 심의표는 앞 섹션의 evidence를 참조하는 index입니다. 회의 중 새로운 성능·latency·비용 숫자를 만들어 채우지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "서로 다른 data version의 AUC와 schema 표를 합치면 완성돼 보여도 재현되지 않습니다. 모든 링크가 같은 packet root를 가리켜야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "hash가 섞인 표는 HOLD합니다. 일관된 version에서 최종 표를 다시 생성합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "final-release-decision-v1",
+            "caption": "evidence index",
+            "body_md": "**무엇을 이해하나요** — 증거 출처를 한눈에 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: problem·data·pipeline·model·incident 다섯 packet. 변화: 선택 link의 version·hash·freshness를 엽니다. 상태 버튼 2개(links OK · link broken)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 새 숫자가 아니라 기존 증거를 참조합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### mandatory gate는 평균내지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "mandatory gate는 평균내지 않는 비타협 조건입니다. security 하나가 FAIL이면 다른 다섯 PASS가 있어도 outcome은 HOLD입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "권고 항목의 미완료와 mandatory 실패를 같은 방식으로 처리하지 않습니다. mandatory 여부 자체도 사전 승인돼야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "실패를 경고 색으로만 낮춘 표는 반려합니다. owner·수정 evidence·재심의 날짜를 기록합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "final-release-decision-v2",
+            "caption": "mandatory gate table",
+            "body_md": "**무엇을 이해하나요** — 비타협 gate를 확인합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 여섯 mandatory gate. 변화: schema·AUC·slice·latency·security·rollback status를 전환합니다. 상태 버튼 2개(all PASS · security FAIL -> HOLD)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — security FAIL 하나로 HOLD가 됨을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### APPROVE는 모든 mandatory PASS일 때만 가능합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "APPROVE는 모든 mandatory gate가 PASS이고 evidence가 유효할 때 가능한 심의 상태입니다. 코드의 APPROVE 문자열만으로 사람 서명을 대체하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "선택 항목 follow-up이 남아도 승인 가능한지는 정책에 따르지만 mandatory는 예외가 없습니다. expiry 뒤에는 자동 재사용하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "사람 reviewer와 publisher 서명이 없으면 상태를 final로 바꾸지 않습니다. 이 학습 경험은 실제 배포를 실행하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "final-release-decision-v3",
+            "caption": "APPROVE path",
+            "body_md": "**무엇을 이해하나요** — 승인 조건을 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 사람 reviewer 단계. 변화: 모든 mandatory PASS 전/후 승인 경로를 전환합니다. 상태 버튼 2개(before human sign · after human sign)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 자동 코드가 아닌 사람 서명이 마지막임을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### HOLD는 수정 가능한 정지 상태입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "HOLD는 수정 가능한 evidence gap에서 안전하게 멈추는 상태입니다. 실패 owner·필요 산출물·기한·재심의 조건을 함께 씁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "schema order나 security scan 누락은 고칠 수 있지만, 단순히 회의에서 설명했다고 PASS로 바뀌지 않습니다. 새 실행 evidence가 필요합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "owner나 재심의 기준 없는 HOLD는 방치 상태입니다. ticket·expiry·검증 명령을 연결합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "final-release-decision-v4",
+            "caption": "HOLD repair lane",
+            "body_md": "**무엇을 이해하나요** — 수정·재심의 경로를 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 실패 security gate. 변화: owner 지정·새 evidence·재심의 날짜 상태를 진행합니다. 상태 버튼 3개(failed gate · owner + due · re-review)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — HOLD가 실패 은폐가 아닌 안전 정지임을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### REJECT는 문제 계약 자체가 부적절할 때 기록합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "REJECT는 문제 계약 자체가 금지 사용·법적 불가·행동 불가능과 충돌할 때 검토합니다. 모델 품질이 낮다는 이유만으로 바로 REJECT하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "수정 가능한 AUC 부족은 HOLD와 재설계일 수 있습니다. 반면 동의 없는 불이익 자동화는 성능 개선으로 해결되지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "REJECT 근거와 적용 범위를 사람이 기록합니다. 다른 합법적 문제로 재정의할 때 새 계약에서 시작합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "final-release-decision-v5",
+            "caption": "REJECT boundary",
+            "body_md": "**무엇을 이해하나요** — 문제 계약 중단 경계를 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: 세 중단 사유. 변화: 금지 사용·법적 불가·행동 불가 근거를 선택합니다. 상태 버튼 3개(prohibited use · legally impossible · action impossible)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 수정 가능한 품질 문제와 본질적 금지를 구분합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### evidence freshness와 hash를 확인합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "evidence freshness는 generated_at·expires_at·data/model version·digest로 확인합니다. 오래된 security scan과 최신 모델을 섞지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "내용이 같아 보여도 canonical JSON 순서가 다르면 digest가 달라질 수 있으므로 serialization 계약을 고정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "만료 또는 digest mismatch가 있으면 HOLD합니다. 원본 packet을 다시 봉인하고 모든 링크를 갱신합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "final-release-decision-v6",
+            "caption": "freshness seal",
+            "body_md": "**무엇을 이해하나요** — packet 최신성을 검증합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: canonical packet. 변화: generated_at·expires_at·digest match 상태를 전환합니다. 상태 버튼 2개(digest match · expired / mismatch)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — hash가 다른 packet 혼용을 막습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### security·privacy·rollback은 독립 gate입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "security·privacy·rollback은 모델 metric과 독립인 mandatory gate입니다. 셋 중 하나라도 비어 있으면 승인 표는 완전하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "rollback PASS는 구 artifact 존재만이 아니라 current schema compatibility와 drill 성공을 뜻합니다. privacy PASS도 목적 제한을 포함합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "독립 owner의 evidence가 없으면 HOLD합니다. 모델 담당자가 대신 서명하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "final-release-decision-v7",
+            "caption": "security triad",
+            "body_md": "**무엇을 이해하나요** — 독립 안전 gate를 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 고정: security·privacy·rollback 세 gate. 변화: 각 owner의 PASS·FAIL·MISSING을 전환합니다. 상태 버튼 2개(three PASS · rollback missing)로 상태를 바꿔 가며 비교합니다.\n\n**무엇을 관찰하나요** — 모델 metric과 별개로 모두 PASS해야 함을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Online Retail II는 transfer note로만 남깁니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Online Retail II는 transfer 비교 note이며 Iranian Churn 최종 증거를 대신하지 않습니다. 다른 도메인의 성공 사례는 승인 gate가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "거래 재구매와 telecom churn은 entity·label·시간 계약이 다릅니다. 참고 링크를 mandatory 표의 evidence 칸에 넣지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "transfer 자료가 gate 근거로 쓰였으면 제거하고 Iranian packet evidence를 요청합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### AI prompt는 누락·모순을 찾는 보조자입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "2026 AI prompt는 누락·모순·hash 불일치를 찾는 보조자입니다. 승인·거부 권한과 business cost 생성 권한은 없습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "AI가 모든 gate를 PASS로 요약해도 원 링크와 실행 output이 다르면 사람은 HOLD해야 합니다. 요약보다 evidence가 우선합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "AI 출력만 있는 gate는 미제출로 취급합니다. harness 결과와 사람 reviewer를 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 승인 뒤에도 실제 배포를 수행하지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "최종 심의는 APPROVE·HOLD·REJECT 기록에서 끝나며 학습자에게 서비스를 만들거나 배포하라고 요구하지 않습니다. 실제 traffic 전환은 플랫폼 범위 밖입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "APPROVE fixture는 판단 규칙을 보여 주는 합성 사례일 뿐 현실 승인처럼 표현하지 않습니다. incident·latency·cost도 모두 frozen synthetic입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "콘텐츠가 배포 성공을 주장하면 수정합니다. release-review packet과 사람 검수 상태만 산출합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-18-06-mandatory-gates",
+        "ml-18-06-packet-digest"
+      ]
+    }
+  ]
+}

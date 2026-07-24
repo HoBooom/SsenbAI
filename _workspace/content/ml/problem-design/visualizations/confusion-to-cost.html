@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>confusion → cost — 오류를 업무 비용으로 환산</title>
+<style>
+  :root {
+    --canvas: #ffffff; --ink: #1d1d1f; --primary: #0066cc; --primary-fill: #dbe9fb;
+    --orange: #e8730c; --orange-fill: #fce4cf; --muted: #6b7280; --faint: #d3d8e0;
+    --hair: #e0e0e0; --ok: #2e7d5b;
+    --font: system-ui, -apple-system, "SF Pro Text", Inter, "Pretendard", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: 12px 16px; max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 16px; font-weight: 700; margin: 0 0 3px; }
+  p.sub { font-size: 12px; color: var(--muted); margin: 0 0 8px; line-height: 1.4; }
+  .sliders { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 8px; }
+  .sld { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
+  .sld b { color: var(--ink); font-size: 12px; }
+  .sld input { width: 190px; }
+  .cols { display: grid; grid-template-columns: 168px 1fr 196px; gap: 12px; align-items: start; }
+  .card { border: 1px solid var(--hair); border-radius: 6px; padding: 8px 10px; }
+  .card h2 { font-size: 12px; margin: 0 0 6px; font-weight: 700; }
+  .cell-list { font-size: 11px; line-height: 1.5; }
+  .cell-list .row { display: flex; gap: 6px; margin-bottom: 4px; align-items: baseline; }
+  .badge { font-family: var(--mono); font-weight: 700; padding: 0 4px; border-radius: 3px; font-size: 10px; }
+  .b-tp { color: var(--primary); background: var(--primary-fill); }
+  .b-tn { color: var(--muted); background: #eef0f3; }
+  .b-fp { color: var(--orange); background: var(--orange-fill); }
+  .b-fn { color: #c0392b; background: #f8dcd6; }
+  svg { display: block; }
+  .costcard { border: 1px solid var(--hair); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+  .costcard.cheap { border-color: var(--ok); background: #f1faf5; }
+  .costcard h3 { font-size: 12px; margin: 0 0 4px; font-weight: 700; }
+  .costcard .calc { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .costcard .tot { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .cheap-tag { color: var(--ok); font-weight: 700; font-size: 10px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>혼동행렬 → 업무 비용 — 어떤 기준선이 더 싼가?</h1>
+  <p class="sub">recency_30 규칙의 고정 오류(<b>FN=2, FP=1</b>)와 다수 클래스 always_0(<b>FN=5, FP=0</b>)을
+    비교합니다. 두 비용 슬라이더를 움직이면 <b>총비용 = FN×비용 + FP×비용</b>이 실시간으로 갱신되고,
+    더 싼 기준선이 바뀝니다.</p>
+
+  <div class="sliders">
+    <label class="sld">거짓 음성(FN) 비용 <b><span id="fnv">10</span></b>
+      <input id="fn" type="range" min="0" max="40" step="1" value="10" oninput="upd()" />
+    </label>
+    <label class="sld">거짓 양성(FP) 비용 <b><span id="fpv">2</span></b>
+      <input id="fp" type="range" min="0" max="40" step="1" value="2" oninput="upd()" />
+    </label>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>혼동행렬 · recency_30</h2>
+      <svg id="cm" width="150" height="150" viewBox="0 0 150 150" aria-label="recency_30 규칙 2x2 혼동행렬"></svg>
+    </div>
+
+    <div class="card">
+      <h2>각 칸의 실제 상황</h2>
+      <div class="cell-list">
+        <div class="row"><span class="badge b-tp">TP 3</span><span>재구매 고객을 맞게 잡아 쿠폰 발송</span></div>
+        <div class="row"><span class="badge b-fp">FP 1</span><span>재구매 안 할 고객에게 쿠폰 낭비 → <b>FP 비용</b></span></div>
+        <div class="row"><span class="badge b-fn">FN 2</span><span>재구매 고객을 놓쳐 매출 기회 상실 → <b>FN 비용</b></span></div>
+        <div class="row"><span class="badge b-tn">TN 6</span><span>아닌 고객을 맞게 제외(비용 없음)</span></div>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.45">
+        놓친 매출(FN)이 쿠폰 낭비(FP)보다 크면 규칙이 유리하고, FP 비용이 매우 커지면
+        아무에게도 안 보내는 always_0이 더 싸질 수 있습니다.</p>
+    </div>
+
+    <div>
+      <div class="costcard" id="cc-rule">
+        <h3>recency_30 <span id="cheap-rule" class="cheap-tag"></span></h3>
+        <div class="calc" id="calc-rule"></div>
+        <div class="tot" id="tot-rule"></div>
+      </div>
+      <div class="costcard" id="cc-maj">
+        <h3>always_0 (다수 클래스) <span id="cheap-maj" class="cheap-tag"></span></h3>
+        <div class="calc" id="calc-maj"></div>
+        <div class="tot" id="tot-maj"></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted)" id="verdict"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+  // fixed confusion counts
+  var RULE = { TP: 3, FP: 1, FN: 2, TN: 6 };
+  var MAJ  = { TP: 0, FP: 0, FN: 5, TN: 7 };
+
+  function el(n, a, t) { var e = document.createElementNS(NS, n);
+    for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; return e; }
+
+  function drawCM() {
+    var svg = document.getElementById('cm');
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var CW = 60, x0 = 26, y0 = 18;
+    var cells = [
+      { r: 0, c: 0, lab: 'TN', n: RULE.TN, fill: '#eef0f3', col: 'var(--muted)' },
+      { r: 0, c: 1, lab: 'FP', n: RULE.FP, fill: 'var(--orange-fill)', col: 'var(--orange)' },
+      { r: 1, c: 0, lab: 'FN', n: RULE.FN, fill: '#f8dcd6', col: '#c0392b' },
+      { r: 1, c: 1, lab: 'TP', n: RULE.TP, fill: 'var(--primary-fill)', col: 'var(--primary)' }
+    ];
+    svg.appendChild(el('text', { x: x0 + CW * 0.5, y: 12, 'font-size': 10, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-family': 'var(--mono)' }, 'pred 0'));
+    svg.appendChild(el('text', { x: x0 + CW * 1.5, y: 12, 'font-size': 10, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-family': 'var(--mono)' }, 'pred 1'));
+    svg.appendChild(el('text', { x: 12, y: y0 + CW * 0.5, 'font-size': 10, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-family': 'var(--mono)', transform: 'rotate(-90 12 ' + (y0 + CW * 0.5) + ')' }, 'act 0'));
+    svg.appendChild(el('text', { x: 12, y: y0 + CW * 1.5, 'font-size': 10, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-family': 'var(--mono)', transform: 'rotate(-90 12 ' + (y0 + CW * 1.5) + ')' }, 'act 1'));
+    cells.forEach(function (cc) {
+      var x = x0 + cc.c * CW, y = y0 + cc.r * CW;
+      svg.appendChild(el('rect', { x: x, y: y, width: CW, height: CW, fill: cc.fill,
+        stroke: 'var(--ink)', 'stroke-width': 1.8 }));
+      svg.appendChild(el('text', { x: x + CW / 2, y: y + CW / 2 + 2, 'font-size': 22, 'text-anchor': 'middle', fill: cc.col, 'font-weight': 700 }, cc.n));
+      svg.appendChild(el('text', { x: x + CW / 2, y: y + CW - 8, 'font-size': 10, 'text-anchor': 'middle', fill: cc.col, 'font-family': 'var(--mono)', 'font-weight': 700 }, cc.lab));
+    });
+  }
+
+  function upd() {
+    var fnc = +document.getElementById('fn').value;
+    var fpc = +document.getElementById('fp').value;
+    document.getElementById('fnv').textContent = fnc;
+    document.getElementById('fpv').textContent = fpc;
+
+    var ruleCost = RULE.FN * fnc + RULE.FP * fpc;
+    var majCost  = MAJ.FN * fnc + MAJ.FP * fpc;
+
+    document.getElementById('calc-rule').textContent = 'FN 2 × ' + fnc + ' + FP 1 × ' + fpc + ' =';
+    document.getElementById('tot-rule').textContent = '비용 ' + ruleCost;
+    document.getElementById('calc-maj').textContent = 'FN 5 × ' + fnc + ' + FP 0 × ' + fpc + ' =';
+    document.getElementById('tot-maj').textContent = '비용 ' + majCost;
+
+    var rc = document.getElementById('cc-rule'), mc = document.getElementById('cc-maj');
+    var tr = document.getElementById('cheap-rule'), tm = document.getElementById('cheap-maj');
+    rc.classList.remove('cheap'); mc.classList.remove('cheap'); tr.textContent = ''; tm.textContent = '';
+    var v = document.getElementById('verdict');
+    if (ruleCost < majCost) { rc.classList.add('cheap'); tr.textContent = '← 더 쌈';
+      v.innerHTML = 'recency_30이 더 쌉니다 (' + ruleCost + ' &lt; ' + majCost + ').'; }
+    else if (majCost < ruleCost) { mc.classList.add('cheap'); tm.textContent = '← 더 쌈';
+      v.innerHTML = 'always_0이 더 쌉니다 (' + majCost + ' &lt; ' + ruleCost + ') — FP 비용이 클 때.'; }
+    else { v.innerHTML = '두 기준선의 비용이 같습니다 (' + ruleCost + ').'; }
+  }
+
+  drawCM();
+  upd();
+</script>
+</body>
+</html>

@@ -1,0 +1,1300 @@
+{
+  "schema_version": "concept.v1",
+  "sections": [
+    {
+      "id": "residual-boosting",
+      "title": "잔차를 이어서 고치는 boosting",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 한 번에 완벽한 규칙을 찾기보다 이탈 확률·수요·연체액 예측의 남은 실수를 작은 트리로 순차적으로 수정할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — boosting은 약한 트리를 순서대로 더하며, 매 단계 예측이 어느 방향으로 얼마나 움직여야 손실이 줄어드는지 배웁니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 모델을 실제 문제에 끼워 넣는 4단계\n\n1. **어떤 상황, 어떤 문제인가** — 정형 데이터에서 높은 성능이 필요하고 결측·비선형·상호작용을 트리 부스팅으로 다루고 싶을 때 씁니다.\n2. **데이터 전처리** — fold 안에서 범주·결측·타깃 통계를 처리하고 불균형·시간 분할·서빙 schema를 먼저 고정합니다.\n3. **모델 파이프라인** — XGBoost·LightGBM·CatBoost 계열을 learning rate, tree 수, early stopping, calibration과 함께 비교합니다.\n4. **배포 시 고려할 점** — tree count·model size·thread·latency, missing route, 범주 drift, threshold 재보정, rollback 계약을 감시합니다.\n\n> <span data-color=\"muted\">이 흐름은 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 전체 답 대신 다음 수정량을 배웁니다"
+          },
+          {
+            "type": "text",
+            "body_md": "결정트리 한 그루는 복잡한 규칙을 만들 수 있지만 훈련표의 작은 흔들림까지 따라갈 수 있습니다. 배깅이 서로 다른 트리를 독립적으로 키워 평균한다면, 부스팅은 앞 모델이 어디서 틀렸는지를 뒤 모델에게 인계합니다. 그러므로 각 트리는 혼자서 완성품이 아니라 수정 메시지입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026년의 현재 위치"
+          },
+          {
+            "type": "text",
+            "body_md": "GBDT 계열은 표 형태 분류·회귀·랭킹에서 **활발히 사용**됩니다. 선형 기준선보다 비선형 경계와 특징 상호작용을 잘 잡고, 신경망에 비해 작은·중간 크기의 표 데이터에서 준비 비용이 낮은 편입니다. 다만 학습이 순차적이고, 트리 수가 많아지면 서빙 비용과 calibration 문제가 생길 수 있어 언제나 최종 선택은 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 판단은 특정 업계 순위나 비공개 벤치마크가 아니라 XGBoost·LightGBM·CatBoost·scikit-learn의 현행 공식 문서에서 계속 제공되는 학습·조기 정지·시리얼라이즈 API와 운영 계약을 근거로 합니다. 특정 데이터에서 누가 이기는지는 동일 split·budget·metric으로 실측해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이전 접근에서 GBDT까지"
+          },
+          {
+            "type": "text",
+            "body_md": "단일 트리는 읽기 쉽지만 분산이 큽니다. 배깅과 Random Forest는 독립적인 트리를 평균해 이 흔들림을 줄였습니다. AdaBoost는 틀린 행의 가중치를 키워 다음 학습기가 더 보게 했고, gradient boosting은 “틀림”을 임의의 미분 가능한 손실의 음의 gradient로 일반화했습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 변천은 단순한 성능 순위가 아닙니다. 배깅은 독립 학습으로 병렬화가 쉽고, boosting은 앞 단계 예측이 다음 단계의 입력이라 순서와 상태 관리가 중요합니다. 대신 boosting은 같은 자원 안에서 어려운 패턴을 계속 수정하는 강한 표현력을 얻습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-01-bagging-vs-boosting",
+            "body_md": "이 그림은 독립 트리의 평균(배깅)과 순차 수정(부스팅)이 정보를 다루는 방식이 어떻게 다른지 이해시킵니다. 같은 4행 데이터와 트리 3그루를 고정한 채 단계 버튼을 누르면 현재 예측과 다음 트리로 넘어가는 수정 화살표가 바뀝니다. 부스팅의 두 번째 트리가 원본 타깃이 아니라 앞 모델이 남긴 신호를 입력으로 받는다는 점을 관찰하세요.",
+            "caption": "위는 병렬 평균, 아래는 예측→잔차→다음 트리"
+          },
+          {
+            "type": "text",
+            "body_md": "### 덧셈 모델의 핵심 식"
+          },
+          {
+            "type": "text",
+            "body_md": "현재 예측 함수를 $F_{m-1}(x)$, 새로 학습한 약한 트리를 $h_m(x)$, 학습률을 $\\eta$라고 하면 다음 단계는 다음과 같습니다."
+          },
+          {
+            "type": "formula",
+            "katex": "F_m(x) = F_{m-1}(x) + \\eta\\, h_m(x)",
+            "vars": [
+              {
+                "sym": "F_{m-1}",
+                "meaning": "직전까지 누적된 예측 함수"
+              },
+              {
+                "sym": "h_m",
+                "meaning": "이번에 학습한 약한 트리"
+              },
+              {
+                "sym": "\\eta",
+                "meaning": "한 트리 수정량을 줄이는 shrinkage(학습률)"
+              },
+              {
+                "sym": "m",
+                "meaning": "boosting round 번호"
+              }
+            ],
+            "note": "새 트리 함수를 현재 예측에 작게 더해 한 걸음 나아갑니다.",
+            "plain": "지금 예측에 새 트리의 수정량을 조금만 얹습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "$m$은 boosting round, $x$는 한 행의 특징, $\\eta$는 한 트리 수정량을 줄이는 shrinkage입니다. 수식의 기하학적 뜻은 “함수 공간에서 현재 점으로부터 손실이 줄어드는 방향으로 작은 한 걸음”입니다. 파라미터 벡터를 직접 움직이는 대신 새 트리 함수를 더합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-01-function-space-step",
+            "body_md": "이 그림은 트리 하나를 더하는 일을 함수 전체를 손실 지형 위에서 한 걸음 옮기는 것으로 이해시킵니다. 손실 등고선과 목표 점은 고정한 채 $\\eta=1.0,\\,0.4,\\,0.1$을 전환하면 $\\eta h_m$ 화살표의 길이와 도착점이 바뀝니다. 작은 $\\eta$는 한 번의 과도한 수정을 줄이지만 더 많은 round가 필요하다는 점을 관찰하세요.",
+            "caption": "같은 방향, 다른 보폭"
+          },
+          {
+            "type": "text",
+            "body_md": "### 회귀의 잔차는 손실의 음의 gradient입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "제곱오차 회귀에서 잔차는 다음과 같이 정의됩니다. 손실을 $\\tfrac12(y-F)^2$로 쓰면 $F$에 대한 음의 gradient가 바로 $y-F$가 됩니다. 그래서 “잔차를 배운다”는 설명이 정확합니다."
+          },
+          {
+            "type": "formula",
+            "katex": "r_i = y_i - F_{m-1}(x_i)",
+            "vars": [
+              {
+                "sym": "r_i",
+                "meaning": "행 $i$의 잔차(다음 트리가 배울 목표)"
+              },
+              {
+                "sym": "y_i",
+                "meaning": "행 $i$의 실제 타깃"
+              }
+            ],
+            "note": "제곱오차 손실의 음의 gradient가 곧 잔차입니다.",
+            "plain": "아직 못 맞힌 크기(남은 오차)입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "예를 들어 타깃이 `[3,5,8,10]`, 초기 예측이 평균 `6.5`라면 잔차는 `[-3.5,-1.5,1.5,3.5]`입니다. 약한 트리가 앞 두 행에 `-2.5`, 뒤 두 행에 `2.5`를 출력하고 $\\eta=0.4$라면 새 예측은 `[5.5,5.5,7.5,7.5]`가 됩니다. MSE는 `7.25`에서 `3.25`로 줄어듭니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-01-residual-bars",
+            "body_md": "이 그림은 트리 출력이 예측값 자체가 아니라 수정량임을 이해시킵니다. target `[3,5,8,10]`, base `6.5`, $\\eta=0.4$를 고정한 채 단계를 넘기면 잔차 막대와 갱신된 예측 막대가 바뀝니다. 수정 후 모든 오차가 0이 되지는 않지만 제곱 크기의 합이 줄어든다는 점을 관찰하세요.",
+            "caption": "잔차만큼, 그중 40%만 반영"
+          },
+          {
+            "type": "text",
+            "body_md": "### 분류에서는 확률이 아니라 logit을 수정합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "이진 분류의 logistic loss에서 음의 gradient는 $y_i-p_i$입니다. $p_i=\\sigma(F(x_i))$이고 $F$는 logit score입니다. 트리가 확률을 바로 더하는 것이 아니라 logit을 수정하고, sigmoid가 그 결과를 0과 1 사이로 옮깁니다."
+          },
+          {
+            "type": "formula",
+            "katex": "-\\,\\nabla_{F}\\,\\mathcal{L} = y_i - p_i, \\quad p_i = \\sigma\\big(F(x_i)\\big)",
+            "vars": [
+              {
+                "sym": "p_i",
+                "meaning": "현재 logit을 sigmoid에 넣은 확률"
+              },
+              {
+                "sym": "\\sigma",
+                "meaning": "sigmoid 함수"
+              }
+            ],
+            "note": "분류의 음의 gradient는 라벨과 현재 확률의 차이입니다.",
+            "plain": "실제값과 지금 확률의 차이만큼 logit을 밉니다."
+          },
+          {
+            "type": "text",
+            "body_md": "초기 logit이 0이면 확률은 0.5입니다. 라벨 `[0,0,1,1]`의 음의 gradient는 `[-0.5,-0.5,0.5,0.5]`입니다. $\\eta=0.3$으로 한 번 더하면 logit은 `[-0.15,-0.15,0.15,0.15]`, 확률은 약 `[0.4626,0.4626,0.5374,0.5374]`가 됩니다. 아직 조심스러운 수정이지만 방향은 맞습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-01-logit-to-prob",
+            "body_md": "이 그림은 분류 boosting의 덧셈 공간(logit)과 확률 출력을 구분해 이해시킵니다. logit `-0.15, 0, 0.15`와 정확한 sigmoid 값을 고정한 채 상태를 전환하면 현재 점과 gradient 화살표가 바뀝니다. 같은 크기의 logit 수정도 현재 확률 위치에 따라 확률 변화량이 다르다는 점을 관찰하세요.",
+            "caption": "logit 한 칸 이동 → 확률은 위치마다 다르게"
+          },
+          {
+            "type": "text",
+            "body_md": "### shrinkage와 약한 트리가 짝을 이룹니다"
+          },
+          {
+            "type": "text",
+            "body_md": "학습률 $\\eta$를 줄이면 한 트리의 발언권이 작아집니다. 대신 같은 규칙을 표현하려면 더 많은 트리가 필요합니다. 따라서 learning rate와 tree 수는 따로 튜닝하는 노브가 아니라 하나의 이동 거리 계약입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "깊은 트리는 한 round에서 복잡한 상호작용을 수정하지만 작은 slice에 맞출 위험이 큽니다. 얇은 트리와 작은 learning rate는 보수적이지만, 지연과 메모리 budget을 사용합니다. “작을수록 좋다”가 아니라 검증 곡선과 서빙 제약으로 선택합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-01-lr-tree-contract",
+            "body_md": "이 그림은 작은 학습률과 많은 트리 사이의 교환을 이해시킵니다. 출발점·목표 범위·서빙 budget 선은 고정한 채 $\\eta$를 전환하면 계단 높이와 목표에 닿는 데 필요한 tree 수가 바뀝니다. 같은 종점에 가까워도 트리 수와 서빙 비용은 다를 수 있다는 점을 관찰하세요.",
+            "caption": "같은 목적지, 다른 걸음 수와 비용"
+          },
+          {
+            "type": "text",
+            "body_md": "### 이탈 데이터의 시점을 먼저 잠급니다"
+          },
+          {
+            "type": "text",
+            "body_md": "UCI Iranian Churn은 3,150명의 통신 고객 데이터입니다. UCI 공식 설명에 따라 `Churn`을 제외한 특징은 처음 9개월을 집계하고, 다음 3개월을 planning gap으로 두며, 12개월 말 이탈 상태가 라벨입니다. 이 시점 계약은 모델보다 먼저 고정됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "익명 고객 ID는 암기할 값만 있으므로 제외합니다. `Status`는 UCI상 9개월 특징이지만 현업에서 말하는 활성·비활성의 정확한 산출 시점이 없어 잠재적 label proxy로 보고 제외합니다. 이는 UCI가 누수라고 선언했다는 뜻이 아니라, 서빙 시점 근거가 부족한 열을 보수적으로 보류한다는 심의 판단입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 손실이 줄어든 이유를 분리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "훈련 손실 하락은 최소 요건이지 일반화의 증거가 아닙니다. validation 손실과 PR-AUC, threshold에서의 recall·precision, calibration, slice support를 같이 봅니다. 이탈 방어 예산이 정해져 있다면 상위 k%의 lift가 더 직접적일 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "표본이 작거나 양성이 적으면 한 번의 validation에서 보인 곡선이 흔들립니다. 시간 가능한 스냅샷이 없는 UCI 추출본으로 시간 일반화를 주장하지 않습니다. 여기서의 숫자는 코드 계약을 확인하는 교육 결과입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "AI 코딩 도구에 “GBDT를 튜닝해 줘”라고만 요청하지 않습니다. 입력 계약에 `observation=months_1_9`, `planning_gap=months_10_12`, `label=churn_at_month_12`, 제외 열, train·validation·test 역할, 양성률, 평가 지표, 서빙 budget을 적습니다. 출력은 수식과 코드를 넘어 시드·스레드·환경 버전·예상 artifact 형식을 포함하는 구조화 계약으로 받습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 test가 tuning·early stopping에 사용되지 않았는지, 금지 열이 특징 목록에 없는지, 같은 실행이 같은 stdout을 내는지, warning·stderr가 비어 있는지를 먼저 검사합니다. AI가 제안한 모델은 초안이고, 시점·누수·지표·비용의 책임은 심의자에게 남습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — GBDT는 현재 예측에 음의 gradient를 근사한 약한 트리를 작게 더하는 순차 학습이며, 성능은 검증·시점·서빙 계약 안에서만 판단합니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "xgboost-regularization-splits",
+      "title": "XGBoost — 정규화·결측·분할 최적화",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 정형 데이터에서 부스팅의 분할 이득을 정규화하고, 결측 값의 길을 학습하며, 안정적인 CPU 학습·artifact 계약이 필요할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — XGBoost는 gradient boosting에 2차 미분, 복잡도 정규화, 결측 기본 방향, 효율적인 분할 탐색과 시스템 최적화를 결합한 트리 부스팅 라이브러리입니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 모델을 실제 문제에 끼워 넣는 4단계\n\n1. **어떤 상황, 어떤 문제인가** — 정형 데이터에서 높은 성능이 필요하고 결측·비선형·상호작용을 트리 부스팅으로 다루고 싶을 때 씁니다.\n2. **데이터 전처리** — fold 안에서 범주·결측·타깃 통계를 처리하고 불균형·시간 분할·서빙 schema를 먼저 고정합니다.\n3. **모델 파이프라인** — XGBoost·LightGBM·CatBoost 계열을 learning rate, tree 수, early stopping, calibration과 함께 비교합니다.\n4. **배포 시 고려할 점** — tree count·model size·thread·latency, missing route, 범주 drift, threshold 재보정, rollback 계약을 감시합니다.\n\n> <span data-color=\"muted\">이 흐름은 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### XGBoost는 프레임워크 이름이자 설계 선택입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "XGBoost를 “더 빠른 GBDT”로만 외우면 결측·정규화·artifact에서 오류를 냅니다. 학습자가 소유해야 할 것은 API 이름보다 “어떤 분할이 복잡도 비용을 넘어 선택되는가”, “결측 행은 어느 자식으로 가는가”, “검증과 서빙에서 같은 feature 계약을 재현하는가”입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 현재 위치와 선택 조건"
+          },
+          {
+            "type": "text",
+            "body_md": "XGBoost는 2026년에도 **활발히 사용**되는 표 형태 모델입니다. sklearn estimator 규약, CPU·GPU 학습, missing support, early stopping, JSON·UBJSON model IO가 공식 문서에 계속 제공됩니다. 다만 크고 높은 cardinality 범주형 중심 데이터, 초저지연, 엄격한 해석 규제에서는 다른 전처리·모델·시스템이 더 적합할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "여기서는 라이브러리 사이의 속도 순위를 만들지 않습니다. 공식 설계 계약을 이해하고, 이탈 예측의 같은 split·metric·thread 제약으로 자체 실측할 때만 성능 차이를 말합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 좋은 분할은 손실 감소와 복잡도를 함께 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "가장 많은 행을 잘 맞추는 분할이 항상 좋은 분할은 아닙니다. 특정 두 행만 따로 떼어 훈련 손실을 조금 줄이는 분할은 새 데이터에서 재현되지 않을 수 있습니다. XGBoost는 leaf weight의 크기와 새 잎을 추가하는 비용을 목적함수에 넣어, 작은 이득은 분할하지 않도록 만듭니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-02-gain-complexity-scale",
+            "body_md": "이 그림은 분할이 훈련 손실 감소만이 아니라 복잡도 비용을 넘어야 함을 이해시킵니다. $G_L=-6,H_L=4,G_R=2,H_R=3,\\lambda=2,\\gamma=0.5$를 고정한 채 ‘정규화 없음’과 ‘정규화 적용’ 상태를 전환하면 저울이 기울고 각 항의 값이 바뀝니다. 순수 손실 감소가 있어도 $\\gamma$를 넘지 못하면 분할을 보류한다는 점을 관찰하세요.",
+            "caption": "손실 감소 대 복잡도 비용의 저울"
+          },
+          {
+            "type": "text",
+            "body_md": "### 2차 근사가 leaf weight와 gain을 연결합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "$g_i$는 현재 예측에 대한 손실의 1차 미분, $h_i$는 2차 미분입니다. 특정 leaf의 합을 $G=\\sum g_i$, $H=\\sum h_i$로 두면 L2 정규화가 있는 최적 leaf weight는 다음과 같습니다. $\\lambda$가 커지면 분모가 커져 leaf의 절댓값이 줄어듭니다."
+          },
+          {
+            "type": "formula",
+            "katex": "w^{*} = -\\dfrac{G}{H + \\lambda}",
+            "vars": [
+              {
+                "sym": "G",
+                "meaning": "leaf에 속한 행들의 1차 미분 합 $\\sum g_i$"
+              },
+              {
+                "sym": "H",
+                "meaning": "leaf에 속한 행들의 2차 미분 합 $\\sum h_i$"
+              },
+              {
+                "sym": "\\lambda",
+                "meaning": "leaf weight에 대한 L2 정규화 강도"
+              }
+            ],
+            "note": "정규화가 있는 leaf의 최적 출력값입니다.",
+            "plain": "$\\lambda$를 키우면 leaf 값이 부드럽게 작아집니다."
+          },
+          {
+            "type": "formula",
+            "katex": "Gain = \\tfrac{1}{2}\\left[\\dfrac{G_L^2}{H_L+\\lambda} + \\dfrac{G_R^2}{H_R+\\lambda} - \\dfrac{(G_L+G_R)^2}{H_L+H_R+\\lambda}\\right] - \\gamma",
+            "vars": [
+              {
+                "sym": "L,R",
+                "meaning": "후보 분할의 왼쪽·오른쪽 자식"
+              },
+              {
+                "sym": "\\gamma",
+                "meaning": "새 leaf를 추가하는 최소 이득 비용"
+              }
+            ],
+            "note": "두 자식 점수 합에서 부모 점수를 빼고 새 분할 비용 $\\gamma$를 다시 뺍니다.",
+            "plain": "나눠서 얻는 이득에서 나누는 비용을 뺀 값입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "$L,R$은 후보 분할의 두 자식, $\\gamma$는 새 leaf를 추가하는 최소 이득 비용입니다. 앞의 숫자를 대입하면 왼쪽 weight `1.0000`, 오른쪽 weight `-0.4000`, gain `2.0111`이므로 이 예시 분할은 유지됩니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-02-gh-receipt",
+            "body_md": "이 그림은 gain 수식의 세 score 항과 $\\gamma$를 손계산 단위로 이해시킵니다. 수식의 기호와 입력 숫자, 소수 넷째 자리 표시를 고정한 채 영수증 단계를 선택하면 해당 항과 최종 gain 기여가 누적되어 바뀝니다. parent score를 빼지 않으면 분할 전 기준을 잃어 gain을 과대평가한다는 점을 관찰하세요.",
+            "caption": "left · right · parent · 비용 영수증"
+          },
+          {
+            "type": "text",
+            "body_md": "### 결측은 0이 아니라 별도의 상태입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "XGBoost는 결측을 지정한 sentinel이나 `NaN`으로 받고, 각 분할에서 결측 행을 왼쪽·오른쪽 중 어디로 보낼지를 학습합니다. 0이 실제 호출 실패 0회·문자 0건을 뜻할 수 있다면 0을 결측으로 바꾸면 안 됩니다. 결측 발생 이유와 serving에서의 동일 표현을 계약으로 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "UCI Iranian Churn 메타데이터는 결측이 없다고 명시합니다. 실습 2에서 `Seconds of Use` 하나를 `NaN`으로 바꾸는 것은 XGBoost의 missing route를 확인하는 **저자 내구성 fixture**입니다. 원본에 결측이 있었다고 오해하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-02-missing-direction",
+            "body_md": "이 그림은 결측을 0으로 즉시 대체하지 않고 분할별 라우팅 상태로 이해시킵니다. 행 8개, 임계값 1개, missing 행 2개를 고정한 채 missing-left과 missing-right 상태를 전환하면 각 자식의 $G,H$ 합과 gain이 바뀝니다. 결측 방향은 전역 평균이 아니라 각 split의 학습 결과라는 점을 관찰하세요.",
+            "caption": "결측 행은 어느 자식으로 보내야 이득이 큰가"
+          },
+          {
+            "type": "text",
+            "body_md": "### exact와 hist는 분할 후보를 다루는 방식이 다릅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "연속값의 모든 고유 경계를 살펴보면 행이 많을수록 후보가 늘어납니다. histogram 방식은 값을 일정한 bin으로 요약하고 bin 경계를 분할 후보로 다룹니다. 이는 정보를 축약해 계산·메모리 비용을 다루는 설계이며, “항상 같은 트리”나 “무조건 더 빠름”을 보증하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 장의 XGBoost 실습은 CPU `tree_method=\"hist\"`로 잠급니다. GPU 발산과 스레드 경쟁을 피하고 학습 코드와 static output의 재현을 우선하기 위한 선택입니다. 속도 우위를 주장하는 벤치마크로 쓰지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-02-hist-bins",
+            "body_md": "이 그림은 hist가 예측 결과가 아니라 분할 후보 탐색을 요약하는 방식임을 이해시킵니다. 입력 점·bin 경계·gradient·hessian을 고정한 채 상태 버튼을 넘기면 원시 점, bin별 $\\sum G,\\sum H$ 합계, 최고 gain 경계가 바뀝니다. bin을 사용하면 점 사이의 모든 경계가 후보로 남지 않는다는 점을 관찰하세요.",
+            "caption": "연속 점 16개 → bin 4개 → 최고 gain 경계"
+          },
+          {
+            "type": "text",
+            "body_md": "### 정규화 노브는 역할이 다릅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "`reg_lambda`는 leaf weight에 L2 패널티를 적용해 큰 수정을 부드럽게 줄입니다. `reg_alpha`는 L1 패널티, `gamma` 또는 `min_split_loss`는 새 분할이 넘어야 할 최소 이득입니다. `min_child_weight`는 자식 leaf에 필요한 hessian 합을 제약하고, `max_depth`는 구조의 깊이를 제한합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "모든 값을 한꺼번에 키우면 어느 제약이 일반화를 바꾸었는지 알 수 없습니다. 우선 시점·split·metric을 고정하고, 과적합 징후가 있을 때 depth·child support·row/column subsampling·leaf penalty를 하나의 가설로 변경합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### UCI 실제 행과 내구성 fixture를 분리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "실습 2의 24행은 UCI 공식 CSV에서 `Churn=0` 12행과 `Churn=1` 12행을 각각 인덱스 구간에 고르게 배치해 고른 실제 값입니다. 원본 양성률 15.7%를 대표하지 않으므로 이 추출본의 정확도·AUC를 벤치마크로 보고하지 않습니다. 코드의 목적은 API·missing·determinism 계약입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "CSV의 `Status`·익명 ID·타깃은 feature에서 제외합니다. 실습은 `Call Failure`, `Complains`, `Subscription Length`, `Seconds of Use`만 사용합니다. test 중 UCI 원본 행 2297의 `Seconds of Use`를 `NaN`으로 바꾼 것만 저자 fixture 변형입니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-02-row-lineage",
+            "body_md": "이 그림은 UCI 실제 값과 저자가 주입한 `NaN`을 혼동하지 않도록 이해시킵니다. UCI 행 2297과 원본 `Seconds of Use=9318`을 고정한 채 원본·missing fixture 상태를 전환하면 값과 route 라벨이 바뀝니다. 이 변형은 데이터 정제가 아니라 모델 계약 테스트라는 점을 관찰하세요.",
+            "caption": "source row → 원본 값 → 변형 값 → 변형 이유"
+          },
+          {
+            "type": "text",
+            "body_md": "### artifact와 학습 설정을 따로 보존합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "XGBoost 공식 model IO는 장기 보존에 JSON·UBJSON `save_model()`을 권장합니다. 모델 파일은 tree와 objective 등 추론에 필요한 상태를 담지만, 모든 학습 하이퍼파라미터·피처 생성 정의·threshold·calibrator·환경 lock까지 자동으로 대신하지 않습니다. manifest를 별도 artifact로 버전관리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "pickle 스냅샷은 신뢰할 수 있는 동일 환경의 일시 체크포인트에만 쓸 수 있고 장기 교환 형식으로 간주하지 않습니다. 알 수 없는 출처의 pickle·joblib을 로드하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "AI 코딩 도구에 주는 요청은 “XGBoost 코드”가 아니라 실행 계약입니다. feature 순서, dtype, missing sentinel, 제외 열, split 기준, validation metric, seed, thread, tree method, artifact 형식을 필수 필드로 받습니다. “결측을 0으로 바꾸지 말 것”과 “test를 early stopping에 쓰지 말 것”을 금지 조건으로 넣습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 실행 전에 XGBoost 버전을 잠그고, `random_state=7`, `n_jobs=1`, CPU hist, warning 0건을 검사합니다. 실행 후에는 feature count, missing 입력의 유한 확률, 같은 입력의 반복 출력, manifest·model 버전 호환을 확인합니다. 모델 점수는 해당 24행 추출의 실행 증거일 뿐 원본 벤치마크가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — XGBoost의 핵심은 2차 미분으로 손실 감소를 계산하고 leaf·split 복잡도와 결측 방향까지 학습하며, 그 계약을 서빙에 그대로 옮기는 데 있습니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "lightgbm-leaf-wise",
+      "title": "LightGBM — leaf-wise 성장·속도·과적합",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 많은 행·특징의 표 데이터를 histogram으로 요약하고, 모든 leaf 중 손실을 가장 많이 줄일 곳을 먼저 나누는 부스팅을 설계할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — LightGBM은 각 depth를 고르게 채우기보다 현재 leaf 전체 중 gain이 가장 큰 leaf를 먼저 분할합니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 모델을 실제 문제에 끼워 넣는 4단계\n\n1. **어떤 상황, 어떤 문제인가** — 정형 데이터에서 높은 성능이 필요하고 결측·비선형·상호작용을 트리 부스팅으로 다루고 싶을 때 씁니다.\n2. **데이터 전처리** — fold 안에서 범주·결측·타깃 통계를 처리하고 불균형·시간 분할·서빙 schema를 먼저 고정합니다.\n3. **모델 파이프라인** — XGBoost·LightGBM·CatBoost 계열을 learning rate, tree 수, early stopping, calibration과 함께 비교합니다.\n4. **배포 시 고려할 점** — tree count·model size·thread·latency, missing route, 범주 drift, threshold 재보정, rollback 계약을 감시합니다.\n\n> <span data-color=\"muted\">이 흐름은 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 가장 깊은 곳이 아니라 가장 이득이 큰 곳을 나눕니다"
+          },
+          {
+            "type": "text",
+            "body_md": "level-wise 성장은 현재 depth의 여러 노드를 함께 확장해 대칭적인 모양을 만드는 경향이 있습니다. leaf-wise 성장은 현재 모든 leaf의 후보 gain을 비교해 한 곳만 먼저 나눕니다. 같은 leaf 수라면 훈련 손실을 빠르게 줄일 수 있지만, 특정 가지가 깊게 파고들어 작은 표본에 맞출 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 현재 위치는 활발하지만 조건부입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "LightGBM은 2026년에도 대규모 표 데이터의 효율적인 GBDT 선택지로 **활발히 사용**됩니다. 공식 문서는 histogram binning, leaf-wise 성장, sparse optimization, missing·categorical support, early stopping을 제공합니다. 그러나 속도와 성능은 행 수·특징 수·sparsity·thread·bin·하드웨어에 의존하므로 라이브러리 이름만으로 순위를 정하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 절은 LightGBM 패키지를 실행하지 않습니다. 학습 런타임에 패키지가 없기 때문에 공식 설계를 하드코딩한 작은 gain 표·histogram으로 관찰하고 출력에 `library_executed False`를 명시합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### level-wise와 leaf-wise의 스케줄이 다릅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "root를 나눈 뒤 왼쪽 gain이 0.18, 오른쪽 gain이 0.61이라면 leaf-wise는 오른쪽을 먼저 선택합니다. 다음 단계에서도 모든 현재 leaf의 gain을 다시 비교합니다. 최근에 생긴 자식만 계속 나누는 규칙이 아니라 전역 우선순위 큐에 가깝습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-03-growth-schedules",
+            "body_md": "이 그림은 level-wise의 depth 단위 확장과 leaf-wise의 gain 우선 확장을 이해시킵니다. root·leaf 이름·gain 숫자·총 분할 수를 고정한 채 round 버튼을 누르면 다음에 나눠질 leaf와 트리 모양이 바뀝니다. 같은 세 번의 분할도 leaf-wise에서는 한 가지가 더 깊어질 수 있다는 점을 관찰하세요.",
+            "caption": "대칭 성장 대 gain 우선 성장"
+          },
+          {
+            "type": "text",
+            "body_md": "### gain 우선은 함수 공간의 탐욕적 이동입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "각 leaf를 “이 구역을 한 번 더 나누면 validation에서도 반복될 규칙을 얻을까?”라는 후보로 보면 leaf-wise 성장은 현재 훈련 손실을 가장 많이 줄이는 후보를 즉시 선택하는 탐욕적 이동입니다. 최적의 전체 트리를 미리 열거하는 것은 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 직관은 수식의 gain 크기를 경사로, leaf를 현재 서 있는 지점으로 보면 쉬워집니다. 가장 가파른 경사를 택하지만, 그 경사가 작은 집단의 소음으로 만들어졌다면 새 행에서 반복되지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-03-leaf-priority-queue",
+            "body_md": "이 그림은 leaf-wise가 현재 모든 leaf를 다시 비교한다는 점을 이해시킵니다. 세 round의 gain 사전을 고정한 채 round와 새 자식에 따라 카드 순서와 선택 표시가 바뀝니다. 두 번째 선택은 root/R의 자식이지만 세 번째에는 root/L이 다시 선택된다는 점을 관찰하세요.",
+            "caption": "leaf gain 우선순위 큐"
+          },
+          {
+            "type": "text",
+            "body_md": "### `num_leaves`는 주요 복잡도 손잡이입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "`num_leaves`는 한 트리가 가질 수 있는 leaf 수를 제어합니다. level-wise의 `max_depth=d`라면 완전 이진 트리의 상한을 $2^d$로 떠올릴 수 있지만, leaf-wise 트리는 같은 leaf 수에서 특정 가지가 더 깊어질 수 있습니다. 공식 튜닝 문서도 단순히 `num_leaves=2^max_depth`로 맞추는 것을 권하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "`min_data_in_leaf`는 작은 표본에 맞춘 leaf를 직접 제약하는 핵심 손잡이입니다. `max_depth`는 보조 상한, `min_gain_to_split`는 실질적 이득 임계, feature·row subsampling은 상관·분산과 계산량을 다룹니다. 검증 곡선과 leaf support를 함께 보지 않고 `num_leaves`만 키우지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-03-small-leaf-warning",
+            "body_md": "이 그림은 깊이보다 leaf support가 작은 규칙의 재현 위험을 이해시킵니다. 총 120행·leaf 6개·support 값을 고정한 채 `min_data_in_leaf` 상태를 바꾸면 분할 가능한 leaf가 바뀝니다. train 3행만 담은 완벽한 leaf는 validation에 행이 없거나 패턴이 반복되지 않을 수 있다는 점을 관찰하세요.",
+            "caption": "작은 표본 leaf 경고 지도"
+          },
+          {
+            "type": "text",
+            "body_md": "### histogram은 값을 bin 통계로 압축합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "연속값을 소수점 그대로 정렬해 모든 경계를 스캔하는 대신 일정 개수의 bin으로 압축하고 gradient·hessian 합을 bin별로 모읍니다. 공식 문서에서는 bin 수가 행 수보다 훨씬 작아 탐색·메모리 비용을 줄이는 설계로 설명합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "bin 수를 줄이면 후보 경계가 적어지지만 가까운 값의 차이도 사라집니다. 따라서 속도 개선은 정확도 무손실 보증이 아닙니다. validation 지표·안정성·메모리를 같은 실험 예산에서 확인합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-03-raw-to-bin",
+            "body_md": "이 그림은 histogram이 어떤 통계를 보존하고 어떤 경계를 합치는지 이해시킵니다. UCI 실제 24행 값과 `[0,1000,3000,6000,10000,20000]` 경계를 고정한 채 상태를 넘기면 원시 점, bin support, churn rate 라벨이 바뀝니다. 층화 24행의 bin rate는 원본 양성률을 대표하지 않고 계산 구조만 보여준다는 점을 관찰하세요.",
+            "caption": "원시 값 → bin support → churn rate"
+          },
+          {
+            "type": "text",
+            "body_md": "### 결측과 0의 계약을 서빙까지 지켜야 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "LightGBM 공식 advanced topics에 따르면 missing handling은 기본으로 켜져 있고, Python에서는 기본 missing으로 `NaN`을 사용합니다. `zero_as_missing=false`일 때 0은 실제 0입니다. `zero_as_missing=true`로 바꾸면 sparse 미표시 값과 0도 missing으로 다뤄지므로 학습·서빙에서 같은 규칙을 고정해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Iranian Churn의 호출 0회·SMS 0건은 실제 행동일 수 있습니다. UCI는 결측이 없다고 기술하므로 이 절의 histogram에서 0을 missing으로 바꾸지 않습니다. 운영 스토어가 누락을 0으로 채우면 스토어 계약을 먼저 고칩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 범주형은 의미 없는 순서를 만들지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "LightGBM은 범주형 특징을 정수 code로 받고 일부 후보 분할을 범주 집합으로 다룰 수 있습니다. 공식 문서는 pandas categorical code 추출, `int32`, 음수를 missing으로 처리하는 계약을 설명합니다. 숫자 code 2가 1보다 두 배 큰 요금제라는 뜻이 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "category vocabulary·unknown 처리·dtype·feature 순서를 manifest에 남깁니다. `Tariff Plan=1/2`를 숫자형 연속값처럼 넘기는 선택과 categorical로 지정하는 선택은 검증 실험으로 비교하되, test를 선택에 쓰지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-03-order-vs-set",
+            "body_md": "이 그림은 정수 code가 저장 표현이지 업무 순서가 아님을 이해시킵니다. 범주 이름·code mapping·unknown 토큰을 고정한 채 연속 해석·categorical 지정 상태를 전환하면 가능한 분할이 바뀝니다. category code 간 거리를 업무 의미로 해석하면 잘못된 순서를 만든다는 점을 관찰하세요.",
+            "caption": "가짜 순서 $1<2<3$ 대 순서 없는 집합"
+          },
+          {
+            "type": "text",
+            "body_md": "### 속도는 검증 제약 안에서 측정합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "새 도구를 선택할 때 속도 하나만 비교하지 않습니다. 같은 train·validation partition, 같은 feature, 같은 metric, 같은 early stopping 규칙, 같은 CPU thread·메모리 budget을 고정합니다. 학습 시간과 함께 best iteration의 트리 크기, batch 추론 지연, 메모리, probability calibration, slice 오류를 보고합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 절의 실습은 LightGBM 벤치마크가 아닙니다. 패키지가 없는 환경에서 실행 수치를 지어내지 않고, leaf 선택·histogram 계약만 결정론적으로 관찰합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "AI 코딩 도구에는 설치 여부부터 묻고, 설치되어 있지 않으면 가상 실행결과를 작성하지 말라고 제약합니다. 제안 스키마에 `num_leaves`, `min_data_in_leaf`, `max_depth`, `min_gain_to_split`, `max_bin`, `use_missing`, `zero_as_missing`, categorical feature, seed, thread를 필수로 받습니다. 각 값의 업무 가설을 한 문장으로 붙입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 패키지가 있는 별도 환경에서만 공식 estimator를 호출해야 합니다. 실행할 때는 warning·stderr, feature schema, categorical vocabulary, missing/zero semantics, best iteration, 반복 출력을 검사합니다. 현재 콘텐츠 게이트는 `library_executed False`를 요구하여 미설치 런타임의 허위 성공을 차단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — LightGBM의 leaf-wise·histogram 설계는 훈련 손실을 효율적으로 줄일 수 있지만, `num_leaves`·leaf support·missing·category 계약을 검증하지 않으면 작은 규칙에 깊게 과적합할 수 있습니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "catboost-categorical",
+      "title": "CatBoost — 범주형 처리와 ordered statistics",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 요금제·채널·지역·기기종처럼 범주형 특징이 많고, target encoding의 누수를 줄이며 GBDT를 학습하고자 할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — CatBoost는 범주형 특징을 별도 타입으로 받고, 임의의 one-hot을 먼저 만들기보다 학습 과정에서 범주 통계와 조합을 다룹니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 모델을 실제 문제에 끼워 넣는 4단계\n\n1. **어떤 상황, 어떤 문제인가** — 정형 데이터에서 높은 성능이 필요하고 결측·비선형·상호작용을 트리 부스팅으로 다루고 싶을 때 씁니다.\n2. **데이터 전처리** — fold 안에서 범주·결측·타깃 통계를 처리하고 불균형·시간 분할·서빙 schema를 먼저 고정합니다.\n3. **모델 파이프라인** — XGBoost·LightGBM·CatBoost 계열을 learning rate, tree 수, early stopping, calibration과 함께 비교합니다.\n4. **배포 시 고려할 점** — tree count·model size·thread·latency, missing route, 범주 drift, threshold 재보정, rollback 계약을 감시합니다.\n\n> <span data-color=\"muted\">이 흐름은 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 범주 이름을 그대로 지정하는 일에서 시작합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "고객 이탈 표에 `tariff_plan`, `region`, `device_family`, `channel`이 있다면 숫자로 바꾸는 순간 업무 의미가 잃힐 수 있습니다. `region=7`은 `region=3`보다 큰 지역이 아닙니다. CatBoost의 첫 계약은 범주 열을 `cat_features`로 지정하고 학습·서빙에서 문자 값·vocabulary·unknown 처리를 유지하는 것입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 현재 위치와 선택 조건"
+          },
+          {
+            "type": "text",
+            "body_md": "CatBoost는 2026년에도 범주형이 중요한 표 데이터에서 **활발히 사용**되는 GBDT 선택지입니다. 공식 문서는 범주 특징, target statistics, ordered boosting, CPU·GPU, early stopping, model export를 제공합니다. 다만 category cardinality·행 수·시간 순서·추론 환경·메모리 제약에 따라 적합성이 달라집니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 절은 CatBoost를 실행하지 않습니다. 패키지가 설치되어 있지 않으므로 ordered statistic의 접두사 계산과 estimator 설정 계약만 독립 실행하고, 두 출력에 `library_executed False`를 남깁니다. 가상 학습 점수를 만들지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 단순 target mean은 자신의 정답을 볼 수 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "category별 target 평균을 전체 train에서 계산한 뒤 같은 train 행에 붙이면, 특히 한 번만 나온 category의 encoding은 자신의 label이 됩니다. `vip_x7`이 한 번 나왔고 그 고객이 이탈했다면 평균 1.0이 즉시 특징에 들어갑니다. 이는 여전히 train 내 target leakage입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "교차검증 fold 밖에서 encoding을 fit하는 방법도 있지만, CatBoost는 순서를 만들고 각 행에 대해 그 행 앞에 나온 같은 category의 라벨만 사용하는 ordered statistic을 사용합니다. 현재 행의 정답은 현재 행의 encoding에 들어가지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-04-full-vs-prefix-mean",
+            "body_md": "이 그림은 전체 category mean이 train 행 자신의 label을 포함하는 누수였음을 이해시킵니다. `payg, contract, vip` 순서·라벨·prior 0.5를 고정한 채 행을 선택하면 통계에 포함된 이전 행의 연결선이 바뀝니다. 첫 `payg` 행은 자신의 label 1을 보지 않고 prior 0.5만 받는다는 점을 관찰하세요.",
+            "caption": "자기 라벨을 본 평균 대 보지 않은 통계"
+          },
+          {
+            "type": "text",
+            "body_md": "### ordered statistic의 수식을 행 단위로 읽습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "순열상 $i$번째 행의 category가 $c$일 때, 앞서 본 같은 category의 양성 수를 $P_{i,c}$, 행 수를 $N_{i,c}$, prior를 $a$라고 하면 간단한 형태는 다음과 같습니다."
+          },
+          {
+            "type": "formula",
+            "katex": "CTR_i = \\dfrac{P_{i,c} + a}{N_{i,c} + 1}",
+            "vars": [
+              {
+                "sym": "P_{i,c}",
+                "meaning": "행 $i$ 앞에 나온 category $c$의 양성 수"
+              },
+              {
+                "sym": "N_{i,c}",
+                "meaning": "행 $i$ 앞에 나온 category $c$의 행 수"
+              },
+              {
+                "sym": "a",
+                "meaning": "prior(사전 확률로 완충하는 값)"
+              }
+            ],
+            "note": "현재 행 앞에 나온 같은 category의 라벨만 집계합니다.",
+            "plain": "내 앞에 나온 같은 값들의 이탈 비율에 prior를 섞습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "현재 $y_i$는 $P_{i,c}$에 포함되지 않습니다. `payg` 라벨 순서가 1,0,1이고 prior가 0.5라면 각 행의 값은 0.500, 0.750, 0.500입니다. 마지막 full mean 0.667을 모든 행에 붙이는 것과 다릅니다. 실제 CatBoost는 여러 순열·CTR 타입·범주 조합을 다루므로 이 손계산을 전체 구현으로 오해하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-04-prefix-counter-receipt",
+            "body_md": "이 그림은 현재 행이 신호를 받기 전에 이전 행만 집계된다는 순서를 이해시킵니다. category·label·prior·순서를 고정한 채 next 버튼을 누르면 이전 count와 분자가 변한 뒤 다음 행 CTR이 바뀝니다. 현재 label은 CTR을 계산한 다음에만 카운터에 들어간다는 점을 관찰하세요.",
+            "caption": "positive_so_far · count_so_far · CTR 영수증"
+          },
+          {
+            "type": "text",
+            "body_md": "### ordered boosting은 통계 이상으로 확장됩니다"
+          },
+          {
+            "type": "text",
+            "body_md": "ordered statistics가 범주형 변환의 자기 라벨 누수를 줄인다면, ordered boosting은 잔차·gradient를 만드는 부스팅 과정의 prediction shift를 줄이려는 설계입니다. 같은 행을 학습한 모델의 예측으로 그 행의 gradient를 만들면 train과 새 행의 예측 분포가 달라질 수 있습니다. 순서 접두사에서 학습된 상태로 다음 행의 신호를 만드는 것이 핵심 직관입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 메커니즘은 데이터의 실제 시간 순서와 그대로 같다는 뜻이 아닙니다. 일반 학습에서는 학습용 순열을 만드는 알고리즘 장치입니다. 시간 유지가 필요한 문제는 train·validation split을 먼저 시간순으로 고정하고, `has_time`과 timestamp 계약을 별도로 검토합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-04-two-rails",
+            "body_md": "이 그림은 범주 변환과 gradient 생성에서 순서가 하는 역할을 분리해 이해시킵니다. 6행 순서·prefix 경계·현재 행 금지선을 고정한 채 행 순서를 바꾸면 사용 가능한 이전 행과 중간 값이 바뀝니다. 두 레일 모두 현재 행의 label을 현재 행의 특징·gradient에 바로 넣지 않는다는 점을 관찰하세요.",
+            "caption": "ordered statistics 레일과 ordered boosting 레일"
+          },
+          {
+            "type": "text",
+            "body_md": "### category 조합은 고차 상호작용을 만듭니다"
+          },
+          {
+            "type": "text",
+            "body_md": "하나의 범주형만으로 분리되지 않는 패턴이 있습니다. `channel=app`이라도 `tariff=contract`인 고객과 `tariff=payg`인 고객의 이탈 신호가 다를 수 있습니다. CatBoost는 범주 특징 조합에 대한 새 통계를 만들 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "조합은 표현력을 높이지만 희귀 조합을 많이 만들고 model size·학습 비용·안정성을 악화시킬 수 있습니다. category frequency·unknown rate·CTR 크기와 함께 validation improvement을 보고, 서빙에서 새 조합이 어떻게 처리되는지 계약합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-04-combination-grid",
+            "body_md": "이 그림은 범주 조합이 상호작용을 보이지만 희귀 칸을 만든다는 교환을 이해시킵니다. category 목록·support·rate·minimum support 선을 고정한 채 단일 특징·조합 상태를 전환하면 격자 강조와 희귀 경고가 바뀝니다. 조합으로 rate 차이가 보여도 support 1·2의 칸은 업무 규칙으로 승격시키지 않는다는 점을 관찰하세요.",
+            "caption": "범주 조합의 희소 격자"
+          },
+          {
+            "type": "text",
+            "body_md": "### missing은 숫자형과 범주형의 계약이 다릅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "숫자형은 `nan_mode`과 숫자 missing 표현을 따릅니다. 범주형에서는 `None`, 빈 문자열, `\"NA\"`, 새 category가 서로 같은지 다른지를 원본 계약으로 정해야 합니다. 학습에서 빈 문자열을 `unknown`으로 바꿔 놓고 serving에서 `None`을 그대로 넘기면 다른 category가 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "입력 schema에 범주별 normalization, missing token, unknown policy, Unicode·대소문자·공백 처리를 버전으로 남깁니다. 통신 요금제 `1/2`를 `payg/contract`로 바꾸는 mapping도 artifact의 일부입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Iranian Churn의 category를 신중하게 읽습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "UCI 설명에서 `Tariff Plan` 1은 pay as you go, 2는 contractual입니다. `Age Group`은 1~5 순서형이지만 `Age`의 파생 표현이므로 둘을 자동으로 동시 투입하지 않습니다. `Status`는 UCI상 특징이지만 9개월 시점의 활성 정의가 12개월 말 churn을 대신하는지 심의하고 이 장에서는 제외합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "실습 2의 세 행은 UCI의 `Tariff Plan`과 `Age Group` code 스타일을 설명하기 위한 작은 계약 fixture입니다. 특정 UCI source row를 재현한 것이 아니며, 출력에서도 `contract_only`·`library_executed False`를 명시합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-04-category-schema-line",
+            "body_md": "이 그림은 code mapping·category 타입·unknown policy가 모델 파일 밖의 artifact임을 이해시킵니다. `1=payg`, `2=contract`, age group string, 금지 `status`를 고정한 채 valid·unknown·missing 입력 상태를 전환하면 validator 판정과 라우팅이 바뀝니다. model이 있어도 mapping을 분실하면 학습 때와 다른 category를 서빙한다는 점을 관찰하세요.",
+            "caption": "UCI code → 문자 category → cat_features → validator"
+          },
+          {
+            "type": "text",
+            "body_md": "### 재현성은 CPU·GPU를 구분합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "CatBoost FAQ는 GPU 학습에서 부동소수점 합산 순서 차이로 비결정성이 있을 수 있음을 명시합니다. `random_seed`만 고정하면 모든 하드웨어에서 바이트 단위 동일성이 보장된다고 쓰지 않습니다. CPU·thread·version·data order·feature schema를 버전관리하고, 운영 게이트는 확률 허용오차·class 일치·slice 지표로 구성합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 콘텐츠의 contract fixture는 `random_seed=17`, `thread_count=1`, `allow_writing_files=False`를 제안 설정에 넣지만 CatBoost가 실행됐다고 말하지 않습니다. 실제 런타임이 마련되면 해당 버전에서 다시 실측해 static output을 승인해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "AI 코딩 도구에는 category 타입·mapping·missing token·unknown policy·시간 순서·제외 열·validation partition·CPU/GPU·seed·thread를 요청에 넣습니다. “target mean을 split 전 전체 데이터에서 계산하지 말 것”과 “one-hot을 무조건 사전 생성하지 말 것”을 금지 조건으로 추가합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 패키지가 없으면 import 실패를 감추지 않고 contract-only 분기로 멈춥니다. 설치 환경에서는 category dtype, train·serve vocabulary, feature order, unknown rate, deterministic CPU 반복, warning·stderr, model size, calibration·slice 지표를 검사합니다. 자동 생성된 실험 결론은 데이터·코드·환경 증거 없이 승인하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — CatBoost의 ordered statistics·boosting은 현재 행의 정답이 현재 행의 특징·gradient에 바로 스며드는 현상을 줄이려는 설계이며, category schema는 artifact와 함께 서빙해야 합니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "learning-rate-early-stopping",
+      "title": "learning rate·tree 수·early stopping·튜닝",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 부스팅이 언제 더 나아지지 않는지 validation으로 판단하고, 성능·학습 비용·서빙 지연을 함께 만족하는 tree 수를 정할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — learning rate는 한 트리의 수정량, tree 수는 수정 횟수이므로 둘을 하나의 계약으로 튜닝합니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 모델을 실제 문제에 끼워 넣는 4단계\n\n1. **어떤 상황, 어떤 문제인가** — 정형 데이터에서 높은 성능이 필요하고 결측·비선형·상호작용을 트리 부스팅으로 다루고 싶을 때 씁니다.\n2. **데이터 전처리** — fold 안에서 범주·결측·타깃 통계를 처리하고 불균형·시간 분할·서빙 schema를 먼저 고정합니다.\n3. **모델 파이프라인** — XGBoost·LightGBM·CatBoost 계열을 learning rate, tree 수, early stopping, calibration과 함께 비교합니다.\n4. **배포 시 고려할 점** — tree count·model size·thread·latency, missing route, 범주 drift, threshold 재보정, rollback 계약을 감시합니다.\n\n> <span data-color=\"muted\">이 흐름은 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 작은 한 걸음은 더 많은 걸음을 필요로 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "`learning_rate=0.05`는 새 트리가 제안한 수정의 5%만 반영한다는 뜻입니다. 한 단계가 보수적이어서 validation 곡선이 부드러워질 수 있지만 필요한 tree가 늘어납니다. 반대로 큰 학습률은 빠르게 움직이지만 좋은 구간을 넘어서거나 작은 잔차에 과도하게 반응할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 튜닝은 모델 설정보다 평가 계약으로 시작합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "이탈 예측에서 validation metric을 accuracy로 정하면 양성 15.7%를 놓치는 모델이 괜찮아 보일 수 있습니다. 전체 순위 품질이 필요하면 PR-AUC·ROC-AUC, 확률 품질이 필요하면 logloss·Brier·reliability, 캠페인 상위 5%만 대상이라면 precision@budget·recall@budget·lift를 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하나의 metric만으로 모든 업무 실패를 대신하지 않습니다. 선택 metric 하나를 early stopping의 기준으로 고정하고, 나머지 안전·슬라이스·지연 지표는 최종 심의 게이트로 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### train은 계속 나아지고 validation은 되돌아올 수 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "boosting round가 늘어나면 train loss는 대체로 계속 줄어듭니다. 그러나 validation loss는 일정 단계 후 평탄해지거나 올라갈 수 있습니다. 트리가 일반적 규칙 대신 train의 작은 잡음·희귀 조합을 수정하기 시작했다는 신호입니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-05-train-val-divergence",
+            "body_md": "이 그림은 train loss 하락과 validation 일반화가 다른 증거임을 이해시킵니다. validation loss `[.681,.642,.615,.604,.603,.605,.607,.606]`과 patience 2를 고정한 채 round 상태를 넘기면 최적 점·stale count·정지 선이 바뀝니다. 5번째가 best이고 6·7번째가 개선하지 않아 7번째에 멈춘다는 점을 관찰하세요.",
+            "caption": "train은 내려가도 validation은 되돌아옵니다"
+          },
+          {
+            "type": "text",
+            "body_md": "### patience와 min delta는 소음을 다루는 계약입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "validation metric은 round마다 완벽하게 단조하지 않습니다. `patience=1`이면 잠시 나빠진 한 번에 초기 정지할 수 있고, 너무 크면 개선 없는 트리를 오래 더합니다. `min_delta`는 얼마나 줄어야 실질적 개선으로 볼지 정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "두 값은 데이터 크기·metric 분산·양성 수·산업 비용에 따라 다릅니다. 공식 예시 값을 무조건 복사하지 않고, 고정 split의 round trace와 반복 실험에서 합리적인 범위를 선택합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-05-patience-state-machine",
+            "body_md": "이 그림은 조기 정지가 곡선을 눈대중으로 보는 규칙이 아니라 상태 전이임을 이해시킵니다. patience 2, min delta 0.0005, 앞의 loss trace를 고정한 채 next round에 따라 best·best round·stale·state가 바뀝니다. best model은 stop round 7이 아니라 best round 5의 상태라는 점을 관찰하세요.",
+            "caption": "improved → stale+1 → stop 상태 기계"
+          },
+          {
+            "type": "text",
+            "body_md": "### early stopping은 validation으로만 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "test를 `eval_set`에 넣으면 매 round의 선택이 test 정보에 반응합니다. 모델이 test label로 gradient를 계산하지 않더라도 tree 수를 고르는 데 사용했으므로 test는 이미 validation이 됩니다. 최종 test는 feature·setting·threshold·calibration·slice 규칙이 잠긴 뒤 한 번 열어 보고합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "XGBoost의 sklearn interface는 자동 split을 하지 않고 `eval_set`을 받습니다. 그러므로 train·validation·test 분리의 책임은 사용자에게 있습니다. 시간 문제에서는 랜덤 split이 아니라 cutoff·gap을 고정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-05-partition-keys",
+            "body_md": "이 그림은 early stopping이 validation 선택이며 test와 분리되어야 함을 이해시킵니다. partition 세 개, best round 5, stop round 7, 최종 한 번 평가 규칙을 고정한 채 학습 단계에 따라 train·validation 화살표는 변하지만 test 금고는 잠긴 상태를 유지합니다. test가 `eval_set`에 연결되는 순간 최종 보고의 독립성이 사라진다는 점을 관찰하세요.",
+            "caption": "train 기어 · validation 스위치 · test 금고"
+          },
+          {
+            "type": "text",
+            "body_md": "### cross-validation과 early stopping의 tree 수를 다룹니다"
+          },
+          {
+            "type": "text",
+            "body_md": "각 cross-validation fold에서 early stopping을 하면 best round가 다를 수 있습니다. fold별로 트리 수가 다른 모델을 평균하는 실험은 하이퍼파라미터·training budget을 함께 바꾸어 비교합니다. 공식 XGBoost 가이드는 CV 후 선택한 설정으로 다시 학습하며 early stopping을 사용하는 접근을 설명합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "현업에서는 fold best round의 중앙값·분포를 보고, 최종 train+validation 재학습 방식을 미리 정합니다. 재학습에서 라벨 누수와 preprocessing 누수를 다시 검사하고, 최종 tree 수·best iteration·data hash를 manifest에 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 튜닝 순서는 가설을 분리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "먼저 데이터·split·metric·baseline·thread budget을 고정합니다. 다음으로 tree 복잡도(depth, leaves, child support), 그다음으로 row·column subsampling·regularization, 마지막으로 learning rate·round budget을 조율하는 것이 해석하기 쉬운 흐름입니다. 이 순서는 절대 법칙이 아니라 한 번에 변하는 가설을 줄이는 운영 전략입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "탐색 결과는 최고 점수 한 개만 남기지 않습니다. 설정·best round·validation mean·variability·model size·batch latency·slice metric·calibration을 표로 남겨 비슷한 점수에서 더 작고 안정적인 모델을 선택할 수 있게 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-05-tuning-ladder",
+            "body_md": "이 그림은 무작위 탐색 목록이 아니라 어느 실패 가설을 다루는지 이해시킵니다. 다섯 단계·승인 증거 열·rollback 화살표를 고정한 채 실패 유형을 선택하면 추가로 조사할 단계와 지표가 바뀝니다. validation 과적합이 해결되지 않았는데 learning rate만 줄이면 tree 수·비용만 늘 수 있다는 점을 관찰하세요.",
+            "caption": "data → complexity → sampling → rate → serving 사다리"
+          },
+          {
+            "type": "text",
+            "body_md": "### 서빙 budget이 튜닝 공간을 정합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "tree 2,000개가 validation에서 조금 더 좋아도 요청 지연 제한을 넘거나 메모리를 과도하게 쓰면 제품 후보가 아닙니다. batch 캠페인은 총 throughput·완료 시간, 실시간 엔드포인트는 p50·p95·p99 지연·cold start·memory를 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 절에서는 하드웨어가 다른 속도 수치를 제시하지 않습니다. 대신 팀이 정한 배포 타겟에서 model size·tree count·batch 크기·thread를 고정해 실측하고, 같은 성능 범위에서 단순한 후보를 선택합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-05-pareto-latency",
+            "body_md": "이 그림은 최고 validation 점수가 자동으로 최고 제품 후보가 아님을 이해시킵니다. 후보 A/B/C의 예시 좌표, latency 상한, score 하한을 고정한 채 batch·realtime 배포 모드를 전환하면 살아남는 후보와 지표 라벨이 바뀝니다. budget 선 밖의 최고 점수 후보는 배포할 수 없다는 점을 관찰하세요.",
+            "caption": "validation × latency Pareto 판"
+          },
+          {
+            "type": "text",
+            "body_md": "### UCI 시점과 정지 규칙을 함께 잠급니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Iranian Churn의 feature는 1~9개월 집계, 10~12개월은 planning gap, label은 12개월 말입니다. 그러므로 validation은 예측 시점에 가능한 feature로만 만들어야 합니다. `Status`가 현업에서 정확히 언제 갱신되는지 증거가 없어 이 장에서는 제외합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "UCI CSV에 개인별 캘린더 timestamp가 없으므로 실제 시계열 backtest를 재현할 수 없습니다. 이 데이터의 랜덤 층화 split 결과로 2026년의 시간 일반화를 주장하지 않습니다. 운영 시스템에서는 복수 기준일 backtest로 best round가 안정적인지 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "AI 코딩 도구에 주는 요청에는 objective·metric·learning rate·tree 복잡도·round cap·patience·validation partition·seed·thread·latency budget을 넣습니다. test 사용 금지, split 전 feature fitting 금지, 허위 성능 수치 생성 금지를 출력 스키마의 거절 조건으로 적습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 설정 필드의 완전성, `eval_partition=validation`, test 미사용, seed·thread 고정, 설정 세트 하나만 실행되었는지를 검사합니다. 실제 튜닝 결과를 받으면 요청 ID·data hash·code commit·environment lock·stdout·artifact hash를 하나의 run record로 묶습니다. 승인은 사람이 내립니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — learning rate·tree 수는 한 쌍이고, early stopping은 validation에서 선택하는 상태 규칙이며, test와 서빙 budget을 독립 게이트로 지켜야 합니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "gbdt-comparison-calibration",
+      "title": "GBDT 비교·불균형·calibration·오류 slice",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — XGBoost·LightGBM·CatBoost 중 후보를 같은 제약으로 심의하고, 이탈 양성의 희소성·확률 신뢰도·집단별 오류를 분리해 판단할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 세 라이브러리를 비교할 때는 split·feature·metric·early stopping·thread·serving budget을 맞추고 순위·확률·slice 품질을 함께 봅니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 모델을 실제 문제에 끼워 넣는 4단계\n\n1. **어떤 상황, 어떤 문제인가** — 정형 데이터에서 높은 성능이 필요하고 결측·비선형·상호작용을 트리 부스팅으로 다루고 싶을 때 씁니다.\n2. **데이터 전처리** — fold 안에서 범주·결측·타깃 통계를 처리하고 불균형·시간 분할·서빙 schema를 먼저 고정합니다.\n3. **모델 파이프라인** — XGBoost·LightGBM·CatBoost 계열을 learning rate, tree 수, early stopping, calibration과 함께 비교합니다.\n4. **배포 시 고려할 점** — tree count·model size·thread·latency, missing route, 범주 drift, threshold 재보정, rollback 계약을 감시합니다.\n\n> <span data-color=\"muted\">이 흐름은 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 이름이 아니라 동일한 심의 표로 비교합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "XGBoost는 2차 근사·정규화·missing route·안정적 model IO, LightGBM은 leaf-wise·histogram·sparse·category support, CatBoost는 category·ordered statistics·ordered boosting이 중요한 설계 축입니다. 이 차이는 “항상 누가 이긴다”는 순위표가 아니라 자신의 데이터·운영 제약에서 검증할 가설입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 비교 전에 공통 계약을 잠급니다"
+          },
+          {
+            "type": "text",
+            "body_md": "같은 train·validation·test 행, 같은 cutoff·planning gap, 같은 feature availability, 같은 결측·category 의미, 같은 양성 가중 전략, 같은 조기 정지 metric·patience와 하드웨어 budget을 고정합니다. 한 후보에만 더 많은 튜닝 시간을 주고 결과를 비교하면 라이브러리가 아니라 탐색 예산을 비교한 것입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "어느 후보가 최종이든 category mapping·missing·feature order·threshold·calibrator·environment lock을 artifact 계약에 포함합니다. 학습 성능이 비슷하면 더 작은 model, 더 낮은 latency, 더 단순한 운영·롤백 경로를 선택할 수 있습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-06-common-review-grid",
+            "body_md": "이 그림은 설계 차이와 실험 조건 차이를 분리해 이해시킵니다. 세 후보와 다섯 심의 축(data·metric·compute·artifact·risk), 통과 증거 위치를 고정한 채 심의 축을 선택하면 후보별 공식 계약·실측 필드·반려 사유가 바뀝니다. 특정 라이브러리의 장점은 공통 split·budget 안에서 실측되어야 비교 증거가 된다는 점을 관찰하세요.",
+            "caption": "세 후보 × 다섯 심의 축 격자"
+          },
+          {
+            "type": "text",
+            "body_md": "### 이탈 15.7%에서 accuracy만 보지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "UCI Iranian Churn의 원본 3,150행에서 `Churn=1`은 495행, 약 15.7%입니다. 모두 0으로 예측해도 accuracy는 약 84.3%이므로 accuracy 하나만으로 이탈 모델을 승인할 수 없습니다. 양성 순위를 보는 PR-AUC, 호출 비용에 맞춘 precision·recall, 상위 k%의 lift·capture, 확률 신뢰도를 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "`scale_pos_weight`·class weight는 학습 objective의 양성 기여를 바꾸지만 threshold·calibration·개입 비용을 자동으로 결정하지 않습니다. 가중치를 사용하면 순위 지표·확률 신뢰도·threshold 지표를 다시 평가합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-06-accuracy-illusion",
+            "body_md": "이 그림은 불균형에서 다수 class accuracy가 이탈 방어 효용을 가릴 수 있음을 이해시킵니다. UCI 원본 표본 수 3,150·양성 495·음성 2,655를 고정한 채 threshold·budget 상태를 전환하면 TP·FP·FN·precision·recall이 바뀝니다. all-negative의 accuracy는 높지만 recall은 0이어서 이탈 대상을 하나도 찾지 못한다는 점을 관찰하세요.",
+            "caption": "높은 accuracy, 0인 recall"
+          },
+          {
+            "type": "text",
+            "body_md": "### threshold는 모델과 별도의 업무 정책입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "`predict_proba` 순위가 같아도 threshold 0.3과 0.7은 서로 다른 고객 수와 오류 비용을 만듭니다. 콜센터가 하루 1,000명만 연락할 수 있다면 고정 0.5보다 상위 budget으로 절단하는 규칙이 직접적일 수 있습니다. threshold는 validation에서 가치·용량·공정성 제약으로 정하고 test를 보고 바꾸지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "부스팅의 class weight·sampling·objective를 바꾸면 score 분포와 확률 신뢰도가 변할 수 있습니다. 학습 전략을 바꾼 뒤에는 예전 threshold를 자동 재사용하지 않고 validation에서 다시 선택합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 순위가 좋아도 확률이 맞는 것은 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "이탈 확률 0.8을 받은 고객 100명 중 실제로 약 80명이 이탈한다면 잘 맞는 확률이라고 할 수 있습니다. calibration curve는 예측 확률 구간의 평균과 관측 양성 빈도를 비교합니다. 이상적으로는 $(0.2,0.2),(0.5,0.5),(0.8,0.8)$처럼 대각선에 가깝습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Brier score와 logloss는 proper scoring rule이지만 calibration만 분리해 측정하지는 않습니다. scikit-learn 공식 문서도 Brier 손실에 calibration, resolution, uncertainty가 함께 있어 낮은 Brier만으로 더 잘 보정되었다고 단정하기 어렵다고 설명합니다. reliability diagram·bin support·순위 지표를 같이 봅니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-06-reliability-curve",
+            "body_md": "이 그림은 예측 확률과 관측 빈도의 일치가 순위 성능과 다른 축임을 이해시킵니다. 실습 1의 12개 label·score·3개 bin 결과를 고정한 채 bin을 선택하면 평균 예측·관측 빈도·support·격차가 바뀝니다. 높은 확률 bin의 관측 빈도가 1.0이지만 support가 작으므로 모집단 결론으로 확대하지 않는다는 점을 관찰하세요.",
+            "caption": "mean predicted 대 observed fraction"
+          },
+          {
+            "type": "text",
+            "body_md": "### calibrator도 독립 데이터를 필요로 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "훈련표에서 모델이 낸 점수로 calibrator를 fit하면 새 행보다 극단적인 train 점수에 맞출 수 있습니다. calibrator는 베이스 모델을 학습하지 않은 점수·라벨에서 fit해야 합니다. `CalibratedClassifierCV`는 cross-validation을 사용해 이 분리를 돕습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "sigmoid는 단조 S자 mapping으로 표본이 작을 때 비교적 안정적일 수 있고, isotonic은 더 유연하지만 더 많은 calibration 표본이 필요합니다. 방법은 validation 프로토콜에서 선택하고 test를 보고 고르지 않습니다. base model·calibrator·threshold를 하나의 버전으로 묶습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 평균 지표 뒤에서 오류 slice를 찾습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "전체 recall 0.75여도 특정 요금제, 연령군, 사용량 구간, 문의 경험 군에서 recall 0.3일 수 있습니다. slice별 support, positive count, TP·FP·FN·TN, recall·FPR·calibration gap을 보고 작은 support에는 불확실성 경고를 붙입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "오류 slice는 원인 증명이 아닙니다. `complains=1`에서 FPR이 높다고 문의가 오탐지의 원인이라고 단정할 수 없습니다. support·feature availability·label quality·proxy·drift를 추가 조사하는 가설로 사용합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-06-error-slice-heatmap",
+            "body_md": "이 그림은 전체 평균이 집단별 누락·오탐을 감출 수 있음을 이해시킵니다. 실습 2의 24행·fixture score·threshold 0.5·4개 slice를 고정한 채 slice를 선택하면 해당 행 ID, confusion 카운트, support 경고가 바뀝니다. `complains=1`은 recall 1.0이지만 FPR도 1.0이고 support가 8이므로 좋은 슬라이스라고 승인할 수 없다는 점을 관찰하세요.",
+            "caption": "slice별 support · recall · FPR heatmap"
+          },
+          {
+            "type": "text",
+            "body_md": "### 민감 속성과 proxy는 다른 심의를 필요로 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Iranian Churn은 `Age`·`Age Group`을 포함합니다. 연령은 직접 특징으로 쓸지, 공정성 감사에만 쓸지, 둘 다 할지를 서비스 정책·법무·윤리 심의로 정합니다. 특징에서 빼더라도 usage·tariff·region이 proxy가 될 수 있으므로 slice audit를 유지합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "연령 slice의 지표 차이는 차별의 자동 증거가 아닙니다. 표본 크기, 라벨 오류, 사용 행태, 상품 공급, 캠페인 노출 차이를 조사합니다. 자동 생성된 해석을 고객 조치로 즉시 연결하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 지표와 슬라이스는 버전으로 관리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "model artifact만 버전관리하면 어느 threshold·calibrator·slice 정의로 승인했는지 재현할 수 없습니다. evaluation artifact에 label horizon, partition hash, score version, threshold·budget, calibration method·fit partition, slice SQL·support 최소값, metric result, 승인자를 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "운영에서 category 구성이 변하거나 새 상품이 출시되면 slice 정의도 바뀌어야 할 수 있습니다. 예전·신규 slice의 시점·support·업무 의미를 함께 남겨 그래프의 변화가 데이터·정책·모델 중 무엇인지 조사합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-06-version-chain",
+            "body_md": "이 그림은 확률 서비스의 출력이 모델 파일 하나로 재현되지 않음을 이해시킵니다. artifact 다섯 개·version ID·partition hash 필드를 고정한 채 노드를 선택하면 입력 artifact·출력·재학습 유발 조건이 바뀝니다. threshold를 바꾸면 model 파일이 같아도 행동 대상·slice 오류·비용이 변한다는 점을 관찰하세요.",
+            "caption": "base model → calibrator → threshold → slice → approval"
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "AI 코딩 도구에는 상대 순위 선언을 요청하지 않고, 공통 protocol에서 세 후보의 설계·적용 가능성·실측 필드를 출력하라고 합니다. 양성률, 선택 metric, campaign budget, calibration partition, slice 정의·minimum support, latency·memory 상한, 제외 열을 입력합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 accuracy-only, test-tuned threshold, train-fitted calibrator, support 없는 slice 결론, 미설치 라이브러리의 가상 성공, 근거 없는 벤치마크를 반려합니다. 출력된 수치는 data hash·code commit·runtime·stdout으로 재현해야 하며, 최종 고객 조치와 공정성 판단은 사람이 승인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — GBDT 후보는 같은 실험 계약에서 비교하고, 불균형 순위·업무 threshold·calibration·support가 있는 오류 slice를 모두 통과해야 승인합니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "churn-e2e-review",
+      "title": "이탈 예측 종단 심의 — artifact에서 serving까지",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 이탈 예측 모델을 학습 노트북 밖으로 꺼내면서 데이터 시점, artifact, 요청 검증, 모니터링, 재학습과 롤백을 하나의 승인 계약으로 묶을 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 같은 모델 파일도 입력 시점·전처리·feature 순서·threshold가 달라지면 다른 서비스를 만듭니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이 모델을 실제 문제에 끼워 넣는 4단계\n\n1. **어떤 상황, 어떤 문제인가** — 정형 데이터에서 높은 성능이 필요하고 결측·비선형·상호작용을 트리 부스팅으로 다루고 싶을 때 씁니다.\n2. **데이터 전처리** — fold 안에서 범주·결측·타깃 통계를 처리하고 불균형·시간 분할·서빙 schema를 먼저 고정합니다.\n3. **모델 파이프라인** — XGBoost·LightGBM·CatBoost 계열을 learning rate, tree 수, early stopping, calibration과 함께 비교합니다.\n4. **배포 시 고려할 점** — tree count·model size·thread·latency, missing route, 범주 drift, threshold 재보정, rollback 계약을 감시합니다.\n\n> <span data-color=\"muted\">이 흐름은 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다.</span>"
+          },
+          {
+            "type": "text",
+            "body_md": "### 종단 심의의 단위는 모델 파일보다 큽니다"
+          },
+          {
+            "type": "text",
+            "body_md": "학습이 끝났다는 말은 운영 준비가 끝났다는 뜻이 아닙니다. 이탈 서비스를 재현하려면 원천 데이터 버전, 관측 창과 라벨 창, 제외 열, 전처리, feature 순서·dtype, 모델, calibrator, threshold, 응답 schema, 환경 버전, 승인 증거가 함께 있어야 합니다. 이 묶음을 하나의 배포 단위로 다룹니다."
+          },
+          {
+            "type": "text",
+            "body_md": "심의는 “점수가 높은가”에서 끝나지 않습니다. 어떤 고객을 언제 점수화하는지, 그때 실제로 알 수 있는 값만 쓰는지, 잘못된 요청을 거부하는지, 라벨이 도착하기 전에 무엇을 감시하는지, 새 버전이 나빠졌을 때 무엇으로 돌아가는지를 검토합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-07-evidence-chain",
+            "body_md": "이 그림은 model artifact 하나와 재현 가능한 서비스 bundle의 차이를 이해시킵니다. 일곱 노드(data snapshot→…→approval)와 각 version·hash·owner·created_at 필드를 고정한 채 노드를 선택하면 입력·출력·검증 증거·롤백 대상이 바뀝니다. threshold나 feature 순서만 달라도 같은 model bytes가 다른 의사결정을 낸다는 점을 관찰하세요.",
+            "caption": "모델 파일 하나 대 재현 가능한 bundle"
+          },
+          {
+            "type": "text",
+            "body_md": "### UCI 시점 계약을 먼저 동결합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Iranian Churn의 입력은 고객별 처음 9개월 집계이고, 다음 3개월은 개입 계획을 세울 planning gap이며, `Churn`은 12개월 말 상태입니다. 따라서 서빙 기준 시점에는 1~9개월의 승인된 특징만 허용합니다. 라벨이나 라벨 이후 정보, 익명 ID, 정의가 불명확한 상태 열이 섞이면 높은 offline 점수도 누수일 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 장은 익명 고객 ID를 제외하고, `Status`는 라벨 proxy 가능성을 업무 정의로 해소하기 전까지 보수적으로 제외합니다. `Age`와 파생된 `Age Group`도 함께 쓰지 않습니다. 이 결정은 코드에만 숨기지 않고 manifest의 `excluded`와 feature 목록에 기록합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "분할도 무작위 seed만 남겨서는 부족합니다. 실제 배포 심의에서는 snapshot 기준일, 고객 중복 제거 규칙, train·validation·test 경계, planning gap, label maturity를 기록합니다. 이 공개 데이터에는 고객별 달력 날짜가 없으므로 아래 24행 교육 실습을 시간 기반 성능 평가로 가장하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-07-observation-gap",
+            "body_md": "이 그림은 관측 가능 특징과 아직 알 수 없는 라벨을 시간축에서 분리해 이해시킵니다. UCI의 9개월 입력, 3개월 간격, 12개월 말 이탈 정의를 고정한 채 월 구간을 선택하면 허용 특징·금지 특징·가능한 업무 행동이 바뀝니다. 점수화 순간에는 `Churn`과 미래의 결과를 입력으로 사용할 수 없다는 점을 관찰하세요.",
+            "caption": "month 1-9 관측 · 10-12 gap · month 12 label"
+          },
+          {
+            "type": "text",
+            "body_md": "### feature 계약은 순서와 의미까지 포함합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "표 모델은 열 이름이 같아도 단위·집계 창·결측 의미가 바뀌면 다른 입력을 받습니다. `seconds_of_use`가 9개월 누적인지 최근 30일인지, `complains=0`이 불만 없음인지 관측 누락인지, 숫자형 category의 정수 값이 무엇을 뜻하는지를 명세합니다. training과 serving은 같은 feature transformation 구현이나 검증된 동일 변환 artifact를 사용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "manifest에는 `feature_order`, dtype, 범위, nullable, unknown category 정책, 단위, 집계 SQL 또는 transformation hash를 둡니다. 추가 열을 조용히 버리거나 빠진 열을 0으로 채우는 방식은 upstream 오류를 숨길 수 있습니다. 계약 밖 요청은 명확한 오류로 거부하거나, 사전에 승인된 fallback만 적용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### artifact는 안정 형식과 환경 잠금을 함께 씁니다"
+          },
+          {
+            "type": "text",
+            "body_md": "XGBoost 공식 문서는 모델 저장에 JSON 또는 UBJ 형식을 권장하며, 장기 보존할 모델 표현과 학습 재개를 위한 memory snapshot을 구분합니다. 배포에는 모델 형식, XGBoost 버전, objective, feature 이름, best iteration, calibrator·threshold version, checksum을 남깁니다. load 후 고정 canary 입력의 출력이 허용 오차 안에서 같은지 검사합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "scikit-learn의 pickle·joblib 계열은 신뢰하지 않는 파일을 load하면 안 되고, 학습 환경과 다른 버전 사이의 로딩도 지원되는 이식성 계약이 아닙니다. 실습 1의 pickle 왕복은 한 프로세스 안에서 인터페이스 bundle 원리를 확인하는 교육용입니다. 생산 artifact 선택으로 일반화하지 않으며, 실제 XGBoost 후보라면 JSON/UBJ와 잠긴 런타임을 사용합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-07-manifest-checksum",
+            "body_md": "이 그림은 모델 바이트와 사람이 읽을 수 있는 운영 계약이 함께 버전되어야 함을 이해시킵니다. checksum, framework version, feature order, objective, best iteration, threshold 필드를 고정한 채 artifact version을 선택하면 호환 schema·canary 출력·rollback 대상이 바뀝니다. manifest와 checksum이 맞지 않으면 점수 비교 전에 배포를 거부한다는 점을 관찰하세요.",
+            "caption": "model checksum ↔ manifest ↔ calibrator·threshold·schema version"
+          },
+          {
+            "type": "text",
+            "body_md": "### serving 입구에서 schema를 단호하게 검사합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "서빙 요청은 고객 ID 같은 추적용 metadata와 모델 feature를 분리합니다. feature key의 정확한 집합과 순서, 숫자 dtype, 유한값·범위, 결측 허용 여부, category vocabulary를 확인합니다. `Status`처럼 승인되지 않은 추가 열이 들어오면 자동 사용하거나 무시하지 않고 계약 위반으로 기록합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "응답에는 확률, 적용 threshold나 ranking policy, model bundle version, request trace ID를 둡니다. 확률은 행동 명령이 아닙니다. 연락 금지·동의·고객 보호·캠페인 capacity 같은 별도 정책이 최종 action을 결정하고, 이 정책도 버전관리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 지연과 실패도 품질 지표입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "offline 예측력이 좋아도 online p95 latency, timeout, batch size, memory, 오류율이 budget을 넘으면 서비스 후보가 아닙니다. warm-up과 대표 payload로 측정하고, 입력 검증 시간과 모델 추론 시간을 분리합니다. XGBoost CPU thread 수와 BLAS thread도 환경에 따라 달라질 수 있어 배포 자원 계약에 고정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "서비스가 실패했을 때 임의 확률 0을 반환하면 정상적인 저위험 고객처럼 보입니다. timeout·schema violation·model unavailable은 명시적 실패 응답과 metric으로 남깁니다. 승인된 fallback이 있다면 어떤 bundle version과 policy로 전환했는지 trace에 기록합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 라벨 전과 라벨 후 모니터링을 분리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "서빙 직후에는 12개월 말 `Churn`이 아직 없습니다. 이때 볼 수 있는 것은 요청량, schema 오류, 결측·unknown category, feature·score 분포, latency, action rate, bundle version 비중입니다. population stability index 같은 분포 지표는 변화 신호이지 성능 저하의 자동 증거가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "라벨이 성숙한 뒤에는 동일 cohort의 PR-AUC·recall·precision·Brier·calibration curve·slice 오류와 정책 outcome을 계산합니다. 예측 시점과 라벨 결합 시점을 보존하고 아직 성숙하지 않은 고객을 음성으로 취급하지 않습니다. 캠페인 개입이 결과에 영향을 주면 단순 관측 성능과 정책 효과를 분리해 해석합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-07-delayed-label-dashboard",
+            "body_md": "이 그림은 운영 즉시 가능한 검증과 12개월 말 이후 가능한 성능 평가를 구분해 이해시킵니다. schema·latency·feature/score drift와 PR-AUC·calibration·slice 두 지표군을 고정한 채 cohort와 maturity 상태를 선택하면 활성 지표·결측 사유·비교 기준이 바뀝니다. 라벨 미성숙 구간에서 PSI가 변해도 recall 저하라고 선언할 수 없다는 점을 관찰하세요.",
+            "caption": "pre-label 운영 패널 대 label-ready 평가 패널"
+          },
+          {
+            "type": "text",
+            "body_md": "### 경보는 조사와 행동을 연결하되 자동 결론을 피합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "PSI, 결측률, unknown category, score quantile, action rate에 warning·critical 구간을 정할 수 있지만 한 지표가 넘었다고 즉시 재학습하지 않습니다. upstream schema 변경, 계절성, 가격 정책, 고객 구성, 버전 혼합, 로깅 누락을 먼저 조사합니다. threshold는 서비스 용량 변화만으로도 action rate를 바꿀 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "재학습 조건은 라벨 성숙 cohort의 성능·calibration·slice, 데이터 품질, 업무 가치와 함께 봅니다. 작은 slice의 순간 변동에는 support와 불확실성을 표시합니다. 경보에는 owner, runbook, acknowledgment, 조사 결과, 조치 version을 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 승격과 롤백은 같은 canary 증거를 씁니다"
+          },
+          {
+            "type": "text",
+            "body_md": "새 bundle은 offline gate를 통과한 뒤 shadow 또는 제한 canary에서 schema·latency·score 분포·정책 action을 확인합니다. 라벨이 늦다면 단기 운영 안전성은 볼 수 있지만 최종 성능 우월을 즉시 증명할 수 없습니다. champion과 challenger의 요청 routing과 cohort를 기록합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "롤백은 이전 model file만 복원하는 작업이 아닙니다. 호환되는 transformer, calibrator, threshold, schema, policy를 하나의 bundle version으로 되돌립니다. rollback 사유, 시작·완료 시각, 영향 cohort, 후속 데이터 보정 여부를 incident 기록에 남깁니다."
+          },
+          {
+            "type": "visual",
+            "viz": "ml-09-07-canary-rollback",
+            "body_md": "이 그림은 승격·롤백이 상호 호환되는 전체 bundle 단위임을 이해시킵니다. 네 단계(champion→shadow→canary→promote), schema·latency·score·label-ready gate, 전체 bundle version을 고정한 채 단계를 선택하면 필요한 증거·트래픽 비중·중단·롤백 조건이 바뀝니다. canary의 label이 아직 없으면 운영 안정성 통과와 성능 승격을 같은 판정으로 합치지 않는다는 점을 관찰하세요.",
+            "caption": "champion → shadow → canary → promote, 그리고 rollback"
+          },
+          {
+            "type": "text",
+            "body_md": "### 사람 심의는 모델 밖의 피해 가능성을 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "이탈 확률은 고객의 의도나 가치를 확정하는 사실이 아닙니다. 상담 우선순위, 혜택, 연락 빈도처럼 뒤따르는 action이 고객에게 어떤 영향을 주는지 검토합니다. 연령·요금제·문의 경험 slice의 차이를 보되 작은 교육 표본의 수치를 모집단 결론이나 차별의 원인으로 확대하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "승인 기록에는 모델 owner, 데이터 owner, 서비스 owner, 보안·개인정보·업무 검토자, 허용 용도, 금지 용도, 만료일을 둡니다. 고위험 action은 사람이 검토하며, 설명 문구는 인과 주장 대신 관측된 feature와 모델 한계를 밝힙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스도 계약으로 심의합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "AI 코딩 도구에는 “이탈 모델을 배포해 줘” 대신 observation·planning gap·label, excluded feature, exact schema, artifact format, runtime lock, canary, delayed-label monitor, rollback 요구를 구조화해 전달합니다. 도구가 만든 manifest·serving validator·monitor query는 저장 전 사람과 테스트가 검토합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 두 개의 독립 gate로 나눌 수 있습니다. 첫 gate는 artifact checksum·manifest schema·canary output·dependency lock을 확인하고, 둘째 gate는 요청 schema·결측·추가 열·응답 version·monitor event를 확인합니다. 테스트 fixture와 실제 UCI 행의 출처를 분리하고, 네트워크·현재 시각·thread 경합 없이 같은 출력이 나오는지 검사합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "운영 준비 완료는 단일 점수가 아니라 여섯 항목의 논리곱입니다. 어느 항목도 AI가 임의로 대신 승인하지 않습니다."
+          },
+          {
+            "type": "formula",
+            "katex": "\\text{ready} = \\text{temporal} \\wedge \\text{data} \\wedge \\text{artifact} \\wedge \\text{serving} \\wedge \\text{monitoring} \\wedge \\text{human}",
+            "note": "여섯 게이트가 모두 통과해야 운영 준비가 완료됩니다.",
+            "plain": "하나라도 빠지면 배포 준비가 끝난 것이 아닙니다."
+          }
+        ]
+      }
+    }
+  ]
+}

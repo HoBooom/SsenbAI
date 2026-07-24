@@ -1,6 +1,6 @@
 ---
 name: curriculum-authoring
-description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리큘럼 정렬, 개념+실습 통합 레슨 구조, [MVP] 블록 배치형 빈칸 채우기 셀 저작(full_solution+slots+block_split+distractors(medium만)+static_output+reveal_on_complete), 블록 분해 가이드, 2축 난이도(빈칸 수·오답 유무)와 시스템 순차 졸업, 의도적 에러 셀. 수학 트랙 전용 표준([시각→설명] flow 블록·frames 시각자료·Manim)은 references/math-track.md — 수학 레슨·수학 개념·수학 시각자료 저작 시 반드시 함께 로드. 레슨·코스·셀 저작, 커리큘럼 콘텐츠 작성, 난이도 변형, 학습 콘텐츠 초안 작성 시 반드시 이 스킬을 사용. curriculum-author 전용."
+description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리큘럼 정렬, 개념+실습 통합 레슨 구조, [MVP] 블록 배치형 빈칸 채우기 셀 저작(full_solution+slots+block_split+distractors(medium만)+static_output+reveal_on_complete), 블록 분해 가이드, 2축 난이도(빈칸 수·오답 유무)와 시스템 순차 졸업, 의도적 에러 셀. 수학 트랙 전용 표준([시각→설명] flow 블록·frames 시각자료·Manim)은 references/math-track.md — 수학 레슨·수학 개념·수학 시각자료 저작 시 반드시 함께 로드. 프로그래밍·데이터 트랙 전용 표준(코드→출력→해설 리듬·AI 협업 대화 예시·에러/터미널/diff 시각자료)은 references/programming-data-track.md — 프로그래밍·데이터 레슨(파이썬·환경·git·에러·numpy·pandas·SQL·EDA·파이프라인) 개념 저작 시 반드시 함께 로드. 레슨·코스·셀 저작, 커리큘럼 콘텐츠 작성, 난이도 변형, 학습 콘텐츠 초안 작성 시 반드시 이 스킬을 사용. curriculum-author 전용."
 ---
 
 # Curriculum Authoring — 학습 콘텐츠 저작 표준
@@ -53,6 +53,16 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 
 > **레거시(2026-07-06 정리 카드 체계) — math 신규 사용 중단**: `summary`(one_liner·formulas·cautions·symbols·narrative)와 `code_illustration`은 수학 신규 저작에서 쓰지 않는다 — 공식 정리는 flow의 `formula` 블록, 코드는 `code` 블록으로 통합(세부 저작 규칙은 이관되어 math-track.md §2에 보존). 기존 데이터는 재저작 시 이관(매핑표: math-track.md §6), 그때까지 렌더 폴백·게이트(§8-11·11-1·12) 유지. 비수학 트랙에서 정리 카드가 필요해지면 content-schema §3.1을 따른다.
 
+## 2d. 프로그래밍·데이터 트랙 저작 — [references/programming-data-track.md](references/programming-data-track.md) [2026-07-19 신설]
+
+**프로그래밍·데이터 트랙 레슨(파이썬·환경/git·에러/검증·numpy·pandas·SQL·EDA·파이프라인)의 개념 본문을 저작·수정·검수할 때는 반드시 `references/programming-data-track.md`를 로드한다.** 핵심 요약:
+
+- 목표 역량 = AI 코딩 에이전트와 협업하는 데이터 실무자(요청 설계→결과 읽기→검증 루프). 깊이 축은 수식이 아니라 엣지케이스 감각(조용한 버그·환경 에러·누수).
+- 본문 = math-track §2·§2b 골격 상속(훅 TL;DR·소제목·구분선·흔한 오해→마무리), 기본 리듬은 [시각→설명]이 아니라 **[코드→출력→해설]**. formula 블록 기본 0개.
+- code 블록 = 실행 검증 가능한 것만(python/SQL-sqlite 재현), 에러·traceback도 실측 재현. 환경 의존 출력(pip·git·API)은 code 블록 금지 — text fenced code(예시 표기) 또는 frames.
+- 고유 표준: AI 협업 대화 예시 규약(**[요청]**/**[AI 응답(예시)]** 라벨·나쁜/좋은 요청 짝 제시), 시각자료 표현 매핑(터미널·diff·표·파이프라인 — 기하 은유 금지). 목차 정본·슬러그·수학 트랙 역할 분담은 문서 §2.
+- 실습 셀 규격은 subjects/01이 정본 — 트랙 문서 §7은 장별 배치 가이드(1·10장 개념 전용, 억지 코드 셀 금지)만 담당.
+
 ## 2a. 실습(코드) 구성 체계 — 구현 배열·역할 3층·과목별 스택 [3차 개정 2026-07-12]
 
 **고정 축은 프레임워크가 아니라 역할 3층이다**: 원리(scratch, 결정적 개념만) / 실무 표준 스택(practice, 과목별) / Production Lens(응용 섹션). "numpy·pytorch 고정 병기"(구 계약)는 딥러닝 계열에만 맞으므로 폐기 — 셀은 `implementations[]` 1개 이상을 갖는다(content-schema §4.0 정본).
@@ -64,7 +74,7 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 
 | 과목 | 가이드 |
 |------|--------|
-| ① 프로그래밍·데이터 | [references/subjects/01-programming-data.md](references/subjects/01-programming-data.md) |
+| ① 프로그래밍·데이터 | [references/subjects/01-programming-data.md](references/subjects/01-programming-data.md) (실습 셀) + [references/programming-data-track.md](references/programming-data-track.md) (개념 본문 트랙 표준 — 2026-07-19 신설) |
 | ② 수학 | [references/math-track.md](references/math-track.md) (기존) |
 | ③ 머신러닝 | [references/subjects/03-machine-learning.md](references/subjects/03-machine-learning.md) |
 | ④ 딥러닝 | [references/subjects/04-deep-learning.md](references/subjects/04-deep-learning.md) |
@@ -135,7 +145,7 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 > **수학 트랙은 이 방식이 아니다(2026-07-07)** — math 신규 저작은 `type:"frames"` 사전 렌더 프레임 + 상태 버튼 유사 인터랙션([references/math-track.md](references/math-track.md) §4, content-schema §6.1)을 쓰고, interactive HTML 신규 등록은 금지된다(기존 4챕터 유예).
 
 - 샌드박스: iframe `sandbox="allow-scripts"`만(no `allow-same-origin`, no top-navigation), **외부 네트워크/CDN 금지**(모든 코드 인라인).
-- 디자인: 부모가 주입하는 Apple 디자인 토큰(CSS 변수)만 사용 — `var(--color-primary)` 등. **인라인 hex 금지**, 단일 블루 액센트, 8px 간격(`apple-design-system` 정합).
+- 디자인: 부모가 주입하는 학습 시각자료 토큰(CSS 변수)만 사용 — `var(--color-primary)` 등. **인라인 hex 금지**. 팔레트·간격은 `tools/viz/DESIGN.md`와 수학 트랙 시각자료 표준을 따른다(UI용 Paper & Ink 토큰과 혼동하지 않는다).
 
 ## 4b. 응용 예제·아키텍처 (모델 레슨 한정)
 

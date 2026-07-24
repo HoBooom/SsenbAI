@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>label lineage DAG — 최종 라벨에서 제안자·검증·사람 승인까지 역추적</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b;
+    --ok: #2e7d5b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 var(--s2); align-items: center; }
+  .controls .lbl { font-size: 11px; color: var(--muted); margin-right: 4px; }
+  button { font-family: inherit; font-size: 12px; padding: 6px 12px; border: 1px solid var(--hairline);
+    background: var(--canvas); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  button.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+  svg { display: block; }
+  .status { font-size: 12px; margin-top: var(--s1); min-height: 18px; }
+  .status.warn { color: var(--warn); }
+  table.a11y { border-collapse: collapse; font-size: 12px; margin-top: var(--s2); width: 100%; }
+  table.a11y caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  table.a11y th, table.a11y td { border: 1px solid var(--hairline); padding: 5px 8px; text-align: left; }
+  table.a11y th { font-weight: 600; background: rgba(0,0,0,0.02); }
+  code { font-family: var(--mono); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>label lineage DAG</h1>
+  <p class="sub">최종 label에서 <b>제안자(규칙·annotator·AI) → 검증 → 재심 → 사람 승인</b>까지 역추적할 수 있어야 합니다. 특히 AI label은 schema 통과만으로 승인되지 않으며 <b>prompt hash·모델 버전·사람 승인·독립 감사</b> 기록이 남아야 합니다.</p>
+
+  <div class="controls" role="group" aria-label="제안 출처 선택">
+    <span class="lbl">제안 출처</span>
+    <button id="src-rule" class="active" aria-pressed="true">규칙</button>
+    <button id="src-anno" aria-pressed="false">annotator</button>
+    <button id="src-ai" aria-pressed="false">AI</button>
+  </div>
+
+  <svg id="viz" width="720" height="264" viewBox="0 0 720 264" role="img"
+       aria-label="규칙 annotator AI 세 제안 노드에서 검증 재심 승인 label로 이어지는 방향 비순환 그래프">
+    <defs>
+      <marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+        <path d="M0,0 L6,3 L0,6 Z" fill="#7a7a7a"/>
+      </marker>
+    </defs>
+    <g id="edges"></g>
+    <g id="nodes"></g>
+  </svg>
+
+  <div id="status" class="status">출처를 선택하면 그 경로와 필요한 검증 단계가 강조됩니다.</div>
+
+  <table class="a11y">
+    <caption>DAG 위상 순서 목록 (선택 출처: <span id="orderSrc">규칙</span>)</caption>
+    <thead><tr><th>순서</th><th>노드</th><th>역할 · 필요 기록</th></tr></thead>
+    <tbody id="order"></tbody>
+  </table>
+
+  <table class="a11y">
+    <caption>lineage 필드 (item 단위 기록)</caption>
+    <thead><tr><th>필드</th><th>값 (예시)</th><th>출처별 필수 여부</th></tr></thead>
+    <tbody>
+      <tr><td><code>item_id</code></td><td><code>msg_00417</code></td><td>공통 필수</td></tr>
+      <tr><td><code>guideline</code></td><td><code>v3</code></td><td>공통 필수</td></tr>
+      <tr><td><code>reviewer_role</code></td><td><code>adjudicator</code></td><td>공통 필수</td></tr>
+      <tr><td><code>prompt_hash</code></td><td><code>sha256:9f2c…</code></td><td>AI 출처만 필수</td></tr>
+      <tr><td><code>model_version</code></td><td><code>clf-2.4.1</code></td><td>AI 출처만 필수</td></tr>
+      <tr><td><code>independent_audit</code></td><td><code>true</code></td><td>AI 출처만 필수</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  // 노드 좌표
+  var N = {
+    rule:  { x: 90,  y: 40,  w: 130, h: 40, label: '제안: 규칙',      sub: 'rule engine' },
+    anno:  { x: 90,  y: 110, w: 130, h: 40, label: '제안: annotator', sub: 'human' },
+    ai:    { x: 90,  y: 180, w: 130, h: 40, label: '제안: AI',        sub: 'model' },
+    valid: { x: 300, y: 110, w: 130, h: 40, label: 'validation',      sub: 'schema · 규칙 검사' },
+    adj:   { x: 480, y: 110, w: 130, h: 40, label: 'adjudication',    sub: '사람 재심' },
+    appr:  { x: 660, y: 110, w: 118, h: 40, label: 'approved label',  sub: 'v3 확정', anchor: 'left' }
+  };
+  // 실제 approved 노드 x는 좌표 조정 필요 — 너비 안에 맞춤
+  N.appr.x = 600; N.appr.w = 110;
+
+  var EDGES = [
+    ['rule', 'valid'], ['anno', 'valid'], ['ai', 'valid'],
+    ['valid', 'adj'], ['adj', 'appr']
+  ];
+
+  // 출처별 경로에 포함되는 노드
+  var PATH = {
+    rule: ['rule', 'valid', 'adj', 'appr'],
+    anno: ['anno', 'valid', 'adj', 'appr'],
+    ai: ['ai', 'valid', 'adj', 'appr']
+  };
+  // 출처별 위상 순서 + 역할/기록
+  var ORDER = {
+    rule: [
+      ['제안: 규칙', 'rule engine · rule_id, item_id'],
+      ['validation', 'schema + 규칙 일치 검사'],
+      ['adjudication', 'adjudicator(사람) 재심 · decision'],
+      ['approved label', 'approver · guideline=v3 확정']
+    ],
+    anno: [
+      ['제안: annotator', 'human · proposed_by, item_id'],
+      ['validation', 'schema + 지침 준수 검사'],
+      ['adjudication', 'adjudicator(사람) 재심 · decision'],
+      ['approved label', 'approver · guideline=v3 확정']
+    ],
+    ai: [
+      ['제안: AI', 'model · prompt_hash, model_version, item_id'],
+      ['validation', 'schema 통과만으로는 불충분'],
+      ['adjudication', 'adjudicator(사람) 재심 · 필수'],
+      ['approved label', 'approver + 독립 감사 기록 · guideline=v3']
+    ]
+  };
+  var SRC_NAME = { rule: '규칙', anno: 'annotator', ai: 'AI' };
+
+  var cur = 'rule';
+
+  function center(n) { return { cx: n.x + n.w / 2, cy: n.y + n.h / 2 }; }
+
+  function drawEdges() {
+    var path = PATH[cur];
+    var s = '';
+    for (var i = 0; i < EDGES.length; i++) {
+      var a = N[EDGES[i][0]], b = N[EDGES[i][1]];
+      var inPath = path.indexOf(EDGES[i][0]) >= 0 && path.indexOf(EDGES[i][1]) >= 0;
+      var col = inPath ? '#0066cc' : '#e0e0e0';
+      var sw = inPath ? '1.8' : '1';
+      var x1 = a.x + a.w, y1 = a.y + a.h / 2;
+      var x2 = b.x, y2 = b.y + b.h / 2;
+      s += '<path d="M' + x1 + ' ' + y1 + ' C' + (x1 + 30) + ' ' + y1 + ', ' + (x2 - 30) + ' ' + y2 + ', ' + x2 + ' ' + y2 +
+           '" stroke="' + col + '" stroke-width="' + sw + '" fill="none" marker-end="url(#a2)"/>';
+    }
+    document.getElementById('edges').innerHTML = s;
+  }
+
+  function drawNodes() {
+    var path = PATH[cur];
+    var s = '';
+    for (var k in N) {
+      var n = N[k], on = path.indexOf(k) >= 0;
+      var stroke = on ? '#0066cc' : '#7a7a7a';
+      var fillOp = on ? '0.10' : '0';
+      var tcol = on ? '#0066cc' : '#7a7a7a';
+      s += '<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" rx="6" fill="#0066cc" fill-opacity="' + fillOp + '" stroke="' + stroke + '" stroke-width="' + (on ? '1.6' : '1.1') + '"/>';
+      s += '<text x="' + (n.x + n.w / 2) + '" y="' + (n.y + 18) + '" text-anchor="middle" font-size="11" font-weight="600" fill="' + (on ? '#1d1d1f' : '#7a7a7a') + '">' + n.label + '</text>';
+      s += '<text x="' + (n.x + n.w / 2) + '" y="' + (n.y + 32) + '" text-anchor="middle" font-size="9" fill="#7a7a7a">' + n.sub + '</text>';
+    }
+    document.getElementById('nodes').innerHTML = s;
+  }
+
+  function render() {
+    drawEdges();
+    drawNodes();
+    var st = document.getElementById('status');
+    if (cur === 'ai') {
+      st.className = 'status warn';
+      st.innerHTML = 'AI 경로: schema 통과만으로 승인되지 않음 — <b>prompt_hash · model_version · 사람 승인 · 독립 감사</b> 기록이 추가로 필요합니다.';
+    } else {
+      st.className = 'status';
+      st.innerHTML = SRC_NAME[cur] + ' 경로: validation → adjudication(사람 재심) → approved. 최종 label에서 이 경로를 역추적할 수 있습니다.';
+    }
+    // 위상 순서 표
+    var rows = ORDER[cur], t = '';
+    for (var i = 0; i < rows.length; i++) {
+      t += '<tr><td>' + (i + 1) + '</td><td>' + rows[i][0] + '</td><td>' + rows[i][1] + '</td></tr>';
+    }
+    document.getElementById('order').innerHTML = t;
+    document.getElementById('orderSrc').textContent = SRC_NAME[cur];
+    setBtn('src-rule', cur === 'rule'); setBtn('src-anno', cur === 'anno'); setBtn('src-ai', cur === 'ai');
+  }
+  function setBtn(id, on) {
+    var e = document.getElementById(id);
+    e.classList.toggle('active', on); e.setAttribute('aria-pressed', String(on));
+  }
+  document.getElementById('src-rule').onclick = function () { cur = 'rule'; render(); };
+  document.getElementById('src-anno').onclick = function () { cur = 'anno'; render(); };
+  document.getElementById('src-ai').onclick = function () { cur = 'ai'; render(); };
+
+  render();
+</script>
+</body>
+</html>

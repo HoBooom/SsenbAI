@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>편향 생애주기 지도 — 단계마다 다른 편향</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b;
+    --ok: #2e7d5b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .controls { display: flex; gap: var(--s1); margin: 0 0 var(--s2); flex-wrap: wrap; align-items: center; }
+  .controls .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; }
+  button {
+    font-family: inherit; font-size: 12px; color: var(--ink);
+    background: var(--canvas); border: 1px solid var(--hairline);
+    border-radius: 4px; padding: 6px 12px; cursor: pointer;
+    letter-spacing: -0.01em;
+  }
+  button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+  svg { display: block; }
+  .card { margin: var(--s2) 0 0; border: 1px solid var(--hairline); border-left: 3px solid var(--primary); border-radius: 4px; padding: 12px 14px; }
+  .card h3 { font-size: 14px; margin: 0 0 6px; font-weight: 600; }
+  .card .row { font-size: 12px; line-height: 1.6; }
+  .card .k { color: var(--muted); display: inline-block; min-width: 72px; }
+  .note { font-size: 12px; color: var(--muted); margin: var(--s2) 0 0; line-height: 1.5; padding: var(--s1) 12px; border-left: 3px solid var(--warn); background: rgba(178,59,59,0.04); }
+  table { border-collapse: collapse; width: 100%; margin: var(--s2) 0 0; font-size: 12px; }
+  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { font-weight: 600; background: rgba(0,0,0,0.02); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>편향 생애주기 지도 — 단계마다 다른 편향이 들어옵니다</h1>
+  <p class="sub">수집 → 측정 → label → 학습 → 배포. 편향 유형을 선택하면 그 편향이 <b>유입되는 단계</b>와 경고 신호·완화책이 강조됩니다.</p>
+
+  <div class="controls" role="group" aria-label="편향 유형 선택">
+    <span class="lbl">편향 유형</span>
+    <button id="b-rep"  aria-pressed="true"  aria-label="대표성 편향">대표성</button>
+    <button id="b-meas" aria-pressed="false" aria-label="측정 편향">측정</button>
+    <button id="b-lab"  aria-pressed="false" aria-label="라벨 편향">label</button>
+    <button id="b-sel"  aria-pressed="false" aria-label="선택 편향">선택</button>
+    <button id="b-dep"  aria-pressed="false" aria-label="배치 편향">배치</button>
+  </div>
+
+  <svg id="viz" width="760" height="150" viewBox="0 0 760 150" role="img" aria-label="수집 측정 label 학습 배포 5단계 생애주기 DAG"></svg>
+
+  <div class="card" id="card"></div>
+  <div class="note" id="note"></div>
+
+  <table>
+    <caption>편향 유형 · 유입 단계 · 경고 신호 · 완화책</caption>
+    <thead>
+      <tr><th>편향</th><th>유입 단계</th><th>경고 신호</th><th>완화책</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+  var STAGES = ['수집', '측정', 'label', '학습', '배포'];
+
+  var BIAS = {
+    rep:  { name: '대표성 편향', stages: ['수집'],
+      warn: '특정 집단 표본 비율이 실제 모집단과 크게 어긋납니다.',
+      mit: '층화 표집·부족 집단 추가 수집으로 분포를 맞춥니다.' },
+    meas: { name: '측정 편향', stages: ['측정'],
+      warn: '집단마다 센서·설문 척도의 정확도가 다릅니다.',
+      mit: '측정 도구를 교정하고 집단별로 측정 타당도를 검증합니다.' },
+    lab:  { name: 'label 편향', stages: ['label'],
+      warn: '라벨러의 주관·과거 관행이 정답 라벨에 스며듭니다.',
+      mit: '라벨 가이드·다중 라벨러·합의율 점검을 적용합니다.' },
+    sel:  { name: '선택 편향', stages: ['수집', '학습'],
+      warn: '가입·생존자만 남거나 train/test 분할이 편중됩니다.',
+      mit: '유입 경로를 기록하고 시간 기반 분할로 누수를 막습니다.' },
+    dep:  { name: '배치 편향', stages: ['배포'],
+      warn: '학습 분포와 실제 사용 분포가 어긋납니다(분포 이동).',
+      mit: '배포 후 집단별 성능을 모니터링하고 재학습합니다.' }
+  };
+
+  var NODE = { y: 40, w: 128, h: 54, gap: 30 };
+  function nodeX(i) { return 10 + i * (NODE.w + NODE.gap); }
+
+  var current = 'rep';
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function render() {
+    var svg = document.getElementById('viz');
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    var active = BIAS[current].stages;
+
+    // 화살표 마커
+    var defs = el('defs', {});
+    var mk = el('marker', { id: 'arw', markerWidth: 8, markerHeight: 8, refX: 6, refY: 3, orient: 'auto' });
+    mk.appendChild(el('path', { d: 'M0,0 L6,3 L0,6 Z', fill: 'var(--muted)' }));
+    defs.appendChild(mk);
+    svg.appendChild(defs);
+
+    // 엣지
+    for (var i = 0; i < STAGES.length - 1; i++) {
+      var x1 = nodeX(i) + NODE.w, x2 = nodeX(i + 1);
+      svg.appendChild(el('line', { x1: x1, y1: NODE.y + NODE.h / 2, x2: x2 - 2, y2: NODE.y + NODE.h / 2,
+        stroke: 'var(--muted)', 'stroke-width': 1.4, 'marker-end': 'url(#arw)', 'stroke-opacity': 0.6 }));
+    }
+
+    // 노드
+    for (var s = 0; s < STAGES.length; s++) {
+      var hot = active.indexOf(STAGES[s]) !== -1;
+      var x = nodeX(s);
+      svg.appendChild(el('rect', { x: x, y: NODE.y, width: NODE.w, height: NODE.h, rx: 5,
+        fill: hot ? 'rgba(178,59,59,0.08)' : 'var(--canvas)',
+        stroke: hot ? 'var(--warn)' : 'var(--hairline)', 'stroke-width': hot ? 1.8 : 1.2 }));
+      svg.appendChild(el('text', { x: x + NODE.w / 2, y: NODE.y + 26, 'text-anchor': 'middle',
+        'font-size': 13, 'font-weight': 600, fill: hot ? 'var(--warn)' : 'var(--ink)' }, STAGES[s]));
+      svg.appendChild(el('text', { x: x + NODE.w / 2, y: NODE.y + 42, 'text-anchor': 'middle',
+        'font-size': 9, fill: 'var(--muted)' }, hot ? '편향 유입' : '단계 ' + (s + 1)));
+    }
+
+    // 카드
+    var b = BIAS[current];
+    document.getElementById('card').innerHTML =
+      '<h3>' + b.name + '</h3>' +
+      '<div class="row"><span class="k">유입 단계</span> ' + b.stages.join(', ') + '</div>' +
+      '<div class="row"><span class="k">경고 신호</span> ' + b.warn + '</div>' +
+      '<div class="row"><span class="k">완화책</span> ' + b.mit + '</div>';
+  }
+
+  function select(key, btn) {
+    current = key;
+    var ids = { rep: 'b-rep', meas: 'b-meas', lab: 'b-lab', sel: 'b-sel', dep: 'b-dep' };
+    for (var k in ids) document.getElementById(ids[k]).setAttribute('aria-pressed', k === key);
+    render();
+  }
+  document.getElementById('b-rep').addEventListener('click', function () { select('rep'); });
+  document.getElementById('b-meas').addEventListener('click', function () { select('meas'); });
+  document.getElementById('b-lab').addEventListener('click', function () { select('lab'); });
+  document.getElementById('b-sel').addEventListener('click', function () { select('sel'); });
+  document.getElementById('b-dep').addEventListener('click', function () { select('dep'); });
+
+  // 고정 관찰 문장 + 표
+  document.getElementById('note').innerHTML =
+    '흐름: 수집 → 측정 → label → 학습 → 배포. <b>모델에서 민감 열을 빼도 수집·label 단계에서 이미 들어온 편향은 그대로 남습니다.</b>';
+
+  (function () {
+    var order = ['rep', 'meas', 'lab', 'sel', 'dep'];
+    var tb = document.getElementById('tbody');
+    for (var i = 0; i < order.length; i++) {
+      var b = BIAS[order[i]];
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + b.name + '</td><td>' + b.stages.join(', ') + '</td><td>' + b.warn + '</td><td>' + b.mit + '</td>';
+      tb.appendChild(tr);
+    }
+  })();
+
+  render();
+</script>
+</body>
+</html>

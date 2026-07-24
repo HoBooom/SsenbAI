@@ -1,0 +1,44 @@
+<!-- global-local-explanations-v1 (section global-local-explanations). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
+<div id="global_local_explanations_v1_root">
+<style>
+  #global_local_explanations_v1_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
+    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
+  #global_local_explanations_v1_root *{box-sizing:border-box;}
+  #global_local_explanations_v1_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
+  #global_local_explanations_v1_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
+  #global_local_explanations_v1_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
+  #global_local_explanations_v1_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
+    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
+  #global_local_explanations_v1_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
+  #global_local_explanations_v1_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
+  #global_local_explanations_v1_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
+  #global_local_explanations_v1_root table.cmp th,#global_local_explanations_v1_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
+  #global_local_explanations_v1_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
+  #global_local_explanations_v1_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
+  #global_local_explanations_v1_root table.cmp tr.hi td:first-child{font-weight:800;}
+  #global_local_explanations_v1_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
+</style>
+<h2>사용자별 설명 계약</h2>
+<p class="sub">같은 중요도 차트도 사용자마다 필요한 설명과 금지 해석이 다릅니다. 버튼으로 사용자를 선택하세요.</p>
+<div class="btns" role="group"><button data-i="0" aria-pressed="true">개발자</button><button data-i="1" aria-pressed="false">검토자</button><button data-i="2" aria-pressed="false">운영자</button></div>
+<div class="content" id="global_local_explanations_v1_root_c"></div>
+<div class="cap" id="global_local_explanations_v1_root_cap"></div>
+<script>
+(function(){
+  var S=[{h:"<table class=\"cmp\"><thead><tr><th>사용자</th><th>내리는 결정</th><th>필요한 설명</th><th>해서는 안 되는 해석</th></tr></thead><tbody><tr class=\"hi\"><td>개발자</td><td>leakage·불안정성 탐지</td><td>global 순위 + local 반례</td><td>'이 특징이 원인'이라는 인과 확정</td></tr><tr><td>검토자</td><td>안전·공정성·운영 위험</td><td>slice 오류 + 안정성 보고</td><td>설명 하나로 승인 서명</td></tr><tr><td>운영자</td><td>무엇을 확인·상신할지</td><td>한 예측의 근거 + 불확실성</td><td>개인 사유를 단정적으로 통보</td></tr></tbody></table>",c:"개발자: 'global 순위 + local 반례'가 필요하며, ''이 특징이 원인'이라는 인과 확정'는 금지됩니다."},{h:"<table class=\"cmp\"><thead><tr><th>사용자</th><th>내리는 결정</th><th>필요한 설명</th><th>해서는 안 되는 해석</th></tr></thead><tbody><tr><td>개발자</td><td>leakage·불안정성 탐지</td><td>global 순위 + local 반례</td><td>'이 특징이 원인'이라는 인과 확정</td></tr><tr class=\"hi\"><td>검토자</td><td>안전·공정성·운영 위험</td><td>slice 오류 + 안정성 보고</td><td>설명 하나로 승인 서명</td></tr><tr><td>운영자</td><td>무엇을 확인·상신할지</td><td>한 예측의 근거 + 불확실성</td><td>개인 사유를 단정적으로 통보</td></tr></tbody></table>",c:"검토자: 'slice 오류 + 안정성 보고'가 필요하며, '설명 하나로 승인 서명'는 금지됩니다."},{h:"<table class=\"cmp\"><thead><tr><th>사용자</th><th>내리는 결정</th><th>필요한 설명</th><th>해서는 안 되는 해석</th></tr></thead><tbody><tr><td>개발자</td><td>leakage·불안정성 탐지</td><td>global 순위 + local 반례</td><td>'이 특징이 원인'이라는 인과 확정</td></tr><tr><td>검토자</td><td>안전·공정성·운영 위험</td><td>slice 오류 + 안정성 보고</td><td>설명 하나로 승인 서명</td></tr><tr class=\"hi\"><td>운영자</td><td>무엇을 확인·상신할지</td><td>한 예측의 근거 + 불확실성</td><td>개인 사유를 단정적으로 통보</td></tr></tbody></table>",c:"운영자: '한 예측의 근거 + 불확실성'가 필요하며, '개인 사유를 단정적으로 통보'는 금지됩니다."}];
+  var root=document.getElementById("global_local_explanations_v1_root");
+  var c=document.getElementById("global_local_explanations_v1_root_c");
+  var cap=document.getElementById("global_local_explanations_v1_root_cap");
+  var btns=root.querySelectorAll("button");
+  function draw(i){
+    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
+    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
+  }
+  for(var j=0;j<btns.length;j++){
+    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
+  }
+  draw(0);
+})();
+</script>
+</div>

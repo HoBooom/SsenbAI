@@ -1,0 +1,1160 @@
+{
+  "schema_version": "concept.v1",
+  "sections": [
+    {
+      "id": "artifact-registry",
+      "title": "model·preprocessor·schema artifact와 registry",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 학습된 estimator만이 아니라 전처리·입출력 schema·데이터·코드·평가 근거를 하나의 재현 가능한 artifact 묶음으로 등록하고 배포 version을 추적할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — estimator, fitted preprocessor, feature order·dtype schema, threshold, dependency lock, data·code hash, evaluation report를 함께 versioning합니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다. 처음 읽을 때는 세부 수식보다 이 절이 어떤 판단을 가능하게 하는지 먼저 잡으면 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 배포 단위는 model 파일 하나가 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "노트북에서 scaler를 따로 fit하고 model만 저장하면 serving이 다른 평균·열 순서를 사용할 수 있습니다. sklearn Pipeline처럼 전처리와 model을 한 객체로 묶고 외부 schema validator와 정책 artifact를 연결합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "artifact-registry-v1",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — estimator 바깥에 있어야 하는 필수 구성(preprocessor·schema·threshold 등)과 그 하나가 빠졌을 때의 serving 실패 위험을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 파일명·version·hash 필드는 고정되고, 어떤 구성요소가 빠졌는지(preprocessor 누락, schema 누락)가 상태마다 바뀝니다.\n\n**무엇을 관찰하나요** — model이 같아도 preprocessor·schema가 다르면 예측 행동이 달라진다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### data lineage는 snapshot과 시간 cutoff까지 포함합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Online Retail II는 2009-12-01부터 2011-12-09까지의 거래 기록입니다. train artifact에는 원본 DOI, 허용 라이선스, ingest version, filter, cancellation·return 처리, customer aggregation window, label cutoff를 기록합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "CustomerID는 직접 식별 위험과 재식별 가능성을 검토하고 최소화·가명화·접근 통제를 적용합니다. 이 historical dataset에서 얻은 성능을 2026년 retail 고객 행동이나 실제 매출 uplift로 주장하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "artifact-registry-v2",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 원본 거래 파일에서 model feature table까지 이어지는 변환 계보(lineage)를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — source DOI·기간·schema·cutoff·hash는 고정되고, 어떤 node(source, customer window, snapshot)를 보는지가 상태마다 바뀝니다.\n\n**무엇을 관찰하나요** — 한 filter 변경도 downstream snapshot과 model version을 바꾼다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### schema는 이름뿐 아니라 의미를 고정합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "입력 schema에는 column name, dtype, nullable, unit, range, category vocabulary, event-time semantics가 들어갑니다. monetary float 하나도 currency·refund sign·window 기준이 없으면 재현할 수 없습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "출력 schema에는 prediction name, probability 여부, class order, threshold version, model version, generated_at을 둡니다. probability가 아니라 score라면 확률처럼 표시하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "artifact-registry-v3",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — additive 변경과 breaking 변경을 구분합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — compatibility rule과 consumer contract는 고정되고, 어떤 변경 예시(additive / breaking)를 보는지가 바뀝니다.\n\n**무엇을 관찰하나요** — 같은 column 이름이라도 dtype·단위 변경은 breaking이라는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### registry는 version·alias·tag로 현재 선택을 표현합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "registry version은 immutable artifact를 가리킵니다. alias는 `champion`, `challenger`처럼 특정 version을 가리키는 가변 이름이고, tag는 `validation_status=passed` 같은 metadata입니다. serving은 alias를 resolve한 exact version·hash를 request log에 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "alias는 편리하지만 조용히 다른 version을 가리킬 수 있습니다. 변경 권한, 승인, audit event, rollback alias를 함께 둡니다."
+          },
+          {
+            "type": "visual",
+            "viz": "artifact-registry-v4",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — version(불변)·alias(가변)·tag(metadata)의 성격 차이를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — artifact hash와 version record는 고정되고, 승인 event 후 champion alias가 v7에서 v8로 이동합니다.\n\n**무엇을 관찰하나요** — version은 바뀌지 않고 alias pointer와 audit log만 추가된다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### deprecated stage를 canonical workflow로 쓰지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "MLflow 공식 문서는 model stage가 deprecated라고 안내합니다. 2026 설계에서는 version tag로 검증 상태를 표현하고 alias로 배포 대상을 가리키며 dev·staging·prod 환경은 권한과 registry namespace로 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "옛 `Production` 문자열을 새 코드의 핵심 계약으로 복제하지 않습니다. migration이 필요한 legacy 시스템은 단계적으로 alias·tag로 옮기고 consumer URI를 검증합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "artifact-registry-v5",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — deprecated stage와 현재 권장하는 alias·tag·환경 분리의 매핑을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — model version과 consumer 목록은 고정되고, legacy 구조에서 새 구조로의 migration 단계가 바뀝니다.\n\n**무엇을 관찰하나요** — status와 deployment pointer가 한 stage 문자열에서 분리된다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### MLflow를 설명하지만 실행했다고 가장하지 않습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "현재 환경에는 MLflow가 설치되어 있지 않습니다. tracking run, model packaging, registry version, aliases, tags, model signature의 최신 개념을 학습하지만 실습은 Python JSON·hash로 계약을 모사합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "실제 도입 때는 registry backend, authentication, artifact store, encryption, backup, access control을 별도 검증합니다. 교육용 manifest가 MLflow 서버 동작 증거는 아닙니다."
+          },
+          {
+            "type": "visual",
+            "viz": "artifact-registry-v6",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 표준 개념 학습과 실제 도구 실행 증거를 구분합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 공통 logical field와 미실행 표시는 고정되고, 왼쪽 simulation과 오른쪽 실제 platform 중 무엇을 강조하는지가 바뀝니다.\n\n**무엇을 관찰하나요** — 실습 output에는 network server·registry event가 없다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### hash는 tamper evidence이지 신뢰의 전부가 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "canonical JSON과 file bytes의 SHA-256은 변경을 감지합니다. 하지만 악성 artifact도 hash는 가질 수 있으므로 서명, provenance attestation, dependency scan, trusted builder와 함께 사용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "pickle 계열 artifact는 신뢰되지 않은 source에서 load하지 않습니다. 가능한 안전한 형식·격리된 runtime·allowlist를 검토합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### registry write와 serving read 권한을 분리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "trainer는 새 version을 등록할 수 있어도 champion alias를 바꾸지 못하게 합니다. reviewer 승인과 release service가 alias를 이동하고 serving account는 read-only로 exact version을 resolve합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "break-glass rollback도 두 사람 승인·시간 제한·사후 review를 둡니다. secret 값은 manifest나 model artifact에 저장하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 artifact inventory, schema, data·code hash, dependency, evaluation evidence, alias change 목적을 요구합니다. 출력은 누락 필드와 검증 계획만 제안하며 registry write 명령을 자동 실행하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 canonical manifest hash, schema fixture, dependency allowlist, evaluation tag, human approval을 검사합니다. alias update 전후를 immutable audit log에 남기고 exact version smoke가 통과하지 않으면 이동을 차단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — production artifact는 model·preprocessor·schema·policy·환경·lineage의 해시된 묶음이며, registry version은 불변이고 alias·tag·환경 권한으로 배포 상태를 관리합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-17-01-manifest-hash",
+        "ml-17-01-schema-check"
+      ]
+    },
+    {
+      "id": "deployment-form-selection",
+      "title": "batch·realtime·edge 배포 형태 선택",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 예측이 필요한 시점·허용 지연·데이터 위치·연결성·비용·업데이트 주기에 맞춰 batch, realtime API, edge 실행 중 배포 형태를 고를 때 쓰입니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 예측을 언제 소비하고 언제 action이 일어나는지부터 정하면 batch·realtime·edge 후보가 좁혀집니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다. 처음 읽을 때는 세부 수식보다 이 절이 어떤 판단을 가능하게 하는지 먼저 잡으면 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 배포 형태는 latency보다 decision moment에서 시작합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "매일 아침 재구매 고객 list를 만들면 batch가 자연스럽고, checkout 중 risk score가 필요하면 realtime이 후보입니다. 네트워크가 끊긴 기기에서 즉시 판정해야 하면 edge를 검토합니다. 단지 “빠른 것이 좋아 보인다”는 이유로 API를 만들지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "deployment-form-selection-v1",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 업무 action 시점과 배포 형태 선택의 연결을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — action owner·deadline·data location은 고정되고, 어떤 use case(daily campaign, checkout, offline device)를 보는지가 바뀝니다.\n\n**무엇을 관찰하나요** — 가장 낮은 latency가 아니라 deadline을 만족하는 단순한 형태가 우선이라는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### batch는 대량·재현·재처리에 강합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "정해진 snapshot과 model version으로 많은 행을 처리하고 output table에 run ID를 남깁니다. 실패 partition만 재실행하고 동일 input·version의 중복 write를 막는 idempotency가 중요합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Online Retail II로 고객별 recency·frequency·monetary를 날짜 cutoff에서 계산해 다음 캠페인 대상을 만들면 batch 학습에 적합합니다. 이 데이터는 2009~2011 historical 기록이므로 2026 실제 캠페인 성능을 의미하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "deployment-form-selection-v2",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — snapshot·partition·dedupe·atomic publish가 재실행 안전성을 만드는 과정을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — run ID·snapshot hash·model version·output key는 고정되고, 어느 지점에서 실패했는지와 재실행 범위가 바뀝니다.\n\n**무엇을 관찰하나요** — 같은 event ID와 model version의 재실행이 결과를 중복 추가하지 않는다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### realtime은 요청 SLA와 의존성 budget을 가집니다"
+          },
+          {
+            "type": "text",
+            "body_md": "API latency에는 network, authentication, feature lookup, preprocessing, model inference, serialization이 모두 포함됩니다. model 시간만 재고 SLA를 통과했다고 하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "timeout, retry, circuit breaker, fallback을 정합니다. retry가 중복 action을 만들지 않도록 idempotency key를 받고 같은 key에 같은 response version을 반환합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "deployment-form-selection-v3",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — end-to-end latency를 서비스 단계별 budget으로 분해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — p95 total budget과 단계 목록은 고정되고, 특정 단계(feature lookup)의 latency가 바뀝니다.\n\n**무엇을 관찰하나요** — model이 빨라도 feature lookup이 느리면 SLA를 실패한다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### edge는 연결성 대신 배포·보안 복잡성을 감수합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "기기에서 inference하면 network 지연과 raw data 전송을 줄일 수 있지만 CPU·memory·전력, model format, OTA update, 기기별 rollback, 물리적 tampering을 관리해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "edge model은 cloud model과 같은 schema·golden fixture를 통과해야 합니다. quantization이나 converter가 예측을 바꾸면 허용 tolerance와 slice 결과를 검증합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "deployment-form-selection-v4",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — edge가 offline availability와 개인정보 이점을 얻는 대신 생기는 책임을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — trust boundary·key·version·rollback slot은 고정되고, device의 online/offline 상태가 바뀝니다.\n\n**무엇을 관찰하나요** — offline에서도 inference하지만 update·telemetry가 지연된다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 시스템에 여러 형태가 공존할 수 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "밤마다 batch로 customer score를 계산하고, realtime API는 최신 cart 정보로 작은 policy adjustment만 할 수 있습니다. edge에서 1차 필터 후 cloud에서 정교한 model을 실행할 수도 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "hybrid에서는 feature definition과 version이 갈라지기 쉽습니다. offline·online feature parity, event-time cutoff, fallback 우선순위를 contract test로 고정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "deployment-form-selection-v5",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 두 execution path가 같은 최종 decision으로 합쳐지는 계약을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — feature version·TTL·fallback rule은 고정되고, realtime store의 success/failure가 바뀝니다.\n\n**무엇을 관찰하나요** — live feature가 없을 때 어떤 batch score로 되돌아가는지를 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### 비용은 request 수뿐 아니라 운영 복잡성을 포함합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "batch는 peak compute와 storage, realtime은 always-on capacity와 tail latency, edge는 device fleet와 OTA 지원 비용이 큽니다. 예상 traffic, autoscaling floor, retry, logging, egress, engineer on-call을 포함합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "실측 workload trace로 cost per 1k predictions를 계산하고 범위를 보고합니다. Online Retail II row 수를 2026 traffic으로 가정해 비용을 만들지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "deployment-form-selection-v6",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — compute 외에 storage·network·fleet·on-call 비용을 함께 비교합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — synthetic workload·currency·기간·pricing snapshot은 고정되고, traffic·device 수·SLA가 바뀝니다.\n\n**무엇을 관찰하나요** — traffic이 낮아도 realtime의 고정 비용이 남을 수 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### 데이터 개인정보와 지역 경계를 반영합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "CustomerID·Country·transaction history는 목적 제한·최소수집·보존·삭제 요청을 검토합니다. edge가 개인정보 이동을 줄일 수 있지만 device 분실·local log 위험이 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "batch export와 realtime log에 raw identifier를 불필요하게 복사하지 않고 tokenized key와 접근 통제를 사용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### failure mode와 fallback을 먼저 설계합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "batch가 지연되면 어제 score 사용·campaign 연기 중 하나를 정합니다. realtime timeout이면 no-decision, cached score, rule fallback 중 업무 안전에 맞는 선택을 합니다. edge update 실패면 last-known-good slot로 복구합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "fallback도 metric·bias·비용을 검증하고 version·사용률을 monitor합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 decision deadline, traffic, connectivity, data location, update frequency, latency·cost budget, fallback을 요구합니다. 출력은 후보 비교와 미측정 항목을 구조화하며 synthetic telemetry를 실제 관측처럼 서술하지 못하게 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 batch idempotency·row count, realtime schema·load·retry, edge signature·golden prediction·rollback을 실행 형태별 gate로 확인합니다. 사람 reviewer가 architecture와 비용을 승인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — batch·realtime·edge는 속도 순위가 아니라 action 시점·연결성·데이터 위치·복구·비용의 절충이며 idempotency와 fallback까지 포함해 선택합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-17-02-deployment-choice",
+        "ml-17-02-batch-idempotency"
+      ]
+    },
+    {
+      "id": "serving-contract",
+      "title": "입력·출력·버전·latency serving contract",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 예측 API의 request·response·model resolution·idempotency·오류·latency budget을 client와 server가 함께 검증 가능한 계약으로 고정할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — column 이름·dtype뿐 아니라 unit, nullable, range, event time, freshness, privacy class를 검증한 뒤에만 model을 호출합니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다. 처음 읽을 때는 세부 수식보다 이 절이 어떤 판단을 가능하게 하는지 먼저 잡으면 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### request schema는 의미와 시점을 포함합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Online Retail II 맥락의 recency_days는 어느 cutoff에서 계산했는지, monetary는 환불을 포함하는지와 currency가 무엇인지가 필요합니다. CustomerID는 tokenized key를 사용하고 raw identifier를 prediction log에 복제하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "serving-contract-v1",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 입력 validation이 model inference 전의 독립 단계임을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — schema v3·error code·freshness SLA는 고정되고, 어떤 request(valid, dtype error, stale)를 보는지가 바뀝니다.\n\n**무엇을 관찰하나요** — invalid request는 model에 도달하지 않고 명시적 오류를 반환한다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### response는 score의 의미와 lineage를 전달합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "prediction, probability 또는 raw score, class order, threshold decision, model name·exact version, schema version, policy version, generated_at, request ID를 포함합니다. score가 calibrated probability가 아니면 `probability`로 이름 붙이지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "debug feature나 raw CustomerID를 response에 넣지 않습니다. 설명 payload는 별도 권한·size budget을 갖고 model decision과 인과 원인을 혼동하지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "serving-contract-v2",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — prediction 값과 이를 만든 exact artifact·정책을 함께 추적합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 필수 key와 data type은 고정되고, batch/realtime response 형태가 바뀝니다.\n\n**무엇을 관찰하나요** — alias 외에도 resolve된 exact version이 기록된다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### alias는 request 시작 시 exact version으로 resolve합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "client가 `champion` alias를 요청하면 server는 request 시작에 exact version과 artifact hash를 resolve하고 끝까지 고정합니다. 처리 중 alias가 이동해도 한 request 안에서 model이 바뀌지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "cache key에는 alias 문자열보다 resolved version·schema·policy를 포함합니다. audit log에는 alias와 exact version을 둘 다 남깁니다."
+          },
+          {
+            "type": "visual",
+            "viz": "serving-contract-v3",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 가변 alias와 단일 request의 불변 version을 구분합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — request ID·alias update event·version hash는 고정되고, 요청 시작 시점이 바뀝니다.\n\n**무엇을 관찰하나요** — update 전후 요청은 다른 exact version을 쓰지만 각 요청 내부는 일관된다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### idempotency는 retry가 action을 중복시키지 않게 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "client는 business request identity와 payload hash로 idempotency key를 보냅니다. server는 같은 key·같은 payload에는 같은 response를 반환하고, 같은 key·다른 payload는 conflict로 거부합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "prediction 자체가 side effect가 없어도 downstream coupon·order action은 중복될 수 있습니다. end-to-end workflow에서 key가 전달되어야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "serving-contract-v4",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 최초 요청, 같은 payload retry, key 충돌의 처리를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — key derivation·TTL·response version은 고정되고, payload와 retry 시간이 바뀝니다.\n\n**무엇을 관찰하나요** — timeout retry가 두 coupon action을 만들지 않는다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### latency budget은 end-to-end와 tail을 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "p50은 보통 요청, p95·p99는 느린 꼬리를 보여 줍니다. gateway, auth, feature fetch, preprocessing, inference, policy, serialization 단계별 budget과 전체 deadline을 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "wall-clock 수치는 목표 환경에서 warm-up·batch·concurrency를 고정해 측정합니다. 이 절의 모든 latency는 **결정론적 synthetic telemetry**이며 Online Retail II의 실제 관측이 아닙니다."
+          },
+          {
+            "type": "visual",
+            "viz": "serving-contract-v5",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 평균이 SLA tail을 숨길 수 있고 단계 budget 합이 전체를 만든다는 점을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — synthetic trace·percentile method·70ms p95 budget은 고정되고, slow feature lookup event를 켜고 끕니다.\n\n**무엇을 관찰하나요** — 소수 slow request가 p95·p99를 밀어 올린다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### timeout·error·fallback도 response 계약입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "schema error, unauthorized, feature unavailable, model unavailable, deadline exceeded를 구분합니다. retriable 여부와 client backoff를 error body에 넣고 내부 stack trace·secret은 노출하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "fallback이 cached score나 rule이면 response에 `fallback_used`, reason, source timestamp를 넣습니다. fallback 비율을 monitoring하고 primary model 성능과 별도 평가합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "serving-contract-v6",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 오류 유형별 retry·fallback·HTTP 상태·owner를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 오류 code와 fallback 우선순위는 고정되고, use case의 safety level이 바뀝니다.\n\n**무엇을 관찰하나요** — 모든 오류가 retry 가능한 것도 fallback 가능한 것도 아니라는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### backward compatibility는 consumer와 함께 검증합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "optional output 추가는 대체로 additive지만 required input 추가·dtype·unit 변경은 breaking입니다. API version만 올리고 consumer가 준비되지 않으면 장애가 납니다."
+          },
+          {
+            "type": "text",
+            "body_md": "consumer-driven contract test와 replay fixture로 old/new server를 비교합니다. deprecation 기간·usage telemetry·migration owner를 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### privacy·logging·retention을 계약에 포함합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "request log는 raw transaction line이나 CustomerID 대신 최소한의 hashed key·feature summary·version을 보존합니다. 민감 feature·secret·access token은 log 금지 목록으로 검사합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "debug sampling도 동일 보존·접근 정책을 따릅니다. 삭제 요청과 모델 감사 요구를 함께 만족할 데이터 retention을 법률·보안 owner와 정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 schema, response semantics, alias resolution, idempotency, latency budget, error·fallback, privacy를 요구합니다. 출력은 OpenAPI-like contract와 test fixture를 제안하며 synthetic latency를 실제 측정처럼 표현하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 valid/invalid request, same-key retry, alias movement, golden response, p95 budget, secret redaction을 자동 검사합니다. exact version·artifact hash가 response/log에 없으면 release를 차단합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — serving contract는 입력 의미, 출력 semantics, exact version, idempotency, 오류·fallback, tail latency, privacy를 client와 server가 같은 fixture로 검증하는 약속입니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-17-03-request-idempotency",
+        "ml-17-03-latency-budget"
+      ]
+    },
+    {
+      "id": "monitoring",
+      "title": "data·prediction·performance monitoring",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — serving이 살아 있는지뿐 아니라 입력 계약·prediction 행동·성숙 label 성능이 기준에서 벗어나는지 서로 다른 시간축으로 감시할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — service health, data quality, prediction behavior, label-based performance를 한 alert로 뭉치지 않고 원인별로 관찰합니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다. 처음 읽을 때는 세부 수식보다 이 절이 어떤 판단을 가능하게 하는지 먼저 잡으면 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### monitoring은 네 층을 분리해 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "latency가 정상이어도 schema가 바뀌어 예측이 틀릴 수 있고, score 분포가 변해도 실제 성능은 유지될 수 있습니다. 각 층의 metric, owner, 대응 runbook, label availability를 명시합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "monitoring-v1",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — service·data·prediction·performance signal의 관찰 시점과 owner를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — metric registry·owner·SLA는 고정되고, 어떤 incident가 어느 층에 영향을 주는지가 바뀝니다.\n\n**무엇을 관찰하나요** — label 성능은 가장 늦지만 data·service는 즉시 볼 수 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### service health는 요청 경로가 동작하는지 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "request rate, status code, timeout, queue depth, p50·p95·p99 latency, CPU·memory, fallback rate를 봅니다. model latency만이 아니라 feature store·auth·serialization을 포함한 end-to-end 값을 측정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "traffic이 0이면 error rate가 0일 수 있습니다. 분모 request count와 expected traffic baseline을 함께 봅니다. 이 절의 latency·incident event는 모두 **결정론적 synthetic telemetry**이며 Online Retail II 관측이 아닙니다."
+          },
+          {
+            "type": "visual",
+            "viz": "monitoring-v2",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — error·latency 비율을 traffic과 함께 읽습니다.\n\n**무엇이 고정되고 무엇이 변하나요** — synthetic telemetry·percentile method·budget은 고정되고, traffic drop·timeout burst scenario가 바뀝니다.\n\n**무엇을 관찰하나요** — 요청 0의 error 0은 healthy 의미가 아니라는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### data quality는 schema와 통계 규칙을 모두 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "missing, dtype, range, category vocabulary, timestamp freshness, duplicate, volume을 확인합니다. Online Retail II 맥락에서는 음수 Quantity·취소 Invoice 처리와 CustomerID missing 정책이 feature pipeline과 serving에서 같아야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "새 Country나 상품 code가 들어왔다고 바로 나쁜 데이터는 아닙니다. unknown category rate를 monitor하고 encoder의 명시적 unknown 처리와 business review를 연결합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "monitoring-v3",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — breaking schema 오류와 허용하되 감시할 통계 변화를 구분합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — schema version·threshold·minimum volume은 고정되고, batch·realtime window가 바뀝니다.\n\n**무엇을 관찰하나요** — dtype 오류는 즉시 차단하고 unknown rate 증가는 review alert가 될 수 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### drift는 분포 차이이지 성능 저하 판정이 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "수치 feature histogram PSI, KS distance, category frequency, embedding distance 같은 신호로 baseline과 current를 비교합니다. 표본 수가 크면 작은 차이도 통계적으로 유의할 수 있으므로 effect size·업무 relevance를 함께 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "분포가 바뀌어도 target 관계가 유지되면 성능은 같을 수 있고, 분포가 비슷해도 label policy 변화로 성능이 무너질 수 있습니다. drift alert 후 원인 분석과 mature label 평가가 필요합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "monitoring-v4",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — PSI가 bin별 비율 차이의 합이며 0-probability smoothing에 민감함을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — bins·epsilon·synthetic sample은 고정되고, current shift 크기와 bin 경계가 바뀝니다.\n\n**무엇을 관찰하나요** — 빈 bin smoothing과 bin 선택이 PSI를 크게 바꿀 수 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### prediction monitoring은 model 행동을 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "class rate, score quantile, threshold margin, top-k overlap, abstain·fallback rate를 시간·slice별로 봅니다. 입력 drift가 없어도 model version·threshold 변경으로 prediction rate가 달라질 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "prediction log에는 exact model·schema·policy version을 남깁니다. raw CustomerID나 불필요한 transaction detail은 logging하지 않고 최소한의 join key와 retention을 사용합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "monitoring-v5",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — score·positive rate 변화와 model·policy deploy event를 함께 읽습니다.\n\n**무엇이 고정되고 무엇이 변하나요** — synthetic telemetry·threshold·version event는 고정되고, model/slice 선택이 바뀝니다.\n\n**무엇을 관찰하나요** — policy만 바뀌어도 positive rate가 jump할 수 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### performance는 label maturity 이후에 계산합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "재구매 label이 30일 후 확정되면 최근 cohort의 AUC·precision·cost는 아직 알 수 없습니다. horizon이 완전히 지난 cohort만 mature로 표시해 evaluation하고 pending을 음성으로 세지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "전체와 Country·신규/기존 고객·order volume slice의 metric·support·interval을 봅니다. historical Online Retail II slice 결과를 2026 고객의 실제 공정성·성능 근거로 쓰지 않습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "monitoring-v6",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — prediction 시점과 label availability 사이 지연을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 30일 horizon·timezone·cohort key는 고정되고, as-of date가 이동합니다.\n\n**무엇을 관찰하나요** — 최신 cohort는 request count만 있고 performance cell은 비어 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### alert에는 최소 지속 시간과 multi-signal 조건을 둡니다"
+          },
+          {
+            "type": "text",
+            "body_md": "한 window spike마다 page를 보내면 on-call 피로가 커집니다. 3개 연속 window, traffic minimum, schema error와 prediction jump 동시 발생 같은 조건을 사용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "severity, owner, runbook, acknowledge SLA, suppression, maintenance window를 metric registry에 연결합니다. silence도 incident일 수 있어 heartbeat를 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### dashboard는 원자료와 version을 추적할 수 있어야 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "평균 chart만 저장하지 않고 numerator, denominator, window, query version, source table, late-data policy를 제공합니다. incident 시 exact request sample과 artifact를 재현할 수 있어야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "PII는 최소화·권한·audit를 적용하고 debug export를 개인 laptop에 남기지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 metric layer, window, baseline, threshold, minimum n, label delay, owner를 요구합니다. 출력은 alert hypothesis와 확인 순서를 제안하며 drift를 성능 저하나 원인으로 단정하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 synthetic telemetry replay, schema error injection, prediction version join, mature cohort query, alert dedupe를 검증합니다. 실제 Online Retail II observation이 아닌 simulation에는 명시적 `synthetic` tag를 강제합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — monitoring은 service·data·prediction·performance를 시간과 label availability에 맞춰 분리하고, drift 신호를 원인이나 성능 저하로 단정하지 않은 채 version·분모·runbook과 연결합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-17-04-psi-monitor",
+        "ml-17-04-service-prediction"
+      ]
+    },
+    {
+      "id": "drift-retraining-conditions",
+      "title": "drift·delayed label·재학습 조건",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 입력·score 분포 변화와 성숙 label 성능 저하를 구분하고, 충분한 증거가 모였을 때만 재학습 후보를 열어 새 model을 다시 검증할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — covariate, prediction, prevalence, concept 변화는 서로 다르며 feature drift 하나로 재학습을 자동 결정하지 않습니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다. 처음 읽을 때는 세부 수식보다 이 절이 어떤 판단을 가능하게 하는지 먼저 잡으면 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### drift는 변화 위치를 설명하는 신호입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "입력 $P(X)$가 변하는 covariate shift, label 비율 $P(Y)$가 변하는 prevalence shift, 관계 $P(Y|X)$가 변하는 concept shift를 구분합니다. label이 늦으면 concept shift는 즉시 확인할 수 없습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "drift-retraining-conditions-v1",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 입력·label·조건부 관계 변화의 차이를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — synthetic 2D 분포·label rule은 고정되고, shift 유형(covariate, prevalence, concept)이 바뀝니다.\n\n**무엇을 관찰하나요** — feature histogram이 같아도 decision 관계가 바뀔 수 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### shift test에는 effect size와 sample size가 필요합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "KS distance, PSI, Wasserstein, category divergence는 분포 차이를 다른 방식으로 요약합니다. sample이 크면 작은 차이도 유의해질 수 있고 bin 기반 PSI는 경계·epsilon에 민감합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "threshold는 업무 영향과 historical variation에서 정하고 최소 sample·연속 window 조건을 둡니다. 이 절의 drift 배열은 모두 **결정론적 synthetic telemetry**이며 Online Retail II 관측이 아닙니다."
+          },
+          {
+            "type": "visual",
+            "viz": "drift-retraining-conditions-v2",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — KS distance가 두 empirical CDF의 최대 수직 차이임을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 두 synthetic 배열과 `side=right` 규칙은 고정되고, current shift 값이 바뀝니다.\n\n**무엇을 관찰하나요** — distance는 방향·업무 비용을 말하지 않는다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### data quality incident는 재학습 대상이 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "currency unit 오류, duplicate event, stale feature, category encoding bug로 분포가 바뀌었다면 pipeline을 고쳐야 합니다. 오염된 데이터를 새 정상으로 학습하면 장애를 model에 굳힙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "schema·unit·volume·late event check를 drift보다 먼저 triage합니다. incident 기간을 training candidate에서 quarantine하고 root cause를 기록합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "drift-retraining-conditions-v3",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — data incident·population change·concept change의 대응을 구분합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — check 순서·owner·stop condition은 고정되고, incident scenario가 바뀝니다.\n\n**무엇을 관찰하나요** — quality failure면 retraining branch 전에 pipeline repair로 끝난다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### delayed label은 cohort maturity를 요구합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "재구매 label horizon이 60일이면 March prediction의 performance는 May 이후에야 확정됩니다. 아직 mature하지 않은 고객을 negative로 세면 precision·AUC가 왜곡됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "cohort별 prediction count, joined label count, missing reason, mature flag를 관리합니다. late-arriving label로 과거 metric이 수정되면 report version과 as-of time을 남깁니다."
+          },
+          {
+            "type": "visual",
+            "viz": "drift-retraining-conditions-v4",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — prediction cohort가 시간에 따라 pending에서 mature로 이동하는 과정을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — 60일 horizon·as-of date·join key는 고정되고, as-of date가 이동합니다.\n\n**무엇을 관찰하나요** — 최신 cohort는 drift만 있고 performance는 아직 비어 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### 재학습 trigger는 여러 조건과 cooldown을 가집니다"
+          },
+          {
+            "type": "text",
+            "body_md": "예를 들어 최근 mature cohort AUC<0.76, 중요 feature drift≥0.2, label≥100을 동시에 만족하고 두 cohort 연속일 때 candidate를 엽니다. trigger는 자동 production 배포가 아니라 실험 시작 권한입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "minimum interval, compute budget, incident exclusion, owner 승인, training cutoff를 둡니다. 단기 promotion이나 holiday shift마다 model을 바꾸지 않도록 business calendar를 포함합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "drift-retraining-conditions-v5",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 단일 alert가 아니라 evidence 누적·cooldown·approval로 candidate가 열림을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — threshold·연속 window·cooldown·owner는 고정되고, synthetic metric·drift·label count event가 재생됩니다.\n\n**무엇을 관찰하나요** — trigger true여도 production alias는 바뀌지 않는다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### 재학습 데이터는 새로운 cutoff로 다시 검증합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Online Retail II 맥락의 transaction window를 늘리면 cancellation·refund·CustomerID 처리, label leakage, country mix를 다시 점검합니다. historical CC BY 4.0 데이터는 training context일 뿐 2026 telemetry가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "새 snapshot에는 incident quarantine, label maturity, deletion request, feature availability를 반영합니다. data hash와 row count를 이전 version과 비교합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "drift-retraining-conditions-v6",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 재학습이 같은 code의 반복이 아니라 새 data contract 심의임을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — diff field와 허용 범위는 고정되고, 비교할 snapshot pair가 바뀝니다.\n\n**무엇을 관찰하나요** — row 증가만으로 새 data가 더 좋다고 결론낼 수 없다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### 새 model은 기존과 동일한 gate를 다시 통과합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "time-aware offline evaluation, slice·calibration, latency·memory, schema, security, shadow, canary가 모두 필요합니다. drift가 있었다는 이유로 기존 guardrail을 낮추지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "성능 개선이 없으면 retraining candidate를 reject하고 champion을 유지합니다. 실패 run도 registry tag와 evidence로 보존합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 재학습하지 않는 결정도 기록합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "shift가 일시적 campaign이고 performance가 유지되거나 label이 아직 부족하면 watch 상태를 유지할 수 있습니다. “왜 안 바꿨는지”가 incident 후 감사에서 중요합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "threshold·business policy만 문제면 model retraining 대신 policy update를 별도 실험합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 baseline, shift metric, minimum n, label horizon, mature performance, data incident, cooldown, budget을 요구합니다. 출력은 원인 hypothesis와 검증 계획을 제안하며 자동 재학습·배포 명령을 생성하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 synthetic shift injection, cohort maturity, trigger state, snapshot diff, champion comparison을 검증합니다. 사람 승인 전 registry alias는 유지되고 모든 telemetry에 synthetic/actual provenance tag를 강제합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — drift는 재학습의 단일 명령이 아니라 data incident를 배제하고 성숙 label·effect size·표본·연속 조건을 모아 새 후보 평가를 시작하는 신호입니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-17-05-ks-shift",
+        "ml-17-05-retrain-trigger"
+      ]
+    },
+    {
+      "id": "rollout-security",
+      "title": "shadow·canary·rollback·비용·보안",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 새 model을 실제 action과 분리된 shadow에서 검증하고 작은 canary traffic으로 확대하며, guardrail 실패 시 즉시 이전 version으로 복구할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — production request를 복제해 challenger prediction·latency를 기록하지만 사용자에게 반환하거나 business action에 사용하지 않습니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다. 처음 읽을 때는 세부 수식보다 이 절이 어떤 판단을 가능하게 하는지 먼저 잡으면 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### shadow는 새 model이 action을 만들지 않는 비교입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "champion과 challenger의 score delta, decision agreement, slice 차이, error·latency·cost를 같은 request ID에서 paired 비교합니다. shadow가 외부 service를 호출하거나 coupon을 발송하지 않도록 side-effect를 차단합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "rollout-security-v1",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 하나의 request가 champion response와 side-effect 없는 challenger 기록으로 갈라짐을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — request ID·exact version·timeout·side-effect block은 고정되고, shadow timeout·schema mismatch scenario가 바뀝니다.\n\n**무엇을 관찰하나요** — challenger failure가 사용자 response를 막지 않는다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### shadow divergence는 원인을 분해합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "score 차이는 model 개선, preprocessor 차이, schema mismatch, random seed, stale feature에서 생길 수 있습니다. 전체 mean delta뿐 아니라 max, decision flip, slice, missing pattern을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "label이 늦으면 즉시 어느 model이 더 정확한지 알 수 없습니다. shadow 기간을 label horizon까지 유지하거나 mature cohort에서 paired performance를 계산합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "rollout-security-v2",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 평균 delta가 숨기는 threshold crossing과 slice 차이를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — synthetic prediction pair·threshold·slice는 고정되고, slice·model version 선택이 바뀝니다.\n\n**무엇을 관찰하나요** — 작은 평균 차이에도 threshold를 넘는 flip이 있을 수 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### canary는 작은 실제 traffic에 action을 허용합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "1%처럼 작은 traffic에서 시작해 error, latency, business guardrail, cost, security signal을 확인하고 단계적으로 늘립니다. routing은 customer가 experiment 중 model을 오가지 않도록 stable hash를 사용할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "canary와 control의 traffic mix·시간대·country가 다르면 비교가 왜곡됩니다. randomization 또는 matched analysis와 최소 sample·관찰 기간을 정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "rollout-security-v3",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 1→5→25→100% 확대 사이에 검증·승인 hold가 있음을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — ramp plan·owner·rollback threshold는 고정되고, 단계별 synthetic metric event가 재생됩니다.\n\n**무엇을 관찰하나요** — 한 guardrail 실패에서 ramp가 멈추고 rollback으로 이동한다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### rollback은 배포 전에 연습합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "last-known-good exact version, schema compatibility, cache invalidation, feature fallback, alias update 권한을 준비합니다. rollback target이 새 schema를 읽지 못하면 model만 되돌려도 복구되지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "정기 game day에서 synthetic error·latency·security incident를 주입해 detect→decide→rollback→verify 시간을 측정합니다. 이 모든 incident event는 **결정론적 synthetic telemetry**입니다."
+          },
+          {
+            "type": "visual",
+            "viz": "rollout-security-v4",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — model alias 외 schema·feature·cache·policy의 rollback 호환성을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — v7 last-known-good와 compatibility matrix는 고정되고, 어떤 component가 실패했는지가 바뀝니다.\n\n**무엇을 관찰하나요** — schema breaking change는 alias만 되돌려 복구되지 않을 수 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### 비용 guardrail은 품질과 독립입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "새 model이 metric을 올려도 p95 latency, memory, feature store QPS, cost per 1k, carbon·edge power budget을 넘을 수 있습니다. cost telemetry에는 price snapshot과 workload를 기록합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Online Retail II row count를 현재 production traffic으로 가정하지 않습니다. 이 절의 request·latency·cost·incident는 실제 dataset 관측이 아닌 synthetic simulation입니다."
+          },
+          {
+            "type": "visual",
+            "viz": "rollout-security-v5",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 품질 개선이 resource 위반을 상쇄하지 못하는 독립 gate를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — synthetic benchmark·budget·workload는 고정되고, traffic·cost budget이 바뀝니다.\n\n**무엇을 관찰하나요** — 가장 높은 metric 후보가 budget 밖일 수 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### secret·PII·권한을 model workflow에서 분리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "API key, database password, raw CustomerID를 prompt, artifact, metric tag, model description에 넣지 않습니다. secret manager reference만 runtime에 주입하고 log redaction을 test합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "trainer, reviewer, release, serving 권한을 분리합니다. model 등록자가 스스로 champion alias를 바꾸지 못하게 하고 break-glass를 감사합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "rollout-security-v6",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — code·data·artifact·registry·serving 사이의 trust boundary와 최소 권한을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — role·resource·read/write/approve 권한은 고정되고, 선택한 role이 바뀝니다.\n\n**무엇을 관찰하나요** — serving은 model read는 가능하지만 registry write는 불가하다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### supply chain을 검증합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "dependency lock, vulnerability scan, model artifact hash·signature, build provenance, base image digest, SBOM을 release evidence에 둡니다. untrusted pickle을 load하지 않고 trusted builder·artifact store만 허용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "training dependency와 serving dependency가 다르면 golden inference를 두 환경에서 비교합니다. CVE 대응 update도 model behavior regression test를 거칩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### incident response와 notification을 준비합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "model error, data leak, PII exposure, latency outage, harmful decision은 severity와 communication path가 다릅니다. owner, pager, legal/security escalation, customer impact, evidence retention을 runbook에 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "rollback 후 incident가 끝났다고 보지 않고 root cause, affected versions·requests, corrective action, recurrence test를 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 프롬프트와 하네스"
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트는 shadow plan, canary ramp, guardrail, rollback dependency, cost, secret·PII, supply-chain evidence를 요구합니다. 출력은 test·runbook 초안만 제안하고 alias write나 secret 조회를 자동 실행하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 paired shadow replay, stable canary routing, synthetic failure injection, rollback smoke, secret scan, signature·SBOM check를 실행합니다. 사람 release 승인 없이는 champion alias를 바꾸지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — production rollout은 side-effect 없는 shadow→작은 canary→단계 확대이며, 품질·tail latency·비용·보안 guardrail과 연습된 rollback·사람 승인이 함께 필요합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-17-06-shadow-delta",
+        "ml-17-06-canary-rollback"
+      ]
+    },
+    {
+      "id": "retraining-ci-harness",
+      "title": "AI 제안→테스트→승인 — 재학습 CI 하네스",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — AI가 재학습·feature·threshold 변경을 제안하더라도 deterministic test·evidence·사람 승인을 통과한 version만 registry alias 후보가 되게 할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — AI는 hypothesis, candidate config, test plan, risk를 구조화해 제출하고 trusted runner와 reviewer가 실행·승인합니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다. 처음 읽을 때는 세부 수식보다 이 절이 어떤 판단을 가능하게 하는지 먼저 잡으면 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### AI output은 실행 명령이 아니라 변경 제안입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "prompt가 “성능을 올려라”만 받으면 누수 feature·test 반복 조회·과도한 search를 제안할 수 있습니다. data contract, 금지 열, split, budget, metric·guardrail, 허용 file scope를 입력으로 고정합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "retraining-ci-harness-v1",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — AI proposal, CI execution, human approval, registry write의 권한 분리를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — actor·allowed action·artifact·approval은 고정되고, 단계별 실패 scenario가 바뀝니다.\n\n**무엇을 관찰하나요** — AI는 production credential과 alias write 권한을 갖지 않는다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### proposal schema는 변경 범위와 가정을 강제합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "필수 field는 objective, current version, data cutoff, files, feature change, parameter search, expected risk, required tests, rollback입니다. 기대 성능은 측정값이 아니라 hypothesis로 표시합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Online Retail II는 training context이며 실제 2026 telemetry가 아닙니다. historical data와 production event를 섞거나 CustomerID·future invoice를 누수 feature로 제안하면 policy gate에서 차단합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "retraining-ci-harness-v2",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 자연어 제안을 실행 가능한 제한 schema로 바꾸는 이유를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — required key·enum·budget·forbidden field는 고정되고, proposal fixture(valid, missing split, forbidden column)가 바뀝니다.\n\n**무엇을 관찰하나요** — 설명이 그럴듯해도 schema·policy 위반이면 runner로 가지 않는다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### trusted runner는 격리·재현 조건에서 실행합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "dependency lock, no-network 기본, CPU·memory·시간 budget, read-only source, scoped output을 사용합니다. seed·thread·locale·timezone을 고정하고 stdout·stderr·warning·exit code를 수집합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "secret은 runner에 최소 범위로 주입하고 AI context·artifact·log에 노출하지 않습니다. dependency install과 external data access는 별도 승인·hash allowlist가 필요합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "retraining-ci-harness-v3",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 재현 가능한 실행과 secret·network·filesystem 경계를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — resource limit·network policy·writable path는 고정되고, forbidden network·timeout·file escape scenario가 바뀝니다.\n\n**무엇을 관찰하나요** — 정책 위반은 metric과 무관하게 run을 실패시킨다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### test pyramid는 data에서 rollout까지 이어집니다"
+          },
+          {
+            "type": "text",
+            "body_md": "unit은 feature·metric·threshold, contract는 schema·golden response, data는 leakage·range·snapshot, offline은 time·slice·calibration, integration은 batch/API, rollout은 shadow·canary·rollback을 검증합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "평균 metric 하나가 unit·security 실패를 상쇄하지 않습니다. 각 gate는 pass evidence와 artifact link가 있어야 하며 skipped는 pass가 아닙니다."
+          },
+          {
+            "type": "visual",
+            "viz": "retraining-ci-harness-v4",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — 빠른 deterministic test부터 비싼 rollout evidence까지 누적되는 구조를 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — gate order·required evidence·owner는 고정되고, 어느 gate가 실패했는지가 바뀝니다.\n\n**무엇을 관찰하나요** — upstream 실패에서 비싼 run을 시작하지 않는다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### 비교는 champion과 paired evidence로 합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "같은 out-of-time prediction rows에서 challenger-champion metric·slice·calibration 차이를 계산합니다. latency·memory·cost는 같은 workload에서 측정합니다. 이전 run의 다른 split score를 leaderboard에 섞지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "모든 latency·drift·incident·dashboard event는 **결정론적 synthetic telemetry**로 명시합니다. 실제 production 승인을 위해서는 목표 환경의 observed evidence가 별도 필요합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "retraining-ci-harness-v5",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — absolute score뿐 아니라 paired delta·guardrail·resource를 함께 봅니다.\n\n**무엇이 고정되고 무엇이 변하나요** — evaluation snapshot·metric version·budget은 고정되고, 선택한 candidate run이 바뀝니다.\n\n**무엇을 관찰하나요** — 개선된 평균 metric과 악화된 slice가 동시에 보일 수 있다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### 사람 승인은 책임 있는 판단을 남깁니다"
+          },
+          {
+            "type": "text",
+            "body_md": "reviewer는 data appropriateness, metric tradeoff, slice risk, privacy·security, cost, rollback readiness를 검토합니다. 승인자는 trainer와 분리하고 comment·timestamp·evidence hash를 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "AI-generated summary는 누락 evidence를 대신하지 않습니다. high-impact model은 domain·security·legal 등 필요한 복수 승인과 만료를 둘 수 있습니다."
+          },
+          {
+            "type": "visual",
+            "viz": "retraining-ci-harness-v6",
+            "caption": "",
+            "body_md": "**무엇을 이해하나요** — human approval이 단순 버튼이 아니라 evidence-bound decision임을 이해합니다.\n\n**무엇이 고정되고 무엇이 변하나요** — required reviewer role·expiry·hash는 고정되고, risk level에 따른 승인 상태가 바뀝니다.\n\n**무엇을 관찰하나요** — evidence가 바뀌면 이전 approval hash가 유효하지 않다는 점을 봅니다. 상태 버튼으로 각 상태를 전환하며 비교해 보세요."
+          },
+          {
+            "type": "text",
+            "body_md": "### registry alias update는 마지막 atomic step입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "모든 evidence와 승인 뒤 release service가 target exact version의 tag를 확인하고 champion alias를 atomic하게 이동합니다. before/after와 actor를 기록하고 serving smoke를 실행합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "MLflow의 deprecated stage를 canonical 상태로 쓰지 않고 version tag와 alias·환경 분리를 사용합니다. 이 실습은 MLflow가 설치되지 않아 local dictionary로 논리만 모사합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실패는 숨기지 않고 reusable evidence로 남깁니다"
+          },
+          {
+            "type": "text",
+            "body_md": "schema failure, no improvement, slice regression, timeout, security finding, reviewer reject를 registry tag와 run report에 남깁니다. 실패 candidate를 삭제하면 같은 잘못을 반복합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "재실행은 지적된 gate만 고쳐도 되지만 final E2E smoke와 approval hash 갱신은 필수입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 prompt defense와 observability"
+          },
+          {
+            "type": "text",
+            "body_md": "prompt injection이 data cell·model description에 들어올 수 있으므로 외부 text를 instruction과 분리하고 tool allowlist·output schema를 강제합니다. AI action, tool call, patch, test, approval을 trace ID로 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스 자체의 false pass, flaky test, queue latency, cost, override를 monitor합니다. automation drift도 versioning하고 사람에게 비상 중지 권한을 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 한 줄 정리"
+          },
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — 2026 재학습 CI는 AI 제안을 제한 schema로 받고 격리 실행·다층 test·paired 비교·사람 승인을 거친 뒤에만 alias를 atomic하게 바꾸는 증거 기반 하네스입니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-17-07-evidence-gate",
+        "ml-17-07-registry-alias"
+      ]
+    }
+  ]
+}

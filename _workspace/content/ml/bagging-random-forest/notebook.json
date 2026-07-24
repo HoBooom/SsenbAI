@@ -1,0 +1,625 @@
+{
+ "schema_version": "notebook.v1",
+ "cells": [
+  {
+   "id": "nb-bootstrap-samples-intro",
+   "type": "markdown",
+   "source": "## 8.1 bootstrap 표본과 서로 다른 학습 데이터\n\n한 bootstrap 표본의 빈도와 OOB를 numpy로 직접 만들어 보고, seed마다 OOB 집합이 어떻게 달라지는지 관찰합니다."
+  },
+  {
+   "id": "ml-08-01-bootstrap",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "한 bootstrap의 빈도와 OOB를 찾습니다",
+   "implementations": [
+    {
+     "stack": "numpy",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "import numpy as np\nrng = np.random.default_rng(7)\nsample = rng.integers(0, 6, size=6)\ncounts = np.bincount(sample, minlength=6)\noob = np.where(counts == 0)[0]\nprint(\"sample:\", sample.tolist())\nprint(\"counts:\", counts.tolist())\nprint(\"oob:\", oob.tolist())",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "rng = np.random.default_rng(7)"
+        },
+        {
+         "id": "s2",
+         "answer": "sample = rng.integers(0, 6, size=6)"
+        },
+        {
+         "id": "s3",
+         "answer": "counts = np.bincount(sample, minlength=6)"
+        },
+        {
+         "id": "s4",
+         "answer": "oob = np.where(counts == 0)[0]"
+        },
+        {
+         "id": "s5",
+         "answer": "print(\"sample:\", sample.tolist())\nprint(\"counts:\", counts.tolist())\nprint(\"oob:\", oob.tolist())"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "rng = np.random.default_rng(7)",
+         "sample = rng.integers(0, 6, size=6)",
+         "counts = np.bincount(sample, minlength=6)",
+         "oob = np.where(counts == 0)[0]",
+         "print(\"sample:\", sample.tolist())\nprint(\"counts:\", counts.tolist())\nprint(\"oob:\", oob.tolist())"
+        ]
+       },
+       "static_output": "sample: [5, 3, 4, 5, 3, 4]\ncounts: [0, 0, 0, 2, 2, 2]\noob: [0, 1, 2]\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ml-08-01-oob-sets",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "tree별 OOB 집합을 비교합니다",
+   "implementations": [
+    {
+     "stack": "numpy",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "import numpy as np\nfor seed in (1, 2, 3):\n    sample = np.random.default_rng(seed).integers(0, 6, size=6)\n    oob = np.setdiff1d(np.arange(6), np.unique(sample))\n    print(f\"tree={seed} sample={sample.tolist()} oob={oob.tolist()}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "for seed in (1, 2, 3):"
+        },
+        {
+         "id": "s2",
+         "answer": "    sample = np.random.default_rng(seed).integers(0, 6, size=6)"
+        },
+        {
+         "id": "s3",
+         "answer": "    oob = np.setdiff1d(np.arange(6), np.unique(sample))"
+        },
+        {
+         "id": "s4",
+         "answer": "    print(f\"tree={seed} sample={sample.tolist()} oob={oob.tolist()}\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "for seed in (1, 2, 3):",
+         "    sample = np.random.default_rng(seed).integers(0, 6, size=6)",
+         "    oob = np.setdiff1d(np.arange(6), np.unique(sample))",
+         "    print(f\"tree={seed} sample={sample.tolist()} oob={oob.tolist()}\")"
+        ]
+       },
+       "static_output": "tree=1 sample=[2, 3, 4, 5, 0, 0] oob=[1]\ntree=2 sample=[5, 1, 0, 1, 2, 4] oob=[3]\ntree=3 sample=[4, 0, 1, 1, 1, 4] oob=[2, 3, 5]\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-bagging-variance-reduction-intro",
+   "type": "markdown",
+   "source": "## 8.2 bagging이 분산을 줄이는 이유\n\n평균 분산 공식을 손으로 계산해 tree 수와 상관의 관계를 확인하고, 트리 확률을 평균해 판정과 분산을 함께 읽습니다."
+  },
+  {
+   "id": "ml-08-02-variance-formula",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "tree 수와 오류 상관의 분산을 계산합니다",
+   "implementations": [
+    {
+     "stack": "python",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "for trees in (1, 5, 20):\n    values = []\n    for rho in (0.0, 0.25, 0.75):\n        variance = (1.0 / trees) * (1.0 + (trees - 1) * rho)\n        values.append(f\"rho={rho:.2f}:{variance:.4f}\")\n    print(f\"T={trees} \" + \" \".join(values))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "for trees in (1, 5, 20):"
+        },
+        {
+         "id": "s2",
+         "answer": "    for rho in (0.0, 0.25, 0.75):"
+        },
+        {
+         "id": "s3",
+         "answer": "        variance = (1.0 / trees) * (1.0 + (trees - 1) * rho)"
+        },
+        {
+         "id": "s4",
+         "answer": "        values.append(f\"rho={rho:.2f}:{variance:.4f}\")"
+        },
+        {
+         "id": "s5",
+         "answer": "    print(f\"T={trees} \" + \" \".join(values))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "for trees in (1, 5, 20):",
+         "    for rho in (0.0, 0.25, 0.75):",
+         "        variance = (1.0 / trees) * (1.0 + (trees - 1) * rho)",
+         "        values.append(f\"rho={rho:.2f}:{variance:.4f}\")",
+         "    print(f\"T={trees} \" + \" \".join(values))"
+        ]
+       },
+       "static_output": "T=1 rho=0.00:1.0000 rho=0.25:1.0000 rho=0.75:1.0000\nT=5 rho=0.00:0.2000 rho=0.25:0.4000 rho=0.75:0.8000\nT=20 rho=0.00:0.0500 rho=0.25:0.2875 rho=0.75:0.7625\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ml-08-02-soft-average",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "probability를 평균합니다",
+   "implementations": [
+    {
+     "stack": "numpy",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "import numpy as np\ntree_probability = np.array([[0.1, 0.7, 0.8], [0.2, 0.6, 0.9], [0.3, 0.8, 0.7], [0.4, 0.5, 0.6]])\nmean_probability = tree_probability.mean(axis=0)\nprediction = (mean_probability >= 0.5).astype(int)\nprint(\"mean:\", [round(float(v), 2) for v in mean_probability])\nprint(\"class:\", prediction.tolist())\nprint(\"tree std:\", [round(float(v), 3) for v in tree_probability.std(axis=0)])",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "tree_probability = np.array([[0.1, 0.7, 0.8], [0.2, 0.6, 0.9], [0.3, 0.8, 0.7], [0.4, 0.5, 0.6]])"
+        },
+        {
+         "id": "s2",
+         "answer": "mean_probability = tree_probability.mean(axis=0)"
+        },
+        {
+         "id": "s3",
+         "answer": "prediction = (mean_probability >= 0.5).astype(int)"
+        },
+        {
+         "id": "s4",
+         "answer": "print(\"mean:\", [round(float(v), 2) for v in mean_probability])\nprint(\"class:\", prediction.tolist())\nprint(\"tree std:\", [round(float(v), 3) for v in tree_probability.std(axis=0)])"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "tree_probability = np.array([[0.1, 0.7, 0.8], [0.2, 0.6, 0.9], [0.3, 0.8, 0.7], [0.4, 0.5, 0.6]])",
+         "mean_probability = tree_probability.mean(axis=0)",
+         "prediction = (mean_probability >= 0.5).astype(int)",
+         "print(\"mean:\", [round(float(v), 2) for v in mean_probability])\nprint(\"class:\", prediction.tolist())\nprint(\"tree std:\", [round(float(v), 3) for v in tree_probability.std(axis=0)])"
+        ]
+       },
+       "static_output": "mean: [0.25, 0.65, 0.75]\nclass: [0, 1, 1]\ntree std: [0.112, 0.112, 0.112]\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-feature-subsampling-rf-intro",
+   "type": "markdown",
+   "source": "## 8.3 feature subsampling과 Random Forest\n\n후보 특징을 제한한 산림에서 각 tree가 고른 루트 특징과 tree 예측 상관을 sklearn으로 관찰합니다."
+  },
+  {
+   "id": "ml-08-03-root-features",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "각 tree의 루트 특징을 확인합니다",
+   "implementations": [
+    {
+     "stack": "sklearn",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=180, n_features=6, n_informative=3,\n    n_redundant=1, random_state=4\n)\nforest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=1,\n    bootstrap=True, random_state=0, n_jobs=1\n)\nforest.fit(X, y)\nroots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]\nprint(\"root features:\", roots)\nprint(\"unique roots:\", sorted(set(roots)))\nprint(\"train accuracy:\", f\"{forest.score(X, y):.3f}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "X, y = make_classification(\n    n_samples=180, n_features=6, n_informative=3,\n    n_redundant=1, random_state=4\n)"
+        },
+        {
+         "id": "s2",
+         "answer": "forest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=1,\n    bootstrap=True, random_state=0, n_jobs=1\n)"
+        },
+        {
+         "id": "s3",
+         "answer": "forest.fit(X, y)"
+        },
+        {
+         "id": "s4",
+         "answer": "roots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]"
+        },
+        {
+         "id": "s5",
+         "answer": "print(\"unique roots:\", sorted(set(roots)))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "X, y = make_classification(\n    n_samples=180, n_features=6, n_informative=3,\n    n_redundant=1, random_state=4\n)",
+         "forest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=1,\n    bootstrap=True, random_state=0, n_jobs=1\n)",
+         "forest.fit(X, y)",
+         "roots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]",
+         "print(\"unique roots:\", sorted(set(roots)))"
+        ]
+       },
+       "static_output": "root features: [2, 3, 3, 4, 3, 1]\nunique roots: [1, 2, 3, 4]\ntrain accuracy: 0.706\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ml-08-03-tree-correlation",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "후보 수와 tree 예측 상관을 비교합니다",
+   "implementations": [
+    {
+     "stack": "sklearn",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=240, n_features=8, n_informative=4,\n    n_redundant=2, flip_y=0.03, random_state=5\n)\nfor candidate_count in (1, None):\n    forest = RandomForestClassifier(\n        n_estimators=12, max_depth=3, max_features=candidate_count,\n        random_state=11, n_jobs=1\n    )\n    forest.fit(X, y)\n    tree_probability = np.vstack([\n        tree.predict_proba(X)[:, 1] for tree in forest.estimators_\n    ])\n    correlation = np.corrcoef(tree_probability)\n    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()\n    print(\n        f\"max_features={candidate_count} \"\n        f\"mean_tree_corr={mean_correlation:.3f} \"\n        f\"train_accuracy={forest.score(X, y):.3f}\"\n    )",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=4,\n    n_redundant=2, flip_y=0.03, random_state=5\n)"
+        },
+        {
+         "id": "s2",
+         "answer": "for candidate_count in (1, None):"
+        },
+        {
+         "id": "s3",
+         "answer": "    tree_probability = np.vstack([\n        tree.predict_proba(X)[:, 1] for tree in forest.estimators_\n    ])"
+        },
+        {
+         "id": "s4",
+         "answer": "    correlation = np.corrcoef(tree_probability)"
+        },
+        {
+         "id": "s5",
+         "answer": "    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=4,\n    n_redundant=2, flip_y=0.03, random_state=5\n)",
+         "for candidate_count in (1, None):",
+         "    tree_probability = np.vstack([\n        tree.predict_proba(X)[:, 1] for tree in forest.estimators_\n    ])",
+         "    correlation = np.corrcoef(tree_probability)",
+         "    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()"
+        ]
+       },
+       "static_output": "max_features=1 mean_tree_corr=0.407 train_accuracy=0.871\nmax_features=None mean_tree_corr=0.744 train_accuracy=0.892\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-oob-evaluation-tuning-intro",
+   "type": "markdown",
+   "source": "## 8.4 OOB 평가·나무 수·깊이 튜닝\n\nOOB 점수와 결정함수의 모양을 확인하고, tree 수·깊이 후보의 점수와 node 비용을 한 표로 비교합니다."
+  },
+  {
+   "id": "ml-08-04-oob-score",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "OOB 예측의 모양과 점수를 확인합니다",
+   "implementations": [
+    {
+     "stack": "sklearn",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=200, n_features=6, n_informative=4,\n    n_redundant=0, random_state=0\n)\nforest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=True, random_state=0, n_jobs=1\n)\nforest.fit(X, y)\nprint(\"train accuracy:\", f\"{forest.score(X, y):.3f}\")\nprint(\"oob accuracy:\", f\"{forest.oob_score_:.3f}\")\nprint(\"oob rows/classes:\", list(forest.oob_decision_function_.shape))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "X, y = make_classification(\n    n_samples=200, n_features=6, n_informative=4,\n    n_redundant=0, random_state=0\n)"
+        },
+        {
+         "id": "s2",
+         "answer": "forest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=True, random_state=0, n_jobs=1\n)"
+        },
+        {
+         "id": "s3",
+         "answer": "forest.fit(X, y)"
+        },
+        {
+         "id": "s4",
+         "answer": "print(\"oob rows/classes:\", list(forest.oob_decision_function_.shape))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "X, y = make_classification(\n    n_samples=200, n_features=6, n_informative=4,\n    n_redundant=0, random_state=0\n)",
+         "forest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=True, random_state=0, n_jobs=1\n)",
+         "forest.fit(X, y)",
+         "print(\"oob rows/classes:\", list(forest.oob_decision_function_.shape))"
+        ]
+       },
+       "static_output": "train accuracy: 0.925\noob accuracy: 0.790\noob rows/classes: [200, 2]\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ml-08-04-capacity-table",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "tree 수와 깊이의 점수·node 비용을 비교합니다",
+   "implementations": [
+    {
+     "stack": "sklearn",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=240, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)\nfor tree_count, depth in ((40, 3), (80, 3), (80, None)):\n    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        oob_score=True, random_state=2, n_jobs=1\n    )\n    forest.fit(X, y)\n    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    print(\n        f\"trees={tree_count} depth={str(depth):>4} \"\n        f\"oob={forest.oob_score_:.3f} nodes={nodes}\"\n    )",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)"
+        },
+        {
+         "id": "s2",
+         "answer": "for tree_count, depth in ((40, 3), (80, 3), (80, None)):"
+        },
+        {
+         "id": "s3",
+         "answer": "    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        oob_score=True, random_state=2, n_jobs=1\n    )"
+        },
+        {
+         "id": "s4",
+         "answer": "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)"
+        },
+        {
+         "id": "s5",
+         "answer": "    print(\n        f\"trees={tree_count} depth={str(depth):>4} \"\n        f\"oob={forest.oob_score_:.3f} nodes={nodes}\"\n    )"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)",
+         "for tree_count, depth in ((40, 3), (80, 3), (80, None)):",
+         "    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        oob_score=True, random_state=2, n_jobs=1\n    )",
+         "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)",
+         "    print(\n        f\"trees={tree_count} depth={str(depth):>4} \"\n        f\"oob={forest.oob_score_:.3f} nodes={nodes}\"\n    )"
+        ]
+       },
+       "static_output": "trees=40 depth=   3 oob=0.783 nodes=548\ntrees=80 depth=   3 oob=0.817 nodes=1102\ntrees=80 depth=None oob=0.858 nodes=5484\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-error-correlation-importance-intro",
+   "type": "markdown",
+   "source": "## 8.5 오류 상관·permutation importance·해석\n\ntrain 기반 MDI와 held-out permutation importance를 나란히 계산해 두 중요도가 어떻게 갈라지는지 봅니다."
+  },
+  {
+   "id": "ml-08-05-mdi",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "MDI가 부여한 train 기반 중요도를 읽습니다",
+   "implementations": [
+    {
+     "stack": "sklearn",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)\nforest = RandomForestClassifier(\n    n_estimators=120, max_depth=None, random_state=0, n_jobs=1\n)\nforest.fit(X_train, y_train)\nfor name, value in sorted(\n    zip(names, forest.feature_importances_),\n    key=lambda pair: pair[1], reverse=True\n):\n    print(f\"{name}: {value:.3f}\")\nprint(\"heldout accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)"
+        },
+        {
+         "id": "s2",
+         "answer": "noise_id = rng.permutation(np.arange(X.shape[0]))"
+        },
+        {
+         "id": "s3",
+         "answer": "X_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)"
+        },
+        {
+         "id": "s4",
+         "answer": "forest.fit(X_train, y_train)"
+        },
+        {
+         "id": "s5",
+         "answer": "for name, value in sorted(\n    zip(names, forest.feature_importances_),\n    key=lambda pair: pair[1], reverse=True\n):"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)",
+         "noise_id = rng.permutation(np.arange(X.shape[0]))",
+         "X_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)",
+         "forest.fit(X_train, y_train)",
+         "for name, value in sorted(\n    zip(names, forest.feature_importances_),\n    key=lambda pair: pair[1], reverse=True\n):"
+        ]
+       },
+       "static_output": "signal_1: 0.580\nsignal_0: 0.205\nnoise_1: 0.073\nnoise_0: 0.072\nrandom_id: 0.071\nheldout accuracy: 0.879\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ml-08-05-permutation",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "held-out permutation importance를 계산합니다",
+   "implementations": [
+    {
+     "stack": "sklearn",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)\nforest = RandomForestClassifier(\n    n_estimators=120, max_depth=None, random_state=0, n_jobs=1\n)\nforest.fit(X_train, y_train)\nresult = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nfor name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):\n    print(f\"{name}: {value:.3f}\")\nprint(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)"
+        },
+        {
+         "id": "s2",
+         "answer": "forest.fit(X_train, y_train)"
+        },
+        {
+         "id": "s3",
+         "answer": "result = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)"
+        },
+        {
+         "id": "s4",
+         "answer": "for name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):"
+        },
+        {
+         "id": "s5",
+         "answer": "print(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)",
+         "forest.fit(X_train, y_train)",
+         "result = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
+         "for name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):",
+         "print(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")"
+        ]
+       },
+       "static_output": "signal_1: 0.359\nsignal_0: 0.072\nrandom_id: 0.006\nnoise_1: -0.001\nnoise_0: -0.003\nbaseline accuracy: 0.879\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nb-forest-model-review-intro",
+   "type": "markdown",
+   "source": "## 8.6 산림 모델 심의 — 성능·지연·메모리\n\ncompact와 large 산림 후보의 정확도·구조 비용을 비교하고, serving fixture로 입력·출력 계약값을 확인합니다."
+  },
+  {
+   "id": "ml-08-06-capacity-review",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "compact와 large 후보의 정확도·구조 비용을 비교합니다",
+   "implementations": [
+    {
+     "stack": "sklearn",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=300, n_features=10, n_informative=6,\n    n_redundant=2, random_state=12\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=4\n)\nfor label, tree_count, depth in (\n    (\"compact\", 30, 4),\n    (\"large\", 120, None),\n):\n    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        random_state=3, n_jobs=1\n    )\n    forest.fit(X_train, y_train)\n    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    max_seen = max(int(tree.tree_.max_depth) for tree in forest.estimators_)\n    print(\n        f\"{label}: accuracy={forest.score(X_test, y_test):.3f} \"\n        f\"trees={tree_count} nodes={nodes} max_depth={max_seen}\"\n    )",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "X, y = make_classification(\n    n_samples=300, n_features=10, n_informative=6,\n    n_redundant=2, random_state=12\n)"
+        },
+        {
+         "id": "s2",
+         "answer": "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=4\n)"
+        },
+        {
+         "id": "s3",
+         "answer": "for label, tree_count, depth in (\n    (\"compact\", 30, 4),\n    (\"large\", 120, None),\n):"
+        },
+        {
+         "id": "s4",
+         "answer": "forest.fit(X_train, y_train)"
+        },
+        {
+         "id": "s5",
+         "answer": "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    max_seen = max(int(tree.tree_.max_depth) for tree in forest.estimators_)"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "X, y = make_classification(\n    n_samples=300, n_features=10, n_informative=6,\n    n_redundant=2, random_state=12\n)",
+         "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=4\n)",
+         "for label, tree_count, depth in (\n    (\"compact\", 30, 4),\n    (\"large\", 120, None),\n):",
+         "forest.fit(X_train, y_train)",
+         "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    max_seen = max(int(tree.tree_.max_depth) for tree in forest.estimators_)"
+        ]
+       },
+       "static_output": "compact: accuracy=0.844 trees=30 nodes=660 max_depth=4\nlarge: accuracy=0.867 trees=120 nodes=5838 max_depth=11\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ml-08-06-serving-contract",
+   "type": "code",
+   "intentional_error": false,
+   "learning_objective": "serving fixture로 입력·출력 계약을 확인합니다",
+   "implementations": [
+    {
+     "stack": "sklearn",
+     "role": "practice",
+     "variants": {
+      "easy": {
+       "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=1, random_state=21\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nforest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)\nforest.fit(X_train, y_train)\nfixture = X_test[:8]\nprobability = forest.predict_proba(fixture)[:, 1]\nprint(\"contract features:\", forest.n_features_in_)\nprint(\"probability mean:\", f\"{probability.mean():.3f}\")\nprint(\"positive at 0.50:\", int((probability >= 0.50).sum()))\nprint(\"total nodes:\", sum(\n    int(tree.tree_.node_count) for tree in forest.estimators_\n))",
+       "slots": [
+        {
+         "id": "s1",
+         "answer": "X, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=1, random_state=21\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)"
+        },
+        {
+         "id": "s2",
+         "answer": "forest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)"
+        },
+        {
+         "id": "s3",
+         "answer": "fixture = X_test[:8]"
+        },
+        {
+         "id": "s4",
+         "answer": "probability = forest.predict_proba(fixture)[:, 1]"
+        },
+        {
+         "id": "s5",
+         "answer": "print(\"contract features:\", forest.n_features_in_)"
+        },
+        {
+         "id": "s6",
+         "answer": "print(\"total nodes:\", sum(\n    int(tree.tree_.node_count) for tree in forest.estimators_\n))"
+        }
+       ],
+       "block_split": {
+        "blocks": [
+         "X, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=1, random_state=21\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)",
+         "forest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)",
+         "fixture = X_test[:8]",
+         "probability = forest.predict_proba(fixture)[:, 1]",
+         "print(\"contract features:\", forest.n_features_in_)",
+         "print(\"total nodes:\", sum(\n    int(tree.tree_.node_count) for tree in forest.estimators_\n))"
+        ]
+       },
+       "static_output": "contract features: 6\nprobability mean: 0.506\npositive at 0.50: 4\ntotal nodes: 1708\n",
+       "reveal_on_complete": true
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

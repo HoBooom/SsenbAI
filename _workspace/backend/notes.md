@@ -164,3 +164,76 @@ env: `SSENBAI_OAUTH_{GOOGLE|GITHUB|KAKAO|NAVER}_CLIENT_ID/_CLIENT_SECRET`, `SSEN
 |---|---|
 | GET /admin/diagnostics/items 🔒content.edit | `{items: AdminDiagnosticItem[]}` (shared-types.md — correct·explanation_md 포함, item_key asc) |
 | PUT /admin/diagnostics/items/{item_key}/status 🔒content.edit | `{item_key, status}` / 409 INVALID_STATUS_TRANSITION / 404 ITEM_NOT_FOUND / 507 CONTENT_EXPORT_FAILED |
+
+## notebook `frameworks{}` → `implementations[]` 이관 (data·backend·engine)
+
+계약: `_workspace/contracts/notebook-implementations-migration.md`. 리비전 `0011_cell_implementations`.
+
+### 구현 결정
+
+- **스택 enum 단일 원천**: `curriculum/schemas.py`의 `Stack` Literal(18종)에서 `STACKS`·`STACK_CHECK_SQL`을 `get_args`로 파생한다. DB CHECK 본문·시드 검사·Pydantic 검증이 모두 이 한 곳을 본다(목록이 코드에 두 번 등장하지 않음). alembic 0011만은 목록 스냅샷을 자체 보유한다 — 애플리케이션 상수를 import하면 이후 enum 변경 시 과거 리비전의 의미가 흔들린다.
+- **구현 순서**: `FRAMEWORK_ORDER` 상수 삭제. 순서는 `CellVariant.position` ASC(동률 시 `stack` ASC) — 저작 데이터가 결정하며 코드에 스택 이름이 남지 않는다.
+- **`_upsert_impl` + 프루닝**: 셀별로 픽스처에 존재하는 `(stack, difficulty)` 집합을 모으고 그 밖의 행을 DELETE한다. 미프루닝 시 왕복 diff가 깨진다.
+- **§2.4 불변식 단언**: `verify_implementation_invariant`가 같은 `(cell_id, stack)`의 모든 행이 동일한 `role`·`position`·`archived`를 갖는지 시드 검증 단계에서 확인한다(별도 `cell_implementations` 테이블을 두지 않은 대가).
+- **hard 폴백**: `execution_proxy.service`가 hard 행 부재 시 medium을 재조회한다. **엔진에는 실제 서빙된 행의 난이도(`served_difficulty`)를 보내고, 응답의 `difficulty`만 요청 회차(hard)로 덮어 반환한다** — 판정은 실제 변형 기준, 진도 축은 hard 유지. (QA FAIL-1 수정, 아래 참조.)
+
+### tensorflow enum 충돌 — 리더가 스키마 쪽에서 해소(2026-07-19)
+
+이관 중 발견한 모순: 계약 §2.1의 등록 enum 18종에 `tensorflow`가 없는데 §4.1·§6.1(5)는 tensorflow 구현의 **보존**을 요구했다(보존분은 `cell_variants` 행으로 적재되므로 CHECK와 충돌). 3차 개정 당시 enum 누락이 원인이었고, **리더가 `docs/content-schema.md` §4.0 등록 enum에 `tensorflow`를 추가(보존 전용·신규 저작 금지)** 하여 근본 해소했다. 초기 임시 조치였던 `archived OR (stack IN ...)` 특수 CHECK는 **철회**했다.
+
+현재 상태:
+
+- **등록 enum 19종** — `Stack` Literal(backend `curriculum/schemas.py`) · engine `app/schemas.py` · DB CHECK가 모두 19종으로 일치. `STACK_CHECK_SQL`은 여전히 Literal에서 `get_args`로 파생하므로 목록은 코드에 한 번만 존재한다.
+- **DB CHECK는 단일 규칙** — `stack IN (19종)`. archived 여부와 무관하며, `archived=true` 행에 `stack='keras'`를 넣어도 거절됨을 실측 확인했다.
+- **신규 저작 금지는 저작 게이트가 강제** — `PRESERVED_ONLY_STACKS = {"tensorflow"}`(schemas.py). 시드의 `_assert_stacks`가 `implementations[]`에 보존 전용 스택이 오면 반려하고, `archived_implementations[]`에만 허용한다. DB는 "무엇이 유효한 스택인가"만 알고, "무엇을 새로 저작해도 되는가"는 저작 게이트가 판단한다 — 관심사 분리.
+- **레거시 어댑터의 tensorflow 처리**: 구 `frameworks{}` 문서에 tensorflow가 있으면 `implementations[]`로 변환된 뒤 저작 게이트에 걸려 시드가 실패한다. 어댑터가 archived를 추측하지 않는다는 계약 D4를 유지한 결과이며, 저작자가 수동으로 `archived_implementations[]`로 옮겨야 한다(에러 메시지가 이를 안내). 회귀 테스트 있음.
+- **§6.1(6) 성립 확인** — `{"stack":"tensorflow"}` validate → **404 VARIANT_NOT_FOUND**(실측). tensorflow가 enum에 등록되어 Pydantic을 통과하고 archived 필터가 거절한다. 이전 보고의 422는 해소되었다. 미등록 스택(`keras`)은 그대로 422.
+- **엔진 픽스처 스윕 — 보존분 블록 정합 검증 복원**: tensorflow가 엔진 enum에도 등록되어 archived 24건을 포함한 **72건 전건을 다시 판정 검증**한다(엔진은 stack을 판정에 쓰지 않고 echo만 하므로 동일 경로를 통과). 보존 데이터가 조용히 깨지는 것을 막는다. 의도적 에러 셀 단언도 9건으로 복원.
+
+**frontend 후속 필요**: `frontend/src/lib/types.ts`의 `Stack`은 현재 18종으로 `tensorflow`가 빠져 있다(§6.4(1) 4곳 집합 일치 위반). 프론트 담당이 19번째 항목을 추가해야 하며, 렌더러는 `archived_implementations`를 읽지 않으므로 **UI 동작 변화는 없다**(타입 집합 일치 목적).
+
+### QA FAIL-1 — hard 폴백이 런타임에서 항상 422 (수정 완료)
+
+**증상**: hard 변형이 없는 구현(scratch 2변형)에 `difficulty:"hard"` 검증 요청 → 항상 422 `CONTENT_INVALID`("hard must not have distractors"). 학습자가 해당 셀을 졸업할 수 없다.
+
+**원인**: 폴백 시 medium 행을 서빙하면서 엔진 payload의 `difficulty`는 요청값 `"hard"`로 보냈다. `engine/app/matcher.py:validate_content`는 **받은 difficulty** 기준으로 규칙을 적용하므로, medium 필수 조건(`len(distractors) == len(blocks)`)을 만족한 폴백 변형이 hard 금지 조건(`distractors == 0`)에 **반드시** 걸린다. 계약 D6가 런타임에서 성립하지 않았다.
+
+**수정**(`execution_proxy/service.py`, 엔진 무변경): `served_difficulty`를 도입해 엔진에는 실제 서빙된 난이도를 보내고, 200 응답의 `difficulty` 필드만 요청값으로 덮어 반환한다. 폴백이 일어나지 않은 경로에는 덮어쓰기가 적용되지 않는다(`served_difficulty != req.difficulty` 조건).
+
+**왜 219건이 못 잡았나 — 목 충실도 문제**: 프록시 테스트의 `engine_mock`이 수신 payload와 무관하게 **고정 canned 응답**을 돌려줬다. 엔진의 난이도 규칙이 실행되지 않으니 잘못된 difficulty를 보내도 200이 났다. 유일 저작분 cv 픽스처가 전 구현에 hard를 갖고 있어 폴백 경로 자체도 실행된 적이 없었다.
+
+**목 충실도 보강**: `engine_mock`이 이제 (a) 수신 `difficulty`·`stack`을 echo하고(프록시의 덮어쓰기를 관찰 가능), (b) `_engine_content_rule`로 엔진의 난이도별 distractor 규칙을 그대로 적용해 위반 시 422를 반환한다(정본: `engine/app/matcher.py:validate_content`). **엔진 규칙이 바뀌면 이 헬퍼도 함께 갱신해야 한다** — 주석에 명시.
+
+**회귀 테스트**: `test_hard_falls_back_to_medium`(계약 §6.1(7)) — 200 + 엔진 payload `difficulty=="medium"` + medium 변형 + 응답 `difficulty=="hard"`. 수정을 되돌리면 이 테스트가 실제로 실패함을 확인했다(가짜 그린 아님). `test_hard_fallback_does_not_apply_when_hard_exists`로 정상 경로 미오염도 확인.
+
+### manifest의 golden 선언 — 노트북 존재 → 골든 자산 존재 (0012)
+
+**증상**: 프로그래밍 트랙 노트북 8종 시드 시 왕복 deep-diff 8건 — `manifest.golden: 원본 픽스처에 없음`.
+
+**원인**: `_lesson_manifest`가 `if has_notebook: manifest["golden"] = "golden/"`로 노트북 보유만으로 golden을 선언했다. MVP는 골든을 쓰지 않으므로(static_output 대체) 신규 저작 레슨에는 `golden/`이 없고 픽스처도 선언하지 않는다. cv 레퍼런스 레슨만 실제 디렉터리를 가진다.
+
+**선택한 신호와 근거**: 콘텐츠 디렉터리의 **`golden/` 실재**를 시드가 `lessons.has_golden`(0012 신규 컬럼)에 기록하고, 직렬화는 이 컬럼만 본다.
+
+- `golden_outputs` 테이블은 **신호로 쓸 수 없다** — P-Gate 자산이라 시드가 한 행도 적재하지 않는다(실측 0행). 이걸 조건으로 삼으면 cv도 golden 선언을 잃어 왕복이 반대 방향으로 깨진다.
+- 픽스처에 `golden` 키를 추가하는 반대 방향 수정은 배제 — 존재하지 않는 디렉터리를 선언하게 되고 MVP 표준에 어긋난다.
+- 채택안은 기존 패턴과 동일하다: `applied`/`viz_index`가 nullable 컬럼의 존재 여부로 manifest 키를 결정하는 것과 같은 구조이며, 파일시스템 조회는 시드 시점에만 일어나고 API 서버는 콘텐츠 디렉터리를 읽지 않는다.
+- 0012는 기존 행 백필로 cv만 `true`로 올린다. 이후로는 시드 재실행이 디렉터리 실재로 덮어쓴다.
+
+**결과**: `has_golden=true`는 cv 1건, 노트북 보유·golden 미선언 8건(프로그래밍). 실 API에서 cv manifest는 `golden: "golden/"` 유지, `programming.pandas-explore`는 미선언 확인.
+
+### 검증 결과
+
+- `alembic upgrade head` → 0012, `downgrade`→`upgrade` 왕복(0011·0012) 모두 성공.
+- `\d cell_variants`: `stack varchar(24)`·`role`·`position`·`archived` 존재, `framework` 없음. `stack='keras'` INSERT는 `ck_cell_variants_stack` 위반으로 거절.
+- `scripts/seed.py` 2회 연속 → **roundtrip deep-diff=0**, 불변식 위반 0. 적재 행 72건(numpy pos0 scratch / pytorch pos1 practice / tensorflow pos0 practice archived, 각 24).
+- `pytest -q` backend **220 passed**(신규 `test_notebook_normalize.py` 10건 + FAIL-1 회귀 2건 포함), engine **34 passed**(엔진 무변경).
+- 실 API: `GET /lessons/cv.image-classifier-cnn/notebook`에 `frameworks` 키 0건, `implementations`=[numpy, pytorch] 순서, `archived_implementations`=[tensorflow].
+- `PUT /me/progress` `{stack,...}` 멱등 재호출 → 행 1개 유지, `GET /me/progress`의 `cell_states[*]`에 `framework` 없음.
+
+### 엔드포인트 준비됨 (frontend-engineer·qa-integration 통지용)
+
+| 엔드포인트 | 응답/요청 shape 변경 |
+|---|---|
+| GET /lessons/{id}/notebook | 코드 셀: `frameworks{}` 제거 → `implementations: {stack, role, variants{easy,medium,hard?}}[]` + archived 존재 시에만 `archived_implementations[]` (없으면 키 자체 생략) |
+| POST /notebooks/{id}/cells/{cid}/validate | 요청 `framework` → `stack`. 미등록 스택(`keras` 등) 422. archived 구현(`tensorflow`) 404 VARIANT_NOT_FOUND. hard 부재 시 medium 폴백(응답 difficulty는 hard echo) |
+| PUT /me/progress · GET /me/progress | `framework` → `stack` (`ProgressUpdate`, `cell_states[*]`) |

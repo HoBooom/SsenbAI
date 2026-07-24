@@ -81,8 +81,9 @@ def render(state: str) -> None:
         ax.set_ylim(-3.0, 9.0)
 
     OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{state}.webp", format="webp", bbox_inches="tight",
-                facecolor=CANVAS, dpi=100)
+    # 2026-07-18 재렌더: 다중 상태 고정 캔버스 1280x720 — bbox_inches="tight" 금지
+    # (conversion-spec §6.1: 상태 간 픽셀 크기 흔들림 방지)
+    fig.savefig(OUT / f"{state}.webp", format="webp", facecolor=CANVAS, dpi=100)
     plt.close(fig)
     print(f"rendered {state}.webp")
 

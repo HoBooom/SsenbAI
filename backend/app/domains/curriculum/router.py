@@ -8,7 +8,11 @@ from fastapi.responses import HTMLResponse
 from app.core.deps import DbSession, OptionalUser
 from app.domains.auth.permissions import require_permission
 from app.domains.curriculum import service
-from app.domains.curriculum.schemas import ConceptEditRequest, DictEditRequest
+from app.domains.curriculum.schemas import (
+    ConceptEditRequest,
+    DictEditRequest,
+    NotebookEditRequest,
+)
 from app.domains.users.models import User
 from app.shared.errors import ApiError
 
@@ -57,7 +61,18 @@ async def get_concept(lesson_key: str, db: DbSession, user: OptionalUser):
 @router.get("/lessons/{lesson_key}/notebook")
 async def get_notebook(lesson_key: str, db: DbSession, user: OptionalUser):
     lesson = await service.get_visible_lesson(db, lesson_key, user)
-    return await service.get_notebook_doc(db, lesson)
+    # 편집 권한 사용자에게만 최상위 updated_at(노트북 전용 잠금 토큰) 노출
+    return await service.get_notebook_doc(db, lesson, viewer=user)
+
+
+@router.put("/lessons/{lesson_key}/notebook")
+async def put_notebook(
+    lesson_key: str, body: NotebookEditRequest, db: DbSession, user: ContentEditor
+):
+    """노트북 인라인 편집(슬라이스4) — 산문 3필드 + markdown 셀 구조만 편집 가능."""
+    return await service.edit_notebook(
+        db, lesson_key, user, body.notebook, body.expected_updated_at
+    )
 
 
 @router.get("/lessons/{lesson_key}/applied")

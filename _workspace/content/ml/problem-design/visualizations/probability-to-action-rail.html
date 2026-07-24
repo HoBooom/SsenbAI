@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>probability-to-action-rail</title>
+<style>
+  :root{
+    --ink:#1d1d1f; --canvas:#ffffff; --blue:#0066cc; --blue-fill:#dbe9fb;
+    --coral:#e8730c; --coral-fill:#fce4cf; --muted:#6b7280; --faint:#d3d8e0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--canvas);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Segoe UI",sans-serif;}
+  .wrap{max-width:920px;margin:0 auto;padding:10px 14px;}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;
+    border:1px solid var(--faint);border-radius:6px;padding:8px 12px;margin-bottom:8px;font-size:13px;}
+  .controls label{display:flex;align-items:center;gap:7px;white-space:nowrap;}
+  .controls .val{font-weight:700;color:var(--blue);min-width:34px;text-align:right;}
+  input[type=range]{width:150px;accent-color:var(--blue);}
+  input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);}
+  svg{display:block;width:100%;height:auto;}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px;}
+  th,td{border:1px solid var(--faint);padding:4px 8px;text-align:center;}
+  th{background:#f5f7fa;font-weight:700;}
+  td.err-fp{background:var(--coral-fill);color:var(--coral);font-weight:700;}
+  td.err-fn{background:var(--coral-fill);color:var(--coral);font-weight:700;}
+  td.ok{color:var(--muted);}
+  .cap-warn{color:var(--coral);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="controls">
+    <label>임계값(threshold)
+      <input id="thr" type="range" min="0" max="1" step="0.01" value="0.5">
+      <span class="val" id="thrv">0.50</span>
+    </label>
+    <label>처리 용량(capacity)
+      <input id="cap" type="range" min="0" max="4" step="1" value="2">
+      <span class="val" id="capv">2</span>
+    </label>
+    <label><input id="rev" type="checkbox" checked> 사람 검토 가능</label>
+  </div>
+
+  <svg id="rail" viewBox="0 0 900 244" role="img" aria-label="확률 축과 임계값에 따른 결정">
+    <!-- rendered by JS; static default below for no-JS fallback -->
+  </svg>
+
+  <table aria-label="결정 표">
+    <thead><tr><th>case</th><th>score</th><th>true</th><th>decision</th><th>error</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <div id="capmsg" style="font-size:12.5px;margin-top:5px;"></div>
+</div>
+
+<script>
+(function(){
+  // fixed cases (deterministic). t=1 위험(리뷰 대상이 정답), t=0 안전
+  var CASES=[
+    {id:"A", s:0.15, t:0},
+    {id:"B", s:0.48, t:1},
+    {id:"C", s:0.55, t:0},
+    {id:"D", s:0.90, t:1}
+  ];
+  var X0=80, X1=820, Y=70;
+  function px(p){ return X0 + p*(X1-X0); }
+
+  function compute(thr, cap, rev){
+    // flagged = score>=thr (only if review enabled)
+    var flagged = rev ? CASES.filter(function(c){return c.s>=thr;}) : [];
+    // highest-risk first = highest score first
+    var order = flagged.slice().sort(function(a,b){return b.s-a.s;});
+    var reviewed = {};
+    for(var i=0;i<order.length && i<cap;i++){ reviewed[order[i].id]=true; }
+    var overCap = order.length>cap;
+    return CASES.map(function(c){
+      var dec = reviewed[c.id] ? "review" : "pass";
+      var err="ok", ename="정상";
+      if(dec==="review" && c.t===0){ err="fp"; ename="오탐 (FP)"; }
+      else if(dec==="pass" && c.t===1){ err="fn"; ename="미탐 (FN)"; }
+      var flaggedButOver = rev && c.s>=thr && dec==="pass";
+      return {c:c, dec:dec, err:err, ename:ename, over:flaggedButOver};
+    }).concat([{_over:overCap, _n:order.length}]);
+  }
+
+  function render(){
+    var thr=parseFloat(document.getElementById("thr").value);
+    var cap=parseInt(document.getElementById("cap").value,10);
+    var rev=document.getElementById("rev").checked;
+    document.getElementById("thrv").textContent=thr.toFixed(2);
+    document.getElementById("capv").textContent=cap;
+
+    var res=compute(thr,cap,rev);
+    var meta=res[res.length-1]; var rows=res.slice(0,-1);
+
+    // ---- SVG ----
+    var s='';
+    // review zone shading (right of threshold)
+    if(rev){
+      s+='<rect x="'+px(thr).toFixed(1)+'" y="30" width="'+(X1-px(thr)).toFixed(1)+'" height="70" fill="#fce4cf" opacity="0.55"/>';
+    }
+    // axis
+    s+='<line x1="'+X0+'" y1="'+Y+'" x2="'+X1+'" y2="'+Y+'" stroke="#1d1d1f" stroke-width="2.4"/>';
+    [0,0.25,0.5,0.75,1].forEach(function(t){
+      var x=px(t);
+      s+='<line x1="'+x+'" y1="'+(Y-6)+'" x2="'+x+'" y2="'+(Y+6)+'" stroke="#1d1d1f" stroke-width="1.6"/>';
+      s+='<text x="'+x+'" y="'+(Y+22)+'" text-anchor="middle" font-size="11" fill="#6b7280">'+t.toFixed(2)+'</text>';
+    });
+    s+='<text x="'+X0+'" y="24" font-size="12" font-weight="700" fill="#1d1d1f">위험 확률 (0=안전 · 1=위험)</text>';
+    // threshold marker
+    if(rev){
+      var tx=px(thr);
+      s+='<line x1="'+tx+'" y1="30" x2="'+tx+'" y2="118" stroke="#0066cc" stroke-width="2.6" stroke-dasharray="5 4"/>';
+      s+='<text x="'+tx+'" y="132" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0066cc">임계값 '+thr.toFixed(2)+'</text>';
+    }
+    // case dots + staggered decision chips (adjacent scores can be close, so alternate rows)
+    rows.forEach(function(r,i){
+      var x=px(r.c.s);
+      var risky = r.c.t===1;
+      var fill = risky ? "#e8730c" : "#0066cc";
+      s+='<circle cx="'+x+'" cy="'+Y+'" r="8" fill="'+fill+'" stroke="#1d1d1f" stroke-width="1.6"/>';
+      s+='<text x="'+x+'" y="'+(Y-14)+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d1d1f">'+r.c.id+'</text>';
+      // decision chip below axis, vertical stagger by index parity to avoid overlap
+      var reviewDec = r.dec==="review";
+      var cy=168 + (i%2)*40;
+      var chipFill = reviewDec ? "#dbe9fb" : "#f2f4f7";
+      var chipStroke = reviewDec ? "#0066cc" : "#c4c9d2";
+      var label = reviewDec ? "사람 검토" : "자동 통과";
+      var lcol = reviewDec ? "#0066cc" : "#6b7280";
+      s+='<line x1="'+x+'" y1="'+(Y+10)+'" x2="'+x+'" y2="'+(cy-15)+'" stroke="'+chipStroke+'" stroke-width="1.4"/>';
+      s+='<rect x="'+(x-45)+'" y="'+(cy-15)+'" width="90" height="28" rx="4" fill="'+chipFill+'" stroke="'+chipStroke+'" stroke-width="1.8"/>';
+      s+='<text x="'+x+'" y="'+(cy+4)+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="'+lcol+'">'+label+'</text>';
+      if(r.err!=="ok"){
+        s+='<text x="'+x+'" y="'+(cy+25)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8730c">'+r.ename+'</text>';
+      }
+    });
+    // legend
+    s+='<circle cx="600" cy="16" r="6" fill="#e8730c" stroke="#1d1d1f" stroke-width="1.2"/><text x="612" y="20" font-size="11" fill="#1d1d1f">true=위험</text>';
+    s+='<circle cx="700" cy="16" r="6" fill="#0066cc" stroke="#1d1d1f" stroke-width="1.2"/><text x="712" y="20" font-size="11" fill="#1d1d1f">true=안전</text>';
+    document.getElementById("rail").innerHTML=s;
+
+    // ---- table ----
+    var tb='';
+    rows.forEach(function(r){
+      var cls = r.err==="fp"?"err-fp":(r.err==="fn"?"err-fn":"ok");
+      tb+='<tr><td><b>'+r.c.id+'</b></td><td>'+r.c.s.toFixed(2)+'</td><td>'+(r.c.t===1?"위험":"안전")+
+          '</td><td>'+(r.dec==="review"?"사람 검토":"자동 통과")+'</td><td class="'+cls+'">'+r.ename+'</td></tr>';
+    });
+    document.getElementById("tb").innerHTML=tb;
+
+    var cm=document.getElementById("capmsg");
+    if(!rev){ cm.innerHTML='<span class="cap-warn">사람 검토 꺼짐 — 전부 자동 통과. 위험 건은 미탐(FN)이 됩니다.</span>'; }
+    else if(meta._over){ cm.innerHTML='<span class="cap-warn">검토 대상 '+meta._n+'건 &gt; 용량 '+cap+'건 — 위험 점수 높은 순으로만 검토, 나머지는 자동 통과(초과분).</span>'; }
+    else { cm.innerHTML='검토 대상 '+meta._n+'건 · 용량 '+cap+'건 이내 — 전부 검토.'; }
+  }
+
+  ["thr","cap","rev"].forEach(function(id){
+    document.getElementById(id).addEventListener("input", render);
+    document.getElementById(id).addEventListener("change", render);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

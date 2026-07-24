@@ -30,3 +30,46 @@
 | §6 ai-link-probability-everywhere(종합) | 6→12 | 4 (확률 출력 / 세 장면·softmax / 다섯 도구 / 실무) | 1 | O | 없음 |
 
 - **자산 보존 검증**: visual/formula/code 블록 JSON 지문(sort_keys 직렬화) 수정 전후 비교 — 6/6 섹션 일치. 산문 블록 `###`/`>` 혼입 0건.
+
+## 2026-07-18 §5.1~§5.6 개선본 이관 (ssenbai_학습자료)
+
+소스: `ssenbai_학습자료/수학 for 인공지능/05_확률과_통계/5.1.md~5.6.md` → sections[0..5] 전면 재저작(conversion-spec 준수: 훅→학습목표→소제목 전개, 소제목 앞 구분선, formula 블록 섹션당 1~2개, 나머지 display 수식은 text 유지).
+
+### 섹션별 콘텐츠 축 ①~⑤
+- §1 random-variables-and-distributions: ①확률변수/분포 도입 ②softmax·드롭아웃·초기화 훅+실무 소제목 ③N(μ,σ²) vs normal(mu,sigma)(분산/표준편차) ④rng 3분포 샘플 코드 ⑤초기화·드롭아웃·확률출력 실무 소제목.
+- §2 expectation-and-variance: ①기대값/분산 두 요약 숫자 ②손실=평균·분산=불확실성 훅+AI 소제목 ③E[X] 참값 vs np.mean 추정치 소제목 ④두 σ 표본 추정 코드 ⑤배치 손실·앙상블 불확실성.
+- §3 conditional-probability-and-bayes: ①조건부확률=기준 집합 좁히기 ②나이브 베이즈·베이지안 추론 ③확률 곱셈 공식 vs 자연빈도 개수 세기(코드 explanation에서 대응) ④자연빈도+Bayes 검산 코드 ⑤base rate 함정(의료·사기 탐지).
+- §4 mle-and-map: ①MLE/likelihood/MAP ②cross-entropy=MLE·weight decay=MAP ③수학 ∏ vs 코드 log 합(`log_like + log_prior`) ④격자 argmax 코드 ⑤딥러닝 정규화 강도 해석.
+- §5 sampling: ①샘플링=규칙에서 값 꺼내기 ②LLM·디퓨전·RL 생성 ③X~p(x) 선언 vs rng 호출+시드 ④standard_normal 수렴 코드 ⑤temperature·top-k·top-p 설계.
+- §6 ai-link(종합): ①~⑤를 파이프라인 순서로 종합. ③은 ∑→exp.sum() 벡터화(코드 explanation). 코드 1개(softmax) — 종합 섹션이지만 md에 코드가 있어 유지.
+
+### viz 설계 (난점→표현→상태, §4.0)
+- random-variable-mapping-states(신규 3상태): 난점="확률변수=랜덤 숫자 자체" 오해 → 결과→숫자 매핑 다이어그램(계산 구조) → [주사위 1~6]/[동전 1/0]/[라벨 인덱스].
+- pmf-pdf-states(신규 3상태): 난점=PMF 높이와 PDF 넓이를 같은 방식으로 읽는 혼동 → 막대 높이 짚는 화살표 vs 구간 [-1,1] 넓이 0.683 음영 → [주사위 PMF]/[베르누이 PMF]/[정규 PDF]. 기존 distribution-shapes-states는 정규 상태에 구간 넓이 표시가 없어 재사용 불가(신규 제작).
+- mean-spread-overlay-states(신규 2상태): 난점="평균만 알면 충분" 오해 → md 요구대로 두 곡선을 **겹쳐** 그리고 공통 평균선+±1σ 화살표, 상태는 강조 전환 → [σ=0.7]/[σ=2.1]. 기존 mean-variance-states는 상태별 단일 곡선(겹침 없음)이라 재사용 불가.
+- variance-squared-deviations(신규 1상태): 난점=왜 제곱인가(부호 상쇄) → 수직선 편차 화살표(음수 주황/양수 파랑, 합 0) + 제곱 막대(9,1,1,9→평균 5) 계산 구조. 데이터 [2,4,6,8]은 합이 정확히 0이 되도록 선택.
+- bayes-natural-frequency-states(**재사용**): md 설계 메모(전체 1000 막대→무료 강조→360 재정규화)와 기존 3상태(prior/evidence/posterior, 400/600·300/60·83%)가 상태·수치까지 일치 — 프레임 Read 확인 후 재사용.
+- bayes-four-boxes(신규 1상태): 난점=공식 암기로 항 역할 망각 → 네 박스(likelihood 0.75 × prior 0.40 / evidence 0.36 → posterior 0.833) 흐름 다이어그램.
+- mle-map-peak-states(**재사용**): md 메모(likelihood 봉우리 0.7 / prior 곱해 0.667로 당겨짐)와 기존 2상태가 일치(Beta(2,2)·점선 비교까지) — 프레임 Read 확인 후 재사용.
+- log-likelihood-transform-states(신규 3상태): 난점=로그·마이너스의 갑작스러움 → [0.9^n 붕괴(언더플로)]/[n·log0.9 직선(합·안정)]/[로그가능도 봉우리 vs NLL 골짜기, 같은 θ=0.7].
+- sampling-convergence-states(**재사용**): md 메모(10/100/1000 히스토그램 수렴)와 기존 3상태 일치, 표본평균(-0.202/-0.173/-0.072)이 코드(시드 7)와 결속 — 프레임 Read 확인 후 재사용.
+- temperature-topk-topp-states(신규 4상태): 난점=temperature="창의성 버튼" 암기 → 같은 logit 8개 고정, [T=0.5]/[T=1.0]/[T=2.0]+[top-k=3/top-p=0.9 절단]. 수치는 렌더 소스에서 결정론 계산(top-p 0.9→누적 0.930, 5개 유지).
+- softmax-steps-states(신규 3상태): 난점=양수화·정규화 두 단계 망각 → [logit 4.5/1.5/1.0]/[e^z 90.02/4.48/2.72]/[÷97.22 → 0.926/0.046/0.028].
+- cross-entropy-training-states(신규 3상태): 난점=CE를 별도 공식으로 암기 → [학습 전 0.40, loss 0.916]/[학습 후 0.92, loss 0.083]/[-log p 곡선 위 감소 화살표].
+- ai-probability-pipeline(신규 1상태): 난점=절들이 독립 공식으로 기억됨 → 입력→logit→softmax→P(y|x)→(training/generation/uncertainty) 갈래 다이어그램(절 번호 병기).
+- 다중 상태 viz 전부 고정 캔버스 1280×720 저장(bbox_inches 미사용 — spec §6.1), 단일 상태 3종만 tight. 전 프레임 Read 자가 검수 완료(겹침·잘림·치우침 수정 3회 반복).
+
+### code static_output 재검증 (tools/viz/.venv/bin/python)
+- §1 rng(0) 3분포 / §2 rng(42) 두 σ / §3 자연빈도+Bayes / §4 격자 MLE·MAP / §5 rng(7) 수렴 / §6 softmax — 6/6 실제 실행 출력과 문자 단위 일치(PASS). md의 "정적 출력"과도 전부 일치(불일치 0건).
+
+### md 원문과 달리한 점
+- md 코드가 모두 시드 고정/결정론이라 코드 손질 없음.
+- 5.4 md의 4개 display 수식 중 MLE·MAP argmax 2개만 formula 블록화, 로그 항등식·NLL은 text 내 display 유지(formula 블록 1~2개 규칙). 5.6은 softmax·NLL을 formula 블록화.
+- 5.1 md에서 정규분포 표기 display($X \sim \mathcal{N}(\mu,\sigma^2)$)를 formula 블록으로 옮기며 기호 풀이 문단을 vars로 이관, σ vs σ² 주의 문단은 text로 유지.
+- 학습목표(산문형)를 내용 무손실 불릿으로 변환(spec §6.3). 훅은 emphasis 스팬 형식으로 변환(§2.1).
+- 기존 index.json 엔트리 5개는 보존(신규 flow가 참조하지 않는 distribution-shapes-states·mean-variance-states는 자동 미노출).
+- 기존 citations 유지. 내용상 어긋남 없음(§3 Sahami1998 나이브 베이즈, §5 Holtzman2020 nucleus 등 부합).
+
+## 2026-07-19 "스스로 확인하기" 섹션 폐지
+
+사용자 결정. 개선본 이관 때 md에서 따라온 `### 스스로 확인하기`(자가 점검 질문 목록)를 전 섹션에서 제거했다. 소제목 블록 + 질문 목록 블록 + 앞선 구분선을 함께 지워 구분선 중복 없이 [본문 → 흔한 오해 → 마무리] 리듬을 유지한다. 개념 본문은 읽기 흐름 중심으로 두고, 확인 문항은 별도 assessment(문항 뱅크) 소관으로 분리한다는 방침.

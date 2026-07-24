@@ -1,4 +1,4 @@
-import { getConcept, getLesson, getViz } from "@/lib/api";
+import { getConcept, getLesson, getNotebook, getViz } from "@/lib/api";
 import { SectionView } from "@/components/lesson/SectionView";
 import { LessonPreviewClient } from "@/components/lesson/LessonPreviewClient";
 import { ComingSoon } from "@/components/lesson/LessonView";
@@ -18,10 +18,12 @@ export default async function SectionPage({
     return <ComingSoon lessonId={lessonId} />;
   }
 
-  const [lesson, concept, viz] = await Promise.all([
+  // 노트북은 절별 실습 바인딩(concept 섹션의 binds_cells)용 — 없는 레슨은 null.
+  const [lesson, concept, viz, notebook] = await Promise.all([
     getLesson(lessonId),
     getConcept(lessonId),
     getViz(lessonId),
+    getNotebook(lessonId),
   ]);
 
   // 미발행 → 검수 권한 세션의 클라이언트 폴백(섹션 모드)
@@ -38,6 +40,7 @@ export default async function SectionPage({
       lesson={lesson}
       concept={concept}
       viz={viz}
+      notebook={notebook}
       sectionNo={sectionNo}
     />
   );

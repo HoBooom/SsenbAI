@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>misjudgment-cost-decision-map</title>
+<style>
+  :root{ --ink:#1d1d1f; --canvas:#ffffff; --blue:#0066cc; --blue-fill:#dbe9fb;
+         --orange:#e8730c; --orange-fill:#fce4cf; --muted:#6b7280; --faint:#d3d8e0; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--canvas); color:var(--ink);
+        font-family:-apple-system,"Pretendard","Segoe UI",Roboto,sans-serif; }
+  .wrap{ max-width:760px; margin:0 auto; padding:8px 14px 10px; }
+  h1{ font-size:16px; margin:2px 0 2px; }
+  .sub{ font-size:12px; color:var(--muted); margin:0 0 6px; }
+  .row{ display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
+  .sld{ display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; }
+  .sld input[type=range]{ width:130px; }
+  .sld output{ font-weight:700; color:var(--blue); min-width:16px; text-align:right; }
+  .chk{ display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer; }
+  svg{ display:block; width:100%; height:auto; }
+  .foot{ margin-top:6px; display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap; }
+  table{ border-collapse:collapse; font-size:12px; }
+  th,td{ border:1.4px solid var(--faint); padding:4px 10px; text-align:center; }
+  th{ background:#f4f6fb; font-weight:700; }
+  .b{ font-weight:700; }
+  .warn{ color:var(--orange); font-weight:700; font-size:12px; }
+  .a-warn{ color:var(--orange); font-weight:700; }
+  .a-no{ color:var(--muted); font-weight:700; }
+  .a-rev{ color:var(--blue); font-weight:700; }
+  .form{ font-size:12px; color:var(--ink); }
+  .form code{ background:#f4f6fb; padding:1px 5px; border-radius:3px; }
+</style>
+<div class="wrap">
+  <h1>오판 비용 → 결정 경계 맵</h1>
+  <p class="sub">경계 = 거짓경고비용 / (거짓경고비용 + 놓침비용). 놓침 비용이 커지면 경계가 낮아져 더 낮은 위험에서도 경고한다.</p>
+
+  <div class="row">
+    <label class="sld">놓침 비용
+      <input type="range" id="miss" min="1" max="9" step="1" value="4">
+      <output id="miss-o">4</output>
+    </label>
+    <label class="sld">거짓 경고 비용
+      <input type="range" id="fa" min="1" max="9" step="1" value="1">
+      <output id="fa-o">1</output>
+    </label>
+    <label class="chk"><input type="checkbox" id="rev" checked> 사람 검토 가능</label>
+  </div>
+
+  <svg viewBox="0 0 760 210" role="img" aria-label="0에서 1 위험 축 위의 결정 경계와 3개 위험 점수의 행동">
+    <g id="scene"></g>
+  </svg>
+
+  <div class="foot">
+    <div>
+      <div class="form">경계 boundary = <code>C_fa / (C_fa + C_miss)</code> = <span class="b" id="bval"></span></div>
+      <div class="form">사람 검토 밴드 = 경계 ± 0.05 <span id="revoff" class="warn"></span></div>
+    </div>
+    <table>
+      <thead><tr><th>위험 점수</th><th>행동</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function(){
+  var SCORES=[0.12, 0.22, 0.71];
+  var BAND=0.05;
+  var X0=60, X1=720, YAX=120;
+  var state={miss:4, fa:1, rev:true};
+
+  function xOf(v){ return X0 + v*(X1-X0); }
+
+  function action(s, b, rev){
+    if(rev && Math.abs(s-b)<=BAND) return "review";
+    if(s>=b) return "warn";
+    return "no";
+  }
+  var A_LABEL={warn:"자동 경고", no:"경고 안 함", review:"사람 검토"};
+  var A_COL  ={warn:"#e8730c", no:"#6b7280", review:"#0066cc"};
+
+  function render(){
+    var b = state.fa/(state.fa+state.miss);
+    var lo=Math.max(0,b-BAND), hi=Math.min(1,b+BAND);
+    var s="";
+    // review band
+    if(state.rev){
+      s+='<rect x="'+xOf(lo)+'" y="70" width="'+(xOf(hi)-xOf(lo))+'" height="100" fill="#dbe9fb" opacity="0.6"/>';
+      s+='<text x="'+xOf(b)+'" y="66" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0066cc">사람 검토 밴드</text>';
+    }
+    // axis
+    s+='<line x1="'+X0+'" y1="'+YAX+'" x2="'+X1+'" y2="'+YAX+'" stroke="#1d1d1f" stroke-width="2.4"/>';
+    for(var t=0;t<=10;t++){ var v=t/10, x=xOf(v);
+      s+='<line x1="'+x+'" y1="'+YAX+'" x2="'+x+'" y2="'+(YAX+6)+'" stroke="#1d1d1f" stroke-width="1.4"/>';
+      s+='<text x="'+x+'" y="'+(YAX+22)+'" text-anchor="middle" font-size="10" fill="#6b7280">'+v.toFixed(1)+'</text>';
+    }
+    s+='<text x="'+X0+'" y="'+(YAX+40)+'" font-size="10.5" font-weight="700" fill="#6b7280">위험 낮음 (경고 안 함)</text>';
+    s+='<text x="'+X1+'" y="'+(YAX+40)+'" text-anchor="end" font-size="10.5" font-weight="700" fill="#e8730c">위험 높음 (자동 경고)</text>';
+    // boundary line
+    s+='<line x1="'+xOf(b)+'" y1="40" x2="'+xOf(b)+'" y2="'+YAX+'" stroke="#1d1d1f" stroke-width="2.2" stroke-dasharray="5 4"/>';
+    s+='<text x="'+xOf(b)+'" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1d1f">경계 '+b.toFixed(2)+'</text>';
+    // score markers
+    var rows="";
+    for(var i=0;i<SCORES.length;i++){
+      var sc=SCORES[i], a=action(sc,b,state.rev), col=A_COL[a];
+      var x=xOf(sc);
+      s+='<line x1="'+x+'" y1="'+(YAX-4)+'" x2="'+x+'" y2="86" stroke="'+col+'" stroke-width="1.6" stroke-dasharray="2 2"/>';
+      s+='<circle cx="'+x+'" cy="86" r="9" fill="#fff" stroke="'+col+'" stroke-width="2.6"/>';
+      s+='<text x="'+x+'" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="'+col+'">'+sc.toFixed(2)+'</text>';
+      rows+='<tr><td class="b">'+sc.toFixed(2)+'</td><td class="a-'+a+'">'+A_LABEL[a]+'</td></tr>';
+    }
+    document.getElementById("scene").innerHTML=s;
+    document.getElementById("tbody").innerHTML=rows;
+    document.getElementById("bval").textContent=b.toFixed(3);
+    document.getElementById("revoff").textContent = state.rev ? "" : "(검토 꺼짐 — 경계에서 바로 경고/무경고)";
+  }
+
+  function slider(id, key){
+    var el=document.getElementById(id), out=document.getElementById(id+"-o");
+    el.addEventListener("input",function(){ state[key]=parseInt(el.value,10); out.textContent=el.value; render(); });
+  }
+  slider("miss","miss"); slider("fa","fa");
+  document.getElementById("rev").addEventListener("change",function(){ state.rev=this.checked; render(); });
+  render();
+})();
+</script>
+</html>

@@ -4,10 +4,10 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "backend",
   "summary": {
-    "not_started": 23,
+    "not_started": 22,
     "in_progress": 1,
     "blocked": 0,
-    "passing": 9,
+    "passing": 10,
     "total": 33
   },
   "tasks": [
@@ -186,7 +186,10 @@
         "evidence": [
           "backend/tests/test_concept_edit.py 14건 포함 pytest 161 passed(오케스트레이터 독립 재실행) · QA 라이브 e2e 24단언 중 24 PASS(FINDING-1 수정 후 B14 포함, _workspace/qa/report-inline-edit.md) · 재시드 보존 실측(마커 편집→seed→DB 보존) · alembic head=0008",
           "[슬라이스2] §8-16 단언(_restricted_span_violations) pytest 167 통과 + QA 라이브 422 4종 실측 · 수식 오탐 무반려 회귀 포함",
-          "2026-07-13 진단 문항 검수 슬라이스: GET /admin/diagnostics/items(비리댁션·필터 status/item_type/q) + PUT /admin/diagnostics/items/{item_key}/status(상태머신 전이 가드·git dual-write diag-core-v1.json·감사 로그, RBAC content.edit) — tests/test_admin_diagnostics.py 21건 + 회귀 206 passed"
+          "2026-07-13 진단 문항 검수 슬라이스: GET /admin/diagnostics/items(비리댁션·필터 status/item_type/q) + PUT /admin/diagnostics/items/{item_key}/status(상태머신 전이 가드·git dual-write diag-core-v1.json·감사 로그, RBAC content.edit) — tests/test_admin_diagnostics.py 21건 + 회귀 206 passed",
+          "[슬라이스3 — 2026-07-19] notebook 스키마 이관(frameworks 고정축 → implementations[] §4.0): alembic 0011(stack/role/position/archived, CHECK 19종 Literal 파생) · seed normalize_notebook_doc(레거시 1회 정규화)+왕복 deep-diff=0 · service implementations[] 응답 · execution_proxy served_difficulty 폴백 수정(hard 폴백 422 차단 버그) · progress/engine stack 개명 · frontend 타입+컴포넌트 5종(셀별 구현 탭) · cv 픽스처 무손실 변환(변형 72개 byte 동일). 증거: backend 220 passed · engine 34 passed · tsc/roundtrip PASS · QA 경계면 5개 리포트(_workspace/qa/report-notebook-implementations.md, FAIL-1 수정 후 재검증) · 라이브 API 확인",
+          "[슬라이스3 후속 — 2026-07-19] alembic 0012(lessons.has_golden) · 프로그래밍 트랙 노트북 8종 시드 왕복 deep-diff=0 · 라이브 API 스택별 implementations 확인(python/numpy/pandas/sql/matplotlib, 탭셀 1건) · backend 220·engine 34 passed",
+          "[슬라이스4 — 2026-07-20] 노트북 인라인 편집: PUT /lessons/{key}/notebook(RBAC·상태가드·낙관적 잠금은 notebooks.updated_at 별도 토큰·git dual-write·감사) · validate_notebook(렌더러 블록 계약 V12/V13을 cell.ts·CodeSkeleton.tsx에서 Python 이식, 픽스처 900변형 교차 통과) · 잠금 필드 변경 422 하드 반려 · 공용 writer 추출(seed와 편집이 동일 upsert+프루닝 공유) · alembic 0013(notebooks.updated_by) · 프론트 노트북 편집 UI(markdown source·learning_objective·hints 편집, 코드 원본 LockBadge, 개념 먼저 저장·dirty 쪽만 PUT·부분 실패 시 재시도 멱등, study↔problem 모드 전환 시 편집분 유실 레이스 해소). 증거: backend 253 passed · seed 왕복 deep-diff=0(멱등) · tsc/roundtrip 회귀 0 · 라이브 e2e(markdown 편집 200 → 토큰 재사용 409 EDIT_CONFLICT → 잠금 변경 422 NOTEBOOK_LOCKED_FIELD_MODIFIED → 원복 후 파일==응답 일치)"
         ]
       }
     },
@@ -411,21 +414,23 @@
     },
     {
       "feature_id": "F-REFVIEW-001",
-      "title": "교차 참조 학습(멀티뷰) — 개념 그래프 기반 참조 링크·분할 패널",
+      "title": "관련 개념 같이보기 — 노션식 사이드 피크 드로어",
       "priority": 16,
       "phase": "P1",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
-        "F-DIAG-001"
+        "F-LEARN-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "개념 태그 그래프(F-DIAG-001 concept_tags 사전 재사용) 기반 참조 해석 API — 섹션의 참조 개념 → 소유 레슨/섹션 매핑 반환.",
+        "status": "passing",
+        "scope": "lessons.related_lessons JSONB(0014) + 시드 적재 + lesson_doc 조건부 노출(부재 시 키 생략 왕복).",
         "verification": [
-          "[ ] 1. 참조 개념 → 소유 섹션 해석 정합"
+          "[x] 1. GET /lessons/{id} metadata.related_lessons 서빙·왕복 무손실 ✅ 2026-07-21"
         ],
-        "evidence": []
+        "evidence": [
+          "alembic 0014 upgrade OK; seed roundtrip deep-diff=0; pytest -k \"lesson or curriculum\" 33 passed; curl /lessons/cv.image-classifier-cnn → related_lessons 4건"
+        ]
       }
     },
     {

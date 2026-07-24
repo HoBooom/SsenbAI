@@ -1,0 +1,425 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "ml-02-01-line-to-invoice",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "거래선 grain을 송장 grain으로 집계하고 새 행의 키·금액 의미를 확인합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nlines = pd.DataFrame({\n    \"InvoiceNo\": [\"1001\", \"1001\", \"1002\", \"1003\", \"1003\"],\n    \"StockCode\": [\"A\", \"B\", \"A\", \"B\", \"C\"],\n    \"Quantity\": [2, 1, 3, 2, 1],\n    \"UnitPrice\": [5.0, 12.0, 7.0, 12.0, 4.0],\n})\nlines[\"line_value_gbp\"] = lines[\"Quantity\"] * lines[\"UnitPrice\"]\n\ninvoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n\nprint(invoices.to_string(index=False))\nprint(\"grain: one row per InvoiceNo\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "lines[\"line_value_gbp\"] = lines[\"Quantity\"] * lines[\"UnitPrice\"]\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "invoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "lines[\"line_value_gbp\"] = lines[\"Quantity\"] * lines[\"UnitPrice\"]\n",
+                  "invoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n"
+                ]
+              },
+              "static_output": "InvoiceNo  line_count  revenue_gbp\n     1001           2         22.0\n     1002           1         21.0\n     1003           2         28.0\ngrain: one row per InvoiceNo\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-01-key-and-join",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "키 유일성과 조인 카디널리티를 검사하고 행 수·합계 불변식을 확인합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\norders = pd.DataFrame({\n    \"InvoiceNo\": [\"1001\", \"1002\", \"1003\"],\n    \"CustomerID\": [\"C1\", \"C1\", \"C2\"],\n    \"revenue_gbp\": [22.0, 21.0, 28.0],\n})\ncustomers = pd.DataFrame({\n    \"CustomerID\": [\"C1\", \"C2\"],\n    \"Country\": [\"UK\", \"FR\"],\n})\n\njoined = orders.merge(customers, on=\"CustomerID\", validate=\"many_to_one\")\nkey_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "joined = orders.merge(customers, on=\"CustomerID\", validate=\"many_to_one\")\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "key_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "joined = orders.merge(customers, on=\"CustomerID\", validate=\"many_to_one\")\n",
+                  "key_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n"
+                ]
+              },
+              "static_output": "customer key duplicates: 0\nrows before/after: 3 3\nrevenue preserved: True\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-02-parse-missing",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "결측 표식을 정규화하고 파싱 실패와 원본 결측을 분리해 셉니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nraw = pd.DataFrame({\n    \"passenger_count\": [\"1\", \"?\", \" 2 \", \"\"],\n    \"fare_amount\": [\"12.50\", \"18.00\", \"bad\", \"9.75\"],\n})\nnormalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\n\npassenger_count = pd.to_numeric(normalized[\"passenger_count\"], errors=\"coerce\").astype(\"Int64\")\nfare_amount = pd.to_numeric(normalized[\"fare_amount\"], errors=\"coerce\")\n\nprint(\"passenger_count:\", passenger_count.tolist())\nprint(\"fare_amount:\", fare_amount.tolist())\nprint(\"missing:\", {\"passenger_count\": int(passenger_count.isna().sum()), \"fare_amount\": int(fare_amount.isna().sum())})\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "normalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "passenger_count = pd.to_numeric(normalized[\"passenger_count\"], errors=\"coerce\").astype(\"Int64\")\nfare_amount = pd.to_numeric(normalized[\"fare_amount\"], errors=\"coerce\")\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "normalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\n",
+                  "passenger_count = pd.to_numeric(normalized[\"passenger_count\"], errors=\"coerce\").astype(\"Int64\")\nfare_amount = pd.to_numeric(normalized[\"fare_amount\"], errors=\"coerce\")\n"
+                ]
+              },
+              "static_output": "passenger_count: [1, <NA>, 2, <NA>]\nfare_amount: [12.5, 18.0, nan, 9.75]\nmissing: {'passenger_count': 2, 'fare_amount': 1}\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-02-duplicate-types",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "정확 중복과 키 충돌을 따로 세어 삭제 규칙을 구분합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nevents = pd.DataFrame([\n    {\"event_id\": \"E1\", \"amount\": 10, \"status\": \"paid\"},\n    {\"event_id\": \"E1\", \"amount\": 10, \"status\": \"paid\"},\n    {\"event_id\": \"E2\", \"amount\": 20, \"status\": \"pending\"},\n    {\"event_id\": \"E2\", \"amount\": 20, \"status\": \"paid\"},\n    {\"event_id\": \"E3\", \"amount\": 15, \"status\": \"paid\"},\n])\n\nexact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\nvariation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n\nprint(\"exact duplicate rows:\", exact_duplicate_rows)\nprint(\"conflicting keys:\", conflicting_keys)\nprint(\"rows after exact dedup:\", len(deduplicated))\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "variation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\n",
+                  "variation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n"
+                ]
+              },
+              "static_output": "exact duplicate rows: 1\nconflicting keys: ['E2']\nrows after exact dedup: 4\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-03-tail-summary",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "중심과 꼬리를 함께 요약해 평균 하나로 분포를 대표하지 않습니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\ncounts = np.array([0, 1, 2, 3, 4, 5, 8, 13, 21, 144])\nminimum = int(counts.min())\nmedian = float(np.median(counts))\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n\nprint(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "minimum = int(counts.min())\nmedian = float(np.median(counts))\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "minimum = int(counts.min())\nmedian = float(np.median(counts))\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n",
+                  "print(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n"
+                ]
+              },
+              "static_output": "min=0 median=4.5 p90=33.3 max=144\nmean=20.1 max/median=32.0\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-03-category-tail",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "범주 빈도를 세고 희귀 범주를 이름과 건수로 찾습니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nweather = pd.Series([\n    \"clear\", \"clear\", \"clear\", \"clear\", \"clear\", \"clear\",\n    \"mist\", \"mist\", \"rain\", \"storm\",\n], name=\"weather\")\n\ncounts = weather.value_counts().sort_index()\nrare_categories = sorted(counts[counts < 2].index.tolist())\n\nprint(counts.to_string())\nprint(\"rare(<2):\", rare_categories)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "counts = weather.value_counts().sort_index()\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "rare_categories = sorted(counts[counts < 2].index.tolist())\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "counts = weather.value_counts().sort_index()\n",
+                  "rare_categories = sorted(counts[counts < 2].index.tolist())\n"
+                ]
+              },
+              "static_output": "weather\nclear    6\nmist     2\nrain     1\nstorm    1\nrare(<2): ['rain', 'storm']\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-04-annotation-agreement",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "다수 label과 만장일치 여부를 함께 남겨 재심 대상을 표시합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nannotations = pd.DataFrame({\n    \"message_id\": [\"M1\", \"M2\", \"M3\", \"M4\", \"M5\", \"M6\"],\n    \"ann_a\": [\"spam\", \"ham\", \"ham\", \"spam\", \"ham\", \"spam\"],\n    \"ann_b\": [\"spam\", \"ham\", \"ham\", \"ham\", \"ham\", \"spam\"],\n    \"ann_c\": [\"spam\", \"spam\", \"ham\", \"spam\", \"ham\", \"ham\"],\n})\n\nlabel_cols = [\"ann_a\", \"ann_b\", \"ann_c\"]\nannotations[\"majority\"] = annotations[label_cols].mode(axis=1)[0]\nannotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n\nprint(annotations[[\"message_id\", \"majority\", \"unanimous\"]].to_string(index=False))\nprint(\"needs adjudication:\", int((~annotations[\"unanimous\"]).sum()))\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "annotations[\"majority\"] = annotations[label_cols].mode(axis=1)[0]\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "annotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "annotations[\"majority\"] = annotations[label_cols].mode(axis=1)[0]\n",
+                  "annotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n"
+                ]
+              },
+              "static_output": "message_id majority  unanimous\n        M1     spam       True\n        M2      ham      False\n        M3      ham       True\n        M4     spam      False\n        M5      ham       True\n        M6     spam      False\nneeds adjudication: 3\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-04-label-version-diff",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "label 버전 사이의 변경 행과 클래스 전이를 추적합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nlabels = pd.DataFrame({\n    \"item_id\": [\"M1\", \"M2\", \"M3\", \"M4\"],\n    \"label_v1\": [\"spam\", \"ham\", \"ham\", \"spam\"],\n    \"label_v2\": [\"spam\", \"spam\", \"ham\", \"ham\"],\n    \"reason_v2\": [\"unchanged\", \"policy_expanded\", \"unchanged\", \"adjudicated\"],\n})\n\nchanged = labels[labels[\"label_v1\"] != labels[\"label_v2\"]].copy()\ntransitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n\nprint(\"changed ids:\", changed[\"item_id\"].tolist())\nprint(\"change rate:\", f\"{len(changed) / len(labels):.2f}\")\nprint(\"transitions:\", {f\"{a}->{b}\": int(n) for (a, b), n in transitions.items()})\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "changed = labels[labels[\"label_v1\"] != labels[\"label_v2\"]].copy()\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "transitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "changed = labels[labels[\"label_v1\"] != labels[\"label_v2\"]].copy()\n",
+                  "transitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n"
+                ]
+              },
+              "static_output": "changed ids: ['M2', 'M4']\nchange rate: 0.50\ntransitions: {'ham->spam': 1, 'spam->ham': 1}\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-05-field-governance",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "필드를 제한·감사·후보 특징 사용 구역으로 분리합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nregistry = pd.DataFrame([\n    {\"column\": \"email\", \"class\": \"direct_identifier\"},\n    {\"column\": \"zip_code\", \"class\": \"quasi_identifier\"},\n    {\"column\": \"race\", \"class\": \"protected_attribute\"},\n    {\"column\": \"sex\", \"class\": \"protected_attribute\"},\n    {\"column\": \"education\", \"class\": \"candidate_feature\"},\n    {\"column\": \"hours_per_week\", \"class\": \"candidate_feature\"},\n    {\"column\": \"income_label\", \"class\": \"target\"},\n])\n\nrestricted = sorted(registry.loc[registry[\"class\"].isin([\"direct_identifier\", \"quasi_identifier\"]), \"column\"])\naudit_only = sorted(registry.loc[registry[\"class\"] == \"protected_attribute\", \"column\"])\ncandidate_review = sorted(registry.loc[registry[\"class\"] == \"candidate_feature\", \"column\"])\n\nprint(\"restricted:\", restricted)\nprint(\"audit_only:\", audit_only)\nprint(\"candidate_review:\", candidate_review)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "restricted = sorted(registry.loc[registry[\"class\"].isin([\"direct_identifier\", \"quasi_identifier\"]), \"column\"])\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "audit_only = sorted(registry.loc[registry[\"class\"] == \"protected_attribute\", \"column\"])\ncandidate_review = sorted(registry.loc[registry[\"class\"] == \"candidate_feature\", \"column\"])\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "restricted = sorted(registry.loc[registry[\"class\"].isin([\"direct_identifier\", \"quasi_identifier\"]), \"column\"])\n",
+                  "audit_only = sorted(registry.loc[registry[\"class\"] == \"protected_attribute\", \"column\"])\ncandidate_review = sorted(registry.loc[registry[\"class\"] == \"candidate_feature\", \"column\"])\n"
+                ]
+              },
+              "static_output": "restricted: ['email', 'zip_code']\naudit_only: ['race', 'sex']\ncandidate_review: ['education', 'hours_per_week']\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-05-slice-report",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "집단별 선택률·TPR을 분모와 함께 출력합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\naudit = pd.DataFrame({\n    \"group\": [\"Group-A\"] * 4 + [\"Group-B\"] * 4,\n    \"actual\": [1, 0, 1, 0, 1, 1, 0, 0],\n    \"selected\": [1, 1, 0, 0, 1, 0, 0, 0],\n})\n\nfor group_name, rows in audit.groupby(\"group\", sort=True):\n    positives = rows[rows[\"actual\"] == 1]\n    selection_rate = rows[\"selected\"].mean()\n    true_positive_rate = positives[\"selected\"].mean()\n    print(f\"{group_name}: n={len(rows)} selection_rate={selection_rate:.2f} tpr={true_positive_rate:.2f}\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    positives = rows[rows[\"actual\"] == 1]\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    selection_rate = rows[\"selected\"].mean()\n    true_positive_rate = positives[\"selected\"].mean()\n    print(f\"{group_name}: n={len(rows)} selection_rate={selection_rate:.2f} tpr={true_positive_rate:.2f}\")\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    positives = rows[rows[\"actual\"] == 1]\n",
+                  "    selection_rate = rows[\"selected\"].mean()\n    true_positive_rate = positives[\"selected\"].mean()\n    print(f\"{group_name}: n={len(rows)} selection_rate={selection_rate:.2f} tpr={true_positive_rate:.2f}\")\n"
+                ]
+              },
+              "static_output": "Group-A: n=4 selection_rate=0.50 tpr=0.50\nGroup-B: n=4 selection_rate=0.25 tpr=0.50\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-06-snapshot-checksum",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "고정 bytes의 SHA-256 checksum을 manifest에 기록합니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import hashlib\n\nfixture_csv = \"InvoiceNo,Quantity,UnitPrice\\n1001,2,5.00\\n1002,3,7.00\\n\"\npayload = fixture_csv.encode(\"utf-8\")\nsha256 = hashlib.sha256(payload).hexdigest()\n\nmanifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n\nprint(\"artifact:\", manifest[\"artifact_id\"])\nprint(\"bytes:\", manifest[\"bytes\"])\nprint(\"sha256:\", manifest[\"sha256\"])\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "payload = fixture_csv.encode(\"utf-8\")\nsha256 = hashlib.sha256(payload).hexdigest()\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "payload = fixture_csv.encode(\"utf-8\")\nsha256 = hashlib.sha256(payload).hexdigest()\n",
+                  "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n"
+                ]
+              },
+              "static_output": "artifact: retail_fixture_v1\nbytes: 53\nsha256: a8fe385bceff8e57f9206f74d28aeb1d19337bd63404292c45c6db43c2ffeab5\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-02-06-lineage-impact",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "위상 정렬로 원본 변경의 하류 영향 범위를 계산합니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "parents = {\n    \"raw_v1\": [],\n    \"clean_v1\": [\"raw_v1\"],\n    \"features_v1\": [\"clean_v1\"],\n    \"labels_v2\": [\"raw_v1\"],\n    \"dataset_v3\": [\"features_v1\", \"labels_v2\"],\n}\n\norder = []\nremaining = set(parents)\nwhile remaining:\n    ready = sorted(node for node in remaining if set(parents[node]).issubset(order))\n    if not ready:\n        raise ValueError(\"lineage cycle detected\")\n    order.extend(ready)\n    remaining.difference_update(ready)\n\naffected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n\nprint(\"topological order:\", \" -> \".join(order))\nprint(\"affected by raw_v1:\", sorted(affected - {\"raw_v1\"}))\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "order = []\nremaining = set(parents)\nwhile remaining:\n    ready = sorted(node for node in remaining if set(parents[node]).issubset(order))\n    if not ready:\n        raise ValueError(\"lineage cycle detected\")\n    order.extend(ready)\n    remaining.difference_update(ready)\n"
+                },
+                {
+                  "id": "s2",
+                  "answer": "affected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "order = []\nremaining = set(parents)\nwhile remaining:\n    ready = sorted(node for node in remaining if set(parents[node]).issubset(order))\n    if not ready:\n        raise ValueError(\"lineage cycle detected\")\n    order.extend(ready)\n    remaining.difference_update(ready)\n",
+                  "affected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n"
+                ]
+              },
+              "static_output": "topological order: raw_v1 -> clean_v1 -> labels_v2 -> features_v1 -> dataset_v3\naffected by raw_v1: ['clean_v1', 'dataset_v3', 'features_v1', 'labels_v2']\n",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

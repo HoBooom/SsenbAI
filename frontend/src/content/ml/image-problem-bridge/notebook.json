@@ -1,0 +1,521 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "ml-16-01-box-coordinates",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "정규화 box를 픽셀 좌표로 변환합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nwidth, height = 640, 480\nbox_norm = np.array([0.10, 0.20, 0.50, 0.75])\nscale = np.array([width, height, width, height])\nbox_pixel = np.rint(box_norm * scale).astype(int)\narea = (box_pixel[2] - box_pixel[0]) * (box_pixel[3] - box_pixel[1])\nprint(box_pixel.tolist())\nprint(\"area\", int(area))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "width, height = 640, 480\nbox_norm = np.array([0.10, 0.20, 0.50, 0.75])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "scale = np.array([width, height, width, height])\nbox_pixel = np.rint(box_norm * scale).astype(int)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "area = (box_pixel[2] - box_pixel[0]) * (box_pixel[3] - box_pixel[1])\nprint(box_pixel.tolist())\nprint(\"area\", int(area))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "width, height = 640, 480\nbox_norm = np.array([0.10, 0.20, 0.50, 0.75])",
+                  "scale = np.array([width, height, width, height])\nbox_pixel = np.rint(box_norm * scale).astype(int)",
+                  "area = (box_pixel[2] - box_pixel[0]) * (box_pixel[3] - box_pixel[1])\nprint(box_pixel.tolist())\nprint(\"area\", int(area))"
+                ]
+              },
+              "static_output": "[64, 96, 320, 360]\narea 67584\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "x 좌표에는 width, y 좌표에는 height를 곱합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-01-mask-box",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "instance mask에서 pixel count와 외접 box를 구합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nfirst = np.zeros((6, 8), dtype=bool)\nsecond = np.zeros((6, 8), dtype=bool)\nfirst[1:4, 2:6] = True\nsecond[3:6, 5:8] = True\nfor instance_id, mask in enumerate([first, second], 1):\n    ys, xs = np.where(mask)\n    box = [int(xs.min()), int(ys.min()), int(xs.max() + 1), int(ys.max() + 1)]\n    print(instance_id, f\"pixels={int(mask.sum())}\", f\"box={box}\")\nprint(\"union\", int((first | second).sum()))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "first = np.zeros((6, 8), dtype=bool)\nsecond = np.zeros((6, 8), dtype=bool)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "first[1:4, 2:6] = True\nsecond[3:6, 5:8] = True"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for instance_id, mask in enumerate([first, second], 1):\n    ys, xs = np.where(mask)\n    box = [int(xs.min()), int(ys.min()), int(xs.max() + 1), int(ys.max() + 1)]\n    print(instance_id, f\"pixels={int(mask.sum())}\", f\"box={box}\")\nprint(\"union\", int((first | second).sum()))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "first = np.zeros((6, 8), dtype=bool)\nsecond = np.zeros((6, 8), dtype=bool)",
+                  "first[1:4, 2:6] = True\nsecond[3:6, 5:8] = True",
+                  "for instance_id, mask in enumerate([first, second], 1):\n    ys, xs = np.where(mask)\n    box = [int(xs.min()), int(ys.min()), int(xs.max() + 1), int(ys.max() + 1)]\n    print(instance_id, f\"pixels={int(mask.sum())}\", f\"box={box}\")\nprint(\"union\", int((first | second).sum()))"
+                ]
+              },
+              "static_output": "1 pixels=12 box=[2, 1, 6, 4]\n2 pixels=9 box=[5, 3, 8, 6]\nunion 20\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "각 instance를 따로 순회하고 max 좌표에 1을 더해 반열린 box를 만듭니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-02-softmax",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "logit을 안정적으로 softmax 확률로 바꿉니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nclass_names = np.array([\"cat\", \"dog\", \"vehicle\"])\nlogits = np.array([1.2, 2.5, -0.4])\nshifted = logits - logits.max()\nprobability = np.exp(shifted) / np.exp(shifted).sum()\ntop = int(probability.argmax())\nprint(class_names[top])\nprint(probability.round(3).tolist())\nprint(f\"confidence {probability[top]:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "class_names = np.array([\"cat\", \"dog\", \"vehicle\"])\nlogits = np.array([1.2, 2.5, -0.4])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "shifted = logits - logits.max()\nprobability = np.exp(shifted) / np.exp(shifted).sum()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "top = int(probability.argmax())\nprint(class_names[top])\nprint(probability.round(3).tolist())\nprint(f\"confidence {probability[top]:.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "class_names = np.array([\"cat\", \"dog\", \"vehicle\"])\nlogits = np.array([1.2, 2.5, -0.4])",
+                  "shifted = logits - logits.max()\nprobability = np.exp(shifted) / np.exp(shifted).sum()",
+                  "top = int(probability.argmax())\nprint(class_names[top])\nprint(probability.round(3).tolist())\nprint(f\"confidence {probability[top]:.3f}\")"
+                ]
+              },
+              "static_output": "dog\n[0.205, 0.753, 0.041]\nconfidence 0.753\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "최대 logit을 먼저 빼 overflow를 막습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-02-confusion",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "confusion matrix의 행과 열을 고정해 읽습니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ntruth = np.array([0,1,2,1,0,2,2,1])\nprediction = np.array([0,1,1,1,0,2,0,2])\nmatrix = confusion_matrix(truth, prediction, labels=[0,1,2])\nprint(f\"accuracy {np.mean(truth == prediction):.3f}\")\nprint(matrix.tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "truth = np.array([0,1,2,1,0,2,2,1])\nprediction = np.array([0,1,1,1,0,2,0,2])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "matrix = confusion_matrix(truth, prediction, labels=[0,1,2])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(f\"accuracy {np.mean(truth == prediction):.3f}\")\nprint(matrix.tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "truth = np.array([0,1,2,1,0,2,2,1])\nprediction = np.array([0,1,1,1,0,2,0,2])",
+                  "matrix = confusion_matrix(truth, prediction, labels=[0,1,2])",
+                  "print(f\"accuracy {np.mean(truth == prediction):.3f}\")\nprint(matrix.tolist())"
+                ]
+              },
+              "static_output": "accuracy 0.625\n[[2, 0, 0], [0, 2, 1], [1, 1, 1]]\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "행은 truth, 열은 prediction, class 순서는 0·1·2로 고정합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-03-iou",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "세 box 쌍의 IoU를 계산합니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "def iou(left, right):\n    x1 = max(left[0], right[0])\n    y1 = max(left[1], right[1])\n    x2 = min(left[2], right[2])\n    y2 = min(left[3], right[3])\n    intersection = max(0, x2 - x1) * max(0, y2 - y1)\n    left_area = (left[2] - left[0]) * (left[3] - left[1])\n    right_area = (right[2] - right[0]) * (right[3] - right[1])\n    return intersection / (left_area + right_area - intersection)\n\ntruth = [10, 10, 70, 70]\nfor prediction in [[20,20,80,80], [50,50,110,110], [100,100,140,140]]:\n    print(f\"{iou(truth, prediction):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "truth = [10, 10, 70, 70]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "for prediction in [[20,20,80,80], [50,50,110,110], [100,100,140,140]]:"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    print(f\"{iou(truth, prediction):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "truth = [10, 10, 70, 70]",
+                  "for prediction in [[20,20,80,80], [50,50,110,110], [100,100,140,140]]:",
+                  "    print(f\"{iou(truth, prediction):.3f}\")"
+                ]
+              },
+              "static_output": "0.532\n0.059\n0.000\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "intersection width·height를 0 아래로 내리지 않습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-03-nms",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "고정 threshold NMS로 중복 box를 제거합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\ndef iou(a, b):\n    x1, y1 = max(a[0], b[0]), max(a[1], b[1])\n    x2, y2 = min(a[2], b[2]), min(a[3], b[3])\n    inter = max(0, x2-x1) * max(0, y2-y1)\n    area_a = (a[2]-a[0]) * (a[3]-a[1])\n    area_b = (b[2]-b[0]) * (b[3]-b[1])\n    return inter / (area_a + area_b - inter)\n\nboxes = np.array([[10,10,70,70],[12,12,68,68],\n                  [80,10,130,60],[82,12,128,58]], dtype=float)\nscores = np.array([0.95, 0.80, 0.90, 0.70])\norder = np.argsort(-scores)\nkeep = []\nwhile len(order):\n    chosen = int(order[0])\n    keep.append(chosen)\n    order = np.array([j for j in order[1:] if iou(boxes[chosen], boxes[j]) <= 0.5], dtype=int)\nprint(\"keep\", keep)\nprint(\"scores\", scores[keep].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "boxes = np.array([[10,10,70,70],[12,12,68,68],\n                  [80,10,130,60],[82,12,128,58]], dtype=float)\nscores = np.array([0.95, 0.80, 0.90, 0.70])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "order = np.argsort(-scores)\nkeep = []"
+                },
+                {
+                  "id": "s3",
+                  "answer": "while len(order):\n    chosen = int(order[0])\n    keep.append(chosen)\n    order = np.array([j for j in order[1:] if iou(boxes[chosen], boxes[j]) <= 0.5], dtype=int)\nprint(\"keep\", keep)\nprint(\"scores\", scores[keep].tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "boxes = np.array([[10,10,70,70],[12,12,68,68],\n                  [80,10,130,60],[82,12,128,58]], dtype=float)\nscores = np.array([0.95, 0.80, 0.90, 0.70])",
+                  "order = np.argsort(-scores)\nkeep = []",
+                  "while len(order):\n    chosen = int(order[0])\n    keep.append(chosen)\n    order = np.array([j for j in order[1:] if iou(boxes[chosen], boxes[j]) <= 0.5], dtype=int)\nprint(\"keep\", keep)\nprint(\"scores\", scores[keep].tolist())"
+                ]
+              },
+              "static_output": "keep [0, 2]\nscores [0.95, 0.9]\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "score 내림차순으로 선택하고 IoU 0.5 초과 후보만 억제합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-04-components",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "semantic mask를 connected instance ID로 나눕니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom skimage.measure import label\n\nsemantic = np.zeros((5, 7), dtype=np.uint8)\nsemantic[1:4, 1:3] = 1\nsemantic[1:4, 4:6] = 1\ninstances = label(semantic, connectivity=1)\nprint(\"class_pixels\", int(semantic.sum()))\nprint(\"instances\", int(instances.max()))\nprint(instances.tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "semantic = np.zeros((5, 7), dtype=np.uint8)\nsemantic[1:4, 1:3] = 1\nsemantic[1:4, 4:6] = 1"
+                },
+                {
+                  "id": "s2",
+                  "answer": "instances = label(semantic, connectivity=1)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"class_pixels\", int(semantic.sum()))\nprint(\"instances\", int(instances.max()))\nprint(instances.tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "semantic = np.zeros((5, 7), dtype=np.uint8)\nsemantic[1:4, 1:3] = 1\nsemantic[1:4, 4:6] = 1",
+                  "instances = label(semantic, connectivity=1)",
+                  "print(\"class_pixels\", int(semantic.sum()))\nprint(\"instances\", int(instances.max()))\nprint(instances.tolist())"
+                ]
+              },
+              "static_output": "class_pixels 12\ninstances 2\n[[0, 0, 0, 0, 0, 0, 0], [0, 1, 1, 0, 2, 2, 0], [0, 1, 1, 0, 2, 2, 0], [0, 1, 1, 0, 2, 2, 0], [0, 0, 0, 0, 0, 0, 0]]\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "4-connectivity에서 떨어진 두 영역을 별도 ID로 label합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-04-mask-resize",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "nearest-neighbor로 mask class ID를 보존합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom skimage.transform import resize\n\nsmall = np.array([[0, 1], [1, 0]], dtype=np.uint8)\nlarge = resize(small, (4, 4), order=0, preserve_range=True,\n               anti_aliasing=False).astype(np.uint8)\nprint(large.tolist())\nprint(\"labels\", np.unique(large).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "small = np.array([[0, 1], [1, 0]], dtype=np.uint8)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "large = resize(small, (4, 4), order=0, preserve_range=True,\n               anti_aliasing=False).astype(np.uint8)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(large.tolist())\nprint(\"labels\", np.unique(large).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "small = np.array([[0, 1], [1, 0]], dtype=np.uint8)",
+                  "large = resize(small, (4, 4), order=0, preserve_range=True,\n               anti_aliasing=False).astype(np.uint8)",
+                  "print(large.tolist())\nprint(\"labels\", np.unique(large).tolist())"
+                ]
+              },
+              "static_output": "[[0, 0, 1, 1], [0, 0, 1, 1], [1, 1, 0, 0], [1, 1, 0, 0]]\nlabels [0, 1]\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "categorical mask에는 order=0과 anti_aliasing=False를 사용합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-05-mask-metrics",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "class별 IoU·Dice와 mIoU를 계산합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\ntruth = np.array([[0,1,1],[0,2,2],[0,2,1]])\nprediction = np.array([[0,1,0],[0,2,1],[0,2,1]])\nious = []\nfor class_id in [0, 1, 2]:\n    expected = truth == class_id\n    predicted = prediction == class_id\n    intersection = np.sum(expected & predicted)\n    union = np.sum(expected | predicted)\n    iou = intersection / union\n    dice = 2 * intersection / (expected.sum() + predicted.sum())\n    ious.append(iou)\n    print(class_id, f\"iou={iou:.3f}\", f\"dice={dice:.3f}\")\nprint(f\"miou {np.mean(ious):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "truth = np.array([[0,1,1],[0,2,2],[0,2,1]])\nprediction = np.array([[0,1,0],[0,2,1],[0,2,1]])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "ious = []\nfor class_id in [0, 1, 2]:\n    expected = truth == class_id\n    predicted = prediction == class_id"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    intersection = np.sum(expected & predicted)\n    union = np.sum(expected | predicted)\n    iou = intersection / union\n    dice = 2 * intersection / (expected.sum() + predicted.sum())\n    ious.append(iou)\n    print(class_id, f\"iou={iou:.3f}\", f\"dice={dice:.3f}\")\nprint(f\"miou {np.mean(ious):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "truth = np.array([[0,1,1],[0,2,2],[0,2,1]])\nprediction = np.array([[0,1,0],[0,2,1],[0,2,1]])",
+                  "ious = []\nfor class_id in [0, 1, 2]:\n    expected = truth == class_id\n    predicted = prediction == class_id",
+                  "    intersection = np.sum(expected & predicted)\n    union = np.sum(expected | predicted)\n    iou = intersection / union\n    dice = 2 * intersection / (expected.sum() + predicted.sum())\n    ious.append(iou)\n    print(class_id, f\"iou={iou:.3f}\", f\"dice={dice:.3f}\")\nprint(f\"miou {np.mean(ious):.3f}\")"
+                ]
+              },
+              "static_output": "0 iou=0.750 dice=0.857\n1 iou=0.500 dice=0.667\n2 iou=0.667 dice=0.800\nmiou 0.639\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "각 class를 독립 binary mask로 바꿉니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-05-average-precision",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "고정 TP·FP 순서에서 interpolated AP를 계산합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\ntrue_positive = np.array([1, 0, 1, 1])\nfalse_positive = 1 - true_positive\nprecision = np.cumsum(true_positive) / (np.cumsum(true_positive) + np.cumsum(false_positive))\nrecall = np.cumsum(true_positive) / 3\nmrec = np.r_[0, recall, 1]\nmpre = np.r_[0, precision, 0]\nfor i in range(len(mpre) - 2, -1, -1):\n    mpre[i] = max(mpre[i], mpre[i + 1])\nchanges = np.where(mrec[1:] != mrec[:-1])[0]\nap = np.sum((mrec[changes + 1] - mrec[changes]) * mpre[changes + 1])\nprint(\"precision\", precision.round(3).tolist())\nprint(\"recall\", recall.round(3).tolist())\nprint(f\"ap {ap:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "true_positive = np.array([1, 0, 1, 1])\nfalse_positive = 1 - true_positive"
+                },
+                {
+                  "id": "s2",
+                  "answer": "precision = np.cumsum(true_positive) / (np.cumsum(true_positive) + np.cumsum(false_positive))\nrecall = np.cumsum(true_positive) / 3"
+                },
+                {
+                  "id": "s3",
+                  "answer": "mrec = np.r_[0, recall, 1]\nmpre = np.r_[0, precision, 0]\nfor i in range(len(mpre) - 2, -1, -1):\n    mpre[i] = max(mpre[i], mpre[i + 1])\nchanges = np.where(mrec[1:] != mrec[:-1])[0]\nap = np.sum((mrec[changes + 1] - mrec[changes]) * mpre[changes + 1])\nprint(\"precision\", precision.round(3).tolist())\nprint(\"recall\", recall.round(3).tolist())\nprint(f\"ap {ap:.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "true_positive = np.array([1, 0, 1, 1])\nfalse_positive = 1 - true_positive",
+                  "precision = np.cumsum(true_positive) / (np.cumsum(true_positive) + np.cumsum(false_positive))\nrecall = np.cumsum(true_positive) / 3",
+                  "mrec = np.r_[0, recall, 1]\nmpre = np.r_[0, precision, 0]\nfor i in range(len(mpre) - 2, -1, -1):\n    mpre[i] = max(mpre[i], mpre[i + 1])\nchanges = np.where(mrec[1:] != mrec[:-1])[0]\nap = np.sum((mrec[changes + 1] - mrec[changes]) * mpre[changes + 1])\nprint(\"precision\", precision.round(3).tolist())\nprint(\"recall\", recall.round(3).tolist())\nprint(f\"ap {ap:.3f}\")"
+                ]
+              },
+              "static_output": "precision [1.0, 0.5, 0.667, 0.75]\nrecall [0.333, 0.333, 0.667, 1.0]\nap 0.833\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "score 순서와 precision envelope 규칙을 고정합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-06-hog-feature",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "8x8 숫자 표현의 HOG feature를 확인합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom skimage.feature import hog\n\nX, y = load_digits(return_X_y=True)\nimages = X.reshape(-1, 8, 8) / 16.0\nfeatures = np.array([\n    hog(image, orientations=9, pixels_per_cell=(4, 4),\n        cells_per_block=(1, 1), feature_vector=True)\n    for image in images[:3]\n])\nprint(\"hog_shape\", features.shape)\nprint(f\"first_sum {features[0].sum():.3f}\")\nprint(\"first_head\", features[0, :6].round(3).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)\nimages = X.reshape(-1, 8, 8) / 16.0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "features = np.array([\n    hog(image, orientations=9, pixels_per_cell=(4, 4),\n        cells_per_block=(1, 1), feature_vector=True)\n    for image in images[:3]\n])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"hog_shape\", features.shape)\nprint(f\"first_sum {features[0].sum():.3f}\")\nprint(\"first_head\", features[0, :6].round(3).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)\nimages = X.reshape(-1, 8, 8) / 16.0",
+                  "features = np.array([\n    hog(image, orientations=9, pixels_per_cell=(4, 4),\n        cells_per_block=(1, 1), feature_vector=True)\n    for image in images[:3]\n])",
+                  "print(\"hog_shape\", features.shape)\nprint(f\"first_sum {features[0].sum():.3f}\")\nprint(\"first_head\", features[0, :6].round(3).tolist())"
+                ]
+              },
+              "static_output": "hog_shape (3, 36)\nfirst_sum 8.413\nfirst_head [0.5, 0.5, 0.5, 0.5, 0.0, 0.0]\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "orientation 9, cell 4×4, block 1×1을 한 구성으로 고정합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-16-06-hog-svm",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "HOG+linear SVM 기준선을 고정 split에서 실행합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.svm import SVC\nfrom skimage.feature import hog\n\nX, y = load_digits(return_X_y=True)\nimages = X.reshape(-1, 8, 8) / 16.0\nfeatures = np.array([hog(image, orientations=9, pixels_per_cell=(4, 4), cells_per_block=(1, 1), feature_vector=True) for image in images])\nX_train, X_test, y_train, y_test = train_test_split(features, y, test_size=0.25, random_state=42, stratify=y)\nmodel = SVC(kernel=\"linear\", C=2.0).fit(X_train, y_train)\nprediction = model.predict(X_test)\nprint(\"shape\", features.shape)\nprint(f\"accuracy {np.mean(prediction == y_test):.3f}\")\nprint(\"first10\", prediction[:10].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)\nimages = X.reshape(-1, 8, 8) / 16.0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "features = np.array([hog(image, orientations=9, pixels_per_cell=(4, 4), cells_per_block=(1, 1), feature_vector=True) for image in images])\nX_train, X_test, y_train, y_test = train_test_split(features, y, test_size=0.25, random_state=42, stratify=y)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "model = SVC(kernel=\"linear\", C=2.0).fit(X_train, y_train)\nprediction = model.predict(X_test)\nprint(\"shape\", features.shape)\nprint(f\"accuracy {np.mean(prediction == y_test):.3f}\")\nprint(\"first10\", prediction[:10].tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)\nimages = X.reshape(-1, 8, 8) / 16.0",
+                  "features = np.array([hog(image, orientations=9, pixels_per_cell=(4, 4), cells_per_block=(1, 1), feature_vector=True) for image in images])\nX_train, X_test, y_train, y_test = train_test_split(features, y, test_size=0.25, random_state=42, stratify=y)",
+                  "model = SVC(kernel=\"linear\", C=2.0).fit(X_train, y_train)\nprediction = model.predict(X_test)\nprint(\"shape\", features.shape)\nprint(f\"accuracy {np.mean(prediction == y_test):.3f}\")\nprint(\"first10\", prediction[:10].tolist())"
+                ]
+              },
+              "static_output": "shape (1797, 36)\naccuracy 0.818\nfirst10 [1, 0, 9, 1, 5, 6, 7, 9, 1, 5]\n",
+              "reveal_on_complete": true,
+              "hints": [
+                "split seed·stratify·HOG·SVM C를 모두 고정합니다."
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

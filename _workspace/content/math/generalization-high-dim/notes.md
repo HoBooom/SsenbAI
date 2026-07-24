@@ -35,3 +35,52 @@
 
 - §6는 종합 섹션이라 정리 콜아웃 1개(체크리스트)로 남발 억제, 트랙 전체 마무리 문단 유지.
 - 콘텐츠 축(①~⑤)은 흐름 속 유지: 훅이 ①②를 압축, 각 섹션 '수학 vs 코드' 소제목이 ③, code 블록이 ④, '실무 —' 소제목이 ⑤.
+
+## 2026-07-18 §1~§6 개선본 이관 (ssenbai_학습자료)
+
+소스: `수학 for 인공지능/11_일반화와_고차원데이터/11.1.md~11.6.md` → sections[0..5] 전면 재저작(id·katex·citations 보존, title은 md `#`에서 절 번호 제거). 신규 flow는 [훅 → 학습목표 → 소제목 단위 전개(구분선 리듬) → 흔한 오해/스스로 확인하기/마무리] 구조.
+
+### 섹션별 콘텐츠 축 ①~⑤
+
+- §1 overfitting(31블록): ①②=훅+도입, ③="손으로 계산하는 작은 예시"(공식↔코드 gap 계산 대응), ④=gap 계산 code, ⑤="실제 AI 사용 장면 — early stopping".
+- §2 bias-variance-tradeoff(32블록): ①②=훅+도입(과녁 비유 1개, 화살=예측·중심=참값 1:1 대응 후 수학 용어 착지), ③④="작은 숫자로 직접 나누어 보기" code(E[·]의 손계산↔`mean/var` 대응), ⑤=로그 진단 장면.
+- §3 regularization-and-normalization(38블록): ①②=훅+두 장치 구분, ③④=weight decay 손계산 code(Ω↔`np.sum(w**2)`), ⑤="무엇을 조절해야 하나요". dropout·정규화 소제목은 md 그대로 코드 0개 전개(억지 코드화 없음).
+- §4 curse-of-dimensionality(32블록): ①②=훅+희박성, ③="작은 코드로 확인하기"($\sum$↔`axis=1` 벡터화 대응 명시), ④=cosine_stats code, ⑤=RAG·ANN 장면.
+- §5 scaling-law-intuition(38블록): ①②=훅+경험 법칙, ③="왜 log-log에서 직선"(수학의 로그 취하기↔`np.polyfit` 대응), ④=α 복원 code, ⑤=사전학습·파인튜닝·예산.
+- §6 ai-link-evaluation-and-deployment(39블록, 종합): ①②=훅+다섯 질문 프레임, ③④=early stopping 복습 code(gap 공식↔`min(range,key)` 대응), ⑤=배포 체크리스트. 종합 섹션이지만 md 설계대로 시각 3개 유지.
+
+### viz 설계 (난점 → 표현 선택 → 상태 구성)
+
+- `train-val-epoch-states`(3상태, 신규): 난점=두 손실이 "언제부터" 갈라지는지 말로는 모호 → epoch 축 결정론 곡선(공식 기반, 난수 없음)에 구간 강조 3상태(학습 초반 음영/최적 지점 epoch 12·val 0.71/과적합 구간 음영+gap 화살표). 기존 `overfitting-curves-states`는 x축이 '다항식 차수'라 md 메모(epoch 3프레임)와 불일치 → 재사용 불가, 신규.
+- `true-trend-vs-memorize`(1상태, 신규): 난점=규칙 학습 vs 잡음 암기의 차이 → 같은 12점 위 실제 추세(회색) vs 실제 polyfit 9차(파랑) 정적 대비. fit은 데이터 범위 안에서만 그려 외삽 폭주로 인한 클리핑 아티팩트 제거.
+- `bias-variance-dartboard-states`(3상태, 신규): 난점=편향·분산이 서로 다른 축임 → 과녁+예측 구름(고정 시드, 세 상태 같은 12발 재사용)+평균 X 마커. 라벨-점 겹침은 리더 라인(annotate)으로 해소.
+- `bias-variance-ushape-states`(2상태, 신규): 난점=두 항이 반대로 움직여 U자가 생기는 논리 → [두 곡선]→[합의 U자+sweet spot] 누적 2상태, 동일 limits.
+- `reg-vs-norm-purpose`(1상태, 신규): 난점=이름 유사한 두 장치의 목적 혼동 → 좌(벌점 흐름 박스도)/우(막대 정규화 전후) 2패널 다이어그램, recenter box 2:1.
+- `weight-decay-fit-states`(2상태, 신규): 난점=벌점이 "훈련을 포기하고 검증을 얻는 거래"임 → 같은 표본·같은 9차, λ=0/1.0 릿지 실적합 + train/val MSE 실측표(0.013/0.101 vs 0.070/0.078). md 메모의 "작은 표"를 프레임 우하단 수치로 구현.
+- `layer-norm-activation-states`(3상태, 신규): 난점=정규화가 '무엇을' 고르게 하는지 → 8유닛 막대의 [넓게 퍼짐 std 4.83]→[평균 이동 mean 10.0]→[정규화 후 mean 0·std 1.00] 고정 배열 3상태. md 메모는 2.5D였으나 2D 막대가 값 비교에 더 명확해 2D 채택(표현 선택 근거: 분포·크기 비교는 막대가 정본, §4.1).
+- `sparsity-1d-2d-3d-states`(3상태, 신규): 난점="차원 많음"≠"공간 못 채움" → 같은 12점(고정 시드)을 1D 6칸(6/6)/2D 36칸(9/36)/3D 216칸(11/216)에 배치, occupied 수 실계산. 3D는 mplot3d 와이어프레임(초기 수제 아이소메트릭 투영이 퇴화해 교체).
+- `cosine-histogram-dims-states`(3상태, 신규): 난점=집중 현상을 분포 폭으로 이해 → d=3/50/1000 히스토그램. **본문 code 블록과 동일 실험(rng(42)·n=2000·d 순서)**이라 프레임 std가 코드 출력 0.573/0.141/0.031과 문자 일치. 기존 `high-dim-concentration-states`는 2상태(d=3/1000)로 md 메모(3상태)와 불일치 → 신규. y축은 상태별 자동(공통 y는 저차원 분포를 뭉갬 — 폭으로 비교, 기존 선례 답습).
+- `close-scores-ranking`(1상태, 신규): 난점=점수 대비 약화의 실무 체감 → 본문 수치 0.43/0.41/0.39 그대로 막대 랭킹 + top1-top3=0.04 괄호.
+- `scaling-law-loglog-states`(2상태, **재사용**): md 메모(같은 데이터를 선형 축 vs log-log 축 2프레임)와 기존 프레임이 상태·내용까지 일치함을 Read로 실물 확인(12점, α=0.15+2% 노이즈, 선형=평평/loglog=직선). 본문이 이 수치를 인용하도록 visual body_md를 실제 프레임에 결속.
+- `loglog-slope-triangle`(1상태, 신규): 난점=지수 추정=직선 기울기라는 번역 → 코드 블록의 네 점(N=1e3~1e6, L=[1.60,1.15,0.83,0.60])을 log10 좌표에 찍고 polyfit 직선+run=1/rise=-0.142 삼각형(실측 slope -0.1420).
+- `compute-budget-balance-states`(3상태, 신규): 난점=예산 배분이 시소임 → log-log (N,D) 평면, 예산선 N×D=12(B²) + 손실 모형 L=0.5+N^-0.3+D^-0.3 등고선, [데이터 쏠림 L=2.12]/[모델 쏠림 L=1.95]/[균형 L=1.88] 각 강조. md 메모의 조합 라벨 A/B/C는 본문 산문의 A/B(예산 비동일 비교)와 충돌해 data-heavy/model-heavy/balanced로 명명 변경(혼동 방지, 본문 산문은 md 그대로 유지).
+- `deploy-checklist-board`(1상태, 신규): 난점=다섯 절이 하나의 판단 흐름임 → 5칸+deploy? 보드(11.1~11.5 참조 태그), recenter box 2:1.
+- `loss-pattern-diagnosis-states`(2상태, 신규): 난점=로그 패턴→행동 연결 → 좌(결정론 곡선 미니 그래프)/우(진단+처방 박스) 2상태.
+- `rag-eval-pipeline`(1상태, 신규): 난점=고차원 유사도 개념→배포 전 검색 평가 지표 연결 → 4단계 흐름도+recall@k/precision 점검 지점, recenter box 2:1.
+
+### code static_output 재검증
+
+6개 코드 블록 전부 `tools/viz/.venv/bin/python` 실행 출력과 문자 단위 일치(검증 스크립트로 재실행 확인): §1 `A gap = 0.06/B gap = 0.28`, §2 `bias^2=4.0·0.67/0.0·24.0`, §3 `penalty 25.0·0.35/2.0·0.16`, §4 `std 0.573/0.141/0.031`, §5 `0.142`, §6 `3 0.17`. md의 "예상 출력"과 전부 동일(수정 불요). 난수는 §4만 사용(rng(42) 고정, 결정론).
+
+### md 원문과 달리한 점
+
+- 훅을 첫 블록으로 이동(md는 학습목표가 먼저 — spec §6.5), 산문형 학습목표를 불릿 3개(§3은 2개)로 무손실 변환(spec §6.3).
+- 대표 display 수식만 formula 블록으로 이동(§1 gap, §2 분해식, §3 L_total·정규화식, §4 cosine, §5 거듭제곱·로그직선식, §6 gap) — 해당 수식의 직후 "기호 풀이" 산문 중 vars와 완전 중복되는 나열부는 vars로 흡수하고 판단 문장만 유지. 나머지 display(Ω(w), L≈aN^-α)는 text 유지.
+- 시각자료 설계 메모의 상태 수 이탈 2건: §3 normalization viz는 md대로 3상태 유지하되 2.5D→2D 막대(상기 근거), §4 히스토그램은 md대로 3상태 신규(기존 2상태 viz 미재사용). §5 budget viz 점 라벨 A/B/C→역할명(상기 근거).
+- code 블록 `framework`는 §1·§6이 순수 파이썬이지만 스키마 기본값 표기 관행(numpy)을 따름 — 기존 §6 저작분과 동일 처리.
+- 기존 index.json 엔트리 5개 보존(신규 flow 미참조 4개는 자동 미노출): overfitting-curves-states, bias-variance-fits-states, regularization-variance-states, high-dim-concentration-states.
+- citations는 기존 값 유지 — 내용상 어긋남 없음(§3 Loshchilov2019-adamw는 새 본문에서 AdamW를 직접 다루지 않으나 weight decay 맥락으로 유지 가능, 검수 판단 여지만 기록).
+
+## 2026-07-19 "스스로 확인하기" 섹션 폐지
+
+사용자 결정. 개선본 이관 때 md에서 따라온 `### 스스로 확인하기`(자가 점검 질문 목록)를 전 섹션에서 제거했다. 소제목 블록 + 질문 목록 블록 + 앞선 구분선을 함께 지워 구분선 중복 없이 [본문 → 흔한 오해 → 마무리] 리듬을 유지한다. 개념 본문은 읽기 흐름 중심으로 두고, 확인 문항은 별도 assessment(문항 뱅크) 소관으로 분리한다는 방침.

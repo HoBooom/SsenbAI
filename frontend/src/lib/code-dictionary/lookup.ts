@@ -26,16 +26,21 @@ export interface DottedPart {
  * (초기 데이터는 공통 개념을 대표 키 1개로 등록해 모호성을 데이터로 회피하지만,
  *  향후 라이브러리별 분리 등록을 대비한 안전판.)
  */
+/** 사전 라이브러리 이름 → 실제 alias 루트 이름(대부분 같지만 예외 존재). */
+function aliasRootOf(library: ApiDictionaryEntry["library"]): string {
+  if (library === "pytorch") return "torch";
+  if (library === "sql") return "sqlite3";
+  return library;
+}
+
 function pickCandidate(
   cands: ApiDictionaryEntry[],
   alias: AliasContext
 ): ApiDictionaryEntry {
   if (cands.length === 1) return cands[0];
   const roots = new Set([...alias.prefix.values()].map((v) => v.split(".")[0]));
-  const pref = ["numpy", "pytorch", "tensorflow", "scipy", "sklearn"] as const;
-  const inContext = cands.filter((c) =>
-    roots.has(c.library === "pytorch" ? "torch" : c.library)
-  );
+  const pref = ["numpy", "pytorch", "tensorflow", "pandas", "sql", "python", "scipy", "sklearn"] as const;
+  const inContext = cands.filter((c) => roots.has(aliasRootOf(c.library)));
   const pool = inContext.length ? inContext : cands;
   for (const lib of pref) {
     const hit = pool.find((c) => c.library === lib);

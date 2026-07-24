@@ -1,0 +1,581 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "nb-10-01-intro",
+      "type": "markdown",
+      "source": "## 10.1 수치 변환·결측 처리·극단값\n\n소득·나이·근무시간처럼 단위와 범위가 다른 수치를 모델에 넣기 전, 결측과 극단값을 **train 기준으로만** 배우도록 처리하는 두 실습입니다. 두 셀은 각각 독립 실행되며, 코드의 값은 UCI Adult형 범위를 본뜬 고정 합성 fixture입니다.\n\n### 대치·스케일 통계를 train에서 fit합니다"
+    },
+    {
+      "id": "ml-10-01-impute-scale",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "median 대치와 표준화를 train 배열에서만 fit해 새 행에 재사용한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.preprocessing import StandardScaler\n\nX = np.array([[25,40],[35,np.nan],[45,55],[55,60],[65,200]], dtype=float)\nimputer = SimpleImputer(strategy=\"median\")\nscaler = StandardScaler()\nX_scaled = scaler.fit_transform(imputer.fit_transform(X))\nprint(\"median\", imputer.statistics_.tolist())\nprint(\"mean\", scaler.mean_.round(1).tolist())\nprint(\"last\", X_scaled[-1].round(3).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X = np.array([[25,40],[35,np.nan],[45,55],[55,60],[65,200]], dtype=float)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "imputer = SimpleImputer(strategy=\"median\")\nscaler = StandardScaler()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "X_scaled = scaler.fit_transform(imputer.fit_transform(X))\nprint(\"median\", imputer.statistics_.tolist())\nprint(\"mean\", scaler.mean_.round(1).tolist())\nprint(\"last\", X_scaled[-1].round(3).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X = np.array([[25,40],[35,np.nan],[45,55],[55,60],[65,200]], dtype=float)",
+                  "imputer = SimpleImputer(strategy=\"median\")\nscaler = StandardScaler()",
+                  "X_scaled = scaler.fit_transform(imputer.fit_transform(X))\nprint(\"median\", imputer.statistics_.tolist())\nprint(\"mean\", scaler.mean_.round(1).tolist())\nprint(\"last\", X_scaled[-1].round(3).tolist())"
+                ]
+              },
+              "static_output": "median [45.0, 57.5]\nmean [45.0, 82.5]\nlast [1.414, 1.986]",
+              "reveal_on_complete": true,
+              "hints": [
+                "대치 통계와 스케일 통계가 같은 train 배열에서 학습됩니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-01-md-clip",
+      "type": "markdown",
+      "source": "### train 분위수로 test 극단값을 제한합니다"
+    },
+    {
+      "id": "ml-10-01-clip",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "clip 경계를 test가 아니라 train 분위수에서만 정한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\ntrain = pd.Series([10,12,14,16,18,100])\ntest = pd.Series([8,20,200])\nlow, high = train.quantile([0.1,0.9])\nprint(f\"bounds {low:.1f} {high:.1f}\")\nprint(test.clip(low, high).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "train = pd.Series([10,12,14,16,18,100])\ntest = pd.Series([8,20,200])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "low, high = train.quantile([0.1,0.9])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(f\"bounds {low:.1f} {high:.1f}\")\nprint(test.clip(low, high).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "train = pd.Series([10,12,14,16,18,100])\ntest = pd.Series([8,20,200])",
+                  "low, high = train.quantile([0.1,0.9])",
+                  "print(f\"bounds {low:.1f} {high:.1f}\")\nprint(test.clip(low, high).tolist())"
+                ]
+              },
+              "static_output": "bounds 11.0 59.0\n[11, 20, 59]",
+              "reveal_on_complete": true,
+              "hints": [
+                "경계는 test가 아니라 train에서만 계산합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-02-intro",
+      "type": "markdown",
+      "source": "## 10.2 one-hot·ordinal — 범주를 숫자로\n\n문자열 범주를 모델이 읽을 수 있는 수치로 바꾸되, 처음 보는 범주를 안전하게 처리하는 두 실습입니다. 값은 UCI Adult job 맥락을 본뜬 고정 합성 fixture입니다.\n\n### one-hot으로 unseen job을 처리합니다"
+    },
+    {
+      "id": "ml-10-02-onehot",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "train 범주로 fit한 one-hot encoder로 unseen 범주를 all-zero로 처리한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\nfrom sklearn.preprocessing import OneHotEncoder\n\ntrain = pd.DataFrame({\"job\": [\"admin\",\"tech\",\"service\",\"admin\"]})\ntest = pd.DataFrame({\"job\": [\"tech\",\"artist\"]})\nencoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False).fit(train)\nprint(encoder.get_feature_names_out().tolist())\nprint(encoder.transform(test).astype(int).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "train = pd.DataFrame({\"job\": [\"admin\",\"tech\",\"service\",\"admin\"]})\ntest = pd.DataFrame({\"job\": [\"tech\",\"artist\"]})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "encoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False).fit(train)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(encoder.get_feature_names_out().tolist())\nprint(encoder.transform(test).astype(int).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "train = pd.DataFrame({\"job\": [\"admin\",\"tech\",\"service\",\"admin\"]})\ntest = pd.DataFrame({\"job\": [\"tech\",\"artist\"]})",
+                  "encoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False).fit(train)",
+                  "print(encoder.get_feature_names_out().tolist())\nprint(encoder.transform(test).astype(int).tolist())"
+                ]
+              },
+              "static_output": "['job_admin', 'job_service', 'job_tech']\n[[0, 0, 1], [0, 0, 0]]",
+              "reveal_on_complete": true,
+              "hints": [
+                "artist의 빈 벡터를 오류 없음과 정보 있음으로 혼동하지 않습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-02-md-ordinal",
+      "type": "markdown",
+      "source": "### 명시한 순서로 ordinal encoding합니다"
+    },
+    {
+      "id": "ml-10-02-ordinal",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "업무가 합의한 순서를 명시해 ordinal 값으로 바꾸고 unknown을 -1로 분리한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.preprocessing import OrdinalEncoder\n\ntrain = np.array([[\"low\"],[\"medium\"],[\"high\"],[\"medium\"]])\nencoder = OrdinalEncoder(categories=[[\"low\",\"medium\",\"high\"]], handle_unknown=\"use_encoded_value\", unknown_value=-1).fit(train)\nprint(encoder.transform([[\"low\"],[\"high\"],[\"unknown\"]]).ravel().astype(int).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "train = np.array([[\"low\"],[\"medium\"],[\"high\"],[\"medium\"]])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "encoder = OrdinalEncoder(categories=[[\"low\",\"medium\",\"high\"]], handle_unknown=\"use_encoded_value\", unknown_value=-1).fit(train)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(encoder.transform([[\"low\"],[\"high\"],[\"unknown\"]]).ravel().astype(int).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "train = np.array([[\"low\"],[\"medium\"],[\"high\"],[\"medium\"]])",
+                  "encoder = OrdinalEncoder(categories=[[\"low\",\"medium\",\"high\"]], handle_unknown=\"use_encoded_value\", unknown_value=-1).fit(train)",
+                  "print(encoder.transform([[\"low\"],[\"high\"],[\"unknown\"]]).ravel().astype(int).tolist())"
+                ]
+              },
+              "static_output": "[0, 2, -1]",
+              "reveal_on_complete": true,
+              "hints": [
+                "순서는 코드가 아니라 업무 계약에 명시합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-03-intro",
+      "type": "markdown",
+      "source": "## 10.3 target encoding·고카디널리티·누수\n\n타깃 통계를 수치 feature로 쓰되 자기 정답을 보지 않게 하는 두 실습입니다. 값은 누수·고카디널리티 효과를 분리한 고정 합성 fixture입니다.\n\n### naive와 out-of-fold target encoding을 비교합니다"
+    },
+    {
+      "id": "ml-10-03-crossfit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "cross-fitting으로 각 행이 자기 라벨을 뺀 out-of-fold 통계만 받게 한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\nfrom sklearn.model_selection import KFold\n\ndf = pd.DataFrame({\"cat\": [\"A\",\"A\",\"A\",\"B\",\"B\",\"C\"], \"y\": [1,1,0,0,1,1]})\nglobal_mean = df[\"y\"].mean()\nnaive = df.groupby(\"cat\")[\"y\"].mean()\nprint(\"global\", f\"{global_mean:.3f}\")\nprint(\"naive\", df[\"cat\"].map(naive).round(3).tolist())\noof = pd.Series(index=df.index, dtype=float)\nfor train_idx, valid_idx in KFold(3, shuffle=True, random_state=42).split(df):\n    stats = df.iloc[train_idx].groupby(\"cat\")[\"y\"].agg([\"sum\",\"count\"])\n    encoded = (stats[\"sum\"] + 2 * global_mean) / (stats[\"count\"] + 2)\n    oof.iloc[valid_idx] = df.iloc[valid_idx][\"cat\"].map(encoded).fillna(global_mean)\nprint(\"oof\", oof.round(3).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "df = pd.DataFrame({\"cat\": [\"A\",\"A\",\"A\",\"B\",\"B\",\"C\"], \"y\": [1,1,0,0,1,1]})\nglobal_mean = df[\"y\"].mean()"
+                },
+                {
+                  "id": "s2",
+                  "answer": "oof = pd.Series(index=df.index, dtype=float)\nfor train_idx, valid_idx in KFold(3, shuffle=True, random_state=42).split(df):\n    stats = df.iloc[train_idx].groupby(\"cat\")[\"y\"].agg([\"sum\",\"count\"])\n    encoded = (stats[\"sum\"] + 2 * global_mean) / (stats[\"count\"] + 2)\n    oof.iloc[valid_idx] = df.iloc[valid_idx][\"cat\"].map(encoded).fillna(global_mean)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"oof\", oof.round(3).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "df = pd.DataFrame({\"cat\": [\"A\",\"A\",\"A\",\"B\",\"B\",\"C\"], \"y\": [1,1,0,0,1,1]})\nglobal_mean = df[\"y\"].mean()",
+                  "oof = pd.Series(index=df.index, dtype=float)\nfor train_idx, valid_idx in KFold(3, shuffle=True, random_state=42).split(df):\n    stats = df.iloc[train_idx].groupby(\"cat\")[\"y\"].agg([\"sum\",\"count\"])\n    encoded = (stats[\"sum\"] + 2 * global_mean) / (stats[\"count\"] + 2)\n    oof.iloc[valid_idx] = df.iloc[valid_idx][\"cat\"].map(encoded).fillna(global_mean)",
+                  "print(\"oof\", oof.round(3).tolist())"
+                ]
+              },
+              "static_output": "global 0.667\nnaive [0.667, 0.667, 0.667, 0.5, 0.5, 1.0]\noof [0.444, 0.444, 0.833, 0.667, 0.667, 0.667]",
+              "reveal_on_complete": true,
+              "hints": [
+                "각 valid 행은 다른 fold 통계만 받습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-03-md-rare",
+      "type": "markdown",
+      "source": "### 희귀 ID를 train 빈도로 묶습니다"
+    },
+    {
+      "id": "ml-10-03-rare",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "train 빈도가 기준 미만인 희귀 범주를 공통 토큰으로 묶는다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nvalues = pd.Series([\"u1\",\"u2\",\"u1\",\"u3\",\"u4\",\"u5\",\"u2\"])\ncounts = values.value_counts()\nmapped = values.where(values.map(counts) >= 2, \"__RARE__\")\nprint(counts.sort_index().to_dict())\nprint(mapped.tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "values = pd.Series([\"u1\",\"u2\",\"u1\",\"u3\",\"u4\",\"u5\",\"u2\"])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "counts = values.value_counts()\nmapped = values.where(values.map(counts) >= 2, \"__RARE__\")"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(counts.sort_index().to_dict())\nprint(mapped.tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "values = pd.Series([\"u1\",\"u2\",\"u1\",\"u3\",\"u4\",\"u5\",\"u2\"])",
+                  "counts = values.value_counts()\nmapped = values.where(values.map(counts) >= 2, \"__RARE__\")",
+                  "print(counts.sort_index().to_dict())\nprint(mapped.tolist())"
+                ]
+              },
+              "static_output": "{'u1': 2, 'u2': 2, 'u3': 1, 'u4': 1, 'u5': 1}\n['u1', 'u2', 'u1', '__RARE__', '__RARE__', '__RARE__', 'u2']",
+              "reveal_on_complete": true,
+              "hints": [
+                "빈도 사전은 train에서만 계산합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-04-intro",
+      "type": "markdown",
+      "source": "## 10.4 시간·lag·집계 특징과 예측 시점\n\n과거 수요·달력 정보를 예측 시점에 맞춰 만들되 미래를 보지 않게 하는 두 실습입니다. 값은 UCI Bike Sharing 시간 구조를 본뜬 고정 합성 fixture입니다.\n\n### shift 뒤 rolling 평균을 만듭니다"
+    },
+    {
+      "id": "ml-10-04-lag",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "rolling 전에 shift해 현재 demand를 집계에서 제외한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\ndf = pd.DataFrame({\"date\": pd.date_range(\"2024-01-01\", periods=6), \"demand\": [10,12,11,15,14,18]})\ndf[\"lag1\"] = df[\"demand\"].shift(1)\ndf[\"roll3\"] = df[\"demand\"].shift(1).rolling(3, min_periods=1).mean()\nprint(df[[\"date\",\"demand\",\"lag1\",\"roll3\"]].round(2).to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "df = pd.DataFrame({\"date\": pd.date_range(\"2024-01-01\", periods=6), \"demand\": [10,12,11,15,14,18]})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "df[\"lag1\"] = df[\"demand\"].shift(1)\ndf[\"roll3\"] = df[\"demand\"].shift(1).rolling(3, min_periods=1).mean()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(df[[\"date\",\"demand\",\"lag1\",\"roll3\"]].round(2).to_string(index=False))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "df = pd.DataFrame({\"date\": pd.date_range(\"2024-01-01\", periods=6), \"demand\": [10,12,11,15,14,18]})",
+                  "df[\"lag1\"] = df[\"demand\"].shift(1)\ndf[\"roll3\"] = df[\"demand\"].shift(1).rolling(3, min_periods=1).mean()",
+                  "print(df[[\"date\",\"demand\",\"lag1\",\"roll3\"]].round(2).to_string(index=False))"
+                ]
+              },
+              "static_output": "      date  demand  lag1  roll3\n2024-01-01      10   NaN    NaN\n2024-01-02      12  10.0  10.00\n2024-01-03      11  12.0  11.00\n2024-01-04      15  11.0  11.00\n2024-01-05      14  15.0  12.67\n2024-01-06      18  14.0  13.33",
+              "reveal_on_complete": true,
+              "hints": [
+                "rolling 전에 shift하여 현재 demand를 제외합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-04-md-cutoff",
+      "type": "markdown",
+      "source": "### cutoff 앞뒤의 시간 순서를 검사합니다"
+    },
+    {
+      "id": "ml-10-04-cutoff",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "시간 cutoff로 train·test를 나누고 train 최대 시각이 test 최소 시각보다 앞서는지 검증한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\ndf = pd.DataFrame({\"date\": pd.date_range(\"2024-01-01\", periods=6), \"demand\": [10,12,11,15,14,18]})\ncutoff = pd.Timestamp(\"2024-01-05\")\ntrain = df[df[\"date\"] < cutoff]\ntest = df[df[\"date\"] >= cutoff]\nprint(train[\"date\"].min().date(), train[\"date\"].max().date(), len(train))\nprint(test[\"date\"].min().date(), test[\"date\"].max().date(), len(test))\nprint(\"ordered\", train[\"date\"].max() < test[\"date\"].min())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "cutoff = pd.Timestamp(\"2024-01-05\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "train = df[df[\"date\"] < cutoff]\ntest = df[df[\"date\"] >= cutoff]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(train[\"date\"].min().date(), train[\"date\"].max().date(), len(train))\nprint(test[\"date\"].min().date(), test[\"date\"].max().date(), len(test))\nprint(\"ordered\", train[\"date\"].max() < test[\"date\"].min())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "cutoff = pd.Timestamp(\"2024-01-05\")",
+                  "train = df[df[\"date\"] < cutoff]\ntest = df[df[\"date\"] >= cutoff]",
+                  "print(train[\"date\"].min().date(), train[\"date\"].max().date(), len(train))\nprint(test[\"date\"].min().date(), test[\"date\"].max().date(), len(test))\nprint(\"ordered\", train[\"date\"].max() < test[\"date\"].min())"
+                ]
+              },
+              "static_output": "2024-01-01 2024-01-04 4\n2024-01-05 2024-01-06 2\nordered True",
+              "reveal_on_complete": true,
+              "hints": [
+                "train 최대 시각이 test 최소 시각보다 앞서야 합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-05-intro",
+      "type": "markdown",
+      "source": "## 10.5 ColumnTransformer·Pipeline·feature lineage\n\n수치와 범주가 섞인 표를 하나의 Pipeline으로 묶고, 출력 feature가 어느 원본 열에서 왔는지 추적하는 두 실습입니다. 값은 UCI Adult형 열을 본뜬 고정 합성 fixture입니다.\n\n### 혼합 열 Pipeline의 출력 이름과 예측을 확인합니다"
+    },
+    {
+      "id": "ml-10-05-pipeline",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "열 선택과 변환을 ColumnTransformer 안에 선언해 출력 이름과 예측을 함께 확정한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\ndf = pd.DataFrame({\"age\": [25,40,55,35], \"hours\": [40,50,60,45], \"job\": [\"admin\",\"tech\",\"admin\",\"service\"]})\ny = np.array([0,1,1,0])\npre = ColumnTransformer([(\"num\", make_pipeline(SimpleImputer(strategy=\"median\"), StandardScaler()), [\"age\",\"hours\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\"), [\"job\"])])\npipeline = make_pipeline(pre, LogisticRegression(random_state=42)).fit(df, y)\nprint(pre.fit(df).get_feature_names_out().tolist())\nprint(pipeline.predict(df).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "df = pd.DataFrame({\"age\": [25,40,55,35], \"hours\": [40,50,60,45], \"job\": [\"admin\",\"tech\",\"admin\",\"service\"]})\ny = np.array([0,1,1,0])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "pre = ColumnTransformer([(\"num\", make_pipeline(SimpleImputer(strategy=\"median\"), StandardScaler()), [\"age\",\"hours\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\"), [\"job\"])])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "pipeline = make_pipeline(pre, LogisticRegression(random_state=42)).fit(df, y)\nprint(pre.fit(df).get_feature_names_out().tolist())\nprint(pipeline.predict(df).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "df = pd.DataFrame({\"age\": [25,40,55,35], \"hours\": [40,50,60,45], \"job\": [\"admin\",\"tech\",\"admin\",\"service\"]})\ny = np.array([0,1,1,0])",
+                  "pre = ColumnTransformer([(\"num\", make_pipeline(SimpleImputer(strategy=\"median\"), StandardScaler()), [\"age\",\"hours\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\"), [\"job\"])])",
+                  "pipeline = make_pipeline(pre, LogisticRegression(random_state=42)).fit(df, y)\nprint(pre.fit(df).get_feature_names_out().tolist())\nprint(pipeline.predict(df).tolist())"
+                ]
+              },
+              "static_output": "['num__age', 'num__hours', 'cat__job_admin', 'cat__job_service', 'cat__job_tech']\n[0, 1, 1, 0]",
+              "reveal_on_complete": true,
+              "hints": [
+                "열 선택과 변환을 ColumnTransformer 안에 선언합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-05-md-lineage",
+      "type": "markdown",
+      "source": "### 파생 feature lineage 표를 만듭니다"
+    },
+    {
+      "id": "ml-10-05-lineage",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "출력 이름에서 변환 step과 원천 열을 분리해 lineage 표를 만든다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\ndf = pd.DataFrame({\"age\": [25,40,55,35], \"hours\": [40,50,60,45], \"job\": [\"admin\",\"tech\",\"admin\",\"service\"]})\npre = ColumnTransformer([(\"num\", StandardScaler(), [\"age\",\"hours\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\"), [\"job\"])]).fit(df)\nnames = pre.get_feature_names_out()\nlineage = pd.DataFrame({\"output\": names, \"source\": [n.split(\"__\")[-1].split(\"_\")[0] for n in names], \"step\": [n.split(\"__\")[0] for n in names]})\nprint(lineage.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "df = pd.DataFrame({\"age\": [25,40,55,35], \"hours\": [40,50,60,45], \"job\": [\"admin\",\"tech\",\"admin\",\"service\"]})"
+                },
+                {
+                  "id": "s2",
+                  "answer": "pre = ColumnTransformer([(\"num\", StandardScaler(), [\"age\",\"hours\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\"), [\"job\"])]).fit(df)\nnames = pre.get_feature_names_out()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "lineage = pd.DataFrame({\"output\": names, \"source\": [n.split(\"__\")[-1].split(\"_\")[0] for n in names], \"step\": [n.split(\"__\")[0] for n in names]})\nprint(lineage.to_string(index=False))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "df = pd.DataFrame({\"age\": [25,40,55,35], \"hours\": [40,50,60,45], \"job\": [\"admin\",\"tech\",\"admin\",\"service\"]})",
+                  "pre = ColumnTransformer([(\"num\", StandardScaler(), [\"age\",\"hours\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\"), [\"job\"])]).fit(df)\nnames = pre.get_feature_names_out()",
+                  "lineage = pd.DataFrame({\"output\": names, \"source\": [n.split(\"__\")[-1].split(\"_\")[0] for n in names], \"step\": [n.split(\"__\")[0] for n in names]})\nprint(lineage.to_string(index=False))"
+                ]
+              },
+              "static_output": "          output source step\n        num__age    age  num\n      num__hours  hours  num\n  cat__job_admin    job  cat\ncat__job_service    job  cat\n   cat__job_tech    job  cat",
+              "reveal_on_complete": true,
+              "hints": [
+                "출력 이름에서 변환 step과 원천 열을 분리합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-06-intro",
+      "type": "markdown",
+      "source": "## 10.6 schema test와 training-serving parity\n\n학습 때 정상인 Pipeline이 배포에서 조용히 다른 예측을 내지 않도록 검사하는 두 실습입니다. 값은 고정 합성 serving 요청과 Adult형 fixture입니다.\n\n### 누락·extra·dtype를 schema로 검사합니다"
+    },
+    {
+      "id": "ml-10-06-schema",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "열 존재와 dtype을 분리해 요청 schema를 검사한다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nexpected = {\"age\": \"int64\", \"job\": \"object\"}\ngood = pd.DataFrame({\"age\": pd.Series([31], dtype=\"int64\"), \"job\": [\"admin\"]})\nbad = pd.DataFrame({\"job\": [\"admin\"], \"age\": [\"31\"]})\ndef audit(frame):\n    return {\"missing\": sorted(set(expected) - set(frame.columns)), \"extra\": sorted(set(frame.columns) - set(expected)), \"dtype_ok\": all(str(frame[c].dtype) == dtype for c, dtype in expected.items() if c in frame)}\nprint(audit(good))\nprint(audit(bad))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "expected = {\"age\": \"int64\", \"job\": \"object\"}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "def audit(frame):\n    return {\"missing\": sorted(set(expected) - set(frame.columns)), \"extra\": sorted(set(frame.columns) - set(expected)), \"dtype_ok\": all(str(frame[c].dtype) == dtype for c, dtype in expected.items() if c in frame)}"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(audit(good))\nprint(audit(bad))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "expected = {\"age\": \"int64\", \"job\": \"object\"}",
+                  "def audit(frame):\n    return {\"missing\": sorted(set(expected) - set(frame.columns)), \"extra\": sorted(set(frame.columns) - set(expected)), \"dtype_ok\": all(str(frame[c].dtype) == dtype for c, dtype in expected.items() if c in frame)}",
+                  "print(audit(good))\nprint(audit(bad))"
+                ]
+              },
+              "static_output": "{'missing': [], 'extra': [], 'dtype_ok': False}\n{'missing': [], 'extra': [], 'dtype_ok': False}",
+              "reveal_on_complete": true,
+              "hints": [
+                "열 존재와 dtype을 분리해 보고합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-10-06-md-parity",
+      "type": "markdown",
+      "source": "### 열 순서가 달라도 예측 parity를 지킵니다"
+    },
+    {
+      "id": "ml-10-06-parity",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "요청을 학습 schema의 열 이름 순서로 정규화해 순서가 달라도 같은 예측을 얻는다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\ntrain = pd.DataFrame({\"age\": [25,40,55,35], \"hours\": [40,50,60,45], \"job\": [\"admin\",\"tech\",\"admin\",\"service\"]})\ny = np.array([0,1,1,0])\npre = ColumnTransformer([(\"num\", StandardScaler(), [\"age\",\"hours\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\"), [\"job\"])])\npipeline = make_pipeline(pre, LogisticRegression(random_state=42)).fit(train, y)\nbase = pd.DataFrame({\"age\": [31,44], \"hours\": [40,50], \"job\": [\"admin\",\"tech\"]})\nrequest = pd.DataFrame([{\"job\":\"admin\",\"hours\":40,\"age\":31},{\"hours\":50,\"age\":44,\"job\":\"tech\"}])\nleft = pipeline.predict(base)\nright = pipeline.predict(request[train.columns])\nprint(left.tolist())\nprint(right.tolist())\nprint(\"parity\", np.array_equal(left, right))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "pre = ColumnTransformer([(\"num\", StandardScaler(), [\"age\",\"hours\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\"), [\"job\"])])\npipeline = make_pipeline(pre, LogisticRegression(random_state=42)).fit(train, y)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "base = pd.DataFrame({\"age\": [31,44], \"hours\": [40,50], \"job\": [\"admin\",\"tech\"]})\nrequest = pd.DataFrame([{\"job\":\"admin\",\"hours\":40,\"age\":31},{\"hours\":50,\"age\":44,\"job\":\"tech\"}])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "left = pipeline.predict(base)\nright = pipeline.predict(request[train.columns])\nprint(left.tolist())\nprint(right.tolist())\nprint(\"parity\", np.array_equal(left, right))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "pre = ColumnTransformer([(\"num\", StandardScaler(), [\"age\",\"hours\"]), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\"), [\"job\"])])\npipeline = make_pipeline(pre, LogisticRegression(random_state=42)).fit(train, y)",
+                  "base = pd.DataFrame({\"age\": [31,44], \"hours\": [40,50], \"job\": [\"admin\",\"tech\"]})\nrequest = pd.DataFrame([{\"job\":\"admin\",\"hours\":40,\"age\":31},{\"hours\":50,\"age\":44,\"job\":\"tech\"}])",
+                  "left = pipeline.predict(base)\nright = pipeline.predict(request[train.columns])\nprint(left.tolist())\nprint(right.tolist())\nprint(\"parity\", np.array_equal(left, right))"
+                ]
+              },
+              "static_output": "[0, 1]\n[0, 1]\nparity True",
+              "reveal_on_complete": true,
+              "hints": [
+                "request를 학습 schema의 열 이름 순서로 정규화합니다."
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

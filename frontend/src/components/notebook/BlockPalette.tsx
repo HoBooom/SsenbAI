@@ -1,5 +1,7 @@
 "use client";
 
+import { useConceptEdit } from "@/components/lesson/edit/ConceptEditContext";
+
 export interface PaletteItem {
   id: number;
   value: string;
@@ -20,10 +22,13 @@ export function BlockPalette({
   hasDistractors: boolean;
   onPick: (id: number) => void;
 }) {
+  // 편집 모드에서는 블록 배치를 막는다(계약 §6.2). 배지는 붙이지 않는다 —
+  // 셀당 배지 1개 원칙에 따라 problem 모드의 배지는 CodeSkeleton이 소유한다(§1.3).
+  const { editing } = useConceptEdit();
   const available = items.filter((it) => !usedIds.has(it.id));
 
   return (
-    <div className="rounded-md border border-hairline bg-surface-muted p-3.5">
+    <div className="rounded-slot border border-hairline bg-surface-muted p-3.5">
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <p className="m-0 text-[12px] text-faint">코드 블록 팔레트</p>
         <p className="m-0 text-[12px] text-faint">
@@ -40,7 +45,10 @@ export function BlockPalette({
             <button
               key={it.id}
               onClick={() => onPick(it.id)}
-              className="max-w-full rounded-sm border border-hairline bg-canvas px-[11px] py-2 text-left font-mono text-[12.5px] text-ink transition-transform duration-100 hover:border-primary active:scale-95"
+              disabled={editing}
+              className={`max-w-full rounded-sm border border-hairline bg-canvas px-[11px] py-2 text-left font-mono text-[12.5px] text-ink transition-transform duration-100 ${
+                editing ? "cursor-default opacity-60" : "hover:border-primary active:scale-95"
+              }`}
             >
               <span className="whitespace-pre-wrap">{it.value}</span>
             </button>

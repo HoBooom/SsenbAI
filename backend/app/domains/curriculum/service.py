@@ -31,11 +31,16 @@ from app.domains.curriculum.models import (
     Notebook,
     Track,
 )
+from app.domains.curriculum.schemas import (
+    IMPLEMENTATION_ROLES,
+    PRESERVED_ONLY_STACKS,
+    STACKS,
+)
+from app.domains.curriculum.writer import write_notebook_cells
 from app.domains.ops.models import AuditLog, NewsItem
 from app.domains.users.models import User
 from app.shared.errors import ApiError
 
-FRAMEWORK_ORDER = ("numpy", "pytorch", "tensorflow")
 DIFFICULTY_ORDER = ("easy", "medium", "hard")
 
 # MVP: manifest는 콘텐츠 픽스처(lesson.json)와 동일하게 재구성 — 레슨 유형별 조건부
@@ -48,7 +53,9 @@ def _lesson_manifest(lesson: Lesson, has_notebook: bool) -> dict[str, str]:
         manifest["applied"] = "applied.json"
     if lesson.viz_index is not None:
         manifest["visualizations"] = "visualizations/index.json"
-    if has_notebook:
+    # 노트북 존재가 아니라 **실제 골든 자산 존재**가 조건이다(0012). MVP 신규 레슨은
+    # golden/을 두지 않으므로 선언되지 않는다 — 없는 디렉터리를 선언하면 왕복 검증이 깨진다.
+    if lesson.has_golden:
         manifest["golden"] = "golden/"
     manifest["notes"] = "notes.md"
     return manifest
@@ -161,6 +168,10 @@ def lesson_doc(lesson: Lesson, viewer: User | None = None) -> dict[str, Any]:
         "content_version": lesson.content_version,
         "status": lesson.status,
     }
+    # "관련 개념 같이보기"(0014) — 픽스처에 있을 때만 포함(왕복 무손실, 픽스처 키 순서는
+    # prerequisites 뒤이지만 deep-diff는 값 비교라 삽입 위치는 자유)
+    if lesson.related_lessons is not None:
+        metadata["related_lessons"] = lesson.related_lessons
     # 낙관적 잠금 토큰: 편집 권한 사용자(instructor+)에게만 노출(학습자/비인증 응답은 픽스처 동형 유지).
     if can_read_unpublished(viewer) and lesson.updated_at is not None:
         metadata["updated_at"] = lesson.updated_at.isoformat()
@@ -190,7 +201,9 @@ def variant_to_dict(variant: CellVariant) -> dict[str, Any]:
     return d
 
 
-async def get_notebook_doc(db: AsyncSession, lesson: Lesson) -> dict[str, Any]:
+async def get_notebook_doc(
+    db: AsyncSession, lesson: Lesson, viewer: User | None = None
+) -> dict[str, Any]:
     notebook = await db.scalar(select(Notebook).where(Notebook.lesson_id == lesson.id))
     if notebook is None:
         raise ApiError(404, "NOTEBOOK_NOT_FOUND", f"노트북이 없습니다: {lesson.lesson_id}")
@@ -202,42 +215,62 @@ async def get_notebook_doc(db: AsyncSession, lesson: Lesson) -> dict[str, Any]:
             .order_by(Cell.position)
         )
     ).all()
-    variants_by_cell: dict[UUID, dict[str, dict[str, dict[str, Any]]]] = {}
+    # cell_id → archived 여부 → 구현키(stack) → {role, position, variants{difficulty: dict}}
+    impls_by_cell: dict[UUID, dict[bool, dict[str, dict[str, Any]]]] = {}
     if cells:
         variants = (
             await db.scalars(
-                select(CellVariant).where(CellVariant.cell_id.in_([c.id for c in cells]))
+                select(CellVariant)
+                .where(CellVariant.cell_id.in_([c.id for c in cells]))
+                # 구현 표시 순서는 상수가 아니라 저작 데이터가 결정한다(FRAMEWORK_ORDER 폐기).
+                .order_by(CellVariant.position, CellVariant.stack)
             )
         ).all()
         for v in variants:
-            variants_by_cell.setdefault(v.cell_id, {}).setdefault(v.framework, {})[
-                v.difficulty
-            ] = variant_to_dict(v)
+            bucket = impls_by_cell.setdefault(v.cell_id, {}).setdefault(bool(v.archived), {})
+            impl = bucket.setdefault(
+                v.stack, {"stack": v.stack, "role": v.role, "position": v.position, "variants": {}}
+            )
+            impl["variants"][v.difficulty] = variant_to_dict(v)
+
+    def _impl_list(bucket: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+        out = []
+        for impl in sorted(bucket.values(), key=lambda i: (i["position"], i["stack"])):
+            out.append(
+                {
+                    "stack": impl["stack"],
+                    "role": impl["role"],
+                    "variants": {
+                        d: impl["variants"][d] for d in DIFFICULTY_ORDER if d in impl["variants"]
+                    },
+                }
+            )
+        return out
 
     out_cells: list[dict[str, Any]] = []
     for cell in cells:
         if cell.type == "markdown":
             out_cells.append({"id": cell.cell_key, "type": "markdown", "source": cell.source})
             continue
-        fw_map = variants_by_cell.get(cell.id, {})
-        out_cells.append(
-            {
-                "id": cell.cell_key,
-                "type": "code",
-                "intentional_error": cell.intentional_error,
-                "learning_objective": cell.learning_objective,
-                "frameworks": {
-                    fw: {
-                        "variants": {
-                            d: fw_map[fw][d] for d in DIFFICULTY_ORDER if d in fw_map[fw]
-                        }
-                    }
-                    for fw in FRAMEWORK_ORDER
-                    if fw in fw_map
-                },
-            }
-        )
-    return {"schema_version": notebook.schema_version, "cells": out_cells}
+        buckets = impls_by_cell.get(cell.id, {})
+        doc: dict[str, Any] = {
+            "id": cell.cell_key,
+            "type": "code",
+            "intentional_error": cell.intentional_error,
+            "learning_objective": cell.learning_objective,
+            "implementations": _impl_list(buckets.get(False, {})),
+        }
+        # archived 행이 1개 이상일 때만 키를 넣는다(없으면 생략 — 왕복 diff 보호).
+        archived = _impl_list(buckets.get(True, {}))
+        if archived:
+            doc["archived_implementations"] = archived
+        out_cells.append(doc)
+    out: dict[str, Any] = {"schema_version": notebook.schema_version, "cells": out_cells}
+    # 낙관적 잠금 토큰(D-A/D-D): 개념과 **분리된** notebooks.updated_at을, 편집 권한자에게만
+    # 노출한다. viewer=None(시드 왕복 검증·git export)에는 키가 붙지 않아야 픽스처와 deep-equal.
+    if can_read_unpublished(viewer) and notebook.updated_at is not None:
+        out["updated_at"] = notebook.updated_at.isoformat()
+    return out
 
 
 # ---------- news.v1 ----------
@@ -599,6 +632,496 @@ async def edit_concept(
         "content_version": lesson.content_version,
         "updated_at": now.isoformat(),
         "concept": concept,
+    }
+
+
+# ---------- 노트북 인라인 편집 (F-CONTENT-001 슬라이스4) ----------
+#
+# 계약: _workspace/contracts/notebook-inline-edit.md
+# 편집 가능: markdown `source` · code `learning_objective` · variant `hints[]` +
+# markdown 셀의 추가·삭제·이동. 그 외는 전부 잠금이며 변경 시 422로 **하드 반려**한다(D-E).
+
+_CELL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+_CELL_TYPES = ("code", "markdown")
+# 변형 수준 잠금 필드(§3.2) — hints만 편집 가능
+_LOCKED_VARIANT_FIELDS = (
+    "full_solution",
+    "slots",
+    "block_split",
+    "distractors",
+    "static_output",
+    "reveal_on_complete",
+)
+
+
+# --- 렌더러 계약 이식 (frontend/src/lib/cell.ts · CodeSkeleton.tsx) ---------------
+# 이 3개 함수는 **프론트가 정본**이다. 드리프트하면 프론트에서 정상 렌더되는 셀이
+# 저장에서 반려되거나(그 반대) 하므로, QA §8.4가 픽스처 전량 교차검증으로 감시한다.
+
+
+def _is_whole_cell(variant: dict[str, Any]) -> bool:
+    """cell.ts `isWholeCell` 이식 — 단일 슬롯의 답이 full_solution 전체면 whole(hard) 모드."""
+    slots = variant.get("slots")
+    full = variant.get("full_solution")
+    if not isinstance(slots, list) or len(slots) != 1 or not isinstance(full, str):
+        return False
+    first = slots[0]
+    return (
+        isinstance(first, dict)
+        and isinstance(first.get("answer"), str)
+        and first["answer"].strip() == full.strip()
+    )
+
+
+def _sequential_anchor_failure(full: str, needles: list[str]) -> int | None:
+    """`CodeSkeleton.buildSegments`의 `full.indexOf(x, cursor)` 순차 탐색 이식.
+
+    모든 needle이 순서대로·비중첩으로 발견되면 None, 아니면 실패한 인덱스를 반환한다.
+    (TS 원본은 `at === -1`에서 조용히 빈칸을 엉뚱한 위치에 붙인다 — 그 조건이 곧 부패다.)
+    """
+    cursor = 0
+    for i, needle in enumerate(needles):
+        if not isinstance(needle, str):
+            return i
+        at = full.find(needle, cursor)
+        if at == -1:
+            return i
+        cursor = at + len(needle)
+    return None
+
+
+def _validate_variant(variant: Any, loc: str, difficulty: str) -> list[str]:
+    """변형 1개의 렌더러 불변식 검사(V10~V14). 정상 경로에서는 §3.2 잠금 가드가 먼저 걸러낸다."""
+    v: list[str] = []
+    if not isinstance(variant, dict):
+        return [f"{loc}: 객체가 아님"]
+
+    full = variant.get("full_solution")
+    if not isinstance(full, str) or not full:
+        v.append(f"{loc}.full_solution: 비어있지 않은 문자열 필수")
+    if not isinstance(variant.get("static_output"), str):
+        v.append(f"{loc}.static_output: 문자열 필수")
+    if not isinstance(variant.get("reveal_on_complete"), bool):
+        v.append(f"{loc}.reveal_on_complete: 불리언 필수")
+
+    slots = variant.get("slots")
+    if not isinstance(slots, list) or not slots:
+        v.append(f"{loc}.slots: 비어있지 않은 배열 필수")
+        slots = []
+    answers: list[str] = []
+    for i, s in enumerate(slots):
+        if not isinstance(s, dict) or not isinstance(s.get("id"), str) or not s.get("id"):
+            v.append(f"{loc}.slots[{i}].id: 문자열 id 필수")
+        if not isinstance(s.get("answer"), str) or not s.get("answer"):
+            v.append(f"{loc}.slots[{i}].answer: 비어있지 않은 문자열 필수")
+        else:
+            answers.append(s["answer"])
+
+    split = variant.get("block_split")
+    blocks = split.get("blocks") if isinstance(split, dict) else None
+    if not isinstance(blocks, list) or not blocks:
+        v.append(f"{loc}.block_split.blocks: 비어있지 않은 배열 필수")
+        blocks = []
+    elif not all(isinstance(b, str) and b for b in blocks):
+        v.append(f"{loc}.block_split.blocks: 원소는 비어있지 않은 문자열이어야 함")
+        blocks = []
+
+    # V8 — hints는 표시 전용이지만 문자열로 렌더되므로 형식은 단언한다
+    hints = variant.get("hints")
+    if hints is not None:
+        if not isinstance(hints, list) or not all(
+            isinstance(h, str) and h.strip() for h in hints
+        ):
+            v.append(f"{loc}.hints: 비어있지 않은 문자열 배열이어야 함")
+
+    # V14 — distractors: medium 전용 + 정답 블록과 동수 + 정답과 비겹침
+    distractors = variant.get("distractors")
+    if distractors is not None:
+        if difficulty != "medium":
+            v.append(f"{loc}.distractors: medium 변형에만 존재할 수 있음(현재 {difficulty})")
+        if not isinstance(distractors, list) or not all(
+            isinstance(d, str) and d for d in distractors
+        ):
+            v.append(f"{loc}.distractors: 비어있지 않은 문자열 배열이어야 함")
+        elif blocks:
+            if len(distractors) != len(blocks):
+                v.append(
+                    f"{loc}.distractors: 정답 블록과 동수여야 함"
+                    f"({len(distractors)} != {len(blocks)})"
+                )
+            if set(distractors) & set(blocks):
+                v.append(f"{loc}.distractors: 정답 블록과 겹칠 수 없음")
+
+    if v or not isinstance(full, str):
+        return v  # 형식이 깨진 상태에서 앵커 계약을 검사하면 무의미한 위반이 쏟아진다
+
+    if _is_whole_cell(variant):
+        # V11 — whole 모드 정의 재단언(슬롯 1개 + 답 == full)
+        # V13 — blocks가 full_solution을 순서대로·비중첩 커버
+        fail = _sequential_anchor_failure(full, blocks)
+        if fail is not None:
+            v.append(
+                f"{loc}.block_split.blocks[{fail}]: whole 모드에서 full_solution을 "
+                f"순서대로·비중첩 커버하지 못함(팔레트 재구성 불가)"
+            )
+    else:
+        # V10 — inline 모드에서 팔레트는 슬롯 정답과 순서까지 동일해야 한다
+        if blocks and blocks != answers:
+            v.append(
+                f"{loc}.block_split.blocks: inline 모드에서는 slots[].answer와 "
+                f"순서까지 동일해야 함"
+            )
+        # V12 — 슬롯 앵커 순차 탐색(CodeSkeleton.buildSegments)
+        fail = _sequential_anchor_failure(full, answers)
+        if fail is not None:
+            v.append(
+                f"{loc}.slots[{fail}]: full_solution에서 앵커를 찾지 못함"
+                f"(코드 등장 순서와 불일치 — 빈칸이 엉뚱한 위치에 렌더됨)"
+            )
+    return v
+
+
+def validate_notebook(notebook: Any) -> list[str]:
+    """서버 최소 구조 단언(계약 §3.1). 위반 목록 반환(빈=통과).
+
+    `validate_concept`과 동일 철학이나 "부패"의 정의가 넓다 — 렌더러가 조용히
+    오작동하는 조건(앵커 유실·블록 불일치)이 전부 부패다.
+    """
+    v: list[str] = []
+    if not isinstance(notebook, dict):
+        return ["notebook: 객체가 아님"]
+    # V1
+    if notebook.get("schema_version") != "notebook.v1":
+        v.append("schema_version: 'notebook.v1'이어야 함")
+    # V2
+    cells = notebook.get("cells")
+    if not isinstance(cells, list) or not cells:
+        v.append("cells: 비어있지 않은 배열이어야 함")
+        return v
+
+    seen: set[str] = set()
+    for i, cell in enumerate(cells):
+        loc = f"cells[{i}]"
+        if not isinstance(cell, dict):
+            v.append(f"{loc}: 객체가 아님")
+            continue
+        # V3
+        cid = cell.get("id")
+        if not isinstance(cid, str) or not _CELL_ID_RE.match(cid):
+            v.append(f"{loc}.id: ^[A-Za-z0-9][A-Za-z0-9._-]{{0,79}}$ 형식의 id 필수")
+        else:
+            loc = f"cells[{cid}]"
+            if cid in seen:
+                v.append(f"{loc}.id: 문서 내 중복 id")
+            seen.add(cid)
+        # V4
+        ctype = cell.get("type")
+        if ctype not in _CELL_TYPES:
+            v.append(f"{loc}.type: code|markdown 중 하나여야 함")
+            continue
+
+        if ctype == "markdown":
+            source = cell.get("source")
+            # V5
+            if not isinstance(source, str) or not source.strip():
+                v.append(f"{loc}.source: 비어있지 않은 문자열 필수")
+                continue
+            # V9 — 산문 md 제한 스타일 스팬 게이트(개념과 같은 sanitize 표면)
+            for reason in _restricted_span_violations(source):
+                v.append(f"{loc}.source: {reason}")
+            continue
+
+        # V6
+        if not isinstance(cell.get("learning_objective"), str) or not cell[
+            "learning_objective"
+        ].strip():
+            v.append(f"{loc}.learning_objective: 비어있지 않은 문자열 필수")
+        if "intentional_error" in cell and not isinstance(cell["intentional_error"], bool):
+            v.append(f"{loc}.intentional_error: 불리언이어야 함")
+        # V7
+        impls = cell.get("implementations")
+        if not isinstance(impls, list) or not impls:
+            v.append(f"{loc}.implementations: 길이 1 이상의 배열 필수")
+            impls = []
+        archived = cell.get("archived_implementations")
+        if archived is not None and not isinstance(archived, list):
+            v.append(f"{loc}.archived_implementations: 배열이어야 함")
+            archived = []
+
+        for is_archived, group in ((False, impls), (True, archived or [])):
+            key = "archived_implementations" if is_archived else "implementations"
+            for j, impl in enumerate(group):
+                iloc = f"{loc}.{key}[{j}]"
+                if not isinstance(impl, dict):
+                    v.append(f"{iloc}: 객체가 아님")
+                    continue
+                # V15 — enum + 보존 전용 스택 게이트(archived[]에만 허용)
+                stack = impl.get("stack")
+                if stack not in STACKS:
+                    v.append(f"{iloc}.stack: 미등록 stack {stack!r}")
+                elif not is_archived and stack in PRESERVED_ONLY_STACKS:
+                    v.append(
+                        f"{iloc}.stack: {stack!r}는 보존 전용 — "
+                        f"archived_implementations[]에만 올 수 있음"
+                    )
+                role = impl.get("role")
+                if role not in IMPLEMENTATION_ROLES:
+                    v.append(f"{iloc}.role: practice|scratch 중 하나여야 함")
+                variants = impl.get("variants")
+                if not isinstance(variants, dict) or not variants:
+                    v.append(f"{iloc}.variants: 비어있지 않은 객체 필수")
+                    continue
+                for diff, variant in variants.items():
+                    if diff not in DIFFICULTY_ORDER:
+                        v.append(f"{iloc}.variants.{diff}: easy|medium|hard 중 하나여야 함")
+                        continue
+                    v += _validate_variant(variant, f"{iloc}.variants.{diff}", diff)
+                # V16은 경고(반려 아님) — §4.2가 hard 생략을 운영상 허용하므로 저장을 막지 않는다.
+    return v
+
+
+def notebook_locked_changes(stored: dict[str, Any], submitted: dict[str, Any]) -> list[dict]:
+    """§3.2 잠금 필드 diff 가드 — 변경된 잠금 경로 목록(빈=통과).
+
+    Python dict 구조 비교라 키 순서에 영향받지 않는다(개념 D7의 정규화 문제가 여기선
+    비교 방식 선택만으로 해소된다 — 계약 §3.2/§4.3).
+    """
+    changes: list[dict[str, Any]] = []
+
+    def add(path: str, was: Any, now: Any) -> None:
+        changes.append({"path": path, "stored": was, "submitted": now})
+
+    if stored.get("schema_version") != submitted.get("schema_version"):
+        add("schema_version", stored.get("schema_version"), submitted.get("schema_version"))
+
+    s_cells = [c for c in (stored.get("cells") or []) if isinstance(c, dict)]
+    r_cells = [c for c in (submitted.get("cells") or []) if isinstance(c, dict)]
+
+    # 코드 셀의 집합·상대 순서는 불변(흐름형 노트북의 상태 승계 전제)
+    s_code = [c.get("id") for c in s_cells if c.get("type") == "code"]
+    r_code = [c.get("id") for c in r_cells if c.get("type") == "code"]
+    if s_code != r_code:
+        add("cells[].code_cell_order", s_code, r_code)
+        return changes  # 코드 셀 대응이 깨지면 이하 비교는 무의미한 노이즈다
+
+    s_by_id = {c.get("id"): c for c in s_cells}
+    for r in r_cells:
+        cid = r.get("id")
+        s = s_by_id.get(cid)
+        if s is None:  # 신규 셀 — markdown 추가만 허용(code 신규는 위 순서 비교가 이미 차단)
+            if r.get("type") != "markdown":
+                add(f"cells[{cid}].type", None, r.get("type"))
+            continue
+        if s.get("type") != r.get("type"):
+            add(f"cells[{cid}].type", s.get("type"), r.get("type"))
+            continue
+        if s.get("type") != "code":
+            continue
+
+        base = f"cells[{cid}]"
+        if bool(s.get("intentional_error", False)) != bool(r.get("intentional_error", False)):
+            add(f"{base}.intentional_error", s.get("intentional_error"), r.get("intentional_error"))
+        if s.get("archived_implementations") != r.get("archived_implementations"):
+            add(
+                f"{base}.archived_implementations",
+                s.get("archived_implementations"),
+                r.get("archived_implementations"),
+            )
+
+        s_impls = s.get("implementations") or []
+        r_impls = r.get("implementations") or []
+        if len(s_impls) != len(r_impls):
+            add(f"{base}.implementations", len(s_impls), len(r_impls))
+            continue
+        for i, (si, ri) in enumerate(zip(s_impls, r_impls)):
+            iloc = f"{base}.implementations[{i}]"  # 인덱스 = 탭 표시 순서(잠금)
+            if not isinstance(ri, dict):
+                add(iloc, si, ri)
+                continue
+            for k in ("stack", "role"):
+                if si.get(k) != ri.get(k):
+                    add(f"{iloc}.{k}", si.get(k), ri.get(k))
+            sv = si.get("variants") or {}
+            rv = ri.get("variants") if isinstance(ri.get("variants"), dict) else {}
+            if set(sv) != set(rv):
+                add(f"{iloc}.variants", sorted(sv), sorted(rv))
+                continue
+            for diff in sv:
+                s_var, r_var = sv[diff], rv[diff]
+                if not isinstance(r_var, dict):
+                    add(f"{iloc}.variants.{diff}", s_var, r_var)
+                    continue
+                for f in _LOCKED_VARIANT_FIELDS:
+                    # 키 생략과 null 명시는 동일 취급(§2.2 — variant_to_dict가 None이면 키 생략)
+                    if s_var.get(f) != r_var.get(f):
+                        add(f"{iloc}.variants.{diff}.{f}", s_var.get(f), r_var.get(f))
+    return changes
+
+
+def notebook_binds_violations(concept: Any, removed_cell_ids: set[str]) -> list[str]:
+    """D-6 — 삭제되는 셀을 개념 섹션 `binds_cells`가 참조 중이면 위반(교차 불변식)."""
+    v: list[str] = []
+    if not removed_cell_ids or not isinstance(concept, dict):
+        return v
+    for section in concept.get("sections") or []:
+        if not isinstance(section, dict):
+            continue
+        sid = section.get("id")
+        for bound in section.get("binds_cells") or []:
+            if bound in removed_cell_ids:
+                v.append(
+                    f"cells[{bound}]: 개념 섹션 {sid}.binds_cells가 참조 중 — "
+                    f"먼저 개념에서 참조를 제거하세요"
+                )
+    return v
+
+
+def _notebook_export_path(lesson: Lesson) -> Path:
+    """git dual-write 대상: {content_dir}/{track}/{slug}/notebook.json (§5.1)."""
+    track_key = lesson.lesson_id.split(".", 1)[0]
+    return Path(get_settings().content_dir) / track_key / lesson.slug / "notebook.json"
+
+
+def _serialize_notebook(doc: Any) -> str:
+    """seed 왕복 규약(2-스페이스·ensure_ascii=False·末尾 개행). 정준 키 순서는
+    `get_notebook_doc`의 조립 순서가 이미 보장하므로 별도 정규화 함수를 두지 않는다(§4.3)."""
+    return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+
+
+def _export_notebook_file(lesson: Lesson, doc: Any) -> Path:
+    """notebook.json 원자적 재작성(temp write → os.replace). 실패 시 예외 전파."""
+    path = _notebook_export_path(lesson)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".notebook-", suffix=".json.tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(_serialize_notebook(doc))
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    return path
+
+
+async def edit_notebook(
+    db: AsyncSession,
+    lesson_key: str,
+    user: User,
+    notebook_doc: Any,
+    expected_updated_at: str | None,
+) -> dict[str, Any]:
+    """PUT /lessons/{lesson_key}/notebook — 전체 문서 교체 + git dual-write + 감사.
+
+    쓰기 순서는 계약 §4.1 그대로. **`lessons` 행은 어느 단계에서도 쓰지 않는다**(D-B) —
+    `TimestampMixin.onupdate` 때문에 건드리기만 해도 개념 편집 토큰이 밀린다.
+    """
+    lesson = await get_visible_lesson(db, lesson_key, user)  # 404 LESSON_NOT_FOUND
+
+    # 2. 상태 가드
+    if lesson.status not in _EDITABLE_STATUSES:
+        raise ApiError(
+            409,
+            "EDIT_FORBIDDEN_STATUS",
+            f"'{lesson.status}' 상태는 인라인 편집할 수 없습니다(draft/in_review만).",
+            detail={"status": lesson.status},
+        )
+
+    # 3. notebook 행 — 신규 생성은 슬라이스4 범위 밖(§7)
+    notebook = await db.scalar(select(Notebook).where(Notebook.lesson_id == lesson.id))
+    if notebook is None:
+        raise ApiError(404, "NOTEBOOK_NOT_FOUND", f"노트북이 없습니다: {lesson.lesson_id}")
+
+    # 4. 낙관적 잠금(advisory) — 토큰 소스는 notebooks.updated_at (D-A)
+    if expected_updated_at is not None:
+        current_iso = notebook.updated_at.isoformat() if notebook.updated_at else None
+        expected_dt = _parse_instant(expected_updated_at)
+        if (
+            expected_dt is None
+            or notebook.updated_at is None
+            or expected_dt != notebook.updated_at
+        ):
+            raise ApiError(
+                409,
+                "EDIT_CONFLICT",
+                "다른 세션이 먼저 저장했습니다. 최신본을 다시 불러온 뒤 재시도하세요.",
+                detail={"updated_at": current_iso},
+            )
+
+    # 5. 구조 검증
+    violations = validate_notebook(notebook_doc)
+    if violations:
+        raise ApiError(
+            422,
+            "NOTEBOOK_INVALID",
+            "노트북 문서 구조 검증에 실패했습니다.",
+            detail={"violations": violations},
+        )
+
+    # 6. 잠금 필드 diff 가드 + binds_cells 교차 가드
+    stored = await get_notebook_doc(db, lesson, viewer=None)
+    changes = notebook_locked_changes(stored, notebook_doc)
+    if changes:
+        raise ApiError(
+            422,
+            "NOTEBOOK_LOCKED_FIELD_MODIFIED",
+            "편집할 수 없는 영역이 변경된 상태로 전송되었습니다.",
+            detail={"changes": changes},
+        )
+    removed = {c["id"] for c in stored["cells"]} - {c["id"] for c in notebook_doc["cells"]}
+    binds = notebook_binds_violations(lesson.concept, removed)
+    if binds:
+        raise ApiError(
+            422, "NOTEBOOK_INVALID", "노트북 문서 구조 검증에 실패했습니다.",
+            detail={"violations": binds},
+        )
+
+    # 7~8. 셀·변형 저장(공용 writer) + 토큰 명시 전진(D-C)
+    track_key = lesson.lesson_id.split(".", 1)[0]
+    await write_notebook_cells(
+        db, notebook, track=track_key, slug=lesson.slug, cells=notebook_doc["cells"]
+    )
+    now = datetime.now(timezone.utc)
+    # 셀만 바뀌면 notebooks 행은 UPDATE되지 않아 onupdate가 발화하지 않는다 → 토큰이
+    # 전진하지 않아 낙관적 잠금이 조용히 무력화된다. 명시 지정이 필수(D-C).
+    notebook.updated_at = now
+    notebook.updated_by = user.id
+    await db.flush()
+
+    # 10. 재조립 — 응답·git 파일·다음 GET이 전부 이 함수의 출력이라 삼자가 정의상 일치(§4.3)
+    doc = await get_notebook_doc(db, lesson, viewer=None)
+
+    # 11. git dual-write — 실패 시 DB 롤백 + 507(파일이 내구 소스, DB는 서빙 캐시)
+    try:
+        _export_notebook_file(lesson, doc)
+    except Exception as e:  # noqa: BLE001
+        await db.rollback()
+        raise ApiError(
+            507,
+            "CONTENT_EXPORT_FAILED",
+            "콘텐츠 파일 내보내기에 실패해 저장을 취소했습니다.",
+            detail={"reason": str(e)},
+        ) from e
+
+    # 12. 감사 — 개념의 content_edited와 구분(§7)
+    db.add(
+        AuditLog(
+            actor_id=user.id,
+            action="notebook_edited",
+            resource=f"lesson:{lesson.lesson_id}",
+            detail={"content_version": lesson.content_version},
+        )
+    )
+    await db.commit()
+
+    return {
+        "lesson_id": lesson.lesson_id,
+        "status": lesson.status,  # 편집으로 불변(발행 경계 소유)
+        "content_version": lesson.content_version,  # 미증분
+        "updated_at": now.isoformat(),  # 다음 저장의 expected_updated_at
+        "notebook": doc,
     }
 
 

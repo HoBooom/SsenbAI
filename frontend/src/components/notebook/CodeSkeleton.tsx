@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import type { SlotResult } from "@/lib/types";
 import type { DropPosition } from "@/lib/cell";
+import { useConceptEdit } from "@/components/lesson/edit/ConceptEditContext";
+import { LockBadge } from "@/components/lesson/edit/LockBadge";
 
 type Mode = "inline" | "whole";
 
@@ -28,9 +30,17 @@ export function CodeSkeleton({
   mode,
   onSlotClick,
 }: CodeSkeletonProps) {
+  // 편집 모드에서는 배치 조작을 막는다(계약 §6.2) — 편집 중 슬롯을 건드리는 것은
+  // 의미가 없고 오조작만 유발한다. 코드·빈칸은 잠금 필드이므로 배지도 여기 하나만
+  // 붙인다(problem 모드에서 셀당 배지 1개 원칙, 계약 §1.3).
+  const { editing } = useConceptEdit();
+  const click = editing ? () => {} : onSlotClick;
+
   if (mode === "whole") {
     return (
-      <div className="rounded-md border border-hairline bg-canvas p-3">
+      // 출력 프레임(CellOutput)과 같은 잉크 테두리 — 코드↔출력이 한 실행 단위로 읽힌다
+      <div className="relative rounded-slot border border-muted bg-canvas p-3">
+        <LockBadge label="코드 원본" />
         <p className="mb-2.5 text-[12px] text-faint">
           블록을 올바른 순서로 배치해 셀 전체를 재구성하세요.
         </p>
@@ -41,7 +51,8 @@ export function CodeSkeleton({
               index={i}
               value={placements[i]}
               result={slotResults?.[i] ?? null}
-              onClick={() => onSlotClick(i)}
+              onClick={() => click(i)}
+              locked={editing}
               block
               ordinal={i + 1}
             />
@@ -54,7 +65,8 @@ export function CodeSkeleton({
   const segments = buildSegments(fullSolution, positions);
 
   return (
-    <pre className="ssb-scroll m-0 min-w-0 overflow-x-auto rounded-md border border-hairline bg-canvas p-3.5 font-mono text-[12.5px] leading-[1.7] text-ink">
+    <pre className="ssb-scroll relative m-0 min-w-0 overflow-x-auto rounded-slot border border-muted bg-canvas p-3.5 font-mono text-[12.5px] leading-[1.7] text-ink">
+      <LockBadge label="코드 원본" />
       {segments.map((seg, i) =>
         seg.type === "text" ? (
           <span key={i}>{seg.text}</span>
@@ -64,7 +76,8 @@ export function CodeSkeleton({
             index={seg.index}
             value={placements[seg.index]}
             result={slotResults?.[seg.index] ?? null}
-            onClick={() => onSlotClick(seg.index)}
+            onClick={() => click(seg.index)}
+            locked={editing}
           />
         )
       )}
@@ -96,6 +109,7 @@ function SlotBox({
   value,
   result,
   onClick,
+  locked = false,
   block = false,
   ordinal,
 }: {
@@ -103,6 +117,8 @@ function SlotBox({
   value: string | null;
   result: SlotResult | null;
   onClick: () => void;
+  /** 편집 모드 — 클릭 비활성화 */
+  locked?: boolean;
   block?: boolean;
   ordinal?: number;
 }): ReactNode {
@@ -121,7 +137,11 @@ function SlotBox({
 
   if (block) {
     return (
-      <button onClick={onClick} className={`flex w-full items-start gap-2 text-left ${common} ${tone}`}>
+      <button
+        onClick={onClick}
+        disabled={locked}
+        className={`flex w-full items-start gap-2 text-left ${common} ${tone} ${locked ? "cursor-default active:scale-100" : ""}`}
+      >
         <span className="shrink-0 text-[11px] text-faint">{ordinal}.</span>
         {filled ? (
           <span className="whitespace-pre-wrap">{value}</span>
@@ -138,7 +158,8 @@ function SlotBox({
   return (
     <button
       onClick={onClick}
-      className={`mx-0.5 inline-flex ${common} ${tone}`}
+      disabled={locked}
+      className={`mx-0.5 inline-flex ${common} ${tone} ${locked ? "cursor-default active:scale-100" : ""}`}
       aria-label={`빈칸 ${index + 1}`}
     >
       {filled ? value : <span className="text-[11.5px]">⬚ 빈칸</span>}

@@ -40,7 +40,6 @@ from app.core.security import hash_password  # noqa: E402
 from app.domains.auth.models import AuthIdentity  # noqa: E402
 from app.domains.curriculum import service as curriculum_service  # noqa: E402
 from app.domains.curriculum.models import (  # noqa: E402
-    Cell,
     CellVariant,
     ContentVersion,
     Course,
@@ -48,10 +47,17 @@ from app.domains.curriculum.models import (  # noqa: E402
     Notebook,
     Track,
 )
-from app.domains.curriculum.schemas import CurriculumDoc, LessonDoc, NewsDoc  # noqa: E402
+from app.domains.curriculum.schemas import (  # noqa: E402
+    IMPLEMENTATION_ROLES,
+    PRESERVED_ONLY_STACKS,
+    STACKS,
+    CurriculumDoc,
+    LessonDoc,
+    NewsDoc,
+)
+from app.domains.curriculum.writer import write_notebook_cells  # noqa: E402
 from app.domains.ops.models import NewsItem  # noqa: E402
 from app.domains.users.models import User  # noqa: E402
-from app.shared.ltree import lesson_cell_path  # noqa: E402
 
 CONTENT_DIR = ROOT_DIR / "_workspace" / "content"
 LESSON_DIR = CONTENT_DIR / "cv" / "image-classifier-cnn"
@@ -78,6 +84,74 @@ def _load_optional(path: Path) -> Any | None:
     return _load(path) if path.exists() else None
 
 
+# ---------- 레거시 어댑터 (계약 §3.4 / D3) ----------
+# 저장소의 모든 픽스처가 implementations[]로 이관되면 이 블록을 통째로 삭제한다.
+# 현재 저장소 픽스처는 전부 이관 완료 상태이며, 이 어댑터는 미이관 외부 픽스처용 안전망이다.
+_LEGACY_FRAMEWORK_ORDER = ("numpy", "pytorch", "tensorflow")
+_LEGACY_ROLE = {"numpy": "scratch"}  # 그 외 전부 practice — content-schema §4.0 이관 규칙
+
+
+def normalize_notebook_doc(doc: dict[str, Any] | None) -> dict[str, Any] | None:
+    """입력 2형태(frameworks{} | implementations[]) → 내부 1형태(implementations[]).
+
+    이미 implementations[]인 문서는 그대로 반환한다(무연산). frameworks{}만 있는
+    문서는 등록 순서대로 배열화하되 archived 판단은 하지 않는다 — 어떤 구현을
+    보존·미렌더로 둘지는 저작 결정이며 코드가 추측하지 않는다(계약 D4).
+
+    적재와 왕복 검증이 **같은 정규화 결과**를 봐야 무손실이 성립하므로,
+    픽스처 로드 직후 1회만 적용한다.
+    """
+    if doc is None:
+        return None
+    for cell in doc.get("cells", []):
+        if cell.get("type") != "code":
+            continue
+        has_impl = "implementations" in cell
+        has_legacy = "frameworks" in cell
+        if has_impl and has_legacy:
+            raise RuntimeError(
+                f"셀 {cell.get('id')}: implementations[]와 frameworks{{}}가 공존 — 이중 형태 금지"
+            )
+        if has_impl:
+            _assert_stacks(cell["id"], cell["implementations"], archived=False)
+            _assert_stacks(cell["id"], cell.get("archived_implementations", []), archived=True)
+            continue
+        if not has_legacy:
+            continue
+        fws = cell.pop("frameworks")
+        ordered = [f for f in _LEGACY_FRAMEWORK_ORDER if f in fws]
+        ordered += sorted(k for k in fws if k not in _LEGACY_FRAMEWORK_ORDER)
+        cell["implementations"] = [
+            {
+                "stack": stack,
+                "role": _LEGACY_ROLE.get(stack, "practice"),
+                "variants": fws[stack]["variants"],
+            }
+            for stack in ordered
+        ]
+        _assert_stacks(cell["id"], cell["implementations"], archived=False)
+    return doc
+
+
+def _assert_stacks(cell_id: str, impls: list[dict[str, Any]], *, archived: bool) -> None:
+    """저작 게이트 — 위반 시 시드 실패(= 게이트 반려).
+
+    등록 enum 검사는 archived 여부와 무관한 단일 규칙이다. 그 위에 보존 전용 스택
+    (content-schema §4.0 — 신규 저작 금지)은 archived_implementations[]에만 허용한다.
+    """
+    for impl in impls:
+        stack = impl.get("stack")
+        if impl.get("role") not in IMPLEMENTATION_ROLES:
+            raise RuntimeError(f"셀 {cell_id}: 미등록 role {impl.get('role')!r}")
+        if stack not in STACKS:
+            raise RuntimeError(f"셀 {cell_id}: 미등록 stack {stack!r}")
+        if not archived and stack in PRESERVED_ONLY_STACKS:
+            raise RuntimeError(
+                f"셀 {cell_id}: {stack!r}는 보존 전용 스택 — 신규 저작 금지. "
+                f"기존 저작분은 archived_implementations[]로만 유지할 수 있다(content-schema §4.0)."
+            )
+
+
 def discover_content_lessons() -> list[dict[str, Any]]:
     """`_workspace/content/{track}/{slug}/lesson.json` 스캔 — 콘텐츠가 저작된 모든 레슨.
 
@@ -96,10 +170,13 @@ def discover_content_lessons() -> list[dict[str, Any]]:
                 "dir": str(d),
                 "lesson": _load(lesson_path),
                 "concept": concept,
-                "notebook": _load_optional(d / "notebook.json"),
+                "notebook": normalize_notebook_doc(_load_optional(d / "notebook.json")),
                 "applied": _load_optional(d / "applied.json"),
                 "viz": viz,
                 "viz_assets": load_viz_assets(d, viz),
+                # golden/ 실재 = manifest의 golden 선언 근거(0012). MVP는 골든 미사용이므로
+                # 신규 저작 레슨에는 이 디렉터리가 없다.
+                "has_golden": (d / "golden").is_dir(),
             }
         )
     return bundles
@@ -189,17 +266,35 @@ def validate_viz_frames(d: Path, item: dict[str, Any]) -> None:
         raise RuntimeError(f"{d.name}/{viz_id}: frames.source(.py) 미실재 — 렌더 소스 커밋 필수")
 
 
+def _assert_related_lessons(bundles: list[dict[str, Any]]) -> None:
+    """related_lessons는 저작 콘텐츠가 실재하는 레슨만 가리킨다(content-schema §2) —
+    학습 페이지가 대상 개념 문서를 탭으로 띄우므로 스텁 참조는 즉시 깨진 링크다."""
+    authored = {b["lesson"]["lesson_id"] for b in bundles}
+    for b in bundles:
+        key = b["lesson"]["lesson_id"]
+        for ref in b["lesson"]["metadata"].get("related_lessons") or []:
+            target = ref.get("lesson_id")
+            if target not in authored:
+                raise RuntimeError(
+                    f"{key}: related_lessons가 저작되지 않은 레슨을 가리킴 — {target!r}"
+                )
+            if target == key:
+                raise RuntimeError(f"{key}: related_lessons 자기 참조")
+
+
 def load_fixtures() -> dict[str, Any]:
     news_path = next((p for p in NEWS_CANDIDATES if p.exists()), None)
     if news_path is None:
         raise FileNotFoundError(f"news.json not found in {[str(p) for p in NEWS_CANDIDATES]}")
+    content_lessons = discover_content_lessons()
+    _assert_related_lessons(content_lessons)
     return {
         "curriculum": _load(CONTENT_DIR / "curriculum.json"),
-        "content_lessons": discover_content_lessons(),
+        "content_lessons": content_lessons,
         # 레거시 키(테스트 호환) — 레퍼런스 레슨
         "lesson": _load(LESSON_DIR / "lesson.json"),
         "concept": _load(LESSON_DIR / "concept.json"),
-        "notebook": _load(LESSON_DIR / "notebook.json"),
+        "notebook": normalize_notebook_doc(_load(LESSON_DIR / "notebook.json")),
         "applied": _load(LESSON_DIR / "applied.json"),
         "viz": _load(LESSON_DIR / "visualizations" / "index.json"),
         "news": _load(news_path),
@@ -328,12 +423,15 @@ async def seed_content_lesson(db: AsyncSession, bundle: dict[str, Any]) -> None:
             f"lesson.json metadata={meta['status']!r} (두 픽스처를 동기화하라)"
         )
     lesson.tags = meta["tags"]
+    # 선택 키 — 없으면 NULL로 되돌려 왕복 시 키 생략을 보존한다(0014)
+    lesson.related_lessons = meta.get("related_lessons")
     lesson.status = meta["status"]
     lesson.content_version = meta["content_version"]
     lesson.concept = bundle["concept"]
     lesson.applied = bundle["applied"]
     lesson.viz_index = bundle["viz"]
     lesson.viz_assets = bundle["viz_assets"]
+    lesson.has_golden = bundle["has_golden"]
     await db.flush()
 
     notebook = await db.scalar(select(Notebook).where(Notebook.lesson_id == lesson.id))
@@ -349,50 +447,15 @@ async def seed_content_lesson(db: AsyncSession, bundle: dict[str, Any]) -> None:
         db.add(notebook)
         await db.flush()
 
-    for pos, cell_doc in enumerate(bundle["notebook"]["cells"]):
-        values = dict(
-            type=cell_doc["type"],
-            position=pos,
-            source=cell_doc.get("source"),
-            intentional_error=cell_doc.get("intentional_error", False),
-            learning_objective=cell_doc.get("learning_objective"),
-            path=lesson_cell_path(meta["track"], meta["slug"], cell_doc["id"]),
-        )
-        cell = await db.scalar(
-            select(Cell).where(Cell.notebook_id == notebook.id, Cell.cell_key == cell_doc["id"])
-        )
-        if cell is None:
-            cell = Cell(notebook_id=notebook.id, cell_key=cell_doc["id"], **values)
-            db.add(cell)
-            await db.flush()
-        else:
-            for k, v in values.items():
-                setattr(cell, k, v)
-
-        for fw, fw_doc in cell_doc.get("frameworks", {}).items():
-            for diff, var in fw_doc["variants"].items():
-                # 원본 variant dict 보존 적재 — optional 키(distractors/hints)는 없으면 NULL
-                v_values = dict(
-                    full_solution=var["full_solution"],
-                    slots=var["slots"],
-                    block_split=var["block_split"],
-                    distractors=var.get("distractors"),
-                    static_output=var["static_output"],
-                    reveal_on_complete=var["reveal_on_complete"],
-                    hints=var.get("hints"),
-                )
-                row = await db.scalar(
-                    select(CellVariant).where(
-                        CellVariant.cell_id == cell.id,
-                        CellVariant.framework == fw,
-                        CellVariant.difficulty == diff,
-                    )
-                )
-                if row is None:
-                    db.add(CellVariant(cell_id=cell.id, framework=fw, difficulty=diff, **v_values))
-                else:
-                    for k, v in v_values.items():
-                        setattr(row, k, v)
+    # 셀·변형 적재 + 프루닝은 공용 writer가 소유한다(§4.2) — 인라인 편집(edit_notebook)과
+    # 같은 함수를 호출해야 시드본과 편집본이 갈라지지 않는다.
+    await write_notebook_cells(
+        db,
+        notebook,
+        track=meta["track"],
+        slug=meta["slug"],
+        cells=bundle["notebook"]["cells"],
+    )
 
     await _upsert_content_version(db, lesson, meta)
 
@@ -678,6 +741,23 @@ async def verify_roundtrip(db: AsyncSession, fixtures: dict[str, Any]) -> list[s
     news_doc = await curriculum_service.get_news_doc(db)
     NewsDoc.model_validate(news_doc)  # news는 날짜를 ISO로 정규화하므로 shape만 검증
 
+    diffs += await verify_implementation_invariant(db)
+    return diffs
+
+
+async def verify_implementation_invariant(db: AsyncSession) -> list[str]:
+    """계약 §2.4 불변식 — 같은 (cell_id, stack)의 모든 행이 동일한 role·position·archived.
+
+    별도 `cell_implementations` 테이블을 두지 않은 대가로 이 불변식을 시드가 단언한다.
+    """
+    diffs: list[str] = []
+    seen: dict[tuple[Any, str], tuple[str, int, bool]] = {}
+    for row in await db.scalars(select(CellVariant)):
+        key = (row.cell_id, row.stack)
+        meta = (row.role, row.position, bool(row.archived))
+        if key in seen and seen[key] != meta:
+            diffs.append(f"implementation invariant: {key} — {seen[key]} != {meta}")
+        seen[key] = meta
     return diffs
 
 

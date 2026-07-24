@@ -1,0 +1,521 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "ml-13-01-pca-fit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "표준화한 Optical Digits 표현에서 두 주성분을 찾습니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_digits(return_X_y=True)\nX_scaled = StandardScaler().fit_transform(X)\npca = PCA(n_components=2, random_state=42).fit(X_scaled)\nprint(pca.explained_variance_ratio_.round(4).tolist())\nprint(pca.components_.shape)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "X_scaled = StandardScaler().fit_transform(X)\npca = PCA(n_components=2, random_state=42).fit(X_scaled)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(pca.explained_variance_ratio_.round(4).tolist())\nprint(pca.components_.shape)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)",
+                  "X_scaled = StandardScaler().fit_transform(X)\npca = PCA(n_components=2, random_state=42).fit(X_scaled)",
+                  "print(pca.explained_variance_ratio_.round(4).tolist())\nprint(pca.components_.shape)"
+                ]
+              },
+              "static_output": "[0.1203, 0.0956]\n(2, 64)",
+              "reveal_on_complete": true,
+              "hints": [
+                "64개 열을 같은 기준으로 맞춘 뒤 정확히 두 축을 fit합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-01-pca-transform",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "같은 PCA artifact로 새 표본 좌표를 계산합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_digits(return_X_y=True)\nX_scaled = StandardScaler().fit_transform(X)\npca = PCA(n_components=2, random_state=42).fit(X_scaled)\nZ = pca.transform(X_scaled[:5])\nprint(np.round(Z, 3).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)\nX_scaled = StandardScaler().fit_transform(X)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "pca = PCA(n_components=2, random_state=42).fit(X_scaled)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "Z = pca.transform(X_scaled[:5])\nprint(np.round(Z, 3).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)\nX_scaled = StandardScaler().fit_transform(X)",
+                  "pca = PCA(n_components=2, random_state=42).fit(X_scaled)",
+                  "Z = pca.transform(X_scaled[:5])\nprint(np.round(Z, 3).tolist())"
+                ]
+              },
+              "static_output": "[[-1.914, -0.955], [-0.589, 0.925], [-1.302, -0.317], [3.021, -0.869], [-4.529, -1.093]]",
+              "reveal_on_complete": true,
+              "hints": [
+                "fit된 평균·scale·components를 그대로 재사용합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-02-reconstruction",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "20개 성분의 누적 분산과 복원 오차를 계산합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\n\nX, y = load_digits(return_X_y=True)\nX = X / 16.0\npca = PCA(n_components=20, random_state=42)\nZ = pca.fit_transform(X)\nX_hat = pca.inverse_transform(Z)\nprint(f\"variance {pca.explained_variance_ratio_.sum():.4f}\")\nprint(f\"mse {np.mean((X - X_hat) ** 2):.5f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)\nX = X / 16.0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "pca = PCA(n_components=20, random_state=42)\nZ = pca.fit_transform(X)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "X_hat = pca.inverse_transform(Z)\nprint(f\"variance {pca.explained_variance_ratio_.sum():.4f}\")\nprint(f\"mse {np.mean((X - X_hat) ** 2):.5f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)\nX = X / 16.0",
+                  "pca = PCA(n_components=20, random_state=42)\nZ = pca.fit_transform(X)",
+                  "X_hat = pca.inverse_transform(Z)\nprint(f\"variance {pca.explained_variance_ratio_.sum():.4f}\")\nprint(f\"mse {np.mean((X - X_hat) ** 2):.5f}\")"
+                ]
+              },
+              "static_output": "variance 0.8943\nmse 0.00775",
+              "reveal_on_complete": true,
+              "hints": [
+                "분산과 MSE를 같은 fit에서 계산하되 서로 다른 의미로 읽습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-02-component-table",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "성분 수에 따른 분산·복원 trade-off를 표로 만듭니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\n\nX, y = load_digits(return_X_y=True)\nX = X / 16.0\nfor k in [5, 10, 20, 40]:\n    pca = PCA(n_components=k, random_state=42)\n    Z = pca.fit_transform(X)\n    mse = np.mean((X - pca.inverse_transform(Z)) ** 2)\n    print(f\"{k} var={pca.explained_variance_ratio_.sum():.3f} mse={mse:.4f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)\nX = X / 16.0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "for k in [5, 10, 20, 40]:\n    pca = PCA(n_components=k, random_state=42)\n    Z = pca.fit_transform(X)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    mse = np.mean((X - pca.inverse_transform(Z)) ** 2)\n    print(f\"{k} var={pca.explained_variance_ratio_.sum():.3f} mse={mse:.4f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)\nX = X / 16.0",
+                  "for k in [5, 10, 20, 40]:\n    pca = PCA(n_components=k, random_state=42)\n    Z = pca.fit_transform(X)",
+                  "    mse = np.mean((X - pca.inverse_transform(Z)) ** 2)\n    print(f\"{k} var={pca.explained_variance_ratio_.sum():.3f} mse={mse:.4f}\")"
+                ]
+              },
+              "static_output": "5 var=0.545 mse=0.0334\n10 var=0.738 mse=0.0192\n20 var=0.894 mse=0.0078\n40 var=0.988 mse=0.0009",
+              "reveal_on_complete": true,
+              "hints": [
+                "동일 데이터와 동일 순서에서 k만 바꿉니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-03-tsne-map",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "고정 t-SNE 지도의 좌표와 trustworthiness를 확인합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import load_digits\nfrom sklearn.manifold import TSNE, trustworthiness\n\nX, y = load_digits(return_X_y=True)\nA = X[:200] / 16.0\nZ = TSNE(n_components=2, perplexity=30, init=\"pca\",\n         learning_rate=\"auto\", max_iter=500, random_state=42,\n         method=\"barnes_hut\", n_jobs=1).fit_transform(A)\ncoords = [[round(float(v), 3) for v in row] for row in Z[:2]]\nprint(coords)\nprint(f\"trust {trustworthiness(A, Z, n_neighbors=5):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)\nA = X[:200] / 16.0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "Z = TSNE(n_components=2, perplexity=30, init=\"pca\",\n         learning_rate=\"auto\", max_iter=500, random_state=42,\n         method=\"barnes_hut\", n_jobs=1).fit_transform(A)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "coords = [[round(float(v), 3) for v in row] for row in Z[:2]]\nprint(coords)\nprint(f\"trust {trustworthiness(A, Z, n_neighbors=5):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)\nA = X[:200] / 16.0",
+                  "Z = TSNE(n_components=2, perplexity=30, init=\"pca\",\n         learning_rate=\"auto\", max_iter=500, random_state=42,\n         method=\"barnes_hut\", n_jobs=1).fit_transform(A)",
+                  "coords = [[round(float(v), 3) for v in row] for row in Z[:2]]\nprint(coords)\nprint(f\"trust {trustworthiness(A, Z, n_neighbors=5):.3f}\")"
+                ]
+              },
+              "static_output": "[[11.41, -13.638], [2.014, -3.074]]\ntrust 0.994",
+              "reveal_on_complete": true,
+              "hints": [
+                "환경·seed·perplexity·iteration·subset을 모두 고정합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-03-perplexity",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "두 perplexity의 국소 보존을 같은 조건에서 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import load_digits\nfrom sklearn.manifold import TSNE, trustworthiness\n\nX, y = load_digits(return_X_y=True)\nA = X[:200] / 16.0\nfor perplexity in [10, 30]:\n    Z = TSNE(n_components=2, perplexity=perplexity, init=\"pca\",\n             learning_rate=\"auto\", max_iter=500, random_state=42,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)\n    first = [round(float(v), 3) for v in Z[0]]\n    score = trustworthiness(A, Z, n_neighbors=5)\n    print(perplexity, first, f\"trust={score:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)\nA = X[:200] / 16.0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "for perplexity in [10, 30]:\n    Z = TSNE(n_components=2, perplexity=perplexity, init=\"pca\",\n             learning_rate=\"auto\", max_iter=500, random_state=42,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    first = [round(float(v), 3) for v in Z[0]]\n    score = trustworthiness(A, Z, n_neighbors=5)\n    print(perplexity, first, f\"trust={score:.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)\nA = X[:200] / 16.0",
+                  "for perplexity in [10, 30]:\n    Z = TSNE(n_components=2, perplexity=perplexity, init=\"pca\",\n             learning_rate=\"auto\", max_iter=500, random_state=42,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)",
+                  "    first = [round(float(v), 3) for v in Z[0]]\n    score = trustworthiness(A, Z, n_neighbors=5)\n    print(perplexity, first, f\"trust={score:.3f}\")"
+                ]
+              },
+              "static_output": "10 [6.285, -30.658] trust=0.995\n30 [11.41, -13.638] trust=0.994",
+              "reveal_on_complete": true,
+              "hints": [
+                "perplexity 외의 모든 조건을 동일하게 둡니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-04-fuzzy-concept",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "kNN 거리에서 fuzzy 연결 직관을 계산합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.neighbors import NearestNeighbors\n\nP = np.array([[0,0],[1,0],[0,2],[3,0],[3,3]], dtype=float)\nmodel = NearestNeighbors(n_neighbors=3).fit(P)\ndist, index = model.kneighbors(P)\nweights = np.exp(-dist[0, 1:])\nprint(index[0].tolist())\nprint(dist[0].round(3).tolist())\nprint(weights.round(3).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "P = np.array([[0,0],[1,0],[0,2],[3,0],[3,3]], dtype=float)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = NearestNeighbors(n_neighbors=3).fit(P)\ndist, index = model.kneighbors(P)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "weights = np.exp(-dist[0, 1:])\nprint(index[0].tolist())\nprint(dist[0].round(3).tolist())\nprint(weights.round(3).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "P = np.array([[0,0],[1,0],[0,2],[3,0],[3,3]], dtype=float)",
+                  "model = NearestNeighbors(n_neighbors=3).fit(P)\ndist, index = model.kneighbors(P)",
+                  "weights = np.exp(-dist[0, 1:])\nprint(index[0].tolist())\nprint(dist[0].round(3).tolist())\nprint(weights.round(3).tolist())"
+                ]
+              },
+              "static_output": "[0, 1, 2]\n[0.0, 1.0, 2.0]\n[0.368, 0.135]",
+              "reveal_on_complete": true,
+              "hints": [
+                "자기 자신을 포함한 세 이웃과 거리 감소 가중치만 계산합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-04-neighbor-count",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "이웃 수가 그래프 후보를 어떻게 늘리는지 봅니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.neighbors import NearestNeighbors\n\nP = np.array([[0,0],[1,0],[0,2],[3,0],[3,3]], dtype=float)\nfor k in [2, 3, 4]:\n    dist, index = NearestNeighbors(n_neighbors=k).fit(P).kneighbors(P[:1])\n    print(k, index[0].tolist(), f\"radius={dist[0, -1]:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "P = np.array([[0,0],[1,0],[0,2],[3,0],[3,3]], dtype=float)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "for k in [2, 3, 4]:\n    dist, index = NearestNeighbors(n_neighbors=k).fit(P).kneighbors(P[:1])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    print(k, index[0].tolist(), f\"radius={dist[0, -1]:.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "P = np.array([[0,0],[1,0],[0,2],[3,0],[3,3]], dtype=float)",
+                  "for k in [2, 3, 4]:\n    dist, index = NearestNeighbors(n_neighbors=k).fit(P).kneighbors(P[:1])",
+                  "    print(k, index[0].tolist(), f\"radius={dist[0, -1]:.3f}\")"
+                ]
+              },
+              "static_output": "2 [0, 1] radius=1.000\n3 [0, 1, 2] radius=2.000\n4 [0, 1, 2, 3] radius=3.000",
+              "reveal_on_complete": true,
+              "hints": [
+                "k만 바꾸고 query·metric·좌표를 고정합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-05-pretty-trap",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "높은 2D silhouette와 낮은 원공간 보존을 함께 만듭니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.manifold import trustworthiness\nfrom sklearn.metrics import silhouette_score\n\nrng = np.random.default_rng(42)\nX_original = rng.normal(size=(100, 8))\nlabels = np.repeat([0, 1], 50)\nZ_pretty = np.c_[labels * 5 + rng.normal(0, .2, 100),\n                 rng.normal(0, .2, 100)]\nprint(f\"silhouette {silhouette_score(Z_pretty, labels):.3f}\")\nprint(f\"trust {trustworthiness(X_original, Z_pretty, n_neighbors=5):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "rng = np.random.default_rng(42)\nX_original = rng.normal(size=(100, 8))\nlabels = np.repeat([0, 1], 50)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "Z_pretty = np.c_[labels * 5 + rng.normal(0, .2, 100),\n                 rng.normal(0, .2, 100)]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(f\"silhouette {silhouette_score(Z_pretty, labels):.3f}\")\nprint(f\"trust {trustworthiness(X_original, Z_pretty, n_neighbors=5):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "rng = np.random.default_rng(42)\nX_original = rng.normal(size=(100, 8))\nlabels = np.repeat([0, 1], 50)",
+                  "Z_pretty = np.c_[labels * 5 + rng.normal(0, .2, 100),\n                 rng.normal(0, .2, 100)]",
+                  "print(f\"silhouette {silhouette_score(Z_pretty, labels):.3f}\")\nprint(f\"trust {trustworthiness(X_original, Z_pretty, n_neighbors=5):.3f}\")"
+                ]
+              },
+              "static_output": "silhouette 0.929\ntrust 0.503",
+              "reveal_on_complete": true,
+              "hints": [
+                "원공간은 label과 무관하게 만들고 2D만 label로 분리합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-05-seed-stability",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "두 seed의 t-SNE 이웃 안정성을 측정합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.manifold import TSNE, trustworthiness\nfrom sklearn.neighbors import NearestNeighbors\n\nX, y = load_digits(return_X_y=True)\nA = X[:150] / 16.0\nmaps = []\nfor seed in [1, 2]:\n    Z = TSNE(n_components=2, perplexity=20, init=\"random\",\n             learning_rate=\"auto\", max_iter=500, random_state=seed,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)\n    maps.append(Z)\n\ndef neighbor_sets(Z):\n    index = NearestNeighbors(n_neighbors=11).fit(Z).kneighbors(\n        Z, return_distance=False)\n    return [set(row[1:]) for row in index]\n\nleft, right = map(neighbor_sets, maps)\noverlap = np.mean([len(a & b) / 10 for a, b in zip(left, right)])\nprint(f\"overlap {overlap:.3f}\")\nprint(\"trust\", *[f\"{trustworthiness(A, Z, n_neighbors=5):.3f}\"\n                 for Z in maps])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)\nA = X[:150] / 16.0\nmaps = []"
+                },
+                {
+                  "id": "s2",
+                  "answer": "for seed in [1, 2]:\n    Z = TSNE(n_components=2, perplexity=20, init=\"random\",\n             learning_rate=\"auto\", max_iter=500, random_state=seed,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)\n    maps.append(Z)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "left, right = map(neighbor_sets, maps)\noverlap = np.mean([len(a & b) / 10 for a, b in zip(left, right)])\nprint(f\"overlap {overlap:.3f}\")\nprint(\"trust\", *[f\"{trustworthiness(A, Z, n_neighbors=5):.3f}\"\n                 for Z in maps])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)\nA = X[:150] / 16.0\nmaps = []",
+                  "for seed in [1, 2]:\n    Z = TSNE(n_components=2, perplexity=20, init=\"random\",\n             learning_rate=\"auto\", max_iter=500, random_state=seed,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)\n    maps.append(Z)",
+                  "left, right = map(neighbor_sets, maps)\noverlap = np.mean([len(a & b) / 10 for a, b in zip(left, right)])\nprint(f\"overlap {overlap:.3f}\")\nprint(\"trust\", *[f\"{trustworthiness(A, Z, n_neighbors=5):.3f}\"\n                 for Z in maps])"
+                ]
+              },
+              "static_output": "overlap 0.925\ntrust 0.995 0.994",
+              "reveal_on_complete": true,
+              "hints": [
+                "두 실행은 seed만 다르게 하고 이웃 수와 subset을 고정합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-06-pca-retrieval",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "PCA 좌표에서 숫자 후보를 검색합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\nfrom sklearn.neighbors import NearestNeighbors\n\nX, y = load_digits(return_X_y=True)\nA = X / 16.0\nZ = PCA(n_components=30, random_state=42).fit_transform(A)\nindex = NearestNeighbors(n_neighbors=6).fit(Z)\nneighbors = index.kneighbors(Z[:3], return_distance=False)\nfor query_id, row in enumerate(neighbors):\n    print(query_id, \"label\", int(y[query_id]),\n          \"neighbors\", y[row[1:]].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)\nA = X / 16.0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "Z = PCA(n_components=30, random_state=42).fit_transform(A)\nindex = NearestNeighbors(n_neighbors=6).fit(Z)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "neighbors = index.kneighbors(Z[:3], return_distance=False)\nfor query_id, row in enumerate(neighbors):\n    print(query_id, \"label\", int(y[query_id]),\n          \"neighbors\", y[row[1:]].tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)\nA = X / 16.0",
+                  "Z = PCA(n_components=30, random_state=42).fit_transform(A)\nindex = NearestNeighbors(n_neighbors=6).fit(Z)",
+                  "neighbors = index.kneighbors(Z[:3], return_distance=False)\nfor query_id, row in enumerate(neighbors):\n    print(query_id, \"label\", int(y[query_id]),\n          \"neighbors\", y[row[1:]].tolist())"
+                ]
+              },
+              "static_output": "0 label 0 neighbors [0, 0, 0, 0, 0]\n1 label 1 neighbors [1, 1, 1, 1, 1]\n2 label 2 neighbors [2, 2, 2, 2, 2]",
+              "reveal_on_complete": true,
+              "hints": [
+                "여섯 후보 중 첫 항목인 자기 자신을 제외합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-13-06-drift-monitor",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "새 batch의 PCA 복원 오차 변화를 모니터링합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\n\nX, y = load_digits(return_X_y=True)\nbase = (X / 16.0)[:300]\npca = PCA(n_components=20, random_state=42).fit(base)\nnew = np.clip(base + 0.05, 0, 1)\n\ndef reconstruction_mse(batch):\n    restored = pca.inverse_transform(pca.transform(batch))\n    return np.mean((batch - restored) ** 2)\n\nbase_mse = reconstruction_mse(base)\nnew_mse = reconstruction_mse(new)\nprint(f\"base_mse {base_mse:.5f}\")\nprint(f\"new_mse {new_mse:.5f}\")\nprint(f\"ratio {new_mse / base_mse:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = load_digits(return_X_y=True)\nbase = (X / 16.0)[:300]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "pca = PCA(n_components=20, random_state=42).fit(base)\nnew = np.clip(base + 0.05, 0, 1)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "base_mse = reconstruction_mse(base)\nnew_mse = reconstruction_mse(new)\nprint(f\"base_mse {base_mse:.5f}\")\nprint(f\"new_mse {new_mse:.5f}\")\nprint(f\"ratio {new_mse / base_mse:.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = load_digits(return_X_y=True)\nbase = (X / 16.0)[:300]",
+                  "pca = PCA(n_components=20, random_state=42).fit(base)\nnew = np.clip(base + 0.05, 0, 1)",
+                  "base_mse = reconstruction_mse(base)\nnew_mse = reconstruction_mse(new)\nprint(f\"base_mse {base_mse:.5f}\")\nprint(f\"new_mse {new_mse:.5f}\")\nprint(f\"ratio {new_mse / base_mse:.3f}\")"
+                ]
+              },
+              "static_output": "base_mse 0.00550\nnew_mse 0.00616\nratio 1.120",
+              "reveal_on_complete": true,
+              "hints": [
+                "기준 PCA는 base에만 fit하고 새 batch에는 transform만 적용합니다."
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

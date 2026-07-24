@@ -1,0 +1,38 @@
+<div style="font-family:Inter,system-ui,sans-serif;color:#1a1a1a;background:#ffffff;padding:8px 10px">
+<svg id="gate-svg" viewBox="0 0 760 240" width="100%" style="max-width:760px" role="img"
+     aria-label="Sorted probability cards with a movable threshold gate">
+  <rect id="review-region" x="370.0" y="60" width="330.0" height="120" fill="#dbe9fb" opacity="0.6"/>
+  <line x1="60" y1="150" x2="700" y2="150" stroke="#d3d8e0" stroke-width="2"/>
+  <text x="60" y="45" font-size="13" fill="#6b7280">pass (predicted 0)</text>
+  <text x="700" y="45" text-anchor="end" font-size="13" fill="#0066cc">review (predicted 1)</text>
+  <circle cx="618.0" cy="150" r="14" fill="#0066cc" stroke="#0066cc" stroke-width="2.4"/><text x="618.0" y="185" text-anchor="middle" font-size="12" fill="#6b7280">0.90</text><circle cx="556.0" cy="150" r="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="2.4"/><text x="556.0" y="185" text-anchor="middle" font-size="12" fill="#6b7280">0.80</text><circle cx="494.0" cy="150" r="14" fill="#0066cc" stroke="#0066cc" stroke-width="2.4"/><text x="494.0" y="185" text-anchor="middle" font-size="12" fill="#6b7280">0.70</text><circle cx="432.0" cy="150" r="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="2.4"/><text x="432.0" y="185" text-anchor="middle" font-size="12" fill="#6b7280">0.60</text><circle cx="401.0" cy="150" r="14" fill="#0066cc" stroke="#0066cc" stroke-width="2.4"/><text x="401.0" y="185" text-anchor="middle" font-size="12" fill="#6b7280">0.55</text><circle cx="308.0" cy="150" r="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="2.4"/><text x="308.0" y="185" text-anchor="middle" font-size="12" fill="#6b7280">0.40</text><circle cx="184.0" cy="150" r="14" fill="#0066cc" stroke="#0066cc" stroke-width="2.4"/><text x="184.0" y="185" text-anchor="middle" font-size="12" fill="#6b7280">0.20</text><circle cx="122.0" cy="150" r="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="2.4"/><text x="122.0" y="185" text-anchor="middle" font-size="12" fill="#6b7280">0.10</text>
+  <line id="gate-line" x1="370.0" y1="55" x2="370.0" y2="185" stroke="#0066cc" stroke-width="3"/>
+  <text id="gate-label" x="370.0" y="215" text-anchor="middle" font-size="13" fill="#0066cc" font-weight="700">t = 0.50</text>
+</svg>
+<div style="margin-top:6px;font-size:13px">
+  <input id="gate-slider" type="range" min="0.05" max="0.95" step="0.05" value="0.5"
+     aria-label="threshold" style="width:60%;accent-color:#0066cc">
+  <span id="gate-readout" style="margin-left:10px">review(predicted +): <b>5</b> &nbsp; FP: <b>2</b> &nbsp; FN: <b>1</b></span>
+</div>
+<p style="font-size:12px;color:#6b7280;margin:6px 0 0">filled circle = true positive, open circle = true negative. Move the gate to change which cards enter review.</p>
+</div>
+<script>
+(function(){
+  var probs=[0.9, 0.8, 0.7, 0.6, 0.55, 0.4, 0.2, 0.1], labels=[1, 0, 1, 0, 1, 0, 1, 0];
+  function xp(p){return 60+p*620;}
+  var s=document.getElementById("gate-slider");
+  function render(){
+    var t=parseFloat(s.value), gx=xp(t);
+    document.getElementById("gate-line").setAttribute("x1",gx);
+    document.getElementById("gate-line").setAttribute("x2",gx);
+    var lab=document.getElementById("gate-label"); lab.setAttribute("x",gx); lab.textContent="t = "+t.toFixed(2);
+    var reg=document.getElementById("review-region"); reg.setAttribute("x",gx); reg.setAttribute("width",Math.max(0,700-gx));
+    var fp=0,fn=0,pp=0;
+    for(var i=0;i<probs.length;i++){
+      if(probs[i]>=t){pp++; if(labels[i]===0)fp++;} else { if(labels[i]===1)fn++; }
+    }
+    document.getElementById("gate-readout").innerHTML="review(predicted +): <b>"+pp+"</b> &nbsp; FP: <b>"+fp+"</b> &nbsp; FN: <b>"+fn+"</b>";
+  }
+  s.addEventListener("input",render); render();
+})();
+</script>

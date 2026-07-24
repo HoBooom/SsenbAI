@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>k에 따른 이웃 투표 변화</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1a1a1a);
+    --primary: var(--color-primary, #0066cc);
+    --orange: #e8730c;
+    --hairline: var(--color-hairline, #d3d8e0);
+    --muted: var(--color-ink-muted, #6b7280);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: var(--s2) var(--s3); max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
+  svg { width: 100%; height: auto; display: block; }
+  .tally { text-align: center; font-size: 16px; font-weight: 700; margin: var(--s2) 0 var(--s1); }
+  .tally .m { color: var(--orange); } .tally .b { color: var(--primary); }
+  .decision { font-size: 20px; }
+  .btns { display: flex; gap: var(--s1); justify-content: center; margin-top: var(--s1); }
+  button { font-family: var(--font); font-size: 15px; font-weight: 700; padding: 8px 20px;
+    border-radius: 6px; cursor: pointer; border: 2px solid var(--hairline);
+    background: var(--canvas); color: var(--ink); }
+  button.active { background: var(--primary); color: var(--canvas); border-color: var(--primary); }
+  .hint { text-align: center; font-size: 12px; color: var(--muted); margin-top: var(--s1); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>k에 따른 이웃 투표 변화</h1>
+  <p class="sub">가까운 순서로 놓인 9개 이웃 중 <b>k명</b>의 표만 셉니다. k를 바꾸면 최종 클래스가 뒤집힐 수 있습니다. (M = 주황 ●, B = 파랑 ■)</p>
+
+  <svg id="viz" viewBox="0 0 720 220" role="img" aria-label="거리 순서로 놓인 9개 이웃과 k개 창">
+    <line x1="40" y1="150" x2="700" y2="150" stroke="var(--hairline)" stroke-width="2"/>
+    <text x="40" y="185" font-size="12" fill="var(--muted)">near</text>
+    <text x="700" y="185" font-size="12" fill="var(--muted)" text-anchor="end">far</text>
+    <rect id="window" x="28" y="70" width="76" height="90" rx="6" fill="var(--primary)" opacity="0.10"
+          stroke="var(--primary)" stroke-width="2"/>
+    <g id="neighbors"></g>
+  </svg>
+
+  <div class="tally" id="tally"></div>
+  <div class="btns" id="btns"></div>
+  <p class="hint">관찰: 가장 가까운 두 이웃은 M이지만, k를 키우면 먼 다수의 B 표가 결과를 뒤집습니다.</p>
+</div>
+<script>
+  // distance-ordered neighbour labels (nearest -> farthest). Fixed schematic sequence.
+  var LABELS = ["M","M","B","B","B","B","B","M","B"];
+  var KS = [1,3,5,9];
+  var ORANGE = "#e8730c", BLUE = "var(--primary)";
+  var g = document.getElementById("neighbors");
+  var x0 = 66, dx = 71;
+  for (var i = 0; i < LABELS.length; i++) {
+    var cx = x0 + i * dx;
+    var isM = LABELS[i] === "M";
+    var el = isM
+      ? '<circle cx="'+cx+'" cy="115" r="18" fill="none" stroke="'+ORANGE+'" stroke-width="3" data-i="'+i+'"/>'
+      : '<rect x="'+(cx-17)+'" y="98" width="34" height="34" rx="4" fill="none" stroke="'+BLUE+'" stroke-width="3" data-i="'+i+'"/>';
+    g.insertAdjacentHTML("beforeend", el);
+    g.insertAdjacentHTML("beforeend",
+      '<text x="'+cx+'" y="121" font-size="16" font-weight="700" text-anchor="middle" fill="'+(isM?ORANGE:BLUE)+'">'+LABELS[i]+'</text>');
+    g.insertAdjacentHTML("beforeend",
+      '<text x="'+cx+'" y="150" font-size="11" text-anchor="middle" fill="var(--muted)">#'+(i+1)+'</text>');
+  }
+  var win = document.getElementById("window");
+  var tally = document.getElementById("tally");
+  var btnbox = document.getElementById("btns");
+  var current = 1;
+
+  function render(k) {
+    current = k;
+    // window over first k neighbours
+    var left = x0 - 20;
+    var width = (k - 1) * dx + 40;
+    win.setAttribute("x", left);
+    win.setAttribute("width", width);
+    // fill counted, hollow rest
+    var shapes = g.querySelectorAll("[data-i]");
+    var m = 0, b = 0;
+    for (var i = 0; i < shapes.length; i++) {
+      var idx = +shapes[i].getAttribute("data-i");
+      var counted = idx < k;
+      var isM = LABELS[idx] === "M";
+      shapes[i].setAttribute("fill", counted ? (isM ? ORANGE : BLUE) : "none");
+      shapes[i].setAttribute("opacity", counted ? "0.28" : "1");
+      if (counted) { if (isM) m++; else b++; }
+    }
+    var win2 = m > b ? "M" : "B";
+    var col = win2 === "M" ? "orange" : "blue";
+    tally.innerHTML = 'k = ' + k + ' &nbsp; <span class="m">M: ' + m + '</span> &nbsp; <span class="b">B: ' + b + '</span>'
+      + ' &nbsp;&rarr;&nbsp; <span class="decision ' + (win2 === "M" ? "m" : "b") + '">predict ' + win2 + '</span>';
+    var bs = btnbox.querySelectorAll("button");
+    for (var j = 0; j < bs.length; j++) bs[j].className = (+bs[j].dataset.k === k) ? "active" : "";
+  }
+  KS.forEach(function (k) {
+    var btn = document.createElement("button");
+    btn.textContent = "k = " + k; btn.dataset.k = k;
+    btn.addEventListener("click", function () { render(+this.dataset.k); });
+    btnbox.appendChild(btn);
+  });
+  render(1);
+</script>
+</body>
+</html>

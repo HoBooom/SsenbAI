@@ -1,0 +1,44 @@
+<!-- sensitive-attributes-slice-v4 (section sensitive-attributes-slice). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
+<div id="sensitive_attributes_slice_v4_root">
+<style>
+  #sensitive_attributes_slice_v4_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
+    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
+  #sensitive_attributes_slice_v4_root *{box-sizing:border-box;}
+  #sensitive_attributes_slice_v4_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
+  #sensitive_attributes_slice_v4_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
+  #sensitive_attributes_slice_v4_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
+  #sensitive_attributes_slice_v4_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
+    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
+  #sensitive_attributes_slice_v4_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
+  #sensitive_attributes_slice_v4_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
+  #sensitive_attributes_slice_v4_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
+  #sensitive_attributes_slice_v4_root table.cmp th,#sensitive_attributes_slice_v4_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
+  #sensitive_attributes_slice_v4_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
+  #sensitive_attributes_slice_v4_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
+  #sensitive_attributes_slice_v4_root table.cmp tr.hi td:first-child{font-weight:800;}
+  #sensitive_attributes_slice_v4_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
+</style>
+<h2>slice tree와 support pruning</h2>
+<p class="sub">교차가 깊어질수록 support가 줄고 노출 위험이 커집니다. 교차 깊이를 확장하세요.</p>
+<div class="btns" role="group"><button data-i="0" aria-pressed="true">전체</button><button data-i="1" aria-pressed="false">1단계</button><button data-i="2" aria-pressed="false">2단계</button><button data-i="3" aria-pressed="false">3단계(교차)</button></div>
+<div class="content" id="sensitive_attributes_slice_v4_root_c"></div>
+<div class="cap" id="sensitive_attributes_slice_v4_root_cap"></div>
+<script>
+(function(){
+  var S=[{h:"<table class=\"cmp\"><thead><tr><th>slice 경로</th><th>표본 n</th><th>지표</th><th>상태</th></tr></thead><tbody><tr class=\"hi\"><td>전체</td><td>14,000</td><td>측정 가능</td><td>발행</td></tr><tr><td>성별=여</td><td>4,600</td><td>측정 가능</td><td>발행</td></tr><tr><td>성별=여 × 인종=소수</td><td>540</td><td>넓은 구간</td><td>검토 전용</td></tr><tr><td>여 × 소수 × 나이<25 × 국가=X</td><td>12</td><td>측정 불가</td><td>검토 전용 · 프라이버시 경고</td></tr></tbody></table>",c:"전체는 표본이 충분해 지표를 발행합니다."},{h:"<table class=\"cmp\"><thead><tr><th>slice 경로</th><th>표본 n</th><th>지표</th><th>상태</th></tr></thead><tbody><tr class=\"hi\"><td>전체</td><td>14,000</td><td>측정 가능</td><td>발행</td></tr><tr class=\"hi\"><td>성별=여</td><td>4,600</td><td>측정 가능</td><td>발행</td></tr><tr><td>성별=여 × 인종=소수</td><td>540</td><td>넓은 구간</td><td>검토 전용</td></tr><tr><td>여 × 소수 × 나이<25 × 국가=X</td><td>12</td><td>측정 불가</td><td>검토 전용 · 프라이버시 경고</td></tr></tbody></table>",c:"단일 집단(성별=여)까지는 support가 충분합니다."},{h:"<table class=\"cmp\"><thead><tr><th>slice 경로</th><th>표본 n</th><th>지표</th><th>상태</th></tr></thead><tbody><tr class=\"hi\"><td>전체</td><td>14,000</td><td>측정 가능</td><td>발행</td></tr><tr class=\"hi\"><td>성별=여</td><td>4,600</td><td>측정 가능</td><td>발행</td></tr><tr class=\"hi\"><td>성별=여 × 인종=소수</td><td>540</td><td>넓은 구간</td><td>검토 전용</td></tr><tr><td>여 × 소수 × 나이<25 × 국가=X</td><td>12</td><td>측정 불가</td><td>검토 전용 · 프라이버시 경고</td></tr></tbody></table>",c:"2단 교차부터 표본이 줄어 구간이 넓어지고 검토 전용이 됩니다."},{h:"<table class=\"cmp\"><thead><tr><th>slice 경로</th><th>표본 n</th><th>지표</th><th>상태</th></tr></thead><tbody><tr><td>전체</td><td>14,000</td><td>측정 가능</td><td>발행</td></tr><tr><td>성별=여</td><td>4,600</td><td>측정 가능</td><td>발행</td></tr><tr><td>성별=여 × 인종=소수</td><td>540</td><td>넓은 구간</td><td>검토 전용</td></tr><tr class=\"hi\"><td>여 × 소수 × 나이<25 × 국가=X</td><td>12</td><td>측정 불가</td><td>검토 전용 · 프라이버시 경고</td></tr></tbody></table>",c:"깊은 교차 노드는 지표보다 support·프라이버시 경고가 먼저 나타납니다(n=12는 발행 금지)."}];
+  var root=document.getElementById("sensitive_attributes_slice_v4_root");
+  var c=document.getElementById("sensitive_attributes_slice_v4_root_c");
+  var cap=document.getElementById("sensitive_attributes_slice_v4_root_cap");
+  var btns=root.querySelectorAll("button");
+  function draw(i){
+    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
+    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
+  }
+  for(var j=0;j<btns.length;j++){
+    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
+  }
+  draw(0);
+})();
+</script>
+</div>

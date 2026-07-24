@@ -9,7 +9,30 @@ from typing import Literal, Optional
 from pydantic import BaseModel
 
 Difficulty = Literal["easy", "medium", "hard"]
-Framework = Literal["numpy", "pytorch", "tensorflow"]
+Stack = Literal[
+    "python",
+    "numpy",
+    "pandas",
+    "sql",
+    "matplotlib",
+    "seaborn",
+    "sklearn",
+    "xgboost",
+    "pytorch",
+    "torchvision",
+    "transformers",
+    "openai_compat_api",
+    "diffusers",
+    "gymnasium",
+    "dockerfile",
+    "yaml",
+    "cli",
+    "onnx",
+    "cpp",
+    # 보존 전용 — 신규 저작 금지(content-schema §4.0). 엔진은 stack을 판정에 쓰지 않고
+    # echo만 하므로, 보존된 변형의 블록 정합을 회귀 검증할 수 있도록 enum에 등록한다.
+    "tensorflow",
+]
 OutputType = Literal["stream", "table", "chart", "error"]
 
 
@@ -35,7 +58,7 @@ class CellVariant(BaseModel):
 class ValidateRequest(BaseModel):
     cell_id: str
     difficulty: Difficulty
-    framework: Framework
+    stack: Stack
     intentional_error: bool
     variant: CellVariant
     placements: list[str]
@@ -60,7 +83,7 @@ class VerifyMeta(BaseModel):
 class BlockVerifyResponse(BaseModel):
     cell_id: str
     difficulty: Difficulty
-    framework: Framework
+    stack: Stack
     correct: bool
     slot_results: list[SlotResult]
     outputs: list[VerifyOutput]

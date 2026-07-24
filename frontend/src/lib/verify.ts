@@ -7,7 +7,7 @@ import type {
   BlockVerifyResponse,
   CellVariant,
   Difficulty,
-  Framework,
+  Stack,
   OutputType,
   VerifyOutput,
 } from "./types";
@@ -35,7 +35,7 @@ export function classifyOutput(
 export interface VerifyParams {
   cellId: string;
   difficulty: Difficulty;
-  framework: Framework;
+  stack: Stack;
   variant: CellVariant;
   intentionalError: boolean;
   /** ordered block values placed by the learner */
@@ -43,7 +43,7 @@ export interface VerifyParams {
 }
 
 export function verifyPlacement(params: VerifyParams): BlockVerifyResponse {
-  const { cellId, difficulty, framework, variant, intentionalError, placements } =
+  const { cellId, difficulty, stack, variant, intentionalError, placements } =
     params;
   const positions = getPositions(variant);
 
@@ -70,7 +70,7 @@ export function verifyPlacement(params: VerifyParams): BlockVerifyResponse {
   return {
     cell_id: cellId,
     difficulty,
-    framework,
+    stack,
     correct,
     slot_results,
     outputs,

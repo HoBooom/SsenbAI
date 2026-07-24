@@ -1,0 +1,607 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "ml-04-01-line-hypothesis",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "실제 시멘트 값에 고정 직선 가설을 적용하고 입력·출력 shape를 확인합니다.",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\n# UCI Concrete 원본 행 1, 45, 90, 135, 179의 cement 값입니다.\ncement = np.array([540.0, 427.5, 439.0, 362.6, 286.3])\nw = 0.12\nb = 10.0\nprediction = w * cement + b\n\nprint(\"pred\", np.round(prediction, 2).tolist())\nprint(\"shape\", (len(cement), 1), \"->\", prediction.shape)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "w = 0.12\nb = 10.0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "prediction = w * cement + b"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"pred\", np.round(prediction, 2).tolist())\nprint(\"shape\", (len(cement), 1), \"->\", prediction.shape)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "w = 0.12\nb = 10.0",
+                  "prediction = w * cement + b",
+                  "print(\"pred\", np.round(prediction, 2).tolist())\nprint(\"shape\", (len(cement), 1), \"->\", prediction.shape)"
+                ]
+              },
+              "static_output": "pred [74.8, 61.3, 62.68, 53.51, 44.36]\nshape (5, 1) -> (5,)",
+              "reveal_on_complete": true,
+              "hints": [
+                "한 행의 예측은 w*x+b이며, 다섯 입력은 다섯 예측을 만듭니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-01-hyperplane-fit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "UCI 실제 8개 행의 세 특징으로 LinearRegression을 학습하고 계수·절편·예측 shape를 검사합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_squared_error\n\n# UCI 원본 행 1,45,90,135,179,224,269,314: cement, water, age, strength\nrows = np.array([\n    [540.0, 162.0, 28, 79.986111],\n    [427.5, 228.0, 90, 41.542997],\n    [439.0, 186.0, 3, 39.300132],\n    [362.6, 164.9, 28, 71.298713],\n    [286.3, 144.7, 91, 76.800732],\n    [166.09, 176.46, 100, 33.543007],\n    [212.0, 159.0, 100, 47.815161],\n    [295.71, 171.54, 100, 52.041648],\n])\nX, y = rows[:, :3], rows[:, 3]\nmodel = LinearRegression().fit(X, y)\nprediction = model.predict(X)\n\nprint(\"coef\", np.round(model.coef_, 4).tolist())\nprint(\"intercept\", f\"{model.intercept_:.4f}\")\nprint(\"train_rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.4f}\")\nprint(\"row1_pred\", f\"{prediction[0]:.4f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = rows[:, :3], rows[:, 3]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = LinearRegression().fit(X, y)\nprediction = model.predict(X)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"coef\", np.round(model.coef_, 4).tolist())\nprint(\"intercept\", f\"{model.intercept_:.4f}\")\nprint(\"train_rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.4f}\")\nprint(\"row1_pred\", f\"{prediction[0]:.4f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = rows[:, :3], rows[:, 3]",
+                  "model = LinearRegression().fit(X, y)\nprediction = model.predict(X)",
+                  "print(\"coef\", np.round(model.coef_, 4).tolist())\nprint(\"intercept\", f\"{model.intercept_:.4f}\")\nprint(\"train_rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.4f}\")\nprint(\"row1_pred\", f\"{prediction[0]:.4f}\")"
+                ]
+              },
+              "static_output": "coef [0.1435, -0.6594, 0.2016]\nintercept 107.5126\ntrain_rmse 7.3089\nrow1_pred 83.8235",
+              "reveal_on_complete": true,
+              "hints": [
+                "sklearn이 계수를 학습하며, 이 셀은 학습 메커니즘을 다시 구현하지 않습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-02-mse-by-hand",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "실제 타깃과 고정 예측에서 잔차·제곱오차·MSE·RMSE를 순서대로 계산합니다.",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\n# UCI Concrete 원본 행 1,45,90,135,179의 strength입니다.\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713, 76.800732])\nprediction = np.array([72.0, 45.0, 44.0, 68.0, 70.0])\nresidual = y - prediction\nsquared = residual ** 2\nmse = np.mean(squared)\n\nprint(\"residual\", np.round(residual, 3).tolist())\nprint(\"squared\", np.round(squared, 3).tolist())\nprint(\"mse\", f\"{mse:.3f}\")\nprint(\"rmse\", f\"{np.sqrt(mse):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "residual = y - prediction"
+                },
+                {
+                  "id": "s2",
+                  "answer": "squared = residual ** 2\nmse = np.mean(squared)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"residual\", np.round(residual, 3).tolist())\nprint(\"squared\", np.round(squared, 3).tolist())\nprint(\"mse\", f\"{mse:.3f}\")\nprint(\"rmse\", f\"{np.sqrt(mse):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "residual = y - prediction",
+                  "squared = residual ** 2\nmse = np.mean(squared)",
+                  "print(\"residual\", np.round(residual, 3).tolist())\nprint(\"squared\", np.round(squared, 3).tolist())\nprint(\"mse\", f\"{mse:.3f}\")\nprint(\"rmse\", f\"{np.sqrt(mse):.3f}\")"
+                ]
+              },
+              "static_output": "residual [7.986, -3.457, -4.7, 3.299, 6.801]\nsquared [63.778, 11.951, 22.089, 10.882, 46.25]\nmse 30.990\nrmse 5.567",
+              "reveal_on_complete": true,
+              "hints": [
+                "잔차를 먼저 보존한 뒤 제곱하고 평균합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-02-baseline-metrics",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "같은 실제 행에 두 고정 예측을 적용하고 MAE·RMSE로 기준 성능을 비교합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import mean_absolute_error, mean_squared_error\n\n# UCI Concrete 원본 행 1,45,90,135,179,224,269,314,358,403입니다.\ncement = np.array([540.0, 427.5, 439.0, 362.6, 286.3, 166.09, 212.0, 295.71, 277.19, 285.0])\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713, 76.800732,\n              33.543007, 47.815161, 52.041648, 66.824014, 53.579180])\npredictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}\n\nfor name, prediction in predictions.items():\n    mae = mean_absolute_error(y, prediction)\n    rmse = mean_squared_error(y, prediction) ** 0.5\n    print(name, \"MAE\", f\"{mae:.3f}\", \"RMSE\", f\"{rmse:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "predictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    mae = mean_absolute_error(y, prediction)\n    rmse = mean_squared_error(y, prediction) ** 0.5"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    print(name, \"MAE\", f\"{mae:.3f}\", \"RMSE\", f\"{rmse:.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "predictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}",
+                  "    mae = mean_absolute_error(y, prediction)\n    rmse = mean_squared_error(y, prediction) ** 0.5",
+                  "    print(name, \"MAE\", f\"{mae:.3f}\", \"RMSE\", f\"{rmse:.3f}\")"
+                ]
+              },
+              "static_output": "mean MAE 13.963 RMSE 15.618\ncement_rule MAE 15.404 RMSE 17.847",
+              "reveal_on_complete": true,
+              "hints": [
+                "같은 y에 같은 지표 함수를 적용해야 공정한 비교가 됩니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-03-gd-steps",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "표준화한 실제 행에서 MSE 기울기와 빼기 갱신을 연결하고 손실 변화를 확인합니다.",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\n# UCI Concrete 원본 행 1,45,90,135,179,224,269,314의 cement와 strength입니다.\nx = np.array([540.0, 427.5, 439.0, 362.6, 286.3, 166.09, 212.0, 295.71])\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713,\n              76.800732, 33.543007, 47.815161, 52.041648])\nxs = (x - x.mean()) / x.std()\nys = (y - y.mean()) / y.std()\nw = b = 0.0\nlr = 0.2\n\nfor step in range(6):\n    prediction = w * xs + b\n    loss = np.mean((prediction - ys) ** 2)\n    error = prediction - ys\n    if step in (0, 1, 5):\n        print(step, f\"w={w:.4f}\", f\"b={b:.4f}\", f\"loss={loss:.4f}\")\n    w -= lr * 2 * np.mean(error * xs)\n    b -= lr * 2 * np.mean(error)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "xs = (x - x.mean()) / x.std()\nys = (y - y.mean()) / y.std()\nw = b = 0.0\nlr = 0.2"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    prediction = w * xs + b\n    loss = np.mean((prediction - ys) ** 2)\n    error = prediction - ys"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    w -= lr * 2 * np.mean(error * xs)\n    b -= lr * 2 * np.mean(error)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "xs = (x - x.mean()) / x.std()\nys = (y - y.mean()) / y.std()\nw = b = 0.0\nlr = 0.2",
+                  "    prediction = w * xs + b\n    loss = np.mean((prediction - ys) ** 2)\n    error = prediction - ys",
+                  "    w -= lr * 2 * np.mean(error * xs)\n    b -= lr * 2 * np.mean(error)"
+                ]
+              },
+              "static_output": "0 w=0.0000 b=0.0000 loss=1.0000\n1 w=0.1570 b=0.0000 loss=0.9015\n5 w=0.3619 b=0.0000 loss=0.8470",
+              "reveal_on_complete": true,
+              "hints": [
+                "gradient를 더하지 않고 뺍니다. 출력은 갱신 전 현재 상태입니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-03-sklearn-fit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "실제 16행에서 train/test를 먼저 나누고 Pipeline을 train에만 학습한 뒤 test 지표를 출력합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_squared_error, r2_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 원본 행 1,45,...,672: cement, slag, fly_ash, water, age, strength\nrows = np.array([\n    [540,0,0,162,28,79.986111], [427.5,47.5,0,228,90,41.542997],\n    [439,177,0,186,3,39.300132], [362.6,189,0,164.9,28,71.298713],\n    [286.3,200.9,0,144.7,91,76.800732], [166.09,0,163.27,176.46,100,33.543007],\n    [212,0,124.78,159,100,47.815161], [295.71,0,95.64,171.54,100,52.041648],\n    [277.19,97.82,24.46,160.7,56,66.824014], [285,190,0,163,28,53.579180],\n    [178.03,129.8,118.6,179.94,56,48.587374], [387,20,94,157,7,45.898417],\n    [393,0,0,192,28,39.604880], [181.9,272.8,0,185.7,7,12.372647],\n    [236,0,0,193,7,9.990507], [236,157,0,192,7,20.416074],\n], dtype=float)\nX, y = rows[:, :5], rows[:, 5]\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)\nmodel = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)\nprediction = model.predict(X_test)\nprint(\"train/test\", len(y_train), len(y_test))\nprint(\"rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"r2\", f\"{r2_score(y_test, prediction):.3f}\")\nprint(\"pred\", np.round(prediction, 2).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "prediction = model.predict(X_test)\nprint(\"train/test\", len(y_train), len(y_test))\nprint(\"rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"r2\", f\"{r2_score(y_test, prediction):.3f}\")\nprint(\"pred\", np.round(prediction, 2).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)",
+                  "model = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)",
+                  "prediction = model.predict(X_test)\nprint(\"train/test\", len(y_train), len(y_test))\nprint(\"rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"r2\", f\"{r2_score(y_test, prediction):.3f}\")\nprint(\"pred\", np.round(prediction, 2).tolist())"
+                ]
+              },
+              "static_output": "train/test 12 4\nrmse 6.729\nr2 0.929\npred [70.25, 36.03, 39.89, 13.93]",
+              "reveal_on_complete": true,
+              "hints": [
+                "Pipeline의 scaler와 estimator는 X_train에만 fit합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-04-residual-slices",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "age-only 선형 모델의 전체 평균 잔차와 재령 구간별 편향·MAE를 함께 출력합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\n\n# UCI 원본에서 일정 간격으로 고정한 24행의 age와 strength입니다.\nrows = np.array([\n    [28,79.986111], [90,41.542997], [3,39.300132], [28,71.298713],\n    [91,76.800732], [100,33.543007], [100,47.815161], [100,52.041648],\n    [56,66.824014], [28,53.579180], [56,48.587374], [7,45.898417],\n    [28,39.604880], [7,12.372647], [7,9.990507], [7,20.416074],\n    [90,39.662107], [56,29.978416], [90,48.794217], [28,37.362704],\n    [28,29.723310], [28,32.720463], [28,9.738159], [28,32.401235],\n], dtype=float)\nage, y = rows[:, :1], rows[:, 1]\nmodel = LinearRegression().fit(age, y)\nresidual = y - model.predict(age)\nlabels = np.where(age[:, 0] <= 7, \"<=7d\", np.where(age[:, 0] <= 28, \"8-28d\", \"29d+\"))\n\nfor label in (\"<=7d\", \"8-28d\", \"29d+\"):\n    values = residual[labels == label]\n    print(label, \"n\", len(values), \"mean_res\", f\"{values.mean():.3f}\", \"mae\", f\"{np.abs(values).mean():.3f}\")\nprint(\"overall_mean\", f\"{residual.mean():.6f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "residual = y - model.predict(age)\nlabels = np.where(age[:, 0] <= 7, \"<=7d\", np.where(age[:, 0] <= 28, \"8-28d\", \"29d+\"))"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    values = residual[labels == label]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    print(label, \"n\", len(values), \"mean_res\", f\"{values.mean():.3f}\", \"mae\", f\"{np.abs(values).mean():.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "residual = y - model.predict(age)\nlabels = np.where(age[:, 0] <= 7, \"<=7d\", np.where(age[:, 0] <= 28, \"8-28d\", \"29d+\"))",
+                  "    values = residual[labels == label]",
+                  "    print(label, \"n\", len(values), \"mean_res\", f\"{values.mean():.3f}\", \"mae\", f\"{np.abs(values).mean():.3f}\")"
+                ]
+              },
+              "static_output": "<=7d n 5 mean_res -8.260 mae 15.442\n8-28d n 9 mean_res 4.837 mae 15.625\n29d+ n 10 mean_res -0.224 mae 11.175\noverall_mean -0.000000",
+              "reveal_on_complete": true,
+              "hints": [
+                "전체 평균과 구간별 평균을 같은 residual 배열에서 계산합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-04-curvature-check",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "곡률 가설을 age² 특징으로 표현하고 동일 교차검증에서 fold별 RMSE를 비교합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import PolynomialFeatures\n\n# UCI Concrete 실제 24행의 age와 strength입니다.\nrows = np.array([\n    [28,79.986111], [90,41.542997], [3,39.300132], [28,71.298713],\n    [91,76.800732], [100,33.543007], [100,47.815161], [100,52.041648],\n    [56,66.824014], [28,53.579180], [56,48.587374], [7,45.898417],\n    [28,39.604880], [7,12.372647], [7,9.990507], [7,20.416074],\n    [90,39.662107], [56,29.978416], [90,48.794217], [28,37.362704],\n    [28,29.723310], [28,32.720463], [28,9.738159], [28,32.401235],\n], dtype=float)\nX, y = rows[:, :1], rows[:, 1]\ncv = KFold(n_splits=4, shuffle=True, random_state=42)\nmodels = {\"linear_age\": LinearRegression(), \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression())}\n\nfor name, model in models.items():\n    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")\n    print(name, \"folds\", np.round(rmse, 3).tolist(), \"mean\", f\"{rmse.mean():.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "cv = KFold(n_splits=4, shuffle=True, random_state=42)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "models = {\"linear_age\": LinearRegression(), \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression())}"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")\n    print(name, \"folds\", np.round(rmse, 3).tolist(), \"mean\", f\"{rmse.mean():.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "cv = KFold(n_splits=4, shuffle=True, random_state=42)",
+                  "models = {\"linear_age\": LinearRegression(), \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression())}",
+                  "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")\n    print(name, \"folds\", np.round(rmse, 3).tolist(), \"mean\", f\"{rmse.mean():.3f}\")"
+                ]
+              },
+              "static_output": "linear_age folds [25.58, 14.655, 23.5, 11.849] mean 18.896\nquadratic_age folds [24.319, 12.882, 25.059, 11.028] mean 18.322",
+              "reveal_on_complete": true,
+              "hints": [
+                "두 모델은 같은 cv 객체와 같은 scoring을 사용해야 합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-05-coefficient-units",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "실제 16행에서 같은 OLS를 원단위와 표준화 입력으로 학습해 계수의 질문 차이를 확인합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 실제 16행: cement, water, age, strength\nrows = np.array([\n    [540,162,28,79.986111], [427.5,228,90,41.542997],\n    [439,186,3,39.300132], [362.6,164.9,28,71.298713],\n    [286.3,144.7,91,76.800732], [166.09,176.46,100,33.543007],\n    [212,159,100,47.815161], [295.71,171.54,100,52.041648],\n    [277.19,160.7,56,66.824014], [285,163,28,53.579180],\n    [178.03,179.94,56,48.587374], [387,157,7,45.898417],\n    [393,192,28,39.604880], [181.9,185.7,7,12.372647],\n    [236,193,7,9.990507], [236,192,7,20.416074],\n], dtype=float)\nX, y = rows[:, :3], rows[:, 3]\nraw = LinearRegression().fit(X, y)\nscaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)\n\nprint(\"features\", [\"cement\", \"water\", \"age\"])\nprint(\"raw_coef\", np.round(raw.coef_, 4).tolist())\nprint(\"std_coef\", np.round(scaled[-1].coef_, 4).tolist())\nprint(\"largest_std\", [\"cement\", \"water\", \"age\"][np.argmax(np.abs(scaled[-1].coef_))])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "raw = LinearRegression().fit(X, y)\nscaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "print(\"raw_coef\", np.round(raw.coef_, 4).tolist())\nprint(\"std_coef\", np.round(scaled[-1].coef_, 4).tolist())"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"largest_std\", [\"cement\", \"water\", \"age\"][np.argmax(np.abs(scaled[-1].coef_))])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "raw = LinearRegression().fit(X, y)\nscaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)",
+                  "print(\"raw_coef\", np.round(raw.coef_, 4).tolist())\nprint(\"std_coef\", np.round(scaled[-1].coef_, 4).tolist())",
+                  "print(\"largest_std\", [\"cement\", \"water\", \"age\"][np.argmax(np.abs(scaled[-1].coef_))])"
+                ]
+              },
+              "static_output": "features ['cement', 'water', 'age']\nraw_coef [0.1178, -0.6456, 0.2276]\nstd_coef [12.3678, -12.5924, 8.4675]\nlargest_std water",
+              "reveal_on_complete": true,
+              "hints": [
+                "Pipeline 마지막 estimator의 coef_는 표준화된 입력 기준입니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-05-collinearity-jitter",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "cement·slag·fly_ash의 합인 binder를 추가하고 rank 결손·계수·예측 차이를 비교합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 실제 20행: cement, slag, fly_ash, strength\nrows = np.array([\n    [540,0,0,79.986111], [427.5,47.5,0,41.542997], [439,177,0,39.300132],\n    [362.6,189,0,71.298713], [286.3,200.9,0,76.800732], [166.09,0,163.27,33.543007],\n    [212,0,124.78,47.815161], [295.71,0,95.64,52.041648], [277.19,97.82,24.46,66.824014],\n    [285,190,0,53.579180], [178.03,129.8,118.6,48.587374], [387,20,94,45.898417],\n    [393,0,0,39.604880], [181.9,272.8,0,12.372647], [236,0,0,9.990507],\n    [236,157,0,20.416074], [141.3,212,0,39.662107], [350,0,0,29.978416],\n    [393,0,0,48.794217], [156,243,0,37.362704],\n], dtype=float)\nbase, y = rows[:, :3], rows[:, 3]\nbinder = base.sum(axis=1, keepdims=True)\nX_exact = np.c_[base, binder]\nX_jitter = np.c_[base, binder + np.linspace(-0.01, 0.01, len(base))[:, None]]\nexact = LinearRegression().fit(X_exact, y)\njitter = LinearRegression().fit(X_jitter, y)\n\nrank = np.linalg.matrix_rank(X_exact)\nprint(\"rank\", rank, \"of\", X_exact.shape[1])\nprint(\"rank_deficient\", rank < X_exact.shape[1])\nprint(\"coef_exact\", np.round(exact.coef_, 3).tolist())\nprint(\"coef_jitter\", np.round(jitter.coef_, 3).tolist())\nprint(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "binder = base.sum(axis=1, keepdims=True)\nX_exact = np.c_[base, binder]\nX_jitter = np.c_[base, binder + np.linspace(-0.01, 0.01, len(base))[:, None]]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "exact = LinearRegression().fit(X_exact, y)\njitter = LinearRegression().fit(X_jitter, y)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "rank = np.linalg.matrix_rank(X_exact)\nprint(\"rank\", rank, \"of\", X_exact.shape[1])\nprint(\"rank_deficient\", rank < X_exact.shape[1])\nprint(\"coef_exact\", np.round(exact.coef_, 3).tolist())\nprint(\"coef_jitter\", np.round(jitter.coef_, 3).tolist())\nprint(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "binder = base.sum(axis=1, keepdims=True)\nX_exact = np.c_[base, binder]\nX_jitter = np.c_[base, binder + np.linspace(-0.01, 0.01, len(base))[:, None]]",
+                  "exact = LinearRegression().fit(X_exact, y)\njitter = LinearRegression().fit(X_jitter, y)",
+                  "rank = np.linalg.matrix_rank(X_exact)\nprint(\"rank\", rank, \"of\", X_exact.shape[1])\nprint(\"rank_deficient\", rank < X_exact.shape[1])\nprint(\"coef_exact\", np.round(exact.coef_, 3).tolist())\nprint(\"coef_jitter\", np.round(jitter.coef_, 3).tolist())\nprint(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")"
+                ]
+              },
+              "static_output": "rank 3 of 4\nrank_deficient True\ncoef_exact [0.037, -0.006, 0.068, 0.098]\ncoef_jitter [1070.415, 1070.391, 1070.411, -1070.336]\nprediction_shift_max 9.611",
+              "reveal_on_complete": true,
+              "hints": [
+                "binder는 세 입력의 정확한 합이며, jitter는 결정론적입니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-06-regularizer-comparison",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "같은 표준화 데이터에서 OLS·Ridge·Lasso·ElasticNet의 train RMSE와 계수 구조를 관찰합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression, Ridge, Lasso, ElasticNet\nfrom sklearn.metrics import mean_squared_error\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 원본의 일정 간격 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\nmodels = [(\"OLS\", LinearRegression()), (\"Ridge\", Ridge(alpha=1.0)), (\"Lasso\", Lasso(alpha=2.0, max_iter=100000)), (\"ElasticNet\", ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=100000))]\n\nfor name, estimator in models:\n    model = make_pipeline(StandardScaler(), estimator).fit(X, y)\n    prediction = model.predict(X)\n    coef = model[-1].coef_\n    print(name, \"rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.3f}\", \"nonzero\", int(np.sum(np.abs(coef) > 1e-8)), \"norm\", f\"{np.linalg.norm(coef):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "models = [(\"OLS\", LinearRegression()), (\"Ridge\", Ridge(alpha=1.0)), (\"Lasso\", Lasso(alpha=2.0, max_iter=100000)), (\"ElasticNet\", ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=100000))]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    model = make_pipeline(StandardScaler(), estimator).fit(X, y)\n    prediction = model.predict(X)\n    coef = model[-1].coef_"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    print(name, \"rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.3f}\", \"nonzero\", int(np.sum(np.abs(coef) > 1e-8)), \"norm\", f\"{np.linalg.norm(coef):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "models = [(\"OLS\", LinearRegression()), (\"Ridge\", Ridge(alpha=1.0)), (\"Lasso\", Lasso(alpha=2.0, max_iter=100000)), (\"ElasticNet\", ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=100000))]",
+                  "    model = make_pipeline(StandardScaler(), estimator).fit(X, y)\n    prediction = model.predict(X)\n    coef = model[-1].coef_",
+                  "    print(name, \"rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.3f}\", \"nonzero\", int(np.sum(np.abs(coef) > 1e-8)), \"norm\", f\"{np.linalg.norm(coef):.3f}\")"
+                ]
+              },
+              "static_output": "OLS rmse 7.493 nonzero 8 norm 21.373\nRidge rmse 7.635 nonzero 8 norm 17.113\nLasso rmse 9.365 nonzero 6 norm 13.009\nElasticNet rmse 10.037 nonzero 8 norm 10.029",
+              "reveal_on_complete": true,
+              "hints": [
+                "모든 estimator 앞에 같은 StandardScaler를 둡니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-06-lasso-path",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "Pipeline 전체를 동일 KFold에 넣고 alpha별 검증 RMSE와 비영 계수 수의 교환을 확인합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import Lasso\nfrom sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\ncv = KFold(n_splits=4, shuffle=True, random_state=42)\n\nfor alpha in (0.1, 1.0, 2.0, 5.0):\n    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))\n    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()\n    model.fit(X, y)\n    nonzero = int(np.sum(np.abs(model[-1].coef_) > 1e-8))\n    print(\"alpha\", f\"{alpha:.1f}\", \"cv_rmse\", f\"{rmse:.3f}\", \"nonzero\", nonzero)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "cv = KFold(n_splits=4, shuffle=True, random_state=42)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()\n    model.fit(X, y)\n    nonzero = int(np.sum(np.abs(model[-1].coef_) > 1e-8))\n    print(\"alpha\", f\"{alpha:.1f}\", \"cv_rmse\", f\"{rmse:.3f}\", \"nonzero\", nonzero)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "cv = KFold(n_splits=4, shuffle=True, random_state=42)",
+                  "    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))",
+                  "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()\n    model.fit(X, y)\n    nonzero = int(np.sum(np.abs(model[-1].coef_) > 1e-8))\n    print(\"alpha\", f\"{alpha:.1f}\", \"cv_rmse\", f\"{rmse:.3f}\", \"nonzero\", nonzero)"
+                ]
+              },
+              "static_output": "alpha 0.1 cv_rmse 10.963 nonzero 8\nalpha 1.0 cv_rmse 11.749 nonzero 7\nalpha 2.0 cv_rmse 12.820 nonzero 6\nalpha 5.0 cv_rmse 15.625 nonzero 3",
+              "reveal_on_complete": true,
+              "hints": [
+                "scaler를 밖에서 미리 fit하지 말고 Pipeline 전체를 교차검증합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-07-e2e-uncertainty",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "UCI 실제 24행을 세 역할로 나누고 Ridge 점 예측·잔차 구간·test 지표를 재현합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import Ridge\nfrom sklearn.metrics import mean_absolute_error, mean_squared_error\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\nX_dev, X_test, y_dev, y_test = train_test_split(X, y, test_size=6, random_state=42)\nX_train, X_cal, y_train, y_cal = train_test_split(X_dev, y_dev, test_size=5, random_state=42)\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)\ncal_abs = np.abs(y_cal - model.predict(X_cal))\nhalf_width = float(np.quantile(cal_abs, 0.8, method=\"higher\"))\nprediction = model.predict(X_test)\ncoverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))\nprint(\"rows\", len(y_train), len(y_cal), len(y_test))\nprint(\"test_rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"test_mae\", f\"{mean_absolute_error(y_test, prediction):.3f}\")\nprint(\"interval_half_width\", f\"{half_width:.3f}\")\nprint(\"test_coverage\", f\"{coverage:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X_dev, X_test, y_dev, y_test = train_test_split(X, y, test_size=6, random_state=42)\nX_train, X_cal, y_train, y_cal = train_test_split(X_dev, y_dev, test_size=5, random_state=42)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)\ncal_abs = np.abs(y_cal - model.predict(X_cal))\nhalf_width = float(np.quantile(cal_abs, 0.8, method=\"higher\"))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "prediction = model.predict(X_test)\ncoverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))\nprint(\"rows\", len(y_train), len(y_cal), len(y_test))\nprint(\"test_rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"test_mae\", f\"{mean_absolute_error(y_test, prediction):.3f}\")\nprint(\"interval_half_width\", f\"{half_width:.3f}\")\nprint(\"test_coverage\", f\"{coverage:.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X_dev, X_test, y_dev, y_test = train_test_split(X, y, test_size=6, random_state=42)\nX_train, X_cal, y_train, y_cal = train_test_split(X_dev, y_dev, test_size=5, random_state=42)",
+                  "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)\ncal_abs = np.abs(y_cal - model.predict(X_cal))\nhalf_width = float(np.quantile(cal_abs, 0.8, method=\"higher\"))",
+                  "prediction = model.predict(X_test)\ncoverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))\nprint(\"rows\", len(y_train), len(y_cal), len(y_test))\nprint(\"test_rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"test_mae\", f\"{mean_absolute_error(y_test, prediction):.3f}\")\nprint(\"interval_half_width\", f\"{half_width:.3f}\")\nprint(\"test_coverage\", f\"{coverage:.3f}\")"
+                ]
+              },
+              "static_output": "rows 13 5 6\ntest_rmse 12.668\ntest_mae 8.326\ninterval_half_width 24.210\ntest_coverage 0.833",
+              "reveal_on_complete": true,
+              "hints": [
+                "calibration으로 폭을 정한 뒤 test에서는 폭을 바꾸지 않습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-04-07-serving-monitor-harness",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "feature 순서가 고정된 payload를 검증·예측하고 지연 라벨 batch의 MAE 경고를 계산합니다.",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import Ridge\nfrom sklearn.metrics import mean_absolute_error\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nfeatures = [\"cement\", \"slag\", \"fly_ash\", \"water\", \"superplasticizer\", \"coarse\", \"fine\", \"age\"]\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\ntrain, holdout = rows[:18], rows[18:]\ntrain_frame = pd.DataFrame(train[:, :8], columns=features)\nholdout_frame = pd.DataFrame(holdout[:, :8], columns=features)\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(train_frame, train[:, 8])\npayload = dict(zip(features, holdout[0, :8]))\nframe = pd.DataFrame([payload], columns=features)\nprediction = float(model.predict(frame)[0])\nbatch_prediction = model.predict(holdout_frame)\nmonitor_mae = mean_absolute_error(holdout[:, 8], batch_prediction)\nassert frame.columns.tolist() == features\nassert frame.shape == (1, 8) and np.isfinite(prediction)\n\nprint(\"contract\", \"concrete-reg-v1\")\nprint(\"prediction_mpa\", f\"{prediction:.3f}\")\nprint(\"monitor_mae\", f\"{monitor_mae:.3f}\")\nprint(\"alert\", monitor_mae > 12.0)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "train_frame = pd.DataFrame(train[:, :8], columns=features)\nholdout_frame = pd.DataFrame(holdout[:, :8], columns=features)\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(train_frame, train[:, 8])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "payload = dict(zip(features, holdout[0, :8]))\nframe = pd.DataFrame([payload], columns=features)\nprediction = float(model.predict(frame)[0])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "batch_prediction = model.predict(holdout_frame)\nmonitor_mae = mean_absolute_error(holdout[:, 8], batch_prediction)\nassert frame.columns.tolist() == features\nassert frame.shape == (1, 8) and np.isfinite(prediction)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "train_frame = pd.DataFrame(train[:, :8], columns=features)\nholdout_frame = pd.DataFrame(holdout[:, :8], columns=features)\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(train_frame, train[:, 8])",
+                  "payload = dict(zip(features, holdout[0, :8]))\nframe = pd.DataFrame([payload], columns=features)\nprediction = float(model.predict(frame)[0])",
+                  "batch_prediction = model.predict(holdout_frame)\nmonitor_mae = mean_absolute_error(holdout[:, 8], batch_prediction)\nassert frame.columns.tolist() == features\nassert frame.shape == (1, 8) and np.isfinite(prediction)"
+                ]
+              },
+              "static_output": "contract concrete-reg-v1\nprediction_mpa 52.437\nmonitor_mae 8.364\nalert False",
+              "reveal_on_complete": true,
+              "hints": [
+                "DataFrame columns를 고정해 shape뿐 아니라 feature 의미도 검증합니다."
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

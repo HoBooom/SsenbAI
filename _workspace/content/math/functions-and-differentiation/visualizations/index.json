@@ -299,6 +299,38 @@
       }
     },
     {
+      "id": "mlp-as-composition",
+      "title": "MLP는 층 함수들의 합성함수",
+      "type": "frames",
+      "bound_section": "composite-functions-and-chain-rule",
+      "frames": {
+        "default_state": "structure",
+        "aspect_ratio": "16:9",
+        "source": "src/mlp-as-composition.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "structure",
+            "label": "MLP 순전파",
+            "frame": "frames/mlp-as-composition/structure.webp",
+            "alt": "MLP 순전파 구조 — 입력 벡터 x가 Linear1, ReLU, Linear2, softmax를 차례로 지나 출력 확률 y가 되는 흐름"
+          },
+          {
+            "id": "functions",
+            "label": "층 = 함수",
+            "frame": "frames/mlp-as-composition/functions.webp",
+            "alt": "각 MLP 층을 f1, f2, f3, f4라는 함수 상자로 바꾸어 x→f1→f2→f3→f4→y 흐름으로 표현한 그림"
+          },
+          {
+            "id": "formula",
+            "label": "합성식",
+            "frame": "frames/mlp-as-composition/formula.webp",
+            "alt": "MLP 전체를 F(x)=f4(f3(f2(f1(x))))라는 합성함수로 적고, 각 함수의 정의를 나열한 그림"
+          }
+        ]
+      }
+    },
+    {
       "id": "partial-slice-3d",
       "title": "편미분 = 곡면을 한 방향으로 자르기",
       "type": "frames",
@@ -506,6 +538,302 @@
             "label": "최저점",
             "frame": "frames/derivative-zero-minimum/minimum.webp",
             "alt": "같은 그릇의 바닥 (0, 0)에서 접평면이 완전히 수평 — 미분이 0이고 더 내려갈 곳이 없는 지점"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jacobian-fill-states",
+      "title": "Jacobian 표 채우기 — 행은 출력, 열은 입력",
+      "type": "frames",
+      "bound_section": "jacobian-and-hessian",
+      "frames": {
+        "default_state": "fill-y0",
+        "aspect_ratio": "16:9",
+        "source": "src/jacobian-fill-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fill-y0",
+            "label": "y0 행 채우기",
+            "frame": "frames/jacobian-fill-states/fill-y0.webp",
+            "alt": "출력 y0을 고정하고 입력 x0, x1을 훑는 화살표와 함께 2x2 표의 첫 행에 ∂y0/∂x0, ∂y0/∂x1이 파란색으로 채워진 상태"
+          },
+          {
+            "id": "fill-y1",
+            "label": "y1 행 채우기",
+            "frame": "frames/jacobian-fill-states/fill-y1.webp",
+            "alt": "출력 y1을 고정하고 입력들을 훑어 두 번째 행에 ∂y1/∂x0, ∂y1/∂x1이 주황색으로 채워진 상태"
+          },
+          {
+            "id": "complete",
+            "label": "완성된 J",
+            "frame": "frames/jacobian-fill-states/complete.webp",
+            "alt": "네 칸이 모두 채워진 2x2 Jacobian — 행=출력 i, 열=입력 j 주소 규칙과 J ∈ R^(m×n) 표기가 함께 표시된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jacobian-chain-shapes-states",
+      "title": "합성함수 Jacobian — shape이 맞물리는 행렬곱",
+      "type": "frames",
+      "bound_section": "jacobian-and-hessian",
+      "frames": {
+        "default_state": "step-g",
+        "aspect_ratio": "3:2",
+        "source": "src/jacobian-chain-shapes-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "step-g",
+            "label": "x→z 구간",
+            "frame": "frames/jacobian-chain-shapes-states/step-g.webp",
+            "alt": "체인 x(n=4)→z(p=3)→y(m=2)에서 g 구간이 강조되고, 아래 3x4 격자 J_g가 파란색으로 강조된 상태 — dz = J_g dx"
+          },
+          {
+            "id": "step-f",
+            "label": "z→y 구간",
+            "frame": "frames/jacobian-chain-shapes-states/step-f.webp",
+            "alt": "f 구간이 강조되고 2x3 격자 J_f가 파란색으로 강조된 상태 — dy = J_f dz"
+          },
+          {
+            "id": "combined",
+            "label": "곱해서 잇기",
+            "frame": "frames/jacobian-chain-shapes-states/combined.webp",
+            "alt": "J_f(2x3)·J_g(3x4) = J_fJ_g(2x4) 곱에서 안쪽 차원 p=3(J_f의 열, J_g의 행)이 주황 괄호로 맞물려 표시된 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hessian-surfaces-states",
+      "title": "Hessian 곡률 부호 — 그릇·뒤집힌 그릇·안장",
+      "type": "frames",
+      "bound_section": "jacobian-and-hessian",
+      "frames": {
+        "default_state": "bowl",
+        "aspect_ratio": "16:9",
+        "source": "src/hessian-surfaces-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "bowl",
+            "label": "볼록 — 최소점 후보",
+            "frame": "frames/hessian-surfaces-states/bowl.webp",
+            "alt": "z=x^2+y^2 그릇 모양 3D 곡면과 x·y 방향 단면 곡선 — 고유값 (+2, +2)로 모든 방향 위로 휘어 최소점 후보"
+          },
+          {
+            "id": "dome",
+            "label": "오목 — 최대점 후보",
+            "frame": "frames/hessian-surfaces-states/dome.webp",
+            "alt": "z=-(x^2+y^2) 뒤집힌 그릇 곡면 — 고유값 (-2, -2)로 모든 방향 아래로 휘어 최대점 후보"
+          },
+          {
+            "id": "saddle",
+            "label": "안장점",
+            "frame": "frames/hessian-surfaces-states/saddle.webp",
+            "alt": "z=x^2-y^2 안장 곡면 — x 단면은 위로, y 단면은 아래로 휘어 고유값 (+2, -2)가 엇갈리는 안장점"
+          }
+        ]
+      }
+    },
+    {
+      "id": "secant-h-shrink-states",
+      "title": "할선에서 접선으로 — 미는 폭 h 줄이기",
+      "type": "frames",
+      "bound_section": "gradient-check",
+      "frames": {
+        "default_state": "h-10",
+        "aspect_ratio": "16:9",
+        "source": "src/secant-h-shrink-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "h-10",
+            "label": "h = 1.0",
+            "frame": "frames/secant-h-shrink-states/h-10.webp",
+            "alt": "f(x)=x^2 위 x=1에서 h=1.0만큼 민 점과의 할선 — 기울기 3.00으로 접선 참값 2.00과 뚜렷이 벌어진 상태"
+          },
+          {
+            "id": "h-02",
+            "label": "h = 0.2",
+            "frame": "frames/secant-h-shrink-states/h-02.webp",
+            "alt": "h=0.2로 줄이면 할선 기울기가 2.20으로 내려와 접선에 가까워진 상태"
+          },
+          {
+            "id": "h-005",
+            "label": "h = 0.05",
+            "frame": "frames/secant-h-shrink-states/h-005.webp",
+            "alt": "h=0.05에서는 할선이 접선과 거의 포개지고 기울기 2.05가 참값 2.00에 바짝 다가선 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fd-error-ushape-states",
+      "title": "유한차분 오차의 U자 곡선 — h 크기 vs 오차",
+      "type": "frames",
+      "bound_section": "gradient-check",
+      "frames": {
+        "default_state": "big-h",
+        "aspect_ratio": "16:9",
+        "source": "src/fd-error-ushape-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "big-h",
+            "label": "h가 클 때",
+            "frame": "frames/fd-error-ushape-states/big-h.webp",
+            "alt": "로그-로그 오차 곡선의 오른쪽 가지 강조 — h가 클수록 근사 오차가 h에 비례해 커진다"
+          },
+          {
+            "id": "small-h",
+            "label": "h가 너무 작을 때",
+            "frame": "frames/fd-error-ushape-states/small-h.webp",
+            "alt": "왼쪽 가지 강조 — h가 1e-8보다 작아지면 부동소수점 반올림 오차가 지배해 오차가 다시 커진다"
+          },
+          {
+            "id": "full",
+            "label": "전체 U자 곡선",
+            "frame": "frames/fd-error-ushape-states/full.webp",
+            "alt": "두 가지가 만나는 전체 U자 곡선 — 최저점 h=1e-8(오차 2.4e-8)과 실무 통용 범위 1e-6~1e-4 밴드 표시"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gradcheck-vs-backprop",
+      "title": "gradient check는 검산기, 역전파는 학습 엔진",
+      "type": "frames",
+      "bound_section": "gradient-check",
+      "frames": {
+        "default_state": "overview",
+        "aspect_ratio": "2:1",
+        "source": "src/gradcheck-vs-backprop.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "overview",
+            "label": "검산기 vs 학습 엔진",
+            "frame": "frames/gradcheck-vs-backprop/overview.webp",
+            "alt": "왼쪽은 작은 커스텀 연산 f를 f(x)·f(x+h)로 하나씩 밀어 검산하는 gradient check, 오른쪽은 층 전체를 역방향 한 번으로 학습하는 backpropagation 대비 다이어그램"
+          }
+        ]
+      }
+    },
+    {
+      "id": "forward-backward-flow-states",
+      "title": "순전파와 역전파 — 값과 민감도의 반대 방향 흐름",
+      "type": "frames",
+      "bound_section": "ai-link-backpropagation",
+      "frames": {
+        "default_state": "forward",
+        "aspect_ratio": "2:1",
+        "source": "src/forward-backward-flow-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "forward",
+            "label": "순전파 — 값의 흐름",
+            "frame": "frames/forward-backward-flow-states/forward.webp",
+            "alt": "x→층1→층2→예측→손실 L로 값이 왼쪽에서 오른쪽으로 흐르는 파란 화살표"
+          },
+          {
+            "id": "backward",
+            "label": "역전파 — 민감도의 흐름",
+            "frame": "frames/forward-backward-flow-states/backward.webp",
+            "alt": "손실 L에서 출발한 주황 화살표가 오른쪽에서 왼쪽으로 흐르며 각 층의 파라미터 w2, w1로 ∂L/∂w가 내려가는 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "backprop-graph-steps-states",
+      "title": "계산 그래프 역전파 4단계 — h=w1x, y=w2h",
+      "type": "frames",
+      "bound_section": "ai-link-backpropagation",
+      "frames": {
+        "default_state": "forward",
+        "aspect_ratio": "16:9",
+        "source": "src/backprop-graph-steps-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "forward",
+            "label": "1. 순전파",
+            "frame": "frames/backprop-graph-steps-states/forward.webp",
+            "alt": "계산 그래프 노드에 x=1, w1=2, w2=3이 들어 있고 순전파로 h=2, y=6이 채워진 상태"
+          },
+          {
+            "id": "seed",
+            "label": "2. 출발점 1",
+            "frame": "frames/backprop-graph-steps-states/seed.webp",
+            "alt": "출력 y 위에 자기 자신에 대한 민감도 ∂y/∂y=1 태그가 붙은 역전파 출발 상태"
+          },
+          {
+            "id": "distribute",
+            "label": "3. w2·h로 분배",
+            "frame": "frames/backprop-graph-steps-states/distribute.webp",
+            "alt": "y=w2h를 거꾸로 지나며 민감도가 ∂y/∂w2=h=2와 ∂y/∂h=w2=3으로 갈라지는 상태"
+          },
+          {
+            "id": "complete",
+            "label": "4. w1까지 완성",
+            "frame": "frames/backprop-graph-steps-states/complete.webp",
+            "alt": "h의 민감도 3에 국소 미분 x=1을 곱해 ∂y/∂w1=3이 완성되고 모든 gradient 태그가 채워진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "backprop-one-pass-states",
+      "title": "역전파 한 번에 모든 gradient — 저장·곱·동시 완성",
+      "type": "frames",
+      "bound_section": "ai-link-backpropagation",
+      "frames": {
+        "default_state": "forward-save",
+        "aspect_ratio": "16:9",
+        "source": "src/backprop-one-pass-states.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "forward-save",
+            "label": "순전파 — 저장",
+            "frame": "frames/backprop-one-pass-states/forward-save.webp",
+            "alt": "층 스택을 따라 값이 올라가며 각 층의 중간값 h1, h2, h3이 왼쪽 파란 상자에 저장되는 상태"
+          },
+          {
+            "id": "local-mult",
+            "label": "역전파 — 국소 미분 곱",
+            "frame": "frames/backprop-one-pass-states/local-mult.webp",
+            "alt": "손실에서 내려오는 주황 화살표가 각 층에서 저장된 h를 재사용해 국소 미분을 곱하는 상태"
+          },
+          {
+            "id": "all-grads",
+            "label": "모든 gradient 동시 완성",
+            "frame": "frames/backprop-one-pass-states/all-grads.webp",
+            "alt": "한 번의 역방향 통과가 끝나 오른쪽의 ∂L/∂w1, ∂L/∂w2, ∂L/∂w3이 동시에 주황색으로 채워진 상태"
+          }
+        ]
+      }
+    },
+    {
+      "id": "training-loop-cycle",
+      "title": "학습 루프 네 박자 — predict → loss → backward → update",
+      "type": "frames",
+      "bound_section": "ai-link-backpropagation",
+      "frames": {
+        "default_state": "cycle",
+        "aspect_ratio": "2:1",
+        "source": "src/training-loop-cycle.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "cycle",
+            "label": "학습 루프 한 바퀴",
+            "frame": "frames/training-loop-cycle/cycle.webp",
+            "alt": "predict→loss→backward→update 네 상자가 시계 방향 순환을 이루고 각 상자 아래 function, loss function, chain rule, gradient descent 키워드가 붙은 다이어그램"
           }
         ]
       }

@@ -1,0 +1,1211 @@
+{
+  "schema_version": "viz.v1",
+  "items": [
+    {
+      "id": "problem-contract-v1",
+      "title": "요청 번역 chain",
+      "type": "frames",
+      "bound_section": "problem-contract",
+      "frames": {
+        "default_state": "chain",
+        "aspect_ratio": "16:9",
+        "source": "src/problem-contract-v1.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "chain",
+            "label": "full chain",
+            "frame": "frames/problem-contract-v1/chain.webp",
+            "alt": "제품 목표부터 지연 결과까지 6개 노드가 화살표로 이어진 완전한 번역 체인입니다."
+          },
+          {
+            "id": "shortcut",
+            "label": "goal -> outcome shortcut",
+            "frame": "frames/problem-contract-v1/shortcut.webp",
+            "alt": "제품 목표에서 지연 결과로 바로 건너뛰는 붉은 점선이 score가 곧 이탈 감소가 아님을 STOP으로 표시합니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "problem-contract-v2",
+      "title": "prediction unit 카드",
+      "type": "frames",
+      "bound_section": "problem-contract",
+      "frames": {
+        "default_state": "unit",
+        "aspect_ratio": "16:9",
+        "source": "src/problem-contract-v2.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "unit",
+            "label": "row = id x cutoff",
+            "frame": "frames/problem-contract-v2/unit.webp",
+            "alt": "행의 단위가 customer_id와 cutoff_month의 조합임을 보여 주는 unit 표입니다."
+          },
+          {
+            "id": "overlap",
+            "label": "same customer both sides",
+            "frame": "frames/problem-contract-v2/overlap.webp",
+            "alt": "동일 고객 c1이 train과 holdout 양쪽에 들어가 누수가 되는 경로를 주황색으로 강조합니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "problem-contract-v3",
+      "title": "9개월 -> 3개월 gap -> label",
+      "type": "frames",
+      "bound_section": "problem-contract",
+      "frames": {
+        "default_state": "m8",
+        "aspect_ratio": "16:9",
+        "source": "src/problem-contract-v3.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "m8",
+            "label": "feature @ month 8",
+            "frame": "frames/problem-contract-v3/m8.webp",
+            "alt": "feature 이벤트가 8월에 있어 관찰 구간 안이라 PASS인 상태입니다."
+          },
+          {
+            "id": "m9",
+            "label": "feature @ month 9 (cutoff)",
+            "frame": "frames/problem-contract-v3/m9.webp",
+            "alt": "feature 이벤트가 cutoff인 9월에 걸쳐 있어 아직 통과인 상태입니다."
+          },
+          {
+            "id": "m10",
+            "label": "feature @ month 10 (STOP)",
+            "frame": "frames/problem-contract-v3/m10.webp",
+            "alt": "feature 이벤트가 10월로 cutoff를 넘어 누수가 되어 STOP으로 표시된 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "problem-contract-v4",
+      "title": "label decision tree",
+      "type": "frames",
+      "bound_section": "problem-contract",
+      "frames": {
+        "default_state": "contract-end",
+        "aspect_ratio": "16:9",
+        "source": "src/problem-contract-v4.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "contract-end",
+            "label": "contract ended -> 1",
+            "frame": "frames/problem-contract-v4/contract-end.webp",
+            "alt": "계약 종료 사례가 churn=1 label로 가는 경로를 강조한 상태입니다."
+          },
+          {
+            "id": "long-suspend",
+            "label": "long suspension -> 1",
+            "frame": "frames/problem-contract-v4/long-suspend.webp",
+            "alt": "장기 정지 사례가 churn=1 label로 가는 경로를 강조한 상태입니다."
+          },
+          {
+            "id": "return",
+            "label": "returned -> 0",
+            "frame": "frames/problem-contract-v4/return.webp",
+            "alt": "정지 뒤 복귀한 사례가 churn=0 label로 가는 경로를 강조한 상태입니다."
+          },
+          {
+            "id": "unknown",
+            "label": "ambiguous -> unknown",
+            "frame": "frames/problem-contract-v4/unknown.webp",
+            "alt": "모호한 사례를 임의 negative로 바꾸지 않고 unknown으로 남기는 경로를 강조한 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "problem-contract-v5",
+      "title": "feature availability ledger",
+      "type": "frames",
+      "bound_section": "problem-contract",
+      "frames": {
+        "default_state": "listed",
+        "aspect_ratio": "16:9",
+        "source": "src/problem-contract-v5.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "listed",
+            "label": "raw ledger",
+            "frame": "frames/problem-contract-v5/listed.webp",
+            "alt": "다섯 feature의 eligibility가 아직 미결(?)인 원본 ledger 상태입니다."
+          },
+          {
+            "id": "cutoff",
+            "label": "cutoff applied",
+            "frame": "frames/problem-contract-v5/cutoff.webp",
+            "alt": "cutoff 뒤 생성된 열이 예측력과 무관하게 NO로 탈락하는 상태입니다."
+          },
+          {
+            "id": "privacy",
+            "label": "privacy applied",
+            "frame": "frames/problem-contract-v5/privacy.webp",
+            "alt": "민감 속성 age_band가 privacy owner가 없어 HOLD로 남는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "problem-contract-v6",
+      "title": "threshold 비용 곡선",
+      "type": "frames",
+      "bound_section": "problem-contract",
+      "frames": {
+        "default_state": "t03",
+        "aspect_ratio": "16:9",
+        "source": "src/problem-contract-v6.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "t03",
+            "label": "threshold 0.3",
+            "frame": "frames/problem-contract-v6/t03.webp",
+            "alt": "threshold 0.3 행을 강조하며 이 fixture에서 합성 cost가 가장 낮은 지점을 보여 줍니다."
+          },
+          {
+            "id": "t05",
+            "label": "threshold 0.5",
+            "frame": "frames/problem-contract-v6/t05.webp",
+            "alt": "threshold 0.5 행을 강조하여 FP/FN와 합성 cost 12를 보여 줍니다."
+          },
+          {
+            "id": "t07",
+            "label": "threshold 0.7",
+            "frame": "frames/problem-contract-v6/t07.webp",
+            "alt": "threshold 0.7 행을 강조하여 action이 가장 적지만 cost 10인 지점을 보여 줍니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "problem-contract-v7",
+      "title": "두 층 success metric",
+      "type": "frames",
+      "bound_section": "problem-contract",
+      "frames": {
+        "default_state": "pending",
+        "aspect_ratio": "16:9",
+        "source": "src/problem-contract-v7.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "pending",
+            "label": "business pending",
+            "frame": "frames/problem-contract-v7/pending.webp",
+            "alt": "offline 지표는 채워지고 지연 사업 결과 칸은 PENDING으로 비어 있는 상태입니다."
+          },
+          {
+            "id": "arrived",
+            "label": "business arrived",
+            "frame": "frames/problem-contract-v7/arrived.webp",
+            "alt": "지연 사업 결과가 나중에 도착해 값이 채워진 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-room-audit-v1",
+      "title": "lineage graph",
+      "type": "frames",
+      "bound_section": "data-room-audit",
+      "frames": {
+        "default_state": "complete",
+        "aspect_ratio": "16:9",
+        "source": "src/data-room-audit-v1.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "complete",
+            "label": "all edges present",
+            "frame": "frames/data-room-audit-v1/complete.webp",
+            "alt": "source부터 label까지 lineage edge가 모두 연결된 완전한 상태입니다."
+          },
+          {
+            "id": "broken",
+            "label": "missing edge",
+            "frame": "frames/data-room-audit-v1/broken.webp",
+            "alt": "snapshot과 feature row 사이 edge가 끊겨 MISSING으로 표시된 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-room-audit-v2",
+      "title": "snapshot seal",
+      "type": "frames",
+      "bound_section": "data-room-audit",
+      "frames": {
+        "default_state": "match",
+        "aspect_ratio": "16:9",
+        "source": "src/data-room-audit-v2.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "match",
+            "label": "hash match",
+            "frame": "frames/data-room-audit-v2/match.webp",
+            "alt": "두 packet의 snapshot hash가 같아 재사용이 안전한 상태입니다."
+          },
+          {
+            "id": "mismatch",
+            "label": "hash mismatch",
+            "frame": "frames/data-room-audit-v2/mismatch.webp",
+            "alt": "두 packet의 hash가 달라 혼용을 막고 HOLD로 가는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-room-audit-v3",
+      "title": "중복 matrix",
+      "type": "frames",
+      "bound_section": "data-room-audit",
+      "frames": {
+        "default_state": "exact",
+        "aspect_ratio": "16:9",
+        "source": "src/data-room-audit-v3.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "exact",
+            "label": "exact duplicate",
+            "frame": "frames/data-room-audit-v3/exact.webp",
+            "alt": "완전 동일 행이 삭제 후보이지만 key 승인 전에는 HOLD임을 강조한 상태입니다."
+          },
+          {
+            "id": "valid-repeat",
+            "label": "valid repeated entity",
+            "frame": "frames/data-room-audit-v3/valid-repeat.webp",
+            "alt": "동일 고객의 서로 다른 cutoff 두 행이 설계상 보존되는 경우를 강조한 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-room-audit-v4",
+      "title": "결측 provenance",
+      "type": "frames",
+      "bound_section": "data-room-audit",
+      "frames": {
+        "default_state": "with-reason",
+        "aspect_ratio": "16:9",
+        "source": "src/data-room-audit-v4.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "with-reason",
+            "label": "reason present",
+            "frame": "frames/data-room-audit-v4/with-reason.webp",
+            "alt": "결측 열에 reason code가 있어 train-only 대치를 설계할 수 있는 상태입니다."
+          },
+          {
+            "id": "no-reason",
+            "label": "reason missing",
+            "frame": "frames/data-room-audit-v4/no-reason.webp",
+            "alt": "reason code가 없는 결측 열이 quality gate에서 HOLD가 되는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-room-audit-v5",
+      "title": "누수 달력",
+      "type": "frames",
+      "bound_section": "data-room-audit",
+      "frames": {
+        "default_state": "m8",
+        "aspect_ratio": "16:9",
+        "source": "src/data-room-audit-v5.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "m8",
+            "label": "feature @ month 8",
+            "frame": "frames/data-room-audit-v5/m8.webp",
+            "alt": "feature 이벤트가 8월에 있어 cutoff 9 안이라 PASS인 상태입니다."
+          },
+          {
+            "id": "m9",
+            "label": "feature @ month 9",
+            "frame": "frames/data-room-audit-v5/m9.webp",
+            "alt": "feature 이벤트가 cutoff인 9월에 있어 통과인 상태입니다."
+          },
+          {
+            "id": "m10",
+            "label": "feature @ month 10",
+            "frame": "frames/data-room-audit-v5/m10.webp",
+            "alt": "customer c2의 10월 feature가 cutoff를 넘어 시간 gate가 HOLD인 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-room-audit-v6",
+      "title": "label SQL card",
+      "type": "frames",
+      "bound_section": "data-room-audit",
+      "frames": {
+        "default_state": "match",
+        "aspect_ratio": "16:9",
+        "source": "src/data-room-audit-v6.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "match",
+            "label": "label matches event",
+            "frame": "frames/data-room-audit-v6/match.webp",
+            "alt": "label SQL과 원 이벤트 표본이 일치해 reviewer가 rule version을 서명하는 상태입니다."
+          },
+          {
+            "id": "mismatch",
+            "label": "label vs event mismatch",
+            "frame": "frames/data-room-audit-v6/mismatch.webp",
+            "alt": "label hash가 원 이벤트와 달라 packet을 반려하는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "data-room-audit-v7",
+      "title": "split wall",
+      "type": "frames",
+      "bound_section": "data-room-audit",
+      "frames": {
+        "default_state": "group-split",
+        "aspect_ratio": "16:9",
+        "source": "src/data-room-audit-v7.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "group-split",
+            "label": "no overlap",
+            "frame": "frames/data-room-audit-v7/group-split.webp",
+            "alt": "group split로 고객이 한쪽 벽에만 있어 overlap count가 0인 상태입니다."
+          },
+          {
+            "id": "row-split",
+            "label": "entity overlap",
+            "frame": "frames/data-room-audit-v7/row-split.webp",
+            "alt": "row split로 고객 c1이 train과 holdout에 모두 나타나 HOLD인 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "safe-pipeline-assembly-v1",
+      "title": "pipeline DAG",
+      "type": "frames",
+      "bound_section": "safe-pipeline-assembly",
+      "frames": {
+        "default_state": "fit",
+        "aspect_ratio": "16:9",
+        "source": "src/safe-pipeline-assembly-v1.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fit",
+            "label": "fit stage (train only)",
+            "frame": "frames/safe-pipeline-assembly-v1/fit.webp",
+            "alt": "수치·범주 branch의 fit 통계가 train에서만 생기는 fit 단계를 강조한 상태입니다."
+          },
+          {
+            "id": "transform",
+            "label": "transform stage (serving)",
+            "frame": "frames/safe-pipeline-assembly-v1/transform.webp",
+            "alt": "동결된 통계가 serving 행에 그대로 replay되는 transform 단계를 강조한 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "safe-pipeline-assembly-v2",
+      "title": "train-only statistics",
+      "type": "frames",
+      "bound_section": "safe-pipeline-assembly",
+      "frames": {
+        "default_state": "train-only",
+        "aspect_ratio": "16:9",
+        "source": "src/safe-pipeline-assembly-v2.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "train-only",
+            "label": "leak-free",
+            "frame": "frames/safe-pipeline-assembly-v2/train-only.webp",
+            "alt": "median·mean·scale 통계가 train에서만 fit되고 holdout이 차단된 상태입니다."
+          },
+          {
+            "id": "leaked",
+            "label": "holdout leaked",
+            "frame": "frames/safe-pipeline-assembly-v2/leaked.webp",
+            "alt": "holdout 값이 통계에 흘러들어 성능 증거가 낙관적으로 변한 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "safe-pipeline-assembly-v3",
+      "title": "unseen category",
+      "type": "frames",
+      "bound_section": "safe-pipeline-assembly",
+      "frames": {
+        "default_state": "seen-A",
+        "aspect_ratio": "16:9",
+        "source": "src/safe-pipeline-assembly-v3.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "seen-A",
+            "label": "plan A -> one-hot",
+            "frame": "frames/safe-pipeline-assembly-v3/seen-A.webp",
+            "alt": "알려진 범주 A가 자기 one-hot 열로 매핑되는 상태입니다."
+          },
+          {
+            "id": "unseen-D",
+            "label": "plan D -> all-zero",
+            "frame": "frames/safe-pipeline-assembly-v3/unseen-D.webp",
+            "alt": "새 범주 D가 error 대신 기존 3열의 all-zero 고정 shape로 나오는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "safe-pipeline-assembly-v4",
+      "title": "ColumnTransformer branches",
+      "type": "frames",
+      "bound_section": "safe-pipeline-assembly",
+      "frames": {
+        "default_state": "branch",
+        "aspect_ratio": "16:9",
+        "source": "src/safe-pipeline-assembly-v4.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "branch",
+            "label": "column routing",
+            "frame": "frames/safe-pipeline-assembly-v4/branch.webp",
+            "alt": "usage는 numeric, plan은 categorical branch로 라우팅되는 상태입니다."
+          },
+          {
+            "id": "joined",
+            "label": "joined index 0..3",
+            "frame": "frames/safe-pipeline-assembly-v4/joined.webp",
+            "alt": "두 branch가 합쳐진 최종 열 순서 0~3을 보여 주는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "safe-pipeline-assembly-v5",
+      "title": "feature lineage",
+      "type": "frames",
+      "bound_section": "safe-pipeline-assembly",
+      "frames": {
+        "default_state": "usage",
+        "aspect_ratio": "16:9",
+        "source": "src/safe-pipeline-assembly-v5.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "usage",
+            "label": "usage lineage",
+            "frame": "frames/safe-pipeline-assembly-v5/usage.webp",
+            "alt": "num__usage 출력 열이 원 usage 열과 통계로 되짚어지는 상태입니다."
+          },
+          {
+            "id": "plan",
+            "label": "plan lineage",
+            "frame": "frames/safe-pipeline-assembly-v5/plan.webp",
+            "alt": "plan one-hot A/B/C 열이 모두 원 plan 열로 되짚어지는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "safe-pipeline-assembly-v6",
+      "title": "schema diff",
+      "type": "frames",
+      "bound_section": "safe-pipeline-assembly",
+      "frames": {
+        "default_state": "set-check",
+        "aspect_ratio": "16:9",
+        "source": "src/safe-pipeline-assembly-v6.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "set-check",
+            "label": "fields TRUE",
+            "frame": "frames/safe-pipeline-assembly-v6/set-check.webp",
+            "alt": "열 집합은 같아 same_fields가 TRUE인 상태입니다."
+          },
+          {
+            "id": "order-check",
+            "label": "order FALSE -> HOLD",
+            "frame": "frames/safe-pipeline-assembly-v6/order-check.webp",
+            "alt": "열 순서가 달라 same_order가 FALSE이고 parity gate가 HOLD인 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "safe-pipeline-assembly-v7",
+      "title": "single-row replay",
+      "type": "frames",
+      "bound_section": "safe-pipeline-assembly",
+      "frames": {
+        "default_state": "batch",
+        "aspect_ratio": "16:9",
+        "source": "src/safe-pipeline-assembly-v7.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "batch",
+            "label": "batch (4,4)",
+            "frame": "frames/safe-pipeline-assembly-v7/batch.webp",
+            "alt": "4행 batch가 fitted preprocess를 통과해 (4,4) 행렬이 되는 상태입니다."
+          },
+          {
+            "id": "single",
+            "label": "single (1,4)",
+            "frame": "frames/safe-pipeline-assembly-v7/single.webp",
+            "alt": "한 행 request가 batch와 같은 4열을 유지해 (1,4)로 재현되는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "model-threshold-review-v1",
+      "title": "baseline ladder",
+      "type": "frames",
+      "bound_section": "model-threshold-review",
+      "frames": {
+        "default_state": "dummy",
+        "aspect_ratio": "16:9",
+        "source": "src/model-threshold-review-v1.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "dummy",
+            "label": "Dummy 0.500",
+            "frame": "frames/model-threshold-review-v1/dummy.webp",
+            "alt": "Dummy baseline이 AUC 0.5 floor임을 강조한 상태입니다."
+          },
+          {
+            "id": "logistic",
+            "label": "Logistic 0.858",
+            "frame": "frames/model-threshold-review-v1/logistic.webp",
+            "alt": "Logistic이 baseline 대비 +0.358 이득을 보이는 상태입니다."
+          },
+          {
+            "id": "rf",
+            "label": "RF 0.914",
+            "frame": "frames/model-threshold-review-v1/rf.webp",
+            "alt": "Random Forest가 AUC 0.914로 강조된 상태입니다."
+          },
+          {
+            "id": "gbdt",
+            "label": "GBDT 0.931",
+            "frame": "frames/model-threshold-review-v1/gbdt.webp",
+            "alt": "GBDT가 합성 fixture에서 AUC 0.931로 가장 높지만 다른 gate가 남은 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "model-threshold-review-v2",
+      "title": "Logistic evidence",
+      "type": "frames",
+      "bound_section": "model-threshold-review",
+      "frames": {
+        "default_state": "coef",
+        "aspect_ratio": "16:9",
+        "source": "src/model-threshold-review-v2.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "coef",
+            "label": "coefficients",
+            "frame": "frames/model-threshold-review-v2/coef.webp",
+            "alt": "계수의 부호·값 패널을 강조한 상태로 상관적 기여로만 읽어야 함을 보여 줍니다."
+          },
+          {
+            "id": "calibration",
+            "label": "calibration bins",
+            "frame": "frames/model-threshold-review-v2/calibration.webp",
+            "alt": "predicted 대 observed calibration bin 패널을 강조한 상태입니다."
+          },
+          {
+            "id": "support",
+            "label": "holdout support",
+            "frame": "frames/model-threshold-review-v2/support.webp",
+            "alt": "holdout support 수 패널을 강조해 작은 표본 변동을 상기시키는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "model-threshold-review-v3",
+      "title": "RF complexity",
+      "type": "frames",
+      "bound_section": "model-threshold-review",
+      "frames": {
+        "default_state": "cfg-a",
+        "aspect_ratio": "16:9",
+        "source": "src/model-threshold-review-v3.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "cfg-a",
+            "label": "small config",
+            "frame": "frames/model-threshold-review-v3/cfg-a.webp",
+            "alt": "작은 RF 구성이 AUC 0.914에 낮은 합성 latency인 상태입니다."
+          },
+          {
+            "id": "cfg-b",
+            "label": "large config",
+            "frame": "frames/model-threshold-review-v3/cfg-b.webp",
+            "alt": "큰 RF 구성이 AUC를 조금 올리지만 합성 latency가 크게 오르는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "model-threshold-review-v4",
+      "title": "GBDT provenance",
+      "type": "frames",
+      "bound_section": "model-threshold-review",
+      "frames": {
+        "default_state": "complete",
+        "aspect_ratio": "16:9",
+        "source": "src/model-threshold-review-v4.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "complete",
+            "label": "all fields",
+            "frame": "frames/model-threshold-review-v4/complete.webp",
+            "alt": "library·version·seed·fit log·hash가 모두 채워진 검증 가능한 provenance 상태입니다."
+          },
+          {
+            "id": "empty",
+            "label": "missing run",
+            "frame": "frames/model-threshold-review-v4/empty.webp",
+            "alt": "실행 log 없는 칸이 추정값이 아니라 EMPTY로 남는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "model-threshold-review-v5",
+      "title": "metric map",
+      "type": "frames",
+      "bound_section": "model-threshold-review",
+      "frames": {
+        "default_state": "auc",
+        "aspect_ratio": "16:9",
+        "source": "src/model-threshold-review-v5.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "auc",
+            "label": "AUC = ranking",
+            "frame": "frames/model-threshold-review-v5/auc.webp",
+            "alt": "AUC 꼭짓점을 강조해 ranking 질문에만 답함을 보여 주는 상태입니다."
+          },
+          {
+            "id": "calibration",
+            "label": "calibration = probability",
+            "frame": "frames/model-threshold-review-v5/calibration.webp",
+            "alt": "calibration 꼭짓점을 강조해 확률 품질 질문에 답함을 보여 주는 상태입니다."
+          },
+          {
+            "id": "cost",
+            "label": "cost = action",
+            "frame": "frames/model-threshold-review-v5/cost.webp",
+            "alt": "cost 꼭짓점을 강조해 threshold 아래 행동 경제성 질문에 답함을 보여 주는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "model-threshold-review-v6",
+      "title": "slice matrix",
+      "type": "frames",
+      "bound_section": "model-threshold-review",
+      "frames": {
+        "default_state": "matrix",
+        "aspect_ratio": "16:9",
+        "source": "src/model-threshold-review-v6.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "matrix",
+            "label": "full matrix",
+            "frame": "frames/model-threshold-review-v6/matrix.webp",
+            "alt": "tenure·plan slice별 support·recall·calibration 전체 matrix 상태입니다."
+          },
+          {
+            "id": "low-n",
+            "label": "low-support slices",
+            "frame": "frames/model-threshold-review-v6/low-n.webp",
+            "alt": "작은 support slice를 LOW N으로 강조해 즉시 결함으로 단정하지 않게 하는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "model-threshold-review-v7",
+      "title": "threshold economics",
+      "type": "frames",
+      "bound_section": "model-threshold-review",
+      "frames": {
+        "default_state": "t03",
+        "aspect_ratio": "16:9",
+        "source": "src/model-threshold-review-v7.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "t03",
+            "label": "threshold 0.3",
+            "frame": "frames/model-threshold-review-v7/t03.webp",
+            "alt": "threshold 0.3 행을 강조해 TP/FP/FN와 합성 cost 18을 보여 주는 상태입니다."
+          },
+          {
+            "id": "t05",
+            "label": "threshold 0.5",
+            "frame": "frames/model-threshold-review-v7/t05.webp",
+            "alt": "threshold 0.5 행을 강조해 fixture 최저 cost 15 지점을 보여 주는 상태입니다."
+          },
+          {
+            "id": "t07",
+            "label": "threshold 0.7",
+            "frame": "frames/model-threshold-review-v7/t07.webp",
+            "alt": "threshold 0.7 행을 강조해 action이 적지만 cost 27인 지점을 보여 주는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "incident-response-v1",
+      "title": "runbook readiness",
+      "type": "frames",
+      "bound_section": "incident-response",
+      "frames": {
+        "default_state": "ready",
+        "aspect_ratio": "16:9",
+        "source": "src/incident-response-v1.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "ready",
+            "label": "all PASS",
+            "frame": "frames/incident-response-v1/ready.webp",
+            "alt": "owner·pager·artifact·drill 네 항목이 모두 PASS인 준비 상태입니다."
+          },
+          {
+            "id": "missing",
+            "label": "artifact missing",
+            "frame": "frames/incident-response-v1/missing.webp",
+            "alt": "rollback artifact가 MISSING이라 출시 전 HOLD인 상태입니다."
+          },
+          {
+            "id": "expired",
+            "label": "drill expired",
+            "frame": "frames/incident-response-v1/expired.webp",
+            "alt": "마지막 drill이 EXPIRED라 준비됨으로 볼 수 없는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "incident-response-v2",
+      "title": "즉시 신호 board",
+      "type": "frames",
+      "bound_section": "incident-response",
+      "frames": {
+        "default_state": "baseline",
+        "aspect_ratio": "16:9",
+        "source": "src/incident-response-v2.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "baseline",
+            "label": "within limits",
+            "frame": "frames/incident-response-v2/baseline.webp",
+            "alt": "p95·error·traffic이 baseline과 같아 limit 안에 있는 상태입니다."
+          },
+          {
+            "id": "breach",
+            "label": "all breach",
+            "frame": "frames/incident-response-v2/breach.webp",
+            "alt": "세 신호가 동시에 limit을 넘어 BREACH인 합성 incident 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "incident-response-v3",
+      "title": "score drift panel",
+      "type": "frames",
+      "bound_section": "incident-response",
+      "frames": {
+        "default_state": "baseline",
+        "aspect_ratio": "16:9",
+        "source": "src/incident-response-v3.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "baseline",
+            "label": "score mean 0.31",
+            "frame": "frames/incident-response-v3/baseline.webp",
+            "alt": "baseline score 분포와 mean 0.31, 낮은 missing-rate 상태입니다."
+          },
+          {
+            "id": "current",
+            "label": "score mean 0.52",
+            "frame": "frames/incident-response-v3/current.webp",
+            "alt": "current score 분포가 오르고 mean 0.52·missing-rate 상승이지만 이탈 증가로 확정하지 않는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "incident-response-v4",
+      "title": "delayed label lane",
+      "type": "frames",
+      "bound_section": "incident-response",
+      "frames": {
+        "default_state": "labeled",
+        "aspect_ratio": "16:9",
+        "source": "src/incident-response-v4.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "labeled",
+            "label": "weeks 1-2 arrived",
+            "frame": "frames/incident-response-v4/labeled.webp",
+            "alt": "week 1·2 label이 도착한 mature cohort를 강조한 상태입니다."
+          },
+          {
+            "id": "pending",
+            "label": "weeks 3-4 pending",
+            "frame": "frames/incident-response-v4/pending.webp",
+            "alt": "week 3·4가 PENDING이라 metric 재계산에서 제외되는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "incident-response-v5",
+      "title": "incident timeline",
+      "type": "frames",
+      "bound_section": "incident-response",
+      "frames": {
+        "default_state": "t0",
+        "aspect_ratio": "16:9",
+        "source": "src/incident-response-v5.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "t0",
+            "label": "T+0 alert (fact)",
+            "frame": "frames/incident-response-v5/t0.webp",
+            "alt": "T+0 alert가 관측 사실 lane에 놓인 상태입니다."
+          },
+          {
+            "id": "t5",
+            "label": "T+5 triage (hypothesis)",
+            "frame": "frames/incident-response-v5/t5.webp",
+            "alt": "T+5 triage의 모델 drift가 아직 가설 lane임을 강조한 상태입니다."
+          },
+          {
+            "id": "t12",
+            "label": "T+12 rollback (decision)",
+            "frame": "frames/incident-response-v5/t12.webp",
+            "alt": "T+12 rollback이 결정 lane에 놓인 상태입니다."
+          },
+          {
+            "id": "t30",
+            "label": "T+30 verify (fact)",
+            "frame": "frames/incident-response-v5/t30.webp",
+            "alt": "T+30 verify가 다시 관측 사실 lane임을 강조한 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "incident-response-v6",
+      "title": "rollback state machine",
+      "type": "frames",
+      "bound_section": "incident-response",
+      "frames": {
+        "default_state": "healthy",
+        "aspect_ratio": "16:9",
+        "source": "src/incident-response-v6.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "healthy",
+            "label": "healthy",
+            "frame": "frames/incident-response-v6/healthy.webp",
+            "alt": "healthy 상태로 error가 trigger 아래인 상태입니다."
+          },
+          {
+            "id": "degraded",
+            "label": "degraded",
+            "frame": "frames/incident-response-v6/degraded.webp",
+            "alt": "error가 trigger를 넘어 degraded로 전이한 상태입니다."
+          },
+          {
+            "id": "rollback",
+            "label": "rollback",
+            "frame": "frames/incident-response-v6/rollback.webp",
+            "alt": "healthy artifact로 rollback을 실행하는 상태입니다."
+          },
+          {
+            "id": "verify",
+            "label": "verify",
+            "frame": "frames/incident-response-v6/verify.webp",
+            "alt": "rollback 뒤 error가 limit 아래로 돌아왔는지 verify하는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "incident-response-v7",
+      "title": "security escalation",
+      "type": "frames",
+      "bound_section": "incident-response",
+      "frames": {
+        "default_state": "suspect",
+        "aspect_ratio": "16:9",
+        "source": "src/incident-response-v7.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "suspect",
+            "label": "suspect",
+            "frame": "frames/incident-response-v7/suspect.webp",
+            "alt": "PII·credential 노출 의심을 별도 security escalation으로 여는 상태입니다."
+          },
+          {
+            "id": "contain",
+            "label": "contain",
+            "frame": "frames/incident-response-v7/contain.webp",
+            "alt": "접근 차단과 scope 동결로 containment를 수행하는 상태입니다."
+          },
+          {
+            "id": "notify",
+            "label": "notify",
+            "frame": "frames/incident-response-v7/notify.webp",
+            "alt": "보안 owner에게 통지하고 scope를 기록하는 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "final-release-decision-v1",
+      "title": "evidence index",
+      "type": "frames",
+      "bound_section": "final-release-decision",
+      "frames": {
+        "default_state": "ok",
+        "aspect_ratio": "16:9",
+        "source": "src/final-release-decision-v1.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "ok",
+            "label": "links OK",
+            "frame": "frames/final-release-decision-v1/ok.webp",
+            "alt": "다섯 packet 링크가 한 root와 version을 가리켜 모두 OK인 상태입니다."
+          },
+          {
+            "id": "broken",
+            "label": "link broken",
+            "frame": "frames/final-release-decision-v1/broken.webp",
+            "alt": "pipeline 링크가 다른 version을 가리켜 BROKEN이고 HOLD인 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "final-release-decision-v2",
+      "title": "mandatory gate table",
+      "type": "frames",
+      "bound_section": "final-release-decision",
+      "frames": {
+        "default_state": "all-pass",
+        "aspect_ratio": "16:9",
+        "source": "src/final-release-decision-v2.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "all-pass",
+            "label": "all PASS",
+            "frame": "frames/final-release-decision-v2/all-pass.webp",
+            "alt": "여섯 mandatory gate가 모두 PASS라 APPROVE 자격이 있는 상태입니다."
+          },
+          {
+            "id": "security-fail",
+            "label": "security FAIL -> HOLD",
+            "frame": "frames/final-release-decision-v2/security-fail.webp",
+            "alt": "security 하나가 FAIL이라 다른 다섯 PASS와 무관하게 HOLD인 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "final-release-decision-v3",
+      "title": "APPROVE path",
+      "type": "frames",
+      "bound_section": "final-release-decision",
+      "frames": {
+        "default_state": "before",
+        "aspect_ratio": "16:9",
+        "source": "src/final-release-decision-v3.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "before",
+            "label": "before human sign",
+            "frame": "frames/final-release-decision-v3/before.webp",
+            "alt": "모든 mandatory PASS여도 사람 서명 전이라 pending인 상태입니다."
+          },
+          {
+            "id": "after",
+            "label": "after human sign",
+            "frame": "frames/final-release-decision-v3/after.webp",
+            "alt": "사람 reviewer 서명 뒤 APPROVE가 기록되지만 실제 배포는 아닌 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "final-release-decision-v4",
+      "title": "HOLD repair lane",
+      "type": "frames",
+      "bound_section": "final-release-decision",
+      "frames": {
+        "default_state": "fail",
+        "aspect_ratio": "16:9",
+        "source": "src/final-release-decision-v4.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "fail",
+            "label": "failed gate",
+            "frame": "frames/final-release-decision-v4/fail.webp",
+            "alt": "실패한 security gate에서 시작하는 HOLD repair 단계입니다."
+          },
+          {
+            "id": "owner",
+            "label": "owner + due",
+            "frame": "frames/final-release-decision-v4/owner.webp",
+            "alt": "owner와 기한이 지정된 repair 단계입니다."
+          },
+          {
+            "id": "re-review",
+            "label": "re-review",
+            "frame": "frames/final-release-decision-v4/re-review.webp",
+            "alt": "새 실행 evidence로 재심의하는 단계입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "final-release-decision-v5",
+      "title": "REJECT boundary",
+      "type": "frames",
+      "bound_section": "final-release-decision",
+      "frames": {
+        "default_state": "prohibited-use",
+        "aspect_ratio": "16:9",
+        "source": "src/final-release-decision-v5.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "prohibited-use",
+            "label": "prohibited use",
+            "frame": "frames/final-release-decision-v5/prohibited-use.webp",
+            "alt": "동의 없는 민감 활용이라 성능으로 상쇄 못 하는 REJECT 경계 상태입니다."
+          },
+          {
+            "id": "legal",
+            "label": "legally impossible",
+            "frame": "frames/final-release-decision-v5/legal.webp",
+            "alt": "법적 근거가 없어 튜닝으로 해결되지 않는 REJECT 경계 상태입니다."
+          },
+          {
+            "id": "non-actionable",
+            "label": "action impossible",
+            "frame": "frames/final-release-decision-v5/non-actionable.webp",
+            "alt": "행동 owner·경로가 없어 계약 자체를 바꿔야 하는 REJECT 경계 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "final-release-decision-v6",
+      "title": "freshness seal",
+      "type": "frames",
+      "bound_section": "final-release-decision",
+      "frames": {
+        "default_state": "match",
+        "aspect_ratio": "16:9",
+        "source": "src/final-release-decision-v6.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "match",
+            "label": "digest match",
+            "frame": "frames/final-release-decision-v6/match.webp",
+            "alt": "digest가 일치하고 기한 안이라 재사용이 허용되는 상태입니다."
+          },
+          {
+            "id": "mismatch",
+            "label": "expired / mismatch",
+            "frame": "frames/final-release-decision-v6/mismatch.webp",
+            "alt": "기한 만료 또는 digest mismatch로 HOLD인 상태입니다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "final-release-decision-v7",
+      "title": "security triad",
+      "type": "frames",
+      "bound_section": "final-release-decision",
+      "frames": {
+        "default_state": "all-pass",
+        "aspect_ratio": "16:9",
+        "source": "src/final-release-decision-v7.py",
+        "renderer": "matplotlib",
+        "states": [
+          {
+            "id": "all-pass",
+            "label": "three PASS",
+            "frame": "frames/final-release-decision-v7/all-pass.webp",
+            "alt": "security·privacy·rollback 세 독립 gate가 모두 PASS인 상태입니다."
+          },
+          {
+            "id": "one-fail",
+            "label": "rollback missing",
+            "frame": "frames/final-release-decision-v7/one-fail.webp",
+            "alt": "rollback evidence가 MISSING이라 전체 표가 HOLD인 상태입니다."
+          }
+        ]
+      }
+    }
+  ]
+}

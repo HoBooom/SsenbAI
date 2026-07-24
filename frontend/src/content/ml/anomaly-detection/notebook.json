@@ -1,0 +1,581 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "ml-14-01-context-rule",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "설비 mode별 threshold로 contextual anomaly를 찾습니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nframe = pd.DataFrame({\n    \"machine\": [\"A\", \"A\", \"A\", \"B\", \"B\", \"B\"],\n    \"torque\": [40, 42, 65, 70, 72, 95],\n    \"speed\": [1500, 1480, 1510, 900, 920, 910],\n})\nlimits = {\"A\": 55, \"B\": 90}\nframe[\"context_limit\"] = frame[\"machine\"].map(limits)\nframe[\"alert\"] = frame[\"torque\"] > frame[\"context_limit\"]\nprint(frame[[\"machine\", \"torque\", \"context_limit\", \"alert\"]].to_string(index=False))\nprint(\"alerts:\", int(frame[\"alert\"].sum()))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "limits = {\"A\": 55, \"B\": 90}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "frame[\"machine\"].map(limits)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "frame[\"torque\"] > frame[\"context_limit\"]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "frame[\"alert\"].sum()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "limits = {\"A\": 55, \"B\": 90}",
+                  "frame[\"machine\"].map(limits)",
+                  "frame[\"torque\"] > frame[\"context_limit\"]",
+                  "frame[\"alert\"].sum()"
+                ]
+              },
+              "static_output": "machine  torque  context_limit  alert\n      A      40             55  False\n      A      42             55  False\n      A      65             55   True\n      B      70             90  False\n      B      72             90  False\n      B      95             90   True\nalerts: 2",
+              "reveal_on_complete": true,
+              "hints": [
+                "mode별 정상 상한을 map으로 정의하고 각 행의 torque와 비교합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-01-context-zscore",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "전역 z-score와 mode별 z-score를 비교합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nvalues = np.array([10.0, 11.0, 9.0, 10.0, 50.0,\n                   100.0, 101.0, 99.0, 100.0, 140.0])\ngroups = np.array([\"low\"] * 5 + [\"high\"] * 5)\nglobal_z = (values - values.mean()) / values.std(ddof=0)\ncontext_z = np.empty_like(values)\nfor group in np.unique(groups):\n    mask = groups == group\n    context_z[mask] = (\n        values[mask] - values[mask].mean()\n    ) / values[mask].std(ddof=0)\nfor row in (4, 9):\n    print(\n        f\"row={row} value={values[row]:.0f} \"\n        f\"global_z={global_z[row]:.3f} context_z={context_z[row]:.3f}\"\n    )\nprint(\"context alerts:\", np.where(np.abs(context_z) > 1.5)[0].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "(values - values.mean()) / values.std(ddof=0)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "mask = groups == group"
+                },
+                {
+                  "id": "s3",
+                  "answer": "(\n        values[mask] - values[mask].mean()\n    ) / values[mask].std(ddof=0)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "np.where(np.abs(context_z) > 1.5)[0]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "(values - values.mean()) / values.std(ddof=0)",
+                  "mask = groups == group",
+                  "(\n        values[mask] - values[mask].mean()\n    ) / values[mask].std(ddof=0)",
+                  "np.where(np.abs(context_z) > 1.5)[0]"
+                ]
+              },
+              "static_output": "row=4 value=50 global_z=-0.272 context_z=1.998\nrow=9 value=140 global_z=1.612 context_z=1.998\ncontext alerts: [4, 9]",
+              "reveal_on_complete": true,
+              "hints": [
+                "전역 기준과 그룹 내부 기준을 따로 계산해 같은 값의 z를 비교합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-02-isolation-score",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "고립된 점의 score와 label을 확인합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nX = np.array([[0.0], [0.1], [-0.1], [0.2],\n              [-0.2], [0.05], [-0.05], [3.0]])\nmodel = IsolationForest(\n    n_estimators=8, max_samples=8, contamination=0.125,\n    random_state=0, n_jobs=1\n)\nmodel.fit(X)\nscores = model.decision_function(X)\nlabels = model.predict(X)\nfor index in range(len(X)):\n    print(\n        f\"x={X[index, 0]:.2f} score={scores[index]:.3f} \"\n        f\"label={labels[index]}\"\n    )\nprint(\"outlier index:\", np.where(labels == -1)[0].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "contamination=0.125"
+                },
+                {
+                  "id": "s2",
+                  "answer": "random_state=0, n_jobs=1"
+                },
+                {
+                  "id": "s3",
+                  "answer": "model.decision_function(X)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "model.predict(X)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "contamination=0.125",
+                  "random_state=0, n_jobs=1",
+                  "model.decision_function(X)",
+                  "model.predict(X)"
+                ]
+              },
+              "static_output": "x=0.00 score=0.191 label=1\nx=0.10 score=0.169 label=1\nx=-0.10 score=0.166 label=1\nx=0.20 score=0.089 label=1\nx=-0.20 score=0.029 label=1\nx=0.05 score=0.191 label=1\nx=-0.05 score=0.191 label=1\nx=3.00 score=-0.205 label=-1\noutlier index: [7]",
+              "reveal_on_complete": true,
+              "hints": [
+                "sampling·threshold·seed를 고정하고 label 없이 score를 학습·계산합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-02-path-length",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "tree별 isolation path를 직접 셉니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nX = np.array([[0.0], [0.1], [-0.1], [0.2],\n              [-0.2], [0.05], [-0.05], [3.0]])\nprobes = np.array([[0.0], [0.18], [3.0]])\nmodel = IsolationForest(\n    n_estimators=5, max_samples=8, contamination=0.125,\n    random_state=2, n_jobs=1\n)\nmodel.fit(X)\ndepths = []\nfor tree in model.estimators_:\n    path = tree.decision_path(probes)\n    depths.append(\n        np.asarray(path.sum(axis=1)).ravel().astype(int) - 1\n    )\ndepth_matrix = np.vstack(depths)\nprint(\"tree depths:\", depth_matrix.tolist())\nprint(\"mean depths:\", [round(float(value), 2) for value in depth_matrix.mean(axis=0)])\nprint(\"forest labels:\", model.predict(probes).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "tree.decision_path(probes)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "np.asarray(path.sum(axis=1)).ravel().astype(int) - 1"
+                },
+                {
+                  "id": "s3",
+                  "answer": "np.vstack(depths)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "depth_matrix.mean(axis=0)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "tree.decision_path(probes)",
+                  "np.asarray(path.sum(axis=1)).ravel().astype(int) - 1",
+                  "np.vstack(depths)",
+                  "depth_matrix.mean(axis=0)"
+                ]
+              },
+              "static_output": "tree depths: [[3, 3, 1], [3, 3, 1], [3, 3, 1], [3, 3, 1], [3, 3, 1]]\nmean depths: [3.0, 3.0, 1.0]\nforest labels: [1, 1, -1]",
+              "reveal_on_complete": true,
+              "hints": [
+                "각 tree의 decision_path 방문 node 수에서 root 하나를 뺍니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-03-lof-outlier",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "LOF 기본 모드로 train 내부 이상을 찾습니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.neighbors import LocalOutlierFactor\n\nX = np.array([\n    [0.0, 0.0], [0.1, 0.1], [-0.1, 0.0],\n    [0.05, -0.1], [3.0, 3.0],\n])\nlof = LocalOutlierFactor(\n    n_neighbors=2, contamination=0.2, novelty=False\n)\nlabels = lof.fit_predict(X)\nprint(\"training labels:\", labels.tolist())\nprint(\"negative factors:\", [\n    round(float(value), 3) for value in lof.negative_outlier_factor_\n])\nprint(\"has predict:\", hasattr(lof, \"predict\"))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "n_neighbors=2"
+                },
+                {
+                  "id": "s2",
+                  "answer": "contamination=0.2"
+                },
+                {
+                  "id": "s3",
+                  "answer": "novelty=False"
+                },
+                {
+                  "id": "s4",
+                  "answer": "lof.negative_outlier_factor_"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "n_neighbors=2",
+                  "contamination=0.2",
+                  "novelty=False",
+                  "lof.negative_outlier_factor_"
+                ]
+              },
+              "static_output": "training labels: [1, 1, 1, 1, -1]\nnegative factors: [-1.234, -1.077, -0.905, -0.905, -23.574]\nhas predict: False",
+              "reveal_on_complete": true,
+              "hints": [
+                "train 탐색 모드로 fit_predict하고 기본 모드에 새 데이터 predict가 없음을 확인합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-03-novelty-boundary",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "novelty LOF와 scaled OCSVM으로 새 점을 score합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.neighbors import LocalOutlierFactor\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import OneClassSVM\n\nrng = np.random.default_rng(3)\nX_train = rng.normal(0, 1, size=(100, 2))\nprobes = np.array([[0.0, 0.0], [1.5, 1.5], [4.0, 4.0]])\nlof = LocalOutlierFactor(\n    n_neighbors=15, contamination=0.1, novelty=True\n).fit(X_train)\nocsvm = make_pipeline(\n    StandardScaler(),\n    OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05),\n).fit(X_train)\nprint(\"LOF labels:\", lof.predict(probes).tolist())\nprint(\"LOF scores:\", [\n    round(float(value), 3) for value in lof.decision_function(probes)\n])\nprint(\"OCSVM labels:\", ocsvm.predict(probes).tolist())\nprint(\"OCSVM scores:\", [\n    round(float(value), 3) for value in ocsvm.decision_function(probes)\n])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "novelty=True"
+                },
+                {
+                  "id": "s2",
+                  "answer": "StandardScaler()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "ocsvm.decision_function(probes)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "novelty=True",
+                  "StandardScaler()",
+                  "OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05)",
+                  "ocsvm.decision_function(probes)"
+                ]
+              },
+              "static_output": "LOF labels: [1, 1, -1]\nLOF scores: [0.504, 0.16, -2.739]\nOCSVM labels: [1, 1, -1]\nOCSVM scores: [0.448, 0.002, -1.506]",
+              "reveal_on_complete": true,
+              "hints": [
+                "novelty LOF는 새 데이터에만 predict하고 OCSVM은 scaler와 함께 Pipeline으로 fit합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-04-score-offset",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "IsolationForest score와 offset 관계를 검증합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nrng = np.random.default_rng(2)\nX = np.r_[\n    rng.normal(0, 1, size=(20, 2)),\n    [[4.0, 4.0], [-4.0, 3.0]],\n]\nmodel = IsolationForest(\n    n_estimators=20, max_samples=16, contamination=0.1,\n    random_state=0, n_jobs=1\n).fit(X)\nraw = model.score_samples(X)\ndecision = model.decision_function(X)\nprint(\"offset:\", f\"{model.offset_:.3f}\")\nprint(\n    \"relation max error:\",\n    f\"{np.max(np.abs(decision - (raw - model.offset_))):.6f}\",\n)\nprint(\"negative decisions:\", int((decision < 0).sum()))\nprint(\"lowest raw indices:\", np.argsort(raw)[:3].tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "model.score_samples(X)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model.decision_function(X)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "decision - (raw - model.offset_)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "np.argsort(raw)[:3]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "model.score_samples(X)",
+                  "model.decision_function(X)",
+                  "decision - (raw - model.offset_)",
+                  "np.argsort(raw)[:3]"
+                ]
+              },
+              "static_output": "offset: -0.586\nrelation max error: 0.000000\nnegative decisions: 3\nlowest raw indices: [20, 21, 13]",
+              "reveal_on_complete": true,
+              "hints": [
+                "decision = score_samples - offset_ 관계를 수치로 검증합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-04-alert-budget",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "alert budget별 precision과 cutoff를 비교합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\ny_fault = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0])\nanomaly_score = np.array([\n    0.15, 0.92, 0.55, 0.12, 0.88, 0.20,\n    0.65, 0.70, 0.40, 0.33, 0.10, 0.25,\n])\norder = np.argsort(-anomaly_score)\nfor budget in (2, 4, 6):\n    selected = order[:budget]\n    precision = y_fault[selected].mean()\n    captured = y_fault[selected].sum()\n    threshold = anomaly_score[selected[-1]]\n    print(\n        f\"budget={budget} threshold={threshold:.2f} \"\n        f\"captured={int(captured)} precision={precision:.3f}\"\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "np.argsort(-anomaly_score)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "selected = order[:budget]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "y_fault[selected].mean()"
+                },
+                {
+                  "id": "s4",
+                  "answer": "anomaly_score[selected[-1]]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "np.argsort(-anomaly_score)",
+                  "selected = order[:budget]",
+                  "y_fault[selected].mean()",
+                  "anomaly_score[selected[-1]]"
+                ]
+              },
+              "static_output": "budget=2 threshold=0.88 captured=2 precision=1.000\nbudget=4 threshold=0.65 captured=3 precision=0.750\nbudget=6 threshold=0.40 captured=3 precision=0.500",
+              "reveal_on_complete": true,
+              "hints": [
+                "score 내림차순으로 상위 k개를 선택해 cutoff와 precision을 함께 봅니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-05-precision-at-k",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "alert budget별 precision@k와 recall@k를 계산합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\ny_fault = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0,\n                    0, 0, 1, 0, 0, 0, 0, 0, 0, 0])\nscore = np.array([0.30, 0.98, 0.72, 0.20, 0.91,\n                  0.50, 0.42, 0.82, 0.61, 0.55,\n                  0.48, 0.39, 0.76, 0.28, 0.25,\n                  0.18, 0.15, 0.12, 0.08, 0.05])\norder = np.argsort(-score)\nfor k in (3, 5, 8):\n    selected = order[:k]\n    print(\n        f\"k={k} alerts={selected.tolist()} \"\n        f\"faults={int(y_fault[selected].sum())} \"\n        f\"precision={y_fault[selected].mean():.3f} \"\n        f\"recall={y_fault[selected].sum() / y_fault.sum():.3f}\"\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "np.argsort(-score)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "selected = order[:k]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "y_fault[selected].mean()"
+                },
+                {
+                  "id": "s4",
+                  "answer": "y_fault[selected].sum() / y_fault.sum()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "np.argsort(-score)",
+                  "selected = order[:k]",
+                  "y_fault[selected].mean()",
+                  "y_fault[selected].sum() / y_fault.sum()"
+                ]
+              },
+              "static_output": "k=3 alerts=[1, 4, 7] faults=3 precision=1.000 recall=0.750\nk=5 alerts=[1, 4, 7, 12, 2] faults=4 precision=0.800 recall=1.000\nk=8 alerts=[1, 4, 7, 12, 2, 8, 9, 5] faults=4 precision=0.500 recall=1.000",
+              "reveal_on_complete": true,
+              "hints": [
+                "top-k에서 precision은 밀도, recall은 known fault 포착 비율입니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-05-temporal-evaluation",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "과거 정상 fit과 미래 label 평가를 분리합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nrng = np.random.default_rng(10)\nX_past_normal = rng.normal(0, 1, size=(200, 2))\nX_future = np.r_[\n    rng.normal(0.25, 1, size=(90, 2)),\n    rng.normal(4, 0.35, size=(10, 2)),\n]\ny_future = np.r_[\n    np.zeros(90, dtype=int),\n    np.ones(10, dtype=int),\n]\nmodel = IsolationForest(\n    n_estimators=100, max_samples=128, contamination=\"auto\",\n    random_state=0, n_jobs=1\n).fit(X_past_normal)\nfuture_score = -model.score_samples(X_future)\nselected = np.argsort(-future_score)[:10]\nprint(\"top10 faults:\", int(y_future[selected].sum()))\nprint(\"precision@10:\", f\"{y_future[selected].mean():.3f}\")\nprint(\"recall@10:\", f\"{y_future[selected].sum() / y_future.sum():.3f}\")\nprint(\"selected indices:\", selected.tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": ".fit(X_past_normal)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "-model.score_samples(X_future)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "np.argsort(-future_score)[:10]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "y_future[selected].sum() / y_future.sum()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  ".fit(X_past_normal)",
+                  "-model.score_samples(X_future)",
+                  "np.argsort(-future_score)[:10]",
+                  "y_future[selected].sum() / y_future.sum()"
+                ]
+              },
+              "static_output": "top10 faults: 10\nprecision@10: 1.000\nrecall@10: 1.000\nselected indices: [99, 97, 96, 98, 90, 95, 91, 94, 92, 93]",
+              "reveal_on_complete": true,
+              "hints": [
+                "과거 정상만 fit하고 미래 label은 마지막 평가에서만 엽니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-06-alert-cooldown",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "cooldown으로 중복 threshold hit를 episode alert로 묶습니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\n\nframe = pd.DataFrame({\n    \"minute\": [0, 1, 2, 5, 6, 12, 13],\n    \"score\": [0.91, 0.93, 0.89, 0.95, 0.96, 0.88, 0.94],\n})\nthreshold = 0.90\ncooldown = 4\nemitted = []\nlast = -10**9\nfor row in frame.itertuples(index=False):\n    if row.score >= threshold and row.minute - last >= cooldown:\n        emitted.append(int(row.minute))\n        last = row.minute\nraw_hits = frame.loc[frame[\"score\"] >= threshold, \"minute\"].tolist()\nprint(\"raw threshold hits:\", raw_hits)\nprint(\"emitted alerts:\", emitted)\nprint(\"suppressed:\", int(len(raw_hits) - len(emitted)))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "threshold = 0.90"
+                },
+                {
+                  "id": "s2",
+                  "answer": "cooldown = 4"
+                },
+                {
+                  "id": "s3",
+                  "answer": "row.score >= threshold and row.minute - last >= cooldown"
+                },
+                {
+                  "id": "s4",
+                  "answer": "last = row.minute"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "threshold = 0.90",
+                  "cooldown = 4",
+                  "row.score >= threshold and row.minute - last >= cooldown",
+                  "last = row.minute"
+                ]
+              },
+              "static_output": "raw threshold hits: [0, 1, 5, 6, 13]\nemitted alerts: [0, 5, 13]\nsuppressed: 2",
+              "reveal_on_complete": true,
+              "hints": [
+                "event time 순서로 hit를 검사하고 cooldown 안의 중복은 억제합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-14-06-monitor-feedback",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "label 전 alert drift와 성숙 feedback을 분리합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\n\nbaseline = np.array([0.10, 0.15, 0.20, 0.22, 0.30, 0.35, 0.40, 0.55])\ncurrent = np.array([0.12, 0.18, 0.25, 0.38, 0.52, 0.68, 0.75, 0.90])\nthreshold = 0.60\nalerts = pd.DataFrame({\n    \"score\": [0.92, 0.84, 0.77, 0.70, 0.66],\n    \"mature\": [True, True, False, True, False],\n    \"fault\": [1, 0, -1, 1, -1],\n})\nmature = alerts[alerts[\"mature\"]]\nprint(\"baseline alert rate:\", f\"{(baseline >= threshold).mean():.3f}\")\nprint(\"current alert rate:\", f\"{(current >= threshold).mean():.3f}\")\nprint(\"mature reviewed:\", len(mature))\nprint(\"mature precision:\", f\"{mature['fault'].mean():.3f}\")\nprint(\"pending labels:\", int((~alerts[\"mature\"]).sum()))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "threshold = 0.60"
+                },
+                {
+                  "id": "s2",
+                  "answer": "alerts[alerts[\"mature\"]]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "(baseline >= threshold).mean()"
+                },
+                {
+                  "id": "s4",
+                  "answer": "mature['fault'].mean()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "threshold = 0.60",
+                  "alerts[alerts[\"mature\"]]",
+                  "(baseline >= threshold).mean()",
+                  "mature['fault'].mean()"
+                ]
+              },
+              "static_output": "baseline alert rate: 0.000\ncurrent alert rate: 0.375\nmature reviewed: 3\nmature precision: 0.667\npending labels: 2",
+              "reveal_on_complete": true,
+              "hints": [
+                "label 전 alert rate와 성숙 label의 precision을 분리해 계산합니다."
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

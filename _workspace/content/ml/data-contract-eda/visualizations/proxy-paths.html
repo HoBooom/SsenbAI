@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>프록시 경로 — 민감 열을 지워도 상관 경로는 남는다</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b;
+    --ok: #2e7d5b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .controls { display: flex; gap: var(--s1); margin: 0 0 var(--s2); flex-wrap: wrap; align-items: center; }
+  .controls .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; }
+  button {
+    font-family: inherit; font-size: 12px; color: var(--ink);
+    background: var(--canvas); border: 1px solid var(--hairline);
+    border-radius: 4px; padding: 6px 12px; cursor: pointer;
+    letter-spacing: -0.01em;
+  }
+  button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+  svg { display: block; }
+  .note { font-size: 12px; color: var(--muted); margin: var(--s2) 0 0; line-height: 1.5; padding: var(--s1) 12px; border-left: 3px solid var(--warn); background: rgba(178,59,59,0.04); }
+  table { border-collapse: collapse; width: 100%; margin: var(--s2) 0 0; font-size: 12px; }
+  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; }
+  th { font-weight: 600; background: rgba(0,0,0,0.02); }
+  code { font-family: var(--mono); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>프록시 경로 — 민감 열을 지워도 상관 구조는 남습니다</h1>
+  <p class="sub">민감 속성에서 지역·직업·교육을 거쳐 예측으로 이어지는 경로들입니다. 선 굵기는 상관 강도(강·중·약)입니다. 직접 경로를 지우거나 열을 제외해도 <b>여러 proxy 경로가 남습니다</b>.</p>
+
+  <div class="controls" role="group" aria-label="경로 및 열 토글">
+    <span class="lbl">경로/열</span>
+    <button id="btn-direct" aria-pressed="true" aria-label="직접 경로 토글">직접 경로</button>
+    <button id="btn-region" aria-pressed="true" aria-label="지역 열 포함 토글">지역 열</button>
+    <button id="btn-job" aria-pressed="true" aria-label="직업 열 포함 토글">직업 열</button>
+    <button id="btn-edu" aria-pressed="true" aria-label="교육 열 포함 토글">교육 열</button>
+  </div>
+
+  <svg id="viz" width="760" height="300" viewBox="0 0 760 300" role="img" aria-label="민감 속성에서 예측으로 이어지는 상관 경로 그래프"></svg>
+
+  <div class="note" id="note"></div>
+
+  <table>
+    <caption>경로별 변수 목록 · 관계 유형</caption>
+    <thead>
+      <tr><th>경로</th><th>변수</th><th>상관 강도</th><th>관계</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+  var W = { '강': 4, '중': 2.4, '약': 1.3 };
+
+  var SENS = { x: 20, y: 126, w: 104, h: 48, cx: 72, cy: 150 };
+  var PRED = { x: 620, y: 126, w: 120, h: 48, cx: 680, cy: 150 };
+  var PROX = {
+    region: { id: 'region', label: '지역', x: 330, y: 32, w: 120, h: 44, cx: 390, cy: 54,  sIn: '강', sOut: '중', rel: '간접', vars: 'zip_code' },
+    job:    { id: 'job',    label: '직업', x: 330, y: 128, w: 120, h: 44, cx: 390, cy: 150, sIn: '중', sOut: '강', rel: '간접', vars: 'occupation' },
+    edu:    { id: 'edu',    label: '교육', x: 330, y: 224, w: 120, h: 44, cx: 390, cy: 246, sIn: '약', sOut: '중', rel: '불명', vars: 'education' }
+  };
+
+  var state = { direct: true, region: true, job: true, edu: true };
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function render() {
+    var svg = document.getElementById('viz');
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    var pathCount = 0;
+
+    // ---- 직접 경로 ----
+    var dOn = state.direct;
+    if (dOn) pathCount++;
+    svg.appendChild(el('line', { x1: SENS.x + SENS.w, y1: SENS.cy, x2: PRED.x, y2: PRED.cy,
+      stroke: dOn ? 'var(--warn)' : 'var(--muted)', 'stroke-width': dOn ? W['강'] : 1,
+      'stroke-dasharray': dOn ? 'none' : '4 4', 'stroke-opacity': dOn ? 0.85 : 0.35 }));
+    svg.appendChild(el('text', { x: 360, y: 142, 'text-anchor': 'middle', 'font-size': 10,
+      fill: dOn ? 'var(--warn)' : 'var(--muted)' }, dOn ? '직접 (강)' : '직접 제거됨'));
+
+    // ---- 프록시 경로 ----
+    var keys = ['region', 'job', 'edu'];
+    for (var i = 0; i < keys.length; i++) {
+      var p = PROX[keys[i]];
+      var on = state[keys[i]];
+      if (on) pathCount++;
+      var col = on ? 'var(--primary)' : 'var(--muted)';
+      var op = on ? 0.7 : 0.3;
+      // sens -> proxy
+      svg.appendChild(el('line', { x1: SENS.x + SENS.w, y1: SENS.cy, x2: p.x, y2: p.cy,
+        stroke: col, 'stroke-width': on ? W[p.sIn] : 1, 'stroke-dasharray': on ? 'none' : '4 4', 'stroke-opacity': op }));
+      // proxy -> pred
+      svg.appendChild(el('line', { x1: p.x + p.w, y1: p.cy, x2: PRED.x, y2: PRED.cy,
+        stroke: col, 'stroke-width': on ? W[p.sOut] : 1, 'stroke-dasharray': on ? 'none' : '4 4', 'stroke-opacity': op }));
+      // proxy 노드
+      svg.appendChild(el('rect', { x: p.x, y: p.y, width: p.w, height: p.h, rx: 5,
+        fill: on ? 'var(--canvas)' : 'rgba(0,0,0,0.02)', stroke: on ? 'var(--primary)' : 'var(--hairline)', 'stroke-width': 1.3 }));
+      svg.appendChild(el('text', { x: p.cx, y: p.y + 20, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600,
+        fill: on ? 'var(--ink)' : 'var(--muted)' }, p.label));
+      svg.appendChild(el('text', { x: p.cx, y: p.y + 35, 'text-anchor': 'middle', 'font-family': 'var(--mono)', 'font-size': 9,
+        fill: 'var(--muted)' }, on ? p.vars : '제외됨'));
+    }
+
+    // ---- 민감 노드 ----
+    svg.appendChild(el('rect', { x: SENS.x, y: SENS.y, width: SENS.w, height: SENS.h, rx: 5,
+      fill: 'rgba(178,59,59,0.07)', stroke: 'var(--warn)', 'stroke-width': 1.4 }));
+    svg.appendChild(el('text', { x: SENS.cx, y: SENS.y + 20, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600, fill: 'var(--warn)' }, '민감 속성'));
+    svg.appendChild(el('text', { x: SENS.cx, y: SENS.y + 35, 'text-anchor': 'middle', 'font-family': 'var(--mono)', 'font-size': 9, fill: 'var(--muted)' }, 'race / sex'));
+
+    // ---- 예측 노드 ----
+    svg.appendChild(el('rect', { x: PRED.x, y: PRED.y, width: PRED.w, height: PRED.h, rx: 5,
+      fill: 'rgba(0,102,204,0.08)', stroke: 'var(--primary)', 'stroke-width': 1.4 }));
+    svg.appendChild(el('text', { x: PRED.cx, y: PRED.y + 20, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: 'var(--primary)' }, '예측'));
+    svg.appendChild(el('text', { x: PRED.cx, y: PRED.y + 35, 'text-anchor': 'middle', 'font-size': 9, fill: 'var(--muted)' }, 'income > 50K'));
+
+    // ---- 경고/관찰 ----
+    var msgs = [];
+    if (!state.direct && (state.region || state.job || state.edu)) {
+      msgs.push('직접 경로를 지워도 <b>남은 proxy 경로가 차별 위험을 전달</b>합니다.');
+    }
+    if (!state.edu) {
+      msgs.push('교육 열 제거 시 정당한 예측 정보도 함께 사라져 <b>정보 손실</b>이 큽니다(관계 불명).');
+    }
+    if (!state.direct && !state.region && !state.job && !state.edu) {
+      msgs.push('모든 경로 제거 시 예측 정보가 <b>과도하게 손실</b>됩니다 — 삭제만이 답은 아닙니다.');
+    }
+    if (msgs.length === 0) {
+      msgs.push('현재 남은 경로 ' + pathCount + '개. 단순 상관은 인과가 아니며, 직접 경로가 있어도 인과를 단정할 수 없습니다.');
+    } else {
+      msgs.unshift('남은 경로 ' + pathCount + '개.');
+    }
+    document.getElementById('note').innerHTML = msgs.join(' ');
+  }
+
+  function toggle(key, btn) {
+    state[key] = !state[key];
+    btn.setAttribute('aria-pressed', state[key]);
+    render();
+  }
+  document.getElementById('btn-direct').addEventListener('click', function () { toggle('direct', this); });
+  document.getElementById('btn-region').addEventListener('click', function () { toggle('region', this); });
+  document.getElementById('btn-job').addEventListener('click', function () { toggle('job', this); });
+  document.getElementById('btn-edu').addEventListener('click', function () { toggle('edu', this); });
+
+  // 접근성 표
+  (function () {
+    var rows = [
+      { path: '직접', vars: '민감 속성 → 예측', str: '강', rel: '직접' },
+      { path: '지역 경로', vars: '민감 속성 → 지역(zip_code) → 예측', str: '강·중', rel: '간접' },
+      { path: '직업 경로', vars: '민감 속성 → 직업(occupation) → 예측', str: '중·강', rel: '간접' },
+      { path: '교육 경로', vars: '민감 속성 → 교육(education) → 예측', str: '약·중', rel: '불명' }
+    ];
+    var tb = document.getElementById('tbody');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + r.path + '</td><td>' + r.vars + '</td><td>' + r.str + '</td><td>' + r.rel + '</td>';
+      tb.appendChild(tr);
+    }
+  })();
+
+  render();
+</script>
+</body>
+</html>

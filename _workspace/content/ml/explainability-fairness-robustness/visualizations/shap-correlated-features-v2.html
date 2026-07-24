@@ -1,0 +1,44 @@
+<!-- shap-correlated-features-v2 (section shap-correlated-features). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
+<div id="shap_correlated_features_v2_root">
+<style>
+  #shap_correlated_features_v2_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
+    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
+  #shap_correlated_features_v2_root *{box-sizing:border-box;}
+  #shap_correlated_features_v2_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
+  #shap_correlated_features_v2_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
+  #shap_correlated_features_v2_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
+  #shap_correlated_features_v2_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
+    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
+  #shap_correlated_features_v2_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
+  #shap_correlated_features_v2_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
+  #shap_correlated_features_v2_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
+  #shap_correlated_features_v2_root table.cmp th,#shap_correlated_features_v2_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
+  #shap_correlated_features_v2_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
+  #shap_correlated_features_v2_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
+  #shap_correlated_features_v2_root table.cmp tr.hi td:first-child{font-weight:800;}
+  #shap_correlated_features_v2_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
+</style>
+<h2>연합과 masker</h2>
+<p class="sub">&#x27;특징 없음&#x27;은 background 행으로 채워 구현됩니다. 연합을 선택하세요.</p>
+<div class="btns" role="group"><button data-i="0" aria-pressed="true">{ }</button><button data-i="1" aria-pressed="false">{f1}</button><button data-i="2" aria-pressed="false">{f1,f2}</button><button data-i="3" aria-pressed="false">{f1,f2,f3}</button></div>
+<div class="content" id="shap_correlated_features_v2_root_c"></div>
+<div class="cap" id="shap_correlated_features_v2_root_cap"></div>
+<script>
+(function(){
+  var S=[{h:"<table class=\"cmp\"><thead><tr><th>연합(coalition)</th><th>유지 특징</th><th>background로 채움</th><th>모델 값 f</th></tr></thead><tbody><tr class=\"hi\"><td>{ }</td><td>없음</td><td>f1,f2,f3</td><td>0.30 (baseline)</td></tr><tr><td>{f1}</td><td>f1</td><td>f2,f3</td><td>0.52</td></tr><tr><td>{f1,f2}</td><td>f1,f2</td><td>f3</td><td>0.61</td></tr><tr><td>{f1,f2,f3}</td><td>f1,f2,f3</td><td>없음</td><td>0.74 (예측)</td></tr></tbody></table>",c:"빈 연합은 모든 특징을 background로 채운 baseline 값입니다."},{h:"<table class=\"cmp\"><thead><tr><th>연합(coalition)</th><th>유지 특징</th><th>background로 채움</th><th>모델 값 f</th></tr></thead><tbody><tr><td>{ }</td><td>없음</td><td>f1,f2,f3</td><td>0.30 (baseline)</td></tr><tr class=\"hi\"><td>{f1}</td><td>f1</td><td>f2,f3</td><td>0.52</td></tr><tr><td>{f1,f2}</td><td>f1,f2</td><td>f3</td><td>0.61</td></tr><tr><td>{f1,f2,f3}</td><td>f1,f2,f3</td><td>없음</td><td>0.74 (예측)</td></tr></tbody></table>",c:"f1만 유지하고 나머지는 background로 채웁니다 — masker가 '없음'을 구현합니다."},{h:"<table class=\"cmp\"><thead><tr><th>연합(coalition)</th><th>유지 특징</th><th>background로 채움</th><th>모델 값 f</th></tr></thead><tbody><tr><td>{ }</td><td>없음</td><td>f1,f2,f3</td><td>0.30 (baseline)</td></tr><tr><td>{f1}</td><td>f1</td><td>f2,f3</td><td>0.52</td></tr><tr class=\"hi\"><td>{f1,f2}</td><td>f1,f2</td><td>f3</td><td>0.61</td></tr><tr><td>{f1,f2,f3}</td><td>f1,f2,f3</td><td>없음</td><td>0.74 (예측)</td></tr></tbody></table>",c:"f1,f2를 유지 — 같은 연합이라도 masker 규칙에 따라 합성 행이 달라집니다."},{h:"<table class=\"cmp\"><thead><tr><th>연합(coalition)</th><th>유지 특징</th><th>background로 채움</th><th>모델 값 f</th></tr></thead><tbody><tr><td>{ }</td><td>없음</td><td>f1,f2,f3</td><td>0.30 (baseline)</td></tr><tr><td>{f1}</td><td>f1</td><td>f2,f3</td><td>0.52</td></tr><tr><td>{f1,f2}</td><td>f1,f2</td><td>f3</td><td>0.61</td></tr><tr class=\"hi\"><td>{f1,f2,f3}</td><td>f1,f2,f3</td><td>없음</td><td>0.74 (예측)</td></tr></tbody></table>",c:"전체 연합은 실제 예측값입니다. 기여는 연합 간 차이의 가중 평균입니다."}];
+  var root=document.getElementById("shap_correlated_features_v2_root");
+  var c=document.getElementById("shap_correlated_features_v2_root_c");
+  var cap=document.getElementById("shap_correlated_features_v2_root_cap");
+  var btns=root.querySelectorAll("button");
+  function draw(i){
+    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
+    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
+  }
+  for(var j=0;j<btns.length;j++){
+    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
+  }
+  draw(0);
+})();
+</script>
+</div>

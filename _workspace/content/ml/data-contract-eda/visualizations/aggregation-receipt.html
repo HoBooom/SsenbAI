@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>aggregation receipt — 지표 정의에 따라 달라지는 합계</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: #b23b3b;
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .btns { display: flex; gap: var(--s1); margin: 0 0 var(--s2); flex-wrap: wrap; }
+  button { font-family: var(--font); font-size: 12px; padding: 6px 12px; border-radius: 4px;
+    border: 1px solid var(--hairline); background: var(--canvas); color: var(--muted); cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .row { display: flex; gap: var(--s3); align-items: flex-start; flex-wrap: wrap; }
+  svg { display: block; }
+  .info { flex: 1 1 300px; font-size: 12px; }
+  .info h2 { font-size: 13px; margin: 0 0 6px; }
+  .formula { font-family: var(--mono); font-size: 12px; padding: 8px 10px; border: 1px solid var(--hairline);
+    border-radius: 4px; margin-bottom: var(--s1); }
+  .formula .val { color: var(--primary); font-weight: 700; }
+  ul { margin: 4px 0 var(--s1); padding-left: 18px; }
+  li { margin: 2px 0; }
+  .excl { color: var(--warn); }
+  .note { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>aggregation receipt — 같은 원본, 세 개의 합계</h1>
+  <p class="sub">송장 #1003의 합계는 <b>지표를 어떻게 정의하느냐</b>에 따라 달라집니다.
+    포함되는 거래선(진한 글씨)과 제외되는 거래선(취소선·회색)이 정의마다 바뀌며, 제외된 행 수도 함께 보고됩니다.</p>
+
+  <div class="btns" role="group" aria-label="지표 정의 선택">
+    <button id="b-gross" aria-pressed="true" onclick="setMode('gross')">총판매 (gross)</button>
+    <button id="b-net" aria-pressed="false" onclick="setMode('net')">순매출 (net · 취소 상계)</button>
+    <button id="b-cust" aria-pressed="false" onclick="setMode('cust')">고객 귀속 (ID 누락 제외)</button>
+  </div>
+
+  <div class="row">
+    <svg id="svg" width="360" height="290" viewBox="0 0 360 290" aria-label="거래선 영수증과 합계"></svg>
+    <div class="info" aria-live="polite">
+      <h2 id="title"></h2>
+      <div class="formula" id="formula"></div>
+      <div><b>포함 행</b>
+        <ul id="incl"></ul>
+      </div>
+      <div><b class="excl">제외 행</b> <span id="exclCount" class="note"></span>
+        <ul id="excl"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+
+  // 거래선: 정상 3 + 취소 1 + 고객ID 누락 1
+  var ITEMS = [
+    { id: 'L1', code: 'A', qty: 6,  value: 15.30, cust: 'C1', kind: '정상' },
+    { id: 'L2', code: 'B', qty: 2,  value: 6.78,  cust: 'C1', kind: '정상' },
+    { id: 'L3', code: 'C', qty: 4,  value: 10.20, cust: 'C2', kind: '정상' },
+    { id: 'L4', code: 'A', qty: -6, value: -15.30, cust: 'C1', kind: '취소(상계)' },
+    { id: 'L5', code: 'D', qty: 3,  value: 7.65,  cust: '—',  kind: '고객ID 누락' }
+  ];
+
+  var MODES = {
+    gross: {
+      title: '총판매 (gross)',
+      formula: 'SUM(value where value &gt; 0)',
+      incl: ['L1', 'L2', 'L3', 'L5'], excl: ['L4'],
+      exclReason: '취소(음수)선 제외', total: 39.93
+    },
+    net: {
+      title: '순매출 (net · 취소 상계)',
+      formula: 'SUM(value)  — 취소를 음수로 상계',
+      incl: ['L1', 'L2', 'L3', 'L4', 'L5'], excl: [],
+      exclReason: '제외 없음(전 행 포함)', total: 24.63
+    },
+    cust: {
+      title: '고객 귀속 매출 (ID 누락 제외)',
+      formula: 'SUM(value where CustomerID ≠ null)',
+      incl: ['L1', 'L2', 'L3', 'L4'], excl: ['L5'],
+      exclReason: '고객ID 누락선 제외', total: 16.98
+    }
+  };
+  var current = 'gross';
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function money(v) { return (v < 0 ? '−' : '') + Math.abs(v).toFixed(2); }
+
+  function drawReceipt() {
+    var svg = document.getElementById('svg');
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var M = MODES[current];
+    var inclSet = {}; M.incl.forEach(function (id) { inclSet[id] = true; });
+
+    // 종이
+    svg.appendChild(el('rect', { x: 8, y: 8, width: 344, height: 274, rx: 4,
+      fill: 'var(--canvas)', stroke: 'var(--hairline)', 'stroke-width': 1 }));
+    svg.appendChild(el('text', { x: 24, y: 34, 'font-size': 13, 'font-weight': 600 }, '송장 #1003 — 거래선'));
+    svg.appendChild(el('line', { x1: 24, y1: 44, x2: 336, y2: 44, stroke: 'var(--hairline)', 'stroke-width': 1 }));
+
+    // 헤더 라벨 (열: id, 상품, 수량, 금액, 상태)
+    svg.appendChild(el('text', { x: 24,  y: 60, 'font-size': 10, fill: 'var(--muted)' }, 'id'));
+    svg.appendChild(el('text', { x: 56,  y: 60, 'font-size': 10, fill: 'var(--muted)' }, '상품'));
+    svg.appendChild(el('text', { x: 110, y: 60, 'font-size': 10, fill: 'var(--muted)', 'text-anchor': 'end' }, '수량'));
+    svg.appendChild(el('text', { x: 210, y: 60, 'font-size': 10, fill: 'var(--muted)', 'text-anchor': 'end' }, '금액'));
+    svg.appendChild(el('text', { x: 224, y: 60, 'font-size': 10, fill: 'var(--muted)' }, '상태'));
+
+    ITEMS.forEach(function (it, i) {
+      var y = 82 + i * 30;
+      var inc = !!inclSet[it.id];
+      var col = inc ? 'var(--ink)' : 'var(--muted)';
+      // 포함 표시 틱
+      if (inc) svg.appendChild(el('rect', { x: 16, y: y - 13, width: 3, height: 18, fill: 'var(--primary)' }));
+      svg.appendChild(el('text', { x: 24,  y: y, 'font-size': 11, 'font-family': 'var(--mono)', fill: col }, it.id));
+      svg.appendChild(el('text', { x: 56,  y: y, 'font-size': 11, fill: col }, it.code));
+      svg.appendChild(el('text', { x: 110, y: y, 'font-size': 11, 'font-family': 'var(--mono)', fill: col, 'text-anchor': 'end' }, String(it.qty)));
+      svg.appendChild(el('text', { x: 210, y: y, 'font-size': 11, 'font-family': 'var(--mono)', fill: it.value < 0 ? 'var(--warn)' : col, 'text-anchor': 'end' }, money(it.value)));
+      svg.appendChild(el('text', { x: 224, y: y, 'font-size': 10, fill: inc ? 'var(--muted)' : 'var(--warn)' }, it.kind));
+      // 제외 취소선
+      if (!inc) svg.appendChild(el('line', { x1: 22, y1: y - 4, x2: 300, y2: y - 4, stroke: 'var(--warn)', 'stroke-width': 1 }));
+    });
+
+    // 합계
+    var ty = 82 + ITEMS.length * 30 + 6;
+    svg.appendChild(el('line', { x1: 24, y1: ty - 14, x2: 336, y2: ty - 14, stroke: 'var(--ink)', 'stroke-width': 1 }));
+    svg.appendChild(el('text', { x: 24, y: ty + 6, 'font-size': 12, 'font-weight': 600 }, M.title.split(' ')[0] + ' 합계'));
+    svg.appendChild(el('text', { x: 300, y: ty + 6, 'font-size': 14, 'font-weight': 700, 'font-family': 'var(--mono)', fill: 'var(--primary)', 'text-anchor': 'end' }, money(M.total)));
+    svg.appendChild(el('text', { x: 24, y: ty + 24, 'font-size': 10, fill: 'var(--warn)' }, '제외 ' + M.excl.length + '행'));
+  }
+
+  function itemLabel(id) {
+    var it = ITEMS.filter(function (x) { return x.id === id; })[0];
+    return id + ' (' + it.code + ', ' + money(it.value) + ', ' + it.kind + ')';
+  }
+
+  function render() {
+    drawReceipt();
+    var M = MODES[current];
+    document.getElementById('title').textContent = M.title;
+    document.getElementById('formula').innerHTML =
+      M.formula + ' = <span class="val">' + money(M.total) + '</span>';
+    document.getElementById('incl').innerHTML =
+      M.incl.map(function (id) { return '<li>' + itemLabel(id) + '</li>'; }).join('');
+    document.getElementById('exclCount').textContent =
+      '(' + M.excl.length + '행 · ' + M.exclReason + ')';
+    document.getElementById('excl').innerHTML =
+      M.excl.length ? M.excl.map(function (id) { return '<li class="excl">' + itemLabel(id) + '</li>'; }).join('')
+                    : '<li class="note">없음</li>';
+    ['gross', 'net', 'cust'].forEach(function (m) {
+      var id = m === 'cust' ? 'b-cust' : 'b-' + m;
+      document.getElementById(id).setAttribute('aria-pressed', m === current ? 'true' : 'false');
+    });
+  }
+
+  function setMode(m) { current = m; render(); }
+  render();
+</script>
+</body>
+</html>

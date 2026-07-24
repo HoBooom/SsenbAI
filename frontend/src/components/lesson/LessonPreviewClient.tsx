@@ -116,6 +116,7 @@ export function LessonPreviewClient({
         lesson={state.lesson}
         concept={state.concept}
         viz={state.viz}
+        notebook={state.notebook}
         sectionNo={sectionNo}
         previewBadge
       />

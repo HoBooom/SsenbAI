@@ -25,7 +25,7 @@ def make_request(**overrides) -> dict:
     base = {
         "cell_id": "cell-x",
         "difficulty": "easy",
-        "framework": "numpy",
+        "stack": "numpy",
         "intentional_error": False,
         "variant": dict(VARIANT),
         "placements": ["np.zeros((3, 32, 32))", "x.shape"],
@@ -46,7 +46,7 @@ def test_validate_correct():
     body = r.json()
     assert body["cell_id"] == "cell-x"
     assert body["difficulty"] == "easy"
-    assert body["framework"] == "numpy"
+    assert body["stack"] == "numpy"
     assert body["correct"] is True
     assert body["slot_results"] == [
         {"slot_id": "s1", "placed": "np.zeros((3, 32, 32))", "correct": True},

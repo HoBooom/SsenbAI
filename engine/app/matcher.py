@@ -11,7 +11,7 @@ from .schemas import (
     BlockVerifyResponse,
     CellVariant,
     Difficulty,
-    Framework,
+    Stack,
     OutputType,
     SlotResult,
     VerifyMeta,
@@ -69,7 +69,7 @@ def classify_output(static_output: str, intentional_error: bool) -> OutputType:
 def verify_placement(
     cell_id: str,
     difficulty: Difficulty,
-    framework: Framework,
+    stack: Stack,
     variant: CellVariant,
     intentional_error: bool,
     placements: list[str],
@@ -100,7 +100,7 @@ def verify_placement(
     return BlockVerifyResponse(
         cell_id=cell_id,
         difficulty=difficulty,
-        framework=framework,
+        stack=stack,
         correct=correct,
         slot_results=slot_results,
         outputs=outputs,

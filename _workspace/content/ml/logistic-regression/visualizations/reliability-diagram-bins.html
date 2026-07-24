@@ -1,0 +1,65 @@
+<div style="font-family:Inter,system-ui,sans-serif;color:#1a1a1a;background:#ffffff;padding:8px 10px">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start">
+<svg id="rel-svg" viewBox="0 0 420 380" width="100%" style="max-width:420px" role="img"
+     aria-label="Reliability diagram of mean predicted probability versus observed positive rate">
+  <line x1="70" y1="40" x2="370" y2="340" stroke="#d3d8e0" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="70" y1="40" x2="70" y2="340" stroke="#1a1a1a" stroke-width="1.6"/>
+  <line x1="70" y1="340" x2="370" y2="340" stroke="#1a1a1a" stroke-width="1.6"/>
+  <text x="220" y="372" text-anchor="middle" font-size="12" fill="#6b7280">mean predicted probability</text>
+  <text x="24" y="190" text-anchor="middle" font-size="12" fill="#6b7280" transform="rotate(-90 24 190)">observed rate</text>
+  <g id="rel-points"><polyline fill="none" stroke="#0066cc" stroke-width="2.4" points="109.0,280.0 184.6,220.0 259.0,190.0 330.5,140.0"/><circle class="relpt" data-bin="0" cx="109.0" cy="280.0" r="9" fill="#0066cc" stroke="#1a1a1a" stroke-width="1.6" style="cursor:pointer"/><text x="109.0" y="266.0" text-anchor="middle" font-size="10" fill="#6b7280">n=5</text><circle class="relpt" data-bin="1" cx="184.6" cy="220.0" r="9" fill="#0066cc" stroke="#1a1a1a" stroke-width="1.6" style="cursor:pointer"/><text x="184.6" y="206.0" text-anchor="middle" font-size="10" fill="#6b7280">n=5</text><circle class="relpt" data-bin="2" cx="259.0" cy="190.0" r="9" fill="#0066cc" stroke="#1a1a1a" stroke-width="1.6" style="cursor:pointer"/><text x="259.0" y="176.0" text-anchor="middle" font-size="10" fill="#6b7280">n=4</text><circle class="relpt" data-bin="3" cx="330.5" cy="140.0" r="9" fill="#0066cc" stroke="#1a1a1a" stroke-width="1.6" style="cursor:pointer"/><text x="330.5" y="126.0" text-anchor="middle" font-size="10" fill="#6b7280">n=6</text></g>
+</svg>
+<div id="rel-panel" style="min-width:200px;font-size:12px;color:#1a1a1a">
+  <div style="margin-bottom:6px">
+    <button id="rel-ew" style="border:1.6px solid #0066cc;background:#dbe9fb;color:#1a1a1a;padding:3px 8px;cursor:pointer">equal-width</button>
+    <button id="rel-ec" style="border:1.6px solid #d3d8e0;background:#ffffff;color:#1a1a1a;padding:3px 8px;cursor:pointer">equal-count</button>
+  </div>
+  <div id="rel-detail" style="border:1px solid #d3d8e0;padding:6px;min-height:120px">Click a bin point to list its cases.</div>
+</div>
+</div>
+<p style="font-size:12px;color:#6b7280;margin:6px 0 0">points below the diagonal are overconfident. Bin method and small denominators change the curve.</p>
+</div>
+<script>
+(function(){
+  var rp=[0.05, 0.08, 0.12, 0.18, 0.22, 0.28, 0.33, 0.38, 0.44, 0.48, 0.55, 0.6, 0.66, 0.71, 0.75, 0.8, 0.85, 0.9, 0.94, 0.97], rl=[0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1];
+  function X(v){return 70+v*300;} function Y(v){return 340-v*300;} function r1(v){return Math.round(v*10)/10;}
+  function ew(){var e=[0,0.25,0.5,0.75,1.0001],g=[[],[],[],[]];
+    for(var i=0;i<rp.length;i++){for(var b=0;b<4;b++){if(rp[i]>=e[b]&&rp[i]<e[b+1]){g[b].push(i);break;}}} return g;}
+  function ec(){var o=rp.map(function(_,i){return i;}).sort(function(a,b){return rp[a]-rp[b];});
+    return [o.slice(0,5),o.slice(5,10),o.slice(10,15),o.slice(15,20)];}
+  function pts(groups){var out=[];for(var k=0;k<groups.length;k++){var g=groups[k];if(!g.length)continue;
+    var mp=0,ob=0;for(var j=0;j<g.length;j++){mp+=rp[g[j]];ob+=rl[g[j]];} mp/=g.length;ob/=g.length;
+    out.push({mp:mp,ob:ob,n:g.length,g:g});} return out;}
+  var cur=pts(ew());
+  function draw(){
+    var host=document.getElementById("rel-points");
+    var line='<polyline fill="none" stroke="#0066cc" stroke-width="2.4" points="'+
+      cur.map(function(p){return r1(X(p.mp))+","+r1(Y(p.ob));}).join(" ")+'"/>';
+    var marks=cur.map(function(p,k){
+      var cx=r1(X(p.mp)),cy=r1(Y(p.ob));
+      return '<circle class="relpt" data-bin="'+k+'" cx="'+cx+'" cy="'+cy+'" r="9" fill="#0066cc" stroke="#1a1a1a" stroke-width="1.6" style="cursor:pointer"/>'+
+             '<text x="'+cx+'" y="'+(cy-14)+'" text-anchor="middle" font-size="10" fill="#6b7280">n='+p.n+'</text>';
+    }).join("");
+    host.innerHTML=line+marks;
+  }
+  function detail(k){
+    var p=cur[k]; var rows=p.g.map(function(i){return "p="+rp[i].toFixed(2)+"  y="+rl[i];}).join("<br>");
+    document.getElementById("rel-detail").innerHTML="<b>bin n="+p.n+"</b><br>mean p="+p.mp.toFixed(2)+
+      "  observed="+p.ob.toFixed(2)+"<br><br>"+rows;
+  }
+  document.getElementById("rel-points").addEventListener("click",function(e){
+    var t=e.target; if(t&&t.getAttribute&&t.getAttribute("data-bin")!==null){detail(parseInt(t.getAttribute("data-bin"),10));}
+  });
+  function setmode(mode){
+    cur=pts(mode==="ew"?ew():ec());
+    document.getElementById("rel-ew").style.background=mode==="ew"?"#dbe9fb":"#ffffff";
+    document.getElementById("rel-ew").style.borderColor=mode==="ew"?"#0066cc":"#d3d8e0";
+    document.getElementById("rel-ec").style.background=mode==="ec"?"#dbe9fb":"#ffffff";
+    document.getElementById("rel-ec").style.borderColor=mode==="ec"?"#0066cc":"#d3d8e0";
+    draw();
+  }
+  document.getElementById("rel-ew").addEventListener("click",function(){setmode("ew");});
+  document.getElementById("rel-ec").addEventListener("click",function(){setmode("ec");});
+  draw();
+})();
+</script>

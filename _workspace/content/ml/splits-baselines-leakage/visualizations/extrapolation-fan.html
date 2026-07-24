@@ -1,0 +1,139 @@
+<!-- extrapolation-fan — learning-curve extrapolation is an experiment priority, not a promise.
+     Observed = solid line (3 validation points). next size (n=900) = dashed fan.
+     Slider = optimism assumption; fan bounds are a deterministic function of the slider.
+     Self-contained: inline SVG + vanilla JS + inline CSS. No external refs, no random/date/fetch.
+     Static initial state (no JS) shows observed line + a medium fan. Paper & Ink tokens. -->
+<style>
+  .exf-wrap{
+    box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Inter",
+      "Segoe UI",Roboto,sans-serif;background:#ffffff;color:#1d1d1f;
+    max-width:760px;margin:0 auto;padding:12px 14px 14px;border:1px solid #e5e7eb;border-radius:8px;}
+  .exf-wrap h2{font-size:15px;margin:0 0 2px;font-weight:700;letter-spacing:-.01em;}
+  .exf-wrap p.sub{font-size:12px;color:#6b7280;margin:0 0 8px;}
+  .exf-svg{width:100%;height:auto;display:block;}
+  .exf-controls{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap;}
+  .exf-controls label{font-size:12.5px;font-weight:600;color:#1d1d1f;white-space:nowrap;}
+  .exf-controls input[type=range]{flex:1 1 220px;min-width:180px;accent-color:#0066cc;}
+  .exf-range{font-size:13px;font-weight:700;color:#0066cc;
+    background:#f0f6ff;border:1px solid #cfe0f7;border-radius:6px;padding:4px 8px;}
+  .exf-range .warn{color:#6b7280;font-weight:600;}
+  .exf-tick{font-size:11px;fill:#6b7280;font-weight:600;}
+  .exf-axtitle{font-size:11.5px;fill:#1d1d1f;font-weight:700;}
+</style>
+
+<div class="exf-wrap">
+  <h2>학습곡선 외삽 — 예측이 아니라 실험 후보</h2>
+  <p class="sub">관측 3점은 실선, 다음 크기(n=900)는 점선 부채꼴. 부채꼴이 넓으면 "좋아진다"고 단정할 수 없습니다.</p>
+
+  <svg class="exf-svg" viewBox="0 0 760 380" role="img"
+       aria-label="validation accuracy vs train size with an extrapolation fan to n=900">
+    <!-- gridlines + y labels (0.95 .. 1.00) -->
+    <g id="exf-grid" stroke="#eceef2" stroke-width="1">
+      <line x1="70" y1="30"  x2="700" y2="30"/>
+      <line x1="70" y1="88"  x2="700" y2="88"/>
+      <line x1="70" y1="146" x2="700" y2="146"/>
+      <line x1="70" y1="204" x2="700" y2="204"/>
+      <line x1="70" y1="262" x2="700" y2="262"/>
+      <line x1="70" y1="320" x2="700" y2="320"/>
+    </g>
+    <g class="exf-tick" text-anchor="end">
+      <text x="62" y="34">1.00</text>
+      <text x="62" y="92">0.99</text>
+      <text x="62" y="150">0.98</text>
+      <text x="62" y="208">0.97</text>
+      <text x="62" y="266">0.96</text>
+      <text x="62" y="324">0.95</text>
+    </g>
+
+    <!-- axes -->
+    <line x1="70" y1="30" x2="70" y2="320" stroke="#1d1d1f" stroke-width="2"/>
+    <line x1="70" y1="320" x2="700" y2="320" stroke="#1d1d1f" stroke-width="2"/>
+
+    <!-- x ticks: 91, 227, 455 (observed) and 900 (next) -->
+    <g class="exf-tick" text-anchor="middle">
+      <text x="70"  y="338">91</text>
+      <text x="176" y="338">227</text>
+      <text x="353" y="338">455</text>
+      <text x="700" y="338">900</text>
+    </g>
+    <text class="exf-axtitle" x="385" y="358" text-anchor="middle">train size (n)</text>
+    <text class="exf-axtitle" x="18" y="175" text-anchor="middle"
+          transform="rotate(-90 18 175)">accuracy</text>
+
+    <!-- boundary between observed and extrapolation -->
+    <line x1="353" y1="30" x2="353" y2="320" stroke="#d3d8e0" stroke-width="1"
+          stroke-dasharray="3 3"/>
+    <text class="exf-tick" x="360" y="44" text-anchor="start">observed | extrapolation</text>
+
+    <!-- FAN (dashed) — filled region + edges + center; initial = medium optimism (50) -->
+    <polygon id="exf-fan" points="353,140 700,30 700,187"
+             fill="#dbe9fb" fill-opacity="0.55" stroke="none"/>
+    <line id="exf-fan-hi" x1="353" y1="140" x2="700" y2="30"
+          stroke="#0066cc" stroke-width="2" stroke-dasharray="6 4" opacity="0.85"/>
+    <line id="exf-fan-lo" x1="353" y1="140" x2="700" y2="187"
+          stroke="#0066cc" stroke-width="2" stroke-dasharray="6 4" opacity="0.85"/>
+    <line id="exf-fan-mid" x1="353" y1="140" x2="700" y2="105"
+          stroke="#0066cc" stroke-width="2" stroke-dasharray="2 4" opacity="0.6"/>
+
+    <!-- OBSERVED solid line + points (91,0.972)(227,0.974)(455,0.981) -->
+    <polyline points="70,197 176,186 353,140" fill="none"
+              stroke="#0066cc" stroke-width="3"/>
+    <g fill="#ffffff" stroke="#0066cc" stroke-width="2.5">
+      <circle cx="70"  cy="197" r="5"/>
+      <circle cx="176" cy="186" r="5"/>
+      <circle cx="353" cy="140" r="5"/>
+    </g>
+    <text class="exf-tick" x="150" y="212" fill="#0066cc" font-weight="700">observed</text>
+
+    <!-- next-size marker at n=900 -->
+    <circle id="exf-mid-dot" cx="700" cy="105" r="4.5" fill="#0066cc"/>
+  </svg>
+
+  <div class="exf-controls">
+    <label for="exf-slider">낙관 가정 (optimism)</label>
+    <input id="exf-slider" type="range" min="0" max="100" value="50" step="1"
+           aria-label="optimism assumption"/>
+    <span class="exf-range" id="exf-readout">
+      next-size range: [0.973, 1.000] <span class="warn">— not a promise</span>
+    </span>
+  </div>
+</div>
+
+<script>
+(function(){
+  var slider = document.getElementById("exf-slider");
+  var fan = document.getElementById("exf-fan");
+  var hi = document.getElementById("exf-fan-hi");
+  var lo = document.getElementById("exf-fan-lo");
+  var mid = document.getElementById("exf-fan-mid");
+  var midDot = document.getElementById("exf-mid-dot");
+  var out = document.getElementById("exf-readout");
+  if(!slider) return;
+
+  // accuracy -> svg y : 0.95->320, 1.00->30 (span 290 over 0.05)
+  function ym(a){ return 320 - (a - 0.95) / 0.05 * 290; }
+  function clamp(v){ return v < 0.95 ? 0.95 : (v > 1.0 ? 1.0 : v); }
+  var P3X = 353, P3Y = 140, NX = 700;   // last observed point + next-size x
+
+  function update(){
+    var o = parseInt(slider.value, 10) / 100;      // 0..1, deterministic
+    var center = 0.981 + o * 0.012;                // optimism raises the center
+    var half   = 0.011 + o * 0.006;                // more optimism -> wider (less certain)
+    var vhi = clamp(center + half);
+    var vlo = clamp(center - half);
+    var yhi = ym(vhi), ylo = ym(vlo), ymid = ym(clamp(center));
+
+    fan.setAttribute("points", P3X+","+P3Y+" "+NX+","+yhi+" "+NX+","+ylo);
+    hi.setAttribute("y1", P3Y); hi.setAttribute("y2", yhi);
+    lo.setAttribute("y1", P3Y); lo.setAttribute("y2", ylo);
+    mid.setAttribute("y1", P3Y); mid.setAttribute("y2", ymid);
+    midDot.setAttribute("cy", ymid);
+
+    out.innerHTML = "next-size range: [" + vlo.toFixed(3) + ", " + vhi.toFixed(3) +
+      "] <span class=\"warn\">— not a promise</span>";
+  }
+
+  slider.addEventListener("input", update);
+  update();
+})();
+</script>

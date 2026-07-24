@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>중복 지문 — 어떤 렌즈로 보느냐에 따라 조치가 다르다</title>
+<style>
+  :root {
+    --canvas: var(--color-canvas, #ffffff);
+    --ink: var(--color-ink, #1d1d1f);
+    --primary: var(--color-primary, #0066cc);
+    --hairline: var(--color-hairline, #e0e0e0);
+    --muted: var(--color-ink-muted, #7a7a7a);
+    --warn: var(--color-warn, #b23b3b);
+    --ok: var(--color-ok, #2e7d5b);
+    --s1: 8px; --s2: 16px; --s3: 24px;
+    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
+    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
+  }
+  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
+  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
+  .btns { display: flex; gap: var(--s1); flex-wrap: wrap; margin-bottom: var(--s2); }
+  button {
+    font-family: var(--mono); font-size: 12px; padding: 6px 12px;
+    border: 1px solid var(--hairline); border-radius: 4px;
+    background: var(--canvas); color: var(--muted); cursor: pointer;
+  }
+  button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 700; }
+  svg { display: block; }
+  .hint { font-size: 12px; color: var(--muted); margin: var(--s1) 0 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: var(--s3); font-size: 12px; }
+  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f6f6f6; font-weight: 600; }
+  .a-rm { color: var(--ok); font-weight: 600; }
+  .a-keep { color: var(--muted); font-weight: 600; }
+  .a-conf { color: var(--warn); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>중복 지문 — 렌즈를 바꾸면 같음/다름과 조치가 달라진다</h1>
+  <p class="sub">모양이 비슷한 행을 무조건 같은 방식으로 지우면 안 됩니다. 세 가지 <b>지문(렌즈)</b>으로 세 쌍을 비교해 보세요. 정확 중복은 제거 후보지만, 키 충돌은 어느 버전이 정본인지 <b>결정</b>해야 하고, 서로 다른 정상 사건은 그대로 유지해야 합니다.</p>
+
+  <div class="btns" role="group" aria-label="비교 렌즈 선택">
+    <button id="lens-all" aria-pressed="true" onclick="pick('all')">모든 열 지문</button>
+    <button id="lens-pk" aria-pressed="false" onclick="pick('pk')">기본 키 (trip_id)</button>
+    <button id="lens-event" aria-pressed="false" onclick="pick('event')">업무 사건 지문 (trip_id+pickup)</button>
+  </div>
+
+  <svg id="tbl" width="720" height="330" viewBox="0 0 720 330" aria-label="세 쌍의 행을 선택한 렌즈로 비교한 결과 표"></svg>
+  <p class="hint" id="hint"></p>
+
+  <table>
+    <caption>텍스트 버전 — 쌍별 렌즈 판정(같음/다름)과 권고 조치</caption>
+    <thead>
+      <tr><th>쌍</th><th>차이 나는 열</th><th>모든 열 지문</th><th>기본 키</th><th>업무 사건 지문</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+  var NS = 'http://www.w3.org/2000/svg';
+  var COLS = ['trip_id', 'pickup', 'amount', 'status'];
+  // 3쌍 = 6행
+  var PAIRS = [
+    { id: 'P1', label: '정확 중복', diff: '없음 (전 열 동일)',
+      rows: [
+        { trip_id: 'T100', pickup: '08:00', amount: '12.5', status: 'paid' },
+        { trip_id: 'T100', pickup: '08:00', amount: '12.5', status: 'paid' }
+      ] },
+    { id: 'P2', label: '키 충돌', diff: 'status (paid ↔ voided)',
+      rows: [
+        { trip_id: 'T200', pickup: '09:00', amount: '20.0', status: 'paid' },
+        { trip_id: 'T200', pickup: '09:00', amount: '20.0', status: 'voided' }
+      ] },
+    { id: 'P3', label: '다른 정상 사건', diff: 'trip_id · pickup · amount',
+      rows: [
+        { trip_id: 'T300', pickup: '10:00', amount: '15.0', status: 'paid' },
+        { trip_id: 'T301', pickup: '10:05', amount: '8.0',  status: 'paid' }
+      ] }
+  ];
+
+  // 렌즈별 판정: {same, action, kind}  kind: rm / conf / keep
+  function verdict(pair, lens) {
+    var a = pair.rows[0], b = pair.rows[1];
+    if (lens === 'all') {
+      var allEq = COLS.every(function (c) { return a[c] === b[c]; });
+      if (allEq) return { same: true, action: '제거 후보 (완전 동일)', kind: 'rm' };
+      return { same: false, action: '유지 (충돌을 못 봄 — 둘 다 남음)', kind: 'keep' };
+    }
+    if (lens === 'pk') {
+      if (a.trip_id !== b.trip_id) return { same: false, action: '유지 (다른 키)', kind: 'keep' };
+      var valEq = COLS.every(function (c) { return a[c] === b[c]; });
+      if (valEq) return { same: true, action: '제거 후보 (키·값 동일)', kind: 'rm' };
+      return { same: true, action: '정본 결정 필요 (같은 키, 값 상충)', kind: 'conf' };
+    }
+    // event: trip_id + pickup 를 사건 식별자로, status 는 속성으로 취급
+    var sameEvent = (a.trip_id === b.trip_id && a.pickup === b.pickup);
+    if (!sameEvent) return { same: false, action: '유지 (다른 사건)', kind: 'keep' };
+    var attrEq = (a.amount === b.amount && a.status === b.status);
+    if (attrEq) return { same: true, action: '제거 후보 (같은 사건·같은 속성)', kind: 'rm' };
+    return { same: true, action: '정본 규칙 적용 후 1건 유지 (status 최신본 선택)', kind: 'conf' };
+  }
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function kindColor(k) { return k === 'rm' ? 'var(--ok)' : (k === 'conf' ? 'var(--warn)' : 'var(--muted)'); }
+
+  var COLX = [40, 150, 250, 350];    // 열 x 시작
+  var COLW = [100, 90, 90, 90];
+  var VX = 460;                       // 판정 영역
+
+  function render(lens) {
+    var svg = document.getElementById('tbl');
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    // 헤더
+    for (var c = 0; c < COLS.length; c++) {
+      svg.appendChild(el('text', { x: COLX[c] + 6, y: 16, 'font-size': 11, fill: 'var(--muted)', 'font-family': 'var(--mono)' }, COLS[c]));
+    }
+    svg.appendChild(el('text', { x: VX, y: 16, 'font-size': 11, fill: 'var(--muted)' }, '판정 · 조치'));
+
+    var y = 26, rowH = 30, pairGap = 18;
+    for (var p = 0; p < PAIRS.length; p++) {
+      var pr = PAIRS[p];
+      var v = verdict(pr, lens);
+      var col = kindColor(v.kind);
+      var yTop = y;
+      // 두 행 그리기
+      for (var r = 0; r < 2; r++) {
+        var ry = y + r * rowH;
+        // 쌍 배경 (같음이면 primary 톤)
+        svg.appendChild(el('rect', { x: 34, y: ry, width: 410, height: rowH - 3, rx: 3,
+          fill: v.same ? 'var(--primary)' : 'var(--canvas)', 'fill-opacity': v.same ? 0.07 : 0, stroke: 'var(--hairline)', 'stroke-width': 1 }));
+        for (var c2 = 0; c2 < COLS.length; c2++) {
+          var val = pr.rows[r][COLS[c2]];
+          var differs = pr.rows[0][COLS[c2]] !== pr.rows[1][COLS[c2]];
+          svg.appendChild(el('text', { x: COLX[c2] + 6, y: ry + 19, 'font-family': 'var(--mono)', 'font-size': 11.5,
+            fill: differs ? 'var(--warn)' : 'var(--ink)', 'font-weight': differs ? 700 : 400 }, val));
+        }
+      }
+      // 쌍 라벨 (왼쪽 대괄호 느낌) — 실제로는 세로선
+      svg.appendChild(el('line', { x1: 32, y1: yTop + 2, x2: 32, y2: yTop + 2 * rowH - 5, stroke: col, 'stroke-width': 2 }));
+      // 판정 배지
+      var badgeY = yTop + rowH - 8;
+      svg.appendChild(el('rect', { x: VX - 6, y: yTop + 6, width: 250, height: 2 * rowH - 14, rx: 4, fill: col, 'fill-opacity': 0.08, stroke: col, 'stroke-width': 1.2 }));
+      svg.appendChild(el('text', { x: VX + 4, y: yTop + 22, 'font-size': 12, 'font-weight': 700, fill: col }, pr.label + ' · ' + (v.same ? '같음' : '다름')));
+      svg.appendChild(el('text', { x: VX + 4, y: yTop + 40, 'font-size': 11, fill: 'var(--ink)' }, v.action));
+
+      y = y + 2 * rowH + pairGap;
+    }
+
+    // 힌트
+    var hints = {
+      all: '모든 열 지문: 전 열이 같아야 "같음". 정확 중복(P1)만 잡고, 키 충돌(P2)은 다른 행으로 보아 놓칩니다.',
+      pk: '기본 키(trip_id): 같은 키면 "같음". P2 충돌을 잡지만, 어느 status가 정본인지 결정해야 합니다.',
+      event: '업무 사건 지문(trip_id+pickup): status를 속성으로 보아 같은 사건으로 묶고, 정본 규칙으로 1건만 남깁니다.'
+    };
+    document.getElementById('hint').textContent = hints[lens];
+
+    // 표 갱신
+    var tb = document.getElementById('tbody');
+    while (tb.firstChild) tb.removeChild(tb.firstChild);
+    for (var q = 0; q < PAIRS.length; q++) {
+      var prr = PAIRS[q];
+      var tr = document.createElement('tr');
+      function cell(txt) { var td = document.createElement('td'); td.textContent = txt; return td; }
+      function vcell(vv) {
+        var td = document.createElement('td');
+        td.className = vv.kind === 'rm' ? 'a-rm' : (vv.kind === 'conf' ? 'a-conf' : 'a-keep');
+        td.textContent = (vv.same ? '같음' : '다름') + ' · ' + vv.action;
+        return td;
+      }
+      tr.appendChild(cell(prr.id + ' ' + prr.label));
+      tr.appendChild(cell(prr.diff));
+      tr.appendChild(vcell(verdict(prr, 'all')));
+      tr.appendChild(vcell(verdict(prr, 'pk')));
+      tr.appendChild(vcell(verdict(prr, 'event')));
+      tb.appendChild(tr);
+    }
+  }
+
+  function pick(lens) {
+    var map = { all: 'lens-all', pk: 'lens-pk', event: 'lens-event' };
+    for (var k in map) document.getElementById(map[k]).setAttribute('aria-pressed', k === lens ? 'true' : 'false');
+    render(lens);
+  }
+
+  render('all');
+</script>
+</body>
+</html>

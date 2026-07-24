@@ -6,7 +6,15 @@
  * 백엔드 계약이 아니라 프론트 로컬 데이터라 lib/types.ts(콘텐츠 스키마 미러)와 분리.
  */
 
-export type DictLibrary = "numpy" | "pytorch" | "tensorflow" | "sklearn" | "scipy";
+export type DictLibrary =
+  | "numpy"
+  | "pytorch"
+  | "tensorflow"
+  | "sklearn"
+  | "scipy"
+  | "python"
+  | "pandas"
+  | "sql";
 
 export type DictKind =
   | "function"

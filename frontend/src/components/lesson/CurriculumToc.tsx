@@ -23,8 +23,8 @@ import {
 /** 미발행(in_review) 콘텐츠를 미리 볼 수 있는 검수 역할 — CurriculumBrowser와 동일 */
 const REVIEWER_ROLES = new Set(["instructor", "org_admin", "super_admin"]);
 
-/** 접힘/너비 보존 키 — md+ 데스크톱 전용 UI */
-const OPEN_KEY = "ssenbai:toc-open";
+/** 너비 보존 키 — md+ 데스크톱 전용 UI. 열림 상태는 보존하지 않는다(오버레이 드로어는
+ *  본문을 덮으므로 자동 복원되면 진입 즉시 콘텐츠를 가림 — 항상 닫힘으로 시작). */
 const WIDTH_KEY = "ssenbai:toc-width";
 const MIN_W = 240;
 const MAX_W = 480;
@@ -91,7 +91,8 @@ function Chevron({ open }: { open: boolean }) {
  * 현재 트랙의 챕터/세부 목차를 훑고 바로 이동 — 각 항목에 진행 도트(완료/공부 중/시작 전).
  * 상단 교과목 드롭다운으로 다른 트랙 목차도 열람. 우측 가장자리 드래그로 너비 조절.
  * 자유 접근 정책: 잠금 없음, 미발행만 "준비 중" 비활성.
- * 레이아웃: xl+ 열림 = 본문 push(--toc-w), md~xl 열림 = 스크림 오버레이 드로어, 접힘 = 플로팅 토글 버튼.
+ * 레이아웃: 전 구간 오버레이 드로어(스크림 + fixed aside — 본문을 밀지 않는다),
+ * 접힘 = 플로팅 토글 버튼. 기본 닫힘, 스크림 클릭·ESC로 닫기.
  * 디자인은 우측 SideRail과 동일 문법(border-border-nav + shadow-why).
  */
 export function CurriculumToc({
@@ -121,11 +122,9 @@ export function CurriculumToc({
   const activeRef = useRef<HTMLElement | null>(null);
   const trackMenuRef = useRef<HTMLDivElement | null>(null);
 
-  // 접힘 상태·너비 hydrate — SSR은 닫힘/기본폭으로 결정적 렌더 후 저장값 반영
+  // 너비 hydrate — SSR은 기본폭으로 결정적 렌더 후 저장값 반영.
+  // 열림 상태는 복원하지 않는다(오버레이 전환으로 항상 닫힘 시작).
   useEffect(() => {
-    const storedOpen = localStorage.getItem(OPEN_KEY);
-    if (storedOpen !== null) setOpen(storedOpen === "1");
-    else setOpen(window.matchMedia("(min-width: 1536px)").matches);
     const storedW = Number(localStorage.getItem(WIDTH_KEY));
     if (Number.isFinite(storedW) && storedW >= MIN_W && storedW <= MAX_W) {
       setWidth(storedW);
@@ -133,12 +132,17 @@ export function CurriculumToc({
   }, []);
   function toggleOpen(next: boolean) {
     setOpen(next);
-    try {
-      localStorage.setItem(OPEN_KEY, next ? "1" : "0");
-    } catch {
-      /* storage 불가 환경은 세션 내 상태만 유지 */
-    }
   }
+
+  // 열림 중 ESC로 닫기 (스크림 클릭과 동일)
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   // 너비 드래그 — 우측 가장자리 핸들
   const onResizeStart = useCallback((e: React.PointerEvent) => {
@@ -301,9 +305,9 @@ export function CurriculumToc({
 
       {ready && open && (
         <>
-          {/* md~xl: 본문 위 드로어 — 스크림 클릭으로 닫기 */}
+          {/* 전 구간: 본문 위 드로어 — 스크림 클릭으로 닫기 */}
           <div
-            className="fixed inset-0 z-30 hidden bg-black/40 md:block xl:hidden"
+            className="fixed inset-0 z-30 hidden bg-black/40 md:block"
             onClick={() => toggleOpen(false)}
             aria-hidden
           />
@@ -572,10 +576,8 @@ export function CurriculumToc({
         </>
       )}
 
-      {/* xl+ 열림 시 본문 push — 내부 mx-auto 컨테이너가 줄어든 폭에서 재중앙 정렬 */}
-      <div className={ready && open ? "xl:pl-[var(--toc-w)]" : undefined}>
-        {children}
-      </div>
+      {/* 본문 — 목차는 오버레이 드로어이므로 밀지 않는다 */}
+      {children}
     </div>
   );
 }

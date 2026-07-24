@@ -36,3 +36,16 @@
 ## golden/ 보존 사유
 - `golden/`(36 파일)은 **[향후 고도화 — AI 컴파일러]용으로 보존**한다. **MVP는 사용하지 않으며**(검증=결정론 슬롯 매칭, 출력=static_output), 이번 재저작에서 static_output 이전의 출처로만 활용했다. 삭제하지 않음 — AI 컴파일러 게이트 착수 시 캐시 축(framework×difficulty×seed)으로 재활성화 예정.
 - `architecture.svg_cache`(architecture.svg)는 선택 사전렌더로 아직 미생성.
+
+## implementations[] 이관 (2026-07-19)
+계약: `_workspace/contracts/notebook-implementations-migration.md` §4. `frameworks{numpy,pytorch,tensorflow}` 3키 맵을 `implementations[]` 배열로 기계 변환했다. **`variants` 페이로드는 한 글자도 바뀌지 않았다**(코드 셀 8개 × 스택 3 × 난이도 3 = 72 변형 전건 바이트 동일 확인).
+
+- `implementations[0] = {stack:"numpy", role:"scratch"}` — 이 셀들의 numpy 구현은 실제로 수동 forward/backward·SGD 원리 재현이므로 §4.0 이관 규칙("numpy면 scratch")과 내용이 일치한다.
+- `implementations[1] = {stack:"pytorch", role:"practice"}` — 실무 기본 구현.
+- `archived_implementations[0] = {stack:"tensorflow", role:"practice"}` — **보존·미렌더**. 파일에서 삭제하면 §4.0의 보존 요구가 깨지고, `implementations[]`에 남기면 3-way 탭이 렌더되어 "TF는 MVP 기본 탭 제외"를 위반한다. 별도 배열이 두 요구를 동시에 만족하는 유일한 배치다. 렌더러·검증 프록시는 이 배열을 읽지 않는다(`stack:"tensorflow"`로 validate 요청 시 404).
+
+### 탭 병기 사유
+남는 2구현(numpy scratch ↔ pytorch practice)은 §4.0이 탭 병기 예시로 직접 든 조합(원리↔실무 1:1 대응)이며, 셀 단위로 동일 학습 목표를 두 관점에서 다룬다. 구현 개수가 2이므로 렌더러가 자동으로 탭을 노출한다(모드 플래그 없음).
+
+### 콘텐츠 부채 — 순차 배치 재저작 검토
+§4.0은 원리(scratch)/실무(practice)를 **별도 셀로 순차 배치**하는 것을 기본으로 삼는다. 이 레슨은 탭 병기로 유지했으나, 장기적으로 "numpy 원리 셀 → pytorch 실무 셀" 순차 구조로 재저작할지 검토가 필요하다. **이관 범위 밖이며 차단 요소가 아니다.**

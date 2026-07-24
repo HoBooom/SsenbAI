@@ -49,12 +49,20 @@ export interface Curriculum {
 
 /* ---------- lesson.json (§2) ---------- */
 
+/** "관련 개념 같이보기" 관계(content-schema §2) — 저작 콘텐츠가 실재하는 레슨만 가리킨다. */
+export interface RelatedLessonRef {
+  lesson_id: string; // "{track}.{slug}" 정규형
+  note?: string; // 드롭다운에 보이는 한 줄 이유
+}
+
 export interface LessonMetadata {
   track: TrackId;
   level: string;
   title: string;
   slug: string;
   prerequisites: string[];
+  /** 관련 개념 챕터(선택, 2026-07-21) — prerequisites(학습 순서)와 별개 축 */
+  related_lessons?: RelatedLessonRef[];
   tags: string[];
   is_model_lesson: boolean;
   content_version: number;
@@ -291,7 +299,33 @@ export interface ConceptEditResponse {
 /* ---------- notebook.json (§4) ---------- */
 
 export type Difficulty = "easy" | "medium" | "hard";
-export type Framework = "numpy" | "pytorch" | "tensorflow";
+
+/** 등록 스택 enum — content-schema §4.0. 미등록 스택은 게이트 반려. */
+export type Stack =
+  | "python"
+  | "numpy"
+  | "pandas"
+  | "sql"
+  | "matplotlib"
+  | "seaborn"
+  | "sklearn"
+  | "xgboost"
+  | "pytorch"
+  | "torchvision"
+  | "transformers"
+  | "openai_compat_api"
+  | "diffusers"
+  | "gymnasium"
+  | "dockerfile"
+  | "yaml"
+  | "cli"
+  | "onnx"
+  | "cpp"
+  /** 보존 전용 — 신규 저작 금지(content-schema §4.0). archived_implementations[]에만 등장한다. */
+  | "tensorflow";
+
+/** practice = 실무(기본, 3변형 필수) / scratch = 원리(easy·medium 2변형 허용) */
+export type ImplementationRole = "practice" | "scratch";
 
 export interface Slot {
   id: string;
@@ -312,8 +346,18 @@ export interface CellVariant {
   hints?: string[];
 }
 
-export interface FrameworkVariants {
-  variants: Record<Difficulty, CellVariant>;
+/**
+ * 코드 셀의 구현 1개. hard는 선택(§4.2 — role:"scratch"는 easy·medium 2변형 허용).
+ * hard 부재 시 서빙은 medium 폴백(resolveVariant).
+ */
+export interface Implementation {
+  stack: Stack;
+  role: ImplementationRole;
+  variants: {
+    easy: CellVariant;
+    medium: CellVariant;
+    hard?: CellVariant;
+  };
 }
 
 export interface MarkdownCell {
@@ -327,7 +371,13 @@ export interface CodeCell {
   type: "code";
   intentional_error: boolean;
   learning_objective: string;
-  frameworks: Record<Framework, FrameworkVariants>;
+  /** 1개 이상. 배열 순서 = 탭 표시 순서(§4.0). 길이 1이면 탭 없음. */
+  implementations: Implementation[];
+  /**
+   * 렌더하지 않고 보존만 하는 구현(이관 유예분). 렌더러는 이 필드를 읽지 않는다.
+   * 부재가 기본 — 빈 배열로 저작하지 않는다.
+   */
+  archived_implementations?: Implementation[];
 }
 
 export type NotebookCell = MarkdownCell | CodeCell;
@@ -335,6 +385,32 @@ export type NotebookCell = MarkdownCell | CodeCell;
 export interface Notebook {
   schema_version: string;
   cells: NotebookCell[];
+  /**
+   * 낙관적 잠금 토큰(`notebooks.updated_at`) — **편집자에게만** 노출되는 필드라
+   * optional이다(계약 notebook-inline-edit §2.5 D-A/D-D). 학습자 응답·git 파일에는
+   * 없다. PUT 요청 본문에 실어 보내지 않는다(`putNotebook`이 제거).
+   */
+  updated_at?: string;
+}
+
+/* -------- 노트북 인라인 편집 (F-CONTENT-001 슬라이스4, notebook-inline-edit §2) -------- */
+
+/** PUT /lessons/{lesson_key}/notebook 요청 — 전체 문서 교체(PUT). */
+export interface NotebookEditRequest {
+  notebook: Notebook;
+  /** 선택 — 낙관적 잠금(advisory). 개념과 **독립 토큰**: notebooks.updated_at (§2.5) */
+  expected_updated_at?: string;
+}
+
+/** 200 응답 — status·content_version은 레슨 값이며 편집으로 불변(§2.3). */
+export interface NotebookEditResponse {
+  lesson_id: string;
+  status: LessonStatus;
+  content_version: number;
+  /** 다음 저장의 expected_updated_at 토큰(= notebooks.updated_at) */
+  updated_at: string;
+  /** 요청 에코가 아니라 저장 후 재조립된 정준 문서(§4.3) */
+  notebook: Notebook;
 }
 
 /* ---------- applied.json (§5) ---------- */
@@ -405,7 +481,7 @@ export type OutputType = "stream" | "table" | "chart" | "error";
 export interface VerifyRequest {
   notebook_id: string;
   cell_id: string;
-  framework: Framework;
+  stack: Stack;
   difficulty: Difficulty;
   /** ordered block values placed by the learner, one per drop position */
   placements: string[];
@@ -425,7 +501,7 @@ export interface VerifyOutput {
 export interface BlockVerifyResponse {
   cell_id: string;
   difficulty: Difficulty;
-  framework: Framework;
+  stack: Stack;
   correct: boolean;
   slot_results: SlotResult[];
   outputs: VerifyOutput[];
@@ -446,7 +522,7 @@ export interface ProgressDoc {
   /** key = "{lesson_id}::{cell_id}" */
   cell_states: Record<
     string,
-    { framework: Framework; difficulty: Difficulty; correct_at: string }
+    { stack: Stack; difficulty: Difficulty; correct_at: string }
   >;
   /** key = "{lesson_id}::{section_id}" — 세부 목차(섹션) 진도(개념 전용 레슨) */
   section_states?: Record<string, { status: SectionProgressStatus; updated_at: string }>;
@@ -462,7 +538,7 @@ export interface SectionProgressUpdate {
 export interface ProgressUpdate {
   lesson_id: string;
   cell_id: string;
-  framework: Framework;
+  stack: Stack;
   difficulty: Difficulty;
   correct: true;
 }

@@ -1,0 +1,1085 @@
+{
+  "schema_version": "concept.v1",
+  "sections": [
+    {
+      "id": "image-annotation-class-box-mask",
+      "title": "실제 이미지와 annotation — class·box·mask",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 이미지 데이터셋을 만들거나 검수할 때 한 장의 이미지와 class label, bounding box, pixel mask가 어떤 계약으로 연결되는지 확인할 때 씁니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 모델 이름보다 실제 사용 절차를 먼저 잡습니다. 어떤 데이터 상황에서 이 모델·기법을 선택하고, 학습 뒤 어떤 오류·지표·배포 조건을 확인하는지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실제 사용 흐름\n\n1. **어떤 상황, 어떤 문제인가** — classification·detection·segmentation처럼 이미지 입력에서 원하는 출력 형태가 서로 다른 문제를 구분할 때 씁니다.\n2. **데이터 전처리** — 이미지 권리, annotation 품질, box·mask 좌표계, resize·letterbox, train/validation split을 확인합니다.\n3. **모델 파이프라인** — 대표 label, box 목록, pixel mask, HOG+SVM 기준선의 출력 계약과 지표를 분리해 봅니다.\n4. **배포 시 고려할 점** — 실제 asset 권리, 작은 객체 오류, confidence threshold, annotation drift, privacy 검수를 통과해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> 이 흐름은 첨부 이미지의 4단계 카드처럼, 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료 설계와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 이미지와 annotation은 별도 자산입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "이미지 파일은 시각 콘텐츠이고 annotation은 ImageID를 키로 연결된 구조화 기록입니다. 둘의 출처·라이선스·버전·삭제 정책을 같은 것으로 취급하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이미지 파일과 annotation table은 동일 ImageID로 연결되지만 license·version·삭제 정책은 별도입니다. join key나 어느 한쪽의 provenance가 없으면 overlay를 만들지 말고 두 asset의 승인 기록을 먼저 맞춰야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-annotation-class-box-mask-v1",
+            "body_md": "**무엇을 이해하나요** — ImageID join과 권리 메타데이터 분리를 이해합니다.\n\n**무엇이 변하나요** — image metadata·class·box·mask annotation 행의 연결 상태가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 이미지와 annotation이 서로 다른 provenance 행을 가진다는 점을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### class label은 이미지 수준 존재 신호입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "한 이미지에 여러 class가 존재할 수 있으며 positive·negative·unverified 상태를 구분해야 합니다. absence를 뜻하지 않는 미확인 상태를 negative로 바꾸지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "positive·negative·unverified는 서로 다른 검수 상태이며 unverified는 부재를 뜻하지 않습니다. 미확인 class를 negative로 바꾸면 평가가 왜곡되므로 verified 범위가 없는 ImageID는 해당 class 계산에서 제외해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-annotation-class-box-mask-v2",
+            "body_md": "**무엇을 이해하나요** — positive·negative·unverified를 구분합니다.\n\n**무엇이 변하나요** — 동일 ImageID·class에서 세 verified 상태가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — unverified가 부재 확정과 다르다는 점을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### box는 직사각형 위치 계약입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "보통 $x_{min},y_{min},x_{max},y_{max}$ 순서와 정규화 여부를 명시합니다. 좌상단 원점·축 방향·끝점 포함 규칙이 다르면 한 픽셀 이상 어긋납니다."
+          },
+          {
+            "type": "text",
+            "body_md": "box 좌표는 xyxy 순서·좌상단 원점·정규화 여부·끝점 규칙이 모두 맞아야 합니다. x에 height를 곱하거나 inclusive/exclusive 규칙을 섞으면 위치가 틀어지므로 고정 좌표 fixture로 roundtrip을 확인해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-annotation-class-box-mask-v3",
+            "body_md": "**무엇을 이해하나요** — 정규화 좌표를 픽셀 경계로 바꾸는 규칙을 봅니다.\n\n**무엇이 변하나요** — 0~1 좌표와 640×480 pixel 좌표가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — x에는 width, y에는 height를 곱하는 대응을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### mask는 픽셀별 소속을 표현합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "semantic mask는 class별 영역, instance mask는 개체별 영역을 나타낼 수 있습니다. box에서 mask를 정확히 복원할 수 없고 mask의 외접 box는 배경을 포함할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "mask는 픽셀 소속을 담고 box는 외접 직사각형만 담으므로 서로 같은 annotation이 아닙니다. box에서 mask를 복원하거나 외접 box 안을 전부 foreground로 간주하면 안 되며 파생 관계를 명시해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-annotation-class-box-mask-v4",
+            "body_md": "**무엇을 이해하나요** — 직사각형과 실제 윤곽의 차이를 이해합니다.\n\n**무엇이 변하나요** — box만·mask만·동시 overlay 상태가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — box 내부의 모든 픽셀이 물체는 아님을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 좌표 변환은 resize·crop·pad 순서를 따라갑니다"
+          },
+          {
+            "type": "text",
+            "body_md": "원본 box를 resize한 뒤 crop offset을 빼고 pad offset을 더합니다. augmentation transform을 annotation에도 똑같이 적용하고 역변환 test를 둡니다."
+          },
+          {
+            "type": "text",
+            "body_md": "resize·crop·pad는 이미지와 box·mask에 동일한 순서로 적용해야 합니다. 비선형 변환이나 반올림 때문에 box가 벗어나면 corner와 mask를 변환한 뒤 clipping·checksum을 다시 검사해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-annotation-class-box-mask-v5",
+            "body_md": "**무엇을 이해하나요** — 이미지 변환과 annotation 변환의 동기화를 봅니다.\n\n**무엇이 변하나요** — resize→crop→pad 단계를 한 칸씩 진행합니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 이미지만 변환했을 때 overlay가 벗어나는 실패와 비교합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Open Images annotation은 완전한 진실표가 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "촘촘하게 모든 물체가 표시됐다고 가정하지 않습니다. class별 annotation 정책과 그룹·occlusion·truncation 같은 속성을 확인하고 미표기 물체를 자동 false positive로 세지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Open Images annotation은 모든 물체를 완전하게 표시한 진실표가 아닐 수 있습니다. verified·group-of·occluded 범위를 확인하지 않고 model-only 후보를 false positive로 확정하면 안 됩니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-annotation-class-box-mask-v6",
+            "body_md": "**무엇을 이해하나요** — annotation incompleteness를 오류와 구분합니다.\n\n**무엇이 변하나요** — verified·unverified·occluded annotation 상태가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 보이지 않는 box가 곧 모델 오류는 아님을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 좌표와 class ontology를 함께 검수합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "box가 맞아도 class hierarchy가 잘못될 수 있습니다. 사람·의류처럼 포함 관계가 있는 label은 평가 정책과 표시 목적을 문서화합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "위치가 맞아도 class hierarchy나 상하위 label 정책이 틀릴 수 있습니다. 사람·의류처럼 포함 관계가 있는 class는 task별 label map과 허용 동시 표기가 없으면 심의를 보류해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실제 asset은 행 단위 권리 검토를 거칩니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Open Images V7 annotation은 CC BY 4.0으로 안내되고 이미지 목록은 CC BY 2.0으로 표시되지만, 실제 번들에는 각 ImageID의 landing URL·author·license·privacy 검토가 필요합니다. 이 장은 이미지를 내려받거나 포함하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "annotation CC BY 4.0 안내와 개별 이미지의 CC BY 2.0 표시·privacy 판단은 별도 gate입니다. exact ImageID·landing URL·author·license·privacy 중 하나라도 미확인이라면 thumbnail이나 crop도 번들하지 않아야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-annotation-class-box-mask-v7",
+            "body_md": "**무엇을 이해하나요** — 데이터 기술 검수와 권리 검수를 한 흐름으로 봅니다.\n\n**무엇이 변하나요** — URL·author·license·privacy 네 gate의 PASS/FAIL이 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — annotation 라이선스만 확인한 행은 이미지 번들 gate를 통과하지 못함을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### schema 변화는 annotation version을 올립니다"
+          },
+          {
+            "type": "text",
+            "body_md": "좌표 순서, class map, mask encoding, null 정책 중 하나가 바뀌면 새 버전입니다. 변환 script와 샘플 hash를 함께 저장합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "좌표 순서·class map·mask encoding·null 정책이 바뀌면 annotation version을 올려야 합니다. additive field라도 consumer가 다르게 읽을 수 있으므로 roundtrip fixture와 sample hash가 없으면 기존 version을 덮어쓰지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 prompt와 하네스는 픽셀 수준 fixture로 검증합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "prompt가 만든 설명을 normalized→pixel 좌표, mask pixel count, 외접 box 출력과 대조합니다. 실제 asset은 별도 사람 권리 검수를 통과해야만 콘텐츠에 들어갑니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 normalized box 변환·mask pixel count·외접 box와 schema를 실행해 설명을 확인합니다. 수치가 맞아도 asset 권리·privacy는 자동 승인할 수 없으므로 사람 검수 전에는 placeholder만 유지해야 합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-16-01-box-coordinates",
+        "ml-16-01-mask-box"
+      ]
+    },
+    {
+      "id": "image-classification",
+      "title": "image classification — 한 이미지의 대표 label",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 한 이미지 전체를 하나 이상의 대표 class로 분류하고, confidence·threshold·오류 유형·운영 drift를 관리할 때 씁니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 모델 이름보다 실제 사용 절차를 먼저 잡습니다. 어떤 데이터 상황에서 이 모델·기법을 선택하고, 학습 뒤 어떤 오류·지표·배포 조건을 확인하는지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실제 사용 흐름\n\n1. **어떤 상황, 어떤 문제인가** — classification·detection·segmentation처럼 이미지 입력에서 원하는 출력 형태가 서로 다른 문제를 구분할 때 씁니다.\n2. **데이터 전처리** — 이미지 권리, annotation 품질, box·mask 좌표계, resize·letterbox, train/validation split을 확인합니다.\n3. **모델 파이프라인** — 대표 label, box 목록, pixel mask, HOG+SVM 기준선의 출력 계약과 지표를 분리해 봅니다.\n4. **배포 시 고려할 점** — 실제 asset 권리, 작은 객체 오류, confidence threshold, annotation drift, privacy 검수를 통과해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> 이 흐름은 첨부 이미지의 4단계 카드처럼, 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료 설계와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### classification은 이미지 전체에 label을 냅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "출력은 이미지 한 장에 대한 class score 벡터입니다. 물체가 어디에 있는지는 말하지 않으므로 작은 물체 위치가 필요한 문제에는 detection이 맞습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "classification은 이미지 전체의 class score를 내므로 객체 위치나 개수를 알려 주지 않습니다. 작은 물체의 위치가 제품 요구라면 높은 image-level accuracy가 있어도 detection task로 다시 정의해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-classification-v1",
+            "body_md": "**무엇을 이해하나요** — classification 출력 범위를 detection과 구분합니다.\n\n**무엇이 변하나요** — model version별 score vector와 top-1 칩이 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 전체 label은 나오지만 위치 정보는 비어 있음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### single-label과 multi-label은 loss·threshold가 다릅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "서로 배타적인 class면 softmax와 하나의 정답이 자연스럽고, 여러 객체·속성이 공존하면 class별 sigmoid와 threshold가 필요할 수 있습니다. dataset annotation 정책과 맞춥니다."
+          },
+          {
+            "type": "text",
+            "body_md": "single-label softmax는 class가 상호 배타적일 때, multi-label sigmoid는 여러 존재가 공존할 때 적합합니다. annotation ontology가 이를 보장하지 않으면 activation과 threshold를 정하기 전에 label 정책을 수정해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-classification-v2",
+            "body_md": "**무엇을 이해하나요** — softmax와 multi-label 두 출력 계약을 비교합니다.\n\n**무엇이 변하나요** — softmax single-label과 sigmoid multi-label 출력이 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 동일 이미지를 서로 다른 task contract로 읽는 차이를 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### logit은 확률이 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "softmax는 모든 logit에 같은 상수를 더해도 결과가 같습니다. 큰 최댓값이 calibrated confidence를 자동 보장하지 않으므로 validation calibration을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "logit은 정규화 전 점수이고 softmax probability도 자동으로 calibrated confidence가 되지는 않습니다. validation reliability를 확인하지 않고 0.9를 90% 정답 가능성으로 설명하면 안 됩니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-classification-v3",
+            "body_md": "**무엇을 이해하나요** — 수치 안정화와 정규화 과정을 봅니다.\n\n**무엇이 변하나요** — raw→max 차감→exp→정규화 단계가 진행됩니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 확률 합이 1이며 최댓값 class가 선택됨을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### crop과 배경이 대표 label을 바꿀 수 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "center crop이 작은 물체를 잘라내거나 배경 shortcut을 강화할 수 있습니다. validation과 serving의 resize·crop·normalization을 같은 pipeline으로 고정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "crop과 배경은 모델이 실제로 보는 tensor를 바꾸므로 train-serving parity의 일부입니다. serving crop이 대상을 자르거나 배경 shortcut을 강화하면 golden crop과 decode 설정을 맞춘 뒤 재검증해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-classification-v4",
+            "body_md": "**무엇을 이해하나요** — 전처리로 관심 대상이 사라지는 오류를 봅니다.\n\n**무엇이 변하나요** — original·train crop·serving crop이 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 동일 이미지가 다른 입력 tensor가 되는 과정을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### top-k는 후보를 보여 주지만 정답 수는 아닙니다"
+          },
+          {
+            "type": "text",
+            "body_md": "top-5에 정답이 있다는 지표와 사용자에게 다섯 label을 노출하는 정책은 다릅니다. class taxonomy가 세밀할수록 상위 후보 관계를 함께 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "top-k는 정답 후보의 순위를 보여 주지만 한 이미지에 정답이 k개 있다는 뜻은 아닙니다. taxonomy가 세밀해 상위 후보가 같은 부모 class에 몰리면 hierarchical metric과 원표본을 함께 봐야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-classification-v5",
+            "body_md": "**무엇을 이해하나요** — 순위와 class 계층을 함께 읽습니다.\n\n**무엇이 변하나요** — k=1·3·5와 taxonomy 펼침 수준이 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 비슷한 후보가 같은 상위 class인지 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### confusion matrix는 방향을 읽습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "행을 실제 class, 열을 예측 class로 고정합니다. class imbalance가 있으면 count와 row-normalized 비율을 함께 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "confusion matrix는 행을 truth, 열을 prediction으로 고정해야 방향을 뒤집지 않습니다. 희소 class는 count가 작아 비율이 흔들리므로 raw count·row-normalized 비율·대표 ImageID를 함께 확인해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-classification-v6",
+            "body_md": "**무엇을 이해하나요** — 행·열 방향과 대표 오류 연결을 이해합니다.\n\n**무엇이 변하나요** — 선택한 truth/prediction 셀의 sample 목록이 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 1→2 오류와 2→1 오류가 다름을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### confidence threshold에는 abstain 비용이 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "낮은 confidence를 사람 검토로 보내면 오분류는 줄지만 처리량이 늘어납니다. coverage·selective accuracy·검토 비용을 함께 정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "confidence threshold를 높이면 자동 처리 범위와 오분류가 함께 줄 수 있지만 review queue가 늘어납니다. capacity와 고객 영향이 없는 threshold 표는 운영 결론으로 쓰지 말고 coverage·selective accuracy를 함께 심의해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "image-classification-v7",
+            "body_md": "**무엇을 이해하나요** — threshold와 coverage trade-off를 봅니다.\n\n**무엇이 변하나요** — confidence threshold가 0.3·0.5·0.7로 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — threshold 상승으로 자동 처리와 오류가 함께 줄 수 있음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### annotation incompleteness는 multi-label 평가에 중요합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Open Images에서 미검증 class를 부재로 간주하면 정당한 예측이 false positive가 될 수 있습니다. verified label subset과 class policy를 사용합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "multi-label에서 미검증 class를 부재로 간주하면 정당한 예측이 false positive가 됩니다. Open Images의 verified label eligibility를 반영하지 않은 metric은 다시 계산해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실제 이미지 번들은 asset별 권리 gate를 통과합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "annotation CC BY 4.0과 이미지 목록의 CC BY 2.0 표시는 별도입니다. 정확한 ImageID·landing URL·author·license·privacy를 사람 검수하기 전에는 thumbnail도 포함하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "공개 dataset 이름만으로 개별 이미지 재배포를 승인할 수 없습니다. exact ImageID·URL·author·license·privacy와 표시 범위를 사람이 확인하지 않으면 실제 gallery를 포함하지 않아야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 prompt와 하네스는 score·전처리·slice를 함께 검증합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "고정 logit fixture, confusion output, schema hash, crop parity와 slice report를 실행합니다. 실제 이미지 선택은 사람 asset reviewer가 승인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 logit→probability·confusion·crop parity·slice output을 고정 fixture로 대조합니다. 자동 수치 통과가 실제 이미지 권리나 제품 적합성을 대신하지 않으므로 마지막 gate는 사람에게 남겨야 합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-16-02-softmax",
+        "ml-16-02-confusion"
+      ]
+    },
+    {
+      "id": "object-detection",
+      "title": "object detection — box·class·confidence·IoU",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 한 이미지 안의 여러 객체를 class·bounding box·confidence 목록으로 찾고 중복 제거·평가·운영 threshold를 설계할 때 씁니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 모델 이름보다 실제 사용 절차를 먼저 잡습니다. 어떤 데이터 상황에서 이 모델·기법을 선택하고, 학습 뒤 어떤 오류·지표·배포 조건을 확인하는지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실제 사용 흐름\n\n1. **어떤 상황, 어떤 문제인가** — classification·detection·segmentation처럼 이미지 입력에서 원하는 출력 형태가 서로 다른 문제를 구분할 때 씁니다.\n2. **데이터 전처리** — 이미지 권리, annotation 품질, box·mask 좌표계, resize·letterbox, train/validation split을 확인합니다.\n3. **모델 파이프라인** — 대표 label, box 목록, pixel mask, HOG+SVM 기준선의 출력 계약과 지표를 분리해 봅니다.\n4. **배포 시 고려할 점** — 실제 asset 권리, 작은 객체 오류, confidence threshold, annotation drift, privacy 검수를 통과해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> 이 흐름은 첨부 이미지의 4단계 카드처럼, 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료 설계와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### detection 출력은 가변 길이 표입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "각 행은 box, class, confidence를 갖고 이미지마다 행 수가 다릅니다. classification처럼 이미지 전체 label 하나로 축약하면 위치·개체 수 정보가 사라집니다."
+          },
+          {
+            "type": "text",
+            "body_md": "detection은 이미지마다 길이가 다른 box·class·confidence 행 목록을 냅니다. 빈 목록도 유효하므로 고정 길이 classification vector처럼 padding 값을 실제 객체로 집계하지 않아야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "object-detection-v1",
+            "body_md": "**무엇을 이해하나요** — box·class·confidence가 한 행을 이루는 계약을 봅니다.\n\n**무엇이 변하나요** — row 선택에 따라 box·class·confidence 강조가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 한 이미지에 여러 행이 생기며 각 행이 하나의 후보임을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### box format과 좌표 공간을 먼저 맞춥니다"
+          },
+          {
+            "type": "text",
+            "body_md": "xyxy, xywh, center-width-height 포맷을 혼용하지 않습니다. 모델 입력의 letterbox 좌표를 원본에 표시하려면 scale과 padding을 역순으로 제거합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "xyxy·xywh·center format과 원본·letterbox 좌표계를 먼저 맞춰야 IoU가 의미를 가집니다. scale과 pad를 역순으로 제거하지 못한 box는 overlay가 벗어나므로 원본 좌표 fixture로 roundtrip해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "object-detection-v2",
+            "body_md": "**무엇을 이해하나요** — 모델 좌표를 원본 좌표로 되돌리는 과정을 이해합니다.\n\n**무엇이 변하나요** — scale·pad 적용 전/후/역변환 상태가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — pad를 빼지 않으면 box가 일정하게 밀리는 것을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### IoU는 교집합을 합집합으로 나눕니다"
+          },
+          {
+            "type": "text",
+            "body_md": "$IoU=|A\\cap B|/|A\\cup B|$이며 겹치지 않으면 0, 완전히 같으면 1입니다. 큰 객체와 작은 객체에 같은 픽셀 오차가 다른 IoU를 만들 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "IoU는 교집합을 합집합으로 나눈 위치 겹침 비율이며 작은 객체에서 같은 픽셀 오차가 더 크게 작용합니다. 전체 평균만 보고 작은 box 실패를 놓치지 않도록 size slice와 원 좌표를 함께 봐야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "object-detection-v3",
+            "body_md": "**무엇을 이해하나요** — IoU 분자와 분모를 기하적으로 봅니다.\n\n**무엇이 변하나요** — prediction box를 세 위치로 옮겨 IoU 0.532·0.059·0을 비교합니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 겹침 증가에 따라 IoU가 0에서 1로 바뀜을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### matching은 class와 IoU threshold를 함께 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "prediction은 같은 class의 아직 매칭되지 않은 truth 하나와 연결됩니다. score 내림차순의 greedy matching에서 중복 prediction은 false positive가 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "matching은 score 순으로 같은 class의 아직 쓰이지 않은 truth 하나와 연결합니다. 동일 truth를 여러 prediction이 잡으면 첫 match 뒤 후보는 중복 false positive가 되므로 group-of 정책까지 evaluator와 맞춰야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "object-detection-v4",
+            "body_md": "**무엇을 이해하나요** — score 순서가 TP·FP 배정을 결정함을 봅니다.\n\n**무엇이 변하나요** — rank 1부터 greedy match를 한 행씩 확정합니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 같은 truth를 두 번째로 잡은 box가 중복 FP가 됨을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### NMS는 같은 물체의 중복 후보를 줄입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "가장 높은 score box를 남기고 IoU가 threshold보다 큰 동class 후보를 억제합니다. 너무 낮은 threshold는 가까운 두 객체를 하나로 지울 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "NMS는 같은 객체의 중복 후보를 줄이지만 가까운 두 실제 객체까지 하나로 억제할 수 있습니다. threshold를 낮춰 box 수만 맞추지 말고 keep/suppressed gallery와 작은 객체 recall을 확인해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "object-detection-v5",
+            "body_md": "**무엇을 이해하나요** — 중복 제거와 과잉 억제의 경계를 봅니다.\n\n**무엇이 변하나요** — NMS threshold가 0.3·0.5·0.8로 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — threshold에 따라 중복과 실제 이웃 객체가 함께 변할 수 있음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### confidence threshold와 NMS threshold는 역할이 다릅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "confidence threshold는 약한 후보를 버리고 NMS threshold는 후보끼리 겹침을 비교합니다. 둘을 한 숫자로 묶지 않고 validation과 운영 비용으로 선택합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "confidence threshold는 약한 후보를 버리고 NMS threshold는 후보끼리 겹침을 비교하므로 역할이 다릅니다. 한 값으로 묶거나 순서를 바꾸면 결과가 달라지므로 2차원 sweep과 후처리 version을 기록해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "object-detection-v6",
+            "body_md": "**무엇을 이해하나요** — score gate와 overlap gate를 분리합니다.\n\n**무엇이 변하나요** — confidence threshold와 NMS threshold를 2차원 grid에서 선택합니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 같은 최종 box 수라도 탈락 이유가 다를 수 있음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### annotation incompleteness는 false positive 해석을 바꿉니다"
+          },
+          {
+            "type": "text",
+            "body_md": "Open Images의 모든 물체가 매 이미지에 완전 표기됐다고 가정하지 않습니다. verified class·group-of·occluded 같은 계약을 평가기에 반영합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "annotation incompleteness 때문에 model-only box가 곧 false positive는 아닙니다. verified class 범위·group-of·occlusion을 확인하고 미표기 가능성은 사람 review bucket으로 분리해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "object-detection-v7",
+            "body_md": "**무엇을 이해하나요** — 모델 후보와 annotation 누락 가능성을 구분합니다.\n\n**무엇이 변하나요** — 모델 오류·미표기·모호함 사람 검토 상태가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 모델-only가 자동 FP로 확정되지 않음을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 작은 객체는 pixel quantization에 민감합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "정규화 좌표를 반올림할 때 작은 box는 면적 비율이 크게 바뀝니다. 원본 해상도, 최소 크기 slice, clipping 전후 box를 보고합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "작은 box는 normalized 좌표 반올림 한 번에도 면적과 IoU가 크게 변할 수 있습니다. float 원좌표·clipped pixel 좌표·원본 해상도를 보존하지 못하면 small-object metric을 승인하면 안 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 운영에서는 box 수·크기·class·confidence를 감시합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "camera zoom이나 crop 변화는 평균 box 면적과 경계 접촉률을 바꿉니다. label이 늦게 와도 입력 shape·box count·score 분포로 이상을 찾습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "운영에서는 box 수·면적·경계 접촉률·class·confidence 분포로 label 전 drift를 찾습니다. camera zoom이나 crop 변경일 수 있으므로 device·시간 slice를 보지 않고 모델 drift로 확정하지 않아야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 prompt와 하네스는 겹침 반례를 실행합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "고정 box fixture로 IoU, greedy match, NMS keep ID, 좌표 역변환을 검증합니다. 실제 overlay는 asset별 권리·privacy 사람 검수 뒤에만 공개합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 겹침·비겹침·중복 box 반례로 IoU와 NMS keep ID를 실행합니다. 후처리 출력이 맞아도 실제 ImageID 권리 gate가 빠지면 overlay 공개를 중단해야 합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-16-03-iou",
+        "ml-16-03-nms"
+      ]
+    },
+    {
+      "id": "segmentation-masks",
+      "title": "semantic·instance segmentation — pixel mask",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 도로·장기·제품 표면처럼 픽셀마다 class를 붙이거나, 같은 class의 개별 객체를 instance별로 분리해야 할 때 씁니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 모델 이름보다 실제 사용 절차를 먼저 잡습니다. 어떤 데이터 상황에서 이 모델·기법을 선택하고, 학습 뒤 어떤 오류·지표·배포 조건을 확인하는지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실제 사용 흐름\n\n1. **어떤 상황, 어떤 문제인가** — classification·detection·segmentation처럼 이미지 입력에서 원하는 출력 형태가 서로 다른 문제를 구분할 때 씁니다.\n2. **데이터 전처리** — 이미지 권리, annotation 품질, box·mask 좌표계, resize·letterbox, train/validation split을 확인합니다.\n3. **모델 파이프라인** — 대표 label, box 목록, pixel mask, HOG+SVM 기준선의 출력 계약과 지표를 분리해 봅니다.\n4. **배포 시 고려할 점** — 실제 asset 권리, 작은 객체 오류, confidence threshold, annotation drift, privacy 검수를 통과해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> 이 흐름은 첨부 이미지의 4단계 카드처럼, 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료 설계와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### semantic mask는 픽셀마다 class ID를 냅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "출력 shape은 보통 H×W이며 같은 class의 떨어진 두 영역도 같은 ID입니다. 개체 수를 세려면 추가 연결 성분이나 instance 모델이 필요합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "semantic mask는 각 픽셀의 class ID를 내며 떨어진 두 영역도 같은 class로 표시합니다. 개체 수가 필요하면 semantic 출력만으로 단정하지 말고 instance annotation이나 별도 분리 절차를 사용해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "segmentation-masks-v1",
+            "body_md": "**무엇을 이해하나요** — 이미지 전체의 class별 영역 출력을 봅니다.\n\n**무엇이 변하나요** — 원본·semantic mask·합성 overlay가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 떨어진 두 영역도 같은 class 색과 패턴을 가짐을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### instance mask는 객체 identity를 분리합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "같은 class라도 각 개체에 다른 instance ID가 있습니다. class map과 instance map을 따로 저장하거나 per-instance binary mask 목록으로 표현합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "instance mask는 같은 class 객체마다 다른 identity를 주지만 ID 숫자 자체에는 순서 의미가 없습니다. 재실행에서 1과 2가 바뀌어도 영역이 같을 수 있으므로 permutation-invariant하게 비교해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "segmentation-masks-v2",
+            "body_md": "**무엇을 이해하나요** — class 소속과 개체 identity를 구분합니다.\n\n**무엇이 변하나요** — semantic 동일 ID와 instance 1·2 ID 표시가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — semantic 합은 같아도 instance 수는 다를 수 있음을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### mask encoding과 ignore ID를 명시합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "PNG palette, RLE, polygon 등 encoding이 다릅니다. background 0, ignore 255 같은 규칙을 class 255로 오해하지 않도록 dtype·ID map을 고정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "mask encoding·dtype·background·ignore ID를 명시해야 palette 색을 class 값으로 오해하지 않습니다. ignore 255를 실제 class로 집계하거나 PNG palette만 보존하면 metric을 다시 계산해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "segmentation-masks-v3",
+            "body_md": "**무엇을 이해하나요** — 저장 값과 표시 색을 분리합니다.\n\n**무엇이 변하나요** — palette 색과 raw numeric view가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 색상이 바뀌어도 raw class ID는 유지됨을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### resize에는 nearest-neighbor를 씁니다"
+          },
+          {
+            "type": "text",
+            "body_md": "class ID mask를 bilinear로 늘리면 1과 2 사이에 존재하지 않는 1.5가 생깁니다. image는 연속 보간, categorical mask는 nearest-neighbor로 분리합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "categorical mask resize에는 nearest-neighbor를 써야 원래 ID만 남습니다. bilinear로 중간값을 만든 뒤 정수로 자르면 가짜 class 경계가 생기므로 unique ID fixture로 차단해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "segmentation-masks-v4",
+            "body_md": "**무엇을 이해하나요** — categorical mask의 올바른 resize를 봅니다.\n\n**무엇이 변하나요** — nearest와 linear 4×4 resize 결과가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — nearest 결과에는 원래 ID만 남음을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### connected component는 instance 근사일 뿐입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "semantic mask의 떨어진 영역을 instance로 나눌 수 있지만 맞닿은 객체는 하나로 합쳐집니다. connectivity 4·8 선택도 diagonal 접촉 결과를 바꿉니다."
+          },
+          {
+            "type": "text",
+            "body_md": "connected component는 떨어진 semantic 영역을 나누는 근사이며 맞닿은 객체는 하나로 합쳐집니다. 4·8 connectivity가 instance 수를 바꾸므로 이 값을 숨긴 파생 instance는 정답처럼 제시하면 안 됩니다."
+          },
+          {
+            "type": "visual",
+            "viz": "segmentation-masks-v5",
+            "body_md": "**무엇을 이해하나요** — 연결 정의가 instance 수를 바꾸는 사례를 봅니다.\n\n**무엇이 변하나요** — connectivity를 4와 8로 바꿉니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 대각선만 닿은 영역의 개수가 달라짐을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 경계 오차는 면적 지표에 숨을 수 있습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "큰 객체는 몇 픽셀 경계 오차가 IoU에 작게 보이지만 의료·정밀 제조에서는 중요할 수 있습니다. boundary metric과 오류 gallery를 추가합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "큰 객체에서는 몇 픽셀 경계 오류가 면적 IoU에 작게 보일 수 있습니다. 경계가 중요한 task라면 boundary band·확대 gallery·허용 pixel 오차가 없을 때 품질 승인을 보류해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "segmentation-masks-v6",
+            "body_md": "**무엇을 이해하나요** — 내부 면적과 경계 품질을 분리합니다.\n\n**무엇이 변하나요** — 전체 view와 3배 boundary inset이 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 비슷한 면적에서도 가장자리가 어긋날 수 있음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### occlusion과 overlap은 task 정의를 요구합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "semantic map은 픽셀 하나에 보이는 class 하나를 두는 경우가 많고 instance mask는 개체별 overlap을 허용할 수 있습니다. amodal mask인지 visible mask인지 명시합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "visible mask는 보이는 부분만, amodal mask는 가려진 부분까지 포함하므로 정답 범위가 다릅니다. occlusion·overlap 정책을 확인하지 않고 두 mask를 같은 evaluator에 넣으면 안 됩니다."
+          },
+          {
+            "type": "visual",
+            "viz": "segmentation-masks-v7",
+            "body_md": "**무엇을 이해하나요** — 가려진 영역 포함 여부를 구분합니다.\n\n**무엇이 변하나요** — visible mask와 amodal 추정 mask가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 같은 이미지에서도 정답 mask 범위가 task에 따라 달라짐을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Open Images mask도 annotation 범위를 읽습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "모든 image·class에 segmentation이 있다고 가정하지 않습니다. annotation CC BY 4.0과 개별 이미지 권리·privacy 검토를 별도로 통과시킵니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Open Images의 모든 ImageID·class에 segmentation이 있다고 가정할 수 없습니다. mask availability와 verified 범위, 개별 이미지 license·privacy가 모두 확인되지 않으면 실제 overlay를 번들하지 않아야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 운영에서는 class 면적·빈 mask·경계 접촉을 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "camera crop이나 preprocessing 변화는 foreground 비율과 border-touch rate를 바꿉니다. 특정 class가 갑자기 사라지는지 device별로 감시합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "운영에서는 class 면적 비율·빈 mask·border-touch rate를 device와 시간별로 감시합니다. scene mix가 정상적으로 바뀐 경우도 있으므로 통계 변화만으로 모델 장애를 확정하지 말고 원 이미지를 승인된 경로에서 조사해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 prompt와 하네스는 ID 보존을 실행합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "고정 mask fixture로 component 수, resize 뒤 unique ID, IoU·Dice·ignore 처리를 검증합니다. 실제 overlay는 사람 asset gate 뒤에만 포함합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 component 수·resize unique ID·ignore 처리·mask metric을 고정 fixture로 실행합니다. 숫자가 맞더라도 actual ImageID의 mask provenance와 privacy가 없으면 사람 검수 상태를 유지해야 합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-16-04-components",
+        "ml-16-04-mask-resize"
+      ]
+    },
+    {
+      "id": "metrics-error-gallery",
+      "title": "mAP·mIoU·Dice와 오류 gallery",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — detection·segmentation 숫자 지표를 계산하고, 같은 점수에 숨은 위치·class·크기·경계 오류를 대표 overlay gallery로 조사할 때 씁니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 모델 이름보다 실제 사용 절차를 먼저 잡습니다. 어떤 데이터 상황에서 이 모델·기법을 선택하고, 학습 뒤 어떤 오류·지표·배포 조건을 확인하는지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실제 사용 흐름\n\n1. **어떤 상황, 어떤 문제인가** — classification·detection·segmentation처럼 이미지 입력에서 원하는 출력 형태가 서로 다른 문제를 구분할 때 씁니다.\n2. **데이터 전처리** — 이미지 권리, annotation 품질, box·mask 좌표계, resize·letterbox, train/validation split을 확인합니다.\n3. **모델 파이프라인** — 대표 label, box 목록, pixel mask, HOG+SVM 기준선의 출력 계약과 지표를 분리해 봅니다.\n4. **배포 시 고려할 점** — 실제 asset 권리, 작은 객체 오류, confidence threshold, annotation drift, privacy 검수를 통과해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> 이 흐름은 첨부 이미지의 4단계 카드처럼, 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료 설계와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### AP는 score 순위의 precision-recall을 요약합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "한 IoU threshold와 한 class에서 prediction을 score 순으로 매칭해 precision-recall 곡선을 만듭니다. interpolation 규칙을 명시해야 재현됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "AP는 score 순서에 따라 precision-recall 곡선을 만들고 정한 보간 규칙으로 면적을 요약합니다. evaluator version과 interpolation이 없으면 같은 TP·FP에서도 값이 달라질 수 있으므로 AP 숫자를 승인하지 않아야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "metrics-error-gallery-v1",
+            "body_md": "**무엇을 이해하나요** — prediction 순서가 precision·recall을 만드는 과정을 봅니다.\n\n**무엇이 변하나요** — score rank를 1→4로 진행합니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 중간 FP가 precision을 낮추고 뒤 TP가 recall을 올림을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### mAP의 평균 축을 명시합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "class 평균인지, IoU 0.50:0.95 평균인지, 두 축 모두인지 적습니다. AP50과 여러 threshold 평균은 같은 이름으로 비교하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "mAP는 class 평균·IoU threshold 평균·두 축 평균 중 무엇인지 명시해야 합니다. AP50을 0.50:0.95 평균과 같은 이름으로 비교하면 잘못된 결론이 나므로 class×threshold 원표를 보존해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "metrics-error-gallery-v2",
+            "body_md": "**무엇을 이해하나요** — class·IoU threshold 두 평균 축을 구분합니다.\n\n**무엇이 변하나요** — class 행과 IoU 0.50~0.90 열을 선택합니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — threshold가 높아질수록 match가 줄 수 있음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### IoU threshold는 위치 허용 오차를 바꿉니다"
+          },
+          {
+            "type": "text",
+            "body_md": "0.5에서 TP인 box가 0.75에서는 FP일 수 있습니다. 작은 객체는 몇 픽셀 변화로 threshold를 넘나듭니다."
+          },
+          {
+            "type": "text",
+            "body_md": "IoU threshold는 위치 허용 오차를 바꾸며 같은 prediction이 0.5에서는 TP, 0.75에서는 FP가 될 수 있습니다. 작은 box의 quantization 영향이 크므로 threshold별 size slice 없이 localization 품질을 확정하면 안 됩니다."
+          },
+          {
+            "type": "visual",
+            "viz": "metrics-error-gallery-v3",
+            "body_md": "**무엇을 이해하나요** — match 기준이 오류 label을 바꾸는 사례를 봅니다.\n\n**무엇이 변하나요** — match threshold를 0.5와 0.75로 바꿉니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 예측 좌표는 같아도 TP·FP 상태가 달라짐을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### class IoU는 mask 교집합과 합집합입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "각 class의 truth와 prediction pixel set을 비교합니다. background 포함, absent class, ignore pixel 처리 규칙을 명시합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "class IoU는 truth와 prediction pixel set의 교집합·합집합을 비교합니다. background·absent class·ignore pixel 규칙이 다르면 mIoU가 바뀌므로 evaluator 계약을 fixture로 고정해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "metrics-error-gallery-v4",
+            "body_md": "**무엇을 이해하나요** — class IoU의 픽셀 집합을 봅니다.\n\n**무엇이 변하나요** — class ID 0·1·2를 선택합니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — TP·FP·FN pixel이 분자·분모에 들어가는 방식을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### mIoU는 class별 IoU의 산술 평균입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "큰 background가 pixel accuracy를 지배해도 작은 class IoU는 낮을 수 있습니다. per-class 값과 지원 수를 함께 냅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "mIoU는 class별 IoU의 산술 평균이라 큰 background가 전체 pixel accuracy를 지배하는 일을 줄입니다. 지원 없는 class를 0으로 넣을지 제외할지 숨기면 결과가 달라지므로 per-class support를 함께 보고해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "metrics-error-gallery-v5",
+            "body_md": "**무엇을 이해하나요** — macro 평균과 class imbalance를 이해합니다.\n\n**무엇이 변하나요** — pixel accuracy와 macro mIoU 강조가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 큰 영역 점수가 작은 class 실패를 숨기는지 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Dice는 같은 겹침을 다른 분모로 봅니다"
+          },
+          {
+            "type": "text",
+            "body_md": "$Dice=2|A\\cap B|/(|A|+|B|)$입니다. 같은 mask 쌍에서 Dice와 IoU는 단조 관계지만 숫자는 같지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "Dice는 같은 교집합을 truth와 prediction 크기의 합으로 나눠 IoU보다 큰 숫자가 나올 수 있습니다. 두 값을 같은 기준선으로 직접 비교하지 말고 공식·empty mask 규칙을 명시해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "metrics-error-gallery-v6",
+            "body_md": "**무엇을 이해하나요** — 두 공식의 분모 차이를 봅니다.\n\n**무엇이 변하나요** — IoU와 Dice 분모·결과가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 같은 overlay에서 Dice가 IoU보다 큰 이유를 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 오류 gallery는 metric을 공간으로 되돌립니다"
+          },
+          {
+            "type": "text",
+            "body_md": "detection은 localization·class swap·duplicate·miss, segmentation은 boundary·hole·tiny object로 bucket을 나눕니다."
+          },
+          {
+            "type": "text",
+            "body_md": "오류 gallery는 localization·class swap·duplicate·miss·boundary·hole처럼 metric 하락의 공간 원인을 보여 줍니다. 대표 표본만 골라 편향되지 않도록 bucket 전체 수·sampling seed·prediction version을 함께 남겨야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "metrics-error-gallery-v7",
+            "body_md": "**무엇을 이해하나요** — 점수 하락을 공간 오류와 연결합니다.\n\n**무엇이 변하나요** — 오류 bucket과 대표 sample이 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 같은 mAP·mIoU 하락도 원인이 다름을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### annotation incompleteness bucket을 따로 둡니다"
+          },
+          {
+            "type": "text",
+            "body_md": "모델-only 후보가 미표기인지 FP인지 사람 검토합니다. verified·group-of·occlusion 정책을 무시하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "model-only 후보는 annotation 누락일 수 있으므로 incompleteness bucket을 별도로 둡니다. 사람이 확정하지 못한 사례를 FP나 TP로 강제하지 말고 unknown 상태와 evaluator 제외 근거를 보존해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### slice와 uncertainty를 함께 보고합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "class·크기·occlusion·device별 지표와 표본 수를 냅니다. 작은 slice는 반복 batch나 bootstrap interval로 변동성을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "slice 지표는 class·크기·occlusion·device별 support와 변동성을 함께 봐야 합니다. 표본이 작은 slice의 차이를 과장하지 말고 interval·raw count·대표 오류를 확인해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 prompt와 하네스는 숫자에서 gallery까지 연결합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "고정 TP/FP 순서와 mask fixture로 지표를 실행하고, 각 gallery row가 같은 ImageID·prediction version을 가리키는지 검사합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 TP·FP 순서와 mask fixture에서 AP·mIoU·Dice를 재현하고 gallery row의 ImageID·prediction hash를 대조합니다. 숫자와 overlay version이 다르거나 asset 사람이 승인하지 않았으면 공개를 중단해야 합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-16-05-mask-metrics",
+        "ml-16-05-average-precision"
+      ]
+    },
+    {
+      "id": "hog-svm-bridge",
+      "title": "HOG+SVM baseline에서 CV 트랙으로",
+      "body": {
+        "katex": true,
+        "flow": [
+          {
+            "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 작은 고정 이미지 표현에 고전적 edge 방향 특징과 선형 분류기를 적용해 재현 가능한 기준선을 만들고, 더 복잡한 CV 모델이 필요한 이유를 판단할 때 씁니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 모델 이름보다 실제 사용 절차를 먼저 잡습니다. 어떤 데이터 상황에서 이 모델·기법을 선택하고, 학습 뒤 어떤 오류·지표·배포 조건을 확인하는지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 실제 사용 흐름\n\n1. **어떤 상황, 어떤 문제인가** — classification·detection·segmentation처럼 이미지 입력에서 원하는 출력 형태가 서로 다른 문제를 구분할 때 씁니다.\n2. **데이터 전처리** — 이미지 권리, annotation 품질, box·mask 좌표계, resize·letterbox, train/validation split을 확인합니다.\n3. **모델 파이프라인** — 대표 label, box 목록, pixel mask, HOG+SVM 기준선의 출력 계약과 지표를 분리해 봅니다.\n4. **배포 시 고려할 점** — 실제 asset 권리, 작은 객체 오류, confidence threshold, annotation drift, privacy 검수를 통과해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "> 이 흐름은 첨부 이미지의 4단계 카드처럼, 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료 설계와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### HOG는 국소 gradient 방향을 셉니다"
+          },
+          {
+            "type": "text",
+            "body_md": "이미지의 밝기 변화에서 gradient magnitude와 orientation을 계산하고 cell별 방향 histogram으로 요약합니다. raw pixel보다 작은 이동·조명 변화에 일부 강하지만 의미 객체를 직접 학습하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "HOG는 국소 gradient 방향을 histogram으로 요약해 edge 구조를 표현합니다. 색·질감·전역 문맥은 제한적으로 담으므로 의미 객체를 이해하는 feature처럼 설명하면 안 됩니다."
+          },
+          {
+            "type": "visual",
+            "viz": "hog-svm-bridge-v1",
+            "body_md": "**무엇을 이해하나요** — HOG feature 생성 과정을 봅니다.\n\n**무엇이 변하나요** — raw→gx/gy→histogram 단계가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — edge 방향이 bin count로 바뀌는 과정을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### pixels_per_cell이 공간 해상도를 정합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "cell이 크면 feature는 짧아지지만 작은 획을 잃고, 작으면 세밀하지만 차원과 noise 민감도가 늘어납니다. 입력 크기와 함께 기록합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "pixels_per_cell이 작으면 세밀하지만 feature와 noise가 늘고, 크면 작은 획이 평균됩니다. 입력 resize와 함께 후보를 비교하지 않고 cell 값만 바꾸면 공간 해상도 선택 근거가 부족합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "hog-svm-bridge-v2",
+            "body_md": "**무엇을 이해하나요** — cell granularity와 정보 손실을 비교합니다.\n\n**무엇이 변하나요** — pixels_per_cell을 2×2·4×4·8×8로 바꿉니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 큰 cell에서 작은 구조가 평균되는 것을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### block normalization은 대비 변화에 대응합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "이웃 cell histogram을 묶어 norm을 맞추면 전체 밝기·대비 변화 영향을 줄입니다. cells_per_block과 norm 방식은 artifact 일부입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "block normalization은 이웃 cell histogram의 norm을 맞춰 대비 변화 영향을 줄입니다. 완전한 조명 불변성을 보장하지 않으므로 밝기·대비 slice에서 실패하면 전처리와 feature 설정을 다시 봐야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "hog-svm-bridge-v3",
+            "body_md": "**무엇을 이해하나요** — gradient 크기와 정규화 feature를 구분합니다.\n\n**무엇이 변하나요** — 원 크기와 block-normalized 값이 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 대비가 달라도 방향 비율이 비슷해질 수 있음을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### SVM은 HOG 공간의 경계를 찾습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "선형 SVM은 class 사이 margin을 넓히는 hyperplane을 학습합니다. C는 margin 위반 비용을 조절하며 validation 안에서 선택해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "선형 SVM은 HOG 공간에서 margin을 넓히는 경계를 학습하며 C가 위반 비용을 조절합니다. 계수와 support vector를 인과 설명으로 읽지 말고 validation 밖에서 C를 고르면 누수로 처리해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "hog-svm-bridge-v4",
+            "body_md": "**무엇을 이해하나요** — feature extractor와 classifier 역할을 분리합니다.\n\n**무엇이 변하나요** — 선택 support vector와 margin 강조가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — HOG가 좌표를 만들고 SVM이 경계를 정함을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### baseline은 복잡한 모델의 최소 증거입니다"
+          },
+          {
+            "type": "text",
+            "body_md": "작고 깨끗한 문자처럼 edge가 중요한 문제에서 HOG+SVM은 빠른 기준이 됩니다. 새 모델은 정확도뿐 아니라 latency·메모리·slice·calibration에서 기준선을 넘어야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "baseline은 복잡한 모델이 넘어야 할 품질·latency·memory 기준입니다. 작은 digits fixture의 accuracy를 실제 Open Images나 제품 성능으로 외삽하지 말고 동일 holdout에서 새 후보를 비교해야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "hog-svm-bridge-v5",
+            "body_md": "**무엇을 이해하나요** — 품질과 비용을 함께 비교합니다.\n\n**무엇이 변하나요** — HOG+SVM과 후속 CV 후보의 evidence 열이 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 복잡한 모델의 이득이 비용을 정당화하는지 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### HOG는 큰 viewpoint·deformation에 약합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "고정 cell 격자는 회전·크기·가림에 민감하고 긴 맥락을 학습하지 못합니다. detection과 segmentation에는 sliding window만으로 비용과 표현 한계가 큽니다."
+          },
+          {
+            "type": "text",
+            "body_md": "고정 cell HOG는 큰 회전·scale·deformation·occlusion에 약합니다. 이런 오류가 제품 핵심이면 threshold 조정으로 숨기지 말고 CNN 등 학습된 표현으로 넘어갈 근거를 남겨야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "hog-svm-bridge-v6",
+            "body_md": "**무엇을 이해하나요** — 고전 feature의 invariance 한계를 봅니다.\n\n**무엇이 변하나요** — 원본·회전·scale·occlusion 상태가 바뀝니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 사람에게 같은 대상이어도 HOG가 크게 바뀔 수 있음을 봅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### CV 트랙은 task별 output head로 확장합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "classification은 image-level logits, detection은 box·class·confidence, segmentation은 pixel mask가 필요합니다. 공통 backbone 개념 뒤 각 task의 loss·metric·annotation 계약을 배웁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "CV 트랙의 classification·detection·segmentation은 각각 logits·box 목록·pixel mask라는 다른 output head를 요구합니다. 하나의 HOG 분류기 성능으로 세 task를 대신하지 말고 annotation·loss·metric 계약을 따로 배워야 합니다."
+          },
+          {
+            "type": "visual",
+            "viz": "hog-svm-bridge-v7",
+            "body_md": "**무엇을 이해하나요** — 고전 baseline에서 세 vision task로 이어지는 지도를 봅니다.\n\n**무엇이 변하나요** — classification·detection·segmentation branch를 선택합니다. 상태 버튼으로 각 상태를 넘겨 비교해 보세요.\n\n**무엇을 관찰하나요** — 출력 요구가 달라지며 annotation 비용도 커짐을 확인합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### Open Images 사용 전 asset gate는 그대로 남습니다"
+          },
+          {
+            "type": "text",
+            "body_md": "어떤 모델을 쓰든 annotation CC BY 4.0과 개별 이미지의 exact ImageID·URL·author·license·privacy 검토를 분리합니다. 이 장은 실제 이미지를 다운로드하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "모델이 고전적이든 딥러닝이든 Open Images asset gate는 동일합니다. exact ImageID·URL·author·license·privacy와 필요한 class/box/mask annotation이 확인되지 않으면 실제 이미지를 사용하면 안 됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 배포 기준선은 drift와 rollback까지 포함합니다"
+          },
+          {
+            "type": "text",
+            "body_md": "입력 shape·밝기·HOG norm·prediction 분포를 감시하고 새 모델 장애 시 검증된 baseline으로 되돌릴 수 있게 artifact를 보존합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "배포 기준선에는 입력 shape·HOG norm·prediction 분포와 rollback artifact가 포함됩니다. 새 schema가 구 baseline과 호환되지 않으면 rollback도 실패하므로 compatibility replay가 없을 때는 출시를 보류해야 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "### 2026 prompt와 하네스는 재현 가능한 handoff packet을 만듭니다"
+          },
+          {
+            "type": "text",
+            "body_md": "HOG shape·feature hash·SVM 설정·고정 prediction·버전·한계 문장을 실행 증거로 묶습니다. CV 트랙에서는 같은 split과 지표로 새 모델을 비교하고 사람 검수를 거칩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "하네스는 HOG shape·feature output·SVM 설정·고정 prediction과 한계 문장을 handoff packet으로 묶습니다. 자동 통과가 CV 모델 채택이나 asset 공개를 승인하지 않으므로 사람 reviewer가 마지막 결정을 내려야 합니다."
+          }
+        ]
+      },
+      "binds_cells": [
+        "ml-16-06-hog-feature",
+        "ml-16-06-hog-svm"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+<!--
+precision-recall-lever (V11-3, section metrics-and-business-cost)
+결정론적 자체완결 SVG. threshold 슬라이더가 200건 고정 fixture의 예측 집합을 바꾸고
+연락 대상 수·precision·recall·비용이 동기 갱신된다. Math.random/Date/네트워크 없음(LCG 고정 시드).
+Paper & Ink 토큰 인라인. CSP: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'.
+-->
+<div id="prl-root">
+<style>
+  #prl-root{
+    --canvas:#ffffff; --ink:#1a1a1a; --primary:#0066cc; --primary-fill:#dbe9fb;
+    --orange:#e8730c; --orange-fill:#fce4cf; --muted:#6b7280; --faint:#d3d8e0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink); background:var(--canvas); padding:14px 16px; box-sizing:border-box;
+    max-width:100%;
+  }
+  #prl-root *{box-sizing:border-box;}
+  #prl-root h2{font-size:15px;margin:0 0 2px;font-weight:700;}
+  #prl-root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;}
+  #prl-root .ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;}
+  #prl-root label{font-size:12.5px;font-weight:600;min-width:130px;}
+  #prl-root input[type=range]{flex:1 1 220px;min-width:180px;accent-color:var(--primary);height:22px;}
+  #prl-root .val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--primary);min-width:52px;text-align:right;}
+  #prl-root .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px;}
+  #prl-root .card{border:2px solid var(--ink);border-radius:4px;padding:8px 10px;background:var(--canvas);}
+  #prl-root .card .k{font-size:11.5px;color:var(--muted);font-weight:600;}
+  #prl-root .card .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;}
+  #prl-root .card.warn{border-color:var(--orange);background:var(--orange-fill);}
+  #prl-root .card.warn .v{color:var(--orange);}
+  #prl-root svg{width:100%;height:auto;display:block;margin-top:6px;}
+  #prl-root .legend{font-size:12px;color:var(--muted);margin-top:4px;}
+  #prl-root .legend b{color:var(--primary);}
+  #prl-root .legend i{color:var(--orange);font-style:normal;}
+</style>
+
+<h2>threshold를 움직여 정밀도와 재현율을 맞바꾸기</h2>
+<p class="sub">200건 고정 fixture · 규칙은 score ≥ threshold. 슬라이더를 움직여 연락 집합이 어떻게 바뀌는지 보세요.</p>
+
+<div class="ctl">
+  <label for="prl-th">threshold</label>
+  <input id="prl-th" type="range" min="0" max="1" step="0.01" value="0.50" aria-label="threshold">
+  <span class="val" id="prl-th-v">0.50</span>
+</div>
+<div class="ctl">
+  <label for="prl-cap">일일 연락 용량</label>
+  <input id="prl-cap" type="range" min="10" max="200" step="5" value="80" aria-label="daily contact capacity">
+  <span class="val" id="prl-cap-v">80</span>
+</div>
+
+<svg id="prl-svg" viewBox="0 0 1000 150" role="img" aria-label="score 축 위 200건과 threshold 수문">
+  <g id="prl-marks"></g>
+  <line id="prl-line" x1="500" y1="18" x2="500" y2="108" stroke="#1a1a1a" stroke-width="3"></line>
+  <text id="prl-line-lab" x="500" y="12" text-anchor="middle" font-size="12" font-weight="700" fill="#1a1a1a">t=0.50</text>
+  <text x="20" y="132" font-size="11.5" fill="#6b7280">score 0</text>
+  <text x="980" y="132" font-size="11.5" fill="#6b7280" text-anchor="end">score 1</text>
+  <text x="500" y="146" font-size="11.5" fill="#6b7280" text-anchor="middle">threshold 오른쪽(≥)이 연락 대상</text>
+</svg>
+<p class="legend"><b>■ 실제 양성(이탈)</b> &nbsp; <span style="color:#d3d8e0">■</span> 실제 음성 &nbsp; | &nbsp; 연락 대상이 용량을 넘으면 <i>주황 경고</i></p>
+
+<div class="cards">
+  <div class="card"><div class="k">연락 대상(예측 양성)</div><div class="v" id="prl-pp">–</div></div>
+  <div class="card"><div class="k">precision</div><div class="v" id="prl-prec">–</div></div>
+  <div class="card"><div class="k">recall</div><div class="v" id="prl-rec">–</div></div>
+  <div class="card" id="prl-costcard"><div class="k">비용 (FP·2 + FN·7)</div><div class="v" id="prl-cost">–</div></div>
+</div>
+
+<script>
+(function(){
+  var root=document.getElementById("prl-root");
+  // 결정론 LCG로 200건 (score,label) 고정 생성
+  var seed=987654321;
+  function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+  var data=[];
+  for(var i=0;i<200;i++){
+    var s=rnd();
+    var label=(rnd() < (0.08+0.55*s))?1:0; // 높은 score일수록 양성일 확률↑
+    data.push({s:s,y:label});
+  }
+  data.sort(function(a,b){return a.s-b.s;});
+  var P=0; for(var j=0;j<data.length;j++) P+=data[j].y;
+
+  var svg=document.getElementById("prl-svg");
+  var marksG=document.getElementById("prl-marks");
+  var W=1000, x0=20, x1=980, yTop=22, yBot=104;
+  // 세로 지터를 결정론적으로 부여
+  var seed2=13579; function jit(){ seed2=(seed2*1103515245+12345)&0x7fffffff; return seed2/0x7fffffff; }
+  var rects=[];
+  for(var k=0;k<data.length;k++){
+    var d=data[k];
+    var px=x0+(x1-x0)*d.s;
+    var py=yTop+(yBot-yTop-8)*jit();
+    var r=document.createElementNS("http://www.w3.org/2000/svg","rect");
+    r.setAttribute("x",(px-2).toFixed(1)); r.setAttribute("y",py.toFixed(1));
+    r.setAttribute("width","4"); r.setAttribute("height","8");
+    marksG.appendChild(r); rects.push({el:r,d:d,px:px});
+  }
+  var line=document.getElementById("prl-line");
+  var lineLab=document.getElementById("prl-line-lab");
+  var thEl=document.getElementById("prl-th"), thV=document.getElementById("prl-th-v");
+  var capEl=document.getElementById("prl-cap"), capV=document.getElementById("prl-cap-v");
+
+  function fmt(x){ return (isFinite(x)? x.toFixed(3):"–"); }
+
+  function update(){
+    var t=parseFloat(thEl.value), cap=parseInt(capEl.value,10);
+    thV.textContent=t.toFixed(2); capV.textContent=cap;
+    var lx=x0+(x1-x0)*t;
+    line.setAttribute("x1",lx.toFixed(1)); line.setAttribute("x2",lx.toFixed(1));
+    lineLab.setAttribute("x",Math.max(24,Math.min(976,lx)).toFixed(1));
+    lineLab.textContent="t="+t.toFixed(2);
+    var TP=0,FP=0,FN=0,TN=0;
+    for(var k=0;k<rects.length;k++){
+      var o=rects[k], pred=(o.d.s>=t)?1:0, col;
+      if(o.d.y===1){ if(pred){TP++; col="#0066cc";} else {FN++; col="#9db8d6";} }
+      else { if(pred){FP++; col="#e8730c";} else {TN++; col="#d3d8e0";} }
+      o.el.setAttribute("fill",col);
+    }
+    var pp=TP+FP;
+    var prec=pp>0?TP/pp:NaN, rec=P>0?TP/P:0, cost=FP*2+FN*7;
+    document.getElementById("prl-pp").textContent=pp;
+    document.getElementById("prl-prec").textContent=fmt(prec);
+    document.getElementById("prl-rec").textContent=fmt(rec);
+    document.getElementById("prl-cost").textContent=cost;
+    var ppcard=document.getElementById("prl-pp").parentNode;
+    if(pp>cap){ ppcard.classList.add("warn"); } else { ppcard.classList.remove("warn"); }
+  }
+  thEl.addEventListener("input",update);
+  capEl.addEventListener("input",update);
+  update();
+})();
+</script>
+</div>

@@ -16,6 +16,9 @@ import { PYTORCH_ENTRIES } from "./entries/pytorch";
 import { TENSORFLOW_ENTRIES } from "./entries/tensorflow";
 import { PARAM_ENTRIES } from "./entries/params";
 import { SCIPY_ENTRIES } from "./entries/scipy";
+import { PYTHON_ENTRIES } from "./entries/python";
+import { PANDAS_ENTRIES } from "./entries/pandas";
+import { SQL_ENTRIES } from "./entries/sql";
 import type { Dicts } from "./lookup";
 
 export type { ApiDictionaryEntry, ParameterEntry, ResolvedToken, DictKind } from "./types";
@@ -24,7 +27,22 @@ export { resolveDotted, resolveBare, resolveKwarg, resolveMethod } from "./looku
 export { parseImportAliases, type AliasContext } from "./aliases";
 
 /** 키의 첫 세그먼트가 수신자 타입이면 bare 메소드명으로 색인한다. */
-const RECEIVER_ROOTS = new Set(["ndarray", "Tensor", "Model", "Generator"]);
+const RECEIVER_ROOTS = new Set([
+  "ndarray",
+  "Tensor",
+  "Model",
+  "Generator",
+  "DataFrame",
+  "Timestamp",
+  "Connection",
+  // 파이썬 내장 타입 메소드(str.split 등) — 변수명이 무엇이든(row, line, ...)
+  // bare 메소드명으로 조회되도록 ndarray와 같은 방식으로 등록한다.
+  "str",
+  "dict",
+  "list",
+  "Path",
+  "DictWriter",
+]);
 
 const ALL_ENTRIES: ApiDictionaryEntry[] = [
   ...NUMPY_ENTRIES,
@@ -32,6 +50,9 @@ const ALL_ENTRIES: ApiDictionaryEntry[] = [
   ...PYTORCH_ENTRIES,
   ...TENSORFLOW_ENTRIES,
   ...SCIPY_ENTRIES,
+  ...PYTHON_ENTRIES,
+  ...PANDAS_ENTRIES,
+  ...SQL_ENTRIES,
 ];
 
 /**
