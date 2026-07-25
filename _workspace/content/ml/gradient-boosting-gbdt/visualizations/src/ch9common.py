@@ -20,10 +20,10 @@ plt.rcParams["axes.unicode_minus"] = False
 plt.rcParams["mathtext.fontset"] = "dejavusans"
 
 CANVAS = "#ffffff"
-INK = "#1a1a1a"
-PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"; ORANGE_FILL = "#fce4cf"
-MUTED = "#6b7280"; FAINT = "#d3d8e0"; FAINT_FILL = "#eef1f5"
+INK = "#37352f"
+PRIMARY = "#2a6fdb"; PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"; ORANGE_FILL = "#f8e8d4"
+MUTED = "#787774"; FAINT = "#D3D1CB"; FAINT_FILL = "#eef1f5"
 
 W, H = 128.0, 72.0
 _SRC = Path(__file__).resolve().parent

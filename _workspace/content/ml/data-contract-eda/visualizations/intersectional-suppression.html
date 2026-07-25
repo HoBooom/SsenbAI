@@ -1,174 +1,136 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>교차 집단 격자 — 작은 셀은 제한, 넓히면 시간 변화가 숨는다</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --ok: #2e7d5b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--canvas); color: var(--ink);
-    font-family: var(--font);
-    -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
-  }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .controls { display: flex; gap: var(--s1); margin: 0 0 var(--s2); flex-wrap: wrap; align-items: center; }
-  .controls .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; }
-  button {
-    font-family: inherit; font-size: 12px; color: var(--ink);
-    background: var(--canvas); border: 1px solid var(--hairline);
-    border-radius: 4px; padding: 6px 12px; cursor: pointer;
-    letter-spacing: -0.01em;
-  }
-  button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
-  svg { display: block; }
-  .note { font-size: 12px; color: var(--muted); margin: var(--s2) 0 0; line-height: 1.5; padding: var(--s1) 12px; border-left: 3px solid var(--primary); background: rgba(0,102,204,0.04); }
-  table { border-collapse: collapse; width: 100%; margin: var(--s2) 0 0; font-size: 12px; }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; }
-  th { font-weight: 600; background: rgba(0,0,0,0.02); }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>교차 집단 격자 — 작은 셀은 제한, 넓히면 시간 변화가 숨습니다</h1>
-  <p class="sub">성별 × 연령대(2×3) 격자입니다. 표본 <b>n ≥ 10</b>인 셀만 지표를 공개하고, 작은 셀은 재식별·불확실성 위험으로 <b>제한</b>합니다. 집계 기간을 넓히면 일부 셀이 열리지만 시간 변화가 평균에 묻힙니다.</p>
+<!DOCTYPE html><!-- purpose: show how a minimum-cell-size rule suppresses small intersectional slices, and how widening the aggregation window unlocks cells but averages away time variation | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Intersectional suppression — small cells stay hidden</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.readout{grid-template-columns:repeat(4,1fr)}
+</style></head><body>
 
-  <div class="controls" role="group" aria-label="집계 기간 선택">
-    <span class="lbl">집계 기간</span>
-    <button id="p-month"   aria-pressed="true"  aria-label="월 단위 집계">월</button>
-    <button id="p-quarter" aria-pressed="false" aria-label="분기 단위 집계">분기</button>
-    <span class="lbl" style="margin-left:8px;">최소 공개 기준 n ≥ 10</span>
-  </div>
-
-  <svg id="viz" width="760" height="230" viewBox="0 0 760 230" role="img" aria-label="성별과 연령대 교차 격자의 지표 공개/제한 상태"></svg>
-
-  <div class="note" id="note"></div>
-
-  <table>
-    <caption id="tcap">셀 · n · 상태 · 이유 (현재: 월)</caption>
-    <thead>
-      <tr><th>셀 (성별×연령)</th><th>n (분모)</th><th>지표(승인율)</th><th>상태</th><th>이유</th></tr>
-    </thead>
-    <tbody id="tbody"></tbody>
-  </table>
+<div class="steps" role="group" aria-label="Select aggregation window">
+  <button id="p-month" aria-pressed="true">Monthly window</button>
+  <button id="p-quarter" aria-pressed="false">Quarterly window</button>
 </div>
 
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-primary)"></span>published (n &#8805; 10)</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>suppressed (n &lt; 10)</span>
+  <span>publish rule: denominator n &#8805; 10</span>
+</div>
+
+<div class="stage">
+  <svg id="viz" viewBox="0 0 700 208" role="img" aria-label="Two by three grid of sex by age-band slices showing approval rates; slices under the minimum cell size are suppressed"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">PUBLISHED CELLS</div><div class="v" id="r-open">–</div></div>
+  <div class="cell"><div class="k">SUPPRESSED CELLS</div><div class="v" id="r-sup">–</div></div>
+  <div class="cell"><div class="k">SMALLEST n</div><div class="v" id="r-min">–</div></div>
+  <div class="cell"><div class="k">M &#183; 30s RATE</div><div class="v" id="r-m30">–</div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
-  var THRESH = 10;
-  var SEX = ['여', '남'];
-  var AGE = ['20대', '30대', '40대'];
+var NS='http://www.w3.org/2000/svg';
+var THRESH=10;
+var SEX=['F','M'];
+var AGE=['20s','30s','40s'];
+// approval counts per slice: monthly and quarterly {num, den}
+var DATA={
+  'F-20s':{month:{num:3, den:6}, quarter:{num:7, den:18}},
+  'F-30s':{month:{num:7, den:14},quarter:{num:19,den:42}},
+  'F-40s':{month:{num:2, den:8}, quarter:{num:8, den:24}},
+  'M-20s':{month:{num:9, den:12},quarter:{num:25,den:36}},
+  'M-30s':{month:{num:3, den:9}, quarter:{num:12,den:27}},
+  'M-40s':{month:{num:11,den:22},quarter:{num:33,den:66}}
+};
+var GX=64,GY=8,CW=202,CH=82,GAP=8;
+var period='month';
 
-  // 각 셀: 월/분기 {num, den}
-  var DATA = {
-    '여-20대': { month: { num: 3,  den: 6 },  quarter: { num: 7,  den: 18 } },
-    '여-30대': { month: { num: 7,  den: 14 }, quarter: { num: 19, den: 42 } },
-    '여-40대': { month: { num: 2,  den: 8 },  quarter: { num: 8,  den: 24 } },
-    '남-20대': { month: { num: 9,  den: 12 }, quarter: { num: 25, den: 36 } },
-    '남-30대': { month: { num: 3,  den: 9 },  quarter: { num: 12, den: 27 } },
-    '남-40대': { month: { num: 11, den: 22 }, quarter: { num: 33, den: 66 } }
-  };
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+function fmt(x){return (Math.round(x*100)/100).toFixed(2);}
+function cellX(c){return GX+c*(CW+GAP);}
+function cellY(r){return GY+18+r*(CH+GAP);}
 
-  var GX = 66, GY = 34, CW = 150, CH = 82, GAP = 6;
-  var period = 'month';
+function render(){
+  var svg=document.getElementById('viz');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
 
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
+  for(var c=0;c<AGE.length;c++){
+    svg.appendChild(el('text',{x:cellX(c)+CW/2,y:GY+6,'text-anchor':'middle','font-size':11.5,'font-weight':700,
+      fill:'var(--viz-muted)'},AGE[c]));
   }
-  function fmt(x) { return (Math.round(x * 100) / 100).toFixed(2); }
-  function cellX(c) { return GX + c * (CW + GAP); }
-  function cellY(r) { return GY + 20 + r * (CH + GAP); }
+  for(var r=0;r<SEX.length;r++){
+    svg.appendChild(el('text',{x:GX-12,y:cellY(r)+CH/2,'text-anchor':'end','dominant-baseline':'central',
+      'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)'},SEX[r]));
+  }
 
-  function render() {
-    var svg = document.getElementById('viz');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-
-    // 열 헤더 (연령)
-    for (var c = 0; c < AGE.length; c++) {
-      svg.appendChild(el('text', { x: cellX(c) + CW / 2, y: GY + 8, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: 'var(--muted)' }, AGE[c]));
-    }
-    // 행 헤더 (성별)
-    for (var r = 0; r < SEX.length; r++) {
-      svg.appendChild(el('text', { x: GX - 12, y: cellY(r) + CH / 2, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': 12, 'font-weight': 600, fill: 'var(--muted)' }, SEX[r]));
-    }
-
-    var openCount = 0, supCount = 0;
-    for (var ri = 0; ri < SEX.length; ri++) {
-      for (var ci = 0; ci < AGE.length; ci++) {
-        var key = SEX[ri] + '-' + AGE[ci];
-        var d = DATA[key][period];
-        var shown = d.den >= THRESH;
-        if (shown) openCount++; else supCount++;
-        var x = cellX(ci), y = cellY(ri);
-        svg.appendChild(el('rect', { x: x, y: y, width: CW, height: CH, rx: 4,
-          fill: shown ? 'rgba(0,102,204,0.05)' : 'rgba(178,59,59,0.05)',
-          stroke: shown ? 'var(--primary)' : 'var(--warn)', 'stroke-width': 1.3,
-          'stroke-dasharray': shown ? 'none' : '4 3' }));
-        svg.appendChild(el('text', { x: x + 10, y: y + 18, 'font-size': 11, fill: 'var(--muted)' }, key));
-        if (shown) {
-          svg.appendChild(el('text', { x: x + CW / 2, y: y + 46, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: 'var(--primary)' }, fmt(d.num / d.den)));
-          svg.appendChild(el('text', { x: x + CW / 2, y: y + 66, 'text-anchor': 'middle', 'font-family': 'var(--mono)', 'font-size': 10, fill: 'var(--muted)' }, '승인율 = ' + d.num + '/' + d.den));
-        } else {
-          svg.appendChild(el('text', { x: x + CW / 2, y: y + 44, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600, fill: 'var(--warn)' }, '제한 (근거 부족)'));
-          svg.appendChild(el('text', { x: x + CW / 2, y: y + 62, 'text-anchor': 'middle', 'font-family': 'var(--mono)', 'font-size': 10, fill: 'var(--muted)' }, 'n = ' + d.den + ' < ' + THRESH));
-        }
-      }
-    }
-
-    var note = document.getElementById('note');
-    if (period === 'month') {
-      note.innerHTML = '월 집계: 공개 ' + openCount + '셀 · 제한 ' + supCount + '셀. 작은 셀은 재식별·불확실성 위험으로 값을 감춥니다.';
-    } else {
-      note.innerHTML = '분기 집계: 공개 ' + openCount + '셀 · 제한 ' + supCount + '셀. 넓히면 안정성은 오르지만, 월별로 있던 <b>시간 변화(예: 남-30대 월 0.33 → 분기 0.44)가 평균에 묻혀 숨습니다</b>.';
-    }
-
-    // 접근성 표
-    document.getElementById('tcap').textContent = '셀 · n · 상태 · 이유 (현재: ' + (period === 'month' ? '월' : '분기') + ')';
-    var tb = document.getElementById('tbody');
-    while (tb.firstChild) tb.removeChild(tb.firstChild);
-    for (var rj = 0; rj < SEX.length; rj++) {
-      for (var cj = 0; cj < AGE.length; cj++) {
-        var k = SEX[rj] + '-' + AGE[cj];
-        var dd = DATA[k][period];
-        var sh = dd.den >= THRESH;
-        var tr = document.createElement('tr');
-        tr.innerHTML = '<td>' + k + '</td><td>' + dd.den + '</td><td>' + (sh ? (fmt(dd.num / dd.den) + ' (' + dd.num + '/' + dd.den + ')') : '—') +
-          '</td><td>' + (sh ? '표시' : '제한') + '</td><td>' + (sh ? 'n ≥ ' + THRESH : 'n < ' + THRESH + ' 재식별·불확실성 위험') + '</td>';
-        tb.appendChild(tr);
+  var openCount=0,supCount=0,minN=Infinity;
+  for(var ri=0;ri<SEX.length;ri++){
+    for(var ci=0;ci<AGE.length;ci++){
+      var key=SEX[ri]+'-'+AGE[ci];
+      var d=DATA[key][period];
+      var shown=d.den>=THRESH;
+      if(shown)openCount++;else supCount++;
+      if(d.den<minN)minN=d.den;
+      var x=cellX(ci),y=cellY(ri);
+      svg.appendChild(el('rect',{x:x,y:y,width:CW,height:CH,rx:3,
+        fill:shown?'var(--viz-primary-soft)':'var(--viz-accent-soft)',
+        stroke:shown?'var(--viz-primary)':'var(--viz-accent)','stroke-width':1.3,
+        'stroke-dasharray':shown?'none':'4 3'}));
+      svg.appendChild(el('text',{x:x+10,y:y+16,'font-size':10,fill:'var(--viz-muted)'},key));
+      if(shown){
+        svg.appendChild(el('text',{x:x+CW/2,y:y+44,'text-anchor':'middle','font-size':21,'font-weight':900,
+          fill:'var(--viz-primary-deep)'},fmt(d.num/d.den)));
+        svg.appendChild(el('text',{x:x+CW/2,y:y+64,'text-anchor':'middle','font-family':'ui-monospace,Menlo,monospace',
+          'font-size':9.5,fill:'var(--viz-muted)'},'approval = '+d.num+'/'+d.den));
+      }else{
+        svg.appendChild(el('text',{x:x+CW/2,y:y+42,'text-anchor':'middle','font-size':12.5,'font-weight':700,
+          fill:'var(--viz-accent)'},'SUPPRESSED'));
+        svg.appendChild(el('text',{x:x+CW/2,y:y+62,'text-anchor':'middle','font-family':'ui-monospace,Menlo,monospace',
+          'font-size':9.5,fill:'var(--viz-muted)'},'n = '+d.den+' < '+THRESH));
       }
     }
   }
 
-  function select(p) {
-    period = p;
-    document.getElementById('p-month').setAttribute('aria-pressed', p === 'month');
-    document.getElementById('p-quarter').setAttribute('aria-pressed', p === 'quarter');
-    render();
-  }
-  document.getElementById('p-month').addEventListener('click', function () { select('month'); });
-  document.getElementById('p-quarter').addEventListener('click', function () { select('quarter'); });
+  document.getElementById('r-open').textContent=openCount;
+  document.getElementById('r-sup').textContent=supCount;
+  document.getElementById('r-min').textContent=minN;
+  var m30=DATA['M-30s'][period];
+  document.getElementById('r-m30').textContent=fmt(m30.num/m30.den);
 
+  document.getElementById('note').textContent = period==='month'
+    ? 'Monthly window: 3 of 6 intersectional slices fall below n = 10 and are suppressed — publishing a rate from 6 or 8 people risks re-identification and wild statistical noise. Note M-30s sits just under the bar at n = 9.'
+    : 'Quarterly window: pooling three months lifts every slice past n = 10, so all 6 cells publish. The price is time resolution — M-30s moves from 0.33 (monthly) to 0.44 (quarterly average), so any within-quarter shift is smoothed away.';
+}
+
+function select(p){
+  period=p;
+  document.getElementById('p-month').setAttribute('aria-pressed',String(p==='month'));
+  document.getElementById('p-quarter').setAttribute('aria-pressed',String(p==='quarter'));
   render();
+}
+document.getElementById('p-month').addEventListener('click',function(){select('month');});
+document.getElementById('p-quarter').addEventListener('click',function(){select('quarter');});
+render();
 </script>
-</body>
-</html>
+</body></html>

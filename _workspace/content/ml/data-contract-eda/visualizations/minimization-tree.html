@@ -1,250 +1,181 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>최소 수집 트리 — 목적 없는 필드는 삭제 후보</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --ok: #2e7d5b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--canvas); color: var(--ink);
-    font-family: var(--font);
-    -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
-  }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .controls { display: flex; gap: var(--s1); margin: 0 0 var(--s2); flex-wrap: wrap; align-items: center; }
-  .controls .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; }
-  button {
-    font-family: inherit; font-size: 12px; color: var(--ink);
-    background: var(--canvas); border: 1px solid var(--hairline);
-    border-radius: 4px; padding: 6px 12px; cursor: pointer;
-    letter-spacing: -0.01em;
-  }
-  button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
-  svg { display: block; }
-  .note { font-size: 12px; color: var(--muted); margin: var(--s2) 0 0; line-height: 1.5; padding: var(--s1) 12px; border-left: 3px solid var(--primary); background: rgba(0,102,204,0.04); }
-  table { border-collapse: collapse; width: 100%; margin: var(--s2) 0 0; font-size: 12px; }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; }
-  th { font-weight: 600; background: rgba(0,0,0,0.02); }
-  code { font-family: var(--mono); font-size: 11px; }
-  ul.hier { font-size: 12px; line-height: 1.6; margin: var(--s2) 0 0; padding-left: 18px; }
-  ul.hier ul { padding-left: 18px; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>최소 수집 트리 — 업무 목적에 닿지 않는 필드는 삭제 후보</h1>
-  <p class="sub">목적 → 필요 결정 → 필요 정보 → 필드 → 보존 기간으로 추적선을 그립니다. 기능(결정)을 제거하면 더 이상 근거가 없는 필드가 흐려지며 <b>삭제 후보</b>가 됩니다.</p>
+<!DOCTYPE html><!-- purpose: trace each stored field backward to a business decision and purpose, so fields with no surviving justification become delete candidates | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Minimization tree — no purpose, no field</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.readout{grid-template-columns:repeat(4,1fr)}
+</style></head><body>
 
-  <div class="controls" role="group" aria-label="필요 결정 기능 토글">
-    <span class="lbl">필요 결정</span>
-    <button id="btn-d1" aria-pressed="true" aria-label="취약 학생 식별 결정 토글">취약 학생 식별</button>
-    <button id="btn-d2" aria-pressed="true" aria-label="상담 시간대 배정 결정 토글">상담 시간대 배정</button>
-    <button id="btn-d3" aria-pressed="true" aria-label="진도 알림 발송 결정 토글">진도 알림 발송</button>
-  </div>
-
-  <svg id="viz" width="760" height="320" viewBox="0 0 760 320" role="img" aria-label="목적에서 필드까지 이어지는 추적 트리"></svg>
-
-  <div class="note" id="note"></div>
-
-  <table>
-    <caption>필드별 근거 경로 · 보존 기간 · 기본 상태</caption>
-    <thead>
-      <tr><th>필드</th><th>필요 정보</th><th>연결된 결정</th><th>보존 기간</th></tr>
-    </thead>
-    <tbody id="tbody"></tbody>
-  </table>
-
-  <ul class="hier" id="hier"></ul>
+<div class="steps" role="group" aria-label="Toggle business decisions on or off">
+  <button id="btn-d1" aria-pressed="true">Identify at-risk students</button>
+  <button id="btn-d2" aria-pressed="true">Schedule counseling slots</button>
+  <button id="btn-d3" aria-pressed="true">Send progress alerts</button>
 </div>
 
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-primary)"></span>justified path</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>delete candidate</span>
+  <span><span class="sw" style="background:var(--viz-faint)"></span>inactive</span>
+</div>
+
+<div class="stage">
+  <svg id="viz" viewBox="0 0 700 296" role="img" aria-label="Tree tracing purpose to decisions to information needs to fields with retention; fields losing all decision links become delete candidates"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">DECISIONS ON</div><div class="v" id="r-dec">–</div></div>
+  <div class="cell"><div class="k">FIELDS KEPT</div><div class="v" id="r-keep">–</div></div>
+  <div class="cell"><div class="k">DELETE CANDIDATES</div><div class="v" id="r-del">–</div></div>
+  <div class="cell"><div class="k">NEVER JUSTIFIED</div><div class="v">1</div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
+var NS='http://www.w3.org/2000/svg';
+var GOAL={label1:'Tutoring',label2:'prioritization',x:6,y:120,w:96,h:52};
+var DEC=[
+  {id:'D1',label:'Identify at-risk',y:36},
+  {id:'D2',label:'Schedule slots',y:126},
+  {id:'D3',label:'Progress alerts',y:216}
+];
+var DEC_X=136,DEC_W=124,DEC_H=40;
+var INFO=[
+  {id:'I1',label:'Achievement',y:36,dec:['D1']},
+  {id:'I2',label:'Study pattern',y:126,dec:['D1','D2']},
+  {id:'I3',label:'Contact channel',y:216,dec:['D3']}
+];
+var INFO_X=294,INFO_W=112,INFO_H=40;
+var FIELD_X=440,FIELD_W=140,FIELD_H=26,RET_X=590;
+var FIELDS=[
+  {name:'quiz_score',    info:'I1',dec:['D1'],     ret:'keep 1 yr'},
+  {name:'attendance',    info:'I1',dec:['D1'],     ret:'keep 1 yr'},
+  {name:'education',     info:'I1',dec:['D1'],     ret:'end of term'},
+  {name:'hours_per_week',info:'I2',dec:['D1','D2'],ret:'keep 6 mo'},
+  {name:'login_time',    info:'I2',dec:['D2'],     ret:'keep 90 d'},
+  {name:'email',         info:'I3',dec:['D3'],     ret:'while enrolled'},
+  {name:'phone',         info:'I3',dec:['D3'],     ret:'while enrolled'},
+  {name:'race',          info:null,dec:[],         ret:'no basis'}
+];
+var decOn={D1:true,D2:true,D3:true};
 
-  var GOAL = { label: '교육용 상담 우선순위', x: 12, y: 130, w: 108, h: 52 };
-  var DEC = [
-    { id: 'D1', label: '취약 학생 식별', y: 48 },
-    { id: 'D2', label: '상담 시간대 배정', y: 141 },
-    { id: 'D3', label: '진도 알림 발송', y: 234 }
-  ];
-  var DEC_X = 150, DEC_W = 122, DEC_H = 40;
-  var INFO = [
-    { id: 'I1', label: '학업 성취 지표', y: 48, dec: ['D1'] },
-    { id: 'I2', label: '학습 시간 패턴', y: 141, dec: ['D1', 'D2'] },
-    { id: 'I3', label: '연락 수단', y: 234, dec: ['D3'] }
-  ];
-  var INFO_X = 306, INFO_W = 104, INFO_H = 40;
-  var FIELD_X = 438, FIELD_W = 150, FIELD_H = 30;
-  var RET_X = 602;
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+function fieldY(i){return 6+i*35;}
+function decById(id){for(var i=0;i<DEC.length;i++)if(DEC[i].id===id)return DEC[i];}
+function infoById(id){for(var i=0;i<INFO.length;i++)if(INFO[i].id===id)return INFO[i];}
+function fieldActive(f){for(var i=0;i<f.dec.length;i++)if(decOn[f.dec[i]])return true;return false;}
+function infoActive(inf){for(var i=0;i<inf.dec.length;i++)if(decOn[inf.dec[i]])return true;return false;}
 
-  var FIELDS = [
-    { name: 'quiz_score',     info: 'I1', dec: ['D1'],       ret: '1년' },
-    { name: 'attendance',     info: 'I1', dec: ['D1'],       ret: '1년' },
-    { name: 'education',      info: 'I1', dec: ['D1'],       ret: '학기말' },
-    { name: 'hours_per_week', info: 'I2', dec: ['D1', 'D2'], ret: '6개월' },
-    { name: 'login_time',     info: 'I2', dec: ['D2'],       ret: '90일' },
-    { name: 'email',          info: 'I3', dec: ['D3'],       ret: '재학 중' },
-    { name: 'phone',          info: 'I3', dec: ['D3'],       ret: '재학 중' },
-    { name: 'race',           info: '—',  dec: [],           ret: '근거 없음' }
-  ];
+function render(){
+  var svg=document.getElementById('viz');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var ON='var(--viz-primary)',OFF='var(--viz-faint)';
 
-  var decOn = { D1: true, D2: true, D3: true };
-
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
+  // edges first
+  for(var d=0;d<DEC.length;d++){
+    var on=decOn[DEC[d].id];
+    svg.appendChild(el('line',{x1:DEC_X,y1:DEC[d].y+DEC_H/2,x2:GOAL.x+GOAL.w,y2:GOAL.y+GOAL.h/2,
+      stroke:on?ON:OFF,'stroke-width':on?1.6:1,'stroke-dasharray':on?'none':'3 3','stroke-opacity':on?.7:.5}));
   }
-  function fieldY(i) { return 14 + i * 37; }
-  function decById(id) { for (var i = 0; i < DEC.length; i++) if (DEC[i].id === id) return DEC[i]; }
-  function infoById(id) { for (var i = 0; i < INFO.length; i++) if (INFO[i].id === id) return INFO[i]; }
-  function fieldActive(f) { for (var i = 0; i < f.dec.length; i++) if (decOn[f.dec[i]]) return true; return false; }
-  function infoActive(inf) { for (var i = 0; i < inf.dec.length; i++) if (decOn[inf.dec[i]]) return true; return false; }
-
-  function render() {
-    var svg = document.getElementById('viz');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-
-    var GREY = 'var(--muted)', ON = 'var(--primary)', LIVE = 'var(--ink)';
-
-    // ---- 엣지 먼저 (뒤에 노드) ----
-    // decision -> 목적
-    for (var d = 0; d < DEC.length; d++) {
-      var on = decOn[DEC[d].id];
-      svg.appendChild(el('line', { x1: DEC_X, y1: DEC[d].y + DEC_H / 2, x2: GOAL.x + GOAL.w, y2: GOAL.y + GOAL.h / 2,
-        stroke: on ? ON : GREY, 'stroke-width': on ? 1.6 : 1, 'stroke-dasharray': on ? 'none' : '3 3', 'stroke-opacity': on ? 0.7 : 0.4 }));
+  for(var n=0;n<INFO.length;n++){
+    for(var k=0;k<INFO[n].dec.length;k++){
+      var dn=decById(INFO[n].dec[k]),eon=decOn[dn.id];
+      svg.appendChild(el('line',{x1:INFO_X,y1:INFO[n].y+INFO_H/2,x2:DEC_X+DEC_W,y2:dn.y+DEC_H/2,
+        stroke:eon?ON:OFF,'stroke-width':eon?1.4:1,'stroke-dasharray':eon?'none':'3 3','stroke-opacity':eon?.6:.45}));
     }
-    // info -> decision
-    for (var n = 0; n < INFO.length; n++) {
-      for (var k = 0; k < INFO[n].dec.length; k++) {
-        var dn = decById(INFO[n].dec[k]);
-        var eon = decOn[dn.id];
-        svg.appendChild(el('line', { x1: INFO_X, y1: INFO[n].y + INFO_H / 2, x2: DEC_X + DEC_W, y2: dn.y + DEC_H / 2,
-          stroke: eon ? ON : GREY, 'stroke-width': eon ? 1.4 : 1, 'stroke-dasharray': eon ? 'none' : '3 3', 'stroke-opacity': eon ? 0.6 : 0.35 }));
-      }
-    }
-    // field -> info
-    for (var fi = 0; fi < FIELDS.length; fi++) {
-      var f = FIELDS[fi];
-      if (f.info === '—') continue;
-      var inf = infoById(f.info);
-      var fa = fieldActive(f);
-      svg.appendChild(el('line', { x1: FIELD_X, y1: fieldY(fi) + FIELD_H / 2, x2: INFO_X + INFO_W, y2: inf.y + INFO_H / 2,
-        stroke: fa ? ON : GREY, 'stroke-width': fa ? 1.3 : 1, 'stroke-dasharray': fa ? 'none' : '3 3', 'stroke-opacity': fa ? 0.5 : 0.3 }));
-    }
-
-    // ---- 목적 노드 ----
-    svg.appendChild(el('rect', { x: GOAL.x, y: GOAL.y, width: GOAL.w, height: GOAL.h, rx: 5,
-      fill: 'rgba(0,102,204,0.08)', stroke: ON, 'stroke-width': 1.4 }));
-    svg.appendChild(el('text', { x: GOAL.x + GOAL.w / 2, y: GOAL.y + 20, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: ON }, '목적'));
-    wrapText(svg, GOAL.label, GOAL.x + GOAL.w / 2, GOAL.y + 34, GOAL.w - 8, 11, ON);
-
-    // ---- 결정 노드 ----
-    for (var di = 0; di < DEC.length; di++) {
-      var don = decOn[DEC[di].id];
-      svg.appendChild(el('rect', { x: DEC_X, y: DEC[di].y, width: DEC_W, height: DEC_H, rx: 4,
-        fill: don ? 'var(--canvas)' : 'rgba(0,0,0,0.02)', stroke: don ? ON : var2('--hairline'), 'stroke-width': 1.2, 'stroke-opacity': don ? 1 : 0.6 }));
-      svg.appendChild(el('text', { x: DEC_X + DEC_W / 2, y: DEC[di].y + 16, 'text-anchor': 'middle', 'font-size': 9, fill: GREY }, '결정'));
-      svg.appendChild(el('text', { x: DEC_X + DEC_W / 2, y: DEC[di].y + 30, 'text-anchor': 'middle', 'font-size': 11, fill: don ? LIVE : GREY }, DEC[di].label));
-    }
-
-    // ---- 정보 노드 ----
-    for (var ii = 0; ii < INFO.length; ii++) {
-      var ion = infoActive(INFO[ii]);
-      svg.appendChild(el('rect', { x: INFO_X, y: INFO[ii].y, width: INFO_W, height: INFO_H, rx: 4,
-        fill: 'var(--canvas)', stroke: ion ? ON : var2('--hairline'), 'stroke-width': 1.1, 'stroke-opacity': ion ? 0.9 : 0.6 }));
-      svg.appendChild(el('text', { x: INFO_X + INFO_W / 2, y: INFO[ii].y + 16, 'text-anchor': 'middle', 'font-size': 9, fill: GREY }, '필요 정보'));
-      svg.appendChild(el('text', { x: INFO_X + INFO_W / 2, y: INFO[ii].y + 30, 'text-anchor': 'middle', 'font-size': 11, fill: ion ? LIVE : GREY }, INFO[ii].label));
-    }
-
-    // ---- 필드 + 보존 ----
-    var deleteCount = 0;
-    for (var j = 0; j < FIELDS.length; j++) {
-      var ff = FIELDS[j];
-      var act = fieldActive(ff);
-      if (!act) deleteCount++;
-      var y = fieldY(j);
-      svg.appendChild(el('rect', { x: FIELD_X, y: y, width: FIELD_W, height: FIELD_H, rx: 4,
-        fill: act ? 'var(--canvas)' : 'rgba(178,59,59,0.05)',
-        stroke: act ? ON : var2('--warn'), 'stroke-width': 1.2, 'stroke-opacity': act ? 1 : 0.7, 'stroke-dasharray': act ? 'none' : '4 3' }));
-      svg.appendChild(el('text', { x: FIELD_X + 8, y: y + 19, 'font-family': 'var(--mono)', 'font-size': 11,
-        fill: act ? LIVE : GREY }, ff.name));
-      // 보존
-      svg.appendChild(el('text', { x: RET_X, y: y + 19, 'font-size': 10, fill: act ? var2('--ok') : var2('--warn'), 'font-weight': act ? 400 : 600 },
-        act ? ('보존 ' + ff.ret) : '삭제 후보'));
-    }
-
-    var note = document.getElementById('note');
-    note.innerHTML = '현재 <b style="color:var(--warn)">삭제 후보 ' + deleteCount + '개</b>. ' +
-      '<code>race</code>처럼 어떤 결정에도 닿지 않는 직접·민감 필드는 <b>모델 정확도 향상 가능성만으로는</b> 보존 근거가 되지 않습니다.';
+  }
+  for(var fi=0;fi<FIELDS.length;fi++){
+    var f=FIELDS[fi];
+    if(!f.info)continue;
+    var inf=infoById(f.info),fa=fieldActive(f);
+    svg.appendChild(el('line',{x1:FIELD_X,y1:fieldY(fi)+FIELD_H/2,x2:INFO_X+INFO_W,y2:inf.y+INFO_H/2,
+      stroke:fa?ON:OFF,'stroke-width':fa?1.3:1,'stroke-dasharray':fa?'none':'3 3','stroke-opacity':fa?.5:.4}));
   }
 
-  // 텍스트 폴백 색상: getAttribute var() 문제 회피용 (실제 CSS 변수 문자열 그대로 사용)
-  function var2(name) { return 'var(' + name + ')'; }
+  // purpose node
+  svg.appendChild(el('rect',{x:GOAL.x,y:GOAL.y,width:GOAL.w,height:GOAL.h,rx:3,
+    fill:'var(--viz-primary-soft)',stroke:'var(--viz-primary)','stroke-width':1.4}));
+  svg.appendChild(el('text',{x:GOAL.x+GOAL.w/2,y:GOAL.y+15,'text-anchor':'middle','font-size':8.5,'font-weight':700,fill:'var(--viz-primary-deep)'},'PURPOSE'));
+  svg.appendChild(el('text',{x:GOAL.x+GOAL.w/2,y:GOAL.y+30,'text-anchor':'middle','font-size':10.5,fill:'var(--viz-ink)'},GOAL.label1));
+  svg.appendChild(el('text',{x:GOAL.x+GOAL.w/2,y:GOAL.y+43,'text-anchor':'middle','font-size':10.5,fill:'var(--viz-ink)'},GOAL.label2));
 
-  function wrapText(svg, txt, cx, y, maxw, size, fill) {
-    // 단순 2줄 래핑
-    var mid = Math.ceil(txt.length / 2);
-    var line1 = txt.slice(0, mid), line2 = txt.slice(mid);
-    svg.appendChild(el('text', { x: cx, y: y, 'text-anchor': 'middle', 'font-size': size, fill: fill }, line1));
-    svg.appendChild(el('text', { x: cx, y: y + 13, 'text-anchor': 'middle', 'font-size': size, fill: fill }, line2));
+  // decision nodes
+  for(var di=0;di<DEC.length;di++){
+    var don=decOn[DEC[di].id];
+    svg.appendChild(el('rect',{x:DEC_X,y:DEC[di].y,width:DEC_W,height:DEC_H,rx:3,
+      fill:don?'var(--viz-paper)':'var(--viz-cream)',stroke:don?ON:'var(--viz-hairline)','stroke-width':1.2}));
+    svg.appendChild(el('text',{x:DEC_X+DEC_W/2,y:DEC[di].y+15,'text-anchor':'middle','font-size':8,fill:'var(--viz-muted)'},'DECISION'));
+    svg.appendChild(el('text',{x:DEC_X+DEC_W/2,y:DEC[di].y+30,'text-anchor':'middle','font-size':10.5,
+      fill:don?'var(--viz-ink)':'var(--viz-muted)'},DEC[di].label+(don?'':' (off)')));
   }
 
-  function toggle(id, btn) {
-    decOn[id] = !decOn[id];
-    btn.setAttribute('aria-pressed', decOn[id]);
-    render();
+  // information nodes
+  for(var ii=0;ii<INFO.length;ii++){
+    var ion=infoActive(INFO[ii]);
+    svg.appendChild(el('rect',{x:INFO_X,y:INFO[ii].y,width:INFO_W,height:INFO_H,rx:3,
+      fill:'var(--viz-paper)',stroke:ion?ON:'var(--viz-hairline)','stroke-width':1.1}));
+    svg.appendChild(el('text',{x:INFO_X+INFO_W/2,y:INFO[ii].y+15,'text-anchor':'middle','font-size':8,fill:'var(--viz-muted)'},'INFO NEEDED'));
+    svg.appendChild(el('text',{x:INFO_X+INFO_W/2,y:INFO[ii].y+30,'text-anchor':'middle','font-size':10.5,
+      fill:ion?'var(--viz-ink)':'var(--viz-muted)'},INFO[ii].label));
   }
-  document.getElementById('btn-d1').addEventListener('click', function () { toggle('D1', this); });
-  document.getElementById('btn-d2').addEventListener('click', function () { toggle('D2', this); });
-  document.getElementById('btn-d3').addEventListener('click', function () { toggle('D3', this); });
 
-  // 접근성 표 + 계층 목록
-  (function () {
-    var tb = document.getElementById('tbody');
-    for (var i = 0; i < FIELDS.length; i++) {
-      var f = FIELDS[i];
-      var tr = document.createElement('tr');
-      tr.innerHTML = '<td><code>' + f.name + '</code></td><td>' + f.info +
-        '</td><td>' + (f.dec.length ? f.dec.join(', ') : '없음') + '</td><td>' + f.ret + '</td>';
-      tb.appendChild(tr);
-    }
-    var hier = document.getElementById('hier');
-    var html = '<li><b>목적:</b> 교육용 상담 우선순위<ul>';
-    for (var d = 0; d < DEC.length; d++) {
-      html += '<li>결정: ' + DEC[d].label + '<ul>';
-      for (var n = 0; n < INFO.length; n++) {
-        if (INFO[n].dec.indexOf(DEC[d].id) === -1) continue;
-        html += '<li>정보: ' + INFO[n].label + ' — 필드: ';
-        var fs = [];
-        for (var k = 0; k < FIELDS.length; k++) if (FIELDS[k].info === INFO[n].id) fs.push(FIELDS[k].name);
-        html += '<code>' + fs.join('</code>, <code>') + '</code></li>';
-      }
-      html += '</ul></li>';
-    }
-    html += '<li>근거 없는 필드: <code>race</code> (항상 삭제 후보)</li></ul></li>';
-    hier.innerHTML = html;
-  })();
+  // fields + retention
+  var delCount=0,keepCount=0;
+  for(var j=0;j<FIELDS.length;j++){
+    var ff=FIELDS[j],act=fieldActive(ff),y=fieldY(j);
+    if(act)keepCount++;else delCount++;
+    svg.appendChild(el('rect',{x:FIELD_X,y:y,width:FIELD_W,height:FIELD_H,rx:3,
+      fill:act?'var(--viz-paper)':'var(--viz-accent-soft)',
+      stroke:act?ON:'var(--viz-accent)','stroke-width':1.2,'stroke-dasharray':act?'none':'4 3'}));
+    svg.appendChild(el('text',{x:FIELD_X+8,y:y+17,'font-family':'ui-monospace,Menlo,monospace','font-size':10.5,
+      fill:act?'var(--viz-ink)':'var(--viz-muted)'},ff.name));
+    svg.appendChild(el('text',{x:RET_X,y:y+17,'font-size':9.5,'font-weight':act?400:700,
+      fill:act?'var(--viz-teal)':'var(--viz-accent)'},act?ff.ret:'delete candidate'));
+  }
 
+  var decCount=(decOn.D1?1:0)+(decOn.D2?1:0)+(decOn.D3?1:0);
+  document.getElementById('r-dec').textContent=decCount+'/3';
+  document.getElementById('r-keep').textContent=keepCount;
+  document.getElementById('r-del').textContent=delCount;
+
+  var note;
+  if(decCount===3){
+    note='All three decisions are live, yet race is still a delete candidate: no decision needs it, and "it might improve model accuracy" is not a retention basis. Every kept field carries a retention period inherited from its decision.';
+  }else if(decCount===0){
+    note='With every decision switched off, no field has a justification path and all 8 are delete candidates. Minimization runs backward: fields only exist while a decision needs them.';
+  }else{
+    note='Switching a decision off severs the trace lines behind it; fields whose only justification ran through that decision turn into delete candidates ('+delCount+' now). Note hours_per_week survives while either at-risk identification or scheduling stays on — it has two justification paths.';
+  }
+  document.getElementById('note').textContent=note;
+}
+
+function toggle(id,btn){
+  decOn[id]=!decOn[id];
+  btn.setAttribute('aria-pressed',String(decOn[id]));
   render();
+}
+document.getElementById('btn-d1').addEventListener('click',function(){toggle('D1',this);});
+document.getElementById('btn-d2').addEventListener('click',function(){toggle('D2',this);});
+document.getElementById('btn-d3').addEventListener('click',function(){toggle('D3',this);});
+render();
 </script>
-</body>
-</html>
+</body></html>

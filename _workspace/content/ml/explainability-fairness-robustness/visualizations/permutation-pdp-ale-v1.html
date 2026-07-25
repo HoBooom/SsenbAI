@@ -1,44 +1,103 @@
-<!-- permutation-pdp-ale-v1 (section permutation-pdp-ale). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="permutation_pdp_ale_v1_root">
-<style>
-  #permutation_pdp_ale_v1_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #permutation_pdp_ale_v1_root *{box-sizing:border-box;}
-  #permutation_pdp_ale_v1_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #permutation_pdp_ale_v1_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #permutation_pdp_ale_v1_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #permutation_pdp_ale_v1_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #permutation_pdp_ale_v1_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #permutation_pdp_ale_v1_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #permutation_pdp_ale_v1_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #permutation_pdp_ale_v1_root table.cmp th,#permutation_pdp_ale_v1_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #permutation_pdp_ale_v1_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #permutation_pdp_ale_v1_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #permutation_pdp_ale_v1_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #permutation_pdp_ale_v1_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>세 inspection 조작 비교</h2>
-<p class="sub">같은 표에 permutation·PDP·ALE가 서로 다른 조작을 가합니다. 도구를 선택하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">permutation</button><button data-i="1" aria-pressed="false">PDP</button><button data-i="2" aria-pressed="false">ALE</button></div>
-<div class="content" id="permutation_pdp_ale_v1_root_c"></div>
-<div class="cap" id="permutation_pdp_ale_v1_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>조작</th><th>반사실 질문</th><th>산식</th></tr></thead><tbody><tr class=\"hi\"><td>permutation</td><td>한 열을 무작위로 섞음</td><td>이 열이 없다면 성능은?</td><td>baseline − 섞은 뒤 지표</td></tr><tr><td>PDP</td><td>모든 행의 그 특징을 grid 값으로 강제</td><td>모두 v라면 평균 예측은?</td><td>평균 predict(강제 행)</td></tr><tr><td>ALE</td><td>구간 안 실제 행만 low/high 경계로 복사</td><td>이 구간에서 국소 변화는?</td><td>평균(predict(high)−predict(low)) 누적</td></tr></tbody></table>",c:"permutation: 열과 목표의 관계를 깨고 평가 지표의 감소를 봅니다."},{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>조작</th><th>반사실 질문</th><th>산식</th></tr></thead><tbody><tr><td>permutation</td><td>한 열을 무작위로 섞음</td><td>이 열이 없다면 성능은?</td><td>baseline − 섞은 뒤 지표</td></tr><tr class=\"hi\"><td>PDP</td><td>모든 행의 그 특징을 grid 값으로 강제</td><td>모두 v라면 평균 예측은?</td><td>평균 predict(강제 행)</td></tr><tr><td>ALE</td><td>구간 안 실제 행만 low/high 경계로 복사</td><td>이 구간에서 국소 변화는?</td><td>평균(predict(high)−predict(low)) 누적</td></tr></tbody></table>",c:"PDP: 한 특징을 grid 값으로 강제해 평균 반응을 봅니다(상관 시 비현실 조합)."},{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>조작</th><th>반사실 질문</th><th>산식</th></tr></thead><tbody><tr><td>permutation</td><td>한 열을 무작위로 섞음</td><td>이 열이 없다면 성능은?</td><td>baseline − 섞은 뒤 지표</td></tr><tr><td>PDP</td><td>모든 행의 그 특징을 grid 값으로 강제</td><td>모두 v라면 평균 예측은?</td><td>평균 predict(강제 행)</td></tr><tr class=\"hi\"><td>ALE</td><td>구간 안 실제 행만 low/high 경계로 복사</td><td>이 구간에서 국소 변화는?</td><td>평균(predict(high)−predict(low)) 누적</td></tr></tbody></table>",c:"ALE: 관측 구간 안의 실제 행만 바꿔 지역 차이를 누적합니다."}];
-  var root=document.getElementById("permutation_pdp_ale_v1_root");
-  var c=document.getElementById("permutation_pdp_ale_v1_root_c");
-  var cap=document.getElementById("permutation_pdp_ale_v1_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: compare what permutation importance, PDP and ALE each manipulate in the data table and what each one measures. Data source: hardcoded fixture, deterministic. No randomness (the "shuffle" shown is one fixed illustrative permutation). -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Three inspection manipulations</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px 12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.cell .v.t{font-size:12.5px;line-height:1.35}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Explainability &middot; what each tool changes</div>
+<h1>Three inspection manipulations</h1>
+<div class="steps" id="tabs" role="group" aria-label="inspection tool"></div>
+<div class="stage"><svg viewBox="0 0 720 216" role="img" aria-label="mini data table showing which cells each tool rewrites before scoring"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">rows fed to model</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">counterfactual asked</div><div class="v t" id="r2">-</div></div>
+<div class="cell"><div class="k">quantity measured</div><div class="v t" id="r3">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+var OBS=[0.2,0.5,0.9,1.4,1.8,2.3];               /* observed x1 column */
+var PERM=[1.8,0.2,2.3,0.5,1.4,0.9];              /* one fixed illustrative shuffle */
+var GRID=1.5;                                     /* PDP grid value */
+var BIN=[0.5,1.0];                                /* ALE bin: rows 2 and 3 fall inside */
+var S=[
+ {head:"column shuffled",
+  cells:OBS.map(function(_,i){return{t:PERM[i].toFixed(1),hot:true,dim:false}}),
+  m1:"accuracy 0.770 → ?",m2:"drop after shuffle",bracket:false,
+  r1:"6 of 6",r2:"what if this column carried no signal?",r3:"baseline metric − shuffled metric",
+  note:"Permutation keeps every row real but destroys the link between x1 and the target by shuffling the column. Importance = how much the held-out metric falls. Nothing synthetic is created — but correlated columns can stand in for the shuffled one."},
+ {head:"forced to v = "+GRID.toFixed(1),
+  cells:OBS.map(function(){return{t:GRID.toFixed(1),hot:true,dim:false}}),
+  m1:"mean prediction",m2:"over all 6 rows",bracket:false,
+  r1:"6 of 6",r2:"what if every row had x1 = 1.5?",r3:"mean f(x) at the grid value",
+  note:"PDP overwrites x1 with one grid value on every row — including rows whose other features never co-occur with x1 = 1.5 in real data — then averages the predictions. Repeat per grid value to trace the curve."},
+ {head:"bin rows → edges",
+  cells:OBS.map(function(v,i){var inb=(i===1||i===2);return{t:inb?BIN[0].toFixed(1)+" → "+BIN[1].toFixed(1):v.toFixed(1),hot:inb,dim:!inb}}),
+  m1:"mean f(hi) − f(lo)",m2:"in-bin rows only",bracket:true,
+  r1:"2 of 6",r2:"small move inside the observed range?",r3:"mean local Δ, accumulated + centered",
+  note:"ALE never leaves the data: only the rows already inside the bin ["+BIN[0].toFixed(1)+", "+BIN[1].toFixed(1)+") are nudged to its edges, and the local prediction differences are accumulated across bins. Correlation-safe by construction."}];
+function esc(s){return s}
+function render(k){
+ var st=S[k],g="",rowY=function(i){return 46+i*26};
+ g+='<text x="103" y="34" font-size="11.5" font-weight="800" text-anchor="middle" fill="var(--viz-muted)">observed x1</text>';
+ g+='<text x="298" y="34" font-size="11.5" font-weight="800" text-anchor="middle" fill="'+(st.cells.some(function(c){return c.hot})?'var(--viz-accent)':'var(--viz-muted)')+'">'+esc(st.head)+'</text>';
+ for(var i=0;i<6;i++){
+  var y=rowY(i);
+  g+='<rect x="60" y="'+y+'" width="86" height="22" rx="2" fill="var(--viz-cream)" stroke="var(--viz-hairline)"/>'
+   +'<text x="103" y="'+(y+15)+'" font-size="12" font-weight="600" text-anchor="middle" fill="var(--viz-ink)" style="font-variant-numeric:tabular-nums">'+OBS[i].toFixed(1)+'</text>';
+  var c=st.cells[i];
+  g+='<rect x="238" y="'+y+'" width="120" height="22" rx="2" fill="'+(c.hot?'var(--viz-accent-soft)':'var(--viz-paper)')+'" stroke="'+(c.hot?'var(--viz-accent)':'var(--viz-hairline)')+'"'+(c.hot?' stroke-width="1.5"':'')+'/>'
+   +'<text x="298" y="'+(y+15)+'" font-size="12" font-weight="'+(c.hot?'800':'600')+'" text-anchor="middle" fill="'+(c.hot?'var(--viz-accent)':(c.dim?'var(--viz-muted)':'var(--viz-ink)'))+'" style="font-variant-numeric:tabular-nums">'+c.t+'</text>';
+  if(c.dim)g+='<text x="366" y="'+(y+15)+'" font-size="10" font-weight="600" fill="var(--viz-muted)">kept</text>';
+ }
+ if(st.bracket){
+  var y1=rowY(1),y2=rowY(2)+22;
+  g+='<line x1="52" y1="'+y1+'" x2="52" y2="'+y2+'" stroke="var(--viz-ink)" stroke-width="1.5"/>'
+   +'<line x1="52" y1="'+y1+'" x2="58" y2="'+y1+'" stroke="var(--viz-ink)" stroke-width="1.5"/>'
+   +'<line x1="52" y1="'+y2+'" x2="58" y2="'+y2+'" stroke="var(--viz-ink)" stroke-width="1.5"/>'
+   +'<text x="46" y="'+((y1+y2)/2-8)+'" font-size="10.5" font-weight="800" text-anchor="end" fill="var(--viz-ink)">bin</text>'
+   +'<text x="46" y="'+((y1+y2)/2+5)+'" font-size="10.5" font-weight="700" text-anchor="end" fill="var(--viz-ink)">[0.5,</text>'
+   +'<text x="46" y="'+((y1+y2)/2+18)+'" font-size="10.5" font-weight="700" text-anchor="end" fill="var(--viz-ink)">1.0)</text>';
+ }
+ g+='<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--viz-ink)"/></marker></defs>'
+  +'<line x1="152" y1="126" x2="230" y2="126" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>'
+  +'<line x1="364" y1="126" x2="426" y2="126" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>'
+  +'<rect x="432" y="100" width="118" height="52" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary-deep)" stroke-width="1.5"/>'
+  +'<text x="491" y="131" font-size="13" font-weight="800" text-anchor="middle" fill="var(--viz-primary-deep)">model f(x)</text>'
+  +'<line x1="552" y1="126" x2="586" y2="126" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>'
+  +'<rect x="590" y="94" width="126" height="64" rx="3" fill="var(--viz-paper)" stroke="var(--viz-hairline)"/>'
+  +'<text x="653" y="112" font-size="10.5" font-weight="800" text-anchor="middle" fill="var(--viz-muted)">MEASURE</text>'
+  +'<text x="653" y="130" font-size="11.5" font-weight="800" text-anchor="middle" fill="var(--viz-ink)">'+esc(st.m1)+'</text>'
+  +'<text x="653" y="146" font-size="11" font-weight="600" text-anchor="middle" fill="var(--viz-ink-70)">'+esc(st.m2)+'</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('r1').textContent=st.r1;
+ document.getElementById('r2').textContent=st.r2;
+ document.getElementById('r3').textContent=st.r3;
+ document.getElementById('story').textContent=st.note;
+}
+var t=document.getElementById('tabs');
+["Permutation","PDP","ALE"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
+ t.appendChild(b)});
+render(0);
+})();</script></body></html>

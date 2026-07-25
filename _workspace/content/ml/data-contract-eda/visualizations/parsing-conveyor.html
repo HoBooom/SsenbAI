@@ -1,198 +1,153 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>파싱 컨베이어 — 원본 결측과 변환 실패는 다른 신호다</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: var(--color-warn, #b23b3b);
-    --ok: var(--color-ok, #2e7d5b);
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
-  }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .btns { display: flex; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s2); }
-  .grp { display: flex; gap: var(--s1); align-items: center; }
-  .grp > span { font-size: 12px; color: var(--muted); }
-  button {
-    font-family: var(--mono); font-size: 12px; padding: 6px 12px;
-    border: 1px solid var(--hairline); border-radius: 4px;
-    background: var(--canvas); color: var(--muted); cursor: pointer;
-  }
-  button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 700; }
-  svg { display: block; }
-  table { border-collapse: collapse; width: 100%; margin-top: var(--s3); font-size: 12px; }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
-  th { background: #f6f6f6; font-weight: 600; }
-  td.mono { font-family: var(--mono); }
-  .v-ok { color: var(--ok); font-weight: 600; }
-  .v-warn { color: var(--warn); font-weight: 600; }
-  .v-mut { color: var(--muted); font-weight: 600; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>파싱 컨베이어 — 원본 결측과 변환 실패는 다른 품질 신호</h1>
-  <p class="sub">네 값이 <b>공백 제거 → 결측 표식 통합 → 숫자 변환 → 범위 검사</b> 공정을 지나며, 실패한 값은 서로 다른 바구니로 분리됩니다. 계약의 <b>nullable</b>과 <b>최소값</b>을 바꾸면 판정이 어떻게 달라지는지 보세요.</p>
+<!-- purpose: walk raw string values through a trim, missing-token, numeric-parse, range-check conveyor to show that source missing, parse failure and contract violation are different quality signals | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Parsing conveyor: string to contract dtype</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.readout{grid-template-columns:repeat(4,1fr)}
+.steps .lbl{align-self:center;font-size:11.5px;font-weight:700;color:var(--viz-muted);margin-left:6px}
+.steps .lbl:first-child{margin-left:0}
+</style></head><body>
 
-  <div class="btns">
-    <div class="grp" role="group" aria-label="결측 허용 여부">
-      <span>결측(nullable)</span>
-      <button id="nl-1" aria-pressed="true" onclick="setNull(true)">허용</button>
-      <button id="nl-0" aria-pressed="false" onclick="setNull(false)">불가</button>
-    </div>
-    <div class="grp" role="group" aria-label="승객 수 최소값">
-      <span>min</span>
-      <button id="mn-0" aria-pressed="true" onclick="setMin(0)">0</button>
-      <button id="mn-1" aria-pressed="false" onclick="setMin(1)">1</button>
-    </div>
-  </div>
-
-  <svg id="belt" width="720" height="270" viewBox="0 0 720 270" aria-label="네 값이 네 공정을 지나 바구니로 분리되는 컨베이어"></svg>
-
-  <table>
-    <caption>텍스트 버전 — 값의 전후 상태와 최종 판정 · 이유 (현재 설정 반영)</caption>
-    <thead>
-      <tr><th class="mono">원본</th><th>trim</th><th>결측 통합</th><th>숫자 변환</th><th>범위 검사</th><th>최종 판정</th><th>이유</th></tr>
-    </thead>
-    <tbody id="tbody"></tbody>
-  </table>
+<div class="steps" role="group" aria-label="Contract settings">
+  <span class="lbl">nullable</span>
+  <button id="nl-1" aria-pressed="true" onclick="setNull(true)">allow</button>
+  <button id="nl-0" aria-pressed="false" onclick="setNull(false)">deny</button>
+  <span class="lbl">min</span>
+  <button id="mn-0" aria-pressed="true" onclick="setMin(0)">0</button>
+  <button id="mn-1" aria-pressed="false" onclick="setMin(1)">1</button>
 </div>
 
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-teal)"></span>pass</span>
+  <span><span class="sw" style="background:var(--viz-muted)"></span>source missing (kept NA)</span>
+  <span><span class="sw" style="background:var(--viz-orange)"></span>parse failure</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>contract violation</span>
+</div>
+
+<div class="stage">
+  <svg id="belt" viewBox="0 0 700 250" role="img" aria-label="Five raw values passing through trim, missing-token merge, numeric parse and range check, each landing in a verdict bin"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">PASS</div><div class="v" id="ro-pass" style="color:var(--viz-teal)"></div></div>
+  <div class="cell"><div class="k">KEPT AS NA</div><div class="v" id="ro-na"></div></div>
+  <div class="cell"><div class="k">PARSE FAIL</div><div class="v" id="ro-pf" style="color:var(--viz-orange)"></div></div>
+  <div class="cell"><div class="k">VIOLATIONS</div><div class="v" id="ro-vi" style="color:var(--viz-accent)"></div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
-  var VALUES = [' 2 ', '?', 'bad', '-1'];
-  var MISSING_TOKENS = ['?', '', 'NA', 'na', 'null', '-'];
-  var state = { nullable: true, min: 0 };
+var NS='http://www.w3.org/2000/svg';
+var VALUES=[' 2 ','?','bad','-1','0'];
+var MISSING_TOKENS=['?','','NA','na','null','-'];
+var state={nullable:true,min:0};
 
-  // ---- 결정론적 파이프라인 ----
-  function run(raw) {
-    var trimmed = raw.trim();
-    var missing = MISSING_TOKENS.indexOf(trimmed) >= 0;
-    var afterMiss = missing ? '<NA>' : trimmed;
-    var parsed = null, parseFail = false;
-    if (!missing) {
-      var n = Number(afterMiss);
-      if (afterMiss === '' || isNaN(n)) parseFail = true; else parsed = n;
-    }
-    var verdict, reason, kind;
-    if (missing) {
-      if (state.nullable) { verdict = '원본결측'; kind = 'mut'; reason = '결측 표식 인식 → nullable 허용이라 보관(NA)'; }
-      else { verdict = '계약위반'; kind = 'warn'; reason = '결측 표식이지만 nullable 불가 → 결측 금지 위반'; }
-    } else if (parseFail) {
-      verdict = '파싱실패'; kind = 'warn'; reason = '"' + trimmed + '"는 숫자로 변환 불가 (원본 결측 아님)';
-    } else if (parsed < state.min) {
-      verdict = '범위위반'; kind = 'warn'; reason = parsed + ' < min(' + state.min + ') → 승객 수 계약 위반';
-    } else {
-      verdict = 'OK'; kind = 'ok'; reason = parsed + ' ≥ min(' + state.min + ') → 통과';
-    }
-    return {
-      raw: raw, trim: trimmed, miss: afterMiss,
-      num: parseFail ? '실패' : (missing ? '—' : String(parsed)),
-      range: (missing || parseFail) ? '—' : (parsed < state.min ? '위반' : 'OK'),
-      verdict: verdict, reason: reason, kind: kind
-    };
+function run(raw){
+  var trimmed=raw.trim();
+  var missing=MISSING_TOKENS.indexOf(trimmed)>=0;
+  var afterMiss=missing?'<NA>':trimmed;
+  var parsed=null,parseFail=false;
+  if(!missing){
+    var n=Number(afterMiss);
+    if(afterMiss===''||isNaN(n))parseFail=true;else parsed=n;
   }
+  var verdict,kind;
+  if(missing){
+    if(state.nullable){verdict='SOURCE NA';kind='na';}
+    else{verdict='VIOLATION';kind='vi';}
+  }else if(parseFail){verdict='PARSE FAIL';kind='pf';}
+  else if(parsed<state.min){verdict='VIOLATION';kind='vi';}
+  else{verdict='PASS';kind='ok';}
+  return{raw:raw,trim:trimmed,miss:afterMiss,
+    num:parseFail?'fail':(missing?'—':String(parsed)),
+    range:(missing||parseFail)?'—':(parsed<state.min?'< min':'>= min'),
+    verdict:verdict,kind:kind};
+}
 
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+var STAGES=['1 trim','2 NA tokens','3 to number','4 range'];
+var COLX=[80,205,330,455];
+var BINX=615;
+function colorFor(k){return k==='ok'?'var(--viz-teal)':k==='pf'?'var(--viz-orange)':k==='vi'?'var(--viz-accent)':'var(--viz-muted)';}
 
-  var STAGES = ['trim', '결측 통합', '숫자 변환', '범위 검사'];
-  var COLX = [92, 214, 336, 458];       // 4 공정 중심 x
-  var BASKETX = 600;
+function render(){
+  var svg=document.getElementById('belt');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  for(var s=0;s<4;s++)
+    svg.appendChild(el('text',{x:COLX[s],y:14,'font-size':11,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle'},STAGES[s]));
+  svg.appendChild(el('text',{x:BINX,y:14,'font-size':11,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle'},'verdict bin'));
 
-  function colorFor(kind) {
-    return kind === 'ok' ? 'var(--ok)' : (kind === 'warn' ? 'var(--warn)' : 'var(--muted)');
-  }
-
-  function render() {
-    var svg = document.getElementById('belt');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-
-    // 공정 헤더
-    for (var s = 0; s < 4; s++) {
-      svg.appendChild(el('text', { x: COLX[s], y: 16, 'font-size': 11, fill: 'var(--muted)', 'text-anchor': 'middle' }, (s + 1) + '. ' + STAGES[s]));
-    }
-    svg.appendChild(el('text', { x: BASKETX, y: 16, 'font-size': 11, fill: 'var(--muted)', 'text-anchor': 'middle' }, '바구니'));
-
-    var y0 = 34, rh = 54;
-    for (var i = 0; i < VALUES.length; i++) {
-      var r = run(VALUES[i]);
-      var y = y0 + i * rh;
-      var cy = y + 18;
-      var texts = ['"' + r.trim + '"', r.miss, r.num, r.range];
-      for (var s2 = 0; s2 < 4; s2++) {
-        var bx = COLX[s2] - 44;
-        svg.appendChild(el('rect', { x: bx, y: y, width: 88, height: 36, rx: 4, fill: 'var(--canvas)', stroke: 'var(--hairline)', 'stroke-width': 1 }));
-        svg.appendChild(el('text', { x: COLX[s2], y: cy + 4, 'font-family': 'var(--mono)', 'font-size': 11, fill: 'var(--ink)', 'text-anchor': 'middle' }, texts[s2]));
-        if (s2 < 3) {
-          var ax = COLX[s2] + 44, ax2 = COLX[s2 + 1] - 44;
-          svg.appendChild(el('line', { x1: ax, y1: cy, x2: ax2 - 6, y2: cy, stroke: 'var(--hairline)', 'stroke-width': 1 }));
-          svg.appendChild(el('path', { d: 'M' + ax2 + ' ' + cy + ' l -6 -4 v8 z', fill: 'var(--muted)' }));
-        }
+  var counts={ok:0,na:0,pf:0,vi:0};
+  var y0=26,rh=44;
+  for(var i=0;i<VALUES.length;i++){
+    var r=run(VALUES[i]);counts[r.kind]++;
+    var y=y0+i*rh,cy=y+15;
+    var texts=['"'+r.trim+'"',r.miss,r.num,r.range];
+    for(var s2=0;s2<4;s2++){
+      var bx=COLX[s2]-46;
+      svg.appendChild(el('rect',{x:bx,y:y,width:92,height:30,rx:3,fill:'var(--viz-paper)',stroke:'var(--viz-hairline)','stroke-width':1}));
+      svg.appendChild(el('text',{x:COLX[s2],y:cy+4,'font-family':'ui-monospace,Menlo,monospace','font-size':11,fill:'var(--viz-ink)','text-anchor':'middle'},texts[s2]));
+      if(s2<3){
+        var ax=COLX[s2]+46,ax2=COLX[s2+1]-46;
+        svg.appendChild(el('line',{x1:ax,y1:cy,x2:ax2-5,y2:cy,stroke:'var(--viz-faint)','stroke-width':1}));
+        svg.appendChild(el('path',{d:'M'+ax2+' '+cy+' l -5 -3.5 v7 z',fill:'var(--viz-faint)'}));
       }
-      // 화살표 → 바구니
-      svg.appendChild(el('line', { x1: COLX[3] + 44, y1: cy, x2: BASKETX - 52, y2: cy, stroke: 'var(--hairline)', 'stroke-width': 1 }));
-      svg.appendChild(el('path', { d: 'M' + (BASKETX - 46) + ' ' + cy + ' l -6 -4 v8 z', fill: 'var(--muted)' }));
-      // 바구니
-      var c = colorFor(r.kind);
-      svg.appendChild(el('rect', { x: BASKETX - 46, y: y, width: 116, height: 36, rx: 4, fill: c, 'fill-opacity': 0.1, stroke: c, 'stroke-width': 1.4 }));
-      svg.appendChild(el('text', { x: BASKETX + 12, y: cy + 4, 'font-size': 12, 'font-weight': 700, fill: c, 'text-anchor': 'middle' }, r.verdict));
     }
-
-    // 표 갱신
-    var tb = document.getElementById('tbody');
-    while (tb.firstChild) tb.removeChild(tb.firstChild);
-    for (var j = 0; j < VALUES.length; j++) {
-      var rr = run(VALUES[j]);
-      var tr = document.createElement('tr');
-      function cell(txt, mono) { var td = document.createElement('td'); if (mono) td.className = 'mono'; td.textContent = txt; return td; }
-      tr.appendChild(cell('"' + rr.raw + '"', true));
-      tr.appendChild(cell('"' + rr.trim + '"', true));
-      tr.appendChild(cell(rr.miss, true));
-      tr.appendChild(cell(rr.num, true));
-      tr.appendChild(cell(rr.range, true));
-      var vtd = document.createElement('td');
-      vtd.className = rr.kind === 'ok' ? 'v-ok' : (rr.kind === 'warn' ? 'v-warn' : 'v-mut');
-      vtd.textContent = rr.verdict; tr.appendChild(vtd);
-      tr.appendChild(cell(rr.reason, false));
-      tb.appendChild(tr);
-    }
+    svg.appendChild(el('line',{x1:COLX[3]+46,y1:cy,x2:BINX-55,y2:cy,stroke:'var(--viz-faint)','stroke-width':1}));
+    svg.appendChild(el('path',{d:'M'+(BINX-50)+' '+cy+' l -5 -3.5 v7 z',fill:'var(--viz-faint)'}));
+    var c=colorFor(r.kind);
+    svg.appendChild(el('rect',{x:BINX-50,y:y,width:120,height:30,rx:3,fill:c,'fill-opacity':.1,stroke:c,'stroke-width':1.3}));
+    svg.appendChild(el('text',{x:BINX+10,y:cy+4,'font-size':11.5,'font-weight':700,fill:c,'text-anchor':'middle'},r.verdict));
   }
 
-  function setNull(v) {
-    state.nullable = v;
-    document.getElementById('nl-1').setAttribute('aria-pressed', v ? 'true' : 'false');
-    document.getElementById('nl-0').setAttribute('aria-pressed', v ? 'false' : 'true');
-    render();
-  }
-  function setMin(v) {
-    state.min = v;
-    document.getElementById('mn-0').setAttribute('aria-pressed', v === 0 ? 'true' : 'false');
-    document.getElementById('mn-1').setAttribute('aria-pressed', v === 1 ? 'true' : 'false');
-    render();
-  }
+  document.getElementById('ro-pass').textContent=counts.ok;
+  document.getElementById('ro-na').textContent=counts.na;
+  document.getElementById('ro-pf').textContent=counts.pf;
+  document.getElementById('ro-vi').textContent=counts.vi;
 
+  var key=(state.nullable?'a':'d')+state.min;
+  var notes={
+    a0:'With nullable allowed and min = 0, "?" is recognized as a missing token and kept as NA — a fact about the source, not an error. "bad" fails numeric parsing (a pipeline or format problem, not source missingness). Only -1 breaks the contract.',
+    a1:'Raising min to 1 flips "0" from PASS to VIOLATION: the data did not change, the contract did. Range violations are a negotiation between producer and consumer, unlike the parse failure of "bad" which is unambiguous.',
+    d0:'Forbidding nulls turns the same "?" that was a harmless NA into a contract violation. Compare bins with the nullable = allow state: the value is identical; only the contract decides whether missingness is acceptable.',
+    d1:'Strictest contract: "?" violates the no-null rule, and both -1 and 0 fall below min = 1. Note "bad" stays PARSE FAIL in every state — transform failures are a separate signal you fix upstream, not by editing the contract.'
+  };
+  document.getElementById('note').textContent=notes[key];
+}
+
+function setNull(v){
+  state.nullable=v;
+  document.getElementById('nl-1').setAttribute('aria-pressed',v?'true':'false');
+  document.getElementById('nl-0').setAttribute('aria-pressed',v?'false':'true');
   render();
+}
+function setMin(v){
+  state.min=v;
+  document.getElementById('mn-0').setAttribute('aria-pressed',v===0?'true':'false');
+  document.getElementById('mn-1').setAttribute('aria-pressed',v===1?'true':'false');
+  render();
+}
+render();
 </script>
-</body>
-</html>
+</body></html>

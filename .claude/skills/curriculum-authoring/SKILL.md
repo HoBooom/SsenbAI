@@ -49,7 +49,7 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 
 - 깊이 = 리서치 배제, 실무·AI 엔지니어 충분 수준. 핵심 가치 = 수학적·기하학적 직관 경험("쉽게 풀어 설명하는 동영상을 보는 느낌").
 - 본문 = `body.flow` [시각→설명] 교차 블록 흐름(text/visual/formula/code 4종, content-schema §3.2). 콘텐츠 축 ①개념 ②AI 연결 ③수학 vs 코드 표기 차이 ④코드 시연 ⑤실무 데이터 활용.
-- 시각자료 = `type:"frames"` 사전 렌더 프레임 + 상태 버튼 유사 인터랙션(Manim 표준, GIF 금지, content-schema §6.1). 실시간 인터랙션 HTML은 math 신규 저작 금지.
+- 시각자료 = `type:"frames"` 사전 렌더 프레임 + 상태 버튼 유사 인터랙션(Manim 표준, GIF 금지, content-schema §6.1). 실시간 인터랙션 HTML은 math 신규 저작 금지. **[개정 2026-07-24 — DESIGN v2 §1] 단, 3D 시각자료는 트랙 무관 Plotly(WebGL) 자체완결 HTML + 결정론 자동 회전이 표준이며 이 금지의 예외다(`tools/viz/plotly3d.py`).
 
 > **레거시(2026-07-06 정리 카드 체계) — math 신규 사용 중단**: `summary`(one_liner·formulas·cautions·symbols·narrative)와 `code_illustration`은 수학 신규 저작에서 쓰지 않는다 — 공식 정리는 flow의 `formula` 블록, 코드는 `code` 블록으로 통합(세부 저작 규칙은 이관되어 math-track.md §2에 보존). 기존 데이터는 재저작 시 이관(매핑표: math-track.md §6), 그때까지 렌더 폴백·게이트(§8-11·11-1·12) 유지. 비수학 트랙에서 정리 카드가 필요해지면 content-schema §3.1을 따른다.
 
@@ -142,10 +142,10 @@ description: "SsenbAI 학습 콘텐츠 저작 표준 — 트랙×레벨 커리�
 
 개념을 체화시키는 **인터랙티브 시각화**를 `visualizations/`에 자체완결 `.html` 에셋으로 저작하고 `index.json`에 등록한다(인라인 HTML 문자열 금지). 개념 섹션의 `media`/viz의 `bound_section`으로 1:1 바인딩한다.
 
-> **수학 트랙은 이 방식이 아니다(2026-07-07)** — math 신규 저작은 `type:"frames"` 사전 렌더 프레임 + 상태 버튼 유사 인터랙션([references/math-track.md](references/math-track.md) §4, content-schema §6.1)을 쓰고, interactive HTML 신규 등록은 금지된다(기존 4챕터 유예).
+> **수학 트랙은 이 방식이 아니다(2026-07-07)** — math 신규 저작은 `type:"frames"` 사전 렌더 프레임 + 상태 버튼 유사 인터랙션([references/math-track.md](references/math-track.md) §4, content-schema §6.1)을 쓰고, interactive HTML 신규 등록은 금지된다(기존 4챕터 유예). **[개정 2026-07-24 — DESIGN v2 §1] 단, 3D 시각자료는 트랙 무관 Plotly(WebGL) 자체완결 HTML + 결정론 자동 회전이 표준이며 이 금지의 예외다(`tools/viz/plotly3d.py`).
 
 - 샌드박스: iframe `sandbox="allow-scripts"`만(no `allow-same-origin`, no top-navigation), **외부 네트워크/CDN 금지**(모든 코드 인라인).
-- 디자인: 부모가 주입하는 학습 시각자료 토큰(CSS 변수)만 사용 — `var(--color-primary)` 등. **인라인 hex 금지**. 팔레트·간격은 `tools/viz/DESIGN.md`와 수학 트랙 시각자료 표준을 따른다(UI용 Paper & Ink 토큰과 혼동하지 않는다).
+- 디자인: 부모가 주입하는 학습 시각자료 토큰(CSS 변수)만 사용 — `var(--color-primary)` 등. **인라인 hex 금지**. 팔레트·간격은 `tools/viz/DESIGN.md`(v2 통합 표준 — 팔레트·토큰은 `tools/viz/tokens.css` 정본)를 따른다. 레이아웃 문법(kicker→h1→step 버튼→legend→stage→readout)과 승인 게이트도 DESIGN v2 §4·§7.
 
 ## 4b. 응용 예제·아키텍처 (모델 레슨 한정)
 

@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Same table, four output contracts</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+</style></head><body>
+<div class="steps" id="tabs" role="group" aria-label="output contracts">
+<button data-m="0" aria-pressed="true">Regression</button><button data-m="1" aria-pressed="false">Classification</button>
+<button data-m="2" aria-pressed="false">Ranking</button><button data-m="3" aria-pressed="false">Anomaly score</button></div>
+<div class="stage"><svg viewBox="0 0 700 210" role="img" aria-label="four customers and the output column each contract produces">
+<g id="rows"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">Question</div><div class="v" id="q" style="font-size:13px;line-height:1.3"></div></div>
+<div class="cell"><div class="k">Output type</div><div class="v" id="o" style="font-size:13px;line-height:1.3"></div></div>
+<div class="cell"><div class="k">Check with</div><div class="v" id="m" style="font-size:13px;line-height:1.3"></div></div></div>
+<p class="note" id="story"></p>
+<script>(function(){
+var CUST=[["C01",52000,0.34],["C02",49000,0.18],["C03",180000,0.91],["C04",61000,0.73]];
+var MODES=[
+ {q:"How much next month?",o:"a number (KRW)",m:"MAE / RMSE",
+  s:"Regression keeps magnitude: 180,000 and 61,000 are very different answers.",
+  f:function(c){return c[1].toLocaleString()+" KRW"},col:"var(--viz-primary-deep)"},
+ {q:"Will they buy again?",o:"probability -> state",m:"confusion + threshold",
+  s:"Classification collapses magnitude into a state. The threshold (0.6) is policy, not model.",
+  f:function(c){return (c[2]>=0.6?"BUY":"PASS")+"  (p="+c[2].toFixed(2)+")"},col:"var(--viz-magenta)"},
+ {q:"Who first, budget for 2?",o:"an ordering",m:"precision@k / NDCG",
+  s:"Ranking only preserves relative order inside this request - top-2 get the coupon.",
+  f:null,col:"var(--viz-orange)"},
+ {q:"Is this unlike normal?",o:"review priority score",m:"precision@k + audit",
+  s:"An anomaly score is not a fraud probability - it decides who gets reviewed first.",
+  f:function(c){return "score "+((c[2]*1.1)%1).toFixed(2)},col:"var(--viz-teal)"}];
+var g=document.getElementById('rows');
+function render(mi){
+ var M=MODES[mi]; g.innerHTML='';
+ var order=CUST.map(function(c,i){return [c[2],i]}).sort(function(a,b){return b[0]-a[0]});
+ var rank={}; order.forEach(function(p,r){rank[p[1]]=r+1});
+ CUST.forEach(function(c,i){
+  var y=20+i*48;
+  g.innerHTML+='<rect x="6" y="'+(y-16)+'" width="120" height="34" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)"/>'
+   +'<text x="66" y="'+(y+6)+'" text-anchor="middle" font-size="13" font-weight="800" fill="var(--viz-ink)">'+c[0]+'</text>'
+   +'<line x1="132" y1="'+(y+1)+'" x2="240" y2="'+(y+1)+'" stroke="var(--viz-hairline)" stroke-width="2"/>';
+  var out = M.f? M.f(c) : ('rank '+rank[i]+(rank[i]<=2?'  << coupon':''));
+  var hot = (mi===2&&rank[i]<=2)||(mi===1&&c[2]>=0.6)||(mi===0&&c[1]>=100000)||(mi===3&&((c[2]*1.1)%1)>0.7);
+  g.innerHTML+='<rect x="244" y="'+(y-16)+'" width="300" height="34" rx="3" fill="'+(hot?'var(--viz-accent-soft)':'#fff')+'" stroke="'+(hot?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="1.6"/>'
+   +'<text x="258" y="'+(y+6)+'" font-size="13.5" font-weight="700" fill="'+M.col+'">'+out+'</text>';
+ });
+ document.getElementById('q').textContent=M.q;
+ document.getElementById('o').textContent=M.o;
+ document.getElementById('m').textContent=M.m;
+ document.getElementById('story').textContent=M.s;
+ document.querySelectorAll('#tabs button').forEach(function(b,bi){b.setAttribute('aria-pressed',bi===mi?'true':'false')});
+}
+document.querySelectorAll('#tabs button').forEach(function(b,i){b.onclick=function(){render(i)}});
+render(0);})();</script></body></html>

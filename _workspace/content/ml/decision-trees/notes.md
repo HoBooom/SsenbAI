@@ -71,3 +71,7 @@
 
 ## 자료 대비 누락 계수
 - 절: 6/6 · Flow: 60/60(절당 10) · 실습: 12/12 · 설계안: 30/30 (전량 렌더).
+
+## v2 표준 개선 (2026-07-24)
+
+tools/viz DESIGN.md v2 기준으로 레슨을 재정비했다. frames 29종 44장을 vizstyle.py v2 팔레트(Paper & Ink)로 클라우드 재렌더해 전량 교체했고, 인터랙티브 threshold-scan-impurity.html을 v2 완전판(영문 전용, --viz-* 토큰 :root, cut 1–5 스텝 버튼, Gini/entropy readout 카드, 고정 fixture 0 0 0 1 1 1 결정론)으로 전면 재작성했다(파일명·id 유지, chromium pageerror 0 확인). index.json 인터랙티브 항목의 sandbox를 표준 키(allow-scripts, default-src 'none' CSP, max_height_px 520)로 보강했고 외부 참조 0건·allow-same-origin 금지 게이트를 통과했다. 본문 차분 결과 08장 md에는 '주경로와 심화' 콜아웃·(심화) 소제목이 없어 concept.json 이식 대상이 0절이었다. 프론트(src/content·public frames·assets.ts) 동기화 및 content_version 2 반영.

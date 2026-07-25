@@ -1,164 +1,141 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>사고 대응 타임라인 — lineage로 회수</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --ok: #2e7d5b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s2); }
-  button { font-family: inherit; font-size: 12px; color: var(--ink); background: var(--canvas);
-    border: 1px solid var(--hairline); border-radius: 4px; padding: 6px 10px; cursor: pointer; }
-  button:hover { border-color: var(--primary); }
-  button[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
-  svg { display: block; }
-  .seg { stroke: var(--primary); stroke-width: 1.6; }
-  .dot { fill: var(--canvas); stroke: var(--primary); stroke-width: 1.6; }
-  .dot.stop { stroke: var(--warn); fill: rgba(178,59,59,0.1); }
-  .dot.done { fill: rgba(46,125,91,0.14); stroke: var(--ok); }
-  .snum { font-size: 11px; font-weight: 700; fill: var(--primary); text-anchor: middle; dominant-baseline: central; }
-  .snum.stop { fill: var(--warn); } .snum.done { fill: var(--ok); }
-  .scap { font-size: 10px; fill: var(--ink); text-anchor: middle; }
-  .down { font-size: 10px; fill: var(--muted); text-anchor: middle; }
-  .note { font-size: 12px; line-height: 1.5; margin: var(--s2) 0 0; padding: 10px 12px;
-    border: 1px solid var(--hairline); border-left: 3px solid var(--primary); border-radius: 4px; }
-  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: var(--s2); }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
-  th { font-weight: 600; background: #fafafa; }
-  td.n { text-align: center; font-weight: 700; width: 34px; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>사고 대응 타임라인 — lineage로 영향 모델을 찾아 회수</h1>
-  <p class="sub">raw_v1의 한 파티션에 문제가 생기면 lineage로 하류 <b>model_A · model_B · deployment_X</b>를 찾아 중단·재생성·승인합니다. 사고 유형을 바꾸면 필요한 조치와 책임자가 달라집니다. 원본 파일만 지워도 파생 feature·예측 로그가 남을 수 있어 하류 전파가 필요합니다.</p>
+<!DOCTYPE html><!-- purpose: Walk a six-step data-incident response timeline (ticket to approval) for three incident types, showing how lineage finds affected models and what evidence each step leaves. | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Incident response timeline</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+/* per-viz */
+.slider{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:12px;font-weight:700}
+.slider input{flex:0 1 260px;accent-color:var(--viz-primary)}
+.slider .sv{font-variant-numeric:tabular-nums;color:var(--viz-ink-70)}
+.readout{grid-template-columns:repeat(3,1fr)}
+.cell .v.t{font-size:12.5px;font-weight:700;line-height:1.35}
+.seg{stroke:var(--viz-hairline);stroke-width:1.4}
+.seg.done{stroke:var(--viz-teal);stroke-width:1.8}
+.dot{fill:var(--viz-paper);stroke:var(--viz-faint);stroke-width:1.6}
+.dot.done{fill:var(--viz-teal);fill-opacity:.14;stroke:var(--viz-teal)}
+.dot.cur{fill:var(--viz-accent-soft);stroke:var(--viz-accent);stroke-width:2}
+.snum{font-size:11px;font-weight:800;fill:var(--viz-muted);text-anchor:middle;dominant-baseline:central}
+.snum.done{fill:var(--viz-teal)}.snum.cur{fill:var(--viz-accent)}
+.scap{font-size:9.5px;fill:var(--viz-ink);text-anchor:middle}
+.scap.cur{font-weight:800}
+.down{font-size:9px;fill:var(--viz-muted);text-anchor:middle;font-family:ui-monospace,Menlo,monospace}
+.note b{color:var(--viz-ink)}
+</style></head><body>
 
-  <div class="btns" role="group" aria-label="사고 유형 선택">
-    <button data-t="quality" aria-pressed="true">품질</button>
-    <button data-t="rights" aria-pressed="false">권리 변경</button>
-    <button data-t="erasure" aria-pressed="false">삭제 요청</button>
-  </div>
-
-  <svg id="viz" width="760" height="150" viewBox="0 0 760 150" aria-label="티켓 접수부터 승인까지 6단계 사고 대응 타임라인"></svg>
-
-  <div class="note" id="note" aria-live="polite"></div>
-
-  <table>
-    <caption>단계 번호 → 조치 → 책임자 → 증거</caption>
-    <thead><tr><th>#</th><th>조치</th><th>책임자</th><th>증거</th></tr></thead>
-    <tbody id="tbody"></tbody>
-  </table>
+<div class="steps" role="group" aria-label="Incident type">
+  <button data-t="quality" aria-pressed="true">Quality incident</button>
+  <button data-t="rights" aria-pressed="false">Rights withdrawal</button>
+  <button data-t="erasure" aria-pressed="false">Erasure request</button>
 </div>
 
+<div class="slider">
+  <label for="stepRange">Timeline step</label>
+  <input id="stepRange" type="range" min="1" max="6" step="1" value="1" aria-label="Timeline step 1 to 6"/>
+  <span class="sv" id="stepLabel">1 / 6</span>
+</div>
+
+<div class="stage">
+  <svg id="viz" viewBox="0 0 700 104" role="img" aria-label="Six-step incident response timeline from ticket through isolate, trace downstream, halt, rebuild, to approval; completed steps are teal, the current step is highlighted"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">ACTION</div><div class="v t" id="rAct"></div></div>
+  <div class="cell"><div class="k">OWNER</div><div class="v t" id="rOwn"></div></div>
+  <div class="cell"><div class="k">EVIDENCE LEFT</div><div class="v t" id="rEv"></div></div>
+</div>
+
+<p class="note" id="note" aria-live="polite"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
-  var STAGES = ['티켓', '노드 선택', '하류 검색', '중단', '재생성', '승인'];
-  var STATE = ['start', 'start', 'start', 'stop', 'start', 'done'];
-
-  var INC = {
-    quality: {
-      label: '품질',
-      note: '잘못된 원본 파티션 → 예측 신뢰도 붕괴. 파생 정리·feature·label을 재생성하고 재학습합니다.',
-      steps: [
-        { a:'품질 사고 티켓 접수(오염 파티션 2011-03 신고)', r:'data steward', e:'incident ticket #INC-114, 이상치 리포트' },
-        { a:'raw_v1의 해당 파티션 선택·격리', r:'data engineer', e:'lineage 노드 raw_v1, checksum a8fe…eab5' },
-        { a:'하류 model_A·model_B·deployment_X 검색', r:'ML platform', e:'lineage 조회 로그, 소비 artifact 목록' },
-        { a:'deployment_X 서빙 중단, 예측 롤백', r:'MLOps', e:'배포 정지 기록, 롤백 커밋' },
-        { a:'clean→feature→label 재생성 후 재학습', r:'ML engineer', e:'새 checksum·재학습 run ID' },
-        { a:'품질 게이트 통과 확인 후 재승인', r:'data owner', e:'검증 리포트, 승인 서명' }
-      ]
-    },
-    rights: {
-      label: '권리 변경',
-      note: 'license·동의 철회 → 해당 데이터를 뺀 상태로 재구성. 법무·DPO 승인이 중단·재개의 관문입니다.',
-      steps: [
-        { a:'권리 변경 티켓 접수(동의 철회 통지)', r:'legal / DPO', e:'권리 변경 통지서, 티켓 #INC-207' },
-        { a:'철회 대상이 포함된 raw_v1 파티션 선택', r:'data engineer', e:'대상 레코드 범위, lineage 노드' },
-        { a:'하류 model_A·model_B·deployment_X 검색', r:'ML platform', e:'영향 artifact·모델 목록' },
-        { a:'대상 데이터 사용 서빙·학습 즉시 중단', r:'MLOps + legal', e:'중단 승인(legal), 배포 정지 기록' },
-        { a:'철회 데이터 제외 후 feature·모델 재생성', r:'ML engineer', e:'제외 규칙, 재학습 run ID' },
-        { a:'DPO 검토 후 재배포 승인', r:'DPO', e:'권리 검토 결과, 승인 서명' }
-      ]
-    },
-    erasure: {
-      label: '삭제 요청',
-      note: '원본 파일만 지우면 파생 feature·예측 로그가 남습니다. 하류까지 전파해 파생물과 로그를 함께 삭제·증빙합니다.',
-      steps: [
-        { a:'삭제 요청 티켓 접수(right to erasure)', r:'privacy officer', e:'삭제 요청서, 티켓 #INC-333' },
-        { a:'대상 레코드가 든 raw_v1 파티션 선택', r:'data engineer', e:'대상 CustomerID 범위, lineage 노드' },
-        { a:'하류 파생 feature·예측 로그·model_A·model_B·deployment_X 검색', r:'ML platform', e:'파생물·로그 위치 목록' },
-        { a:'서빙 중단 + 예측 로그 접근 차단', r:'MLOps', e:'서빙 정지, 로그 격리 기록' },
-        { a:'raw 파티션·파생 feature·로그 삭제 후 재생성', r:'data engineer', e:'삭제 잡 로그, 재생성 checksum' },
-        { a:'삭제 완료 증빙 승인(감사 대응)', r:'privacy officer', e:'삭제 증빙서, 감사 로그, 승인 서명' }
-      ]
-    }
-  };
-  var cur = 'quality';
-
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var a in attrs) e.setAttribute(a, attrs[a]);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-
-  function draw() {
-    var svg = document.getElementById('viz');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var xs = [70, 200, 330, 460, 590, 700], y = 56, R = 18;
-    for (var i = 0; i < STAGES.length - 1; i++)
-      svg.appendChild(el('line', { x1: xs[i]+R, y1: y, x2: xs[i+1]-R, y2: y, 'class':'seg' }));
-    for (var s = 0; s < STAGES.length; s++) {
-      var st = STATE[s];
-      svg.appendChild(el('circle', { cx: xs[s], cy: y, r: R, 'class':'dot' + (st==='stop'?' stop':st==='done'?' done':'') }));
-      svg.appendChild(el('text', { x: xs[s], y: y, 'class':'snum' + (st==='stop'?' stop':st==='done'?' done':'') }, String(s+1)));
-      svg.appendChild(el('text', { x: xs[s], y: y + 34, 'class':'scap' }, STAGES[s]));
-      if (s === 2)
-        svg.appendChild(el('text', { x: xs[s], y: y + 48, 'class':'down' }, 'model_A·model_B·deployment_X'));
-    }
-    svg.appendChild(el('text', { x: 70, y: 20, 'class':'scap', style:'font-weight:700' }, INC[cur].label + ' 사고'));
-  }
-
-  function refresh() {
-    draw();
-    document.getElementById('note').textContent = INC[cur].note;
-    var tb = document.getElementById('tbody'); tb.innerHTML = '';
-    INC[cur].steps.forEach(function (st, i) {
-      var tr = el('tr', {});
-      tr.appendChild(el('td', { 'class':'n' }, String(i+1)));
-      tr.appendChild(el('td', {}, st.a));
-      tr.appendChild(el('td', {}, st.r));
-      tr.appendChild(el('td', {}, st.e));
-      tb.appendChild(tr);
-    });
-    var btns = document.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++)
-      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-t') === cur ? 'true' : 'false');
-  }
-
-  (function () {
-    var btns = document.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++)
-      btns[i].addEventListener('click', function () { cur = this.getAttribute('data-t'); refresh(); });
-    refresh();
-  })();
+var NS='http://www.w3.org/2000/svg';
+var STAGES=['Ticket','Isolate node','Trace downstream','Halt','Rebuild','Approve'];
+var INC={
+ quality:{
+  label:'Quality incident',
+  note:'A corrupted raw partition breaks prediction trust downstream: clean, feature and label artifacts are rebuilt and the models retrained.',
+  steps:[
+   {a:'Quality incident ticket filed: contaminated partition 2011-03',r:'data steward',e:'ticket #INC-114, outlier report'},
+   {a:'Isolate the affected raw_v1 partition',r:'data engineer',e:'lineage node raw_v1, checksum a8fe…eab5'},
+   {a:'Trace downstream consumers via lineage',r:'ML platform',e:'lineage query log, consumer artifact list'},
+   {a:'Halt deployment_X serving, roll back predictions',r:'MLOps',e:'deploy-stop record, rollback commit'},
+   {a:'Rebuild clean, features, labels; retrain models',r:'ML engineer',e:'new checksums, retrain run ID'},
+   {a:'Re-approve after the quality gate passes',r:'data owner',e:'validation report, sign-off'}
+  ]},
+ rights:{
+  label:'Rights withdrawal',
+  note:'A license change or consent withdrawal means rebuilding without the withdrawn records; legal/DPO approval gates both the halt and the restart.',
+  steps:[
+   {a:'Rights-change ticket filed: consent withdrawn',r:'legal / DPO',e:'withdrawal notice, ticket #INC-207'},
+   {a:'Select raw_v1 partitions holding withdrawn records',r:'data engineer',e:'record range, lineage node'},
+   {a:'Trace downstream consumers via lineage',r:'ML platform',e:'affected artifact and model list'},
+   {a:'Halt serving and training that use the data',r:'MLOps + legal',e:'legal halt approval, deploy-stop record'},
+   {a:'Rebuild features and models without withdrawn data',r:'ML engineer',e:'exclusion rule, retrain run ID'},
+   {a:'DPO review, then re-release approval',r:'DPO',e:'rights review result, sign-off'}
+  ]},
+ erasure:{
+  label:'Erasure request',
+  note:'Deleting only the source file is not erasure: derived features and prediction logs survive, so deletion must propagate down the lineage with evidence.',
+  steps:[
+   {a:'Erasure request ticket filed (right to erasure)',r:'privacy officer',e:'erasure request, ticket #INC-333'},
+   {a:'Select raw_v1 partitions holding target records',r:'data engineer',e:'target CustomerID range, lineage node'},
+   {a:'Trace derived features, prediction logs, models',r:'ML platform',e:'derived-artifact and log locations'},
+   {a:'Halt serving, block access to prediction logs',r:'MLOps',e:'serving stop, log quarantine record'},
+   {a:'Delete raw partition, derived features, logs; rebuild',r:'data engineer',e:'deletion job log, rebuilt checksums'},
+   {a:'Approve deletion evidence (audit-ready)',r:'privacy officer',e:'deletion certificate, audit log, sign-off'}
+  ]}
+};
+var cur='quality',step=1;
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+function draw(){
+ var svg=document.getElementById('viz');
+ while(svg.firstChild)svg.removeChild(svg.firstChild);
+ var xs=[52,171,290,409,528,647],y=36,R=15;
+ for(var i=0;i<xs.length-1;i++)
+  svg.appendChild(el('line',{x1:xs[i]+R,y1:y,x2:xs[i+1]-R,y2:y,'class':'seg'+(i<step-1?' done':'')}));
+ for(var s=0;s<STAGES.length;s++){
+  var st=(s+1<step)?'done':(s+1===step)?'cur':'';
+  svg.appendChild(el('circle',{cx:xs[s],cy:y,r:R,'class':'dot'+(st?' '+st:'')}));
+  svg.appendChild(el('text',{x:xs[s],y:y,'class':'snum'+(st?' '+st:'')},String(s+1)));
+  svg.appendChild(el('text',{x:xs[s],y:y+30,'class':'scap'+(st==='cur'?' cur':'')},STAGES[s]));
+  if(s===2)svg.appendChild(el('text',{x:xs[s],y:y+44,'class':'down'},'model_A · model_B · deployment_X'));
+ }
+}
+function refresh(){
+ draw();
+ var inc=INC[cur],sd=inc.steps[step-1];
+ document.getElementById('rAct').textContent=sd.a;
+ document.getElementById('rOwn').textContent=sd.r;
+ document.getElementById('rEv').textContent=sd.e;
+ document.getElementById('stepLabel').textContent=step+' / 6';
+ document.getElementById('note').innerHTML='<b>'+inc.label+'</b> — '+inc.note+
+  ' Step '+step+' of 6 ('+STAGES[step-1]+'): '+sd.a+'.';
+ var btns=document.querySelectorAll('.steps button');
+ for(var i=0;i<btns.length;i++)btns[i].setAttribute('aria-pressed',btns[i].getAttribute('data-t')===cur?'true':'false');
+}
+(function(){
+ var btns=document.querySelectorAll('.steps button');
+ for(var i=0;i<btns.length;i++)btns[i].addEventListener('click',function(){cur=this.getAttribute('data-t');refresh();});
+ document.getElementById('stepRange').addEventListener('input',function(){step=parseInt(this.value,10);refresh();});
+ refresh();
+})();
 </script>
-</body>
-</html>
+</body></html>

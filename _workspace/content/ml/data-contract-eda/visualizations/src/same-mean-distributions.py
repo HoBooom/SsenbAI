@@ -16,8 +16,8 @@ import numpy as np
 plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["axes.unicode_minus"] = False
 
-CANVAS = "#ffffff"; INK = "#1a1a1a"; PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"; MUTED = "#6b7280"; FAINT = "#d3d8e0"
+CANVAS = "#ffffff"; INK = "#37352f"; PRIMARY = "#2a6fdb"; PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"; MUTED = "#787774"; FAINT = "#D3D1CB"
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "same-mean-distributions"
 
@@ -28,7 +28,7 @@ DISTS = {
     "bimodal": np.array([2, 3, 4, 5, 6, 34, 35, 36, 37, 38]),
 }
 BINS = np.arange(0, 121, 10)
-STAT = {"mean": ("mean", PRIMARY), "median": ("median", ORANGE), "p90": ("p90", "#b23b3b")}
+STAT = {"mean": ("mean", PRIMARY), "median": ("median", ORANGE), "p90": ("p90", "#EB5757")}
 
 
 def stat_val(arr, which):

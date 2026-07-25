@@ -1,157 +1,113 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>스키마 diff — 정책에 따라 통과/중단이 달라진다</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: var(--color-warn, #b23b3b);
-    --ok: var(--color-ok, #2e7d5b);
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
-  }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .btns { display: flex; gap: var(--s1); flex-wrap: wrap; margin-bottom: var(--s2); align-items: center; }
-  .btns > span { font-size: 12px; color: var(--muted); }
-  button {
-    font-family: var(--mono); font-size: 12px; padding: 6px 12px;
-    border: 1px solid var(--hairline); border-radius: 4px;
-    background: var(--canvas); color: var(--muted); cursor: pointer;
-  }
-  button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 700; }
-  svg { display: block; }
-  .verdict { font-size: 14px; font-weight: 700; margin: var(--s2) 0 0; }
-  ul.a11y { margin: var(--s3) 0 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.5; }
-  ul.a11y li { border: 1px solid var(--hairline); border-radius: 4px; padding: 8px 10px; margin-bottom: 6px; }
-  ul.a11y .sym { font-family: var(--mono); font-weight: 700; margin-right: 6px; }
-  ul.a11y .pass { color: var(--ok); font-weight: 700; }
-  ul.a11y .block { color: var(--warn); font-weight: 700; }
-  caption { text-align: left; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>스키마 diff — 정책에 따라 통과/중단이 달라진다</h1>
-  <p class="sub">계약 <b>v1</b>과 관측된 <b>v2</b>를 나란히 놓고 열 추가(<span style="font-family:var(--mono)">+</span>) · 삭제(<span style="font-family:var(--mono)">−</span>) · 변경(<span style="font-family:var(--mono)">~</span>)을 표시합니다. 호환 정책을 <b>strict</b>와 <b>forward-compatible</b>로 바꾸면 각 변화의 통과/중단이 달라집니다. nullable 새 열은 허용되지만, 필수 키 삭제와 ID 의미 변경은 중단됩니다.</p>
+<!-- purpose: diff yesterday's contract schema against today's observed schema and show how the compatibility policy flips each change between pass and block | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Schema diff: yesterday vs today</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.readout{grid-template-columns:repeat(3,1fr)}
+</style></head><body>
 
-  <div class="btns" role="group" aria-label="호환 정책 선택">
-    <span>정책</span>
-    <button id="pol-strict" aria-pressed="true" onclick="pick('strict')">strict</button>
-    <button id="pol-fwd" aria-pressed="false" onclick="pick('fwd')">forward-compatible</button>
-  </div>
-
-  <svg id="diff" width="720" height="250" viewBox="0 0 720 250" aria-label="v1 계약과 v2 관측 스키마의 diff, 각 변화의 통과/중단 판정"></svg>
-  <p class="verdict" id="overall" aria-live="polite"></p>
-
-  <ul class="a11y" id="a11y" aria-label="색 없이 읽는 변화 목록"></ul>
+<div class="steps" role="group" aria-label="Compatibility policy">
+  <button id="p-strict" aria-pressed="true" onclick="pick('strict')">strict (no drift)</button>
+  <button id="p-fwd" aria-pressed="false" onclick="pick('fwd')">forward-compatible</button>
 </div>
 
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-teal)"></span>+ added</span>
+  <span><span class="sw" style="background:var(--viz-orange)"></span>&#8722; removed</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span>~ changed</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>BLOCK</span>
+</div>
+
+<div class="stage">
+  <svg id="diff" viewBox="0 0 700 226" role="img" aria-label="Diff between yesterday's contract schema and today's observed schema, with a pass or block verdict per change under the selected policy"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">PASS</div><div class="v" id="ro-pass" style="color:var(--viz-teal)"></div></div>
+  <div class="cell"><div class="k">BLOCK</div><div class="v" id="ro-block" style="color:var(--viz-accent)"></div></div>
+  <div class="cell"><div class="k">DEPLOY VERDICT</div><div class="v" id="ro-verdict"></div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
-  var DIFFS = [
-    { sym: '+', v1: '—', v2: 'congestion_surcharge : float, nullable', desc: '선택(nullable) 열 추가',
-      strict: false, fwd: true,
-      reason_strict: 'strict 정책은 어떤 스키마 변화도 통과시키지 않습니다.',
-      reason_fwd: '추가된 nullable 열은 기존 소비자를 깨지 않아 허용됩니다.' },
-    { sym: '~', v1: 'PULocationID : int64', v2: 'PULocationID : object(str)', desc: 'ID dtype 변경 (int → str)',
-      strict: false, fwd: false,
-      reason_strict: 'strict 정책은 어떤 스키마 변화도 통과시키지 않습니다.',
-      reason_fwd: '키의 의미·조인 방식이 바뀌어 하위 호환이 불가능하므로 중단합니다.' },
-    { sym: '+', v1: 'payment_type ∈ {1..5}', v2: 'payment_type ∈ {1..6}', desc: '결제 범주 확장 (6 신규)',
-      strict: false, fwd: true,
-      reason_strict: 'strict 정책은 어떤 스키마 변화도 통과시키지 않습니다.',
-      reason_fwd: '열려 있는 범주에 값 하나를 더하는 확장은 허용됩니다.' },
-    { sym: '−', v1: 'trip_id : int64 (required)', v2: '— (삭제됨)', desc: '필수 키 삭제',
-      strict: false, fwd: false,
-      reason_strict: 'strict 정책은 어떤 스키마 변화도 통과시키지 않습니다.',
-      reason_fwd: '필수 식별자가 사라져 조인·중복 판정이 불가능하므로 중단합니다.' }
-  ];
+var NS='http://www.w3.org/2000/svg';
+var DIFFS=[
+  {sym:'+',y:'—',t:'congestion_surcharge : float, nullable',desc:'new optional (nullable) column',
+   strict:false,fwd:true},
+  {sym:'~',y:'PULocationID : int64',t:'PULocationID : object (str)',desc:'key dtype changed, int to str',
+   strict:false,fwd:false},
+  {sym:'+',y:'payment_type in {1..5}',t:'payment_type in {1..6}',desc:'category set extended (new code 6)',
+   strict:false,fwd:true},
+  {sym:'−',y:'trip_id : int64, required',t:'— (column dropped)',desc:'required key removed',
+   strict:false,fwd:false}
+];
+var SYMC={'+':'var(--viz-teal)','−':'var(--viz-orange)','~':'var(--viz-primary)'};
 
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-  function passOf(d, pol) { return pol === 'strict' ? d.strict : d.fwd; }
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+function passOf(d,pol){return pol==='strict'?d.strict:d.fwd;}
 
-  var symColor = { '+': 'var(--ok)', '−': 'var(--warn)', '~': 'var(--primary)' };
+function render(pol){
+  var svg=document.getElementById('diff');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  svg.appendChild(el('text',{x:58,y:14,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)'},'yesterday (contract v1)'));
+  svg.appendChild(el('text',{x:336,y:14,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)'},'today (observed v2)'));
+  svg.appendChild(el('text',{x:644,y:14,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle'},'verdict'));
 
-  function render(pol) {
-    var svg = document.getElementById('diff');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    // 컬럼 헤더
-    svg.appendChild(el('text', { x: 60, y: 16, 'font-size': 12, fill: 'var(--muted)', 'font-weight': 600 }, '계약 v1'));
-    svg.appendChild(el('text', { x: 330, y: 16, 'font-size': 12, fill: 'var(--muted)', 'font-weight': 600 }, '관측 v2'));
-    svg.appendChild(el('text', { x: 640, y: 16, 'font-size': 12, fill: 'var(--muted)', 'font-weight': 600, 'text-anchor': 'middle' }, '판정'));
-
-    var y0 = 28, rh = 52;
-    for (var i = 0; i < DIFFS.length; i++) {
-      var d = DIFFS[i];
-      var y = y0 + i * rh;
-      var pass = passOf(d, pol);
-      var sc = symColor[d.sym];
-      // 기호 뱃지
-      svg.appendChild(el('rect', { x: 20, y: y + 10, width: 24, height: 24, rx: 4, fill: sc, 'fill-opacity': 0.12, stroke: sc, 'stroke-width': 1.3 }));
-      svg.appendChild(el('text', { x: 32, y: y + 27, 'font-family': 'var(--mono)', 'font-size': 15, 'font-weight': 700, fill: sc, 'text-anchor': 'middle' }, d.sym));
-      // v1
-      svg.appendChild(el('text', { x: 56, y: y + 20, 'font-family': 'var(--mono)', 'font-size': 11, fill: 'var(--ink)' }, d.v1));
-      // v2
-      svg.appendChild(el('text', { x: 330, y: y + 20, 'font-family': 'var(--mono)', 'font-size': 11, fill: 'var(--ink)' }, d.v2));
-      // desc
-      svg.appendChild(el('text', { x: 56, y: y + 37, 'font-size': 11, fill: 'var(--muted)' }, d.desc));
-      // 판정 배지
-      var pc = pass ? 'var(--ok)' : 'var(--warn)';
-      svg.appendChild(el('rect', { x: 588, y: y + 10, width: 104, height: 26, rx: 4, fill: pc, 'fill-opacity': 0.1, stroke: pc, 'stroke-width': 1.3 }));
-      svg.appendChild(el('text', { x: 640, y: y + 27, 'font-size': 12, 'font-weight': 700, fill: pc, 'text-anchor': 'middle' }, pass ? 'PASS' : 'BLOCK'));
-      // 구분선
-      if (i < DIFFS.length - 1) svg.appendChild(el('line', { x1: 20, y1: y + rh - 3, x2: 700, y2: y + rh - 3, stroke: 'var(--hairline)', 'stroke-width': 1 }));
-    }
-
-    // 전체 판정
-    var anyBlock = DIFFS.some(function (d) { return !passOf(d, pol); });
-    var ov = document.getElementById('overall');
-    ov.textContent = '전체 판정 (' + (pol === 'strict' ? 'strict' : 'forward-compatible') + '): ' + (anyBlock ? 'BLOCK — 배포 중단' : 'PASS');
-    ov.style.color = anyBlock ? 'var(--warn)' : 'var(--ok)';
-
-    // 접근성 목록
-    var ul = document.getElementById('a11y');
-    ul.innerHTML = '';
-    for (var j = 0; j < DIFFS.length; j++) {
-      var dd = DIFFS[j];
-      var pj = passOf(dd, pol);
-      var li = document.createElement('li');
-      var reason = pol === 'strict' ? dd.reason_strict : dd.reason_fwd;
-      li.innerHTML = '<span class="sym">' + dd.sym + '</span>' + dd.desc +
-        ' — <span class="' + (pj ? 'pass' : 'block') + '">' + (pj ? 'PASS' : 'BLOCK') + '</span>. ' + reason;
-      ul.appendChild(li);
-    }
-    var liAll = document.createElement('li');
-    liAll.innerHTML = '<b>전체</b>: ' + (anyBlock ? '<span class="block">BLOCK</span> — 중단 항목이 하나라도 있으면 배포를 막습니다.' : '<span class="pass">PASS</span>');
-    ul.appendChild(liAll);
+  var passN=0,blockN=0;
+  var y0=26,rh=50;
+  for(var i=0;i<DIFFS.length;i++){
+    var d=DIFFS[i],y=y0+i*rh,pass=passOf(d,pol),sc=SYMC[d.sym];
+    if(pass)passN++;else blockN++;
+    svg.appendChild(el('rect',{x:16,y:y+8,width:24,height:24,rx:3,fill:sc,'fill-opacity':.12,stroke:sc,'stroke-width':1.2}));
+    svg.appendChild(el('text',{x:28,y:y+25,'font-family':'ui-monospace,Menlo,monospace','font-size':14,'font-weight':700,fill:sc,'text-anchor':'middle'},d.sym));
+    svg.appendChild(el('text',{x:58,y:y+18,'font-family':'ui-monospace,Menlo,monospace','font-size':11,fill:'var(--viz-ink)'},d.y));
+    svg.appendChild(el('text',{x:336,y:y+18,'font-family':'ui-monospace,Menlo,monospace','font-size':11,fill:'var(--viz-ink)'},d.t));
+    svg.appendChild(el('text',{x:58,y:y+34,'font-size':11,fill:'var(--viz-muted)'},d.desc));
+    var pc=pass?'var(--viz-teal)':'var(--viz-accent)';
+    svg.appendChild(el('rect',{x:596,y:y+8,width:96,height:25,rx:3,fill:pc,'fill-opacity':.1,stroke:pc,'stroke-width':1.3}));
+    svg.appendChild(el('text',{x:644,y:y+25,'font-size':12,'font-weight':700,fill:pc,'text-anchor':'middle'},pass?'PASS':'BLOCK'));
+    if(i<DIFFS.length-1)svg.appendChild(el('line',{x1:16,y1:y+rh-6,x2:692,y2:y+rh-6,stroke:'var(--viz-hairline)','stroke-width':1}));
   }
 
-  function pick(pol) {
-    document.getElementById('pol-strict').setAttribute('aria-pressed', pol === 'strict' ? 'true' : 'false');
-    document.getElementById('pol-fwd').setAttribute('aria-pressed', pol === 'fwd' ? 'true' : 'false');
-    render(pol);
-  }
+  document.getElementById('ro-pass').textContent=passN;
+  document.getElementById('ro-block').textContent=blockN;
+  var vd=document.getElementById('ro-verdict');
+  vd.textContent=blockN>0?'BLOCK':'PASS';
+  vd.style.color=blockN>0?'var(--viz-accent)':'var(--viz-teal)';
 
-  render('strict');
+  var notes={
+    strict:'Under strict policy every drift blocks the pipeline — even the harmless nullable column and the new payment code. Safe, but it turns routine additive changes into deploy stoppages and trains people to ignore alerts.',
+    fwd:'Forward-compatible lets additive changes through: the nullable column and the new category code pass. But the key dtype change and the dropped required key still block — no policy can wave through changes that break joins and identity. One BLOCK is enough to stop the deploy.'
+  };
+  document.getElementById('note').textContent=notes[pol];
+}
+
+function pick(pol){
+  document.getElementById('p-strict').setAttribute('aria-pressed',pol==='strict'?'true':'false');
+  document.getElementById('p-fwd').setAttribute('aria-pressed',pol==='fwd'?'true':'false');
+  render(pol);
+}
+render('strict');
 </script>
-</body>
-</html>
+</body></html>

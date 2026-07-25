@@ -1,44 +1,85 @@
-<!-- robustness-model-card-v2 (section robustness-model-card). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="robustness_model_card_v2_root">
-<style>
-  #robustness_model_card_v2_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #robustness_model_card_v2_root *{box-sizing:border-box;}
-  #robustness_model_card_v2_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #robustness_model_card_v2_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #robustness_model_card_v2_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #robustness_model_card_v2_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #robustness_model_card_v2_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #robustness_model_card_v2_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #robustness_model_card_v2_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #robustness_model_card_v2_root table.cmp th,#robustness_model_card_v2_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #robustness_model_card_v2_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #robustness_model_card_v2_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #robustness_model_card_v2_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #robustness_model_card_v2_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>잡음 구름과 체계적 이동</h2>
-<p class="sub">무작위 흔들림과 한 방향 이동은 경계에 다르게 작용합니다. 종류를 전환하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">원본</button><button data-i="1" aria-pressed="false">등방성 잡음</button><button data-i="2" aria-pressed="false">체계적 shift</button></div>
-<div class="content" id="robustness_model_card_v2_root_c"></div>
-<div class="cap" id="robustness_model_card_v2_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"120\" y1=\"320\" x2=\"840\" y2=\"320\" stroke=\"#6b7280\" stroke-width=\"1\"/><line x1=\"480\" y1=\"40\" x2=\"480\" y2=\"320\" stroke=\"#6b7280\" stroke-width=\"1\"/><line x1=\"210.0\" y1=\"387.0\" x2=\"750.0\" y2=\"-27.0\" stroke=\"#e3e7ee\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/><text x=\"150\" y=\"60\" font-size=\"13\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">결정 경계(점선) · 파랑=원본, 주황=변형</text><circle cx=\"300.0\" cy=\"272.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"390.0\" cy=\"306.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"345.0\" cy=\"157.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"525.0\" cy=\"249.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"600.0\" cy=\"134.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"660.0\" cy=\"65.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"435.0\" cy=\"99.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"570.0\" cy=\"318.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"690.0\" cy=\"157.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"270.0\" cy=\"122.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"495.0\" cy=\"53.499999999999986\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"615.0\" cy=\"214.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><text x=\"150\" y=\"345\" font-size=\"13\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"700\">원본 분포</text></svg>",c:"stress 전 원본 점 분포입니다."},{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"120\" y1=\"320\" x2=\"840\" y2=\"320\" stroke=\"#6b7280\" stroke-width=\"1\"/><line x1=\"480\" y1=\"40\" x2=\"480\" y2=\"320\" stroke=\"#6b7280\" stroke-width=\"1\"/><line x1=\"210.0\" y1=\"387.0\" x2=\"750.0\" y2=\"-27.0\" stroke=\"#e3e7ee\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/><text x=\"150\" y=\"60\" font-size=\"13\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">결정 경계(점선) · 파랑=원본, 주황=변형</text><circle cx=\"300.0\" cy=\"272.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"268.5\" cy=\"247.85000000000002\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"390.0\" cy=\"306.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"408.75\" cy=\"320.875\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"345.0\" cy=\"157.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"350.25\" cy=\"161.025\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"525.0\" cy=\"249.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"489.75\" cy=\"221.975\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"600.0\" cy=\"134.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"613.5\" cy=\"144.35\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"660.0\" cy=\"65.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"633.0\" cy=\"44.30000000000001\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"435.0\" cy=\"99.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"397.5\" cy=\"70.75\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"570.0\" cy=\"318.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"537.0\" cy=\"292.7\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"690.0\" cy=\"157.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"655.5\" cy=\"130.55\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"270.0\" cy=\"122.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"294.75\" cy=\"141.475\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"495.0\" cy=\"53.499999999999986\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"487.5\" cy=\"47.74999999999997\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"615.0\" cy=\"214.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"618.0\" cy=\"216.8\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><text x=\"150\" y=\"345\" font-size=\"13\" text-anchor=\"start\" fill=\"#e8730c\" font-weight=\"700\">등방성 잡음: 점이 사방으로 조금씩 흩어짐 (평균 0)</text></svg>",c:"평균 0 잡음은 점을 사방으로 흩뜨리지만 중심은 유지합니다."},{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"120\" y1=\"320\" x2=\"840\" y2=\"320\" stroke=\"#6b7280\" stroke-width=\"1\"/><line x1=\"480\" y1=\"40\" x2=\"480\" y2=\"320\" stroke=\"#6b7280\" stroke-width=\"1\"/><line x1=\"210.0\" y1=\"387.0\" x2=\"750.0\" y2=\"-27.0\" stroke=\"#e3e7ee\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/><text x=\"150\" y=\"60\" font-size=\"13\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">결정 경계(점선) · 파랑=원본, 주황=변형</text><circle cx=\"300.0\" cy=\"272.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"405.0\" cy=\"272.0\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"390.0\" cy=\"306.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"495.0\" cy=\"306.5\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"345.0\" cy=\"157.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"450.0\" cy=\"157.0\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"525.0\" cy=\"249.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"630.0\" cy=\"249.0\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"600.0\" cy=\"134.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"705.0\" cy=\"134.0\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"660.0\" cy=\"65.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"765.0\" cy=\"65.0\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"435.0\" cy=\"99.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"540.0\" cy=\"99.5\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"570.0\" cy=\"318.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"675.0\" cy=\"318.0\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"690.0\" cy=\"157.0\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"795.0\" cy=\"157.0\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"270.0\" cy=\"122.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"375.0\" cy=\"122.5\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"495.0\" cy=\"53.499999999999986\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"600.0\" cy=\"53.499999999999986\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"615.0\" cy=\"214.5\" r=\"5\" fill=\"#9db8dd\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"720.0\" cy=\"214.5\" r=\"5\" fill=\"#e8730c\" stroke=\"none\" stroke-width=\"0\"/><text x=\"150\" y=\"345\" font-size=\"13\" text-anchor=\"start\" fill=\"#e8730c\" font-weight=\"700\">체계적 shift: 모든 점이 한 방향(+x)으로 이동 → 경계 넘김 증가</text></svg>",c:"일정 오프셋은 모든 점을 한 방향으로 밀어 경계를 넘기는 점이 늘어납니다 — 잡음과 다릅니다."}];
-  var root=document.getElementById("robustness_model_card_v2_root");
-  var c=document.getElementById("robustness_model_card_v2_root_c");
-  var cap=document.getElementById("robustness_model_card_v2_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: contrast mean-zero noise (points scatter both ways, margin roughly kept) with a systematic shift (all points move one direction, class margin collapses) around a fixed decision boundary. Data: hardcoded fixture, deterministic; no randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Noise cloud vs systematic shift</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;color:var(--viz-ink-70)}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Failure modes</div>
+<h1>Noise cloud vs systematic shift</h1>
+<div class="steps" id="tabs" role="group" aria-label="perturbation type"></div>
+<div class="legend"><span><span class="sw" style="background:var(--viz-primary)"></span>original</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>perturbed</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>crossed boundary</span>
+<span><span class="sw" style="background:none;border-top:2px dashed var(--viz-ink);border-radius:0;height:0;width:16px;margin-top:5px"></span>decision boundary</span></div>
+<div class="stage"><svg viewBox="0 0 700 232" role="img" aria-label="scatter of points around a decision boundary"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">move direction</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">points on wrong side</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">mean margin, class A</div><div class="v" id="r2">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+var P=[[300,272],[390,306.5],[345,157],[525,249],[600,134],[660,65],[435,99.5],[570,318],[690,157],[270,122.5],[495,53.5],[615,214.5]];
+var NO=[[-31.5,-24.15],[18.75,14.375],[5.25,4.025],[-35.25,-27.025],[13.5,10.35],[-27,-20.7],[-37.5,-28.75],[-33,-25.3],[-34.5,-26.45],[24.75,18.975],[-7.5,-5.75],[3,2.3]];
+var SH=[105,0];
+var DIR=['none','random, mean ~ 0','all +x'];
+var NOTES=[
+ 'Twelve points sit on both sides of a fixed decision boundary. Class A is the group left of the line - its distance to the line is its safety margin.',
+ 'Mean-zero noise scatters points in every direction. Crossings are rare and random, and the average class-A margin barely changes: the cloud gets fuzzy but stays put.',
+ 'A systematic shift (unit change, sensor drift) pushes every point the same way (+x). The class-A margin collapses toward the boundary - a very different failure mode than noise, at a similar per-point distance.'];
+function sx(x){return 20+(x-120)*660/720}
+function sy(y){return 12+(y-40)*208/280}
+function f(x,y){return y-(387-(414/540)*(x-210))}
+function pert(m,i){var p=P[i];if(m===1)return[p[0]+NO[i][0],p[1]+NO[i][1]];if(m===2)return[p[0]+SH[0],p[1]+SH[1]];return p}
+function xAt(y){return 210+(387-y)*540/414}
+function render(m){
+ var g='<line x1="'+sx(xAt(330))+'" y1="'+sy(330)+'" x2="'+sx(xAt(30))+'" y2="'+sy(30)+'" stroke="var(--viz-ink)" stroke-width="1.5" stroke-dasharray="6 5"/>'
+  +'<text x="'+(sx(xAt(330))-6)+'" y="'+(sy(330)-4)+'" font-size="10.5" text-anchor="end" fill="var(--viz-muted)">class A</text>'
+  +'<text x="'+(sx(xAt(330))+10)+'" y="'+(sy(330)-4)+'" font-size="10.5" fill="var(--viz-muted)">class B</text>'
+  +'<text x="692" y="228" font-size="10.5" text-anchor="end" fill="var(--viz-muted)">feature x1</text>';
+ var wrong=0,marg=0,nA=0;
+ P.forEach(function(p,i){
+  var q=pert(m,i),base=f(p[0],p[1]),now=f(q[0],q[1]),crossed=(base<0)!==(now<0);
+  if(base<0){nA++;marg+=-now;}
+  if(crossed)wrong++;
+  if(m>0){g+='<line x1="'+sx(p[0])+'" y1="'+sy(p[1])+'" x2="'+sx(q[0])+'" y2="'+sy(q[1])+'" stroke="var(--viz-hairline)" stroke-width="1"/>'
+   +'<circle cx="'+sx(p[0])+'" cy="'+sy(p[1])+'" r="8" fill="var(--viz-primary)" opacity="0.28"/>'
+   +'<circle cx="'+sx(q[0])+'" cy="'+sy(q[1])+'" r="8" fill="'+(crossed?'var(--viz-accent)':'var(--viz-orange)')+'" stroke="#fff" stroke-width="2"/>';}
+  else{g+='<circle cx="'+sx(p[0])+'" cy="'+sy(p[1])+'" r="8" fill="var(--viz-primary)" stroke="#fff" stroke-width="2"/>';}
+ });
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('r0').textContent=DIR[m];
+ var w=document.getElementById('r1');w.textContent=wrong+' / 12';
+ w.style.color=wrong>0?'var(--viz-accent)':'var(--viz-ink)';
+ document.getElementById('r2').textContent=(marg/nA).toFixed(0)+' px';
+ document.getElementById('story').textContent=NOTES[m];
+}
+var t=document.getElementById('tabs');
+['original','isotropic noise','systematic shift'].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script></body></html>

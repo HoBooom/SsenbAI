@@ -1,6 +1,6 @@
 # 시각자료 렌더 환경 (tools/viz)
 
-수학 트랙 `type:"frames"` 시각자료(content-schema §6.1, math-track §4·§5)를 렌더하는
+수학 트랙 2D 정적 `type:"frames"` 시각자료(content-schema §6.1, math-track §4·§5)를 렌더하는
 **전용 파이썬 환경**. Manim(기하 애니메이션)과 matplotlib(단순 2D 플롯)를 한 곳에 담아,
 모든 viz 소스(`_workspace/content/*/visualizations/src/*.py`)를 이 인터프리터로 렌더한다.
 
@@ -33,4 +33,5 @@ LaTeX 없이도 `Text`(유니코드 라벨)와 모든 기하 객체는 정상 �
 
 ## 주의
 - `.venv/`는 gitignore 대상(용량). 소스(`.py`)와 산출 프레임(`.webp`)만 커밋한다.
-- 팔레트는 소스에 상수로 고정: CANVAS `#ffffff` · INK `#1d1d1f` · PRIMARY `#0066cc` · MUTED `#86868b`.
+- 팔레트는 `vizstyle.py` 상수를 import해 사용(v2 Paper&Ink: INK `#37352f` · PRIMARY `#2a6fdb` · ACCENT `#EB5757` — DESIGN.md §2). 소스에 hex 하드코딩 금지.
+- **3D는 이 환경(matplotlib/Manim)으로 만들지 않는다** — `tools/viz/plotly3d.py`(Plotly WebGL·자동 회전, DESIGN.md §5)를 사용. `pip install plotly` 필요.

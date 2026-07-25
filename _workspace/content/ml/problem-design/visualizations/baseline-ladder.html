@@ -1,150 +1,51 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>baseline ladder — 후보 모델이 넘어야 할 기준선</title>
-<style>
-  :root {
-    --canvas: #ffffff; --ink: #1d1d1f; --primary: #0066cc; --primary-fill: #dbe9fb;
-    --orange: #e8730c; --orange-fill: #fce4cf; --muted: #6b7280; --faint: #d3d8e0;
-    --hair: #e0e0e0;
-    --font: system-ui, -apple-system, "SF Pro Text", Inter, "Pretendard", sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: 12px 16px; max-width: 720px; margin: 0 auto; }
-  h1 { font-size: 16px; font-weight: 700; margin: 0 0 3px; }
-  p.sub { font-size: 12px; color: var(--muted); margin: 0 0 8px; line-height: 1.4; }
-  .btns { display: flex; gap: 6px; margin: 0 0 6px; flex-wrap: wrap; align-items: center; }
-  .btns .lbl { font-size: 11px; color: var(--muted); margin-right: 2px; }
-  button { font-family: var(--font); font-size: 11px; padding: 5px 9px; border-radius: 4px;
-    border: 1px solid var(--hair); background: var(--canvas); color: var(--ink); cursor: pointer; }
-  button[aria-pressed="true"] { border-color: var(--orange); background: var(--orange); color: #fff; font-weight: 600; }
-  svg { display: block; width: 100%; height: auto; }
-  .readout { font-size: 12px; margin-top: 6px; padding: 7px 10px; border: 1px solid var(--hair);
-    border-radius: 5px; background: #fafbfc; line-height: 1.45; }
-  .readout b { color: var(--ink); }
-  .tag-base { color: var(--primary); font-weight: 700; }
-  .tag-cand { color: var(--orange); font-weight: 700; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>기준선 사다리 — 후보 모델은 <span class="tag-base">가장 좋은 단순 기준선</span>을 넘어야 가치가 있다</h1>
-  <p class="sub">후보 rung을 고르면 그 <b>왼쪽의 단순 기준선</b>들이 강조되고, 그중 최고 성능에
-    <b>“반드시 넘어야 할 최소 성능선”</b>이 그어집니다. 복잡도가 높다고 항상 가치가 커지는 것은 아닙니다 —
-    단순 규칙도 유효한 기준선입니다.</p>
-
-  <div class="btns" role="group" aria-label="후보 rung 선택">
-    <span class="lbl">후보 선택</span>
-    <button id="b0" aria-pressed="false" onclick="pick(0)">현재 운영</button>
-    <button id="b1" aria-pressed="false" onclick="pick(1)">다수 클래스</button>
-    <button id="b2" aria-pressed="false" onclick="pick(2)">단순 규칙</button>
-    <button id="b3" aria-pressed="true" onclick="pick(3)">로지스틱 회귀</button>
-    <button id="b4" aria-pressed="false" onclick="pick(4)">후보 모델</button>
-  </div>
-
-  <svg id="svg" viewBox="0 0 700 272" role="img" aria-label="5단 기준선 사다리와 최소 성능선"></svg>
-
-  <div class="readout" id="ro"></div>
-</div>
-
-<script>
-  var NS = 'http://www.w3.org/2000/svg';
-  // structural, not real numbers: perf/dev/explain as ordinal levels 1..5
-  var RUNGS = [
-    { name: '현재 운영',     tag: '지금 규칙', perf: 2, dev: '없음',   exp: '높음' },
-    { name: '다수 클래스',   tag: 'always_0',  perf: 1, dev: '매우낮음', exp: '높음' },
-    { name: '단순 규칙',     tag: 'recency<=30', perf: 3, dev: '낮음', exp: '높음' },
-    { name: '로지스틱 회귀', tag: '선형 모델', perf: 4, dev: '중간',   exp: '중간' },
-    { name: '후보 모델',     tag: '복잡 모델', perf: 5, dev: '높음',   exp: '낮음' }
-  ];
-  var cand = 3;
-
-  var X0 = 60, XW = 118, BASE = 210, UNIT = 33, BW = 78;
-  function cx(i) { return X0 + i * XW; }
-  function el(n, a, t) { var e = document.createElementNS(NS, n);
-    for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; return e; }
-
-  function mustBeat() {  // max perf among rungs strictly left of candidate
-    var m = 0; for (var i = 0; i < cand; i++) if (RUNGS[i].perf > m) m = RUNGS[i].perf; return m;
-  }
-
-  function draw() {
-    var svg = document.getElementById('svg');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var mb = mustBeat();
-
-    // gridlines for perf levels
-    for (var g = 1; g <= 5; g++) {
-      var y = BASE - g * UNIT;
-      svg.appendChild(el('line', { x1: 40, y1: y, x2: 672, y2: y, stroke: 'var(--faint)', 'stroke-width': 1 }));
-    }
-    // baseline axis + complexity arrow
-    svg.appendChild(el('line', { x1: 40, y1: BASE, x2: 672, y2: BASE, stroke: 'var(--ink)', 'stroke-width': 1.6 }));
-    svg.appendChild(el('text', { x: 40, y: 234, 'font-size': 11, fill: 'var(--muted)' }, '복잡도 / 개발 비용  ->'));
-    svg.appendChild(el('text', { x: 40, y: 250, 'font-size': 11, fill: 'var(--muted)' }, 'perf: 기대 성능(구조적 수준)'));
-
-    // must-beat line
-    if (mb > 0) {
-      var my = BASE - mb * UNIT;
-      svg.appendChild(el('line', { x1: 40, y1: my, x2: 672, y2: my, stroke: 'var(--orange)',
-        'stroke-width': 2.4, 'stroke-dasharray': '7 4' }));
-      svg.appendChild(el('rect', { x: 486, y: my - 21, width: 186, height: 17, rx: 3,
-        fill: '#fff', stroke: 'var(--orange)', 'stroke-width': 1.2 }));
-      svg.appendChild(el('text', { x: 492, y: my - 8, 'font-size': 11, fill: 'var(--orange)',
-        'font-weight': 700 }, '반드시 넘어야 할 최소 성능선'));
-    }
-
-    RUNGS.forEach(function (r, i) {
-      var isCand = (i === cand), isBase = (i < cand), dim = (i > cand);
-      var h = r.perf * UNIT, x = cx(i) - BW / 2, y = BASE - h;
-      var stroke = isCand ? 'var(--orange)' : (isBase ? 'var(--primary)' : 'var(--faint)');
-      var fill = isCand ? 'var(--orange-fill)' : (isBase ? 'var(--primary-fill)' : '#f4f5f7');
-      var op = dim ? 0.55 : 1;
-      svg.appendChild(el('rect', { x: x, y: y, width: BW, height: h, rx: 3, fill: fill,
-        stroke: stroke, 'stroke-width': isCand ? 3 : (isBase ? 2.2 : 1.4), 'fill-opacity': op }));
-      // perf value on top of bar
-      svg.appendChild(el('text', { x: cx(i), y: y - 5, 'font-size': 12, 'text-anchor': 'middle',
-        fill: stroke, 'font-weight': 700, 'fill-opacity': op }, 'perf ' + r.perf));
-      // name below baseline
-      svg.appendChild(el('text', { x: cx(i), y: BASE + 15, 'font-size': 11.5, 'text-anchor': 'middle',
-        fill: isCand ? 'var(--orange)' : (isBase ? 'var(--primary)' : 'var(--muted)'),
-        'font-weight': 700 }, r.name));
-      svg.appendChild(el('text', { x: cx(i), y: BASE + 29, 'font-size': 9.5, 'text-anchor': 'middle',
-        fill: 'var(--muted)', 'font-family': 'var(--mono)' }, r.tag));
-      // chips: dev / explain
-      svg.appendChild(el('text', { x: cx(i), y: BASE + 45, 'font-size': 9.5, 'text-anchor': 'middle',
-        fill: 'var(--muted)' }, '개발 ' + r.dev));
-      svg.appendChild(el('text', { x: cx(i), y: BASE + 58, 'font-size': 9.5, 'text-anchor': 'middle',
-        fill: 'var(--muted)' }, '설명 ' + r.exp));
-    });
-  }
-
-  function render() {
-    draw();
-    var mb = mustBeat(), r = RUNGS[cand];
-    var win = r.perf > mb;
-    for (var i = 0; i < 5; i++)
-      document.getElementById('b' + i).setAttribute('aria-pressed', i === cand ? 'true' : 'false');
-    var baseNames = RUNGS.slice(0, cand).map(function (x) { return x.name; });
-    var msg = win
-      ? '후보 <b class="tag-cand">' + r.name + '</b>(perf ' + r.perf + ')이 최소 성능선(perf ' + mb +
-        ')을 <b>넘습니다 → 추가 복잡도가 값을 합니다.</b>'
-      : (cand === 0
-          ? '<b class="tag-cand">' + r.name + '</b>은 첫 rung이라 넘어야 할 기준선이 아직 없습니다.'
-          : '후보 <b class="tag-cand">' + r.name + '</b>(perf ' + r.perf + ')이 최소 성능선(perf ' + mb +
-            ')을 <b>넘지 못합니다 → 더 단순한 기준선이 이미 낫습니다.</b>');
-    document.getElementById('ro').innerHTML =
-      '<b>기준선</b>: ' + (baseNames.length ? '<span class="tag-base">' + baseNames.join(', ') + '</span>' : '(없음)') +
-      ' &nbsp;·&nbsp; <b>최소 성능선</b>: perf ' + mb + '<br>' + msg;
-  }
-
-  function pick(i) { cand = i; render(); }
-  render();
-</script>
-</body>
-</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Baseline ladder</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+</style></head><body><div class="steps" id="tabs" role="group"></div>
+<div class="stage"><svg viewBox="0 0 700 240" role="img" aria-label="ladder of baselines and model"><g id="g"></g></svg></div>
+<div class="readout"><div class="cell"><div class="k">bar to beat</div><div class="v" id="bar">-</div></div>
+<div class="cell"><div class="k">model beats it?</div><div class="v" id="ok">-</div></div></div>
+<p class="note" id="story"></p>
+<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+(function(){
+var STEPS=[["majority class",0.70,"predict nobody churns - already 0.70 accurate"],
+ ["one business rule",0.74,"90-day inactivity rule the team already uses"],
+ ["simple model",0.78,"logistic regression on 5 features"],
+ ["candidate model",0.81,"GBDT - must beat the BEST baseline, not zero"]];
+tabs(["rung 1","rung 2","rung 3","rung 4"],render);
+function render(k){var g='';
+ STEPS.forEach(function(s,i){var y=210-i*52,on=i<=k;var w=(s[1]-0.6)/0.25*520;
+  g+='<text x="10" y="'+(y-6)+'" font-size="11.5" font-weight="800" fill="'+(on?'var(--viz-ink)':'var(--viz-hairline)')+'">'+s[0]+'</text>'
+  +'<rect x="170" y="'+(y-20)+'" width="'+w+'" height="22" rx="3" fill="'+(on?(i===3?'var(--viz-accent)':'var(--viz-primary)'):'var(--viz-cream)')+'" opacity="'+(on?(i===3?.9:.75):1)+'"/>'
+  +(on?'<text x="'+(176+w)+'" y="'+(y-4)+'" font-size="12" font-weight="900" fill="var(--viz-ink)">'+s[1].toFixed(2)+'</text>':'');});
+ document.getElementById('g').innerHTML=g;
+ var bar=Math.max.apply(null,STEPS.slice(0,Math.min(k+1,3)).map(function(s){return s[1]}));
+ document.getElementById('bar').textContent=bar.toFixed(2);
+ var ok=document.getElementById('ok');
+ if(k===3){ok.textContent=STEPS[3][1]>bar?'YES (+'+(STEPS[3][1]-bar).toFixed(2)+')':'NO';ok.style.color=STEPS[3][1]>bar?'var(--viz-green)':'var(--viz-accent)';}
+ else{ok.textContent='-';}
+ document.getElementById('story').textContent=STEPS[Math.min(k,3)][2]+(k===3?' A model that only beats 0.5 coin-flip proves nothing - the ladder sets the honest bar.':'');}
+render(0);})();</script></body></html>

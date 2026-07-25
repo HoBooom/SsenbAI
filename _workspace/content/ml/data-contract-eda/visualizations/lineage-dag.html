@@ -1,209 +1,158 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>lineage DAG — provenance 역추적</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --ok: #2e7d5b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: baseline; margin-bottom: var(--s2); }
-  .grp { display: flex; flex-direction: column; gap: 5px; }
-  .grp .lab { font-size: 11px; color: var(--muted); }
-  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
-  button { font-family: inherit; font-size: 12px; color: var(--ink); background: var(--canvas);
-    border: 1px solid var(--hairline); border-radius: 4px; padding: 6px 10px; cursor: pointer; }
-  button:hover { border-color: var(--primary); }
-  button[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
-  svg { display: block; }
-  .node { fill: var(--canvas); stroke: var(--hairline); stroke-width: 1.2; }
-  .node.sel { stroke: var(--primary); stroke-width: 2.2; fill: var(--primary); fill-opacity: 0.12; }
-  .node.up { stroke: var(--ok); stroke-width: 1.8; fill: var(--ok); fill-opacity: 0.08; }
-  .node.down { stroke: var(--warn); stroke-width: 1.8; fill: var(--warn); fill-opacity: 0.07; }
-  .nlabel { font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
-  .nsub { font-size: 9px; fill: var(--muted); text-anchor: middle; }
-  .edge { stroke: var(--hairline); stroke-width: 1.2; fill: none; marker-end: url(#a); }
-  .edge.hl { stroke: var(--primary); stroke-width: 2; marker-end: url(#ah); }
-  .panel { display: flex; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s2); }
-  .pane { flex: 1 1 300px; }
-  .pane h2 { font-size: 12px; margin: 0 0 6px; }
-  .meta { font-size: 12px; line-height: 1.7; padding: 10px 12px; border: 1px solid var(--hairline);
-    border-left: 3px solid var(--primary); border-radius: 4px; }
-  .meta .k { color: var(--muted); }
-  .hash { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; }
-  ul { font-size: 12px; line-height: 1.6; margin: 0; padding-left: 18px; }
-  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: var(--s2); }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
-  th { font-weight: 600; background: #fafafa; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>lineage DAG — 최종 학습 파일의 열·행은 어디서 왔나</h1>
-  <p class="sub">노드는 artifact, 화살표는 transform입니다. 시작 노드를 고르고 방향을 선택하면 <b>상류(provenance)</b> 또는 <b>하류(영향 범위)</b>가 강조됩니다. label 변경은 feature snapshot을 바꾸지 않아도 결합 dataset·split 검증을 다시 요구합니다.</p>
+<!DOCTYPE html><!-- purpose: Trace a fixed lineage DAG from any artifact upstream (provenance) or downstream (impact) to show where every column and row of the final training set came from. | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Lineage DAG</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+/* per-viz */
+.ctl{display:flex;gap:22px;flex-wrap:wrap;margin:0 0 10px}
+.grp .lab{display:block;font-size:11px;font-weight:700;color:var(--viz-muted);margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.grp .steps{margin:0}
+.grp .steps button{font-family:ui-monospace,Menlo,monospace;font-weight:600}
+.grp.dir .steps button{font-family:var(--viz-font);font-weight:700}
+.readout{grid-template-columns:repeat(4,1fr)}
+.cell .v.t{font-size:13.5px;font-weight:800;line-height:1.25;font-family:ui-monospace,Menlo,monospace}
+.nd{fill:var(--viz-paper);stroke:var(--viz-hairline);stroke-width:1.2;transition:all .2s}
+.nd.sel{fill:var(--viz-cream);stroke:var(--viz-ink);stroke-width:2}
+.nd.up{fill:var(--viz-primary-soft);stroke:var(--viz-primary);stroke-width:1.6}
+.nd.dn{fill:var(--viz-accent-soft);stroke:var(--viz-accent);stroke-width:1.6}
+.nl{font-size:11.5px;font-weight:700;fill:var(--viz-ink);text-anchor:middle;font-family:ui-monospace,Menlo,monospace}
+.ns{font-size:9px;fill:var(--viz-muted);text-anchor:middle}
+.edge{stroke:var(--viz-hairline);stroke-width:1.2;fill:none}
+.edge.hlu{stroke:var(--viz-primary);stroke-width:2}
+.edge.hld{stroke:var(--viz-accent);stroke-width:2}
+.note b{color:var(--viz-ink)}
+</style></head><body>
 
-  <div class="row">
-    <div class="grp"><span class="lab">시작 노드</span>
-      <div class="btns" id="nodeBtns" role="group" aria-label="시작 노드 선택"></div>
-    </div>
-    <div class="grp"><span class="lab">방향</span>
-      <div class="btns" role="group" aria-label="방향 선택">
-        <button data-d="up" aria-pressed="true">상류(provenance)</button>
-        <button data-d="down" aria-pressed="false">하류(영향)</button>
-      </div>
+<div class="ctl">
+  <div class="grp"><span class="lab">Start artifact</span>
+    <div class="steps" id="nodeBtns" role="group" aria-label="Start artifact"></div>
+  </div>
+  <div class="grp dir"><span class="lab">Direction</span>
+    <div class="steps" role="group" aria-label="Trace direction">
+      <button data-d="up" aria-pressed="true">Upstream (provenance)</button>
+      <button data-d="down" aria-pressed="false">Downstream (impact)</button>
     </div>
   </div>
-
-  <svg id="viz" width="760" height="250" viewBox="0 0 760 250" aria-label="raw_v1에서 dataset_v3까지 이어지는 lineage 방향 그래프"></svg>
-
-  <div class="panel">
-    <div class="pane">
-      <h2>선택 노드 정보</h2>
-      <div class="meta" id="info" aria-live="polite"></div>
-    </div>
-    <div class="pane">
-      <h2 id="reachH">강조 범위</h2>
-      <div class="meta"><ul id="reach"></ul></div>
-    </div>
-  </div>
-
-  <table>
-    <caption>parent → child 관계 (고정 그래프)</caption>
-    <thead><tr><th>artifact</th><th>parents</th><th>checksum</th><th>rows</th><th>schema_version</th></tr></thead>
-    <tbody id="tbody"></tbody>
-  </table>
 </div>
 
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-ink)"></span>Selected</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span>Upstream provenance</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>Downstream impact</span>
+</div>
+
+<div class="stage">
+  <svg id="viz" viewBox="0 0 700 200" role="img" aria-label="Lineage graph from raw_v1 through clean_v1, features_v1 and labels_v2 to dataset_v3; the traced upstream or downstream set is highlighted"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">SELECTED</div><div class="v t" id="rSel"></div></div>
+  <div class="cell"><div class="k" id="rReachK">REACH</div><div class="v" id="rReach"></div></div>
+  <div class="cell"><div class="k">CHECKSUM</div><div class="v t" id="rCs"></div></div>
+  <div class="cell"><div class="k">ROWS</div><div class="v" id="rRows"></div></div>
+</div>
+
+<p class="note" id="note" aria-live="polite"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
-  var parents = {
-    raw_v1: [], clean_v1: ['raw_v1'], features_v1: ['clean_v1'],
-    labels_v2: ['raw_v1'], dataset_v3: ['features_v1', 'labels_v2']
-  };
-  var order = ['raw_v1', 'clean_v1', 'features_v1', 'labels_v2', 'dataset_v3'];
-  var META = {
-    raw_v1:     { pos:[40,102],  cs:'a8fe…eab5', rows:'541,909', sv:'schema v1', desc:'원본 취득 snapshot' },
-    clean_v1:   { pos:[236,42],  cs:'3c91…77d0', rows:'392,732', sv:'schema v1', desc:'결측·반품 정리' },
-    features_v1:{ pos:[432,42],  cs:'7b0a…19ac', rows:'4,338',   sv:'schema v2', desc:'고객 단위 feature' },
-    labels_v2:  { pos:[236,162], cs:'e5d2…4410', rows:'4,338',   sv:'label v2',  desc:'재구매 라벨(개정판)' },
-    dataset_v3: { pos:[628,102], cs:'c2ff…0912', rows:'4,338',   sv:'schema v3', desc:'feature+label 결합 학습셋' }
-  };
-  var children = {}; order.forEach(function (n) { children[n] = []; });
-  order.forEach(function (n) { parents[n].forEach(function (p) { children[p].push(n); }); });
-
-  var sel = 'labels_v2', dir = 'up';
-
-  function reach(start, map) {
-    var seen = {}, stack = map[start].slice();
-    while (stack.length) { var n = stack.pop(); if (seen[n]) continue; seen[n] = true; stack = stack.concat(map[n]); }
-    return seen;
-  }
-
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var a in attrs) e.setAttribute(a, attrs[a]);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-
-  var W = 116, H = 46;
-  function anchor(n, side) {
-    var p = META[n].pos;
-    return { x: p[0] + (side === 'r' ? W : side === 'l' ? 0 : W/2), y: p[1] + H/2 };
-  }
-
-  function draw() {
-    var svg = document.getElementById('viz');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var defs = el('defs', {});
-    [['a','var(--hairline)'],['ah','var(--primary)']].forEach(function (m) {
-      var mk = el('marker', { id:m[0], markerWidth:'8', markerHeight:'8', refX:'6', refY:'3', orient:'auto', markerUnits:'strokeWidth' });
-      mk.appendChild(el('path', { d:'M0,0 L6,3 L0,6 Z', fill:m[1] })); defs.appendChild(mk);
-    });
-    svg.appendChild(defs);
-    var hl = reach(sel, dir === 'up' ? parents : children);
-    // edges
-    order.forEach(function (c) {
-      parents[c].forEach(function (p) {
-        var a = anchor(p, 'r'), b = anchor(c, 'l');
-        var onUp = dir === 'up' && (c === sel || hl[c]) && (p === sel || hl[p]);
-        var onDn = dir === 'down' && (p === sel || hl[p]) && (c === sel || hl[c]);
-        svg.appendChild(el('line', { x1:a.x, y1:a.y, x2:b.x-2, y2:b.y, 'class':'edge' + ((onUp||onDn) ? ' hl' : '') }));
-      });
-    });
-    // nodes
-    order.forEach(function (n) {
-      var p = META[n].pos, cls = 'node';
-      if (n === sel) cls += ' sel'; else if (hl[n]) cls += dir === 'up' ? ' up' : ' down';
-      svg.appendChild(el('rect', { x:p[0], y:p[1], width:W, height:H, rx:5, 'class':cls }));
-      svg.appendChild(el('text', { x:p[0]+W/2, y:p[1]+20, 'class':'nlabel' }, n));
-      svg.appendChild(el('text', { x:p[0]+W/2, y:p[1]+34, 'class':'nsub' }, META[n].rows + ' rows · ' + META[n].sv));
-    });
-  }
-
-  function refresh() {
-    draw();
-    var m = META[sel];
-    document.getElementById('info').innerHTML =
-      '<div><span class="k">artifact:</span> <b>' + sel + '</b> — ' + m.desc + '</div>' +
-      '<div><span class="k">checksum:</span> <span class="hash">' + m.cs + '</span></div>' +
-      '<div><span class="k">rows:</span> ' + m.rows + '</div>' +
-      '<div><span class="k">schema_version:</span> ' + m.sv + '</div>' +
-      '<div><span class="k">parents:</span> ' + (parents[sel].length ? parents[sel].join(', ') : '(없음, 원본)') + '</div>';
-    var hl = reach(sel, dir === 'up' ? parents : children);
-    var list = order.filter(function (n) { return hl[n]; });
-    document.getElementById('reachH').textContent = dir === 'up' ? '상류 provenance' : '하류 영향 범위';
-    var ul = document.getElementById('reach'); ul.innerHTML = '';
-    if (!list.length) { var li0 = document.createElement('li'); li0.textContent = '(없음)'; ul.appendChild(li0); }
-    list.forEach(function (n) { var li = document.createElement('li'); li.textContent = n + ' — ' + META[n].desc; ul.appendChild(li); });
-    setPressed('data-n', sel); setPressed('data-d', dir);
-  }
-  function setPressed(attr, val) {
-    var btns = document.querySelectorAll('button[' + attr + ']');
-    for (var i = 0; i < btns.length; i++)
-      btns[i].setAttribute('aria-pressed', btns[i].getAttribute(attr) === val ? 'true' : 'false');
-  }
-
-  (function () {
-    var nb = document.getElementById('nodeBtns');
-    order.forEach(function (n) {
-      var b = document.createElement('button');
-      b.setAttribute('data-n', n); b.setAttribute('aria-pressed', n === sel ? 'true' : 'false');
-      b.textContent = n;
-      b.addEventListener('click', function () { sel = n; refresh(); });
-      nb.appendChild(b);
-    });
-    document.querySelectorAll('button[data-d]').forEach(function (b) {
-      b.addEventListener('click', function () { dir = this.getAttribute('data-d'); refresh(); });
-    });
-    var tb = document.getElementById('tbody');
-    order.forEach(function (n) {
-      var tr = el('tr', {});
-      tr.appendChild(el('td', {}, n));
-      tr.appendChild(el('td', {}, parents[n].length ? parents[n].join(', ') : '—'));
-      tr.appendChild(el('td', {}, META[n].cs));
-      tr.appendChild(el('td', {}, META[n].rows));
-      tr.appendChild(el('td', {}, META[n].sv));
-      tb.appendChild(tr);
-    });
-    refresh();
-  })();
+var NS='http://www.w3.org/2000/svg';
+var parents={raw_v1:[],clean_v1:['raw_v1'],features_v1:['clean_v1'],labels_v2:['raw_v1'],dataset_v3:['features_v1','labels_v2']};
+var order=['raw_v1','clean_v1','features_v1','labels_v2','dataset_v3'];
+var META={
+ raw_v1:{pos:[16,77],cs:'a8fe…eab5',rows:'541,909',sv:'schema v1',desc:'source acquisition snapshot'},
+ clean_v1:{pos:[214,14],cs:'3c91…77d0',rows:'392,732',sv:'schema v1',desc:'missing-value and returns cleanup'},
+ features_v1:{pos:[404,14],cs:'7b0a…19ac',rows:'4,338',sv:'schema v2',desc:'per-customer features'},
+ labels_v2:{pos:[214,140],cs:'e5d2…4410',rows:'4,338',sv:'label v2',desc:'repurchase labels (revised)'},
+ dataset_v3:{pos:[566,77],cs:'c2ff…0912',rows:'4,338',sv:'schema v3',desc:'joined feature+label training set'}
+};
+var children={};order.forEach(function(n){children[n]=[];});
+order.forEach(function(n){parents[n].forEach(function(p){children[p].push(n);});});
+var sel='labels_v2',dir='up';
+function reach(start,map){
+ var seen={},stack=map[start].slice();
+ while(stack.length){var n=stack.pop();if(seen[n])continue;seen[n]=true;stack=stack.concat(map[n]);}
+ return seen;
+}
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+var W=118,H=46;
+function anchor(n,side){var p=META[n].pos;return{x:p[0]+(side==='r'?W:0),y:p[1]+H/2};}
+function draw(){
+ var svg=document.getElementById('viz');
+ while(svg.firstChild)svg.removeChild(svg.firstChild);
+ var hl=reach(sel,dir==='up'?parents:children);
+ order.forEach(function(c){
+  parents[c].forEach(function(p){
+   var a=anchor(p,'r'),b=anchor(c,'l');
+   var inSet=function(n){return n===sel||hl[n];};
+   var on=inSet(p)&&inSet(c);
+   svg.appendChild(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,'class':'edge'+(on?(dir==='up'?' hlu':' hld'):'')}));
+  });
+ });
+ order.forEach(function(n){
+  var p=META[n].pos,cls='nd';
+  if(n===sel)cls+=' sel';else if(hl[n])cls+=(dir==='up'?' up':' dn');
+  svg.appendChild(el('rect',{x:p[0],y:p[1],width:W,height:H,rx:3,'class':cls}));
+  svg.appendChild(el('text',{x:p[0]+W/2,y:p[1]+19,'class':'nl'},n));
+  svg.appendChild(el('text',{x:p[0]+W/2,y:p[1]+34,'class':'ns'},META[n].rows+' rows · '+META[n].sv));
+ });
+}
+function refresh(){
+ draw();
+ var m=META[sel];
+ var hl=reach(sel,dir==='up'?parents:children);
+ var list=order.filter(function(n){return hl[n];});
+ document.getElementById('rSel').textContent=sel;
+ document.getElementById('rReachK').textContent=dir==='up'?'UPSTREAM ARTIFACTS':'DOWNSTREAM ARTIFACTS';
+ document.getElementById('rReach').textContent=String(list.length);
+ document.getElementById('rCs').textContent=m.cs;
+ document.getElementById('rRows').textContent=m.rows;
+ var names=list.length?list.join(', '):'none';
+ var msg;
+ if(dir==='up'){
+  msg='Upstream provenance of <b>'+sel+'</b> ('+m.desc+'): '+names+'. To audit or reproduce it you need the checksum of every artifact in this chain.';
+ }else{
+  msg='Downstream impact of <b>'+sel+'</b> ('+m.desc+'): '+names+'. A change here invalidates each highlighted artifact until it is regenerated and re-validated.';
+  if(sel==='labels_v2')msg+=' Note that features_v1 is untouched — yet the joined dataset and its splits still need re-validation.';
+ }
+ document.getElementById('note').innerHTML=msg;
+ setPressed('data-n',sel);setPressed('data-d',dir);
+}
+function setPressed(attr,val){
+ var b=document.querySelectorAll('button['+attr+']');
+ for(var i=0;i<b.length;i++)b[i].setAttribute('aria-pressed',b[i].getAttribute(attr)===val?'true':'false');
+}
+(function(){
+ var nb=document.getElementById('nodeBtns');
+ order.forEach(function(n){
+  var b=document.createElement('button');
+  b.setAttribute('data-n',n);b.setAttribute('aria-pressed',n===sel?'true':'false');
+  b.textContent=n;
+  b.addEventListener('click',function(){sel=n;refresh();});
+  nb.appendChild(b);
+ });
+ document.querySelectorAll('button[data-d]').forEach(function(b){
+  b.addEventListener('click',function(){dir=this.getAttribute('data-d');refresh();});
+ });
+ refresh();
+})();
 </script>
-</body>
-</html>
+</body></html>

@@ -1,0 +1,150 @@
+{
+  "id": "one-image-four-problems",
+  "title": "같은 이미지, 네 가지 문제 — 분류·box 회귀·탐지·분할",
+  "body": {
+    "katex": true,
+    "citations": [],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 상품 사진 자동 태깅, 제조 결함 위치 표시, 도로 객체 탐지, 의료 영상의 병변 윤곽 측정처럼 이미지에서 무엇을 어느 정밀도로 알아야 하는지 결정할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '모델 코드 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 분류는 이미지 전체의 이름, box 회귀는 한 대상의 좌표, 탐지는 개체마다 클래스와 box, 분할은 픽셀마다 클래스 또는 개체 ID를 출력합니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — “이미지에서 고양이를 찾아 주세요”라는 요청은 존재 여부, 개체 수, 위치, 정확한 윤곽 가운데 무엇을 원하는지에 따라 전혀 다른 학습 데이터와 모델이 필요합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "같은 사진에 같은 종류의 사물이 세 개 있다고 가정하겠습니다. 질문은 네 가지로 갈라질 수 있습니다.\n\n| 문제 | 질문 | 출력의 예 | 공간 정보 |\n|---|---|---|---|\n| 이미지 분류 | 이 이미지에 사과가 있습니까? | `apple: 1` | 없음 |\n| box 좌표 회귀 | 선택한 사과 하나의 범위는 어디입니까? | `[x_min, y_min, x_max, y_max]` | 직사각형 1개 |\n| 객체 탐지 | 사과가 몇 개이며 각각 어디입니까? | `{class, box}`의 집합 | 개체별 직사각형 |\n| 분할 | 어느 픽셀이 사과에 속합니까? | 픽셀별 class 또는 instance ID | 픽셀 단위 윤곽 |\n\n정답이 상세해질수록 항상 더 좋은 것은 아닙니다. 상품 사진을 `신발/가방/모자`로 분류하는 데 픽셀 마스크를 만드는 것은 과도한 비용일 수 있습니다. 반대로 로봇 팔이 서로 붙은 부품을 집어야 한다면 이미지 전체 클래스만으로는 위치와 개체 경계를 알 수 없습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "four-outputs-one-image",
+        "body_md": "입력 이미지가 같아도 질문이 바뀌면 라벨의 구조와 필요한 정밀도가 달라진다는 점을 보여 줍니다. 장면은 실제 사진이 아니라 교육용 도식이며, 최종본은 검수된 Open Images 자산으로 교체됩니다.\n\n‘분류/box 회귀/탐지/분할’ 탭을 누르면 같은 장면 위의 정답 overlay와 출력 구조만 바뀝니다.\n\n분류에서는 개체 수와 위치가 사라지고, 탐지는 개체를 구분하지만 직사각형 밖 배경도 포함하며, mask는 윤곽을 따른다는 점을 관찰하세요.",
+        "caption": "분류·box·탐지·분할 탭을 눌러 같은 장면의 정답 구조를 비교하세요"
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 이미지 분류는 사진 전체에 답합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "이미지 분류의 한 행은 보통 `이미지 한 장`입니다. 모델은 전체 이미지를 입력으로 받아 하나의 클래스, 여러 클래스, 또는 클래스별 점수를 냅니다.\n\n```text\ninput:  H × W × C image\noutput: [score_class_1, ..., score_class_K]\n```\n\n사진에 여러 물체가 있어도 단일 라벨 분류는 가장 대표적인 하나만 정답으로 둘 수 있습니다. 여러 라벨을 동시에 허용하는 multi-label 분류라면 `사과 있음`, `접시 있음`, `탁자 있음`처럼 각각을 독립적으로 표시할 수 있습니다. 두 설정을 혼동하면 softmax와 sigmoid 선택, 손실 함수, 임계값, 평가 방식이 함께 어긋납니다.\n\n라벨에는 사람이 검증한 것과 기계가 생성한 것이 섞여 있을 수 있습니다. 대표 자산은 사람 검증 positive label을 사용해야 하며, 기계 생성 label을 그대로 정답이라고 부르면 annotation 오류를 숨기게 됩니다."
+      },
+      {
+        "type": "visual",
+        "viz": "label-loses-location",
+        "body_md": "image-level label은 존재를 말하지만 개체의 위치와 개수는 보존하지 않는다는 점을 보여 줍니다. 장면은 교육용 도식입니다.\n\n‘라벨만/위치 보기’를 전환하면 물체 중심에 물음표와 ‘label만으로는 알 수 없음’ 표시가 나타납니다.\n\n클래스 점수가 높아도 어느 개체를 근거로 했는지, 몇 개인지, 윤곽이 어디인지 정답에는 없다는 점을 관찰하세요.",
+        "caption": "라벨만 보기와 위치 보기를 전환해 무엇이 사라지는지 확인하세요"
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### box 좌표 회귀는 네 숫자를 맞힙니다"
+      },
+      {
+        "type": "text",
+        "body_md": "직사각형은 흔히 네 숫자 `box = [x_min, y_min, x_max, y_max]`로 표현합니다. box 좌표가 이미지 너비와 높이에 대해 0에서 1 사이로 정규화되어 있으면, 화면 픽셀로 바꾸려면 `x_pixel = x_normalized × image_width`, `y_pixel = y_normalized × image_height`처럼 계산합니다.\n\n이미지 좌표계는 보통 왼쪽 위가 `(0, 0)`이고, x는 오른쪽, y는 아래로 증가합니다. 수학 시간의 좌표계와 y 방향이 반대라는 점을 명시해야 합니다.\n\n여기서 **box 회귀는 따로 존재하는 별도의 task annotation이 아닙니다.** detection box 하나를 선택해 모델이 네 연속값을 예측하도록 본 학습 관점입니다. 실제 탐지 모델은 후보 위치마다 class와 box offset을 함께 예측하는 경우가 많습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "box-coordinate-system",
+        "body_md": "정규화 좌표·픽셀 좌표·원점과 축 방향을 연결하는 방법을 보여 줍니다. 원점은 좌상단이고 y는 아래로 증가합니다.\n\n‘정규화/픽셀’ 상태를 전환하면 같은 box의 네 좌표 표시 숫자가 바뀝니다.\n\nresize 후 픽셀 값은 바뀌어도 정규화 위치는 같고, 이미지 좌표계의 y 방향이 수학 좌표계와 반대라는 점을 관찰하세요. 좌표는 교육용 fixture입니다.",
+        "caption": "정규화 좌표와 픽셀 좌표 상태를 전환해 변환을 확인하세요"
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 객체 탐지는 개수가 변하는 집합을 냅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "객체 탐지의 출력은 한 개의 고정 벡터가 아니라 이미지마다 길이가 달라지는 개체 집합입니다.\n\n```text\n[\n  {class: \"apple\", box: [x1, y1, x2, y2]},\n  {class: \"apple\", box: [x1, y1, x2, y2]},\n  {class: \"plate\", box: [x1, y1, x2, y2]}\n]\n```\n\n모델 예측에는 보통 confidence score도 있지만, ground truth box에는 모델 confidence가 없습니다. 학습자료가 정답 annotation 위에 `0.94` 같은 값을 표시하려면 반드시 **가상 모델 예측**이라고 구분해야 합니다.\n\n탐지 평가는 class가 맞는지만 세지 않습니다. 예측 box와 정답 box가 얼마나 겹치는지 IoU(Intersection over Union)를 계산하고, 정한 임계값 이상인지 확인합니다. 그러나 IoU 임계값 하나만으로 실제 사용성을 보장하지는 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "detection-iou",
+        "body_md": "탐지에서는 class와 위치가 함께 맞아야 하며, 겹침 정도가 연속적으로 변한다는 점을 보여 줍니다. 정답은 실선, 예측은 점선입니다.\n\n예측 후보 버튼을 전환하면 교집합·합집합·IoU 값과 임계값 통과 여부가 바뀝니다.\n\nclass가 맞아도 box가 크게 어긋나면 IoU가 낮고, 임계값 근처에서는 작은 이동이 판정을 바꾼다는 점을 관찰하세요. box는 교육용 fixture입니다.",
+        "caption": "세 예측 후보를 전환해 교집합·합집합·IoU가 변하는 과정을 보세요"
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 분할은 픽셀마다 답합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "분할(segmentation)은 각 픽셀에 의미를 부여합니다. 그러나 semantic과 instance의 출력은 다릅니다.\n\n- **Semantic segmentation:** 같은 class의 모든 개체 픽셀에 같은 class ID를 부여합니다.\n- **Instance segmentation:** 같은 class라도 서로 다른 개체에 서로 다른 instance ID를 부여합니다.\n\n사과가 세 개 겹쳐 있다면 semantic mask는 하나의 `apple` 영역처럼 보일 수 있습니다. instance mask는 `apple-1`, `apple-2`, `apple-3`을 구분하므로 개체 수를 세고 각각을 집는 데 유리합니다. semantic mask를 같은 class instance mask의 픽셀별 OR로 합쳐 만들 때는 그것이 **파생 교육 자산**임을 기록해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "semantic-vs-instance-mask",
+        "body_md": "class 영역과 개체 경계는 같은 정보가 아니라는 점을 보여 줍니다. semantic은 같은 class를 한 값으로 합치고, instance는 개체별 ID를 유지합니다. 장면은 교육용 도식입니다.\n\n‘원본/semantic/instance/윤곽만’ 상태를 전환하면 overlay가 바뀝니다.\n\nsemantic에서는 같은 class가 하나의 값으로 합쳐지고, instance에서는 서로 다른 ID와 경계가 유지된다는 점을 관찰하세요.",
+        "caption": "원본·semantic·instance·윤곽 상태를 전환해 경계를 비교하세요"
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### annotation 비용은 출력 정밀도와 함께 커집니다"
+      },
+      {
+        "type": "text",
+        "body_md": "이미지 한 장에 class label을 붙이는 일과 모든 개체의 픽셀 윤곽을 그리는 일은 비용이 다릅니다. 보통 annotation 단위는 다음처럼 상세해집니다.\n\n```text\nimage label → point/box → polygon 또는 binary mask → 개체 속성·관계\n```\n\n하지만 비용이 늘어나는 순서가 항상 단순하지는 않습니다. 작은 물체가 매우 많거나 경계가 흐리거나 전문가 판단이 필요하면 box도 어렵습니다. 의료·제조처럼 모호한 경계가 있는 분야에서는 annotator 간 일치도와 재검수 정책도 데이터 품질의 일부입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "annotation-cost-vs-action",
+        "body_md": "더 정밀한 라벨은 더 많은 행동을 가능하게 하지만 비용과 불확실성도 커질 수 있다는 점을 보여 줍니다. 시간 수치는 실제 통계가 아닌 상대 등급입니다.\n\n‘label/box/mask’ 단계를 전환하면 가능한 행동, 평균 작업량의 상대 등급, 주요 오류 유형이 바뀝니다.\n\n상품 태깅에는 label이 충분할 수 있고, 개체 수에는 detection, 윤곽 기반 집기에는 instance mask가 필요하다는 점을 관찰하세요.",
+        "caption": "label·box·mask 단계를 전환해 가능한 행동과 비용을 비교하세요"
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 이미지와 annotation은 권리가 다를 수 있습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "“데이터셋이 공개되어 있다”는 말만으로 이미지를 교육물에 재배포할 수 있다고 결론 내리면 안 됩니다. 예를 들어 Open Images는 두 권리 층을 분리해 관리해야 합니다. **Annotation**은 Google LLC가 CC BY 4.0으로 제공하지만, **개별 이미지**는 CC BY 2.0으로 listed되어 있어도 Open Images가 각 이미지의 license 상태를 보증하지 않는다고 안내합니다.\n\n따라서 정확한 이미지 ID를 고른 뒤 원본 landing page에서 저자·제목·라이선스를 다시 확인해야 합니다. 링크가 사라졌거나 정보가 충돌하면 그 이미지를 억지로 쓰지 않고 다른 자산으로 교체합니다. 대표 자산은 사람·미성년자·얼굴·번호판·상표·민감 장소가 없는 비인물 장면을 우선합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "데이터셋 규모가 크다는 사실은 선택한 한 장의 annotation이 완전하다는 보증이 아닙니다. 최종 자산은 사람 검증 positive label, 교육 대상 instance의 box·mask 존재, `IsGroupOf=0`·`IsDepiction=0`·`IsInside=0`, resize·crop·rotation 뒤 box와 mask가 정확히 겹치는지까지 asset 단위로 다시 검수해야 합니다. 시각자료 제작 전에는 dataset·split·image_id·license·hash·transform을 기계 판독 가능한 manifest에 남기고, 권리·annotation gate를 통과하기 전에는 `approved`나 `published`로 바꾸지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 문제 선택은 필요한 행동에서 거꾸로 결정합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "다음 순서로 문제를 고르면 과도한 annotation과 부족한 출력을 모두 줄일 수 있습니다.\n\n1. 모델 뒤에서 누가 어떤 행동을 합니까?\n2. 이미지 전체의 존재만 알면 됩니까?\n3. 개체의 수와 대략적 위치가 필요합니까?\n4. 서로 붙은 개체를 나누거나 면적·윤곽을 재야 합니까?\n5. 잘못된 위치나 누락이 어떤 비용을 만듭니까?\n6. 필요한 정밀도의 라벨을 지속적으로 만들 수 있습니까?\n\n상품 카테고리 라우팅은 분류로 충분할 수 있습니다. 창고 선반의 상품 수를 세려면 탐지가 필요할 수 있습니다. 로봇이 겹친 물체를 하나씩 집으려면 instance segmentation이 더 적합할 수 있습니다. 모델 유행이 아니라 행동과 출력 계약이 선택을 이끕니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이미지 학습 파이프라인을 AI 코딩 도구에 맡길 때도 “검출 데이터로더를 만들어 줘”보다 입력 자산 조건·좌표 규약·필수 연결·제외 대상·파생물·금지 항목·검증을 계약으로 제공하는 편이 안전합니다. 자동 검사는 권리 판단이나 육안 품질 검수를 대신하지 않습니다. 사람 검수자가 개별 라이선스와 annotation 정합을 최종 승인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **<span data-color=\"emphasis\">한 줄 정리</span>** — 이미지 문제는 “어떤 모델을 쓸까?”보다 “어떤 모양의 답이 필요한가?”에서 시작합니다. 분류는 이미지 전체, box 회귀는 한 대상의 네 좌표, 탐지는 개체별 class와 box의 집합, 분할은 픽셀 단위의 class 또는 instance ID를 냅니다."
+      }
+    ]
+  }
+}

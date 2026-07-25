@@ -114,3 +114,7 @@ frames 29 + interactive SVG 1 = 30(절당 5). 자료 설계안 삽입 위치(Flo
 3. **시각자료 육안 검수:** frames 29개는 렌더 이미지라 토큰 자동 주입 불가 → 화이트 캔버스·단일 블루·ASCII·1280×720를 저작 표준으로 강제했으나 디자인 정합은 검수 육안 확인 필요(math-track §6.1 정책). SVG 1개는 초기 상태만으로 정적 의미 성립(JS 실패 폴백).
 4. **binds_cells:** 절마다 intro 마크다운 1 + 코드 2 + 중간 마크다운 1 = 4개 셀을 바인딩. 자료의 output_visual_ref(예: 실습1→V2·V3)는 개념 시각자료가 이미 해당 절에 모두 배치돼 별도 셀↔viz 링크 필드는 두지 않음.
 5. **활용 상태/역사 서사:** 10장은 운영·배포 관점 절이라 수식 6단계·활용 상태 선언은 해당 없음(워크플로 절 visual 면제 원칙, ml-track §9b·§5). 코드-출력-판단 리듬으로 저작.
+
+## 2026-07-24 v2 표준 개정
+
+DESIGN.md v2(2026-07-24)에 맞춰 개정했다: 인터랙티브 HTML 1종(target-smoothing-scale)을 v2 스켈레톤(토큰 :root·영문 전용·프리셋 step+양자화 슬라이더·readout 카드·결정론 fixture)으로 재작성하고, frames 29종을 v2 팔레트로 재렌더했다(tableframe·textframe 공용 헬퍼 팔레트 교체 포함). concept.json에는 4장 md의 '주경로와 심화' 콜아웃 1절(target encoding)을 삽입하고 대응 소제목 2개(고카디널리티 병합·다중 클래스)에 '(심화)' 접두를 붙였다. index.json sandbox(allow-scripts, default-src 'none' CSP)는 기존 값 검증 완료. playwright pageerror 0·외부 요청 0·seed 게이트 통과. content_version 1→2.

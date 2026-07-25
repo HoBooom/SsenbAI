@@ -1,44 +1,81 @@
-<!-- global-local-explanations-v4 (section global-local-explanations). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="global_local_explanations_v4_root">
-<style>
-  #global_local_explanations_v4_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #global_local_explanations_v4_root *{box-sizing:border-box;}
-  #global_local_explanations_v4_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #global_local_explanations_v4_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #global_local_explanations_v4_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #global_local_explanations_v4_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #global_local_explanations_v4_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #global_local_explanations_v4_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #global_local_explanations_v4_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #global_local_explanations_v4_root table.cmp th,#global_local_explanations_v4_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #global_local_explanations_v4_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #global_local_explanations_v4_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #global_local_explanations_v4_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #global_local_explanations_v4_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>두 baseline의 기여 비교</h2>
-<p class="sub">예측값은 같아도 무엇과 비교하느냐에 따라 기여 이야기가 달라집니다. baseline을 전환하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">전체 baseline</button><button data-i="1" aria-pressed="false">peer baseline</button></div>
-<div class="content" id="global_local_explanations_v4_root_c"></div>
-<div class="cap" id="global_local_explanations_v4_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 420\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"56\" y1=\"340.0\" x2=\"930\" y2=\"340.0\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"52\" y=\"344.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">0</text><rect x=\"70\" y=\"295.7894736842105\" width=\"110\" height=\"44.21052631578948\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><text x=\"125.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">전체평균</text><text x=\"125.0\" y=\"321.89473684210526\" font-size=\"13\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.30</text><rect x=\"204\" y=\"118.94736842105263\" width=\"110\" height=\"176.8421052631579\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"180\" y1=\"295.7894736842105\" x2=\"204\" y2=\"295.7894736842105\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"259.0\" y=\"112.94736842105263\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+1.20</text><text x=\"259.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f1</text><rect x=\"338\" y=\"82.10526315789474\" width=\"110\" height=\"36.84210526315789\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"314\" y1=\"118.94736842105263\" x2=\"338\" y2=\"118.94736842105263\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"393.0\" y=\"76.10526315789474\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.25</text><text x=\"393.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f2</text><rect x=\"472\" y=\"60.0\" width=\"110\" height=\"22.10526315789474\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"448\" y1=\"82.10526315789474\" x2=\"472\" y2=\"82.10526315789474\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"527.0\" y=\"54.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.15</text><text x=\"527.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f3</text><rect x=\"606\" y=\"60.0\" width=\"110\" height=\"280.0\" rx=\"4\" fill=\"#eef4ff\" stroke=\"#0066cc\" stroke-width=\"2\"/><text x=\"661.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측</text><text x=\"661.0\" y=\"52.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"800\">1.90</text></svg>",c:"전체 평균을 기준으로 하면 baseline 대비 합은 1.6이고 예측값은 1.9입니다."},{h:"<svg viewBox=\"0 0 960 420\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"56\" y1=\"340.0\" x2=\"930\" y2=\"340.0\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"52\" y=\"344.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">0</text><rect x=\"70\" y=\"113.58851674641147\" width=\"110\" height=\"226.41148325358853\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><text x=\"125.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">peer평균</text><text x=\"125.0\" y=\"230.79425837320574\" font-size=\"13\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+1.69</text><rect x=\"204\" y=\"60.0\" width=\"110\" height=\"53.58851674641147\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"180\" y1=\"113.58851674641147\" x2=\"204\" y2=\"113.58851674641147\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"259.0\" y=\"54.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.40</text><text x=\"259.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f1</text><rect x=\"338\" y=\"60.0\" width=\"110\" height=\"33.49282296650716\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1.5\"/><line x1=\"314\" y1=\"60.0\" x2=\"338\" y2=\"60.0\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"393.0\" y=\"109.49282296650716\" font-size=\"12\" text-anchor=\"middle\" fill=\"#e8730c\" font-weight=\"700\">-0.25</text><text x=\"393.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f2</text><rect x=\"472\" y=\"85.45454545454547\" width=\"110\" height=\"8.038277511961695\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"448\" y1=\"93.49282296650716\" x2=\"472\" y2=\"93.49282296650716\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"527.0\" y=\"79.45454545454547\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.06</text><text x=\"527.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f3</text><rect x=\"606\" y=\"85.45454545454547\" width=\"110\" height=\"254.54545454545453\" rx=\"4\" fill=\"#eef4ff\" stroke=\"#0066cc\" stroke-width=\"2\"/><text x=\"661.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측</text><text x=\"661.0\" y=\"77.45454545454547\" font-size=\"14\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"800\">1.90</text></svg>",c:"peer 집단을 기준으로 하면 같은 예측 1.9인데도 baseline 대비 기여 배분이 달라집니다."}];
-  var root=document.getElementById("global_local_explanations_v4_root");
-  var c=document.getElementById("global_local_explanations_v4_root_c");
-  var cap=document.getElementById("global_local_explanations_v4_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: the same row and same prediction explained against two different baselines (population mean vs peer-group mean) yields two different contribution stories. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Two baselines, two contribution stories</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.2}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Local explanation</div>
+<h1>Two baselines, two contribution stories</h1>
+<div class="steps" id="tabs" role="group" aria-label="baseline"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-cream);border:1px solid var(--viz-ink)"></span>baseline level</span>
+<span><span class="sw" style="background:var(--viz-primary)"></span>contribution up</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>contribution down</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>prediction</span>
 </div>
+<div class="stage"><svg viewBox="0 0 720 220" role="img" aria-label="waterfall from baseline to prediction under two baselines"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">baseline</div><div class="v" id="base">-</div></div>
+<div class="cell"><div class="k">sum of contributions</div><div class="v" id="sum">-</div></div>
+<div class="cell"><div class="k">prediction (same!)</div><div class="v" id="pred" style="color:var(--viz-accent)">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var STATES=[
+ {btn:"Population baseline",baseName:"pop. mean",base:0.30,parts:[["f1",1.20],["f2",0.25],["f3",0.15]],
+  note:"Against the population mean (0.30) the story is: f1 did most of the work (+1.20). Contributions sum to +1.60 above baseline, prediction 1.90."},
+ {btn:"Peer-group baseline",baseName:"peer mean",base:1.69,parts:[["f1",0.40],["f2",-0.25],["f3",0.06]],
+  note:"Against the peer-group mean (1.69) the same 1.90 prediction reads differently: f1 shrinks to +0.40 and f2 now pushes down. A contribution is always an answer to “compared to what?”"}];
+var tabs=document.getElementById('tabs');
+STATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;
+ b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=function(){render(i)};tabs.appendChild(b);});
+function fmt(v){return (v>=0?'+':'')+v.toFixed(2);}
+function render(k){
+ tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
+ var st=STATES[k],mn=-0.05,mx=2.30,T=16,H=170,L=42,W=668,slot=W/5,bw=86;
+ function Y(v){return T+(mx-v)/(mx-mn)*H;}
+ var cum=[st.base],s=st.base;
+ st.parts.forEach(function(p){s+=p[1];cum.push(s);});
+ var pred=s;
+ var g='<line x1="'+(L-6)+'" y1="'+Y(0)+'" x2="'+(L+W)+'" y2="'+Y(0)+'" stroke="var(--viz-ink)" stroke-width="1"/>'
+  +'<text x="'+(L-10)+'" y="'+(Y(0)+4)+'" font-size="11" text-anchor="end" fill="var(--viz-muted)">0</text>';
+ for(var i=0;i<5;i++){
+  var x=L+i*slot+(slot-bw)/2,from,to,fill,lab,name;
+  if(i===0){from=0;to=st.base;fill='var(--viz-cream)';lab=st.base.toFixed(2);name=st.baseName;}
+  else if(i===4){from=0;to=pred;fill='var(--viz-accent)';lab=pred.toFixed(2);name='prediction';}
+  else{from=cum[i-1];to=cum[i];var c=st.parts[i-1][1];fill=c>=0?'var(--viz-primary)':'var(--viz-orange)';lab=fmt(c);name=st.parts[i-1][0];}
+  var y=Y(Math.max(from,to)),h=Math.max(3,Math.abs(Y(from)-Y(to)));
+  g+='<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+h+'" rx="2" fill="'+fill+'" opacity="0.9"'+(i===0?' stroke="var(--viz-ink)" stroke-width="1.2"':'')+'/>';
+  if(i<4){var lvl=Y(cum[i]);
+   g+='<line x1="'+(x+bw)+'" y1="'+lvl+'" x2="'+(x+slot)+'" y2="'+lvl+'" stroke="var(--viz-hairline)" stroke-width="1.5"/>';}
+  g+='<text x="'+(x+bw/2)+'" y="'+(y-6)+'" font-size="12" font-weight="900" text-anchor="middle" fill="'+(i===4?'var(--viz-accent)':'var(--viz-ink)')+'">'+lab+'</text>';
+  g+='<text x="'+(x+bw/2)+'" y="214" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+name+'</text>';
+ }
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('base').textContent=st.base.toFixed(2);
+ document.getElementById('sum').textContent=fmt(pred-st.base);
+ document.getElementById('pred').textContent=pred.toFixed(2);
+ document.getElementById('story').textContent=st.note;
+}
+render(0);})();</script></body></html>

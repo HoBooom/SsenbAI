@@ -1,44 +1,87 @@
-<!-- permutation-pdp-ale-v4 (section permutation-pdp-ale). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="permutation_pdp_ale_v4_root">
-<style>
-  #permutation_pdp_ale_v4_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #permutation_pdp_ale_v4_root *{box-sizing:border-box;}
-  #permutation_pdp_ale_v4_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #permutation_pdp_ale_v4_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #permutation_pdp_ale_v4_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #permutation_pdp_ale_v4_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #permutation_pdp_ale_v4_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #permutation_pdp_ale_v4_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #permutation_pdp_ale_v4_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #permutation_pdp_ale_v4_root table.cmp th,#permutation_pdp_ale_v4_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #permutation_pdp_ale_v4_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #permutation_pdp_ale_v4_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #permutation_pdp_ale_v4_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #permutation_pdp_ale_v4_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>PDP 평균과 ICE fan</h2>
-<p class="sub">평균은 평평해도 부분집단별 곡선 방향이 반대일 수 있습니다. 집단을 전환하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">전체</button><button data-i="1" aria-pressed="false">부분집단 A</button><button data-i="2" aria-pressed="false">부분집단 B</button></div>
-<div class="content" id="permutation_pdp_ale_v4_root_c"></div>
-<div class="cap" id="permutation_pdp_ale_v4_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 400\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"90\" y1=\"200.0\" x2=\"830\" y2=\"200.0\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"100\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">-2</text><text x=\"280\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">-1</text><text x=\"460\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">0</text><text x=\"640\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">1</text><text x=\"820\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">2</text><polyline points=\"100,264.6153846153846 280,221.53846153846155 460,173.07692307692307 640,124.61538461538464 820,81.53846153846155\" fill=\"none\" stroke=\"#9db8dd\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,253.84615384615384 280,210.76923076923077 460,162.30769230769232 640,113.84615384615384 820,70.76923076923077\" fill=\"none\" stroke=\"#9db8dd\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,275.38461538461536 280,232.30769230769232 460,183.84615384615384 640,135.3846153846154 820,92.30769230769235\" fill=\"none\" stroke=\"#9db8dd\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,113.84615384615384 280,151.53846153846155 460,194.6153846153846 640,237.69230769230768 820,280.7692307692308\" fill=\"none\" stroke=\"#eabb95\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,103.07692307692307 280,146.15384615384616 460,189.2307692307692 640,232.30769230769232 820,270.0\" fill=\"none\" stroke=\"#eabb95\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,124.61538461538464 280,162.30769230769232 460,205.3846153846154 640,248.46153846153845 820,291.53846153846155\" fill=\"none\" stroke=\"#eabb95\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,189.2307692307692 280,187.43589743589743 460,184.74358974358972 640,182.05128205128204 820,181.15384615384616\" fill=\"none\" stroke=\"#1a1a1a\" stroke-width=\"4\" opacity=\"1.0\"/><text x=\"834\" y=\"181.15384615384616\" font-size=\"12\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">PDP 평균</text></svg>",c:"굵은 선(PDP)은 여러 ICE 곡선의 평균이며 거의 평평합니다."},{h:"<svg viewBox=\"0 0 960 400\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"90\" y1=\"200.0\" x2=\"830\" y2=\"200.0\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"100\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">-2</text><text x=\"280\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">-1</text><text x=\"460\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">0</text><text x=\"640\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">1</text><text x=\"820\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">2</text><polyline points=\"100,264.6153846153846 280,221.53846153846155 460,173.07692307692307 640,124.61538461538464 820,81.53846153846155\" fill=\"none\" stroke=\"#0066cc\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,253.84615384615384 280,210.76923076923077 460,162.30769230769232 640,113.84615384615384 820,70.76923076923077\" fill=\"none\" stroke=\"#0066cc\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,275.38461538461536 280,232.30769230769232 460,183.84615384615384 640,135.3846153846154 820,92.30769230769235\" fill=\"none\" stroke=\"#0066cc\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,113.84615384615384 280,151.53846153846155 460,194.6153846153846 640,237.69230769230768 820,280.7692307692308\" fill=\"none\" stroke=\"#eabb95\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,103.07692307692307 280,146.15384615384616 460,189.2307692307692 640,232.30769230769232 820,270.0\" fill=\"none\" stroke=\"#eabb95\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,124.61538461538464 280,162.30769230769232 460,205.3846153846154 640,248.46153846153845 820,291.53846153846155\" fill=\"none\" stroke=\"#eabb95\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,189.2307692307692 280,187.43589743589743 460,184.74358974358972 640,182.05128205128204 820,181.15384615384616\" fill=\"none\" stroke=\"#1a1a1a\" stroke-width=\"4\" opacity=\"1.0\"/><text x=\"834\" y=\"181.15384615384616\" font-size=\"12\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">PDP 평균</text></svg>",c:"A 집단의 ICE 곡선은 우상향합니다."},{h:"<svg viewBox=\"0 0 960 400\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"90\" y1=\"200.0\" x2=\"830\" y2=\"200.0\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"100\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">-2</text><text x=\"280\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">-1</text><text x=\"460\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">0</text><text x=\"640\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">1</text><text x=\"820\" y=\"364\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">2</text><polyline points=\"100,264.6153846153846 280,221.53846153846155 460,173.07692307692307 640,124.61538461538464 820,81.53846153846155\" fill=\"none\" stroke=\"#9db8dd\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,253.84615384615384 280,210.76923076923077 460,162.30769230769232 640,113.84615384615384 820,70.76923076923077\" fill=\"none\" stroke=\"#9db8dd\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,275.38461538461536 280,232.30769230769232 460,183.84615384615384 640,135.3846153846154 820,92.30769230769235\" fill=\"none\" stroke=\"#9db8dd\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,113.84615384615384 280,151.53846153846155 460,194.6153846153846 640,237.69230769230768 820,280.7692307692308\" fill=\"none\" stroke=\"#e8730c\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,103.07692307692307 280,146.15384615384616 460,189.2307692307692 640,232.30769230769232 820,270.0\" fill=\"none\" stroke=\"#e8730c\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,124.61538461538464 280,162.30769230769232 460,205.3846153846154 640,248.46153846153845 820,291.53846153846155\" fill=\"none\" stroke=\"#e8730c\" stroke-width=\"1.5\" opacity=\"0.7\"/><polyline points=\"100,189.2307692307692 280,187.43589743589743 460,184.74358974358972 640,182.05128205128204 820,181.15384615384616\" fill=\"none\" stroke=\"#1a1a1a\" stroke-width=\"4\" opacity=\"1.0\"/><text x=\"834\" y=\"181.15384615384616\" font-size=\"12\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">PDP 평균</text></svg>",c:"B 집단은 우하향합니다. 평균은 평평해도 부분집단 방향은 반대입니다."}];
-  var root=document.getElementById("permutation_pdp_ale_v4_root");
-  var c=document.getElementById("permutation_pdp_ale_v4_root_c");
-  var cap=document.getElementById("permutation_pdp_ale_v4_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: show that the PDP is the pointwise mean of individual ICE curves, so a flat PDP can hide two subgroups whose curves move in opposite directions. Data source: hardcoded fixture, deterministic (6 ICE curves; PDP computed as their mean). No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>PDP average with ICE fan</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px 12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.cell .v.t{font-size:15px}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Explainability &middot; the mean can lie</div>
+<h1>PDP is the mean of the ICE fan</h1>
+<div class="steps" id="tabs" role="group" aria-label="which rows to highlight"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-primary)"></span>group A ICE</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>group B ICE</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>PDP (mean of all ICE)</span>
 </div>
+<div class="stage"><svg viewBox="0 0 720 226" role="img" aria-label="six ICE curves diverging while their PDP mean stays flat"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">PDP slope / unit x</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">highlighted ICE slope</div><div class="v t" id="r2">-</div></div>
+<div class="cell"><div class="k">fan spread at x = 2</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var X=[-2,-1,0,1,2];
+var A=[[-1.7,-0.9,0.1,1.0,1.9],[-1.5,-0.7,0.3,1.2,2.1],[-1.9,-1.1,-0.1,0.8,1.7]]; /* rising, slope +0.90 */
+var B=[[1.8,1.0,0.0,-0.9,-1.8],[2.0,1.2,0.2,-0.7,-1.6],[1.6,0.8,-0.2,-1.1,-2.0]]; /* falling, slope -0.90 */
+var PDP=X.map(function(_,j){var s=0;A.forEach(function(c){s+=c[j]});B.forEach(function(c){s+=c[j]});return s/6}); /* = 0.05 flat */
+var S=[
+ {aCol:"var(--viz-primary)",aW:1.8,aOp:.7,bCol:"var(--viz-orange)",bW:1.8,bOp:.7,slope:"+0.90 / −0.90",
+  note:"The heavy line is the PDP: the pointwise mean of all 6 ICE curves. It sits flat at "+PDP[0].toFixed(2)+" — yet not a single row behaves flatly. The average has manufactured a response no customer actually has."},
+ {aCol:"var(--viz-primary)",aW:2.6,aOp:1,bCol:"var(--viz-hairline)",bW:1.6,bOp:1,slope:"+0.90",
+  note:"Group A rows rise steadily: slope +0.90 per unit of x. For these rows the feature strongly increases the prediction."},
+ {aCol:"var(--viz-hairline)",aW:1.6,aOp:1,bCol:"var(--viz-orange)",bW:2.6,bOp:1,slope:"−0.90",
+  note:"Group B falls at −0.90, cancelling group A exactly in the average. A flat PDP can hide two opposite subpopulations — always look at the ICE fan before trusting the mean curve."}];
+var X0=60,XW=157.5,YC=113,YK=42;
+function px(x){return X0+(x+2)*XW}
+function py(v){return YC-v*YK}
+function line(c,col,w,op){
+ return '<polyline points="'+c.map(function(v,j){return px(X[j]).toFixed(1)+','+py(v).toFixed(1)}).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" opacity="'+op+'" stroke-linecap="round" style="transition:all .3s"/>';
+}
+function render(k){
+ var st=S[k],g="";
+ X.forEach(function(x){g+='<line x1="'+px(x)+'" y1="26" x2="'+px(x)+'" y2="200" stroke="var(--viz-hairline)" stroke-width="1"/>'
+  +'<text x="'+px(x)+'" y="216" font-size="11" font-weight="600" text-anchor="middle" fill="var(--viz-muted)">'+x+'</text>'});
+ g+='<line x1="'+(X0-14)+'" y1="'+YC+'" x2="'+(px(2)+14)+'" y2="'+YC+'" stroke="var(--viz-ink)" stroke-width="1.2"/>'
+  +'<text x="'+(X0-20)+'" y="'+(YC+4)+'" font-size="11" font-weight="600" text-anchor="end" fill="var(--viz-muted)">0</text>';
+ A.forEach(function(c){g+=line(c,st.aCol,st.aW,st.aOp)});
+ B.forEach(function(c){g+=line(c,st.bCol,st.bW,st.bOp)});
+ g+=line(PDP,"var(--viz-accent)",3.5,1);
+ PDP.forEach(function(v,j){g+='<circle cx="'+px(X[j]).toFixed(1)+'" cy="'+py(v).toFixed(1)+'" r="8" fill="var(--viz-accent)" stroke="#fff" stroke-width="2"/>'});
+ g+='<text x="'+(px(2)+18)+'" y="'+(py(PDP[4])+4).toFixed(1)+'" font-size="11.5" font-weight="800" fill="var(--viz-accent)">PDP</text>';
+ document.getElementById('g').innerHTML=g;
+ var pdpSlope=(PDP[4]-PDP[0])/4;
+ document.getElementById('r1').textContent=pdpSlope.toFixed(2);
+ document.getElementById('r2').textContent=st.slope;
+ var all=A.concat(B).map(function(c){return c[4]});
+ document.getElementById('r3').textContent=(Math.max.apply(null,all)-Math.min.apply(null,all)).toFixed(1);
+ document.getElementById('story').textContent=st.note;
+}
+var t=document.getElementById('tabs');
+["All rows","Group A","Group B"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
+ t.appendChild(b)});
+render(0);
+})();</script></body></html>

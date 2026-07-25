@@ -1,140 +1,55 @@
-<!DOCTYPE html>
-<html lang="ko">
-<meta charset="utf-8">
-<title>observation-prediction-timeline</title>
-<style>
-  :root{ --ink:#1d1d1f; --canvas:#ffffff; --blue:#0066cc; --blue-fill:#dbe9fb;
-         --orange:#e8730c; --orange-fill:#fce4cf; --muted:#6b7280; --faint:#d3d8e0; }
-  *{ box-sizing:border-box; }
-  body{ margin:0; background:var(--canvas); color:var(--ink);
-        font-family:-apple-system,"Pretendard","Segoe UI",Roboto,sans-serif; }
-  .wrap{ max-width:760px; margin:0 auto; padding:8px 14px 10px; }
-  h1{ font-size:16px; margin:2px 0 2px; }
-  .sub{ font-size:12px; color:var(--muted); margin:0 0 4px; }
-  svg{ display:block; width:100%; height:auto; }
-  .ctl{ margin-top:6px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
-  .grp{ display:flex; align-items:center; gap:8px; }
-  .grp .lab{ font-size:11.5px; color:var(--muted); font-weight:700; }
-  .btns{ display:flex; border:1.5px solid var(--ink); border-radius:5px; overflow:hidden; }
-  .btns button{ border:0; background:#fff; color:var(--ink); font:inherit; font-size:12px;
-                padding:4px 11px; cursor:pointer; border-left:1.5px solid var(--faint); }
-  .btns button:first-child{ border-left:0; }
-  .btns button[aria-pressed="true"]{ background:var(--blue); color:#fff; }
-  .chk{ display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer; }
-  .read{ margin-top:8px; font-size:12.5px; }
-  .read b{ color:var(--blue); }
-  .read .warn{ color:var(--orange); font-weight:700; }
-  .agg{ font-weight:700; }
-</style>
-<div class="wrap">
-  <h1>관측 → 예측 타임라인 (t0 = 06:00 결정)</h1>
-  <p class="sub">이벤트는 <b>발생 시각</b>과 <b>도착 시각</b>이 다르다. 도착 지연이 클수록 t0에 쓸 수 있는 데이터가 줄어든다.</p>
-
-  <svg viewBox="0 0 760 250" role="img" aria-label="관측/도착 2레인 타임라인과 사용 가능 컷오프">
-    <g id="scene"></g>
-  </svg>
-
-  <div class="ctl">
-    <div class="grp"><span class="lab">도착 지연</span>
-      <div class="btns" id="g-delay">
-        <button data-v="0" aria-pressed="true">0분</button>
-        <button data-v="15" aria-pressed="false">15분</button>
-        <button data-v="60" aria-pressed="false">60분</button>
-      </div>
-    </div>
-    <label class="chk"><input type="checkbox" id="wx"> 미래 관측 날씨(08:30 실측) 사용</label>
-  </div>
-
-  <div class="read" id="read"></div>
-</div>
-
-<script>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Observation to prediction timeline</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+</style></head><body><div class="steps" id="tabs" role="group"></div>
+<div class="stage"><svg viewBox="0 0 700 250" role="img" aria-label="event timeline around t0">
+<line x1="40" y1="200" x2="680" y2="200" stroke="var(--viz-ink)" stroke-width="2"/>
+<line id="t0" x1="360" y1="30" x2="360" y2="210" stroke="var(--viz-ink)" stroke-width="2" stroke-dasharray="4 4"/>
+<text x="360" y="22" text-anchor="middle" font-size="12" font-weight="900" fill="var(--viz-ink)">t0 06:00</text>
+<rect x="520" y="40" width="150" height="150" fill="var(--viz-primary-soft)" opacity=".7"/>
+<text x="595" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="var(--viz-primary-deep)">prediction window</text>
+<text x="52" y="86" font-size="11" font-weight="800" fill="var(--viz-muted)">occurs</text>
+<text x="52" y="156" font-size="11" font-weight="800" fill="var(--viz-muted)">arrives</text>
+<g id="ev"></g></svg></div>
+<div class="readout"><div class="cell"><div class="k">usable at t0</div><div class="v" id="u">-</div></div>
+<div class="cell"><div class="k">dropped (late)</div><div class="v" id="d" style="color:var(--viz-accent)">-</div></div></div>
+<p class="note" id="story"></p>
+<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
 (function(){
-  // fixed events: event time (min), arrival time (min), id
-  var EVENTS = [
-    {id:"E0", ev:270, arr:275},  // 04:30 -> 04:35
-    {id:"E1", ev:300, arr:305},  // 05:00 -> 05:05
-    {id:"E2", ev:325, arr:335},  // 05:25 -> 05:35
-    {id:"E3", ev:338, arr:347},  // 05:38 -> 05:47
-    {id:"E4", ev:349, arr:365},  // 05:49 -> 06:05 (late)
-    {id:"E5", ev:359, arr:400}   // 05:59 -> 06:40 (very late)
-  ];
-  var T0 = 360;              // 06:00 decision
-  var PW0=480, PW1=540;      // 08:00-09:00 prediction window
-  var WX_TIME=510;           // 08:30 observed weather (future leak)
-  var T_MIN=250, T_MAX=560;  // axis 04:10 .. 09:20
-  var X0=70, X1=735, Y_EV=70, Y_ARR=130;
-  var state={delay:0, wx:false};
-
-  function xOf(m){ return X0 + (m-T_MIN)/(T_MAX-T_MIN)*(X1-X0); }
-  function hhmm(m){ var h=Math.floor(m/60), mm=m%60; return (h<10?"0":"")+h+":"+(mm<10?"0":"")+mm; }
-
-  function draw(){
-    var cutoff = T0 - state.delay;   // usable if arr <= cutoff
-    var s="";
-    // prediction window band
-    s+='<rect x="'+xOf(PW0)+'" y="30" width="'+(xOf(PW1)-xOf(PW0))+'" height="170" fill="#dbe9fb" opacity="0.5"/>';
-    s+='<text x="'+((xOf(PW0)+xOf(PW1))/2)+'" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="#0066cc">예측창 08:00-09:00</text>';
-    // axis line + hour ticks
-    s+='<line x1="'+X0+'" y1="180" x2="'+X1+'" y2="180" stroke="#1d1d1f" stroke-width="2"/>';
-    for(var h=5;h<=9;h++){ var x=xOf(h*60);
-      s+='<line x1="'+x+'" y1="180" x2="'+x+'" y2="186" stroke="#1d1d1f" stroke-width="1.5"/>';
-      s+='<text x="'+x+'" y="199" text-anchor="middle" font-size="10.5" fill="#6b7280">'+(h<10?"0":"")+h+':00</text>';
-    }
-    // lane labels
-    s+='<text x="8" y="'+ (Y_EV+4) +'" font-size="10.5" font-weight="700" fill="#6b7280">발생</text>';
-    s+='<text x="8" y="'+ (Y_ARR+4) +'" font-size="10.5" font-weight="700" fill="#6b7280">도착</text>';
-    // t0 line
-    s+='<line x1="'+xOf(T0)+'" y1="30" x2="'+xOf(T0)+'" y2="180" stroke="#1d1d1f" stroke-width="2" stroke-dasharray="5 4"/>';
-    s+='<text x="'+xOf(T0)+'" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1d1f">t0 06:00 예측</text>';
-    // cutoff line (usable boundary on arrival lane)
-    if(state.delay>0){
-      s+='<line x1="'+xOf(cutoff)+'" y1="'+(Y_ARR-24)+'" x2="'+xOf(cutoff)+'" y2="'+(Y_ARR+24)+'" stroke="#e8730c" stroke-width="2" stroke-dasharray="4 3"/>';
-      s+='<text x="'+xOf(cutoff)+'" y="'+(Y_ARR+40)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#e8730c">컷오프 '+hhmm(cutoff)+'</text>';
-      // delay gap bracket between cutoff and t0
-      s+='<rect x="'+xOf(cutoff)+'" y="'+(Y_ARR-16)+'" width="'+(xOf(T0)-xOf(cutoff))+'" height="32" fill="#fce4cf" opacity="0.55"/>';
-    }
-    // events
-    var usable=0;
-    for(var i=0;i<EVENTS.length;i++){
-      var e=EVENTS[i], ok = e.arr<=cutoff;
-      if(ok) usable++;
-      var col = ok ? "#0066cc" : "#b0b6c0";
-      var xe=xOf(e.ev), xa=xOf(e.arr);
-      // connector event->arrival (delay length)
-      s+='<line x1="'+xe+'" y1="'+Y_EV+'" x2="'+xa+'" y2="'+Y_ARR+'" stroke="'+(ok?"#9db8dd":"#d3d8e0")+'" stroke-width="1.6"/>';
-      s+='<circle cx="'+xe+'" cy="'+Y_EV+'" r="6" fill="'+col+'" stroke="#1d1d1f" stroke-width="1.4"/>';
-      s+='<circle cx="'+xa+'" cy="'+Y_ARR+'" r="6" fill="'+(ok?col:"#ffffff")+'" stroke="'+(ok?"#1d1d1f":"#b0b6c0")+'" stroke-width="1.4"/>';
-      s+='<text x="'+xe+'" y="'+(Y_EV-11)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="'+(ok?"#1d1d1f":"#9aa0aa")+'">'+e.id+'</text>';
-      if(!ok){ s+='<text x="'+xa+'" y="'+(Y_ARR+16)+'" text-anchor="middle" font-size="8.5" fill="#b0002a">drop</text>'; }
-    }
-    // future weather marker
-    if(state.wx){
-      var xw=xOf(WX_TIME);
-      s+='<circle cx="'+xw+'" cy="'+Y_EV+'" r="7" fill="#fce4cf" stroke="#e8730c" stroke-width="2"/>';
-      s+='<text x="'+xw+'" y="'+(Y_EV-12)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e8730c">WX 08:30</text>';
-      s+='<line x1="'+xw+'" y1="'+(Y_EV+8)+'" x2="'+xw+'" y2="180" stroke="#e8730c" stroke-width="1.6" stroke-dasharray="3 3"/>';
-    }
-    document.getElementById("scene").innerHTML=s;
-
-    // readout
-    var r = 't0에 쓸 수 있는 이벤트(도착 ≤ '+hhmm(cutoff)+'): <span class="agg">'+usable+' / '+EVENTS.length+'</span> → recent_zone_volume = <b>'+usable+'</b>. ';
-    var dropped = EVENTS.filter(function(e){return e.arr>cutoff;}).map(function(e){return e.id;});
-    if(dropped.length) r += '탈락: '+dropped.join(", ")+'. ';
-    if(state.wx) r += '<span class="warn">⚠ 08:30 실측 날씨는 미래값 — t0=06:00 시점엔 없음. 누수!</span>';
-    else r += '미래 관측값(08:30 날씨)은 사용 안 함 → 안전.';
-    document.getElementById("read").innerHTML=r;
-  }
-
-  document.getElementById("g-delay").addEventListener("click",function(e){
-    var b=e.target.closest("button"); if(!b) return;
-    state.delay=parseInt(b.getAttribute("data-v"),10);
-    var bs=this.querySelectorAll("button");
-    for(var i=0;i<bs.length;i++) bs[i].setAttribute("aria-pressed", bs[i]===b?"true":"false");
-    draw();
-  });
-  document.getElementById("wx").addEventListener("change",function(){ state.wx=this.checked; draw(); });
-  draw();
-})();
-</script>
-</html>
+var OCC=[120,180,250,300,330,352]; // px of occurrence
+tabs(["delay 0 min","delay 15 min","delay 60 min"],render);
+var g=document.getElementById('ev');
+function render(mi){var delay=[0,18,70][mi];g.innerHTML='';var use=0;
+ OCC.forEach(function(x,i){var ax=x+delay,late=ax>360;
+  if(!late)use++;
+  g.innerHTML+='<line x1="'+x+'" y1="90" x2="'+ax+'" y2="150" stroke="'+(late?'var(--viz-hairline)':'var(--viz-primary-soft)')+'" stroke-width="2.4"/>'
+  +'<circle cx="'+x+'" cy="90" r="8" fill="'+(late?'var(--viz-hairline)':'var(--viz-primary)')+'" stroke="#fff" stroke-width="2"/>'
+  +'<circle cx="'+ax+'" cy="150" r="8" fill="'+(late?'#fff':'var(--viz-primary-deep)')+'" stroke="'+(late?'var(--viz-accent)':'#fff')+'" stroke-width="2"/>'
+  +(late?'<text x="'+ax+'" y="172" text-anchor="middle" font-size="10" font-weight="800" fill="var(--viz-accent)">drop</text>':'');});
+ document.getElementById('u').textContent=use+' / '+OCC.length;
+ document.getElementById('d').textContent=(OCC.length-use);
+ document.getElementById('story').textContent='Events OCCUR before t0 but may ARRIVE after it. With larger arrival delay, fewer rows are usable at decision time - training must join by arrival time, or offline scores lie.';}
+render(0);})();</script></body></html>

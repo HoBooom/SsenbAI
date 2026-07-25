@@ -1,209 +1,58 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>도입 가치 지도 — 실행 가능성 x 오판 비용</title>
-<style>
-  :root {
-    --canvas: #ffffff; --ink: #1d1d1f; --primary: #0066cc;
-    --amber: #e8730c; --coral: #c0392b; --hairline: #dcdfe4; --muted: #6b7280;
-    --fill-blue: #dbe9fb; --fill-amber: #fce4cf; --fill-coral: #f7dcd8;
-    --s1: 8px; --s2: 14px; --s3: 22px;
-    --font: system-ui, -apple-system, "Pretendard", "Apple SD Gothic Neo", sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 780px; margin: 0 auto; }
-  h1 { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
-  p.sub { font-size: 12.5px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .layout { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: flex-start; }
-  svg { display: block; }
-  .side { flex: 1 1 260px; min-width: 250px; }
-  .toggles { display: flex; flex-direction: column; gap: var(--s1); margin-bottom: var(--s2); }
-  .tg { display: flex; align-items: center; justify-content: space-between;
-    border: 1px solid var(--hairline); border-radius: 6px; padding: 8px 10px; }
-  .tg .lab { font-size: 13px; font-weight: 600; }
-  .seg { display: inline-flex; border: 1px solid var(--hairline); border-radius: 6px; overflow: hidden; }
-  .seg button { border: 0; background: var(--canvas); color: var(--muted); font: inherit;
-    font-size: 12px; font-weight: 600; padding: 5px 11px; cursor: pointer; }
-  .seg button.on { background: var(--primary); color: #fff; }
-  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
-  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; }
-  th { background: #f6f7f9; font-weight: 700; }
-  .pill { display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 12px; font-weight: 700; }
-  .p-blue { background: var(--fill-blue); color: var(--primary); }
-  .p-amber { background: var(--fill-amber); color: var(--amber); }
-  .p-coral { background: var(--fill-coral); color: var(--coral); }
-  .note { font-size: 11.5px; color: var(--muted); margin-top: var(--s1); line-height: 1.5; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>도입 가치 지도 — 자동화할지 판단하기</h1>
-  <p class="sub">가로축은 <b>실행 가능성</b>(예측 뒤 실제로 손댈 수 있나), 세로축은 <b>오판 비용</b>(틀렸을 때 피해). 승인·복구 조건을 바꾸면 사례별 권고가 결정론적으로 갱신됩니다.</p>
-
-  <div class="layout">
-    <svg id="map" width="430" height="410" viewBox="0 0 430 410" role="img"
-         aria-label="실행 가능성과 오판 비용 2D 지도 위 세 사례">
-      <!-- watermark -->
-      <text x="215" y="215" text-anchor="middle" font-size="30" fill="#eef0f3"
-            font-weight="700" transform="rotate(-18 215 215)">교육용 예시</text>
-      <!-- plot frame -->
-      <rect x="56" y="18" width="344" height="332" fill="none" stroke="#1d1d1f" stroke-width="2"/>
-      <!-- quadrant split -->
-      <line x1="228" y1="18" x2="228" y2="350" stroke="var(--hairline)" stroke-width="1.4" stroke-dasharray="4 4"/>
-      <line x1="56" y1="184" x2="400" y2="184" stroke="var(--hairline)" stroke-width="1.4" stroke-dasharray="4 4"/>
-      <!-- axis arrows -->
-      <line x1="56" y1="350" x2="400" y2="350" stroke="#1d1d1f" stroke-width="2"/>
-      <line x1="56" y1="350" x2="56" y2="18" stroke="#1d1d1f" stroke-width="2"/>
-      <polygon points="400,350 392,346 392,354" fill="#1d1d1f"/>
-      <polygon points="56,18 52,26 60,26" fill="#1d1d1f"/>
-      <!-- axis labels -->
-      <text x="228" y="372" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d1d1f">실행 가능성  낮음 → 높음</text>
-      <text x="18" y="184" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d1d1f"
-            transform="rotate(-90 18 184)">오판 비용  낮음 → 높음</text>
-      <!-- quadrant hint -->
-      <text x="330" y="40" text-anchor="middle" font-size="10.5" fill="var(--muted)">고비용·고실행</text>
-      <text x="122" y="40" text-anchor="middle" font-size="10.5" fill="var(--muted)">고비용·저실행</text>
-      <text x="330" y="342" text-anchor="middle" font-size="10.5" fill="var(--muted)">저비용·고실행</text>
-
-      <!-- points (positions fixed; color set by JS, defaults inline) -->
-      <g id="pts"></g>
-      <!-- legend for status -->
-      <g font-size="11" font-weight="700">
-        <rect x="60" y="384" width="12" height="12" fill="var(--fill-blue)" stroke="var(--primary)"/>
-        <text x="77" y="394" fill="var(--primary)">도입 검토</text>
-        <rect x="150" y="384" width="12" height="12" fill="var(--fill-amber)" stroke="var(--amber)"/>
-        <text x="167" y="394" fill="var(--amber)">조건부</text>
-        <rect x="222" y="384" width="12" height="12" fill="var(--fill-coral)" stroke="var(--coral)"/>
-        <text x="239" y="394" fill="var(--coral)">자동화 금지</text>
-      </g>
-    </svg>
-
-    <div class="side">
-      <div class="toggles">
-        <div class="tg">
-          <span class="lab">사람 승인</span>
-          <span class="seg" role="group" aria-label="사람 승인">
-            <button id="ap-on" class="on" aria-pressed="true">있음</button>
-            <button id="ap-off" aria-pressed="false">없음</button>
-          </span>
-        </div>
-        <div class="tg">
-          <span class="lab">복구 가능성</span>
-          <span class="seg" role="group" aria-label="복구 가능성">
-            <button id="rc-on" class="on" aria-pressed="true">가능</button>
-            <button id="rc-off" aria-pressed="false">불가</button>
-          </span>
-        </div>
-      </div>
-
-      <table aria-label="사례별 권고">
-        <thead><tr><th>사례</th><th>권고</th></tr></thead>
-        <tbody id="readout"></tbody>
-      </table>
-      <div class="note">규칙(고정): 희귀 사고는 복구 불가 <b>또는</b> 승인 없음이면 자동화 금지. 이탈은 승인 없거나 복구 불가면 조건부, 둘 다 충족 시 도입 검토. 세금 규칙은 저비용·고실행이라 항상 도입 검토. 투표 합산이 아니라 비용·실행·거부권으로 정해집니다.</div>
-    </div>
-  </div>
-</div>
-
-<script>
-  "use strict";
-  // 사례: 지도 상 고정 위치 (실행 가능성 x, 오판 비용 y) — 0..1
-  var CASES = [
-    { id: "churn", name: "이탈 트리아지", x: 0.80, y: 0.52 },
-    { id: "tax",   name: "세금 규칙",     x: 0.87, y: 0.20 },
-    { id: "rare",  name: "희귀 고위험 사고", x: 0.20, y: 0.90 }
-  ];
-  var state = { approval: true, recovery: true };
-
-  // 결정론적 권고 규칙 (거부권 우선, 합산 아님)
-  function decide(c) {
-    if (c.id === "tax") return "adopt";                       // 저비용·고실행 → 항상 도입 검토
-    if (c.id === "rare") {                                    // 고비용·저실행
-      if (!state.recovery || !state.approval) return "forbid"; // 복구 불가 또는 승인 없음 → 금지
-      return "conditional";                                    // 둘 다 있으면 조건부
-    }
-    // churn (고실행·중간 비용)
-    if (!state.approval) return "conditional";
-    if (!state.recovery) return "conditional";
-    return "adopt";
-  }
-  var META = {
-    adopt:       { label: "도입 검토", cls: "p-blue",  fill: "var(--fill-blue)",  stroke: "var(--primary)", txt: "var(--primary)" },
-    conditional: { label: "조건부",   cls: "p-amber", fill: "var(--fill-amber)", stroke: "var(--amber)",   txt: "var(--amber)" },
-    forbid:      { label: "자동화 금지", cls: "p-coral", fill: "var(--fill-coral)", stroke: "var(--coral)",  txt: "var(--coral)" }
-  };
-
-  var PX = { x0: 56, x1: 400, y0: 350, y1: 18 };
-  function toX(x) { return PX.x0 + x * (PX.x1 - PX.x0); }
-  function toY(y) { return PX.y0 + y * (PX.y1 - PX.y0); }
-
-  var pts = document.getElementById("pts");
-  var readout = document.getElementById("readout");
-  var SVGNS = "http://www.w3.org/2000/svg";
-
-  function buildPoints() {
-    while (pts.firstChild) pts.removeChild(pts.firstChild);
-    CASES.forEach(function (c) {
-      var cx = toX(c.x), cy = toY(c.y);
-      var m = META[decide(c)];
-      var g = document.createElementNS(SVGNS, "g");
-      var circ = document.createElementNS(SVGNS, "circle");
-      circ.setAttribute("cx", cx); circ.setAttribute("cy", cy); circ.setAttribute("r", 12);
-      circ.setAttribute("fill", m.fill); circ.setAttribute("stroke", m.stroke);
-      circ.setAttribute("stroke-width", "2.6");
-      circ.setAttribute("data-case", c.id);
-      g.appendChild(circ);
-      var t1 = document.createElementNS(SVGNS, "text");
-      t1.setAttribute("x", cx); t1.setAttribute("y", cy - 18);
-      t1.setAttribute("text-anchor", "middle"); t1.setAttribute("font-size", "12");
-      t1.setAttribute("font-weight", "700"); t1.setAttribute("fill", "#1d1d1f");
-      t1.textContent = c.name;
-      g.appendChild(t1);
-      var t2 = document.createElementNS(SVGNS, "text");
-      t2.setAttribute("x", cx); t2.setAttribute("y", cy + 30);
-      t2.setAttribute("text-anchor", "middle"); t2.setAttribute("font-size", "11.5");
-      t2.setAttribute("font-weight", "700"); t2.setAttribute("fill", m.txt);
-      t2.textContent = m.label;
-      g.appendChild(t2);
-      pts.appendChild(g);
-    });
-  }
-
-  function buildReadout() {
-    while (readout.firstChild) readout.removeChild(readout.firstChild);
-    CASES.forEach(function (c) {
-      var m = META[decide(c)];
-      var tr = document.createElement("tr");
-      var td1 = document.createElement("td"); td1.textContent = c.name;
-      var td2 = document.createElement("td");
-      var span = document.createElement("span");
-      span.className = "pill " + m.cls; span.textContent = m.label;
-      td2.appendChild(span);
-      tr.appendChild(td1); tr.appendChild(td2);
-      readout.appendChild(tr);
-    });
-  }
-
-  function render() { buildPoints(); buildReadout(); }
-
-  function seg(onId, offId, key) {
-    var on = document.getElementById(onId), off = document.getElementById(offId);
-    on.addEventListener("click", function () {
-      state[key] = true; on.classList.add("on"); off.classList.remove("on");
-      on.setAttribute("aria-pressed", "true"); off.setAttribute("aria-pressed", "false"); render();
-    });
-    off.addEventListener("click", function () {
-      state[key] = false; off.classList.add("on"); on.classList.remove("on");
-      off.setAttribute("aria-pressed", "true"); on.setAttribute("aria-pressed", "false"); render();
-    });
-  }
-  seg("ap-on", "ap-off", "approval");
-  seg("rc-on", "rc-off", "recovery");
-  render();
-</script>
-</body>
-</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Adoption value map</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+</style></head><body><div class="steps" id="tabs" role="group"></div>
+<div class="stage"><svg viewBox="0 0 700 330" role="img" aria-label="value map">
+<line x1="60" y1="290" x2="670" y2="290" stroke="var(--viz-ink)" stroke-width="2"/>
+<line x1="60" y1="290" x2="60" y2="20" stroke="var(--viz-ink)" stroke-width="2"/>
+<text x="670" y="312" text-anchor="end" font-size="11" fill="var(--viz-muted)">actionability →</text>
+<text x="46" y="26" font-size="11" fill="var(--viz-muted)" transform="rotate(-90 46 26)" text-anchor="end">miss cost →</text>
+<g id="pts"></g></svg></div>
+<div class="readout"><div class="cell"><div class="k">Churn triage</div><div class="v" id="v0" style="font-size:14px"></div></div>
+<div class="cell"><div class="k">Tax rule</div><div class="v" id="v1" style="font-size:14px"></div></div>
+<div class="cell"><div class="k">Rare fatal fault</div><div class="v" id="v2" style="font-size:14px"></div></div></div>
+<p class="note" id="story"></p>
+<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+(function(){
+var CASES=[["Churn triage",.72,.45],["Tax rule",.9,.15],["Rare fatal fault",.2,.92]];
+var human=true,recover=true;
+tabs(["human approval: ON","recovery: ON"],function(i){
+ if(i===0){human=!human;document.querySelectorAll('#tabs button')[0].textContent='human approval: '+(human?'ON':'OFF');}
+ else{recover=!recover;document.querySelectorAll('#tabs button')[1].textContent='recovery: '+(recover?'ON':'OFF');}
+ render();});
+var g=document.getElementById('pts');
+function verdict(i){
+ if(i===2) return (!recover||!human)?["NO AUTO","var(--viz-accent)"]:["CONDITIONAL","var(--viz-orange)"];
+ if(i===0) return (human&&recover)?["ADOPT-REVIEW","var(--viz-primary-deep)"]:["CONDITIONAL","var(--viz-orange)"];
+ return ["ADOPT-REVIEW","var(--viz-primary-deep)"];}
+function render(){g.innerHTML='';
+ CASES.forEach(function(c,i){var x=60+c[1]*600,y=290-c[2]*265,v=verdict(i);
+  g.innerHTML+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="'+v[1]+'" opacity=".2" stroke="'+v[1]+'" stroke-width="2.4"/>'
+  +'<text x="'+x+'" y="'+(y-18)+'" text-anchor="middle" font-size="12" font-weight="800" fill="var(--viz-ink)">'+c[0]+'</text>'
+  +'<text x="'+x+'" y="'+(y+30)+'" text-anchor="middle" font-size="11" font-weight="900" fill="'+v[1]+'">'+v[0]+'</text>';
+  var el=document.getElementById('v'+i);el.textContent=verdict(i)[0];el.style.color=verdict(i)[1];});
+ document.getElementById('story').textContent='Same model quality, different verdicts: rare high-cost cases lose AUTO whenever recovery or approval is missing. Verdicts come from cost x actionability x veto - not from a vote.';}
+render();})();</script></body></html>

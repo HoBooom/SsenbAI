@@ -1,0 +1,78 @@
+[
+  {
+    "id": "ml-01-04-box-to-pixels",
+    "type": "code",
+    "intentional_error": false,
+    "learning_objective": "정규화 box 좌표를 픽셀 좌표로 결정론적으로 변환합니다.",
+    "implementations": [
+      {
+        "stack": "python",
+        "role": "practice",
+        "variants": {
+          "easy": {
+            "full_solution": "image_width = 800\nimage_height = 600\n\n# 교육용 고정 fixture: [x_min, y_min, x_max, y_max]\nbox_normalized = [0.20, 0.25, 0.65, 0.80]\n\ndef to_pixels(box, width, height):\n    x_min, y_min, x_max, y_max = box\n    return [\n        round(x_min * width),\n        round(y_min * height),\n        round(x_max * width),\n        round(y_max * height),\n    ]\n\nbox_pixels = to_pixels(box_normalized, image_width, image_height)\nx_min, y_min, x_max, y_max = box_pixels\n\nprint(\"pixel box:\", box_pixels)\nprint(\"width:\", x_max - x_min)\nprint(\"height:\", y_max - y_min)\n",
+            "slots": [
+              {
+                "id": "s1",
+                "answer": "    x_min, y_min, x_max, y_max = box\n    return [\n        round(x_min * width),\n        round(y_min * height),\n        round(x_max * width),\n        round(y_max * height),\n    ]\n"
+              },
+              {
+                "id": "s2",
+                "answer": "print(\"width:\", x_max - x_min)\nprint(\"height:\", y_max - y_min)\n"
+              }
+            ],
+            "block_split": {
+              "blocks": [
+                "    x_min, y_min, x_max, y_max = box\n    return [\n        round(x_min * width),\n        round(y_min * height),\n        round(x_max * width),\n        round(y_max * height),\n    ]\n",
+                "print(\"width:\", x_max - x_min)\nprint(\"height:\", y_max - y_min)\n"
+              ]
+            },
+            "static_output": "pixel box: [160, 150, 520, 480]\nwidth: 360\nheight: 330\n",
+            "reveal_on_complete": true,
+            "hints": [
+              "x 좌표에는 이미지 너비를, y 좌표에는 이미지 높이를 곱합니다."
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ml-01-04-instance-to-semantic",
+    "type": "code",
+    "intentional_error": false,
+    "learning_objective": "instance mask들을 픽셀별 OR로 합쳐 semantic mask를 만듭니다.",
+    "implementations": [
+      {
+        "stack": "python",
+        "role": "practice",
+        "variants": {
+          "easy": {
+            "full_solution": "instance_1 = [\n    [0, 1, 1, 0, 0],\n    [0, 1, 1, 0, 0],\n    [0, 0, 0, 0, 0],\n]\n\ninstance_2 = [\n    [0, 0, 0, 1, 1],\n    [0, 0, 0, 1, 1],\n    [0, 0, 0, 0, 0],\n]\n\nsemantic = [\n    [int(a or b) for a, b in zip(row_a, row_b)]\n    for row_a, row_b in zip(instance_1, instance_2)\n]\n\nprint(\"instance count:\", 2)\nprint(\"semantic foreground pixels:\", sum(map(sum, semantic)))\nfor row in semantic:\n    print(row)\n",
+            "slots": [
+              {
+                "id": "s1",
+                "answer": "semantic = [\n    [int(a or b) for a, b in zip(row_a, row_b)]\n    for row_a, row_b in zip(instance_1, instance_2)\n]\n"
+              },
+              {
+                "id": "s2",
+                "answer": "print(\"semantic foreground pixels:\", sum(map(sum, semantic)))\nfor row in semantic:\n    print(row)\n"
+              }
+            ],
+            "block_split": {
+              "blocks": [
+                "semantic = [\n    [int(a or b) for a, b in zip(row_a, row_b)]\n    for row_a, row_b in zip(instance_1, instance_2)\n]\n",
+                "print(\"semantic foreground pixels:\", sum(map(sum, semantic)))\nfor row in semantic:\n    print(row)\n"
+              ]
+            },
+            "static_output": "instance count: 2\nsemantic foreground pixels: 8\n[0, 1, 1, 1, 1]\n[0, 1, 1, 1, 1]\n[0, 0, 0, 0, 0]\n",
+            "reveal_on_complete": true,
+            "hints": [
+              "같은 위치에서 하나라도 1이면 semantic foreground는 1입니다."
+            ]
+          }
+        }
+      }
+    ]
+  }
+]

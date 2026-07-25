@@ -1,44 +1,93 @@
-<!-- shap-correlated-features-v3 (section shap-correlated-features). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="shap_correlated_features_v3_root">
-<style>
-  #shap_correlated_features_v3_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #shap_correlated_features_v3_root *{box-sizing:border-box;}
-  #shap_correlated_features_v3_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #shap_correlated_features_v3_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #shap_correlated_features_v3_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #shap_correlated_features_v3_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #shap_correlated_features_v3_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #shap_correlated_features_v3_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #shap_correlated_features_v3_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #shap_correlated_features_v3_root table.cmp th,#shap_correlated_features_v3_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #shap_correlated_features_v3_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #shap_correlated_features_v3_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #shap_correlated_features_v3_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #shap_correlated_features_v3_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>전체·peer background 비교</h2>
-<p class="sub">출력은 같아도 기준 집단이 바뀌면 기여 배분이 달라집니다. background를 전환하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">전체 baseline</button><button data-i="1" aria-pressed="false">peer baseline</button></div>
-<div class="content" id="shap_correlated_features_v3_root_c"></div>
-<div class="cap" id="shap_correlated_features_v3_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 420\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"56\" y1=\"340.0\" x2=\"930\" y2=\"340.0\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"52\" y=\"344.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">0</text><rect x=\"70\" y=\"253.1034482758621\" width=\"110\" height=\"86.89655172413791\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><text x=\"125.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">전체평균</text><text x=\"125.0\" y=\"300.55172413793105\" font-size=\"13\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.90</text><rect x=\"204\" y=\"137.24137931034485\" width=\"110\" height=\"115.86206896551724\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"180\" y1=\"253.1034482758621\" x2=\"204\" y2=\"253.1034482758621\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"259.0\" y=\"131.24137931034485\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+1.20</text><text x=\"259.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f1</text><rect x=\"338\" y=\"137.24137931034485\" width=\"110\" height=\"2\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"314\" y1=\"137.24137931034485\" x2=\"338\" y2=\"137.24137931034485\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"393.0\" y=\"131.24137931034485\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">-0.00</text><text x=\"393.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f2</text><rect x=\"472\" y=\"60.0\" width=\"110\" height=\"77.24137931034485\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"448\" y1=\"137.24137931034485\" x2=\"472\" y2=\"137.24137931034485\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"527.0\" y=\"54.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.80</text><text x=\"527.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f3</text><rect x=\"606\" y=\"60.0\" width=\"110\" height=\"280.0\" rx=\"4\" fill=\"#eef4ff\" stroke=\"#0066cc\" stroke-width=\"2\"/><text x=\"661.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f(x)</text><text x=\"661.0\" y=\"52.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"800\">2.90</text></svg>",c:"전체 평균 대비 기여로 예측 2.9를 설명합니다."},{h:"<svg viewBox=\"0 0 960 420\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><line x1=\"56\" y1=\"340.0\" x2=\"930\" y2=\"340.0\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"52\" y=\"344.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">0</text><rect x=\"70\" y=\"185.51724137931035\" width=\"110\" height=\"154.48275862068965\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><text x=\"125.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">peer평균</text><text x=\"125.0\" y=\"266.7586206896552\" font-size=\"13\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+1.60</text><rect x=\"204\" y=\"127.58620689655172\" width=\"110\" height=\"57.93103448275863\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"180\" y1=\"185.51724137931035\" x2=\"204\" y2=\"185.51724137931035\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"259.0\" y=\"121.58620689655172\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.60</text><text x=\"259.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f1</text><rect x=\"338\" y=\"98.62068965517238\" width=\"110\" height=\"28.96551724137933\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"314\" y1=\"127.58620689655172\" x2=\"338\" y2=\"127.58620689655172\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"393.0\" y=\"92.62068965517238\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.30</text><text x=\"393.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f2</text><rect x=\"472\" y=\"60.0\" width=\"110\" height=\"38.620689655172384\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1.5\"/><line x1=\"448\" y1=\"98.62068965517238\" x2=\"472\" y2=\"98.62068965517238\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"527.0\" y=\"54.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+0.40</text><text x=\"527.0\" y=\"362\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f3</text><rect x=\"606\" y=\"60.0\" width=\"110\" height=\"280.0\" rx=\"4\" fill=\"#eef4ff\" stroke=\"#0066cc\" stroke-width=\"2\"/><text x=\"661.0\" y=\"362\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">f(x)</text><text x=\"661.0\" y=\"52.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"800\">2.90</text></svg>",c:"같은 예측 2.9라도 peer 기준에서는 baseline과 각 기여 배분이 달라집니다."}];
-  var root=document.getElementById("shap_correlated_features_v3_root");
-  var c=document.getElementById("shap_correlated_features_v3_root_c");
-  var cap=document.getElementById("shap_correlated_features_v3_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: show that the same row with the same prediction gets different SHAP baselines and contributions when the background changes from the full population to a peer group - the comparison baseline is a modeling choice. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Population vs peer background</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 8px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:9px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:16.5px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:11.5px;font-weight:600;margin:0 0 6px;flex-wrap:wrap}
+.legend .sw{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:-1px}
+</style></head><body>
+<div class="kicker">SHAP &middot; The baseline is a choice</div>
+<h1>Same row, same prediction &mdash; different background</h1>
+<div class="steps" id="tabs" role="group" aria-label="background"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>baseline (background mean)</span>
+<span><span class="sw" style="background:var(--viz-primary)"></span>contribution &phi;</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>prediction f(x) = 2.90 (fixed)</span>
 </div>
+<div class="stage"><svg viewBox="0 0 720 200" role="img" aria-label="waterfall from background mean to the same prediction under two backgrounds"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">baseline</div><div class="v" id="rBase">-</div></div>
+<div class="cell"><div class="k">&phi; f1</div><div class="v" id="rF1">-</div></div>
+<div class="cell"><div class="k">&phi; f2</div><div class="v" id="rF2">-</div></div>
+<div class="cell"><div class="k">&phi; f3</div><div class="v" id="rF3">-</div></div>
+<div class="cell"><div class="k">prediction f(x)</div><div class="v" id="rPred" style="color:var(--viz-accent)">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var SC=[
+ {label:"population background",baseName:"population mean",base:0.90,phi:[1.20,0.00,0.80],pred:2.90,
+  story:"Against the full-population mean (0.90), f1 looks dominant: +1.20 of the +2.00 gap. \"Compared to everyone, this row is high mostly because of f1.\""},
+ {label:"peer background",baseName:"peer mean",base:1.60,phi:[0.60,0.30,0.40],pred:2.90,
+  story:"Against a peer-group mean (1.60) the same 2.90 is explained differently: the gap shrinks to +1.30 and f2 now contributes +0.30 instead of 0.00. Neither story is wrong - report WHICH background every explanation compares against."}
+];
+var t=document.getElementById('tabs');
+SC.forEach(function(s,i){var b=document.createElement('button');b.textContent=s.label;
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b);});
+t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');
+function f2(v){return (v>=0?'+':'')+v.toFixed(2)}
+function render(k){
+ var s=SC[k],top=14,bot=168,lo=0,hi=3.2,g='';
+ function Y(v){return bot-(v-lo)/(hi-lo)*(bot-top)}
+ [1,2,3].forEach(function(v){g+='<line x1="44" y1="'+Y(v)+'" x2="700" y2="'+Y(v)+'" stroke="var(--viz-hairline)" stroke-width="1"/>'
+  +'<text x="40" y="'+(Y(v)+3.5)+'" font-size="10" text-anchor="end" fill="var(--viz-muted)">'+v.toFixed(1)+'</text>';});
+ g+='<line x1="44" y1="'+Y(0)+'" x2="700" y2="'+Y(0)+'" stroke="var(--viz-ink)" stroke-width="1.4"/>'
+  +'<text x="40" y="'+(Y(0)+3.5)+'" font-size="10" text-anchor="end" fill="var(--viz-ink)" font-weight="700">0</text>';
+ var xs=[52,184,316,448,580],W=108;
+ var names=[s.baseName,'f1','f2','f3','f(x)'];
+ var vals=[s.base,s.phi[0],s.phi[1],s.phi[2],s.pred];
+ var cum=s.base;
+ for(var i=0;i<5;i++){
+  var a,b,fill,stroke='none',sw=0;
+  if(i===0){a=0;b=s.base;fill='var(--viz-primary-soft)';stroke='var(--viz-primary)';sw=1.5}
+  else if(i===4){a=0;b=s.pred;fill='var(--viz-accent)'}
+  else{a=cum;b=cum+s.phi[i-1];fill=s.phi[i-1]>=0?'var(--viz-primary)':'var(--viz-orange)';
+   g+='<line x1="'+(xs[i-1]+W)+'" y1="'+Y(cum)+'" x2="'+xs[i]+'" y2="'+Y(cum)+'" stroke="var(--viz-hairline)" stroke-width="1.5"/>';
+   cum=b;}
+  var y1=Y(Math.max(a,b)),h=Math.max(2,Math.abs(Y(a)-Y(b)));
+  g+='<rect x="'+xs[i]+'" y="'+y1+'" width="'+W+'" height="'+h+'" rx="3" fill="'+fill+'"'
+   +(sw?' stroke="'+stroke+'" stroke-width="'+sw+'"':'')+(i===4?' opacity="0.92"':'')+'/>';
+  var lab=(i===0||i===4)?vals[i].toFixed(2):f2(vals[i]);
+  g+='<text x="'+(xs[i]+W/2)+'" y="'+(y1-5)+'" font-size="11.5" text-anchor="middle" font-weight="'+(i===4?'900':'800')+'" fill="'+(i===4?'var(--viz-accent)':'var(--viz-ink)')+'">'+lab+'</text>'
+   +'<text x="'+(xs[i]+W/2)+'" y="188" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)" font-weight="600">'+names[i]+'</text>';
+ }
+ g+='<line x1="'+(xs[3]+W)+'" y1="'+Y(s.pred)+'" x2="'+xs[4]+'" y2="'+Y(s.pred)+'" stroke="var(--viz-hairline)" stroke-width="1.5"/>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('rBase').textContent=s.base.toFixed(2);
+ document.getElementById('rF1').textContent=f2(s.phi[0]);
+ document.getElementById('rF2').textContent=f2(s.phi[1]);
+ document.getElementById('rF3').textContent=f2(s.phi[2]);
+ document.getElementById('rPred').textContent=s.pred.toFixed(2);
+ document.getElementById('story').textContent=s.story;
+}
+render(0);})();</script></body></html>

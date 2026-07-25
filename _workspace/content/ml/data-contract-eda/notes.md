@@ -62,3 +62,7 @@ static_output은 12셀 모두 자료의 참고값과 **문자 단위 일치**(�
 6. **SVG 결정성** — 29종 전부 하드코딩 데이터·무작위/시각 의존 0. 다만 SVG 세부(픽셀 정렬·라벨 겹침)는 브라우저 렌더 육안 확인 권장. `outlier-investigation-board`는 CSS `color-mix` 사용(외부 자원 아님).
 7. **수식 없음** — 데이터/EDA 장이라 수학 수식이 없어 flow에 `formula` 블록이 없다(수식 6단계 미해당). concept 코드 블록도 없음 — 코드 시연은 노트북 실습이 담당(각 절 실습 2개).
 8. **의도적 에러 셀 없음** — 자료가 12셀 전부 `intentional_error: false`로 명세.
+
+## 2026-07-24 v2 표준 개정
+
+DESIGN.md v2(2026-07-24)에 맞춰 전면 개정했다: 인터랙티브 HTML 29종을 v2 스켈레톤(토큰 :root·영문 전용·step 버튼 2~4 상태·readout 카드·결정론 fixture)으로 전부 재작성하고, frames 5종(same-mean-distributions·histogram-vs-ecdf·category-long-tail·time-circle·overall-vs-conditional)을 v2 팔레트(#37352f 잉크·#2a6fdb primary·#e07b16 orange 등)로 재렌더했다. concept.json에는 2장 md의 '주경로와 심화' 콜아웃 2절(민감 속성·PII, dataset card·lineage)을 삽입하고 대응 소제목 7개에 '(심화)' 접두를 붙였다. index.json sandbox(allow-scripts, default-src 'none' CSP)는 기존 값 검증 완료. playwright pageerror 0·외부 요청 0·seed 게이트 통과. content_version 1→2.

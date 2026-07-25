@@ -16,8 +16,8 @@ import numpy as np
 plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["axes.unicode_minus"] = False
 
-CANVAS = "#ffffff"; INK = "#1a1a1a"; PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"; MUTED = "#6b7280"; FAINT = "#d3d8e0"
+CANVAS = "#ffffff"; INK = "#37352f"; PRIMARY = "#2a6fdb"; PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"; MUTED = "#787774"; FAINT = "#D3D1CB"
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "histogram-vs-ecdf"
 
@@ -55,7 +55,7 @@ def render(nbins):
     axe.set_facecolor(CANVAS)
     axe.step(xs, ys, where="post", color=PRIMARY, linewidth=2.6, zorder=3)
     # 분위수 위치(불변) 표시: p50, p90
-    for q, col in [(0.50, ORANGE), (0.90, "#b23b3b")]:
+    for q, col in [(0.50, ORANGE), (0.90, "#EB5757")]:
         vx = float(np.quantile(DEMAND, q))
         axe.plot([vx, vx], [0, q], color=col, linewidth=2.0, linestyle="--", zorder=4)
         axe.plot([0, vx], [q, q], color=col, linewidth=2.0, linestyle="--", zorder=4)

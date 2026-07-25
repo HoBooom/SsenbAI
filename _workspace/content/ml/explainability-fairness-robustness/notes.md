@@ -1,5 +1,10 @@
 # notes — ml.explainability-fairness-robustness (ch15)
 
+## 2026-07-25 커리큘럼 15장 재편 기록
+
+ml 트랙을 18장→15장으로 재편하면서 이 레슨을 종장 「책임 있는 ML과 AI 시스템 통합」으로 확장했습니다(metadata.title 개칭, content_version 2→3, prerequisites=ml.anomaly-detection 1개). 자료 챕터15의 07~11 md 5개를 concept.json 신규 섹션 5개(ml-as-tool-in-ai-systems·ops-harness-repo-structure·case-support-routing-llm·case-vision-defect-risk·case-rag-answer-risk)로 이식했고, python 코드 2개의 static_output은 python3 실행 실측과 문자 단위 일치를 확인했습니다(수정 0건). production-ml이 _ml_v1_archive로 이관되어 related_lessons의 ml.production-ml 항목은 제거했습니다. 신규 섹션은 시각자료 미배치 상태(visual 블록 0 — 게이트 warning 수준)로, 시각자료 리부트 슬롯은 자료 md를 참조합니다.
+
+
 저작: concept.json + visualizations(36) + lesson.json 완성. notebook.json은 기존 산출물을 유지(재작성 금지)하되 블록 계약·실측을 검증.
 
 ## 데이터 카드 (자료 README §데이터·도구·실행 계약 인용)
@@ -116,3 +121,7 @@
 2. illustrative 합성 수치 viz의 교육적 표현 적정성(위 목록) — 실측 viz와 시각적으로 구분되진 않으므로, 필요 시 캡션에 "예시" 문구 보강 검토.
 3. related_lessons는 커리큘럼 실재 슬러그(ml.logistic-regression·ml.production-ml)만 사용. 발행 상태는 리더 확인.
 4. 미러·시드·curriculum.json status 갱신은 리더 소관(본 저작 범위 밖).
+
+## 2026-07-24 · v2 표준 개선 라운드
+
+15장(01~06) 개선본 차분을 이식하고 인터랙티브 36종을 DESIGN v2로 전면 재작성했습니다. 15.1~15.3·15.5~15.6 다섯 절 상단에 '주경로와 심화' 콜아웃을 넣고 심화 소제목 8개를 '(심화)'로 표기했습니다(15.4는 원문에 콜아웃 없음). 인터랙티브는 파일명·id를 유지한 채 영문 전용·--viz-* 토큰·스텝 버튼·readout 카드·결정론(고정 fixture)의 v2 완전판(자체완결 단일 HTML, 외부 요청 0)으로 재작성했고, 클라우드 playwright(chromium)에서 전 파일 pageerror 0·전 버튼 클릭 무오류를 확인했습니다. index.json sandbox는 allow-scripts + CSP(default-src 'none'; script/style unsafe-inline)로 유지하고 max_height_px를 520으로 통일했습니다. 프론트 동기화(assets.ts 재생성 포함)까지 반영, content_version 2.

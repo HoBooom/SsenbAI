@@ -1,44 +1,69 @@
-<!-- global-local-explanations-v6 (section global-local-explanations). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="global_local_explanations_v6_root">
-<style>
-  #global_local_explanations_v6_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #global_local_explanations_v6_root *{box-sizing:border-box;}
-  #global_local_explanations_v6_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #global_local_explanations_v6_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #global_local_explanations_v6_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #global_local_explanations_v6_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #global_local_explanations_v6_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #global_local_explanations_v6_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #global_local_explanations_v6_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #global_local_explanations_v6_root table.cmp th,#global_local_explanations_v6_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #global_local_explanations_v6_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #global_local_explanations_v6_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #global_local_explanations_v6_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #global_local_explanations_v6_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>의료 교육 예시의 금지 경계</h2>
-<p class="sub">설명이 존재한다는 사실이 안전·승인을 제공하지 않습니다. 사용 시나리오를 선택하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">교육 사용</button><button data-i="1" aria-pressed="false">임상 사용</button></div>
-<div class="content" id="global_local_explanations_v6_root_c"></div>
-<div class="cap" id="global_local_explanations_v6_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<table class=\"cmp\"><thead><tr><th>사용 시나리오</th><th>허용</th><th>금지</th><th>필요 근거·검토자</th></tr></thead><tbody><tr class=\"hi\"><td>교육용 특징 기여 열람</td><td>모델 행동 학습·토론</td><td>환자 진단·치료 정당화</td><td>비진단 경고 표기</td></tr><tr><td>임상 의사결정 지원</td><td>(불가)</td><td>교육 모델을 진료에 사용</td><td>기관·장비·인구 외부 검증 + 전문의·규제 검토</td></tr></tbody></table>",c:"교육용으로는 모델 행동을 살펴볼 수 있지만, 진단·치료 정당화는 금지됩니다."},{h:"<table class=\"cmp\"><thead><tr><th>사용 시나리오</th><th>허용</th><th>금지</th><th>필요 근거·검토자</th></tr></thead><tbody><tr><td>교육용 특징 기여 열람</td><td>모델 행동 학습·토론</td><td>환자 진단·치료 정당화</td><td>비진단 경고 표기</td></tr><tr class=\"hi\"><td>임상 의사결정 지원</td><td>(불가)</td><td>교육 모델을 진료에 사용</td><td>기관·장비·인구 외부 검증 + 전문의·규제 검토</td></tr></tbody></table>",c:"임상 사용은 외부 검증과 전문의·규제 검토 없이는 금지됩니다. 설명이 있다고 승인이 되지 않습니다."}];
-  var root=document.getElementById("global_local_explanations_v6_root");
-  var c=document.getElementById("global_local_explanations_v6_root_c");
-  var cap=document.getElementById("global_local_explanations_v6_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: the non-diagnosis boundary of a medical education demo — what feature-contribution views may show versus what clinical use forbids without validation. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Non-diagnosis boundary of an education demo</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.2}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid var(--viz-hairline);padding:6px 8px;text-align:left;vertical-align:top;line-height:1.35}
+thead th{background:var(--viz-cream);font-weight:700;font-size:11.5px;color:var(--viz-ink-70)}
+tr.hi td{background:var(--viz-primary-soft);border-color:var(--viz-primary)}
+tr.hi td:first-child{font-weight:900}
+.verdict{border:2px solid var(--viz-ink);border-radius:4px;padding:11px;text-align:center;font-size:17px;font-weight:900;margin-top:10px}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Boundary of use</div>
+<h1>Medical education demo: the non-diagnosis boundary</h1>
+<div class="steps" id="tabs" role="group" aria-label="use scenario"></div>
+<div class="stage"><table aria-label="allowed versus forbidden use of the education demo">
+<thead><tr><th>use scenario</th><th>allowed</th><th>forbidden</th><th>required evidence & reviewers</th></tr></thead>
+<tbody id="tb"></tbody></table>
+<div class="verdict" id="verdict">-</div></div>
+<div class="readout">
+<div class="cell"><div class="k">may show</div><div class="v" id="may">-</div></div>
+<div class="cell"><div class="k">must never claim</div><div class="v" id="never" style="color:var(--viz-accent)">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+var ROWS=[
+ ["Education demo: view feature contributions","study & discuss model behavior","justify a patient's diagnosis or treatment","non-diagnostic warning label on every view"],
+ ["Clinical decision support","none, as-is","using the education model in real care","external validation (site, devices, population) + specialist & regulatory review"]];
+var STATES=[
+ {btn:"Education use",verdict:"ALLOWED: with a non-diagnostic warning label",color:"var(--viz-green)",
+  may:"model behavior, for learning & discussion",never:"a diagnosis or treatment justification",
+  note:"For teaching, students may inspect which features moved this model's output. The gate is the label: every view says this is a demonstration, not medical advice."},
+ {btn:"Clinical use",verdict:"STOP: an explanation is not a clearance",color:"var(--viz-accent)",
+  may:"nothing, until validated",never:"that having an explanation makes it safe",
+  note:"Crossing into care requires external validation on the target site, devices and population, plus specialist and regulatory review. A contribution chart provides none of that."}];
+var tabs=document.getElementById('tabs');
+STATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;
+ b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=function(){render(i)};tabs.appendChild(b);});
+function render(k){
+ tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
+ var h='';
+ ROWS.forEach(function(r,i){
+  h+='<tr'+(i===k?' class="hi"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>';});
+ document.getElementById('tb').innerHTML=h;
+ var v=document.getElementById('verdict');
+ v.textContent=STATES[k].verdict;v.style.color=STATES[k].color;v.style.borderColor=STATES[k].color;
+ document.getElementById('may').textContent=STATES[k].may;
+ document.getElementById('never').textContent=STATES[k].never;
+ document.getElementById('story').textContent=STATES[k].note;
+}
+render(0);})();</script></body></html>

@@ -1,185 +1,131 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>거버넌스 분류대 — 식별 가능성 × 민감성 축</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --ok: #2e7d5b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--canvas); color: var(--ink);
-    font-family: var(--font);
-    -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
-  }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .controls { display: flex; gap: var(--s1); margin: 0 0 var(--s2); flex-wrap: wrap; }
-  .controls .lbl { font-size: 12px; color: var(--muted); align-self: center; margin-right: 4px; }
-  button {
-    font-family: inherit; font-size: 12px; color: var(--ink);
-    background: var(--canvas); border: 1px solid var(--hairline);
-    border-radius: 4px; padding: 6px 12px; cursor: pointer;
-    letter-spacing: -0.01em;
-  }
-  button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
-  svg { display: block; }
-  .note { font-size: 12px; color: var(--muted); margin: var(--s2) 0 0; line-height: 1.5; padding: var(--s1) 12px; border-left: 3px solid var(--primary); background: rgba(0,102,204,0.04); }
-  table { border-collapse: collapse; width: 100%; margin: var(--s2) 0 0; font-size: 12px; }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; }
-  th { font-weight: 600; background: rgba(0,0,0,0.02); }
-  code { font-family: var(--mono); font-size: 11px; }
-  .zhead { font-size: 12px; font-weight: 600; text-anchor: middle; fill: var(--ink); }
-  .zsub { font-size: 10px; text-anchor: middle; fill: var(--muted); }
-  .fname { font-family: var(--mono); font-size: 11px; fill: var(--ink); }
-  .fclass { font-size: 9px; fill: var(--muted); }
-  .badge { font-size: 9px; font-weight: 600; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>거버넌스 분류대 — 필드는 목적에 따라 구역이 달라집니다</h1>
-  <p class="sub">식별 가능성과 민감성은 서로 다른 축입니다. 같은 필드라도 <b>사용 목적</b>이 바뀌면 허용 구역과 승인 요구가 달라집니다. 버튼으로 목적을 전환해 보세요.</p>
+<!DOCTYPE html><!-- purpose: show how the same columns land in different governance zones (restricted / audit-only / candidate / target) when the usage purpose changes | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Governance sorter — purpose changes the zone</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.readout{grid-template-columns:repeat(4,1fr)}
+</style></head><body>
 
-  <div class="controls" role="group" aria-label="사용 목적 선택">
-    <span class="lbl">사용 목적</span>
-    <button id="btn-demo" aria-pressed="true" aria-label="교육 데모 목적">교육 데모</button>
-    <button id="btn-high" aria-pressed="false" aria-label="고위험 의사결정 목적">고위험 의사결정</button>
-  </div>
-
-  <svg id="viz" width="760" height="300" viewBox="0 0 760 300" role="img" aria-label="7개 필드가 4개 거버넌스 구역으로 분류되는 분류대"></svg>
-
-  <div class="note" id="note"></div>
-
-  <table>
-    <caption>필드 · 등급 · 목적별 허용 구역 · 승인 역할</caption>
-    <thead>
-      <tr><th>필드</th><th>등급</th><th>구역 (교육 데모)</th><th>구역 (고위험)</th><th>승인 역할</th></tr>
-    </thead>
-    <tbody id="tbody"></tbody>
-  </table>
+<div class="steps" role="group" aria-label="Select usage purpose">
+  <button id="btn-demo" aria-pressed="true">Purpose: education demo</button>
+  <button id="btn-high" aria-pressed="false">Purpose: high-stakes decision</button>
 </div>
 
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-accent)"></span>no model input</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span>usable after review</span>
+  <span><span class="sw" style="background:var(--viz-green)"></span>approval required</span>
+</div>
+
+<div class="stage">
+  <svg id="viz" viewBox="0 0 700 214" role="img" aria-label="Seven columns sorted into four governance zones; zone assignments change with the selected purpose"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">RESTRICTED STORE</div><div class="v" id="r-rest">–</div></div>
+  <div class="cell"><div class="k">AUDIT ONLY</div><div class="v" id="r-audit">–</div></div>
+  <div class="cell"><div class="k">CANDIDATE FEATURES</div><div class="v" id="r-cand">–</div></div>
+  <div class="cell"><div class="k">APPROVALS NEEDED</div><div class="v" id="r-appr">–</div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
-  var ZONES = ['제한 저장', '감사 전용', '후보 특징 검토', '타깃 전용'];
-  var ZSUB = ['모델 입력 금지', '공정성 감사만', '검토 후 사용 가능', '예측 대상'];
+var NS='http://www.w3.org/2000/svg';
+var ZONES=[
+  {name:'Restricted store',sub:'no model input'},
+  {name:'Audit only',sub:'fairness audits only'},
+  {name:'Candidate features',sub:'usable after review'},
+  {name:'Target only',sub:'prediction target'}
+];
+// zone index per purpose: 0 restricted, 1 audit-only, 2 candidate, 3 target
+var FIELDS=[
+  {name:'email',          klass:'direct identifier',  demo:0, high:0, role:'DPO'},
+  {name:'zip_code',       klass:'quasi-identifier',   demo:2, high:1, role:'fairness reviewer'},
+  {name:'race',           klass:'protected attribute',demo:1, high:1, role:'legal + fairness'},
+  {name:'sex',            klass:'protected attribute',demo:2, high:1, role:'legal + fairness'},
+  {name:'education',      klass:'general attribute',  demo:2, high:2, role:'data owner'},
+  {name:'hours_per_week', klass:'general attribute',  demo:2, high:2, role:'data owner'},
+  {name:'income_label',   klass:'target',             demo:3, high:3, role:'data owner'}
+];
+var COLX=[6,180,354,528], COLW=166, HEAD_Y=4, HEAD_H=34, CARD_TOP=48, CARD_H=30, CARD_GAP=6;
+var purpose='demo';
 
-  // demo / high = 구역 인덱스(0~3)
-  var FIELDS = [
-    { name: 'email',          klass: '직접 식별자', demo: 0, high: 0, role: 'DPO' },
-    { name: 'zip_code',       klass: '준식별자',   demo: 2, high: 1, role: '공정성 검토관' },
-    { name: 'race',           klass: '보호 속성',   demo: 1, high: 1, role: '법무·공정성' },
-    { name: 'sex',            klass: '보호 속성',   demo: 2, high: 1, role: '법무·공정성' },
-    { name: 'education',      klass: '일반 속성',   demo: 2, high: 2, role: '데이터 오너' },
-    { name: 'hours_per_week', klass: '일반 속성',   demo: 2, high: 2, role: '데이터 오너' },
-    { name: 'income_label',   klass: '타깃',       demo: 3, high: 3, role: '데이터 오너' }
-  ];
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
 
-  var COLX = [10, 197, 384, 571];
-  var COLW = 175;
-  var HEAD_Y = 8, HEAD_H = 40;
-  var CARD_H = 34, CARD_GAP = 7, CARD_TOP = 56;
+function render(){
+  var svg=document.getElementById('viz');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
 
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
+  for(var z=0;z<4;z++){
+    var restrictedZone=(z===0||z===1);
+    svg.appendChild(el('rect',{x:COLX[z],y:HEAD_Y,width:COLW,height:HEAD_H,rx:3,
+      fill:restrictedZone?'var(--viz-accent-soft)':(z===2?'var(--viz-primary-soft)':'var(--viz-cream)'),
+      stroke:'var(--viz-hairline)'}));
+    svg.appendChild(el('text',{x:COLX[z]+COLW/2,y:HEAD_Y+15,'text-anchor':'middle','font-size':11.5,'font-weight':700,
+      fill:restrictedZone?'var(--viz-accent)':(z===2?'var(--viz-primary-deep)':'var(--viz-ink)')},ZONES[z].name));
+    svg.appendChild(el('text',{x:COLX[z]+COLW/2,y:HEAD_Y+28,'text-anchor':'middle','font-size':9,
+      fill:'var(--viz-muted)'},ZONES[z].sub));
+    svg.appendChild(el('rect',{x:COLX[z],y:CARD_TOP-4,width:COLW,height:164,rx:3,
+      fill:'none',stroke:'var(--viz-faint)','stroke-dasharray':'3 3'}));
   }
 
-  var purpose = 'demo';
-
-  function render() {
-    var svg = document.getElementById('viz');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-
-    // 구역 헤더 + 세로 컬럼
-    for (var z = 0; z < 4; z++) {
-      var g = el('g', {});
-      g.appendChild(el('rect', { x: COLX[z], y: HEAD_Y, width: COLW, height: HEAD_H, rx: 5,
-        fill: z === 0 ? 'rgba(178,59,59,0.06)' : (z === 1 ? 'rgba(0,102,204,0.05)' : 'rgba(0,0,0,0.015)'),
-        stroke: 'var(--hairline)' }));
-      g.appendChild(el('text', { x: COLX[z] + COLW / 2, y: HEAD_Y + 18, 'class': 'zhead' }, ZONES[z]));
-      g.appendChild(el('text', { x: COLX[z] + COLW / 2, y: HEAD_Y + 32, 'class': 'zsub' }, ZSUB[z]));
-      // 컬럼 배경 테두리
-      g.appendChild(el('rect', { x: COLX[z], y: CARD_TOP - 4, width: COLW, height: 240, rx: 5,
-        fill: 'none', stroke: 'var(--hairline)', 'stroke-dasharray': '3 3' }));
-      svg.appendChild(g);
-    }
-
-    // 각 구역별로 필드 카드 쌓기
-    var counters = [0, 0, 0, 0];
-    for (var i = 0; i < FIELDS.length; i++) {
-      var f = FIELDS[i];
-      var zone = f[purpose];
-      var idx = counters[zone]++;
-      var x = COLX[zone] + 8;
-      var y = CARD_TOP + idx * (CARD_H + CARD_GAP);
-      var w = COLW - 16;
-      var restricted = (zone === 0 || zone === 1);
-      var approvalNeeded = restricted || (purpose === 'high' && zone === 2);
-
-      var g2 = el('g', {});
-      g2.appendChild(el('rect', { x: x, y: y, width: w, height: CARD_H, rx: 4,
-        fill: restricted ? 'rgba(178,59,59,0.05)' : 'var(--canvas)',
-        stroke: restricted ? 'var(--warn)' : 'var(--primary)', 'stroke-width': 1.2 }));
-      g2.appendChild(el('text', { x: x + 8, y: y + 14, 'class': 'fname' }, f.name));
-      g2.appendChild(el('text', { x: x + 8, y: y + 27, 'class': 'fclass' }, f.klass));
-      if (approvalNeeded) {
-        var bx = x + w - 8;
-        g2.appendChild(el('text', { x: bx, y: y + 14, 'class': 'badge',
-          'text-anchor': 'end', fill: 'var(--warn)' }, '승인 필요'));
-      }
-      svg.appendChild(g2);
-    }
-
-    // note
-    var note = document.getElementById('note');
-    if (purpose === 'demo') {
-      note.innerHTML = '교육 데모에서는 zip_code·sex가 <b>후보 특징</b> 구역에서 검토됩니다. 하지만 이는 공개 교육 데이터 맥락일 뿐입니다.';
-    } else {
-      note.innerHTML = '고위험 의사결정에서는 <b>공개 교육 데이터에서 읽을 수 있는 필드도</b> 자동으로 모델 특징이 되지 않습니다. zip_code·sex가 감사 전용으로 이동하고 승인 요구가 붙습니다.';
+  var counters=[0,0,0,0], approvals=0;
+  for(var i=0;i<FIELDS.length;i++){
+    var f=FIELDS[i], zone=f[purpose], idx=counters[zone]++;
+    var x=COLX[zone]+8, y=CARD_TOP+idx*(CARD_H+CARD_GAP), w=COLW-16;
+    var restricted=(zone===0||zone===1);
+    var needsAppr=restricted||(purpose==='high'&&zone===2);
+    if(needsAppr)approvals++;
+    svg.appendChild(el('rect',{x:x,y:y,width:w,height:CARD_H,rx:3,
+      fill:restricted?'var(--viz-accent-soft)':'var(--viz-paper)',
+      stroke:restricted?'var(--viz-accent)':(zone===2?'var(--viz-primary)':'var(--viz-ink)'),'stroke-width':1.2}));
+    svg.appendChild(el('text',{x:x+8,y:y+13,'font-family':'ui-monospace,Menlo,monospace','font-size':10.5,
+      fill:'var(--viz-ink)'},f.name));
+    svg.appendChild(el('text',{x:x+8,y:y+25,'font-size':8.5,fill:'var(--viz-muted)'},f.klass));
+    if(needsAppr){
+      svg.appendChild(el('text',{x:x+w-6,y:y+13,'text-anchor':'end','font-size':8.5,'font-weight':700,
+        fill:'var(--viz-green)'},'approval'));
     }
   }
 
-  function setPurpose(p) {
-    purpose = p;
-    document.getElementById('btn-demo').setAttribute('aria-pressed', p === 'demo');
-    document.getElementById('btn-high').setAttribute('aria-pressed', p === 'high');
-    render();
-  }
-  document.getElementById('btn-demo').addEventListener('click', function () { setPurpose('demo'); });
-  document.getElementById('btn-high').addEventListener('click', function () { setPurpose('high'); });
+  document.getElementById('r-rest').textContent=counters[0];
+  document.getElementById('r-audit').textContent=counters[1];
+  document.getElementById('r-cand').textContent=counters[2];
+  document.getElementById('r-appr').textContent=approvals;
 
-  // 접근성 표 채우기
-  (function () {
-    var tb = document.getElementById('tbody');
-    for (var i = 0; i < FIELDS.length; i++) {
-      var f = FIELDS[i];
-      var tr = document.createElement('tr');
-      tr.innerHTML = '<td><code>' + f.name + '</code></td><td>' + f.klass +
-        '</td><td>' + ZONES[f.demo] + '</td><td>' + ZONES[f.high] + '</td><td>' + f.role + '</td>';
-      tb.appendChild(tr);
-    }
-  })();
+  document.getElementById('note').textContent = purpose==='demo'
+    ? 'For a classroom demo, zip_code and sex sit in the candidate zone pending review — only email and race are locked away. That leniency belongs to this purpose, not to the columns themselves.'
+    : 'For a high-stakes decision the same columns move: zip_code and sex jump to audit-only, and even the surviving candidates (education, hours_per_week) now require sign-off. Identifiability and sensitivity are fixed; the allowed zone depends on the purpose.';
+}
 
+function setPurpose(p){
+  purpose=p;
+  document.getElementById('btn-demo').setAttribute('aria-pressed',String(p==='demo'));
+  document.getElementById('btn-high').setAttribute('aria-pressed',String(p==='high'));
   render();
+}
+document.getElementById('btn-demo').addEventListener('click',function(){setPurpose('demo');});
+document.getElementById('btn-high').addEventListener('click',function(){setPurpose('high');});
+render();
 </script>
-</body>
-</html>
+</body></html>

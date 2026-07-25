@@ -129,3 +129,19 @@ citations(내부 전용, 학습자 미표시) 규칙에 따라 과도한 링크 
    CV 과목)은 아직 실재 레슨이 아니므로 `related_lessons` 키를 생략했습니다(스텁 금지 규칙).
 7. **육안 검수 필요.** frames의 디자인 정합(화이트 캔버스·잉크·단일 블루)·한글 부재, SVG의 결정론·조작 UX는
    게이트가 파일 실재/규격만 검사하므로 사람 검수가 최종 확인합니다.
+
+    ## 2026-07-24 · 에듀테크 2차 개선 차분 적용 (ssenbai_학습자료 개선본 → 파일럿)
+    
+    - 1.1(when-ml-is-needed): '기계학습은 여러 도구 중 하나 — 안 쓰기(a)/홀로(b)/조합(c)' 블록을 한 줄 정리 앞에 신설. (c)는 고객문의·문서QA·제조검사 3사례로 규칙→ML→LLM/CV→사람 조합 감각을 조기 배양(15장 통합 장 예고).
+    - 1.2(prediction-unit-target-cost): 상단에 '주경로와 심화' 안내 콜아웃 삽입, '문제 계약은 파이프라인까지'를 (심화) 표기 — 첫 학습 인지 부하 완화(feature store·as-of·재처리는 심화).
+    - 1.4 교체: one-image-four-problems(이미지 4문제)는 CV 과목 이관 판정에 따라 제거하고 same-data-different-outputs(같은 표 데이터의 회귀·분류·순위·이상 점수 출력 계약)로 대체. 구 섹션/셀 2개/viz 6개는 cv-transfer-*.bak.json에 보존(frames 자산 파일은 폴더에 유지, CV 레슨 저작 시 이관).
+    - 신규 셀 2개(ml-01-04-score-to-class-rank practice / ml-01-04-threshold-loses-distance scratch): ML 트랙 단일 변형(easy) 규칙(4차 개정) 적용, static_output 실행 대조 PASS. 새 1.4는 대응 viz 없음(리부트 슬롯 — DESIGN v2 게이트에 따라 신규 시각자료는 후속 제작).
+    - 후속(사람 검수·별도 라운드): what-is-machine-learning 5분 오리엔테이션 축소, 18→15장 커리큘럼 재편(레슨 순서·prerequisites), 시각자료 리부트 제작.
+    
+
+## 2026-07-24 · 1장 시각자료 v2 전면 개선 (DESIGN v2 적용)
+
+- frames 19종 46장: v2 Paper&Ink 팔레트로 전량 재렌더(클라우드 matplotlib, src의 구팔레트 hex는 v2로 치환 후 실행). 스크린샷 검수 표본 PASS.
+- 인터랙티브 신규/재작성 5종(영문 전용·tokens 준수·각진 기하): ml-readiness-gate(조건 토글+VETO 판정), output-contract-explorer(1.4 신규 — 같은 표 4출력 계약), problem-routing-evidence-matrix(사례×증거→경로), threshold-capacity-cost(임곗값·비용·조사용량 초과 경고), ml-role-router(1.1 (c)조합 감각 — 규칙 거부권→ML 점수→정책→FAQ/LLM/사람).
+- 나머지 인터랙티브 8종: v2 팔레트·라디우스 리스킨(잔존 구팔레트 0). 내부 한글 라벨의 영문 전용 재작성은 후속 라운드(재작성 시 신규 5종 문법으로 통일).
+- index.json +2(output-contract-explorer, ml-role-router), concept.json에 대응 visual 블록 2개 바인딩(1.4 code 앞 / 1.1 도구감각 블록 뒤). 참조 무결성·자산 실재 검증 PASS.

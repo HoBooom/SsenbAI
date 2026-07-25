@@ -98,3 +98,7 @@ role 매핑 근거: 자료의 role 명칭은 schema enum(practice|scratch)이 �
 | 12.6 | V12-6-5 | profile-review-holdout-monitoring | profile, review, holdout, monitoring |
 
 렌더 소스는 `visualizations/src/{id}.py`(공용 헬퍼 `clusterviz.py` 사용, DESIGN.md 팔레트·프레임 내 한글 금지·다중 상태 1280×720 고정). 파이프라인/게이트는 matplotlib을 실행하지 않고 파일 실재·확장자·참조 정합만 검증.
+
+## v2 표준 개선 기록 (2026-07-24)
+
+DESIGN.md v2 기준으로 레슨을 재정비했다: 12장 정본의 `주경로와 심화` 콜아웃 1개(12.4 DBSCAN·HDBSCAN)를 concept.json 대응 섹션 상단에 이식하고 Flow 번호 참조를 소제목 이름 참조로 바꿨으며, HDBSCAN 내부 이론 소제목 3개(밀도 적분·min_cluster_size 분리·membership strength)에 `(심화)` 접두를 달았고, frames 30종 91장을 v2 팔레트(ink #37352f·primary #2a6fdb·orange #e07b16 계열)로 전량 재렌더했다. 이 레슨은 인터랙티브 HTML 없이 frames 전용이며 외부 참조 0건·영문 전용 프레임·결정론 렌더를 확인했다(content_version 2).

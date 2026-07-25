@@ -478,6 +478,10 @@
           },
           {
             "type": "text",
+            "body_md": "> **주경로와 심화** — 주경로는 '중심 대신 이웃의 밀도를 봅니다'부터 'DBSCAN의 메모리 경계를 확인합니다'까지의 DBSCAN(밀도·연결·eps·min_samples·metric·메모리)입니다. 'HDBSCAN은 여러 밀도 높이를 적분합니다'부터 'membership strength는 GMM posterior가 아닙니다'까지의 HDBSCAN 내부 이론(밀도 적분·min_cluster_size·membership)은 **심화**이며, '여러 밀도에서 지속되는 군집을 자동으로 고른다'는 결론 위주로 읽어도 됩니다."
+          },
+          {
+            "type": "text",
             "body_md": "### 중심 대신 이웃의 밀도를 봅니다\n\nK-means가 중심까지 거리를 최소화한다면 DBSCAN은 각 점 주위의 `eps` neighborhood를 봅니다. 반경 `eps` 안에 자기 자신을 포함해 `min_samples` 이상이 있으면 core point입니다. 서로 도달 가능한 core를 이어 cluster를 만들고, core 근처의 non-core는 border point로 포함할 수 있습니다.\n\n어느 cluster에도 연결되지 않은 점은 label `-1`입니다. 이는 데이터 오류나 나쁜 고객이라는 판정이 아니라 현재 scale·metric·`eps`·`min_samples` 아래에서 고밀도 집합에 속하지 않았다는 알고리즘 상태입니다."
           },
           {
@@ -548,7 +552,7 @@
           },
           {
             "type": "text",
-            "body_md": "### HDBSCAN은 여러 밀도 높이를 적분합니다\n\nDBSCAN이 eps 한 값을 자른다면 HDBSCAN은 core distance와 pairwise distance로 mutual reachability distance를 만들고 밀도 계층을 구성합니다. 여러 높이에서 나타났다 사라지는 cluster의 지속성을 보고 선택하므로 서로 다른 density의 집합에 더 유연할 수 있습니다.\n\nscikit-learn은 HDBSCAN을 variable density·noise를 다루는 계층적 방법으로 설명합니다. `cluster_selection_method=\"eom\"`은 excess of mass로 지속적인 cluster를, `\"leaf\"`는 더 세밀하고 균질한 leaf를 선택합니다. 둘은 같은 정답의 표시 방식이 아니라 다른 선택 정책입니다."
+            "body_md": "### (심화) HDBSCAN은 여러 밀도 높이를 적분합니다\n\nDBSCAN이 eps 한 값을 자른다면 HDBSCAN은 core distance와 pairwise distance로 mutual reachability distance를 만들고 밀도 계층을 구성합니다. 여러 높이에서 나타났다 사라지는 cluster의 지속성을 보고 선택하므로 서로 다른 density의 집합에 더 유연할 수 있습니다.\n\nscikit-learn은 HDBSCAN을 variable density·noise를 다루는 계층적 방법으로 설명합니다. `cluster_selection_method=\"eom\"`은 excess of mass로 지속적인 cluster를, `\"leaf\"`는 더 세밀하고 균질한 leaf를 선택합니다. 둘은 같은 정답의 표시 방식이 아니라 다른 선택 정책입니다."
           },
           {
             "type": "visual",
@@ -562,11 +566,11 @@
           },
           {
             "type": "text",
-            "body_md": "### min_cluster_size와 min_samples를 분리합니다\n\n`min_cluster_size`는 집합을 cluster로 인정할 최소 표본 수입니다. `min_samples`는 core distance를 계산할 이웃 수로 density 보수성을 조절하며, scikit-learn 구현에서는 점 자신을 포함합니다. `None`이면 `min_cluster_size`를 따릅니다.\n\n두 값을 동시에 바꾸면 cluster 크기와 noise 민감도 가설이 섞입니다. 한 실험 protocol에서 역할을 분리해 비교하고 support·noise rate·stability를 기록합니다. 다른 `hdbscan` 패키지와 scikit-learn은 `min_samples`의 자기 포함 정의가 다를 수 있어 구현을 명시합니다."
+            "body_md": "### (심화) min_cluster_size와 min_samples를 분리합니다\n\n`min_cluster_size`는 집합을 cluster로 인정할 최소 표본 수입니다. `min_samples`는 core distance를 계산할 이웃 수로 density 보수성을 조절하며, scikit-learn 구현에서는 점 자신을 포함합니다. `None`이면 `min_cluster_size`를 따릅니다.\n\n두 값을 동시에 바꾸면 cluster 크기와 noise 민감도 가설이 섞입니다. 한 실험 protocol에서 역할을 분리해 비교하고 support·noise rate·stability를 기록합니다. 다른 `hdbscan` 패키지와 scikit-learn은 `min_samples`의 자기 포함 정의가 다를 수 있어 구현을 명시합니다."
           },
           {
             "type": "text",
-            "body_md": "### membership strength는 GMM posterior가 아닙니다\n\nHDBSCAN `probabilities_`는 배정된 cluster에 얼마나 강하게 속하는지를 persistence에 비례해 나타냅니다. noise는 0입니다. 모든 cluster에 대한 posterior 합이 1인 GMM responsibility 행렬과 다릅니다.\n\n실습 2의 clustered membership 최솟값 `0.325`는 그 점의 고객 가치나 오류 확률이 아닙니다. `-1`도 자동 삭제하지 않고 원본 행·feature quality·새로운 profile 가능성·정책 영향을 사람이 검토합니다."
+            "body_md": "### (심화) membership strength는 GMM posterior가 아닙니다\n\nHDBSCAN `probabilities_`는 배정된 cluster에 얼마나 강하게 속하는지를 persistence에 비례해 나타냅니다. noise는 0입니다. 모든 cluster에 대한 posterior 합이 1인 GMM responsibility 행렬과 다릅니다.\n\n실습 2의 clustered membership 최솟값 `0.325`는 그 점의 고객 가치나 오류 확률이 아닙니다. `-1`도 자동 삭제하지 않고 원본 행·feature quality·새로운 profile 가능성·정책 영향을 사람이 검토합니다."
           },
           {
             "type": "visual",

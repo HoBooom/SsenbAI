@@ -1,238 +1,59 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>ML 준비도 게이트 — 거부권으로 갈리는 진행 판정</title>
-<style>
-  :root {
-    --canvas: #ffffff; --ink: #1d1d1f; --primary: #0066cc;
-    --amber: #e8730c; --coral: #c0392b; --green: #2e7d32;
-    --hairline: #dcdfe4; --muted: #6b7280;
-    --fill-blue: #dbe9fb; --fill-amber: #fce4cf; --fill-coral: #f7dcd8; --fill-green: #dcefdd;
-    --s1: 8px; --s2: 14px; --s3: 22px;
-    --font: system-ui, -apple-system, "Pretendard", "Apple SD Gothic Neo", sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 800px; margin: 0 auto; }
-  h1 { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
-  p.sub { font-size: 12.5px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .layout { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: flex-start; }
-  .side { flex: 0 0 250px; min-width: 230px; }
-  .caseinfo { font-size: 11.5px; color: var(--muted); border: 1px solid var(--hairline);
-    border-radius: 6px; padding: 8px 10px; margin-bottom: var(--s2); line-height: 1.5; }
-  .caseinfo b { color: var(--coral); }
-  .tg { display: flex; align-items: center; justify-content: space-between;
-    border: 1px solid var(--hairline); border-radius: 6px; padding: 7px 10px; margin-bottom: 7px; }
-  .tg .lab { font-size: 13px; font-weight: 600; }
-  .seg { display: inline-flex; border: 1px solid var(--hairline); border-radius: 6px; overflow: hidden; }
-  .seg button { border: 0; background: var(--canvas); color: var(--muted); font: inherit;
-    font-size: 12px; font-weight: 600; padding: 5px 11px; cursor: pointer; }
-  .seg button.on { background: var(--primary); color: #fff; }
-  svg { display: block; }
-  .diag { flex: 1 1 420px; min-width: 340px; }
-  .note { font-size: 11.5px; color: var(--muted); margin-top: var(--s1); line-height: 1.5; }
-  .note b { color: var(--ink); }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>ML 준비도 게이트 — 거부권이 이긴다</h1>
-  <p class="sub">다섯 조건을 켜고 끄면 사례가 <b>진행 / 조건부 진행 / 중단</b> 중 하나로 흐릅니다. 점수 합산이 아니라 <b>거부권(veto)</b> 구조 — 권한·복구가 막으면 나머지가 아무리 좋아도 중단입니다.</p>
-
-  <div class="layout">
-    <div class="side">
-      <div class="caseinfo">사례 속성(고정): <b>고위험(high-risk) = 켬</b>. 오판 시 되돌리기 어려운 업무라 복구가 꺼지면 거부권이 발동합니다.</div>
-      <div class="tg"><span class="lab">사용 권한</span>
-        <span class="seg" role="group" aria-label="사용 권한">
-          <button id="rights-on" class="on" aria-pressed="true">있음</button>
-          <button id="rights-off" aria-pressed="false">없음</button></span></div>
-      <div class="tg"><span class="lab">복구</span>
-        <span class="seg" role="group" aria-label="복구">
-          <button id="recover-on" class="on" aria-pressed="true">가능</button>
-          <button id="recover-off" aria-pressed="false">불가</button></span></div>
-      <div class="tg"><span class="lab">반복 라벨</span>
-        <span class="seg" role="group" aria-label="반복 라벨">
-          <button id="label-on" class="on" aria-pressed="true">있음</button>
-          <button id="label-off" aria-pressed="false">없음</button></span></div>
-      <div class="tg"><span class="lab">후속 행동</span>
-        <span class="seg" role="group" aria-label="후속 행동">
-          <button id="follow-on" class="on" aria-pressed="true">있음</button>
-          <button id="follow-off" aria-pressed="false">없음</button></span></div>
-      <div class="tg"><span class="lab">사람 승인</span>
-        <span class="seg" role="group" aria-label="사람 승인">
-          <button id="approval-on" class="on" aria-pressed="true">있음</button>
-          <button id="approval-off" aria-pressed="false">없음</button></span></div>
-    </div>
-
-    <div class="diag">
-      <svg id="gate" width="470" height="348" viewBox="0 0 470 348" role="img"
-           aria-label="다섯 게이트를 거쳐 결과로 흐르는 준비도 파이프라인">
-        <g id="gates"></g>
-        <!-- result badge -->
-        <g id="badge"></g>
-      </svg>
-      <div class="note" id="explain"></div>
-      <div class="note"><b>읽는 법:</b> 위에서 아래로 게이트를 통과합니다. 거부권 게이트(권한·복구)에서 막히면 즉시 <b>중단</b> — 아래 게이트는 보지 않습니다. 통과했지만 라벨·행동·승인이 빠지면 <b>조건부 진행</b>.</div>
-    </div>
-  </div>
-</div>
-
-<script>
-  "use strict";
-  var state = { rights: true, recover: true, label: true, follow: true, approval: true };
-  var HIGH_RISK = true; // 사례 고정 속성
-
-  // 게이트 정의 (평가 순서 = veto 우선)
-  var GATES = [
-    { id: "rights",   title: "사용 권한",  kind: "veto",  fail: function (s) { return !s.rights; },
-      failMsg: "권한 불명 → 중단", passMsg: "데이터 사용 권한 확인" },
-    { id: "recover",  title: "복구 (고위험)", kind: "veto", fail: function (s) { return !s.recover && HIGH_RISK; },
-      failMsg: "복구 불가 · 고위험 → 중단", passMsg: "오판을 되돌릴 수 있음" },
-    { id: "label",    title: "반복 라벨 · 후속 행동", kind: "soft", fail: function (s) { return !s.label || !s.follow; },
-      failMsg: "라벨 또는 행동 부족 → 조건부", passMsg: "반복 라벨 + 예측 뒤 행동 있음" },
-    { id: "approval", title: "사람 승인",  kind: "soft",  fail: function (s) { return !s.approval; },
-      failMsg: "승인 없음 → 조건부", passMsg: "사람 승인 경로 있음" }
-  ];
-
-  // 결정론 평가: 첫 실패 게이트가 결과를 정한다
-  function evaluate(s) {
-    for (var i = 0; i < GATES.length; i++) {
-      if (GATES[i].fail(s)) {
-        return { firedIndex: i, result: (GATES[i].kind === "veto" ? "중단" : "조건부 진행"),
-                 kind: GATES[i].kind, gate: GATES[i] };
-      }
-    }
-    return { firedIndex: -1, result: "진행", kind: "pass", gate: null };
-  }
-
-  var META = {
-    "진행":       { fill: "var(--fill-green)", stroke: "var(--green)", txt: "var(--green)" },
-    "조건부 진행": { fill: "var(--fill-amber)", stroke: "var(--amber)", txt: "var(--amber)" },
-    "중단":       { fill: "var(--fill-coral)", stroke: "var(--coral)", txt: "var(--coral)" }
-  };
-
-  var SVGNS = "http://www.w3.org/2000/svg";
-  var gatesG = document.getElementById("gates");
-  var badgeG = document.getElementById("badge");
-  var explain = document.getElementById("explain");
-
-  function el(tag, attrs, text) {
-    var n = document.createElementNS(SVGNS, tag);
-    for (var k in attrs) n.setAttribute(k, attrs[k]);
-    if (text != null) n.textContent = text;
-    return n;
-  }
-
-  function render() {
-    var ev = evaluate(state);
-    while (gatesG.firstChild) gatesG.removeChild(gatesG.firstChild);
-    while (badgeG.firstChild) badgeG.removeChild(badgeG.firstChild);
-
-    var x = 40, w = 300, h = 50, gap = 18, y0 = 12;
-    GATES.forEach(function (g, i) {
-      var y = y0 + i * (h + gap);
-      var fired = (ev.firedIndex === i);
-      var afterFire = (ev.firedIndex !== -1 && i > ev.firedIndex);
-      var passed = (ev.firedIndex === -1) || (i < ev.firedIndex);
-
-      var stroke = "#1d1d1f", fill = "#ffffff", tcol = "#1d1d1f", lw = 2;
-      var status = passed ? "통과" : (fired ? "막힘" : "미평가");
-      if (fired) {
-        if (g.kind === "veto") { stroke = "var(--coral)"; fill = "var(--fill-coral)"; tcol = "var(--coral)"; }
-        else { stroke = "var(--amber)"; fill = "var(--fill-amber)"; tcol = "var(--amber)"; }
-        lw = 3.2;
-      } else if (passed) {
-        stroke = "var(--primary)"; fill = "var(--fill-blue)"; tcol = "var(--primary)";
-      } else {
-        stroke = "var(--hairline)"; fill = "#f6f7f9"; tcol = "var(--muted)";
-      }
-
-      gatesG.appendChild(el("rect", { x: x, y: y, width: w, height: h, fill: fill,
-        stroke: stroke, "stroke-width": lw, rx: 5 }));
-      // veto tag
-      gatesG.appendChild(el("text", { x: x + 12, y: y + 21, "font-size": 10.5,
-        "font-weight": 700, fill: (g.kind === "veto" ? "var(--coral)" : "var(--muted)") },
-        g.kind === "veto" ? "거부권" : "소프트"));
-      gatesG.appendChild(el("text", { x: x + 12, y: y + 40, "font-size": 14,
-        "font-weight": 700, fill: tcol }, g.title));
-      // status text at right
-      gatesG.appendChild(el("text", { x: x + w - 12, y: y + 33, "text-anchor": "end",
-        "font-size": 12, "font-weight": 700, fill: tcol },
-        status + (fired ? "" : passed ? " ✓" : "")));
-
-      // status icon: check / cross
-      var ix = x + w - 118, iy = y + 28;
-      if (passed) {
-        gatesG.appendChild(el("path", { d: "M" + ix + " " + iy + " l7 7 l13 -15",
-          fill: "none", stroke: "var(--primary)", "stroke-width": 3, "stroke-linecap": "round" }));
-      } else if (fired) {
-        gatesG.appendChild(el("path", { d: "M" + ix + " " + (iy - 8) + " l16 16 M" + (ix + 16) + " " + (iy - 8) + " l-16 16",
-          fill: "none", stroke: tcol, "stroke-width": 3, "stroke-linecap": "round" }));
-      }
-
-      // connector arrow to next
-      if (i < GATES.length - 1) {
-        var cy0 = y + h, cy1 = y + h + gap;
-        var acol = afterFire || fired ? "var(--hairline)" : "var(--primary)";
-        gatesG.appendChild(el("line", { x1: x + w / 2, y1: cy0, x2: x + w / 2, y2: cy1 - 2,
-          stroke: acol, "stroke-width": afterFire || fired ? 1.5 : 2.6 }));
-        gatesG.appendChild(el("polygon", {
-          points: (x + w / 2 - 5) + "," + (cy1 - 6) + " " + (x + w / 2 + 5) + "," + (cy1 - 6) + " " + (x + w / 2) + "," + (cy1),
-          fill: acol }));
-      }
-
-      // side branch to STOP for fired veto
-      if (fired && g.kind === "veto") {
-        gatesG.appendChild(el("line", { x1: x + w, y1: y + h / 2, x2: x + w + 46, y2: y + h / 2,
-          stroke: "var(--coral)", "stroke-width": 2.6 }));
-        gatesG.appendChild(el("polygon", {
-          points: (x + w + 46) + "," + (y + h / 2 - 5) + " " + (x + w + 46) + "," + (y + h / 2 + 5) + " " + (x + w + 54) + "," + (y + h / 2),
-          fill: "var(--coral)" }));
-      }
-    });
-
-    // result badge (bottom)
-    var m = META[ev.result];
-    var by = y0 + GATES.length * (h + gap) - 4;
-    var bw = 200, bx = x + (w - bw) / 2;
-    badgeG.appendChild(el("rect", { x: bx, y: by, width: bw, height: 46, rx: 6,
-      fill: m.fill, stroke: m.stroke, "stroke-width": 3 }));
-    badgeG.appendChild(el("text", { x: bx + bw / 2, y: by + 29, "text-anchor": "middle",
-      "font-size": 19, "font-weight": 800, fill: m.txt }, "결과: " + ev.result));
-
-    // explanation
-    var msg;
-    if (ev.firedIndex === -1) {
-      msg = "모든 게이트 통과 — 권한·복구·라벨·행동·승인이 모두 충족되어 <b>진행</b>.";
-    } else {
-      var g = ev.gate;
-      msg = "가장 먼저 막힌 게이트: <b>" + g.title + "</b> — " + g.failMsg + ". " +
-            (g.kind === "veto" ? "거부권이라 이후 게이트는 보지 않고 즉시 중단입니다."
-                               : "치명적 결함은 아니라 조건을 붙여 진행할 수 있습니다.");
-    }
-    explain.innerHTML = msg;
-  }
-
-  function seg(onId, offId, key) {
-    var on = document.getElementById(onId), off = document.getElementById(offId);
-    on.addEventListener("click", function () {
-      state[key] = true; on.classList.add("on"); off.classList.remove("on");
-      on.setAttribute("aria-pressed", "true"); off.setAttribute("aria-pressed", "false"); render();
-    });
-    off.addEventListener("click", function () {
-      state[key] = false; off.classList.add("on"); on.classList.remove("on");
-      off.setAttribute("aria-pressed", "true"); on.setAttribute("aria-pressed", "false"); render();
-    });
-  }
-  seg("rights-on", "rights-off", "rights");
-  seg("recover-on", "recover-off", "recover");
-  seg("label-on", "label-off", "label");
-  seg("follow-on", "follow-off", "follow");
-  seg("approval-on", "approval-off", "approval");
-  render();
-</script>
-</body>
-</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>ML readiness gate</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.conds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.conds button{font:inherit;font-size:12px;font-weight:700;padding:9px 10px;text-align:left;cursor:pointer;border:1px solid var(--viz-hairline);border-radius:3px;background:var(--viz-paper);color:var(--viz-ink)}.conds button[data-on='1']{border-color:var(--viz-green);background:rgba(31,157,118,.08)}.conds button[data-on='0']{border-color:var(--viz-accent);background:var(--viz-accent-soft)}.conds .st{float:right;font-weight:900}.verdict{border:2px solid var(--viz-ink);border-radius:4px;padding:14px;text-align:center;font-size:20px;font-weight:900}</style></head><body>
+<div class="conds" id="conds"></div>
+<div class="verdict" id="verdict"></div>
+<p class="note" id="why"></p>
+<script>(function(){
+var CONDS=[["Repeated labeled examples exist","label",false],
+ ["Data use rights are confirmed","rights",true],
+ ["Prediction changes a real action","action",false],
+ ["Errors can be detected & recovered","recover",true],
+ ["Human approval for high-risk calls","human",false]];
+var state=[true,true,true,true,true];
+var box=document.getElementById('conds');
+CONDS.forEach(function(c,i){
+ var b=document.createElement('button');
+ b.innerHTML=c[0]+(c[2]?' <span style="color:var(--viz-accent)">VETO</span>':'')+'<span class="st" id="st'+i+'"></span>';
+ b.onclick=function(){state[i]=!state[i];render();};
+ box.appendChild(b);
+});
+function render(){
+ var vetoFail=false,fails=0;
+ CONDS.forEach(function(c,i){
+  var el=document.getElementById('st'+i);
+  el.textContent=state[i]?'YES':'NO';
+  el.style.color=state[i]?'var(--viz-green)':'var(--viz-accent)';
+  el.parentElement.dataset.on=state[i]?'1':'0';
+  if(!state[i]){fails++; if(c[2])vetoFail=true;}
+ });
+ var v=document.getElementById('verdict'),w=document.getElementById('why');
+ if(vetoFail){v.textContent='STOP';v.style.color='var(--viz-accent)';v.style.borderColor='var(--viz-accent)';
+  w.textContent='A veto condition failed (rights / recovery). No amount of model accuracy can compensate — do not start.';}
+ else if(fails===0){v.textContent='PROCEED';v.style.color='var(--viz-green)';v.style.borderColor='var(--viz-green)';
+  w.textContent='All gates pass. ML is a candidate — next: define the prediction unit, target and cost (1.2).';}
+ else{v.textContent='CONDITIONAL';v.style.color='var(--viz-orange)';v.style.borderColor='var(--viz-orange)';
+  w.textContent=fails+' non-veto gate(s) failing. Fix them before modeling; gates are not averaged, each must pass.';}
+}
+render();})();</script></body></html>

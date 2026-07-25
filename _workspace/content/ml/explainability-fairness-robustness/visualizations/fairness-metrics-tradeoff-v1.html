@@ -1,44 +1,72 @@
-<!-- fairness-metrics-tradeoff-v1 (section fairness-metrics-tradeoff). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="fairness_metrics_tradeoff_v1_root">
-<style>
-  #fairness_metrics_tradeoff_v1_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #fairness_metrics_tradeoff_v1_root *{box-sizing:border-box;}
-  #fairness_metrics_tradeoff_v1_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #fairness_metrics_tradeoff_v1_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #fairness_metrics_tradeoff_v1_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #fairness_metrics_tradeoff_v1_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #fairness_metrics_tradeoff_v1_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #fairness_metrics_tradeoff_v1_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #fairness_metrics_tradeoff_v1_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #fairness_metrics_tradeoff_v1_root table.cmp th,#fairness_metrics_tradeoff_v1_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #fairness_metrics_tradeoff_v1_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #fairness_metrics_tradeoff_v1_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #fairness_metrics_tradeoff_v1_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #fairness_metrics_tradeoff_v1_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>fairness 지표 선택 지도</h2>
-<p class="sub">상황·피해에 따라 맞는 지표가 다릅니다. 사용 사례를 선택하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">자원 배분</button><button data-i="1" aria-pressed="false">선별</button><button data-i="2" aria-pressed="false">위험 점수</button></div>
-<div class="content" id="fairness_metrics_tradeoff_v1_root_c"></div>
-<div class="cap" id="fairness_metrics_tradeoff_v1_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<table class=\"cmp\"><thead><tr><th>사용 사례</th><th>주요 피해</th><th>권장 관점</th><th>한계</th></tr></thead><tbody><tr class=\"hi\"><td>자원 배분(대출·복지)</td><td>기회 박탈</td><td>선택률(DP) + equal opportunity</td><td>기저율 차이를 무시할 위험</td></tr><tr><td>선별·스크리닝</td><td>놓친 실제 양성</td><td>equal opportunity(TPR)</td><td>FPR은 직접 제한 안 함</td></tr><tr><td>위험 점수 제공</td><td>오경보·과잉개입</td><td>equalized odds + calibration</td><td>동시 만족 불가 조건 존재</td></tr></tbody></table>",c:"자원 배분에서는 선택률과 기회 균등을 함께 보되 기저율을 같이 검토합니다."},{h:"<table class=\"cmp\"><thead><tr><th>사용 사례</th><th>주요 피해</th><th>권장 관점</th><th>한계</th></tr></thead><tbody><tr><td>자원 배분(대출·복지)</td><td>기회 박탈</td><td>선택률(DP) + equal opportunity</td><td>기저율 차이를 무시할 위험</td></tr><tr class=\"hi\"><td>선별·스크리닝</td><td>놓친 실제 양성</td><td>equal opportunity(TPR)</td><td>FPR은 직접 제한 안 함</td></tr><tr><td>위험 점수 제공</td><td>오경보·과잉개입</td><td>equalized odds + calibration</td><td>동시 만족 불가 조건 존재</td></tr></tbody></table>",c:"선별에서는 놓친 양성이 핵심이라 TPR(equal opportunity)을 봅니다."},{h:"<table class=\"cmp\"><thead><tr><th>사용 사례</th><th>주요 피해</th><th>권장 관점</th><th>한계</th></tr></thead><tbody><tr><td>자원 배분(대출·복지)</td><td>기회 박탈</td><td>선택률(DP) + equal opportunity</td><td>기저율 차이를 무시할 위험</td></tr><tr><td>선별·스크리닝</td><td>놓친 실제 양성</td><td>equal opportunity(TPR)</td><td>FPR은 직접 제한 안 함</td></tr><tr class=\"hi\"><td>위험 점수 제공</td><td>오경보·과잉개입</td><td>equalized odds + calibration</td><td>동시 만족 불가 조건 존재</td></tr></tbody></table>",c:"위험 점수에서는 오차 균등과 calibration을 함께 보지만 동시에 만족하기 어렵습니다."}];
-  var root=document.getElementById("fairness_metrics_tradeoff_v1_root");
-  var c=document.getElementById("fairness_metrics_tradeoff_v1_root_c");
-  var cap=document.getElementById("fairness_metrics_tradeoff_v1_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Fairness metric selection map: shows which fairness metric (DP / equal opportunity / equalized odds / calibration) fits which harm context, making the choice an explicit value judgement. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Fairness metric selection map</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.3}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<p class="kicker">Fairness metrics</p>
+<h1>Which metric fits which harm? Pick the use case</h1>
+<div class="steps" id="tabs" role="group"></div>
+<div class="stage"><svg viewBox="0 0 700 140" role="img" aria-label="map of four fairness metrics, recommended ones highlighted"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">primary harm</div><div class="v" id="harm">-</div></div>
+<div class="cell"><div class="k">recommended lens</div><div class="v" id="lens">-</div></div>
+<div class="cell"><div class="k">known limitation</div><div class="v" id="lim">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+var METRICS=[["Demographic parity","selection rate equal"],
+ ["Equal opportunity","TPR equal"],
+ ["Equalized odds","TPR + FPR equal"],
+ ["Calibration","score means what it says"]];
+var CASES=[
+ {label:"allocation",rec:[0,1],harm:"Denied opportunity (loans, welfare)",
+  lens:"Selection rate (DP) + equal opportunity",lim:"Can ignore base-rate differences",
+  story:"Allocation denies opportunity, so watch who gets selected (DP) and who deserved it (equal opportunity) - but check base rates before reading a DP gap as bias. The metric choice is a value judgement, not a math fact."},
+ {label:"screening",rec:[1],harm:"Missed true positives",
+  lens:"Equal opportunity (TPR parity)",lim:"Puts no direct cap on FPR",
+  story:"In screening the dominant harm is a missed real positive, so TPR parity (equal opportunity) leads. It says nothing about false alarms - FPR is unconstrained."},
+ {label:"risk scores",rec:[2,3],harm:"False alarms, over-intervention",
+  lens:"Equalized odds + calibration",lim:"Cannot all hold with different base rates",
+  story:"Risk scores drive interventions, so both error parity (equalized odds) and honest scores (calibration) matter - and with different base rates they provably cannot all hold at once. Someone must decide which to relax."}];
+function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+tabs(CASES.map(function(c){return c.label}),render);
+function render(k){
+ var c=CASES[k],g='';
+ METRICS.forEach(function(m,i){
+  var x=12+i*172,on=c.rec.indexOf(i)>=0;
+  g+='<rect x="'+x+'" y="42" width="158" height="62" rx="3" fill="'+(on?'var(--viz-accent-soft)':'var(--viz-cream)')+'" stroke="'+(on?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="'+(on?2:1)+'"/>'
+  +(on?'<text x="'+(x+79)+'" y="32" font-size="10.5" font-weight="900" text-anchor="middle" fill="var(--viz-accent)" letter-spacing="1">PICK</text>':'')
+  +'<text x="'+(x+79)+'" y="68" font-size="12" font-weight="800" text-anchor="middle" fill="'+(on?'var(--viz-ink)':'var(--viz-muted)')+'">'+m[0]+'</text>'
+  +'<text x="'+(x+79)+'" y="86" font-size="10.5" font-weight="600" text-anchor="middle" fill="var(--viz-muted)">'+m[1]+'</text>';
+ });
+ g+='<text x="12" y="128" font-size="11" font-weight="700" fill="var(--viz-muted)">use case: '+c.label+' - highlighted metrics match its dominant harm</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('harm').textContent=c.harm;
+ document.getElementById('lens').textContent=c.lens;
+ document.getElementById('lim').textContent=c.lim;
+ document.getElementById('story').textContent=c.story;
+}
+render(0);})();</script></body></html>

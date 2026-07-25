@@ -1,44 +1,78 @@
-<!-- global-local-explanations-v5 (section global-local-explanations). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="global_local_explanations_v5_root">
-<style>
-  #global_local_explanations_v5_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #global_local_explanations_v5_root *{box-sizing:border-box;}
-  #global_local_explanations_v5_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #global_local_explanations_v5_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #global_local_explanations_v5_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #global_local_explanations_v5_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #global_local_explanations_v5_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #global_local_explanations_v5_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #global_local_explanations_v5_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #global_local_explanations_v5_root table.cmp th,#global_local_explanations_v5_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #global_local_explanations_v5_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #global_local_explanations_v5_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #global_local_explanations_v5_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #global_local_explanations_v5_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>예측 그래프 vs 인과 그래프</h2>
-<p class="sub">모델의 특징→예측 화살표는 인과 경로가 아닙니다. 그래프 종류를 전환하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">예측 그래프</button><button data-i="1" aria-pressed="false">인과 가설 그래프</button></div>
-<div class="content" id="global_local_explanations_v5_root_c"></div>
-<div class="cap" id="global_local_explanations_v5_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"480\" y=\"34\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">모델 계산 그래프 — 특징 → 예측</text><rect x=\"102\" y=\"86\" width=\"116\" height=\"48\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"160\" y=\"115\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"600\">직업</text><rect x=\"102\" y=\"216\" width=\"116\" height=\"48\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"160\" y=\"245\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"600\">학력</text><rect x=\"702\" y=\"151\" width=\"116\" height=\"48\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"760\" y=\"180\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"600\">소득 예측</text><line x1=\"218\" y1=\"110\" x2=\"702\" y2=\"175\" stroke=\"#1a1a1a\" stroke-width=\"2\" marker-end=\"url(#ah)\"/><line x1=\"218\" y1=\"240\" x2=\"702\" y2=\"175\" stroke=\"#1a1a1a\" stroke-width=\"2\" marker-end=\"url(#ah)\"/></svg>",c:"모델은 특징에서 예측으로 향하는 화살표만 계산합니다. 이 그래프만으로는 개입 효과를 알 수 없습니다."},{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"480\" y=\"34\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">인과 가설 그래프 — 교란이 함께 작동</text><rect x=\"142\" y=\"66\" width=\"116\" height=\"48\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"200\" y=\"95\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"600\">직업</text><rect x=\"142\" y=\"226\" width=\"116\" height=\"48\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"200\" y=\"255\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"600\">학력</text><rect x=\"422\" y=\"36\" width=\"116\" height=\"48\" rx=\"4\" fill=\"#f3ede0\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"480\" y=\"65\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"600\">교란(지역·시기)</text><rect x=\"702\" y=\"151\" width=\"116\" height=\"48\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"760\" y=\"180\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"600\">실제 소득</text><line x1=\"422\" y1=\"60\" x2=\"258\" y2=\"90\" stroke=\"#6b7280\" stroke-width=\"2\" marker-end=\"url(#ah)\"/><line x1=\"422\" y1=\"60\" x2=\"258\" y2=\"250\" stroke=\"#6b7280\" stroke-width=\"2\" marker-end=\"url(#ah)\"/><line x1=\"258\" y1=\"90\" x2=\"702\" y2=\"175\" stroke=\"#1a1a1a\" stroke-width=\"2\" marker-end=\"url(#ah)\"/><line x1=\"258\" y1=\"250\" x2=\"702\" y2=\"175\" stroke=\"#1a1a1a\" stroke-width=\"2\" marker-end=\"url(#ah)\"/><line x1=\"538\" y1=\"60\" x2=\"702\" y2=\"175\" stroke=\"#6b7280\" stroke-width=\"2\" marker-end=\"url(#ah)\"/></svg>",c:"실제 세계에는 교란 변수가 특징과 결과에 동시에 작동합니다. 같은 세 변수라도 인과 구조가 다릅니다."}];
-  var root=document.getElementById("global_local_explanations_v5_root");
-  var c=document.getElementById("global_local_explanations_v5_root_c");
-  var cap=document.getElementById("global_local_explanations_v5_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: contrast the model's feature-to-prediction computation graph with a causal hypothesis graph over the same variables, showing why explanation is not causation. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Prediction graph vs causal graph</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.2}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Explanation is not causation</div>
+<h1>Prediction graph vs causal graph</h1>
+<div class="steps" id="tabs" role="group" aria-label="graph type"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-ink)"></span>feature</span>
+<span><span class="sw" style="background:var(--viz-orange-soft);border:1px solid var(--viz-ink)"></span>outcome</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>confounder (hidden in the model)</span>
 </div>
+<div class="stage"><svg viewBox="0 0 720 228" role="img" aria-label="same three variables with different arrow structures"><defs>
+<marker id="mi" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-ink)"/></marker>
+<marker id="ma" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-accent)"/></marker>
+</defs><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">an arrow here means</div><div class="v" id="mean">-</div></div>
+<div class="cell"><div class="k">answers “what if we change job?”</div><div class="v" id="ans">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+function node(x,y,w,h,label,fill,stroke,dash){
+ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.4"'+(dash?' stroke-dasharray="5 4"':'')+'/>'
+ +'<text x="'+(x+w/2)+'" y="'+(y+h/2+4)+'" font-size="12.5" font-weight="700" text-anchor="middle" fill="var(--viz-ink)">'+label+'</text>';}
+function arrow(x1,y1,x2,y2,accent,dash){
+ return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(accent?'var(--viz-accent)':'var(--viz-ink)')+'" stroke-width="2"'+(dash?' stroke-dasharray="6 5"':'')+' marker-end="url(#'+(accent?'ma':'mi')+')"/>';}
+var STATES=[
+ {btn:"Prediction graph",mean:"computed from (association)",ans:"NO: the model never saw an intervention",
+  note:"The model's graph only says job and education are inputs to the income prediction. It records association, not mechanism, so it cannot say what happens if someone changes jobs.",
+  draw:function(){return node(70,58,150,42,"job","var(--viz-primary-soft)","var(--viz-ink)")
+   +node(70,146,150,42,"education","var(--viz-primary-soft)","var(--viz-ink)")
+   +node(510,102,180,44,"income prediction","var(--viz-orange-soft)","var(--viz-ink)")
+   +arrow(220,79,505,118)+arrow(220,167,505,130)
+   +'<text x="10" y="224" font-size="11" font-weight="700" fill="var(--viz-muted)">MODEL COMPUTATION GRAPH: feature to prediction</text>';}},
+ {btn:"Causal hypothesis graph",mean:"causes (a hypothesis to test)",ans:"only if this graph and its assumptions hold",
+  note:"In the causal hypothesis, a confounder (region, period) drives job, education AND income at once. Same three variables, different arrows: importance in the left graph proves nothing about intervention in this one.",
+  draw:function(){return node(250,10,220,36,"confounder: region, period","var(--viz-accent-soft)","var(--viz-accent)",true)
+   +node(70,58,150,42,"job","var(--viz-primary-soft)","var(--viz-ink)")
+   +node(70,146,150,42,"education","var(--viz-primary-soft)","var(--viz-ink)")
+   +node(510,102,180,44,"actual income","var(--viz-orange-soft)","var(--viz-ink)")
+   +arrow(285,46,170,58,true,true)+arrow(305,46,175,146,true,true)+arrow(435,46,565,102,true,true)
+   +arrow(220,79,505,118)+arrow(220,167,505,130)
+   +'<text x="10" y="224" font-size="11" font-weight="700" fill="var(--viz-muted)">CAUSAL HYPOTHESIS GRAPH: confounder acts on both sides</text>';}}];
+var tabs=document.getElementById('tabs');
+STATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;
+ b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=function(){render(i)};tabs.appendChild(b);});
+function render(k){
+ tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
+ document.getElementById('g').innerHTML=STATES[k].draw();
+ document.getElementById('mean').textContent=STATES[k].mean;
+ document.getElementById('ans').textContent=STATES[k].ans;
+ document.getElementById('story').textContent=STATES[k].note;
+}
+render(0);})();</script></body></html>

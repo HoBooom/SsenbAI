@@ -1,44 +1,82 @@
-<!-- sensitive-attributes-slice-v1 (section sensitive-attributes-slice). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="sensitive_attributes_slice_v1_root">
-<style>
-  #sensitive_attributes_slice_v1_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #sensitive_attributes_slice_v1_root *{box-sizing:border-box;}
-  #sensitive_attributes_slice_v1_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #sensitive_attributes_slice_v1_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #sensitive_attributes_slice_v1_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #sensitive_attributes_slice_v1_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #sensitive_attributes_slice_v1_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #sensitive_attributes_slice_v1_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #sensitive_attributes_slice_v1_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #sensitive_attributes_slice_v1_root table.cmp th,#sensitive_attributes_slice_v1_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #sensitive_attributes_slice_v1_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #sensitive_attributes_slice_v1_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #sensitive_attributes_slice_v1_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #sensitive_attributes_slice_v1_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>전체에서 집단 행렬로 분해</h2>
-<p class="sub">전체 혼동행렬은 집단별 오류 구조를 숨깁니다. 보기를 전환하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">전체</button><button data-i="1" aria-pressed="false">집단 A</button><button data-i="2" aria-pressed="false">집단 B</button></div>
-<div class="content" id="sensitive_attributes_slice_v1_root_c"></div>
-<div class="cap" id="sensitive_attributes_slice_v1_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"230\" y=\"40\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">전체 혼동행렬</text><text x=\"106\" y=\"125.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">실제 P</text><text x=\"106\" y=\"235.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">실제 N</text><text x=\"175.0\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측 P</text><text x=\"285.0\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측 N</text><rect x=\"120\" y=\"70\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"175.0\" y=\"121.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">3</text><text x=\"175.0\" y=\"149.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">TP</text><rect x=\"230\" y=\"70\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"285.0\" y=\"121.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">2</text><text x=\"285.0\" y=\"149.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">FN</text><rect x=\"120\" y=\"180\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"175.0\" y=\"231.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">2</text><text x=\"175.0\" y=\"259.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">FP</text><rect x=\"230\" y=\"180\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fff\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"285.0\" y=\"231.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">7</text><text x=\"285.0\" y=\"259.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">TN</text><text x=\"370\" y=\"100\" font-size=\"14\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">선택률 = 0.36</text><text x=\"370\" y=\"128\" font-size=\"14\" text-anchor=\"start\" fill=\"#0066cc\" font-weight=\"700\">TPR = 0.60</text><text x=\"370\" y=\"156\" font-size=\"14\" text-anchor=\"start\" fill=\"#e8730c\" font-weight=\"700\">FPR = 0.22</text></svg>",c:"전체로 보면 TPR 0.60, FPR 0.22입니다. 이 평균은 집단별 차이를 숨깁니다."},{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"230\" y=\"40\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">집단 A (n=8)</text><text x=\"106\" y=\"125.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">실제 P</text><text x=\"106\" y=\"235.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">실제 N</text><text x=\"175.0\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측 P</text><text x=\"285.0\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측 N</text><rect x=\"120\" y=\"70\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"175.0\" y=\"121.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">2</text><text x=\"175.0\" y=\"149.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">TP</text><rect x=\"230\" y=\"70\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"285.0\" y=\"121.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">1</text><text x=\"285.0\" y=\"149.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">FN</text><rect x=\"120\" y=\"180\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"175.0\" y=\"231.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">1</text><text x=\"175.0\" y=\"259.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">FP</text><rect x=\"230\" y=\"180\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fff\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"285.0\" y=\"231.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">4</text><text x=\"285.0\" y=\"259.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">TN</text><text x=\"370\" y=\"100\" font-size=\"14\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">선택률 = 0.38</text><text x=\"370\" y=\"128\" font-size=\"14\" text-anchor=\"start\" fill=\"#0066cc\" font-weight=\"700\">TPR = 0.67</text><text x=\"370\" y=\"156\" font-size=\"14\" text-anchor=\"start\" fill=\"#e8730c\" font-weight=\"700\">FPR = 0.20</text></svg>",c:"A는 TPR 0.67, FPR 0.20이지만 실제 양성이 3명뿐입니다."},{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"230\" y=\"40\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">집단 B (n=6)</text><text x=\"106\" y=\"125.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">실제 P</text><text x=\"106\" y=\"235.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">실제 N</text><text x=\"175.0\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측 P</text><text x=\"285.0\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측 N</text><rect x=\"120\" y=\"70\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"175.0\" y=\"121.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">1</text><text x=\"175.0\" y=\"149.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">TP</text><rect x=\"230\" y=\"70\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"285.0\" y=\"121.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">1</text><text x=\"285.0\" y=\"149.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">FN</text><rect x=\"120\" y=\"180\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"175.0\" y=\"231.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">1</text><text x=\"175.0\" y=\"259.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">FP</text><rect x=\"230\" y=\"180\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fff\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"285.0\" y=\"231.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">3</text><text x=\"285.0\" y=\"259.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">TN</text><text x=\"370\" y=\"100\" font-size=\"14\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">선택률 = 0.33</text><text x=\"370\" y=\"128\" font-size=\"14\" text-anchor=\"start\" fill=\"#0066cc\" font-weight=\"700\">TPR = 0.50</text><text x=\"370\" y=\"156\" font-size=\"14\" text-anchor=\"start\" fill=\"#e8730c\" font-weight=\"700\">FPR = 0.25</text></svg>",c:"B는 TPR 0.50, FPR 0.25입니다. 합계는 같아도 집단별 오류 구조가 다릅니다."}];
-  var root=document.getElementById("sensitive_attributes_slice_v1_root");
-  var c=document.getElementById("sensitive_attributes_slice_v1_root_c");
-  var cap=document.getElementById("sensitive_attributes_slice_v1_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: show how one aggregate confusion matrix (accuracy 0.71) hides different per-group TPR/FPR when decomposed into Group A and Group B. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>From one aggregate to group matrices</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16px;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Fairness audit</div>
+<h1>From one aggregate to group matrices</h1>
+<div class="steps" id="tabs" role="group" aria-label="view selector"></div>
+<div class="stage"><svg viewBox="0 0 700 186" role="img" aria-label="confusion matrix for the selected view"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">accuracy</div><div class="v" id="acc">-</div></div>
+<div class="cell"><div class="k">TPR</div><div class="v" id="tpr">-</div></div>
+<div class="cell"><div class="k">FPR</div><div class="v" id="fpr">-</div></div>
+<div class="cell"><div class="k">TPR gap vs overall</div><div class="v" id="gap" style="color:var(--viz-accent)">-</div></div>
 </div>
+<p class="note" id="note"></p>
+<script>(function(){
+var S=[
+ {name:"Overall",n:14,tp:3,fn:2,fp:2,tn:7,
+  sel:"5/14 = 0.36",tprF:"3/(3+2) = 0.60",fprF:"2/(2+7) = 0.22",accF:"10/14 = 0.71",
+  acc:"0.71",tpr:"0.60",fpr:"0.22",gap:"—",
+  note:"One aggregate matrix: accuracy 0.71, TPR 0.60, FPR 0.22. These averages say nothing about how errors are distributed across groups."},
+ {name:"Group A",n:8,tp:2,fn:1,fp:1,tn:4,
+  sel:"3/8 = 0.38",tprF:"2/(2+1) = 0.67",fprF:"1/(1+4) = 0.20",accF:"6/8 = 0.75",
+  acc:"0.75",tpr:"0.67",fpr:"0.20",gap:"+0.07",
+  note:"Group A: TPR 0.67, FPR 0.20 — but only 3 actual positives, so each case moves the rate a lot."},
+ {name:"Group B",n:6,tp:1,fn:1,fp:1,tn:3,
+  sel:"2/6 = 0.33",tprF:"1/(1+1) = 0.50",fprF:"1/(1+3) = 0.25",accF:"4/6 = 0.67",
+  acc:"0.67",tpr:"0.50",fpr:"0.25",gap:"−0.10",
+  note:"Group B: TPR 0.50, FPR 0.25. The cells sum back to the aggregate, but the error structure differs by group — always slice before you sign off."}];
+var t=document.getElementById("tabs");
+["overall","group A","group B"].forEach(function(l,i){
+ var b=document.createElement("button");b.textContent=l;
+ b.onclick=function(){render(i);
+  t.querySelectorAll("button").forEach(function(x,xi){x.setAttribute("aria-pressed",xi===i?"true":"false")});};
+ t.appendChild(b);});
+t.querySelectorAll("button")[0].setAttribute("aria-pressed","true");
+function cellRect(x,y,fill,count,lab){
+ return '<rect x="'+x+'" y="'+y+'" width="72" height="72" rx="3" fill="'+fill+'" stroke="var(--viz-ink)" stroke-width="1.5"/>'
+ +'<text x="'+(x+36)+'" y="'+(y+40)+'" font-size="24" font-weight="900" text-anchor="middle" fill="var(--viz-ink)">'+count+'</text>'
+ +'<text x="'+(x+36)+'" y="'+(y+60)+'" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+lab+'</text>';}
+function render(i){var s=S[i],g="";
+ g+='<text x="120" y="20" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="start">pred +</text>';
+ g+='<text x="264" y="20" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="end">pred −</text>';
+ g+='<text x="112" y="70" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="end">actual +</text>';
+ g+='<text x="112" y="142" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="end">actual −</text>';
+ g+=cellRect(120,30,"var(--viz-primary-soft)",s.tp,"TP");
+ g+=cellRect(192,30,"var(--viz-orange-soft)",s.fn,"FN");
+ g+=cellRect(120,102,"var(--viz-orange-soft)",s.fp,"FP");
+ g+=cellRect(192,102,"var(--viz-paper)",s.tn,"TN");
+ g+='<text x="330" y="46" font-size="14" font-weight="900" fill="var(--viz-ink)">'+s.name+' — n = '+s.n+'</text>';
+ g+='<text x="330" y="78" font-size="12.5" font-weight="700" fill="var(--viz-ink)">selection = '+s.sel+'</text>';
+ g+='<text x="330" y="104" font-size="12.5" font-weight="700" fill="var(--viz-primary-deep)">TPR = '+s.tprF+'</text>';
+ g+='<text x="330" y="130" font-size="12.5" font-weight="700" fill="var(--viz-orange)">FPR = '+s.fprF+'</text>';
+ g+='<text x="330" y="156" font-size="12.5" font-weight="700" fill="var(--viz-ink)">accuracy = '+s.accF+'</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("acc").textContent=s.acc;
+ document.getElementById("tpr").textContent=s.tpr;
+ document.getElementById("fpr").textContent=s.fpr;
+ document.getElementById("gap").textContent=s.gap;
+ document.getElementById("note").textContent=s.note;}
+render(0);})();</script></body></html>

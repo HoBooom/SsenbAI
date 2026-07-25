@@ -1,44 +1,72 @@
-<!-- sensitive-attributes-slice-v2 (section sensitive-attributes-slice). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="sensitive_attributes_slice_v2_root">
-<style>
-  #sensitive_attributes_slice_v2_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #sensitive_attributes_slice_v2_root *{box-sizing:border-box;}
-  #sensitive_attributes_slice_v2_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #sensitive_attributes_slice_v2_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #sensitive_attributes_slice_v2_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #sensitive_attributes_slice_v2_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #sensitive_attributes_slice_v2_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #sensitive_attributes_slice_v2_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #sensitive_attributes_slice_v2_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #sensitive_attributes_slice_v2_root table.cmp th,#sensitive_attributes_slice_v2_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #sensitive_attributes_slice_v2_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #sensitive_attributes_slice_v2_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #sensitive_attributes_slice_v2_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #sensitive_attributes_slice_v2_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>민감 속성·proxy·audit 경계</h2>
-<p class="sub">입력 제거와 감사 필요성은 공존합니다. 필드를 선택하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">성별</button><button data-i="1" aria-pressed="false">직업</button><button data-i="2" aria-pressed="false">지역</button><button data-i="3" aria-pressed="false">감사 저장소</button></div>
-<div class="content" id="sensitive_attributes_slice_v2_root_c"></div>
-<div class="cap" id="sensitive_attributes_slice_v2_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<table class=\"cmp\"><thead><tr><th>필드</th><th>민감도</th><th>모델 입력</th><th>감사 사용</th><th>담당자</th></tr></thead><tbody><tr class=\"hi\"><td>성별</td><td>직접 민감</td><td>제외</td><td>보존(접근 통제)</td><td>거버넌스</td></tr><tr><td>직업</td><td>대리(proxy)</td><td>사용</td><td>모니터</td><td>데이터팀</td></tr><tr><td>지역</td><td>대리(proxy)</td><td>사용</td><td>모니터</td><td>데이터팀</td></tr><tr><td>감사 전용 저장소</td><td>민감 사본</td><td>제외</td><td>집단 오류 계산</td><td>보안·법무</td></tr></tbody></table>",c:"성별은 입력에서 빼도 감사용으로는 보존해야 집단 오류를 볼 수 있습니다."},{h:"<table class=\"cmp\"><thead><tr><th>필드</th><th>민감도</th><th>모델 입력</th><th>감사 사용</th><th>담당자</th></tr></thead><tbody><tr><td>성별</td><td>직접 민감</td><td>제외</td><td>보존(접근 통제)</td><td>거버넌스</td></tr><tr class=\"hi\"><td>직업</td><td>대리(proxy)</td><td>사용</td><td>모니터</td><td>데이터팀</td></tr><tr><td>지역</td><td>대리(proxy)</td><td>사용</td><td>모니터</td><td>데이터팀</td></tr><tr><td>감사 전용 저장소</td><td>민감 사본</td><td>제외</td><td>집단 오류 계산</td><td>보안·법무</td></tr></tbody></table>",c:"직업은 민감 정보의 대리 변수라 입력에서 제거해도 효과가 전달될 수 있습니다."},{h:"<table class=\"cmp\"><thead><tr><th>필드</th><th>민감도</th><th>모델 입력</th><th>감사 사용</th><th>담당자</th></tr></thead><tbody><tr><td>성별</td><td>직접 민감</td><td>제외</td><td>보존(접근 통제)</td><td>거버넌스</td></tr><tr><td>직업</td><td>대리(proxy)</td><td>사용</td><td>모니터</td><td>데이터팀</td></tr><tr class=\"hi\"><td>지역</td><td>대리(proxy)</td><td>사용</td><td>모니터</td><td>데이터팀</td></tr><tr><td>감사 전용 저장소</td><td>민감 사본</td><td>제외</td><td>집단 오류 계산</td><td>보안·법무</td></tr></tbody></table>",c:"지역도 대리 변수입니다 — 입력 제거가 민감 효과 부재를 증명하지 않습니다."},{h:"<table class=\"cmp\"><thead><tr><th>필드</th><th>민감도</th><th>모델 입력</th><th>감사 사용</th><th>담당자</th></tr></thead><tbody><tr><td>성별</td><td>직접 민감</td><td>제외</td><td>보존(접근 통제)</td><td>거버넌스</td></tr><tr><td>직업</td><td>대리(proxy)</td><td>사용</td><td>모니터</td><td>데이터팀</td></tr><tr><td>지역</td><td>대리(proxy)</td><td>사용</td><td>모니터</td><td>데이터팀</td></tr><tr class=\"hi\"><td>감사 전용 저장소</td><td>민감 사본</td><td>제외</td><td>집단 오류 계산</td><td>보안·법무</td></tr></tbody></table>",c:"감사 저장소는 접근·목적·보존을 엄격히 통제합니다. 없으면 집단 오류를 볼 수 없습니다."}];
-  var root=document.getElementById("sensitive_attributes_slice_v2_root");
-  var c=document.getElementById("sensitive_attributes_slice_v2_root_c");
-  var cap=document.getElementById("sensitive_attributes_slice_v2_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: show that dropping a sensitive column from model input is not enough (proxies remain) and that model-input use vs audit-only storage are separate decisions. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Sensitive attribute, proxy, audit boundary</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16px;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid var(--viz-hairline);padding:7px 9px;text-align:left;font-variant-numeric:tabular-nums}
+thead th{background:var(--viz-cream);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--viz-ink-70)}
+tr.hi td{background:var(--viz-accent-soft);transition:background .2s}
+tr.hi td:first-child{font-weight:900;box-shadow:inset 3px 0 0 var(--viz-accent)}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Data governance</div>
+<h1>Sensitive attribute, proxy, audit boundary</h1>
+<div class="steps" id="tabs" role="group" aria-label="field selector"></div>
+<div class="stage">
+<table aria-label="field governance table"><thead><tr>
+<th>field</th><th>sensitivity</th><th>model input</th><th>audit use</th><th>owner</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<div class="readout">
+<div class="cell"><div class="k">model input</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">audit use</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">proxy leakage risk</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">owner</div><div class="v" id="r3">-</div></div>
 </div>
+<p class="note" id="note"></p>
+<script>(function(){
+var ROWS=[
+ ["gender","direct sensitive","EXCLUDED","kept, access-controlled","governance"],
+ ["occupation","proxy","USED","monitored","data team"],
+ ["region","proxy","USED","monitored","data team"],
+ ["audit-only store","sensitive copy","EXCLUDED","group error metrics","security + legal"]];
+var META=[
+ {ro:["EXCLUDED","KEPT (locked)","stays via proxies","governance"],
+  note:"Gender is removed from model input — but that alone proves nothing. Keep an access-controlled copy on the audit side, or group error rates can never be computed."},
+ {ro:["USED","MONITORED","HIGH","data team"],
+  note:"Occupation is a proxy: it carries part of the gender signal. Removing the direct column does not remove the effect, so proxy features must be monitored in audits."},
+ {ro:["USED","MONITORED","HIGH","data team"],
+  note:"Region is also a proxy. Dropping a sensitive input never proves absence of sensitive effect — the audit has to measure outcomes by group."},
+ {ro:["EXCLUDED","GROUP METRICS","n/a (isolated)","security + legal"],
+  note:"The audit-only store holds the sensitive copy under strict access, purpose and retention control. Without it, per-group error rates are unmeasurable."}];
+var t=document.getElementById("tabs");
+["gender","occupation","region","audit-only store"].forEach(function(l,i){
+ var b=document.createElement("button");b.textContent=l;
+ b.onclick=function(){render(i);
+  t.querySelectorAll("button").forEach(function(x,xi){x.setAttribute("aria-pressed",xi===i?"true":"false")});};
+ t.appendChild(b);});
+t.querySelectorAll("button")[0].setAttribute("aria-pressed","true");
+function render(i){var h="";
+ ROWS.forEach(function(r,ri){
+  h+='<tr'+(ri===i?' class="hi"':'')+'>'+r.map(function(c){return "<td>"+c+"</td>";}).join("")+"</tr>";});
+ document.getElementById("tb").innerHTML=h;
+ META[i].ro.forEach(function(v,k){document.getElementById("r"+k).textContent=v;});
+ document.getElementById("note").textContent=META[i].note;}
+render(0);})();</script></body></html>

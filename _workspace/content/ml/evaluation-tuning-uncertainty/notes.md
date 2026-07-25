@@ -159,3 +159,6 @@ V11-36(paired = ml-11-07-paired-candidates 실측), V11-38·V11-39(release gates
    않은 부분은 결정론 illustrative(추세·부호·최적점 이동만 정확)로 구성. 실제 데이터 실측이 아니라 개념 시연.
 5. **test 금지 규칙**: 정답 블록·본문 어디에도 test로 튜닝/threshold/보정을 정하지 않는다(누수 반려 대상). 전 절
    본문에 "test는 잠근 뒤 한 번"을 유지했고, 실습 ml-11-05-final-search는 development 탐색 후 test 1회 평가 구조.
+## 2026-07-24 v2 표준 개선 (content_version 2)
+
+DESIGN.md v2(2026-07-24) 기준으로 전면 재정비했다. ① frames 37종 97장을 vizstyle.py v2 팔레트(Paper & Ink: #37352f 잉크·#2a6fdb 파랑·#e07b16 주황·#EB5757 코럴)로 전량 재렌더하고 구팔레트 hex(#1a1a1a·#0066cc 계열)를 소스에서 제거했다. ② 인터랙티브 2종(precision-recall-lever·score-river-threshold)을 v2 스켈레톤(steps 시나리오 버튼·legend·stage·readout·note, --viz-* 토큰, 영문 전용 라벨, LCG seed 고정 결정론)으로 전면 재작성했고 playwright pageerror 0·외부 요청 0을 확인했다. ③ 기계학습 자료 05장 06·07절의 `주경로와 심화` 콜아웃을 concept.json 해당 절(calibration-conformal-uncertainty·model-comparison-harness) 상단에 이식하고, conformal 3개 절과 out-of-fold ledger·latency 실측 절 소제목에 `(심화)` 접두를 붙였다(Flow 번호 참조는 소제목 이름으로 치환). ④ seed 게이트(sandbox 존재·allow-same-origin 금지·외부참조 0)를 재확인하고 프론트(src/content·public/content)를 동기화했다.

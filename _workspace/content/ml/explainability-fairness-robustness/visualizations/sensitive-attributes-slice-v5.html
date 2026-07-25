@@ -1,44 +1,83 @@
-<!-- sensitive-attributes-slice-v5 (section sensitive-attributes-slice). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="sensitive_attributes_slice_v5_root">
-<style>
-  #sensitive_attributes_slice_v5_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #sensitive_attributes_slice_v5_root *{box-sizing:border-box;}
-  #sensitive_attributes_slice_v5_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #sensitive_attributes_slice_v5_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #sensitive_attributes_slice_v5_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #sensitive_attributes_slice_v5_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #sensitive_attributes_slice_v5_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #sensitive_attributes_slice_v5_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #sensitive_attributes_slice_v5_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #sensitive_attributes_slice_v5_root table.cmp th,#sensitive_attributes_slice_v5_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #sensitive_attributes_slice_v5_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #sensitive_attributes_slice_v5_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #sensitive_attributes_slice_v5_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #sensitive_attributes_slice_v5_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>집단 점수→threshold→오류 흐름</h2>
-<p class="sub">같은 threshold라도 집단 점수 분포가 다르면 오류율이 다릅니다. threshold를 전환하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">threshold 0.40</button><button data-i="1" aria-pressed="false">threshold 0.60</button></div>
-<div class="content" id="sensitive_attributes_slice_v5_root_c"></div>
-<div class="cap" id="sensitive_attributes_slice_v5_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"40\" y=\"30\" font-size=\"15\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">집단 A·B 점수 히스토그램 + 공통 threshold</text><line x1=\"90\" y1=\"230\" x2=\"830\" y2=\"230\" stroke=\"#6b7280\" stroke-width=\"1\"/><rect x=\"94.0\" y=\"194.44444444444446\" width=\"35.111111111111114\" height=\"35.55555555555554\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"133.11111111111111\" y=\"123.33333333333334\" width=\"35.111111111111114\" height=\"106.66666666666666\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"176.22222222222223\" y=\"176.66666666666669\" width=\"35.111111111111114\" height=\"53.333333333333314\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"215.33333333333334\" y=\"105.55555555555556\" width=\"35.111111111111114\" height=\"124.44444444444444\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"258.44444444444446\" y=\"141.11111111111111\" width=\"35.111111111111114\" height=\"88.88888888888889\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"297.55555555555554\" y=\"123.33333333333334\" width=\"35.111111111111114\" height=\"106.66666666666666\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"340.6666666666667\" y=\"105.55555555555556\" width=\"35.111111111111114\" height=\"124.44444444444444\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"379.7777777777778\" y=\"141.11111111111111\" width=\"35.111111111111114\" height=\"88.88888888888889\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"422.8888888888889\" y=\"87.77777777777777\" width=\"35.111111111111114\" height=\"142.22222222222223\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"462.0\" y=\"158.88888888888889\" width=\"35.111111111111114\" height=\"71.11111111111111\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"505.11111111111114\" y=\"123.33333333333334\" width=\"35.111111111111114\" height=\"106.66666666666666\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"544.2222222222223\" y=\"176.66666666666669\" width=\"35.111111111111114\" height=\"53.333333333333314\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"587.3333333333334\" y=\"158.88888888888889\" width=\"35.111111111111114\" height=\"71.11111111111111\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"626.4444444444445\" y=\"194.44444444444446\" width=\"35.111111111111114\" height=\"35.55555555555554\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"669.5555555555557\" y=\"194.44444444444446\" width=\"35.111111111111114\" height=\"35.55555555555554\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"708.6666666666667\" y=\"212.22222222222223\" width=\"35.111111111111114\" height=\"17.77777777777777\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"751.7777777777778\" y=\"212.22222222222223\" width=\"35.111111111111114\" height=\"17.77777777777777\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"790.8888888888889\" y=\"212.22222222222223\" width=\"35.111111111111114\" height=\"17.77777777777777\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><line x1=\"386.0\" y1=\"64\" x2=\"386.0\" y2=\"236\" stroke=\"#1a1a1a\" stroke-width=\"3\"/><text x=\"386.0\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">threshold 0.40</text><text x=\"90\" y=\"280\" font-size=\"13\" text-anchor=\"start\" fill=\"#0066cc\" font-weight=\"700\">A: sel 0.62 · TPR 0.85 · FPR 0.30</text><text x=\"90\" y=\"302\" font-size=\"13\" text-anchor=\"start\" fill=\"#e8730c\" font-weight=\"700\">B: sel 0.40 · TPR 0.60 · FPR 0.18</text><text x=\"470\" y=\"280\" font-size=\"12\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">파랑=A  주황=B</text></svg>",c:"낮은 threshold에서는 두 집단 모두 선택률·TPR이 높지만 FPR도 커집니다."},{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"40\" y=\"30\" font-size=\"15\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">집단 A·B 점수 히스토그램 + 공통 threshold</text><line x1=\"90\" y1=\"230\" x2=\"830\" y2=\"230\" stroke=\"#6b7280\" stroke-width=\"1\"/><rect x=\"94.0\" y=\"194.44444444444446\" width=\"35.111111111111114\" height=\"35.55555555555554\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"133.11111111111111\" y=\"123.33333333333334\" width=\"35.111111111111114\" height=\"106.66666666666666\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"176.22222222222223\" y=\"176.66666666666669\" width=\"35.111111111111114\" height=\"53.333333333333314\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"215.33333333333334\" y=\"105.55555555555556\" width=\"35.111111111111114\" height=\"124.44444444444444\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"258.44444444444446\" y=\"141.11111111111111\" width=\"35.111111111111114\" height=\"88.88888888888889\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"297.55555555555554\" y=\"123.33333333333334\" width=\"35.111111111111114\" height=\"106.66666666666666\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"340.6666666666667\" y=\"105.55555555555556\" width=\"35.111111111111114\" height=\"124.44444444444444\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"379.7777777777778\" y=\"141.11111111111111\" width=\"35.111111111111114\" height=\"88.88888888888889\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"422.8888888888889\" y=\"87.77777777777777\" width=\"35.111111111111114\" height=\"142.22222222222223\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"462.0\" y=\"158.88888888888889\" width=\"35.111111111111114\" height=\"71.11111111111111\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"505.11111111111114\" y=\"123.33333333333334\" width=\"35.111111111111114\" height=\"106.66666666666666\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"544.2222222222223\" y=\"176.66666666666669\" width=\"35.111111111111114\" height=\"53.333333333333314\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"587.3333333333334\" y=\"158.88888888888889\" width=\"35.111111111111114\" height=\"71.11111111111111\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"626.4444444444445\" y=\"194.44444444444446\" width=\"35.111111111111114\" height=\"35.55555555555554\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"669.5555555555557\" y=\"194.44444444444446\" width=\"35.111111111111114\" height=\"35.55555555555554\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"708.6666666666667\" y=\"212.22222222222223\" width=\"35.111111111111114\" height=\"17.77777777777777\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><rect x=\"751.7777777777778\" y=\"212.22222222222223\" width=\"35.111111111111114\" height=\"17.77777777777777\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#0066cc\" stroke-width=\"1\"/><rect x=\"790.8888888888889\" y=\"212.22222222222223\" width=\"35.111111111111114\" height=\"17.77777777777777\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#e8730c\" stroke-width=\"1\"/><line x1=\"534.0\" y1=\"64\" x2=\"534.0\" y2=\"236\" stroke=\"#1a1a1a\" stroke-width=\"3\"/><text x=\"534.0\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">threshold 0.60</text><text x=\"90\" y=\"280\" font-size=\"13\" text-anchor=\"start\" fill=\"#0066cc\" font-weight=\"700\">A: sel 0.40 · TPR 0.62 · FPR 0.12</text><text x=\"90\" y=\"302\" font-size=\"13\" text-anchor=\"start\" fill=\"#e8730c\" font-weight=\"700\">B: sel 0.22 · TPR 0.38 · FPR 0.08</text><text x=\"470\" y=\"280\" font-size=\"12\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">파랑=A  주황=B</text></svg>",c:"threshold를 올리면 A·B의 TPR·FPR이 서로 다르게 줄어듭니다 — 분포가 다르기 때문입니다."}];
-  var root=document.getElementById("sensitive_attributes_slice_v5_root");
-  var c=document.getElementById("sensitive_attributes_slice_v5_root_c");
-  var cap=document.getElementById("sensitive_attributes_slice_v5_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: show that one shared decision threshold applied to two different group score distributions produces different selection, TPR and FPR per group. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Group scores, one threshold, two error rates</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16px;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Threshold effects</div>
+<h1>Group scores, one threshold, two error rates</h1>
+<div class="steps" id="tabs" role="group" aria-label="threshold selector"></div>
+<div class="legend"><span><span class="sw" style="background:var(--viz-primary)"></span>group A scores</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>group B scores</span></div>
+<div class="stage"><svg viewBox="0 0 700 172" role="img" aria-label="score histograms for groups A and B with a shared threshold line"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">A selection</div><div class="v" id="asel">-</div></div>
+<div class="cell"><div class="k">A TPR</div><div class="v" id="atpr">-</div></div>
+<div class="cell"><div class="k">A FPR</div><div class="v" id="afpr">-</div></div>
+<div class="cell"><div class="k">TPR gap A−B</div><div class="v" id="tgap" style="color:var(--viz-accent)">-</div></div>
+<div class="cell"><div class="k">B selection</div><div class="v" id="bsel">-</div></div>
+<div class="cell"><div class="k">B TPR</div><div class="v" id="btpr">-</div></div>
+<div class="cell"><div class="k">B FPR</div><div class="v" id="bfpr">-</div></div>
+<div class="cell"><div class="k">FPR gap A−B</div><div class="v" id="fgap">-</div></div>
 </div>
+<p class="note" id="note"></p>
+<script>(function(){
+var HA=[2,3,5,7,8,6,4,2,1],HB=[6,7,6,5,4,3,2,1,1]; /* score histogram counts, bins over 0..1 */
+var X0=40,X1=680,BASE=146,UNIT=12,SLOT=(X1-X0)/9;
+var S=[
+ {t:0.40,a:{sel:"0.62",tpr:"0.85",fpr:"0.30"},b:{sel:"0.40",tpr:"0.60",fpr:"0.18"},tgap:"0.25",fgap:"0.12",
+  note:"Threshold 0.40: both groups are selected often, but A's scores sit higher, so the same cutoff gives A TPR 0.85 vs B 0.60 and A FPR 0.30 vs B 0.18."},
+ {t:0.60,a:{sel:"0.40",tpr:"0.62",fpr:"0.12"},b:{sel:"0.22",tpr:"0.38",fpr:"0.08"},tgap:"0.24",fgap:"0.04",
+  note:"Raising the shared threshold to 0.60 shrinks every rate — but by different amounts per group. Identical treatment of scores is not identical error rates; check both groups before fixing a threshold."}];
+var t=document.getElementById("tabs");
+["threshold 0.40","threshold 0.60"].forEach(function(l,i){
+ var b=document.createElement("button");b.textContent=l;
+ b.onclick=function(){render(i);
+  t.querySelectorAll("button").forEach(function(x,xi){x.setAttribute("aria-pressed",xi===i?"true":"false")});};
+ t.appendChild(b);});
+t.querySelectorAll("button")[0].setAttribute("aria-pressed","true");
+function render(i){var s=S[i],g="";
+ g+='<line x1="'+X0+'" y1="'+BASE+'" x2="'+X1+'" y2="'+BASE+'" stroke="var(--viz-ink)" stroke-width="1.5"/>';
+ [0,0.5,1].forEach(function(p){var x=X0+p*(X1-X0);
+  g+='<line x1="'+x+'" y1="'+BASE+'" x2="'+x+'" y2="'+(BASE+5)+'" stroke="var(--viz-ink)" stroke-width="1.5"/>';
+  g+='<text x="'+x+'" y="'+(BASE+20)+'" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+p.toFixed(1)+'</text>';});
+ g+='<text x="'+X1+'" y="'+(BASE-8)+'" font-size="10.5" font-weight="700" text-anchor="end" fill="var(--viz-muted)">score</text>';
+ for(var k=0;k<9;k++){var sx=X0+k*SLOT;
+  g+='<rect x="'+(sx+7)+'" y="'+(BASE-HA[k]*UNIT)+'" width="26" height="'+(HA[k]*UNIT)+'" rx="3" fill="var(--viz-primary)" opacity="0.8"/>';
+  g+='<rect x="'+(sx+38)+'" y="'+(BASE-HB[k]*UNIT)+'" width="26" height="'+(HB[k]*UNIT)+'" rx="3" fill="var(--viz-orange)" opacity="0.8"/>';}
+ var tx=X0+s.t*(X1-X0);
+ g+='<line x1="'+tx+'" y1="26" x2="'+tx+'" y2="'+BASE+'" stroke="var(--viz-ink)" stroke-width="2.5"/>';
+ g+='<text x="'+tx+'" y="16" font-size="12" font-weight="900" text-anchor="middle" fill="var(--viz-ink)">threshold '+s.t.toFixed(2)+'</text>';
+ g+='<text x="'+(tx+8)+'" y="40" font-size="10.5" font-weight="700" fill="var(--viz-muted)">selected &#8594;</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("asel").textContent=s.a.sel;
+ document.getElementById("atpr").textContent=s.a.tpr;
+ document.getElementById("afpr").textContent=s.a.fpr;
+ document.getElementById("bsel").textContent=s.b.sel;
+ document.getElementById("btpr").textContent=s.b.tpr;
+ document.getElementById("bfpr").textContent=s.b.fpr;
+ document.getElementById("tgap").textContent=s.tgap;
+ document.getElementById("fgap").textContent=s.fgap;
+ document.getElementById("note").textContent=s.note;}
+render(0);})();</script></body></html>

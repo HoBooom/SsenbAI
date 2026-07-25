@@ -1,214 +1,150 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>grain ladder — line · invoice · customer 세 단위 집계</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 18px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .btns { display: flex; gap: var(--s1); margin: 0 0 var(--s2); flex-wrap: wrap; }
-  button { font-family: var(--font); font-size: 12px; padding: 6px 12px; border-radius: 4px;
-    border: 1px solid var(--hairline); background: var(--canvas); color: var(--muted); cursor: pointer; }
-  button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
-  svg { display: block; }
-  .strip { display: flex; gap: var(--s2); flex-wrap: wrap; font-size: 12px; margin: var(--s2) 0 var(--s1);
-    padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 5px; }
-  .strip b { color: var(--primary); }
-  .strip .k { color: var(--muted); }
-  .strip .mono { font-family: var(--mono); }
-  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: var(--s1); }
-  th, td { border: 1px solid var(--hairline); padding: 4px 8px; text-align: left; }
-  th { color: var(--muted); font-weight: 600; background: rgba(0,0,0,0.02); }
-  td.n { font-family: var(--mono); text-align: right; }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>grain ladder — 같은 거래, 세 가지 "한 행"</h1>
-  <p class="sub">똑같은 거래 데이터도 <b>거래선 → 송장 → 고객×기준일</b>로 집계할수록 행 수는 줄고,
-    수량·매출 합산 규칙과 기준일이 새 계약으로 추가됩니다. 버튼으로 단위를 바꿔 보세요.</p>
+<!-- purpose: show how the same transactions collapse from line to invoice to customer-snapshot grain, shrinking row counts while adding new aggregation rules to the contract | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Grain ladder — line, invoice, customer snapshot</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+/* per-viz */
+.cell .v.sm{font-size:13.5px;font-family:ui-monospace,Menlo,monospace;font-weight:700;padding-top:3px}
+table{border-collapse:collapse;width:100%;font-size:11px;margin-top:8px;
+font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--viz-hairline);padding:2px 7px;text-align:left}
+th{color:var(--viz-muted);font-weight:700;background:var(--viz-cream)}
+td.n{font-family:ui-monospace,Menlo,monospace;text-align:right}
+caption{text-align:left;font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+</style></head><body>
 
-  <div class="btns" role="group" aria-label="집계 단위 선택">
-    <button id="b-line" aria-pressed="true" onclick="setGrain('line')">line · 거래선</button>
-    <button id="b-invoice" aria-pressed="false" onclick="setGrain('invoice')">invoice · 송장</button>
-    <button id="b-customer" aria-pressed="false" onclick="setGrain('customer')">customer · 고객 스냅샷</button>
-  </div>
+<div class="steps" role="group" aria-label="Choose aggregation grain">
+  <button id="b-line" aria-pressed="true" onclick="setGrain('line')">1. Line</button>
+  <button id="b-invoice" aria-pressed="false" onclick="setGrain('invoice')">2. Invoice</button>
+  <button id="b-customer" aria-pressed="false" onclick="setGrain('customer')">3. Customer snapshot</button>
+</div>
 
-  <svg id="svg" width="700" height="210" viewBox="0 0 700 210" aria-label="line·invoice·customer 세 단위 집계 사다리"></svg>
-
-  <div class="strip" id="strip" aria-live="polite"></div>
-
-  <table id="rows" aria-label="선택한 단위의 행 데이터">
+<div class="stage">
+  <svg id="svg" viewBox="0 0 700 132" role="img" aria-label="Aggregation ladder from line to invoice to customer snapshot; row counts shrink at each step"></svg>
+  <table id="tbl" aria-label="Rows at the selected grain">
     <caption id="cap"></caption>
-    <thead id="thead"></thead>
-    <tbody id="tbody"></tbody>
+    <thead id="thead"></thead><tbody id="tbody"></tbody>
   </table>
 </div>
 
+<div class="readout">
+  <div class="cell"><div class="k">ROWS</div><div class="v" id="r-rows"></div></div>
+  <div class="cell"><div class="k">GRAIN KEY</div><div class="v sm" id="r-key"></div></div>
+  <div class="cell"><div class="k">NEW RULE AT THIS STEP</div><div class="v sm" id="r-rule"></div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
+var NS='http://www.w3.org/2000/svg';
+var GRAINS={
+  line:{name:'line',sentence:'one row = one product line in an invoice',key:'InvoiceNo + StockCode',
+    count:6,rule:'— (raw values)',
+    cols:['InvoiceNo','StockCode','Qty','UnitPrice','line_value','Customer'],align:[0,0,1,1,1,0],
+    rows:[['1001','A','6','2.55','15.30','C1'],['1001','B','2','3.39','6.78','C1'],
+          ['1002','A','3','2.55','7.65','C2'],['1003','A','4','2.55','10.20','C1'],
+          ['1003','B','1','3.39','3.39','C1'],['1003','C','5','1.25','6.25','C1']],
+    note:'One row = one product line inside an invoice — the finest grain: 6 rows keyed by InvoiceNo + StockCode. No aggregation rules yet; every value is raw.'},
+  invoice:{name:'invoice',sentence:'one row = one invoice',key:'InvoiceNo',
+    count:3,rule:'SUM(Qty), SUM(line_value)',
+    cols:['InvoiceNo','line_count','revenue','Customer'],align:[0,1,1,0],
+    rows:[['1001','2','22.08','C1'],['1002','1','7.65','C2'],['1003','3','19.84','C1']],
+    note:'Rolling up to one row per invoice shrinks 6 rows to 3, and a new rule enters the contract: revenue = SUM(line_value), line_count = COUNT(*).'},
+  customer:{name:'customer snapshot',sentence:'one row = customer × snapshot date',key:'CustomerID + snapshot_date',
+    count:2,rule:'+ snapshot_date (as-of)',
+    cols:['CustomerID','snapshot_date','revenue','invoices'],align:[0,0,1,1],
+    rows:[['C1','2011-01-31','41.92','2'],['C2','2011-01-31','7.65','1']],
+    note:'One row = customer × snapshot date: 2 rows. Beyond the SUM rules the contract now needs an as-of date — revenue means "cumulative up to 2011-01-31", not "revenue ever".'}
+};
+var ORDER=['line','invoice','customer'];
+var LAYOUT={line:{x:8,y:76},invoice:{x:252,y:44},customer:{x:497,y:12}};
+var CW=195,CH=52;
+var current='line';
 
-  var GRAINS = {
-    line: {
-      order: 0, name: '거래선 (line)', sentence: '한 행 = 송장 속 상품 한 종류',
-      key: 'InvoiceNo + StockCode', count: 6, question: '이 상품이 몇 개 팔렸나?',
-      cols: ['InvoiceNo', 'StockCode', 'Qty', 'UnitPrice', 'line_value', 'Customer'],
-      align: [0, 0, 1, 1, 1, 0],
-      rows: [
-        ['1001', 'A', '6', '2.55', '15.30', 'C1'],
-        ['1001', 'B', '2', '3.39', '6.78', 'C1'],
-        ['1002', 'A', '3', '2.55', '7.65', 'C2'],
-        ['1003', 'A', '4', '2.55', '10.20', 'C1'],
-        ['1003', 'B', '1', '3.39', '3.39', 'C1'],
-        ['1003', 'C', '5', '1.25', '6.25', 'C1']
-      ]
-    },
-    invoice: {
-      order: 1, name: '송장 (invoice)', sentence: '한 행 = 송장 하나',
-      key: 'InvoiceNo', count: 3, question: '이 주문의 총액은?',
-      newRule: '집계: SUM(Qty), SUM(line_value)',
-      cols: ['InvoiceNo', 'line_count', 'revenue', 'Customer'],
-      align: [0, 1, 1, 0],
-      rows: [
-        ['1001', '2', '22.08', 'C1'],
-        ['1002', '1', '7.65', 'C2'],
-        ['1003', '3', '19.84', 'C1']
-      ]
-    },
-    customer: {
-      order: 2, name: '고객 스냅샷 (customer)', sentence: '한 행 = 고객 × 기준일',
-      key: 'CustomerID + snapshot_date', count: 2, question: '기준일까지 이 고객의 누적 매출은?',
-      newRule: '집계: + 기준일(snapshot_date)',
-      cols: ['CustomerID', 'snapshot_date', 'revenue', 'invoices'],
-      align: [0, 0, 1, 1],
-      rows: [
-        ['C1', '2011-01-31', '41.92', '2'],
-        ['C2', '2011-01-31', '7.65', '1']
-      ]
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);
+  if(t!==undefined)e.textContent=t;return e;}
+
+function drawLadder(){
+  var svg=document.getElementById('svg');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var stepIdx=ORDER.indexOf(current);
+  // arrows with rule labels
+  var arrows=[
+    {from:'line',to:'invoice',label:'SUM(Qty), SUM(value)',newAt:1},
+    {from:'invoice',to:'customer',label:'+ snapshot_date',newAt:2}];
+  arrows.forEach(function(a){
+    var f=LAYOUT[a.from],t=LAYOUT[a.to];
+    var x1=f.x+CW,y1=f.y+CH/2,x2=t.x,y2=t.y+CH/2,mx=(x1+x2)/2;
+    var isNew=(stepIdx===a.newAt);
+    var col=isNew?'var(--viz-accent)':'var(--viz-faint)';
+    svg.appendChild(el('path',{d:'M '+x1+' '+y1+' C '+mx+' '+y1+' '+mx+' '+y2+' '+(x2-8)+' '+y2,
+      fill:'none',stroke:col,'stroke-width':isNew?1.6:1.1}));
+    svg.appendChild(el('path',{d:'M '+(x2-8)+' '+(y2-4)+' L '+x2+' '+y2+' L '+(x2-8)+' '+(y2+4)+' Z',fill:col}));
+    // rule label sits in the empty space below the target card
+    svg.appendChild(el('text',{x:t.x+CW/2,y:t.y+CH+17,'text-anchor':'middle','font-size':10.5,
+      'font-family':'ui-monospace,Menlo,monospace',
+      fill:isNew?'var(--viz-accent)':'var(--viz-muted)','font-weight':isNew?700:400},a.label));
+  });
+  // card stacks
+  ORDER.forEach(function(g){
+    var L=LAYOUT[g],G=GRAINS[g],active=(g===current);
+    var back=Math.min(G.count,4);
+    for(var i=back-1;i>=1;i--){
+      svg.appendChild(el('rect',{x:L.x-i*3,y:L.y-i*3,width:CW,height:CH,rx:3,
+        fill:'var(--viz-paper)',stroke:active?'var(--viz-primary)':'var(--viz-hairline)',
+        'stroke-width':1,opacity:active?0.5:0.4}));
     }
-  };
-  var ORDER = ['line', 'invoice', 'customer'];
-  var current = 'line';
+    svg.appendChild(el('rect',{x:L.x,y:L.y,width:CW,height:CH,rx:3,
+      fill:active?'var(--viz-primary-soft)':'var(--viz-paper)',
+      stroke:active?'var(--viz-primary)':'var(--viz-hairline)','stroke-width':active?1.6:1}));
+    svg.appendChild(el('text',{x:L.x+11,y:L.y+17,'font-size':12.5,'font-weight':700,
+      fill:active?'var(--viz-primary-deep)':'var(--viz-ink)'},G.name));
+    svg.appendChild(el('text',{x:L.x+11,y:L.y+31,'font-size':10,
+      fill:'var(--viz-muted)'},G.sentence));
+    svg.appendChild(el('text',{x:L.x+11,y:L.y+45,'font-size':10.5,
+      'font-family':'ui-monospace,Menlo,monospace','font-variant-numeric':'tabular-nums',
+      fill:active?'var(--viz-primary-deep)':'var(--viz-muted)','font-weight':active?700:400},
+      G.count+' rows'));
+  });
+}
 
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-
-  // ---- 사다리: 세 개의 카드 스택이 오른쪽으로 올라감 ----
-  var LAYOUT = {
-    line:     { x: 20,  y: 120, w: 170, h: 66 },
-    invoice:  { x: 265, y: 82,  w: 170, h: 66 },
-    customer: { x: 510, y: 44,  w: 170, h: 66 }
-  };
-
-  function drawLadder() {
-    var svg = document.getElementById('svg');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-
-    // 집계 화살표 (line→invoice→customer)
-    var arrows = [
-      { from: 'line', to: 'invoice', label: 'SUM(수량·금액)' },
-      { from: 'invoice', to: 'customer', label: '+ 기준일' }
-    ];
-    arrows.forEach(function (a) {
-      var f = LAYOUT[a.from], t = LAYOUT[a.to];
-      var x1 = f.x + f.w, y1 = f.y + f.h / 2;
-      var x2 = t.x, y2 = t.y + t.h / 2;
-      var mx = (x1 + x2) / 2;
-      svg.appendChild(el('path', {
-        d: 'M ' + x1 + ' ' + y1 + ' C ' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + (x2 - 8) + ' ' + y2,
-        fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.3
-      }));
-      svg.appendChild(el('path', {
-        d: 'M ' + (x2 - 8) + ' ' + (y2 - 4) + ' L ' + x2 + ' ' + y2 + ' L ' + (x2 - 8) + ' ' + (y2 + 4) + ' Z',
-        fill: 'var(--muted)'
-      }));
-      svg.appendChild(el('text', {
-        x: mx, y: (y1 + y2) / 2 - 6, 'text-anchor': 'middle',
-        'font-size': 11, fill: 'var(--muted)', 'font-family': 'var(--mono)'
-      }, a.label));
-    });
-
-    ORDER.forEach(function (g) {
-      var L = LAYOUT[g], G = GRAINS[g], active = (g === current);
-      // 카드 스택: 뒤에 count-1 장 살짝 겹쳐 그림
-      var back = Math.min(G.count, 6);
-      for (var i = back - 1; i >= 1; i--) {
-        svg.appendChild(el('rect', {
-          x: L.x - i * 4, y: L.y - i * 4, width: L.w, height: L.h, rx: 5,
-          fill: 'var(--canvas)', stroke: active ? 'var(--primary)' : 'var(--hairline)',
-          'stroke-width': 1, opacity: active ? 0.55 : 0.4
-        }));
-      }
-      // 앞면
-      svg.appendChild(el('rect', {
-        x: L.x, y: L.y, width: L.w, height: L.h, rx: 5,
-        fill: active ? 'var(--primary)' : 'var(--canvas)',
-        'fill-opacity': active ? 0.12 : 1,
-        stroke: active ? 'var(--primary)' : 'var(--hairline)',
-        'stroke-width': active ? 1.6 : 1.1
-      }));
-      svg.appendChild(el('text', {
-        x: L.x + 12, y: L.y + 22, 'font-size': 13, 'font-weight': 600,
-        fill: active ? 'var(--primary)' : 'var(--ink)'
-      }, G.name));
-      svg.appendChild(el('text', {
-        x: L.x + 12, y: L.y + 42, 'font-size': 11, fill: 'var(--muted)'
-      }, G.sentence));
-      svg.appendChild(el('text', {
-        x: L.x + 12, y: L.y + 58, 'font-size': 11, 'font-family': 'var(--mono)',
-        fill: active ? 'var(--primary)' : 'var(--muted)'
-      }, '행 ' + G.count));
-    });
-  }
-
-  function render() {
-    drawLadder();
-    var G = GRAINS[current];
-    // 정보 스트립
-    document.getElementById('strip').innerHTML =
-      '<span><span class="k">한 행 문장 </span><b>' + G.sentence + '</b></span>' +
-      '<span><span class="k">키 </span><span class="mono">' + G.key + '</span></span>' +
-      '<span><span class="k">행 수 </span><span class="mono">' + G.count + '</span></span>' +
-      '<span><span class="k">가능한 질문 </span>' + G.question + '</span>';
-    // 행 테이블
-    document.getElementById('cap').textContent = G.name + ' — 이 단위의 실제 행';
-    var thead = document.getElementById('thead');
-    thead.innerHTML = '<tr>' + G.cols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr>';
-    var tbody = document.getElementById('tbody');
-    tbody.innerHTML = G.rows.map(function (r) {
-      return '<tr>' + r.map(function (v, i) {
-        return '<td' + (G.align[i] ? ' class="n"' : '') + '>' + v + '</td>';
-      }).join('') + '</tr>';
-    }).join('');
-    // 버튼 상태
-    ORDER.forEach(function (g) {
-      document.getElementById('b-' + g).setAttribute('aria-pressed', g === current ? 'true' : 'false');
-    });
-  }
-
-  function setGrain(g) { current = g; render(); }
-  render();
+function render(){
+  drawLadder();
+  var G=GRAINS[current];
+  document.getElementById('cap').textContent='Rows at '+G.name+' grain — '+G.sentence;
+  document.getElementById('thead').innerHTML='<tr>'+G.cols.map(function(c){
+    return '<th>'+c+'</th>';}).join('')+'</tr>';
+  document.getElementById('tbody').innerHTML=G.rows.map(function(r){
+    return '<tr>'+r.map(function(v,i){
+      return '<td'+(G.align[i]?' class="n"':'')+'>'+v+'</td>';}).join('')+'</tr>';}).join('');
+  document.getElementById('r-rows').textContent=G.count;
+  document.getElementById('r-key').textContent=G.key;
+  document.getElementById('r-rule').textContent=G.rule;
+  document.getElementById('note').textContent=G.note;
+  ORDER.forEach(function(g){
+    document.getElementById('b-'+g).setAttribute('aria-pressed',g===current?'true':'false');});
+}
+function setGrain(g){current=g;render();}
+render();
 </script>
-</body>
-</html>
+</body></html>

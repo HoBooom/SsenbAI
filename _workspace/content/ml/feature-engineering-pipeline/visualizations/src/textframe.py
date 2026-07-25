@@ -18,13 +18,13 @@ from matplotlib.patches import Rectangle
 
 # tools/viz/DESIGN.md 팔레트
 CANVAS = "#ffffff"
-INK = "#1a1a1a"
-PRIMARY = "#0066cc"
-PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"
-ORANGE_FILL = "#fce4cf"
-MUTED = "#6b7280"
-FAINT = "#d3d8e0"
+INK = "#37352f"
+PRIMARY = "#2a6fdb"
+PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"
+ORANGE_FILL = "#f8e8d4"
+MUTED = "#787774"
+FAINT = "#D3D1CB"
 
 MONO = "DejaVu Sans Mono"
 SANS = "DejaVu Sans"

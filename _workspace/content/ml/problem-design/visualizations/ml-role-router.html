@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ML as a router inside an AI system</title>
+<style>
+:root{--squidink:#37352f;--ink70:rgba(55,53,47,.7);--paper:#fff;--bg:#F7F6F3;--hair:#E9E9E7;
+ --coral:#EB5757;--coral-soft:rgba(235,87,87,.12);--rule:#6b7280;--ml:#2a6fdb;--llm:#7a4fd0;--human:#1f9d76;
+ --font:"Pretendard",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--squidink);
+ font-family:var(--font);padding:24px 22px 28px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--coral);text-transform:uppercase;margin:0 0 6px}
+h1{font-size:24px;font-weight:900;margin:0 0 14px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:8px 13px;cursor:pointer;background:var(--paper);
+ color:var(--squidink);border:1px solid var(--squidink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--squidink);color:var(--paper)}
+.stage{border:1px solid var(--hair);border-radius:4px;padding:14px;background:var(--paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.box{fill:var(--paper);stroke:var(--squidink);stroke-width:1.6;rx:3}
+.box-title{font-size:12.5px;font-weight:800;fill:var(--squidink)}
+.box-sub{font-size:10.5px;fill:var(--ink70)}
+.edge{fill:none;stroke:var(--hair);stroke-width:2.4;transition:stroke .35s,stroke-width .35s}
+.edge.on{stroke:var(--coral);stroke-width:3.5}
+.arrow{fill:var(--hair);transition:fill .35s}
+.arrow.on{fill:var(--coral)}
+.scorebar-bg{fill:var(--bg);stroke:var(--hair)}
+.scorebar{fill:var(--ml);transition:width .5s}
+.score-t{font-size:11px;font-weight:800;fill:var(--ml)}
+.dest{opacity:.45;transition:opacity .35s}
+.dest.on{opacity:1}
+.reason{margin-top:12px;border:1px solid var(--squidink);background:var(--coral-soft);
+ border-radius:4px;padding:11px 14px;font-size:13.5px;line-height:1.55}
+.note{margin-top:10px;font-size:13px;line-height:1.6;color:var(--ink70)}
+</style>
+</head>
+<body><div class="wrap">
+<div class="steps" role="group" aria-label="sample tickets">
+  <button data-c="0" aria-pressed="true">"Where is my parcel?"</button>
+  <button data-c="1" aria-pressed="false">"Refund twice-charged order"</button>
+  <button data-c="2" aria-pressed="false">"I will sue you"</button>
+  <button data-c="3" aria-pressed="false">"App keeps crashing"</button>
+</div>
+<div class="stage">
+<svg viewBox="0 0 700 300" role="img" aria-label="a support ticket flows through rules, an ML risk scorer and a policy gate to one of three destinations">
+  <!-- boxes -->
+  <g><rect class="box" x="10" y="118" width="92" height="56" rx="3"/>
+     <text class="box-title" x="56" y="142" text-anchor="middle">TICKET</text>
+     <text class="box-sub" x="56" y="158" text-anchor="middle">incoming</text></g>
+  <g><rect class="box" x="150" y="118" width="104" height="56" rx="3"/>
+     <text class="box-title" x="202" y="142" text-anchor="middle">RULES</text>
+     <text class="box-sub" x="202" y="158" text-anchor="middle">block-list gate</text></g>
+  <g><rect class="box" x="300" y="110" width="130" height="72" rx="3"/>
+     <text class="box-title" x="365" y="132" text-anchor="middle">ML SCORER</text>
+     <text class="box-sub" x="365" y="146" text-anchor="middle">risk 0–1</text>
+     <rect class="scorebar-bg" x="316" y="156" width="98" height="10" rx="2"/>
+     <rect id="sb" class="scorebar" x="316" y="156" width="0" height="10" rx="2"/>
+     <text id="sv" class="score-t" x="365" y="178" text-anchor="middle"></text></g>
+  <g><rect class="box" x="476" y="118" width="92" height="56" rx="3"/>
+     <text class="box-title" x="522" y="142" text-anchor="middle">POLICY</text>
+     <text class="box-sub" x="522" y="158" text-anchor="middle">thresholds</text></g>
+  <!-- destinations -->
+  <g id="d0" class="dest"><rect class="box" x="612" y="30" width="80" height="52" rx="3" style="stroke:var(--rule)"/>
+     <text class="box-title" x="652" y="52" text-anchor="middle" style="fill:var(--rule)">FAQ</text>
+     <text class="box-sub" x="652" y="68" text-anchor="middle">auto-reply</text></g>
+  <g id="d1" class="dest"><rect class="box" x="612" y="122" width="80" height="52" rx="3" style="stroke:var(--llm)"/>
+     <text class="box-title" x="652" y="144" text-anchor="middle" style="fill:var(--llm)">LLM</text>
+     <text class="box-sub" x="652" y="160" text-anchor="middle">draft+review</text></g>
+  <g id="d2" class="dest"><rect class="box" x="612" y="214" width="80" height="52" rx="3" style="stroke:var(--human)"/>
+     <text class="box-title" x="652" y="236" text-anchor="middle" style="fill:var(--human)">HUMAN</text>
+     <text class="box-sub" x="652" y="252" text-anchor="middle">agent</text></g>
+  <!-- edges -->
+  <path id="e0" class="edge" d="M102 146 H150"/>
+  <path id="e1" class="edge" d="M254 146 H300"/>
+  <path id="e2" class="edge" d="M430 146 H476"/>
+  <path id="p0" class="edge" d="M568 132 C 590 110, 596 76, 612 60"/>
+  <path id="p1" class="edge" d="M568 146 H612"/>
+  <path id="p2" class="edge" d="M568 160 C 590 184, 596 218, 612 236"/>
+  <!-- rules bypass straight to human -->
+  <path id="bypass" class="edge" d="M202 174 C 202 250, 480 240, 612 240"/>
+  <text id="bypassT" x="240" y="248" font-size="10.5" font-weight="700" fill="var(--coral)" opacity="0">RULE VETO — skips ML</text>
+</svg>
+</div>
+<div class="reason" id="reason"></div>
+<p class="note">Same pipeline, four tickets: rules veto first, the ML score only picks a lane, and the policy — not the model — decides who acts. Retraining is not needed to change the thresholds.</p>
+<script>
+(function(){
+ var CASES=[
+  {risk:.12,dest:0,veto:false,reason:'Risk 0.12 < 0.35 and an FAQ article matches → auto-reply. Cheap and instant; no LLM call spent.'},
+  {risk:.48,dest:1,veto:false,reason:'Risk 0.48 is in 0.35–0.70 → the LLM writes a draft, a human approves it. Money topic, so no full automation.'},
+  {risk:.95,dest:2,veto:true, reason:'The block-list word ("sue") triggers a RULE VETO — the ticket skips ML and policy entirely and goes straight to a human.'},
+  {risk:.27,dest:1,veto:false,reason:'Risk 0.27 is low, but no FAQ evidence is found → policy downgrades auto-reply to LLM draft + human review.'}];
+ var $=function(id){return document.getElementById(id)};
+ function render(i){
+  var c=CASES[i];
+  ['e0','e1','e2','p0','p1','p2','bypass'].forEach(function(id){$(id).classList.remove('on')});
+  [0,1,2].forEach(function(d){$('d'+d).classList.remove('on')});
+  $('bypassT').setAttribute('opacity',0);
+  $('e0').classList.add('on');
+  if(c.veto){
+    $('bypass').classList.add('on');$('bypassT').setAttribute('opacity',1);
+    $('d2').classList.add('on');
+    $('sb').setAttribute('width',0);$('sv').textContent='skipped';
+  }else{
+    $('e1').classList.add('on');$('e2').classList.add('on');
+    $('p'+c.dest).classList.add('on');$('d'+c.dest).classList.add('on');
+    $('sb').setAttribute('width',98*c.risk);$('sv').textContent='risk '+c.risk.toFixed(2);
+  }
+  $('reason').textContent=c.reason;
+  document.querySelectorAll('.steps button').forEach(function(b,bi){
+    b.setAttribute('aria-pressed',bi===i?'true':'false');});
+ }
+ document.querySelectorAll('.steps button').forEach(function(b,i){
+   b.addEventListener('click',function(){render(i)});});
+ render(0);
+})();
+</script>
+</div></body></html>

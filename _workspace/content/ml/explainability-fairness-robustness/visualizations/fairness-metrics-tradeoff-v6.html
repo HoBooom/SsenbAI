@@ -1,44 +1,77 @@
-<!-- fairness-metrics-tradeoff-v6 (section fairness-metrics-tradeoff). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="fairness_metrics_tradeoff_v6_root">
-<style>
-  #fairness_metrics_tradeoff_v6_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #fairness_metrics_tradeoff_v6_root *{box-sizing:border-box;}
-  #fairness_metrics_tradeoff_v6_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #fairness_metrics_tradeoff_v6_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #fairness_metrics_tradeoff_v6_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #fairness_metrics_tradeoff_v6_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #fairness_metrics_tradeoff_v6_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #fairness_metrics_tradeoff_v6_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #fairness_metrics_tradeoff_v6_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #fairness_metrics_tradeoff_v6_root table.cmp th,#fairness_metrics_tradeoff_v6_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #fairness_metrics_tradeoff_v6_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #fairness_metrics_tradeoff_v6_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #fairness_metrics_tradeoff_v6_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #fairness_metrics_tradeoff_v6_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>공통 vs 집단별 threshold 스코어카드</h2>
-<p class="sub">한 격차를 줄이면 다른 지표가 함께 바뀝니다. 정책을 전환하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">공통 threshold</button><button data-i="1" aria-pressed="false">집단별 threshold</button></div>
-<div class="content" id="fairness_metrics_tradeoff_v6_root_c"></div>
-<div class="cap" id="fairness_metrics_tradeoff_v6_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<table class=\"cmp\"><thead><tr><th>정책</th><th>A 선택률</th><th>A TPR</th><th>A FPR</th><th>B 선택률</th><th>B TPR</th><th>B FPR</th></tr></thead><tbody><tr class=\"hi\"><td>공통 (0.5/0.5)</td><td>0.67</td><td>1.00</td><td>0.33</td><td>0.50</td><td>0.67</td><td>0.33</td></tr><tr><td>집단별 (0.6/0.4)</td><td>0.50</td><td>0.67</td><td>0.33</td><td>0.67</td><td>1.00</td><td>0.33</td></tr></tbody></table>",c:"공통 threshold에서는 A의 TPR이 1.00이고 B는 0.67입니다."},{h:"<table class=\"cmp\"><thead><tr><th>정책</th><th>A 선택률</th><th>A TPR</th><th>A FPR</th><th>B 선택률</th><th>B TPR</th><th>B FPR</th></tr></thead><tbody><tr><td>공통 (0.5/0.5)</td><td>0.67</td><td>1.00</td><td>0.33</td><td>0.50</td><td>0.67</td><td>0.33</td></tr><tr class=\"hi\"><td>집단별 (0.6/0.4)</td><td>0.50</td><td>0.67</td><td>0.33</td><td>0.67</td><td>1.00</td><td>0.33</td></tr></tbody></table>",c:"집단별 threshold는 B TPR을 1.00으로 올리지만 A TPR을 0.67로 낮추고 선택률 방향을 뒤집습니다."}];
-  var root=document.getElementById("fairness_metrics_tradeoff_v6_root");
-  var c=document.getElementById("fairness_metrics_tradeoff_v6_root_c");
-  var cap=document.getElementById("fairness_metrics_tradeoff_v6_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Common vs group-specific threshold scorecard: switching policy shifts every group metric (selection rate, TPR, FPR) and flips the gaps, showing mitigation is a new policy, not a free fix. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Common vs group threshold scorecard</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<p class="kicker">Mitigation is a policy change</p>
+<h1>Common vs group-specific thresholds: every metric moves</h1>
+<div class="steps" id="tabs" role="group"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-primary)"></span>group A</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>group B</span>
 </div>
+<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="bar chart of selection rate, TPR and FPR for both groups under the chosen threshold policy"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">threshold A / B</div><div class="v" id="thr">-</div></div>
+<div class="cell"><div class="k">TPR gap A - B</div><div class="v" id="gt">-</div></div>
+<div class="cell"><div class="k">selection gap A - B</div><div class="v" id="gs">-</div></div>
+<div class="cell"><div class="k">FPR gap A - B</div><div class="v" id="gf">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var METRICS=["selection rate","TPR","FPR"];
+var STEPS=[
+ {label:"common threshold",thr:"0.5 / 0.5",a:[0.67,1.00,0.33],b:[0.50,0.67,0.33],
+  story:"One threshold (0.5) for everyone: A gets selection 0.67 and TPR 1.00, while B gets 0.50 and 0.67 - the common rule leaves a +0.33 TPR gap at equal FPR."},
+ {label:"group thresholds",thr:"0.6 / 0.4",a:[0.50,0.67,0.33],b:[0.67,1.00,0.33],
+  story:"Group thresholds (0.6 for A, 0.4 for B) lift B's TPR to 1.00 - but A's TPR falls to 0.67 and the selection gap flips sign. Every group metric moved: mitigation is a new policy with its own winners and losers, not a free fix."}];
+var CX=[135,350,565],BW=52,Y0=168,H=130;
+function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+tabs(STEPS.map(function(s){return s.label}),render);
+function bar(x,v,fill){var h=v*H;
+ return '<rect x="'+x+'" y="'+(Y0-h)+'" width="'+BW+'" height="'+h+'" rx="3" fill="'+fill+'" style="transition:all .3s"/>'
+ +'<text x="'+(x+BW/2)+'" y="'+(Y0-h-6)+'" font-size="12" font-weight="900" text-anchor="middle" fill="var(--viz-ink)">'+v.toFixed(2)+'</text>';}
+function render(k){
+ var s=STEPS[k],g='';
+ g+='<line x1="30" y1="'+Y0+'" x2="670" y2="'+Y0+'" stroke="var(--viz-ink)" stroke-width="1.5"/>';
+ METRICS.forEach(function(m,i){
+  var cx=CX[i],gap=s.a[i]-s.b[i];
+  g+=bar(cx-BW-4,s.a[i],'var(--viz-primary)')+bar(cx+4,s.b[i],'var(--viz-orange)')
+  +'<text x="'+cx+'" y="'+(Y0+18)+'" font-size="11.5" font-weight="800" text-anchor="middle" fill="var(--viz-ink)">'+m+'</text>'
+  +'<text x="'+cx+'" y="'+(Y0+32)+'" font-size="11" font-weight="900" text-anchor="middle" fill="'+(gap===0?'var(--viz-muted)':'var(--viz-accent)')+'">gap '+(gap>0?'+':'')+gap.toFixed(2)+'</text>';
+ });
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('thr').textContent=s.thr;
+ var gt=s.a[1]-s.b[1],gs=s.a[0]-s.b[0],gf=s.a[2]-s.b[2];
+ var et=document.getElementById('gt'),es=document.getElementById('gs'),ef=document.getElementById('gf');
+ et.textContent=(gt>0?'+':'')+gt.toFixed(2);et.style.color=gt===0?'var(--viz-ink)':'var(--viz-accent)';
+ es.textContent=(gs>0?'+':'')+gs.toFixed(2);es.style.color=gs===0?'var(--viz-ink)':'var(--viz-accent)';
+ ef.textContent=(gf>0?'+':'')+gf.toFixed(2);ef.style.color=gf===0?'var(--viz-ink)':'var(--viz-accent)';
+ document.getElementById('story').textContent=s.story;
+}
+render(0);})();</script></body></html>

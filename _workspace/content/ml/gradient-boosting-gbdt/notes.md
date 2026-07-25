@@ -42,3 +42,7 @@
 - related_lessons: `ml.feature-engineering-pipeline`(CatBoost/target encoding 누수)·`ml.evaluation-tuning-uncertainty`
   (early stopping·calibration·slice) — 실재 레슨만.
 - assessment 미선언(F-QUIZ-001 미구축, v2 정책).
+
+## v2 표준 개선 기록 (2026-07-24)
+
+DESIGN.md v2 기준으로 레슨을 재정비했다: 11장 정본의 `주경로와 심화` 콜아웃 2개(11.2 XGBoost·11.4 CatBoost)를 concept.json 대응 섹션 상단에 이식하고 Flow 번호 참조를 소제목 이름 참조로 바꿨으며, 심화 소제목 5개(2차 근사·exact vs hist·ordered statistic·ordered boosting·category 조합)에 `(심화)` 접두를 달았고, frames 35종 92장을 v2 팔레트(ink #37352f·primary #2a6fdb·orange #e07b16 계열)로 전량 재렌더했다. 이 레슨은 인터랙티브 HTML 없이 frames 전용이며 외부 참조 0건·영문 전용 프레임·결정론 렌더를 확인했다(content_version 2).

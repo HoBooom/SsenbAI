@@ -1,111 +1,103 @@
-<!--
-score-river-threshold (V11-7, section threshold-cost-curves)
-결정론적 자체완결 SVG. 40건 고정 fixture를 score 순으로 늘어놓고 threshold(수문)를
-움직이면 양성 판정 집합과 TN·FP·FN·TP가 한 건씩 바뀐다. `>=` 규칙 고정.
-Math.random/Date/네트워크 없음(LCG 고정 시드). Paper & Ink 토큰 인라인.
-CSP: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'.
--->
-<div id="srt-root">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Score river and the threshold gate</title>
+<!-- Purpose: a threshold is a gate on the sorted score river - moving it flips verdicts one case at a time (score >= t).
+     Data: deterministic LCG fixture of 40 cases, seed 24681357. No network, no Math.random/Date. -->
 <style>
-  #srt-root{
-    --canvas:#ffffff; --ink:#1a1a1a; --primary:#0066cc; --primary-fill:#dbe9fb;
-    --orange:#e8730c; --orange-fill:#fce4cf; --muted:#6b7280; --faint:#d3d8e0;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    color:var(--ink); background:var(--canvas); padding:14px 16px; box-sizing:border-box; max-width:100%;
-  }
-  #srt-root *{box-sizing:border-box;}
-  #srt-root h2{font-size:15px;margin:0 0 2px;font-weight:700;}
-  #srt-root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;}
-  #srt-root .ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;}
-  #srt-root label{font-size:12.5px;font-weight:600;min-width:90px;}
-  #srt-root input[type=range]{flex:1 1 220px;min-width:180px;accent-color:var(--primary);height:22px;}
-  #srt-root .val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--primary);min-width:52px;text-align:right;}
-  #srt-root .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:10px;}
-  #srt-root .card{border:2px solid var(--ink);border-radius:4px;padding:8px 10px;background:var(--canvas);text-align:center;}
-  #srt-root .card .k{font-size:11.5px;color:var(--muted);font-weight:600;}
-  #srt-root .card .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;}
-  #srt-root svg{width:100%;height:auto;display:block;margin-top:6px;}
-  #srt-root .legend{font-size:12px;color:var(--muted);margin-top:4px;}
-  #srt-root .legend b{color:var(--primary);} #srt-root .legend i{color:var(--orange);font-style:normal;}
-</style>
-
-<h2>score의 강과 threshold라는 수문</h2>
-<p class="sub">40건 고정 fixture · 규칙 score ≥ threshold. 수문을 옮기면 판정이 한 건씩 바뀝니다.</p>
-
-<div class="ctl">
-  <label for="srt-th">threshold</label>
-  <input id="srt-th" type="range" min="0" max="1" step="0.01" value="0.50" aria-label="threshold">
-  <span class="val" id="srt-th-v">0.50</span>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px;text-align:center}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;display:inline-block;margin-right:4px;border-radius:2px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 2px}
+.ctl label{font-size:12px;font-weight:700;min-width:90px}
+.ctl input[type=range]{flex:1 1 200px;min-width:160px;accent-color:var(--viz-primary);height:20px}
+.ctl .val{font-variant-numeric:tabular-nums;font-weight:900;color:var(--viz-primary-deep);min-width:48px;text-align:right;font-size:13px}
+@media (max-width:560px){.readout{grid-template-columns:repeat(3,1fr)}}
+</style></head><body>
+<div class="steps" id="tabs" role="group" aria-label="threshold presets"></div>
+<div class="legend">
+ <span><span class="sw" style="background:var(--viz-primary)"></span>true positive flagged (TP)</span>
+ <span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>positive missed (FN)</span>
+ <span><span class="sw" style="background:var(--viz-orange)"></span>false alarm (FP)</span>
+ <span><span class="sw" style="background:var(--viz-paper);border:1px solid var(--viz-ink)"></span>negative passed (TN)</span>
 </div>
-
-<svg id="srt-svg" viewBox="0 0 1000 170" role="img" aria-label="score 순으로 늘어놓은 40건과 threshold 수문">
-  <line x1="20" y1="150" x2="980" y2="150" stroke="#1a1a1a" stroke-width="2"></line>
-  <g id="srt-marks"></g>
-  <line id="srt-line" x1="500" y1="20" x2="500" y2="150" stroke="#1a1a1a" stroke-width="3"></line>
-  <text id="srt-line-lab" x="500" y="14" text-anchor="middle" font-size="12" font-weight="700" fill="#1a1a1a">t=0.50</text>
-  <text x="20" y="165" font-size="11.5" fill="#6b7280">score 0</text>
-  <text x="980" y="165" font-size="11.5" fill="#6b7280" text-anchor="end">score 1</text>
-</svg>
-<p class="legend"><b>■ 실제 양성</b> &nbsp; <span style="color:#d3d8e0">■</span> 실제 음성 &nbsp; | &nbsp; 채워진 칸 = 양성 판정(연락), <i>주황</i> = 오경보 FP</p>
-
-<div class="cards">
-  <div class="card"><div class="k">양성 판정</div><div class="v" id="srt-pos">–</div></div>
-  <div class="card"><div class="k">TP</div><div class="v" id="srt-tp">–</div></div>
-  <div class="card"><div class="k">FP</div><div class="v" id="srt-fp">–</div></div>
-  <div class="card"><div class="k">FN</div><div class="v" id="srt-fn">–</div></div>
-  <div class="card"><div class="k">TN</div><div class="v" id="srt-tn">–</div></div>
+<div class="stage">
+ <svg viewBox="0 0 1000 178" role="img" aria-label="40 cases lined up by score with a movable threshold gate; tall bars are true positives">
+  <line x1="20" y1="150" x2="980" y2="150" stroke="var(--viz-ink)" stroke-width="2"></line>
+  <g id="marks"></g>
+  <line id="gate" x1="500" y1="18" x2="500" y2="150" stroke="var(--viz-ink)" stroke-width="3"></line>
+  <text id="gatelab" x="500" y="13" text-anchor="middle" font-size="12" font-weight="800" fill="var(--viz-ink)">t = 0.50</text>
+  <text x="20" y="168" font-size="11.5" fill="var(--viz-muted)">score 0</text>
+  <text x="980" y="168" font-size="11.5" fill="var(--viz-muted)" text-anchor="end">score 1</text>
+  <text x="500" y="168" font-size="11.5" fill="var(--viz-muted)" text-anchor="middle">flag everything with score &#8805; t</text>
+ </svg>
+ <div class="ctl"><label for="th">threshold t</label><input id="th" type="range" min="0" max="1" step="0.01" value="0.50" aria-label="threshold"><span class="val" id="thv">0.50</span></div>
 </div>
-
-<script>
-(function(){
-  var seed=24681357;
-  function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
-  var data=[];
-  for(var i=0;i<40;i++){
-    var s=0.03+0.94*rnd();
-    var y=(rnd() < (0.10+0.60*s))?1:0;
-    data.push({s:s,y:y});
-  }
-  data.sort(function(a,b){return a.s-b.s;});
-  var P=0; for(var j=0;j<data.length;j++) P+=data[j].y;
-
-  var marksG=document.getElementById("srt-marks");
-  var x0=20,x1=980,yBase=150;
-  var rects=[];
-  for(var k=0;k<data.length;k++){
-    var d=data[k];
-    var px=x0+(x1-x0)*d.s;
-    var h=d.y===1?26:16;
-    var r=document.createElementNS("http://www.w3.org/2000/svg","rect");
-    r.setAttribute("x",(px-4).toFixed(1)); r.setAttribute("y",(yBase-h).toFixed(1));
-    r.setAttribute("width","8"); r.setAttribute("height",h);
-    r.setAttribute("stroke","#1a1a1a"); r.setAttribute("stroke-width","1.4");
-    marksG.appendChild(r); rects.push({el:r,d:d});
-  }
-  var line=document.getElementById("srt-line"), lineLab=document.getElementById("srt-line-lab");
-  var thEl=document.getElementById("srt-th"), thV=document.getElementById("srt-th-v");
-
-  function update(){
-    var t=parseFloat(thEl.value); thV.textContent=t.toFixed(2);
-    var lx=x0+(x1-x0)*t;
-    line.setAttribute("x1",lx.toFixed(1)); line.setAttribute("x2",lx.toFixed(1));
-    lineLab.setAttribute("x",Math.max(24,Math.min(976,lx)).toFixed(1));
-    lineLab.textContent="t="+t.toFixed(2);
-    var TP=0,FP=0,FN=0,TN=0;
-    for(var k=0;k<rects.length;k++){
-      var o=rects[k], pred=(o.d.s>=t)?1:0, fill;
-      if(o.d.y===1){ if(pred){TP++; fill="#0066cc";} else {FN++; fill="#dbe9fb";} }
-      else { if(pred){FP++; fill="#e8730c";} else {TN++; fill="#ffffff";} }
-      o.el.setAttribute("fill",fill);
-    }
-    document.getElementById("srt-pos").textContent=(TP+FP);
-    document.getElementById("srt-tp").textContent=TP;
-    document.getElementById("srt-fp").textContent=FP;
-    document.getElementById("srt-fn").textContent=FN;
-    document.getElementById("srt-tn").textContent=TN;
-  }
-  thEl.addEventListener("input",update);
-  update();
-})();
-</script>
+<div class="readout">
+ <div class="cell"><div class="k">flagged</div><div class="v" id="pos">-</div></div>
+ <div class="cell"><div class="k">TP</div><div class="v" id="tp">-</div></div>
+ <div class="cell"><div class="k">FP</div><div class="v" id="fp">-</div></div>
+ <div class="cell"><div class="k">FN</div><div class="v" id="fn">-</div></div>
+ <div class="cell"><div class="k">TN</div><div class="v" id="tn">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+var seed=24681357;function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;}
+var data=[];for(var i=0;i<40;i++){var s=0.03+0.94*rnd();var y=(rnd()<(0.10+0.60*s))?1:0;data.push({s:s,y:y});}
+data.sort(function(a,b){return a.s-b.s;});
+var marks=document.getElementById('marks'),x0=20,x1=980,yBase=150,rects=[];
+for(var k=0;k<data.length;k++){var d=data[k],px=x0+(x1-x0)*d.s,h=d.y===1?28:16;
+ var r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+ r.setAttribute('x',(px-4).toFixed(1));r.setAttribute('y',(yBase-h).toFixed(1));
+ r.setAttribute('width','8');r.setAttribute('height',h);r.setAttribute('rx','1.5');
+ r.setAttribute('stroke','var(--viz-ink)');r.setAttribute('stroke-width','1.2');
+ marks.appendChild(r);rects.push({el:r,d:d});}
+var gate=document.getElementById('gate'),gatelab=document.getElementById('gatelab');
+var th=document.getElementById('th'),thv=document.getElementById('thv');
+var SCN=[["low gate t=0.30",0.30,"Low gate: the flagged set is wide - few positives escape (small FN) but false alarms (orange) pour in."],
+ ["middle gate t=0.50",0.50,"Middle gate: watch a single bar cross the line as you nudge t - each verdict flips one case at a time."],
+ ["high gate t=0.70",0.70,"High gate: false alarms nearly vanish, but the pale-blue missed positives left of the gate are the price."]];
+var tabs=document.getElementById('tabs');
+SCN.forEach(function(sc,i){var b=document.createElement('button');b.textContent=sc[0];
+ b.onclick=function(){th.value=sc[1];
+  tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});
+  update(sc[2]);};tabs.appendChild(b);});
+tabs.querySelectorAll('button')[1].setAttribute('aria-pressed','true');
+function clearTabs(){tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed','false')});}
+function update(msg){
+ var t=parseFloat(th.value);thv.textContent=t.toFixed(2);
+ var lx=x0+(x1-x0)*t;
+ gate.setAttribute('x1',lx.toFixed(1));gate.setAttribute('x2',lx.toFixed(1));
+ gatelab.setAttribute('x',Math.max(26,Math.min(974,lx)).toFixed(1));
+ gatelab.textContent='t = '+t.toFixed(2);
+ var TP=0,FP=0,FN=0,TN=0;
+ for(var k=0;k<rects.length;k++){var o=rects[k],pred=o.d.s>=t,fill;
+  if(o.d.y===1){if(pred){TP++;fill='var(--viz-primary)';}else{FN++;fill='var(--viz-primary-soft)';}}
+  else{if(pred){FP++;fill='var(--viz-orange)';}else{TN++;fill='var(--viz-paper)';}}
+  o.el.setAttribute('fill',fill);}
+ document.getElementById('pos').textContent=TP+FP;
+ document.getElementById('tp').textContent=TP;
+ document.getElementById('fp').textContent=FP;
+ document.getElementById('fn').textContent=FN;
+ document.getElementById('tn').textContent=TN;
+ document.getElementById('story').textContent=msg||'The model only orders the river; the gate position is a business decision. TP+FP+FN+TN always equals 40 - the gate never creates or destroys cases, it only reroutes them.';
+}
+th.addEventListener('input',function(){clearTabs();update();});
+update(SCN[1][2]);
+})();</script></body></html>

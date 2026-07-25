@@ -1,131 +1,112 @@
-<!--
-precision-recall-lever (V11-3, section metrics-and-business-cost)
-결정론적 자체완결 SVG. threshold 슬라이더가 200건 고정 fixture의 예측 집합을 바꾸고
-연락 대상 수·precision·recall·비용이 동기 갱신된다. Math.random/Date/네트워크 없음(LCG 고정 시드).
-Paper & Ink 토큰 인라인. CSP: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'.
--->
-<div id="prl-root">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Precision-recall lever</title>
+<!-- Purpose: moving one threshold trades precision against recall on a fixed 200-case fixture (score >= t rule).
+     Data: deterministic LCG fixture, seed 987654321 (scores) + 13579 (jitter). No network, no Math.random/Date. -->
 <style>
-  #prl-root{
-    --canvas:#ffffff; --ink:#1a1a1a; --primary:#0066cc; --primary-fill:#dbe9fb;
-    --orange:#e8730c; --orange-fill:#fce4cf; --muted:#6b7280; --faint:#d3d8e0;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    color:var(--ink); background:var(--canvas); padding:14px 16px; box-sizing:border-box;
-    max-width:100%;
-  }
-  #prl-root *{box-sizing:border-box;}
-  #prl-root h2{font-size:15px;margin:0 0 2px;font-weight:700;}
-  #prl-root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;}
-  #prl-root .ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;}
-  #prl-root label{font-size:12.5px;font-weight:600;min-width:130px;}
-  #prl-root input[type=range]{flex:1 1 220px;min-width:180px;accent-color:var(--primary);height:22px;}
-  #prl-root .val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--primary);min-width:52px;text-align:right;}
-  #prl-root .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px;}
-  #prl-root .card{border:2px solid var(--ink);border-radius:4px;padding:8px 10px;background:var(--canvas);}
-  #prl-root .card .k{font-size:11.5px;color:var(--muted);font-weight:600;}
-  #prl-root .card .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;}
-  #prl-root .card.warn{border-color:var(--orange);background:var(--orange-fill);}
-  #prl-root .card.warn .v{color:var(--orange);}
-  #prl-root svg{width:100%;height:auto;display:block;margin-top:6px;}
-  #prl-root .legend{font-size:12px;color:var(--muted);margin-top:4px;}
-  #prl-root .legend b{color:var(--primary);}
-  #prl-root .legend i{color:var(--orange);font-style:normal;}
-</style>
-
-<h2>threshold를 움직여 정밀도와 재현율을 맞바꾸기</h2>
-<p class="sub">200건 고정 fixture · 규칙은 score ≥ threshold. 슬라이더를 움직여 연락 집합이 어떻게 바뀌는지 보세요.</p>
-
-<div class="ctl">
-  <label for="prl-th">threshold</label>
-  <input id="prl-th" type="range" min="0" max="1" step="0.01" value="0.50" aria-label="threshold">
-  <span class="val" id="prl-th-v">0.50</span>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;display:inline-block;margin-right:4px;border-radius:2px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 2px}
+.ctl label{font-size:12px;font-weight:700;min-width:120px}
+.ctl input[type=range]{flex:1 1 200px;min-width:160px;accent-color:var(--viz-primary);height:20px}
+.ctl .val{font-variant-numeric:tabular-nums;font-weight:900;color:var(--viz-primary-deep);min-width:48px;text-align:right;font-size:13px}
+@media (max-width:560px){.readout{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<div class="steps" id="tabs" role="group" aria-label="threshold scenarios"></div>
+<div class="legend">
+ <span><span class="sw" style="background:var(--viz-primary)"></span>churner, contacted (TP)</span>
+ <span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>churner, missed (FN)</span>
+ <span><span class="sw" style="background:var(--viz-orange)"></span>loyal, contacted (FP)</span>
+ <span><span class="sw" style="background:var(--viz-faint)"></span>loyal, left alone (TN)</span>
 </div>
-<div class="ctl">
-  <label for="prl-cap">일일 연락 용량</label>
-  <input id="prl-cap" type="range" min="10" max="200" step="5" value="80" aria-label="daily contact capacity">
-  <span class="val" id="prl-cap-v">80</span>
+<div class="stage">
+ <svg id="svg" viewBox="0 0 1000 158" role="img" aria-label="200 customers on a score axis; the vertical gate marks the contact threshold">
+  <g id="marks"></g>
+  <line id="gate" x1="500" y1="16" x2="500" y2="112" stroke="var(--viz-ink)" stroke-width="3"></line>
+  <text id="gatelab" x="500" y="11" text-anchor="middle" font-size="12" font-weight="800" fill="var(--viz-ink)">t = 0.50</text>
+  <text x="20" y="132" font-size="11.5" fill="var(--viz-muted)">score 0</text>
+  <text x="980" y="132" font-size="11.5" fill="var(--viz-muted)" text-anchor="end">score 1</text>
+  <text x="500" y="150" font-size="11.5" fill="var(--viz-muted)" text-anchor="middle">contact everyone with score &#8805; t (right of the gate)</text>
+ </svg>
+ <div class="ctl"><label for="th">threshold t</label><input id="th" type="range" min="0" max="1" step="0.01" value="0.50" aria-label="threshold"><span class="val" id="thv">0.50</span></div>
+ <div class="ctl"><label for="cap">daily capacity</label><input id="cap" type="range" min="10" max="200" step="5" value="80" aria-label="daily contact capacity"><span class="val" id="capv">80</span></div>
 </div>
-
-<svg id="prl-svg" viewBox="0 0 1000 150" role="img" aria-label="score 축 위 200건과 threshold 수문">
-  <g id="prl-marks"></g>
-  <line id="prl-line" x1="500" y1="18" x2="500" y2="108" stroke="#1a1a1a" stroke-width="3"></line>
-  <text id="prl-line-lab" x="500" y="12" text-anchor="middle" font-size="12" font-weight="700" fill="#1a1a1a">t=0.50</text>
-  <text x="20" y="132" font-size="11.5" fill="#6b7280">score 0</text>
-  <text x="980" y="132" font-size="11.5" fill="#6b7280" text-anchor="end">score 1</text>
-  <text x="500" y="146" font-size="11.5" fill="#6b7280" text-anchor="middle">threshold 오른쪽(≥)이 연락 대상</text>
-</svg>
-<p class="legend"><b>■ 실제 양성(이탈)</b> &nbsp; <span style="color:#d3d8e0">■</span> 실제 음성 &nbsp; | &nbsp; 연락 대상이 용량을 넘으면 <i>주황 경고</i></p>
-
-<div class="cards">
-  <div class="card"><div class="k">연락 대상(예측 양성)</div><div class="v" id="prl-pp">–</div></div>
-  <div class="card"><div class="k">precision</div><div class="v" id="prl-prec">–</div></div>
-  <div class="card"><div class="k">recall</div><div class="v" id="prl-rec">–</div></div>
-  <div class="card" id="prl-costcard"><div class="k">비용 (FP·2 + FN·7)</div><div class="v" id="prl-cost">–</div></div>
+<div class="readout">
+ <div class="cell"><div class="k">contacted (pred +)</div><div class="v" id="pp">-</div></div>
+ <div class="cell"><div class="k">precision</div><div class="v" id="prec">-</div></div>
+ <div class="cell"><div class="k">recall</div><div class="v" id="rec">-</div></div>
+ <div class="cell"><div class="k">cost = FP&#183;2 + FN&#183;7</div><div class="v" id="cost">-</div></div>
 </div>
-
-<script>
-(function(){
-  var root=document.getElementById("prl-root");
-  // 결정론 LCG로 200건 (score,label) 고정 생성
-  var seed=987654321;
-  function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
-  var data=[];
-  for(var i=0;i<200;i++){
-    var s=rnd();
-    var label=(rnd() < (0.08+0.55*s))?1:0; // 높은 score일수록 양성일 확률↑
-    data.push({s:s,y:label});
-  }
-  data.sort(function(a,b){return a.s-b.s;});
-  var P=0; for(var j=0;j<data.length;j++) P+=data[j].y;
-
-  var svg=document.getElementById("prl-svg");
-  var marksG=document.getElementById("prl-marks");
-  var W=1000, x0=20, x1=980, yTop=22, yBot=104;
-  // 세로 지터를 결정론적으로 부여
-  var seed2=13579; function jit(){ seed2=(seed2*1103515245+12345)&0x7fffffff; return seed2/0x7fffffff; }
-  var rects=[];
-  for(var k=0;k<data.length;k++){
-    var d=data[k];
-    var px=x0+(x1-x0)*d.s;
-    var py=yTop+(yBot-yTop-8)*jit();
-    var r=document.createElementNS("http://www.w3.org/2000/svg","rect");
-    r.setAttribute("x",(px-2).toFixed(1)); r.setAttribute("y",py.toFixed(1));
-    r.setAttribute("width","4"); r.setAttribute("height","8");
-    marksG.appendChild(r); rects.push({el:r,d:d,px:px});
-  }
-  var line=document.getElementById("prl-line");
-  var lineLab=document.getElementById("prl-line-lab");
-  var thEl=document.getElementById("prl-th"), thV=document.getElementById("prl-th-v");
-  var capEl=document.getElementById("prl-cap"), capV=document.getElementById("prl-cap-v");
-
-  function fmt(x){ return (isFinite(x)? x.toFixed(3):"–"); }
-
-  function update(){
-    var t=parseFloat(thEl.value), cap=parseInt(capEl.value,10);
-    thV.textContent=t.toFixed(2); capV.textContent=cap;
-    var lx=x0+(x1-x0)*t;
-    line.setAttribute("x1",lx.toFixed(1)); line.setAttribute("x2",lx.toFixed(1));
-    lineLab.setAttribute("x",Math.max(24,Math.min(976,lx)).toFixed(1));
-    lineLab.textContent="t="+t.toFixed(2);
-    var TP=0,FP=0,FN=0,TN=0;
-    for(var k=0;k<rects.length;k++){
-      var o=rects[k], pred=(o.d.s>=t)?1:0, col;
-      if(o.d.y===1){ if(pred){TP++; col="#0066cc";} else {FN++; col="#9db8d6";} }
-      else { if(pred){FP++; col="#e8730c";} else {TN++; col="#d3d8e0";} }
-      o.el.setAttribute("fill",col);
-    }
-    var pp=TP+FP;
-    var prec=pp>0?TP/pp:NaN, rec=P>0?TP/P:0, cost=FP*2+FN*7;
-    document.getElementById("prl-pp").textContent=pp;
-    document.getElementById("prl-prec").textContent=fmt(prec);
-    document.getElementById("prl-rec").textContent=fmt(rec);
-    document.getElementById("prl-cost").textContent=cost;
-    var ppcard=document.getElementById("prl-pp").parentNode;
-    if(pp>cap){ ppcard.classList.add("warn"); } else { ppcard.classList.remove("warn"); }
-  }
-  thEl.addEventListener("input",update);
-  capEl.addEventListener("input",update);
-  update();
-})();
-</script>
-</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var seed=987654321;function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;}
+var data=[];for(var i=0;i<200;i++){var s=rnd();var y=(rnd()<(0.08+0.55*s))?1:0;data.push({s:s,y:y});}
+data.sort(function(a,b){return a.s-b.s;});
+var P=0;for(var j=0;j<data.length;j++)P+=data[j].y;
+var seed2=13579;function jit(){seed2=(seed2*1103515245+12345)&0x7fffffff;return seed2/0x7fffffff;}
+var marks=document.getElementById('marks'),x0=20,x1=980,yTop=20,yBot=108,rects=[];
+for(var k=0;k<data.length;k++){var d=data[k],px=x0+(x1-x0)*d.s,py=yTop+(yBot-yTop-8)*jit();
+ var r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+ r.setAttribute('x',(px-2).toFixed(1));r.setAttribute('y',py.toFixed(1));
+ r.setAttribute('width','4');r.setAttribute('height','8');r.setAttribute('rx','1');
+ marks.appendChild(r);rects.push({el:r,d:d});}
+var gate=document.getElementById('gate'),gatelab=document.getElementById('gatelab');
+var th=document.getElementById('th'),thv=document.getElementById('thv');
+var cap=document.getElementById('cap'),capv=document.getElementById('capv');
+var SCN=[["recall first",0.25,120,"Low gate: almost every churner is contacted (high recall) but many loyal customers too - precision drops and the list blows past capacity."],
+ ["balanced",0.50,120,"Middle gate: the default trade. Compare precision, recall and cost with the two extremes."],
+ ["precision first",0.75,120,"High gate: nearly everyone contacted is a real churner (high precision) but most churners slip through - FN cost of 7 per miss piles up."],
+ ["tight capacity",0.50,60,"Same gate, half the capacity: the contacted count now exceeds what the team can call. Capacity, not accuracy, forces the threshold up."]];
+var tabs=document.getElementById('tabs');
+SCN.forEach(function(sc,i){var b=document.createElement('button');b.textContent=sc[0];
+ b.onclick=function(){th.value=sc[1];cap.value=sc[2];
+  tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});
+  update(sc[3]);};tabs.appendChild(b);});
+tabs.querySelectorAll('button')[1].setAttribute('aria-pressed','true');
+function clearTabs(){tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed','false')});}
+function fmt(x){return isFinite(x)?x.toFixed(3):'-';}
+function update(msg){
+ var t=parseFloat(th.value),c=parseInt(cap.value,10);
+ thv.textContent=t.toFixed(2);capv.textContent=c;
+ var lx=x0+(x1-x0)*t;
+ gate.setAttribute('x1',lx.toFixed(1));gate.setAttribute('x2',lx.toFixed(1));
+ gatelab.setAttribute('x',Math.max(26,Math.min(974,lx)).toFixed(1));
+ gatelab.textContent='t = '+t.toFixed(2);
+ var TP=0,FP=0,FN=0;
+ for(var k=0;k<rects.length;k++){var o=rects[k],pred=o.d.s>=t,col;
+  if(o.d.y===1){if(pred){TP++;col='var(--viz-primary)';}else{FN++;col='var(--viz-primary-soft)';}}
+  else{if(pred){FP++;col='var(--viz-orange)';}else{col='var(--viz-faint)';}}
+  o.el.setAttribute('fill',col);
+  o.el.setAttribute('stroke',(!pred&&o.d.y===1)?'var(--viz-primary)':'none');
+  o.el.setAttribute('stroke-width','0.8');}
+ var pp=TP+FP,prec=pp>0?TP/pp:NaN,rec=P>0?TP/P:0,cost=FP*2+FN*7;
+ var ppEl=document.getElementById('pp');
+ ppEl.textContent=pp+(pp>c?' !':'');
+ ppEl.style.color=pp>c?'var(--viz-accent)':'var(--viz-ink)';
+ document.getElementById('prec').textContent=fmt(prec);
+ document.getElementById('rec').textContent=fmt(rec);
+ document.getElementById('cost').textContent=cost;
+ document.getElementById('story').textContent=(msg||'Drag the threshold: every step trades misses (FN) against wasted contacts (FP). There is no free direction - only the cost line can say which side hurts more.')+(pp>c?' Contacted count exceeds capacity ('+pp+' > '+c+').':'');
+}
+th.addEventListener('input',function(){clearTabs();update();});
+cap.addEventListener('input',function(){clearTabs();update();});
+th.value=SCN[1][1];cap.value=SCN[1][2];update(SCN[1][3]);
+})();</script></body></html>

@@ -23,10 +23,10 @@ import numpy as np
 plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["axes.unicode_minus"] = False
 
-CANVAS = "#ffffff"; INK = "#1a1a1a"
-PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"; ORANGE_FILL = "#fce4cf"
-MUTED = "#6b7280"; FAINT = "#d3d8e0"; FAINT_FILL = "#eef1f5"
+CANVAS = "#ffffff"; INK = "#37352f"
+PRIMARY = "#2a6fdb"; PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"; ORANGE_FILL = "#f8e8d4"
+MUTED = "#787774"; FAINT = "#D3D1CB"; FAINT_FILL = "#F7F6F3"
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "row-shuffle-baskets"
 

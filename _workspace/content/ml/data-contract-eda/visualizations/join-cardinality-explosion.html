@@ -1,201 +1,154 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>join cardinality — many-to-many 조인의 행·합계 증폭</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --ok: #2e7d5b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 18px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .btns { display: flex; gap: var(--s1); margin: 0 0 var(--s2); flex-wrap: wrap; }
-  button { font-family: var(--font); font-size: 12px; padding: 6px 12px; border-radius: 4px;
-    border: 1px solid var(--hairline); background: var(--canvas); color: var(--muted); cursor: pointer; }
-  button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
-  .row { display: flex; gap: var(--s3); align-items: flex-start; flex-wrap: wrap; }
-  svg { display: block; }
-  .side { flex: 1 1 260px; }
-  table { border-collapse: collapse; width: 100%; font-size: 12px; margin: 4px 0 var(--s2); }
-  th, td { border: 1px solid var(--hairline); padding: 4px 8px; text-align: left; }
-  th { color: var(--muted); font-weight: 600; background: rgba(0,0,0,0.02); }
-  td.n { font-family: var(--mono); text-align: right; }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-  .flag { font-size: 12px; font-weight: 600; }
-  .flag.bad { color: var(--warn); }
-  .flag.good { color: var(--ok); }
-  tr.boom td { color: var(--warn); }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>join cardinality — 조인이 행과 합계를 부풀린다</h1>
-  <p class="sub">주문(왼쪽)과 고객(오른쪽)을 <span class="mono">cust_id</span>로 조인합니다.
-    오른쪽 키가 <b>유일</b>하면 행 수와 매출 합계가 보존되지만, 키가 <b>중복</b>되면 한 주문이 여러 번 복제되어
-    행과 매출이 증폭됩니다.</p>
+<!-- purpose: show how a duplicated join key turns an N:1 join into N:M, multiplying output rows and double-counting revenue | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Join cardinality — row explosion</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+/* per-viz */
+.cell .v.boom{color:var(--viz-accent)}
+.cell .v.ok{color:var(--viz-teal)}
+</style></head><body>
 
-  <div class="btns" role="group" aria-label="오른쪽 키 중복 여부">
-    <button id="b-off" aria-pressed="true" onclick="setMode('off')">중복 off · many-to-one</button>
-    <button id="b-on" aria-pressed="false" onclick="setMode('on')">중복 on · many-to-many</button>
-  </div>
-
-  <div class="row">
-    <svg id="svg" width="480" height="220" viewBox="0 0 480 220" aria-label="주문·고객 키 연결과 조인 결과"></svg>
-    <div class="side">
-      <div class="flag" id="flag"></div>
-      <table aria-label="입력·출력 행 수와 합계">
-        <caption>입력 → 출력 요약</caption>
-        <tbody id="summary"></tbody>
-      </table>
-      <table aria-label="키별 곱셈표">
-        <caption>키별 곱셈 (왼쪽수 × 오른쪽수 = 결과행)</caption>
-        <thead><tr><th>키</th><th>왼</th><th>오른</th><th>결과</th><th>매출기여</th></tr></thead>
-        <tbody id="mult"></tbody>
-      </table>
-    </div>
-  </div>
+<div class="steps" role="group" aria-label="Right-side key uniqueness">
+  <button id="b-off" aria-pressed="true" onclick="setMode('off')">Right key unique — N:1</button>
+  <button id="b-on" aria-pressed="false" onclick="setMode('on')">Right key duplicated — N:M</button>
 </div>
 
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-primary)"></span>clean 1-to-1 match</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>duplicated key — row multiplies</span>
+</div>
+
+<div class="stage">
+  <svg id="svg" viewBox="0 0 700 208" role="img" aria-label="Orders on the left joined to customers on the right on cust_id; duplicated customer keys multiply matched order rows"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">ORDERS IN</div><div class="v" id="r-lin"></div></div>
+  <div class="cell"><div class="k">CUSTOMERS IN</div><div class="v" id="r-rin"></div></div>
+  <div class="cell"><div class="k">ROWS OUT</div><div class="v" id="r-out"></div></div>
+  <div class="cell"><div class="k">REVENUE &Sigma; (TRUE 180)</div><div class="v" id="r-rev"></div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
+var NS='http://www.w3.org/2000/svg';
+var ORDERS=[
+  {id:'O1',cust:'C1',rev:100},
+  {id:'O2',cust:'C2',rev:50},
+  {id:'O3',cust:'C3',rev:30}];
+var CUSTS={
+  off:[{cust:'C1',city:'Seoul'},{cust:'C2',city:'Busan'},{cust:'C3',city:'Daegu'}],
+  on:[{cust:'C1',city:'Seoul'},{cust:'C1',city:'Incheon'},{cust:'C2',city:'Busan'},{cust:'C3',city:'Daegu'}]};
+var NOTES={
+  off:'Every order finds exactly one customer row, so the join is N:1 — 3 rows in, 3 rows out, revenue stays 180. Row count and sums are preserved; assert exactly this after every enrichment join.',
+  on:'C1 now appears twice on the right, so O1 matches 2 rows: 1 × 2 = 2 output rows, and its 100 of revenue is counted twice (Σ = 280, true 180). Check key uniqueness on the right side before joining, or deduplicate it first.'};
+var current='off';
 
-  var ORDERS = [
-    { id: 'O1', cust: 'C1', rev: 100 },
-    { id: 'O2', cust: 'C2', rev: 50 },
-    { id: 'O3', cust: 'C3', rev: 30 }
-  ];
-  var CUSTS = {
-    off: [ { cust: 'C1', city: 'Seoul' }, { cust: 'C2', city: 'Busan' }, { cust: 'C3', city: 'Daegu' } ],
-    on:  [ { cust: 'C1', city: 'Seoul' }, { cust: 'C1', city: 'Incheon' }, { cust: 'C2', city: 'Busan' }, { cust: 'C3', city: 'Daegu' } ]
-  };
-  var current = 'off';
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);
+  if(t!==undefined)e.textContent=t;return e;}
+function join(custs){
+  var out=[];
+  ORDERS.forEach(function(o){custs.forEach(function(c){
+    if(c.cust===o.cust)out.push({rev:o.rev});});});
+  return out;}
 
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-
-  // 결정론적 조인: 주문 순서 × 고객 순서
-  function join(custs) {
-    var out = [];
-    ORDERS.forEach(function (o) {
-      custs.forEach(function (c) {
-        if (c.cust === o.cust) out.push({ id: o.id, cust: o.cust, city: c.city, rev: o.rev });
-      });
+function draw(){
+  var svg=document.getElementById('svg');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var custs=CUSTS[current];
+  var LX=30,LW=185,RX=485,RW=185,BH=28,GAP=10;
+  // headers
+  svg.appendChild(el('text',{x:LX,y:20,'font-size':12,'font-weight':700},
+    'orders — '+ORDERS.length+' rows'));
+  svg.appendChild(el('text',{x:RX,y:20,'font-size':12,'font-weight':700},
+    'customers — '+custs.length+' rows'));
+  svg.appendChild(el('text',{x:350,y:20,'font-size':11,'text-anchor':'middle',
+    'font-family':'ui-monospace,Menlo,monospace',fill:'var(--viz-muted)'},'JOIN ON cust_id'));
+  // left rows
+  var leftC={};
+  ORDERS.forEach(function(o,i){
+    var y=38+i*(BH+GAP)+ (custs.length===3?18:0);
+    leftC[o.id]=y+BH/2;
+    svg.appendChild(el('rect',{x:LX,y:y,width:LW,height:BH,rx:3,
+      fill:'var(--viz-paper)',stroke:'var(--viz-faint)','stroke-width':1}));
+    svg.appendChild(el('text',{x:LX+10,y:y+18,'font-size':11,
+      'font-family':'ui-monospace,Menlo,monospace'},o.id+' · '+o.cust+' · rev '+o.rev));
+  });
+  // right rows
+  var rightC=[];
+  custs.forEach(function(c,i){
+    var y=38+i*(BH+GAP)+(custs.length===3?18:0);
+    rightC.push({cy:y+BH/2,cust:c.cust});
+    var dup=(current==='on'&&c.cust==='C1');
+    svg.appendChild(el('rect',{x:RX,y:y,width:RW,height:BH,rx:3,
+      fill:dup?'var(--viz-accent-soft)':'var(--viz-paper)',
+      stroke:dup?'var(--viz-accent)':'var(--viz-faint)','stroke-width':dup?1.4:1}));
+    svg.appendChild(el('text',{x:RX+10,y:y+18,'font-size':11,
+      'font-family':'ui-monospace,Menlo,monospace',
+      fill:dup?'var(--viz-accent)':'var(--viz-ink)'},c.cust+' · '+c.city));
+  });
+  // match lines
+  ORDERS.forEach(function(o){
+    rightC.forEach(function(r){
+      if(r.cust===o.cust){
+        var boom=(current==='on'&&o.cust==='C1');
+        svg.appendChild(el('line',{x1:LX+LW,y1:leftC[o.id],x2:RX,y2:r.cy,
+          stroke:boom?'var(--viz-accent)':'var(--viz-primary)',
+          'stroke-width':boom?1.6:1.2,
+          'stroke-dasharray':boom?'5 3':'none'}));
+      }
     });
-    return out;
-  }
+  });
+  // output summary line
+  var res=join(custs);
+  var rev=res.reduce(function(s,r){return s+r.rev;},0);
+  var boomAll=(current==='on');
+  svg.appendChild(el('line',{x1:LX,y1:186,x2:670,y2:186,
+    stroke:'var(--viz-hairline)','stroke-width':1}));
+  svg.appendChild(el('text',{x:LX,y:203,'font-size':11.5,'font-weight':700,
+    fill:boomAll?'var(--viz-accent)':'var(--viz-teal)'},
+    boomAll?'output: 4 rows (C1: 1 × 2 = 2) · revenue 280 — O1 double-counted'
+           :'output: 3 rows · revenue 180 — rows and sums preserved'));
+}
 
-  function draw() {
-    var svg = document.getElementById('svg');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var custs = CUSTS[current];
-    var RH = 30, LX = 20, LW = 130, RX = 320, RW = 130;
-
-    // 헤더
-    svg.appendChild(el('text', { x: LX, y: 26, 'font-size': 12, 'font-weight': 600 }, 'orders (3행)'));
-    svg.appendChild(el('text', { x: RX, y: 26, 'font-size': 12, 'font-weight': 600 }, 'customers (' + custs.length + '행)'));
-
-    // 왼쪽 주문 행
-    var leftY = {};
-    ORDERS.forEach(function (o, i) {
-      var y = 44 + i * RH;
-      leftY[o.id] = y + RH / 2;
-      svg.appendChild(el('rect', { x: LX, y: y, width: LW, height: RH - 6, rx: 4,
-        fill: 'var(--canvas)', stroke: 'var(--hairline)', 'stroke-width': 1 }));
-      svg.appendChild(el('text', { x: LX + 8, y: y + 16, 'font-size': 11, 'font-family': 'var(--mono)' },
-        o.id + ' · ' + o.cust + ' · ' + o.rev));
-    });
-
-    // 오른쪽 고객 행
-    var startY = 44 + (3 - custs.length) * RH / 2 + (custs.length > 3 ? -14 : 0);
-    if (custs.length === 3) startY = 44;
-    var rightY = [];
-    custs.forEach(function (c, i) {
-      var y = 44 + i * RH;
-      rightY.push({ y: y + (RH - 6) / 2, cust: c.cust });
-      var dup = current === 'on' && c.cust === 'C1';
-      svg.appendChild(el('rect', { x: RX, y: y, width: RW, height: RH - 6, rx: 4,
-        fill: dup ? 'var(--warn)' : 'var(--canvas)', 'fill-opacity': dup ? 0.08 : 1,
-        stroke: dup ? 'var(--warn)' : 'var(--hairline)', 'stroke-width': 1 }));
-      svg.appendChild(el('text', { x: RX + 8, y: y + 16, 'font-size': 11, 'font-family': 'var(--mono)',
-        fill: dup ? 'var(--warn)' : 'var(--ink)' }, c.cust + ' · ' + c.city));
-    });
-
-    // 연결선
-    ORDERS.forEach(function (o) {
-      rightY.forEach(function (r) {
-        if (r.cust === o.cust) {
-          var explode = current === 'on' && o.cust === 'C1';
-          svg.appendChild(el('line', {
-            x1: LX + LW, y1: leftY[o.id], x2: RX, y2: r.y,
-            stroke: explode ? 'var(--warn)' : 'var(--primary)',
-            'stroke-width': explode ? 1.6 : 1.2,
-            'stroke-dasharray': explode ? '5 3' : 'none'
-          }));
-        }
-      });
-    });
-
-    // 결과 요약 배지
-    var res = join(custs);
-    var revSum = res.reduce(function (s, r) { return s + r.rev; }, 0);
-    svg.appendChild(el('text', { x: LX, y: 202, 'font-size': 12 },
-      '출력 ' + res.length + '행 · 매출합 ' + revSum));
-  }
-
-  function render() {
-    draw();
-    var custs = CUSTS[current];
-    var res = join(custs);
-    var revSum = res.reduce(function (s, r) { return s + r.rev; }, 0);
-    var revTrue = ORDERS.reduce(function (s, o) { return s + o.rev; }, 0);
-    var bad = current === 'on';
-
-    document.getElementById('flag').innerHTML = bad
-      ? '<span class="bad">⚠ 행 폭증 · 매출 이중계산 (100이 2번)</span>'
-      : '<span class="good">✓ many-to-one · 행·합계 보존</span>';
-
-    document.getElementById('summary').innerHTML =
-      '<tr><th>입력 orders</th><td class="n">3</td></tr>' +
-      '<tr><th>입력 customers</th><td class="n">' + custs.length + '</td></tr>' +
-      '<tr><th>출력 행</th><td class="n"' + (bad ? ' class="n boom"' : ' class="n"') + '>' + res.length + '</td></tr>' +
-      '<tr><th>매출 합계</th><td class="n">' + revSum + (bad ? ' (참값 ' + revTrue + ')' : '') + '</td></tr>';
-
-    // 키별 곱셈표
-    var keys = ['C1', 'C2', 'C3'];
-    document.getElementById('mult').innerHTML = keys.map(function (k) {
-      var lc = ORDERS.filter(function (o) { return o.cust === k; }).length;
-      var rc = custs.filter(function (c) { return c.cust === k; }).length;
-      var rev = ORDERS.filter(function (o) { return o.cust === k; }).reduce(function (s, o) { return s + o.rev; }, 0);
-      var boom = (lc * rc) > lc;
-      return '<tr' + (boom ? ' class="boom"' : '') + '><td>' + k + '</td><td class="n">' + lc +
-        '</td><td class="n">' + rc + '</td><td class="n">' + (lc * rc) +
-        '</td><td class="n">' + (rev * rc) + '</td></tr>';
-    }).join('');
-
-    document.getElementById('b-off').setAttribute('aria-pressed', current === 'off' ? 'true' : 'false');
-    document.getElementById('b-on').setAttribute('aria-pressed', current === 'on' ? 'true' : 'false');
-  }
-
-  function setMode(m) { current = m; render(); }
-  render();
+function render(){
+  draw();
+  var custs=CUSTS[current];
+  var res=join(custs);
+  var rev=res.reduce(function(s,r){return s+r.rev;},0);
+  var bad=(current==='on');
+  document.getElementById('r-lin').textContent=ORDERS.length;
+  document.getElementById('r-rin').textContent=custs.length;
+  var out=document.getElementById('r-out');
+  out.textContent=res.length;out.className='v '+(bad?'boom':'ok');
+  var rv=document.getElementById('r-rev');
+  rv.textContent=rev;rv.className='v '+(bad?'boom':'ok');
+  document.getElementById('note').textContent=NOTES[current];
+  document.getElementById('b-off').setAttribute('aria-pressed',current==='off'?'true':'false');
+  document.getElementById('b-on').setAttribute('aria-pressed',current==='on'?'true':'false');
+}
+function setMode(m){current=m;render();}
+render();
 </script>
-</body>
-</html>
+</body></html>

@@ -463,7 +463,7 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 시각화는 에셋 파일로 저장하고 id로 참조한다(인라인 문자열 금지 — JSON 비대화·diff 불가·CSP 샌드박스 곤란). 레지스트리(`index.json`)가 메타데이터·바인딩·샌드박스를 선언한다. 유형은 두 갈래다:
 
 - **`type:"frames"` — 사전 렌더 프레임 상태 시각자료 (2026-07-07 신설, math 신규 표준)**: §6.1. 실시간 인터랙션 없음 — 상태 버튼이 미리 렌더된 프레임(이미지)을 교체하는 **유사 인터랙션**.
-- **`type:"interactive"|"animation"|"plot"` — 자체완결 HTML (레거시·일반 트랙)**: 아래 기존 규격. **math 신규 저작에서는 HTML viz 신규 등록을 금지한다(검수 기준)** — 파라미터 조작이 학습의 핵심인 예외적 경우만 `notes.md` 사유 + 검수 승인으로 허용. 기존 수학 4챕터의 HTML viz는 유예(재저작 시 frames로 이관). 비수학 트랙은 기존 표준 유지.
+- **`type:"interactive"|"animation"|"plot"` — 자체완결 HTML (레거시·일반 트랙)**: 아래 기존 규격. **math 신규 저작에서는 HTML viz 신규 등록을 금지한다(검수 기준)** — 파라미터 조작이 학습의 핵심인 예외적 경우만 `notes.md` 사유 + 검수 승인으로 허용. 기존 수학 4챕터의 HTML viz는 유예(재저작 시 frames로 이관). 비수학 트랙은 기존 표준 유지. **[개정 2026-07-24 — DESIGN v2 §1] 단, 3D 시각자료는 트랙 무관 Plotly(WebGL) 자체완결 HTML + 결정론 자동 회전이 표준이며 이 금지의 예외다(`tools/viz/plotly3d.py`). 3D를 matplotlib/Manim 정적 frames로 신규 저작하지 않는다.
 
 ```jsonc
 {
@@ -598,7 +598,7 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 13-1. **flow-레거시 배타**: `flow`가 있는 섹션에 `body_md`(flow 밖 직속)·`media`(body 직속)·`summary`·`code_illustration`이 함께 존재하면 반려(이중 렌더·혼합 모델 방지 — math 신규 정리 카드 사용 중단의 기계적 강제. 레거시 섹션은 flow가 없으므로 자동 유예되며 단언 2·11·11-1·12가 그대로 적용).
 14. **`frames` 형식(`type:"frames"` 존재 시)**: `frames.states`가 1개 이상 · `default_state`가 states에 실재 · 각 `states[].frame` 파일이 실재하고 확장자가 `.webp|.png` · 각 `states[].alt` 존재 · states 2개 이상이면 각 `label` 존재 · `clips[].{from,to}`가 states에 실재하는 id + `clips[].asset` 파일 실재·확장자 `.webm|.mp4` · `frames.source`(`src/*.py`) 파일 실재. frames 타입에는 `asset`/`sandbox` 불요(HTML 계열은 단언 3 그대로).
 15. **GIF 금지**: `visualizations/` 트리 전체에 `.gif` 파일이 존재하면 반려(하나의 긴 GIF로 상태를 묶는 우회 차단 — 상태 점프·되돌아가기 보장).
-15-1. **math HTML viz 신규 억제(warning)**: math 레슨에서 `type:"interactive"|"animation"|"plot"` 항목은 warning 플래그(하드 반려 ✗ — 기존 4챕터 유예). 신규 등록 금지의 강제는 검수 기준(§6 규칙·notes.md 사유+검수 승인 예외)으로 운용.
+15-1. **math HTML viz 신규 억제(warning)**: math 레슨에서 `type:"interactive"|"animation"|"plot"` 항목은 warning 플래그(하드 반려 ✗ — 기존 4챕터 유예). 신규 등록 금지의 강제는 검수 기준(§6 규칙·notes.md 사유+검수 승인 예외)으로 운용. **[개정 2026-07-24] 3D Plotly HTML(DESIGN v2 §5)은 warning 대상이 아니다 — notes.md에 `3d-plotly` 표기로 게이트 통과.**
 16. **제한 스타일 스팬 형식(존재 시, 2026-07-07 신설 — §3.2)**: 산문 md 필드의 `<span data-*>`는 `data-color`(primary|emphasis|muted|ink)·`data-size`(small|large)·`data-align`(left|center|right)만 허용 + 값이 enum에 실재. `style=` 속성·`<font>`·원시 hex(`#RGB`) 포함 시 반려. `data-align` 스팬은 문단 전체 단일 래퍼일 것.
 
 [향후 고도화 — AI 컴파일러] 단계 3(Golden-Gen): 골든은 `framework × difficulty × seed`로 생성. 단계 4(Auto-Verify): 단언은 프레임워크 변형별로 실행하며 현실 지표 상한은 데이터셋 기준. **MVP에서는 골든 단언을 실행하지 않는다**(검증=결정론 슬롯 매칭, 출력=`static_output`).

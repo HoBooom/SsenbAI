@@ -1,44 +1,74 @@
-<!-- robustness-model-card-v4 (section robustness-model-card). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="robustness_model_card_v4_root">
-<style>
-  #robustness_model_card_v4_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #robustness_model_card_v4_root *{box-sizing:border-box;}
-  #robustness_model_card_v4_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #robustness_model_card_v4_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #robustness_model_card_v4_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #robustness_model_card_v4_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #robustness_model_card_v4_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #robustness_model_card_v4_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #robustness_model_card_v4_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #robustness_model_card_v4_root table.cmp th,#robustness_model_card_v4_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #robustness_model_card_v4_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #robustness_model_card_v4_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #robustness_model_card_v4_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #robustness_model_card_v4_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>slice별 baseline→stress 기울기</h2>
-<p class="sub">전체 평균보다 특정 slice의 하락이 클 수 있습니다. slice를 선택하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">전체</button><button data-i="1" aria-pressed="false">집단 A</button><button data-i="2" aria-pressed="false">작은 slice</button></div>
-<div class="content" id="robustness_model_card_v4_root_c"></div>
-<div class="cap" id="robustness_model_card_v4_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 390\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"260\" y=\"50\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">baseline</text><text x=\"680\" y=\"50\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">stress 후</text><line x1=\"260\" y1=\"62\" x2=\"260\" y2=\"330\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"680\" y1=\"62\" x2=\"680\" y2=\"330\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"260\" y1=\"112.16216216216219\" x2=\"680\" y2=\"119.18918918918922\" stroke=\"#0066cc\" stroke-width=\"3\"/><circle cx=\"260\" cy=\"112.16216216216219\" r=\"5\" fill=\"#0066cc\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"680\" cy=\"119.18918918918922\" r=\"5\" fill=\"#0066cc\" stroke=\"none\" stroke-width=\"0\"/><text x=\"246\" y=\"116.16216216216219\" font-size=\"12\" text-anchor=\"end\" fill=\"#1a1a1a\" font-weight=\"700\">전체 0.86</text><text x=\"694\" y=\"123.18918918918922\" font-size=\"12\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">0.85 (n=4200)</text><line x1=\"260\" y1=\"98.10810810810813\" x2=\"680\" y2=\"112.16216216216219\" stroke=\"#c2cbd6\" stroke-width=\"1.5\"/><circle cx=\"260\" cy=\"98.10810810810813\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"680\" cy=\"112.16216216216219\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><text x=\"246\" y=\"102.10810810810813\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">집단 A 0.88</text><text x=\"694\" y=\"116.16216216216219\" font-size=\"12\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">0.86 (n=2600)</text><line x1=\"260\" y1=\"126.21621621621628\" x2=\"680\" y2=\"266.7567567567568\" stroke=\"#c2cbd6\" stroke-width=\"1.5\"/><circle cx=\"260\" cy=\"126.21621621621628\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"680\" cy=\"266.7567567567568\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><text x=\"246\" y=\"130.21621621621628\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">작은 slice 0.84</text><text x=\"694\" y=\"270.7567567567568\" font-size=\"12\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">0.64 (n=120)</text></svg>",c:"전체 지표는 0.86→0.85로 거의 하락하지 않습니다."},{h:"<svg viewBox=\"0 0 960 390\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"260\" y=\"50\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">baseline</text><text x=\"680\" y=\"50\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">stress 후</text><line x1=\"260\" y1=\"62\" x2=\"260\" y2=\"330\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"680\" y1=\"62\" x2=\"680\" y2=\"330\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"260\" y1=\"112.16216216216219\" x2=\"680\" y2=\"119.18918918918922\" stroke=\"#c2cbd6\" stroke-width=\"1.5\"/><circle cx=\"260\" cy=\"112.16216216216219\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"680\" cy=\"119.18918918918922\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><text x=\"246\" y=\"116.16216216216219\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">전체 0.86</text><text x=\"694\" y=\"123.18918918918922\" font-size=\"12\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">0.85 (n=4200)</text><line x1=\"260\" y1=\"98.10810810810813\" x2=\"680\" y2=\"112.16216216216219\" stroke=\"#0066cc\" stroke-width=\"3\"/><circle cx=\"260\" cy=\"98.10810810810813\" r=\"5\" fill=\"#0066cc\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"680\" cy=\"112.16216216216219\" r=\"5\" fill=\"#0066cc\" stroke=\"none\" stroke-width=\"0\"/><text x=\"246\" y=\"102.10810810810813\" font-size=\"12\" text-anchor=\"end\" fill=\"#1a1a1a\" font-weight=\"700\">집단 A 0.88</text><text x=\"694\" y=\"116.16216216216219\" font-size=\"12\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">0.86 (n=2600)</text><line x1=\"260\" y1=\"126.21621621621628\" x2=\"680\" y2=\"266.7567567567568\" stroke=\"#c2cbd6\" stroke-width=\"1.5\"/><circle cx=\"260\" cy=\"126.21621621621628\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"680\" cy=\"266.7567567567568\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><text x=\"246\" y=\"130.21621621621628\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">작은 slice 0.84</text><text x=\"694\" y=\"270.7567567567568\" font-size=\"12\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">0.64 (n=120)</text></svg>",c:"집단 A도 0.88→0.86으로 안정적입니다."},{h:"<svg viewBox=\"0 0 960 390\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"260\" y=\"50\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">baseline</text><text x=\"680\" y=\"50\" font-size=\"13\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">stress 후</text><line x1=\"260\" y1=\"62\" x2=\"260\" y2=\"330\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"680\" y1=\"62\" x2=\"680\" y2=\"330\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"260\" y1=\"112.16216216216219\" x2=\"680\" y2=\"119.18918918918922\" stroke=\"#c2cbd6\" stroke-width=\"1.5\"/><circle cx=\"260\" cy=\"112.16216216216219\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"680\" cy=\"119.18918918918922\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><text x=\"246\" y=\"116.16216216216219\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">전체 0.86</text><text x=\"694\" y=\"123.18918918918922\" font-size=\"12\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">0.85 (n=4200)</text><line x1=\"260\" y1=\"98.10810810810813\" x2=\"680\" y2=\"112.16216216216219\" stroke=\"#c2cbd6\" stroke-width=\"1.5\"/><circle cx=\"260\" cy=\"98.10810810810813\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"680\" cy=\"112.16216216216219\" r=\"5\" fill=\"#c2cbd6\" stroke=\"none\" stroke-width=\"0\"/><text x=\"246\" y=\"102.10810810810813\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">집단 A 0.88</text><text x=\"694\" y=\"116.16216216216219\" font-size=\"12\" text-anchor=\"start\" fill=\"#6b7280\" font-weight=\"500\">0.86 (n=2600)</text><line x1=\"260\" y1=\"126.21621621621628\" x2=\"680\" y2=\"266.7567567567568\" stroke=\"#0066cc\" stroke-width=\"3\"/><circle cx=\"260\" cy=\"126.21621621621628\" r=\"5\" fill=\"#0066cc\" stroke=\"none\" stroke-width=\"0\"/><circle cx=\"680\" cy=\"266.7567567567568\" r=\"5\" fill=\"#0066cc\" stroke=\"none\" stroke-width=\"0\"/><text x=\"246\" y=\"130.21621621621628\" font-size=\"12\" text-anchor=\"end\" fill=\"#1a1a1a\" font-weight=\"700\">작은 slice 0.84</text><text x=\"694\" y=\"270.7567567567568\" font-size=\"12\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">0.64 (n=120)</text></svg>",c:"작은 slice만 0.84→0.64로 크게 하락합니다 — 전체 평균은 이를 숨깁니다(n=120)."}];
-  var root=document.getElementById("robustness_model_card_v4_root");
-  var c=document.getElementById("robustness_model_card_v4_root_c");
-  var cap=document.getElementById("robustness_model_card_v4_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: show per-slice baseline-to-stress slopes where the overall metric barely drops (0.86 to 0.85) while a small slice (n=120) collapses (0.84 to 0.64), so averages hide slice failures. Data: hardcoded fixture, deterministic; no randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Per-slice drop under stress</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Hidden failures</div>
+<h1>Per-slice drop under stress</h1>
+<div class="steps" id="tabs" role="group" aria-label="slice"></div>
+<div class="stage"><svg viewBox="0 0 700 226" role="img" aria-label="slope chart of metric from baseline to stress per slice"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">baseline metric</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">after stress</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">drop</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">slice size n</div><div class="v" id="r3">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+var S=[["overall",0.86,0.85,4200],["group A",0.88,0.86,2600],["small slice",0.84,0.64,120]];
+var NOTES=[
+ "The overall metric barely moves under stress (0.86 to 0.85). Read alone, it says the model is robust.",
+ "Group A is also stable (0.88 to 0.86). Large slices like this dominate the overall average and set its shape.",
+ "The small slice collapses from 0.84 to 0.64, but with n=120 out of 4200 the overall average hides it. Robustness must be reported per slice, not as one number."];
+var X1=185,X2=520;
+function yv(v){return 16+(0.92-v)*190/0.32}
+function render(k){
+ var g='<text x="'+X1+'" y="12" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">baseline</text>'
+  +'<text x="'+X2+'" y="12" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">after stress</text>'
+  +'<line x1="'+X1+'" y1="18" x2="'+X1+'" y2="214" stroke="var(--viz-hairline)" stroke-width="1"/>'
+  +'<line x1="'+X2+'" y1="18" x2="'+X2+'" y2="214" stroke="var(--viz-hairline)" stroke-width="1"/>';
+ S.forEach(function(s,i){var sel=i===k,y1=yv(s[1]),y2=yv(s[2]);
+  g+='<line x1="'+X1+'" y1="'+y1+'" x2="'+X2+'" y2="'+y2+'" stroke="'+(sel?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="'+(sel?3:1.5)+'"/>';});
+ S.forEach(function(s,i){var sel=i===k,y1=yv(s[1]),y2=yv(s[2]),c=sel?'var(--viz-accent)':'var(--viz-hairline)';
+  g+='<circle cx="'+X1+'" cy="'+y1+'" r="8" fill="'+c+'" stroke="#fff" stroke-width="2"/>'
+   +'<circle cx="'+X2+'" cy="'+y2+'" r="8" fill="'+c+'" stroke="#fff" stroke-width="2"/>'
+   +'<text x="'+(X1-14)+'" y="'+(y1+4)+'" font-size="11.5" text-anchor="end" font-weight="'+(sel?'800':'600')+'" fill="'+(sel?'var(--viz-ink)':'var(--viz-muted)')+'">'+s[0]+' '+s[1].toFixed(2)+'</text>'
+   +'<text x="'+(X2+14)+'" y="'+(y2+4)+'" font-size="11.5" font-weight="'+(sel?'800':'600')+'" fill="'+(sel?'var(--viz-ink)':'var(--viz-muted)')+'">'+s[2].toFixed(2)+' (n='+s[3]+')</text>';});
+ document.getElementById('g').innerHTML=g;
+ var s=S[k];
+ document.getElementById('r0').textContent=s[1].toFixed(2);
+ document.getElementById('r1').textContent=s[2].toFixed(2);
+ var d=document.getElementById('r2');
+ d.textContent=(s[2]-s[1]).toFixed(2);
+ d.style.color='var(--viz-accent)';
+ document.getElementById('r3').textContent=s[3];
+ document.getElementById('story').textContent=NOTES[k];
+}
+var t=document.getElementById('tabs');
+['overall','group A','small slice'].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script></body></html>

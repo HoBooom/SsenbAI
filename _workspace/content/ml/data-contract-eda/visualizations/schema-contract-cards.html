@@ -1,169 +1,178 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>schema contract — dtype vs 운영 계약, v1→v2 diff</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --ok: #2e7d5b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 18px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .btns { display: flex; gap: var(--s1); margin: 0 0 var(--s1); flex-wrap: wrap; align-items: center; }
-  .btns .lbl { font-size: 12px; color: var(--muted); margin-right: 2px; }
-  button { font-family: var(--font); font-size: 12px; padding: 6px 12px; border-radius: 4px;
-    border: 1px solid var(--hairline); background: var(--canvas); color: var(--muted); cursor: pointer; }
-  button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
-  svg { display: block; margin-top: var(--s1); }
-  .diff { font-size: 12px; margin-top: var(--s2); }
-  .diff h2 { font-size: 13px; margin: 0 0 6px; }
-  .diff ul { list-style: none; padding: 0; margin: 0; }
-  .diff li { padding: 4px 8px; border: 1px solid var(--hairline); border-radius: 4px; margin-bottom: 5px;
-    font-family: var(--mono); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-  .sym { font-weight: 700; width: 14px; display: inline-block; }
-  .add .sym { color: var(--ok); } .add { border-left: 3px solid var(--ok); }
-  .del .sym { color: var(--warn); } .del { border-left: 3px solid var(--warn); }
-  .chg .sym { color: var(--primary); } .chg { border-left: 3px solid var(--primary); }
-  .impact { font-family: var(--font); color: var(--muted); }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>schema contract — dtype만으론 부족하다</h1>
-  <p class="sub">같은 열 이름이라도 <b>의미·단위·nullable·가용 시점</b>이 정의돼야 계약입니다.
-    열을 선택해 계약 카드를 펼치고, 버전을 <span class="mono">v1↔v2</span>로 바꿔 무엇이 바뀌는지 보세요.
-    이름이 같아도 의미·단위 변경은 소비자를 <b>깨뜨리는 변경</b>일 수 있습니다.</p>
+<!-- purpose: turn a bare column list into an executable schema contract card per column and show which v1-to-v2 changes are breaking versus additive | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Schema contract cards — dtype is not a contract</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+/* per-viz */
+.steps .lbl{font-size:11.5px;font-weight:700;color:var(--viz-muted);align-self:center;margin-right:2px}
+.stagerow{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+.bare{flex:0 0 190px;border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px;
+background:var(--viz-cream)}
+.bare h3{margin:0 0 7px;font-size:11.5px;font-weight:700;color:var(--viz-ink-70)}
+.bare .colrow{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;padding:4px 6px;
+border-radius:3px;color:var(--viz-muted);margin-bottom:2px}
+.bare .colrow.sel{background:var(--viz-primary-soft);color:var(--viz-primary-deep);font-weight:700}
+.card{flex:1 1 300px;border:1px solid var(--viz-primary);border-radius:4px;padding:8px 12px}
+.card h3{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--viz-primary-deep);
+font-family:ui-monospace,Menlo,monospace}
+.card h3 .ver{color:var(--viz-muted);font-weight:400;font-size:11px}
+.frow{display:flex;gap:8px;align-items:baseline;font-size:12px;padding:2.5px 6px;
+border-left:3px solid transparent;margin-bottom:1px}
+.frow .fk{flex:0 0 92px;color:var(--viz-muted);font-weight:600}
+.frow .fv{font-family:ui-monospace,Menlo,monospace}
+.frow .was{font-size:10.5px;color:var(--viz-muted)}
+.frow.brk{border-left-color:var(--viz-accent);background:var(--viz-accent-soft)}
+.frow.brk .fv{color:var(--viz-accent);font-weight:700}
+.frow.add{border-left-color:var(--viz-green)}
+.frow.add .fv{color:var(--viz-green);font-weight:700}
+.check{margin-top:6px;padding:6px 9px;border:1px solid var(--viz-hairline);border-radius:4px;
+font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:var(--viz-cream);
+color:var(--viz-ink)}
+.check b{color:var(--viz-primary-deep)}
+.cell .v.sm{font-size:13.5px;font-family:ui-monospace,Menlo,monospace;font-weight:700;padding-top:3px}
+.cell .v.brk{color:var(--viz-accent)}
+.cell .v.add{color:var(--viz-green)}
+</style></head><body>
 
-  <div class="btns" role="group" aria-label="계약 버전">
-    <span class="lbl">버전</span>
-    <button id="v-v1" aria-pressed="false" onclick="setVer('v1')">v1</button>
-    <button id="v-v2" aria-pressed="true" onclick="setVer('v2')">v2</button>
-  </div>
-  <div class="btns" role="group" aria-label="펼칠 열 선택">
-    <span class="lbl">열</span>
-    <button id="c-CustomerID" aria-pressed="true" onclick="setCol('CustomerID')">CustomerID</button>
-    <button id="c-InvoiceDate" aria-pressed="false" onclick="setCol('InvoiceDate')">InvoiceDate</button>
-    <button id="c-UnitPrice" aria-pressed="false" onclick="setCol('UnitPrice')">UnitPrice</button>
-  </div>
+<div class="steps" role="group" aria-label="Choose column">
+  <span class="lbl">COLUMN</span>
+  <button id="c-CustomerID" aria-pressed="true" onclick="setCol('CustomerID')">CustomerID</button>
+  <button id="c-InvoiceDate" aria-pressed="false" onclick="setCol('InvoiceDate')">InvoiceDate</button>
+  <button id="c-UnitPrice" aria-pressed="false" onclick="setCol('UnitPrice')">UnitPrice</button>
+</div>
+<div class="steps" role="group" aria-label="Choose contract version">
+  <span class="lbl">VERSION</span>
+  <button id="v-v1" aria-pressed="true" onclick="setVer('v1')">v1</button>
+  <button id="v-v2" aria-pressed="false" onclick="setVer('v2')">v2</button>
+</div>
 
-  <svg id="svg" width="700" height="250" viewBox="0 0 700 250" aria-label="세 열의 계약 카드와 버전 diff"></svg>
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-accent)"></span>breaking change in v2</span>
+  <span><span class="sw" style="background:var(--viz-green)"></span>additive change in v2</span>
+</div>
 
-  <div class="diff">
-    <h2 id="diffTitle">계약 diff (v1 → v2)</h2>
-    <ul id="diffList"></ul>
+<div class="stage">
+  <div class="stagerow">
+    <div class="bare" aria-label="Bare column list from the dataframe">
+      <h3>WHAT df.dtypes GIVES YOU</h3>
+      <div class="colrow" id="l-CustomerID">CustomerID&nbsp;&nbsp;int64</div>
+      <div class="colrow" id="l-InvoiceDate">InvoiceDate&nbsp;datetime64</div>
+      <div class="colrow" id="l-UnitPrice">UnitPrice&nbsp;&nbsp;&nbsp;float64</div>
+    </div>
+    <div class="card" aria-live="polite">
+      <h3 id="cardTitle"></h3>
+      <div id="fields"></div>
+      <div class="check" id="check"></div>
+    </div>
   </div>
 </div>
 
+<div class="readout">
+  <div class="cell"><div class="k">DTYPE</div><div class="v sm" id="r-dtype"></div></div>
+  <div class="cell"><div class="k">NULLABLE</div><div class="v sm" id="r-null"></div></div>
+  <div class="cell"><div class="k">UNIT / TZ</div><div class="v sm" id="r-unit"></div></div>
+  <div class="cell"><div class="k">V1&rarr;V2 IMPACT</div><div class="v sm" id="r-impact"></div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
+var COLS=['CustomerID','InvoiceDate','UnitPrice'];
+// contract fixture; changed fields carry v1/v2 values + change kind (brk = breaking, add = additive)
+var FIELDS={
+  CustomerID:{dtype:'int64',
+    rows:[
+      {k:'meaning',v:'customer identifier'},
+      {k:'unit',v:'—'},
+      {k:'nullable',v1:'false',v2:'true',kind:'brk'},
+      {k:'alias',v1:'CustID',v2:'(removed)',kind:'brk'},
+      {k:'available at',v:'order time'},
+      {k:'sensitivity',v:'medium (pseudonymous)'}],
+    check:{v1:'assert df["CustomerID"].notna().all()',
+           v2:'assert df["CustomerID"].dtype == "Int64"  # nulls allowed'},
+    impact:'2 breaking',impactCls:'brk',
+    note:'Same name, same dtype in both versions — but v2 makes CustomerID nullable and removes the CustID alias. Both are breaking: consumers must handle null customers, and code reading the old alias fails.'},
+  InvoiceDate:{dtype:'datetime64',
+    rows:[
+      {k:'meaning',v:'invoice issue timestamp'},
+      {k:'unit',v1:'naive (no timezone)',v2:'UTC (tz-aware)',kind:'brk'},
+      {k:'nullable',v:'false'},
+      {k:'alias',v:'—'},
+      {k:'available at',v:'issue time'},
+      {k:'sensitivity',v:'low'}],
+    check:{v1:'assert df["InvoiceDate"].dtype == "datetime64[ns]"',
+           v2:'assert df["InvoiceDate"].dt.tz is not None  # UTC'},
+    impact:'1 breaking',impactCls:'brk',
+    note:'The dtype stays datetime64, yet v2 pins the timezone to UTC. Any consumer that assumed local naive timestamps now reads shifted times — a silent breaking change that no dtype check can catch.'},
+  UnitPrice:{dtype:'float64',
+    rows:[
+      {k:'meaning',v:'unit price of one item'},
+      {k:'unit',v1:'currency unspecified',v2:'GBP (explicit)',kind:'add'},
+      {k:'nullable',v:'false'},
+      {k:'alias',v:'—'},
+      {k:'available at',v:'order time'},
+      {k:'sensitivity',v:'low'}],
+    check:{v1:'assert (df["UnitPrice"] >= 0).all()',
+           v2:'assert (df["UnitPrice"] >= 0).all() and meta.currency == "GBP"'},
+    impact:'1 additive',impactCls:'add',
+    note:'v2 adds an explicit currency (GBP). This change is additive — nothing existing breaks — but it turns an unstated assumption into a rule a validator can enforce.'}
+};
+var col='CustomerID',ver='v1';
 
-  var COLS = ['CustomerID', 'InvoiceDate', 'UnitPrice'];
-  var ORDER = ['의미', '단위', 'nullable', '가용시점', '민감도'];
-
-  var FIELDS = {
-    CustomerID: { dtype: 'int64', attrs: {
-      '의미': '고객 식별자', '단위': '—',
-      'nullable': { v1: 'false', v2: 'true', sym: '~' },
-      '가용시점': '주문 시', '민감도': '중간(가명)' } },
-    InvoiceDate: { dtype: 'datetime64', attrs: {
-      '의미': '송장 발행일시',
-      '단위': { v1: 'naive(무시간대)', v2: 'UTC(tz 명시)', sym: '~' },
-      'nullable': 'false', '가용시점': '발행 시', '민감도': '낮음' } },
-    UnitPrice: { dtype: 'float64', attrs: {
-      '의미': '상품 단가',
-      '단위': { v1: '통화 미지정', v2: 'GBP(currency)', sym: '+' },
-      'nullable': 'false', '가용시점': '주문 시', '민감도': '낮음' } }
-  };
-
-  // v1 → v2 전체 diff (+/-/~), 색·기호 중복
-  var DIFFS = [
-    { sym: '~', cls: 'chg', text: 'CustomerID.nullable: false → true', impact: '깨지는 변경 — null 고객 처리 코드 필요' },
-    { sym: '~', cls: 'chg', text: 'InvoiceDate.단위: naive → UTC', impact: '시간대 변환 로직에 영향' },
-    { sym: '+', cls: 'add', text: 'UnitPrice.currency: (없음) → GBP', impact: '통화 가정 명시 — 환산 오류 예방' },
-    { sym: '−', cls: 'del', text: 'CustomerID.alias(CustID): 삭제', impact: '옛 컬럼명 참조 코드 깨짐' }
-  ];
-
-  var ver = 'v2', col = 'CustomerID';
-
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-  function attrVal(v) { return (v && typeof v === 'object') ? v[ver] : v; }
-  function attrSym(v) { return (v && typeof v === 'object') ? v.sym : null; }
-
-  var CARDX = { CustomerID: 8, InvoiceDate: 244, UnitPrice: 480 };
-  var CW = 210;
-
-  function draw() {
-    var svg = document.getElementById('svg');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-
-    COLS.forEach(function (c) {
-      var x = CARDX[c], F = FIELDS[c], sel = (c === col);
-      var h = sel ? 208 : 56;
-      svg.appendChild(el('rect', { x: x, y: 12, width: CW, height: h, rx: 5,
-        fill: sel ? 'var(--primary)' : 'var(--canvas)', 'fill-opacity': sel ? 0.05 : 1,
-        stroke: sel ? 'var(--primary)' : 'var(--hairline)', 'stroke-width': sel ? 1.6 : 1.1 }));
-      svg.appendChild(el('text', { x: x + 12, y: 32, 'font-size': 13, 'font-weight': 600,
-        fill: sel ? 'var(--primary)' : 'var(--ink)' }, c));
-      svg.appendChild(el('text', { x: x + 12, y: 48, 'font-size': 11, 'font-family': 'var(--mono)',
-        fill: 'var(--muted)' }, 'dtype: ' + F.dtype));
-
-      if (!sel) {
-        svg.appendChild(el('text', { x: x + 12, y: 64, 'font-size': 10, fill: 'var(--muted)' }, '클릭해 계약 펼치기'));
-        return;
-      }
-      // 계약 속성 행
-      ORDER.forEach(function (k, i) {
-        var y = 74 + i * 26;
-        var raw = F.attrs[k];
-        var val = attrVal(raw), sym = attrSym(raw);
-        var changed = !!sym;
-        if (changed) svg.appendChild(el('rect', { x: x + 4, y: y - 12, width: 3, height: 18,
-          fill: sym === '+' ? 'var(--ok)' : sym === '−' ? 'var(--warn)' : 'var(--primary)' }));
-        svg.appendChild(el('text', { x: x + 14, y: y, 'font-size': 11, fill: 'var(--muted)' }, k));
-        svg.appendChild(el('text', { x: x + 78, y: y, 'font-size': 11, 'font-family': 'var(--mono)',
-          fill: changed ? (sym === '+' ? 'var(--ok)' : sym === '−' ? 'var(--warn)' : 'var(--primary)') : 'var(--ink)' },
-          (changed ? sym + ' ' : '') + val));
-      });
-    });
-  }
-
-  function render() {
-    draw();
-    document.getElementById('diffTitle').textContent =
-      '계약 diff (v1 → v2) — 현재 표시: ' + ver;
-    document.getElementById('diffList').innerHTML = DIFFS.map(function (d) {
-      return '<li class="' + d.cls + '"><span class="sym">' + d.sym + '</span>' +
-        '<span>' + d.text + '</span><span class="impact">— ' + d.impact + '</span></li>';
+function val(r){return r.kind?(ver==='v1'?r.v1:r.v2):r.v;}
+function render(){
+  var F=FIELDS[col];
+  document.getElementById('cardTitle').innerHTML=
+    col+' <span class="ver">contract · '+ver+'</span>';
+  document.getElementById('fields').innerHTML=
+    '<div class="frow"><span class="fk">dtype</span><span class="fv">'+F.dtype+'</span></div>'+
+    F.rows.map(function(r){
+      var changed=!!r.kind;
+      var cls='frow'+(changed&&ver==='v2'?' '+r.kind:'');
+      var was=(changed&&ver==='v2')?' <span class="was">(v1: '+r.v1+')</span>':'';
+      return '<div class="'+cls+'"><span class="fk">'+r.k+'</span><span class="fv">'+
+        val(r)+'</span>'+was+'</div>';
     }).join('');
-    document.getElementById('v-v1').setAttribute('aria-pressed', ver === 'v1' ? 'true' : 'false');
-    document.getElementById('v-v2').setAttribute('aria-pressed', ver === 'v2' ? 'true' : 'false');
-    COLS.forEach(function (c) {
-      document.getElementById('c-' + c).setAttribute('aria-pressed', c === col ? 'true' : 'false');
-    });
-  }
-
-  function setVer(v) { ver = v; render(); }
-  function setCol(c) { col = c; render(); }
-  render();
+  document.getElementById('check').innerHTML=
+    '<b>executable check ('+ver+')</b><br>'+F.check[ver];
+  // readout
+  document.getElementById('r-dtype').textContent=F.dtype;
+  function findRow(k){for(var i=0;i<F.rows.length;i++)if(F.rows[i].k===k)return F.rows[i];return null;}
+  document.getElementById('r-null').textContent=val(findRow('nullable'));
+  document.getElementById('r-unit').textContent=val(findRow('unit'));
+  var imp=document.getElementById('r-impact');
+  imp.textContent=F.impact;imp.className='v sm '+F.impactCls;
+  document.getElementById('note').textContent=
+    'Viewing '+ver+'. '+F.note;
+  // button + list states
+  COLS.forEach(function(c){
+    document.getElementById('c-'+c).setAttribute('aria-pressed',c===col?'true':'false');
+    document.getElementById('l-'+c).className='colrow'+(c===col?' sel':'');});
+  document.getElementById('v-v1').setAttribute('aria-pressed',ver==='v1'?'true':'false');
+  document.getElementById('v-v2').setAttribute('aria-pressed',ver==='v2'?'true':'false');
+}
+function setCol(c){col=c;render();}
+function setVer(v){ver=v;render();}
+render();
 </script>
-</body>
-</html>
+</body></html>

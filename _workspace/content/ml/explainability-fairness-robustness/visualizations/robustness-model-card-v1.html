@@ -1,44 +1,81 @@
-<!-- robustness-model-card-v1 (section robustness-model-card). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="robustness_model_card_v1_root">
-<style>
-  #robustness_model_card_v1_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #robustness_model_card_v1_root *{box-sizing:border-box;}
-  #robustness_model_card_v1_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #robustness_model_card_v1_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #robustness_model_card_v1_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #robustness_model_card_v1_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #robustness_model_card_v1_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #robustness_model_card_v1_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #robustness_model_card_v1_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #robustness_model_card_v1_root table.cmp th,#robustness_model_card_v1_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #robustness_model_card_v1_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #robustness_model_card_v1_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #robustness_model_card_v1_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #robustness_model_card_v1_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>robustness 테스트 행렬</h2>
-<p class="sub">stress를 강도·영향·기대 동작·지표로 정리합니다. 시나리오를 선택하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">baseline</button><button data-i="1" aria-pressed="false">잡음</button><button data-i="2" aria-pressed="false">손상</button><button data-i="3" aria-pressed="false">단위</button><button data-i="4" aria-pressed="false">시간</button></div>
-<div class="content" id="robustness_model_card_v1_root_c"></div>
-<div class="cap" id="robustness_model_card_v1_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<table class=\"cmp\"><thead><tr><th>stress</th><th>강도</th><th>영향 특징</th><th>기대 동작</th><th>AUC 하락</th></tr></thead><tbody><tr class=\"hi\"><td>baseline</td><td>—</td><td>—</td><td>기준</td><td>0.000</td></tr><tr><td>가우시안 잡음</td><td>σ=2.0</td><td>전체</td><td>완만한 하락</td><td>0.059</td></tr><tr><td>특징 손상(roll)</td><td>1개 열</td><td>f7</td><td>정렬 파괴</td><td>0.135</td></tr><tr><td>단위 변경</td><td>×10</td><td>1개 열</td><td>스케일 왜곡</td><td>측정 필요</td></tr><tr><td>시간 shift</td><td>+1분기</td><td>시계열</td><td>분포 이동</td><td>측정 필요</td></tr></tbody></table>",c:"baseline은 stress 없는 기준 성능입니다."},{h:"<table class=\"cmp\"><thead><tr><th>stress</th><th>강도</th><th>영향 특징</th><th>기대 동작</th><th>AUC 하락</th></tr></thead><tbody><tr><td>baseline</td><td>—</td><td>—</td><td>기준</td><td>0.000</td></tr><tr class=\"hi\"><td>가우시안 잡음</td><td>σ=2.0</td><td>전체</td><td>완만한 하락</td><td>0.059</td></tr><tr><td>특징 손상(roll)</td><td>1개 열</td><td>f7</td><td>정렬 파괴</td><td>0.135</td></tr><tr><td>단위 변경</td><td>×10</td><td>1개 열</td><td>스케일 왜곡</td><td>측정 필요</td></tr><tr><td>시간 shift</td><td>+1분기</td><td>시계열</td><td>분포 이동</td><td>측정 필요</td></tr></tbody></table>",c:"가우시안 잡음(σ=2.0)에서는 AUC가 0.059 하락합니다."},{h:"<table class=\"cmp\"><thead><tr><th>stress</th><th>강도</th><th>영향 특징</th><th>기대 동작</th><th>AUC 하락</th></tr></thead><tbody><tr><td>baseline</td><td>—</td><td>—</td><td>기준</td><td>0.000</td></tr><tr><td>가우시안 잡음</td><td>σ=2.0</td><td>전체</td><td>완만한 하락</td><td>0.059</td></tr><tr class=\"hi\"><td>특징 손상(roll)</td><td>1개 열</td><td>f7</td><td>정렬 파괴</td><td>0.135</td></tr><tr><td>단위 변경</td><td>×10</td><td>1개 열</td><td>스케일 왜곡</td><td>측정 필요</td></tr><tr><td>시간 shift</td><td>+1분기</td><td>시계열</td><td>분포 이동</td><td>측정 필요</td></tr></tbody></table>",c:"특징 손상은 정렬을 깨 AUC가 0.135 하락합니다 — 같은 모델도 시나리오마다 실패가 다릅니다."},{h:"<table class=\"cmp\"><thead><tr><th>stress</th><th>강도</th><th>영향 특징</th><th>기대 동작</th><th>AUC 하락</th></tr></thead><tbody><tr><td>baseline</td><td>—</td><td>—</td><td>기준</td><td>0.000</td></tr><tr><td>가우시안 잡음</td><td>σ=2.0</td><td>전체</td><td>완만한 하락</td><td>0.059</td></tr><tr><td>특징 손상(roll)</td><td>1개 열</td><td>f7</td><td>정렬 파괴</td><td>0.135</td></tr><tr class=\"hi\"><td>단위 변경</td><td>×10</td><td>1개 열</td><td>스케일 왜곡</td><td>측정 필요</td></tr><tr><td>시간 shift</td><td>+1분기</td><td>시계열</td><td>분포 이동</td><td>측정 필요</td></tr></tbody></table>",c:"단위 변경은 스케일을 왜곡하는 체계적 shift입니다."},{h:"<table class=\"cmp\"><thead><tr><th>stress</th><th>강도</th><th>영향 특징</th><th>기대 동작</th><th>AUC 하락</th></tr></thead><tbody><tr><td>baseline</td><td>—</td><td>—</td><td>기준</td><td>0.000</td></tr><tr><td>가우시안 잡음</td><td>σ=2.0</td><td>전체</td><td>완만한 하락</td><td>0.059</td></tr><tr><td>특징 손상(roll)</td><td>1개 열</td><td>f7</td><td>정렬 파괴</td><td>0.135</td></tr><tr><td>단위 변경</td><td>×10</td><td>1개 열</td><td>스케일 왜곡</td><td>측정 필요</td></tr><tr class=\"hi\"><td>시간 shift</td><td>+1분기</td><td>시계열</td><td>분포 이동</td><td>측정 필요</td></tr></tbody></table>",c:"시간 shift는 분포 이동으로, 무작위 잡음과 다른 방향의 실패를 만듭니다."}];
-  var root=document.getElementById("robustness_model_card_v1_root");
-  var c=document.getElementById("robustness_model_card_v1_root_c");
-  var cap=document.getElementById("robustness_model_card_v1_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: show a robustness test matrix where each stress type (noise, feature roll, unit change, time shift) has its own strength, scope and measured AUC drop, and unmeasured cells stay visibly unmeasured. Data: hardcoded fixture, deterministic; no randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Robustness test matrix</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Stress testing</div>
+<h1>Robustness test matrix</h1>
+<div class="steps" id="tabs" role="group" aria-label="stress scenario"></div>
+<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="AUC drop per stress type"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">strength</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">affected features</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">expected behavior</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">AUC drop</div><div class="v" id="r3">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+var ROWS=[
+ ["gaussian noise","sigma = 2.0","all features","gradual decline",0.059],
+ ["feature roll (f7)","roll 1 column","f7 only","alignment broken",0.135],
+ ["unit change","x10 on 1 column","1 column","scale distortion",-1],
+ ["time shift","+1 quarter","time order","distribution shift",-1]];
+var NOTES=[
+ "Mean-zero noise at sigma 2.0 costs 0.059 AUC - a gradual, roughly uniform degradation across all features.",
+ "Rolling column f7 breaks row alignment: 0.135 AUC lost, the largest measured drop. Same model, different failure mode.",
+ "A x10 unit change distorts scale systematically. Its drop is not measured yet - the matrix keeps that gap visible instead of guessing.",
+ "A +1 quarter time shift moves the whole distribution. Unmeasured cells stay labeled, never assumed to be safe."];
+var t=document.getElementById('tabs');
+["noise","roll f7","unit x10","time shift"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+function bx(d){return 170+d/0.16*480}
+function render(k){
+ var g='<text x="8" y="18" font-size="11" font-weight="700" fill="var(--viz-muted)">AUC drop vs baseline (baseline drop = 0.000)</text>';
+ [0,0.05,0.10,0.15].forEach(function(d){var x=bx(d);
+  g+='<line x1="'+x+'" y1="26" x2="'+x+'" y2="192" stroke="var(--viz-hairline)" stroke-width="1"/>'
+   +'<text x="'+x+'" y="24" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)">'+d.toFixed(2)+'</text>';});
+ g+='<line x1="170" y1="26" x2="170" y2="192" stroke="var(--viz-ink)" stroke-width="1.5"/>';
+ ROWS.forEach(function(r,i){var yc=48+i*40,sel=i===k,drop=r[4];
+  g+='<text x="8" y="'+(yc+4)+'" font-size="12" font-weight="'+(sel?'800':'600')+'" fill="'+(sel?'var(--viz-ink)':'var(--viz-muted)')+'">'+r[0]+'</text>';
+  if(drop>=0){var w=drop/0.16*480;
+   g+='<rect x="170" y="'+(yc-11)+'" width="'+w+'" height="22" rx="3" fill="'+(sel?'var(--viz-accent)':'var(--viz-primary-soft)')+'"/>'
+    +'<text x="'+(176+w)+'" y="'+(yc+4)+'" font-size="12" font-weight="'+(sel?'900':'600')+'" fill="'+(sel?'var(--viz-accent)':'var(--viz-muted)')+'">'+drop.toFixed(3)+'</text>';}
+  else{
+   g+='<rect x="170" y="'+(yc-11)+'" width="130" height="22" rx="3" fill="none" stroke="'+(sel?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="1.5" stroke-dasharray="5 4"/>'
+    +'<text x="308" y="'+(yc+4)+'" font-size="11.5" font-weight="'+(sel?'800':'600')+'" fill="'+(sel?'var(--viz-accent)':'var(--viz-muted)')+'">not measured</text>';}});
+ document.getElementById('g').innerHTML=g;
+ var r=ROWS[k];
+ document.getElementById('r0').textContent=r[1];
+ document.getElementById('r1').textContent=r[2];
+ document.getElementById('r2').textContent=r[3];
+ var d=document.getElementById('r3');
+ d.textContent=r[4]>=0?r[4].toFixed(3):'n/a';
+ d.style.color='var(--viz-accent)';
+ document.getElementById('story').textContent=NOTES[k];
+}
+t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');
+render(0);})();</script></body></html>

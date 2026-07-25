@@ -16,8 +16,8 @@ import numpy as np
 plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["axes.unicode_minus"] = False
 
-CANVAS = "#ffffff"; INK = "#1a1a1a"; PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"; MUTED = "#6b7280"; FAINT = "#d3d8e0"
+CANVAS = "#ffffff"; INK = "#37352f"; PRIMARY = "#2a6fdb"; PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"; MUTED = "#787774"; FAINT = "#D3D1CB"
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "time-circle"
 
@@ -37,7 +37,7 @@ def render(state):
                      fontsize=17, fontweight="bold", color=INK, y=0.95)
         ax.bar(HOURS, DEMAND, width=0.7, color=PRIMARY_FILL, edgecolor=PRIMARY, linewidth=1.6, zorder=2)
         for h in (23, 0):
-            ax.bar(h, DEMAND[h], width=0.7, color="#fce4cf", edgecolor=ORANGE, linewidth=2.4, zorder=3)
+            ax.bar(h, DEMAND[h], width=0.7, color="#f8e8d4", edgecolor=ORANGE, linewidth=2.4, zorder=3)
         ax.annotate("", xy=(23, 56), xytext=(0, 56),
                     arrowprops=dict(arrowstyle="<->", color=ORANGE, lw=2.2))
         ax.text(11.5, 58, "distance 23 on the line", ha="center", color=ORANGE,

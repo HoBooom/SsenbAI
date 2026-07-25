@@ -107,3 +107,7 @@
 3. **전 시각자료 frames 채택**(SVG 0). 자료 설계 중 대시보드형(V8-28)·실험실형(V8-24)·게이트형(V8-31)은 조작-반응 성격이 있으나 결정론·품질 위해 상태 프레임으로 표현. 인터랙티브 SVG 승격이 필요하면 검수 후 재작업 가능.
 4. **블록 statement-line 정규화**(위 §블록 계약) — 자료의 서브식 slots를 라인 단위로 통일. 학습 경험상 라인 배치가 적절한지 검수 확인 요망(레퍼런스 numpy-tensor-sense와 동일 방식).
 5. 시각자료 프레임은 교육 schematic(합성 예시 값·seed 고정)이며 실제 WDBC/Adult 행이 아님 — dataset-cards만 공개 metadata(연도·라이선스·행수) 표기.
+
+## v2 표준 개선 (2026-07-24)
+
+tools/viz DESIGN.md v2 기준으로 레슨을 재정비했다. _bagviz.py의 구팔레트 상수(#1a1a1a·#0066cc·#e8730c 계열)를 v2 Paper & Ink 팔레트(#37352f·#2a6fdb·#e07b16 계열)로 치환하고 frames 31종 75장을 클라우드에서 전량 재렌더해 교체했다. 이 레슨에는 인터랙티브 HTML 항목이 없어 sandbox 보강 대상은 없었고, index.json frames 참조와 재렌더 산출물 75장이 1:1로 일치함을 검증했다. 본문 차분 결과 10장 md에는 '주경로와 심화' 콜아웃·(심화) 소제목이 없어 concept.json 이식 대상이 0절이었다. 프론트(src/content·public frames) 동기화 및 content_version 2 반영.

@@ -1,156 +1,50 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>release gate pipeline — 하나의 필수 게이트만 실패해도 배포 보류</title>
-<style>
-  :root {
-    --canvas: #ffffff; --ink: #1d1d1f; --primary: #0066cc; --primary-fill: #dbe9fb;
-    --orange: #e8730c; --orange-fill: #fce4cf; --muted: #6b7280; --faint: #d3d8e0;
-    --hair: #e0e0e0; --ok: #2e7d5b; --warn: #c0392b;
-    --font: system-ui, -apple-system, "SF Pro Text", Inter, "Pretendard", sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: 12px 16px; max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 16px; font-weight: 700; margin: 0 0 3px; }
-  p.sub { font-size: 12px; color: var(--muted); margin: 0 0 8px; line-height: 1.4; }
-  .tog { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
-  .tog .lbl { font-size: 11px; color: var(--muted); }
-  .tbtn { font-family: var(--font); font-size: 11px; padding: 5px 10px; border-radius: 4px;
-    border: 1px solid var(--hair); background: var(--canvas); cursor: pointer; display: flex; gap: 6px; align-items: center; }
-  .tbtn .st { font-family: var(--mono); font-weight: 700; }
-  .tbtn.pass { border-color: var(--ok); color: var(--ok); }
-  .tbtn.fail { border-color: var(--warn); color: var(--warn); background: #fbeeec; }
-  svg { display: block; width: 100%; height: auto; }
-  .verdict { margin-top: 6px; padding: 8px 11px; border-radius: 6px; font-size: 13px; font-weight: 700; }
-  .verdict.go { background: #f1faf5; border: 1px solid var(--ok); color: var(--ok); }
-  .verdict.hold { background: #fbeeec; border: 1px solid var(--warn); color: var(--warn); }
-  .detail { margin-top: 8px; border: 1px solid var(--hair); border-radius: 6px; padding: 8px 11px; font-size: 12px; line-height: 1.5; }
-  .detail h3 { font-size: 12.5px; margin: 0 0 4px; }
-  .detail .row { margin-bottom: 3px; } .detail .lab { color: var(--muted); }
-  .st-pass { color: var(--ok); font-weight: 700; } .st-fail { color: var(--warn); font-weight: 700; }
-  .st-block { color: var(--muted); font-weight: 700; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>성공 계약 릴리스 게이트 — 필수 게이트 하나만 실패해도 <span style="color:var(--warn)">배포 보류</span></h1>
-  <p class="sub">네 항목(성능·지연시간·비용·공정성)을 통과/실패로 바꿔 보세요. 평균 점수가 좋아도
-    <b>필수 게이트 하나가 실패하면</b> 그 지점에서 파이프라인이 멈추고 이후 단계는 잠깁니다.
-    게이트를 클릭하면 요구 증거와 실패 시 되돌아갈 단계가 나옵니다.</p>
-
-  <div class="tog" role="group" aria-label="게이트 항목 통과/실패 토글">
-    <span class="lbl">항목 토글</span>
-    <button id="t-성능"   class="tbtn pass" onclick="tog('성능')">성능 <span class="st">PASS</span></button>
-    <button id="t-지연시간" class="tbtn pass" onclick="tog('지연시간')">지연시간 <span class="st">PASS</span></button>
-    <button id="t-비용"   class="tbtn pass" onclick="tog('비용')">비용 <span class="st">PASS</span></button>
-    <button id="t-공정성"  class="tbtn pass" onclick="tog('공정성')">공정성 <span class="st">PASS</span></button>
-  </div>
-
-  <svg id="pipe" viewBox="0 0 720 130" role="img" aria-label="6단계 릴리스 게이트 파이프라인"></svg>
-
-  <div class="verdict" id="verdict"></div>
-  <div class="detail" id="detail"></div>
-</div>
-
-<script>
-  var NS = 'http://www.w3.org/2000/svg';
-  var toggles = { '성능': true, '지연시간': true, '비용': true, '공정성': true };
-  var GATES = [
-    { name: '데이터 준비', req: [], ev: '스키마·가용시점·라벨 누수 점검 통과', ret: '데이터 계약 수정 후 재시작' },
-    { name: '기준선 통과', req: ['성능'], ev: '후보 성능 > 가장 좋은 단순 기준선', ret: '모델·피처 개선 단계로 복귀' },
-    { name: '하위 집단 점검', req: ['공정성'], ev: '하위 집단 recall 격차 ≤ 기준, 소표본 집단 없음', ret: '데이터 보강·재라벨 단계로 복귀' },
-    { name: '운영 제약 통과', req: ['지연시간', '비용'], ev: 'p95 지연 ≤ SLA, 건당 비용 ≤ 예산', ret: '최적화·캐싱·배치 처리 단계로 복귀' },
-    { name: '사람 승인', req: [], manual: true, ev: '검수자 사인오프(자동 통과 아님)', ret: '실패한 이전 게이트로 복귀' },
-    { name: '제한 배포', req: [], terminal: true, ev: '카나리아 소규모 노출 + 롤백 준비', ret: '보류 시 배포하지 않음' }
-  ];
-  var selected = 2;
-
-  function el(n, a, t) { var e = document.createElementNS(NS, n);
-    for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; return e; }
-
-  // returns array of statuses: 'pass' | 'fail' | 'block', and first-fail index
-  function evaluate() {
-    var st = [], failedAt = -1;
-    for (var i = 0; i < GATES.length; i++) {
-      if (failedAt !== -1) { st.push('block'); continue; }
-      var g = GATES[i], ok = true;
-      for (var j = 0; j < g.req.length; j++) if (!toggles[g.req[j]]) ok = false;
-      // manual & terminal gates pass if reached (all upstream passed)
-      st.push(ok ? 'pass' : 'fail');
-      if (!ok) failedAt = i;
-    }
-    return { st: st, failedAt: failedAt };
-  }
-
-  function draw(ev) {
-    var svg = document.getElementById('pipe');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var n = GATES.length, W = 108, H = 62, gap = (720 - n * W) / (n - 1), y = 20;
-    for (var i = 0; i < n; i++) {
-      var x = i * (W + gap), s = ev.st[i], sel = (i === selected);
-      var stroke = s === 'pass' ? 'var(--primary)' : s === 'fail' ? 'var(--warn)' : 'var(--faint)';
-      var fill = s === 'pass' ? 'var(--primary-fill)' : s === 'fail' ? '#fbeeec' : '#f4f5f7';
-      if (i === n - 1 && s === 'pass') { stroke = 'var(--ok)'; fill = '#e9f6ef'; }
-      // connector
-      if (i > 0) {
-        var px = x - gap, prevOk = ev.st[i - 1] === 'pass';
-        svg.appendChild(el('line', { x1: px, y1: y + H / 2, x2: x, y2: y + H / 2,
-          stroke: prevOk ? 'var(--primary)' : 'var(--faint)', 'stroke-width': prevOk ? 2.4 : 1.4,
-          'stroke-dasharray': prevOk ? '0' : '4 3' }));
-      }
-      var g = document.createElementNS(NS, 'g');
-      g.setAttribute('style', 'cursor:pointer'); g.setAttribute('tabindex', '0');
-      (function (idx) { g.addEventListener('click', function () { selected = idx; render(); }); })(i);
-      g.appendChild(el('rect', { x: x, y: y, width: W, height: H, rx: 6, fill: fill,
-        stroke: stroke, 'stroke-width': sel ? 3.4 : 2 }));
-      g.appendChild(el('text', { x: x + W / 2, y: y + 8, 'font-size': 9, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-family': 'var(--mono)' }, 'gate ' + (i + 1)));
-      g.appendChild(el('text', { x: x + W / 2, y: y + 26, 'font-size': 12.5, 'text-anchor': 'middle', fill: 'var(--ink)', 'font-weight': 700 }, GATES[i].name));
-      var badge = s === 'pass' ? '✓ 통과' : s === 'fail' ? '✕ 실패' : '⊘ 잠김';
-      var bcol = s === 'pass' ? (i === n - 1 ? 'var(--ok)' : 'var(--primary)') : s === 'fail' ? 'var(--warn)' : 'var(--muted)';
-      g.appendChild(el('text', { x: x + W / 2, y: y + 46, 'font-size': 11, 'text-anchor': 'middle', fill: bcol, 'font-weight': 700 }, badge));
-      var reqTxt = GATES[i].req.length ? GATES[i].req.join('·') : (GATES[i].manual ? '사람' : (GATES[i].terminal ? '최종' : '전제'));
-      g.appendChild(el('text', { x: x + W / 2, y: y + 58, 'font-size': 8.5, 'text-anchor': 'middle', fill: 'var(--muted)' }, reqTxt));
-      svg.appendChild(g);
-    }
-  }
-
-  function render() {
-    var ev = evaluate();
-    // toggle buttons
-    ['성능', '지연시간', '비용', '공정성'].forEach(function (k) {
-      var b = document.getElementById('t-' + k), on = toggles[k];
-      b.className = 'tbtn ' + (on ? 'pass' : 'fail');
-      b.querySelector('.st').textContent = on ? 'PASS' : 'FAIL';
-    });
-    draw(ev);
-    var v = document.getElementById('verdict');
-    if (ev.failedAt === -1) {
-      v.className = 'verdict go';
-      v.textContent = '✓ 제한 배포 승인 — 모든 필수 게이트 통과 (카나리아 시작)';
-    } else {
-      v.className = 'verdict hold';
-      var nPass = ev.st.filter(function (s) { return s === 'pass'; }).length;
-      v.textContent = '✕ 배포 보류 — “' + GATES[ev.failedAt].name + '”에서 정지. ' +
-        nPass + '/' + GATES.length + ' 게이트가 통과여도 필수 하나가 실패하면 배포하지 않습니다.';
-    }
-    // detail panel for selected gate
-    var g = GATES[selected], s = ev.st[selected];
-    var stTxt = s === 'pass' ? '<span class="st-pass">통과</span>' :
-                s === 'fail' ? '<span class="st-fail">실패</span>' : '<span class="st-block">잠김(상류 실패로 미도달)</span>';
-    document.getElementById('detail').innerHTML =
-      '<h3>gate ' + (selected + 1) + ' · ' + g.name + ' — ' + stTxt + '</h3>' +
-      '<div class="row"><span class="lab">요구 조건:</span> ' + (g.req.length ? g.req.join(', ') + ' 항목 통과' : (g.manual ? '검수자 수동 승인' : (g.terminal ? '앞선 모든 게이트 통과' : '데이터 전제 통과'))) + '</div>' +
-      '<div class="row"><span class="lab">필요 증거:</span> ' + g.ev + '</div>' +
-      '<div class="row"><span class="lab">실패 시 복귀:</span> ' + g.ret + '</div>';
-  }
-
-  function tog(k) { toggles[k] = !toggles[k]; render(); }
-  render();
-</script>
-</body>
-</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Release gate pipeline</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(1,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+</style></head><body><div class="steps" id="tabs" role="group"></div>
+<div class="stage"><svg viewBox="0 0 700 120" role="img" aria-label="four release gates"><g id="g"></g></svg></div>
+<div class="readout" style="grid-template-columns:1fr"><div class="cell"><div class="k">decision</div><div class="v" id="d">-</div></div></div>
+<p class="note" id="story"></p>
+<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+(function(){
+var GATES=[["beats best baseline",true],["worst slice acceptable",true],["cost at threshold ok",true],["rollback plan ready",true]];
+var st=[true,true,true,true];
+var t=document.getElementById('tabs');
+GATES.forEach(function(gt,i){var b=document.createElement('button');b.textContent=gt[0]+': PASS';
+ b.onclick=function(){st[i]=!st[i];b.textContent=gt[0]+': '+(st[i]?'PASS':'FAIL');render();};t.appendChild(b);});
+function render(){var g='';var x=10;
+ GATES.forEach(function(gt,i){var ok=st[i];
+  g+='<rect x="'+x+'" y="30" width="150" height="54" rx="3" fill="'+(ok?'rgba(31,157,118,.12)':'var(--viz-accent-soft)')+'" stroke="'+(ok?'var(--viz-green)':'var(--viz-accent)')+'" stroke-width="2"/>'
+  +'<text x="'+(x+75)+'" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--viz-ink)">GATE '+(i+1)+'</text>'
+  +'<text x="'+(x+75)+'" y="70" text-anchor="middle" font-size="11" font-weight="900" fill="'+(ok?'var(--viz-green)':'var(--viz-accent)')+'">'+(ok?'PASS':'FAIL')+'</text>';
+  if(i<3)g+='<line x1="'+(x+150)+'" y1="57" x2="'+(x+170)+'" y2="57" stroke="var(--viz-ink)" stroke-width="2"/>';
+  x+=170;});
+ document.getElementById('g').innerHTML=g;
+ var pass=st.every(Boolean),d=document.getElementById('d');
+ d.textContent=pass?'SHIP (to limited rollout)':'HOLD - fix the failing gate';
+ d.style.color=pass?'var(--viz-green)':'var(--viz-accent)';
+ document.getElementById('story').textContent='Gates are sequential vetoes, not a scoreboard: one FAIL holds the release even if the average looks great. Click any gate to flip it.';}
+render();})();</script></body></html>

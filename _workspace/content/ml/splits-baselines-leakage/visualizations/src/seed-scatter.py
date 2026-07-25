@@ -24,10 +24,10 @@ plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
-INK = "#1a1a1a"
-PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"; ORANGE_FILL = "#fce4cf"
-MUTED = "#6b7280"; FAINT = "#d3d8e0"
+INK = "#37352f"
+PRIMARY = "#2a6fdb"; PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"; ORANGE_FILL = "#f8e8d4"
+MUTED = "#787774"; FAINT = "#D3D1CB"
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "seed-scatter"
 
@@ -73,7 +73,7 @@ def render(state):
     ytop, ybot = yrow(0) + 0.35, yrow(9) - 0.35
 
     # +/- std band + mean line
-    band_col = ORANGE_FILL if not best else "#eeeeee"
+    band_col = ORANGE_FILL if not best else "#E9E9E7"
     mean_col = PRIMARY if not best else FAINT
     if not best:
         x_lo, x_hi = mx(MEAN - STD), mx(MEAN + STD)

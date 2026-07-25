@@ -1,181 +1,141 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>annotator 불일치 행렬 — 전체 합의율이 높아도 경계에서 기준이 흔들린다</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --ok: #2e7d5b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .controls { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 var(--s2); align-items: center; }
-  .controls .lbl { font-size: 11px; color: var(--muted); margin-right: 4px; }
-  button { font-family: inherit; font-size: 12px; padding: 6px 12px; border: 1px solid var(--hairline);
-    background: var(--canvas); color: var(--ink); border-radius: 4px; cursor: pointer; }
-  button.active { border-color: var(--primary); background: var(--primary); color: #fff; }
-  svg { display: block; }
-  .cellbtn { cursor: pointer; }
-  table.a11y { border-collapse: collapse; font-size: 12px; margin-top: var(--s2); width: 100%; }
-  table.a11y caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  table.a11y th, table.a11y td { border: 1px solid var(--hairline); padding: 5px 8px; text-align: center; }
-  table.a11y th { font-weight: 600; background: rgba(0,0,0,0.02); }
-  .flex { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: flex-start; }
-  .examples { flex: 1 1 300px; min-width: 280px; }
-  .examples h2 { font-size: 13px; font-weight: 600; margin: 0 0 var(--s1); }
-  .card { border: 1px solid var(--hairline); border-radius: 5px; padding: 8px 10px; margin-bottom: 8px; font-size: 12px; }
-  .card .mask { color: var(--muted); font-family: var(--mono); font-size: 11px; }
-  .card .why { color: var(--warn); margin-top: 4px; font-size: 11px; }
-  .agree { font-size: 12px; color: var(--muted); margin-top: 6px; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>annotator 불일치 행렬</h1>
-  <p class="sub">annotator A와 B의 판정을 교차한 confusion matrix입니다. 전체 합의율이 높아도 <b>spam 경계</b>나 특정 <b>slice</b>에서는 불일치가 몰릴 수 있습니다. 대각선 밖(빨강) 칸을 누르면 가림 처리된 사례가 열립니다.</p>
-
-  <div class="controls" role="group" aria-label="slice 선택">
-    <span class="lbl">slice</span>
-    <button id="s-all" class="active" aria-pressed="true">전체</button>
-    <button id="s-src" aria-pressed="false">출처(새 발신처)</button>
-    <button id="s-len" aria-pressed="false">길이(짧은 문자)</button>
-  </div>
-
-  <div class="flex">
-    <svg id="viz" width="360" height="260" viewBox="0 0 360 260" role="img"
-         aria-label="annotator A 세로 annotator B 가로 2x2 불일치 행렬">
-      <text x="180" y="16" text-anchor="middle" font-size="12" font-weight="600" fill="#1d1d1f">annotator B →</text>
-      <text x="16" y="140" font-size="12" font-weight="600" fill="#1d1d1f" transform="rotate(-90 16 140)">annotator A →</text>
-      <text x="150" y="46" text-anchor="middle" font-size="11" fill="#7a7a7a">B: spam</text>
-      <text x="250" y="46" text-anchor="middle" font-size="11" fill="#7a7a7a">B: ham</text>
-      <text x="52" y="90" text-anchor="middle" font-size="11" fill="#7a7a7a" transform="rotate(-90 52 90)">A: spam</text>
-      <text x="52" y="180" text-anchor="middle" font-size="11" fill="#7a7a7a" transform="rotate(-90 52 180)">A: ham</text>
-      <!-- 4 cells: ss, sh, hs, hh -->
-      <g id="cellSS" class="cellbtn" role="button" tabindex="0" aria-label="A spam B spam 일치">
-        <rect x="100" y="52" width="100" height="76" rx="4" fill="#0066cc" fill-opacity="0.10" stroke="#0066cc" stroke-width="1.2"/>
-        <text id="nSS" x="150" y="96" text-anchor="middle" font-size="20" font-weight="700" fill="#0066cc">6</text>
-      </g>
-      <g id="cellSH" class="cellbtn" role="button" tabindex="0" aria-label="A spam B ham 불일치 — 클릭하여 사례 보기">
-        <rect x="200" y="52" width="100" height="76" rx="4" fill="#b23b3b" fill-opacity="0.10" stroke="#b23b3b" stroke-width="1.2"/>
-        <text id="nSH" x="250" y="96" text-anchor="middle" font-size="20" font-weight="700" fill="#b23b3b">3</text>
-      </g>
-      <g id="cellHS" class="cellbtn" role="button" tabindex="0" aria-label="A ham B spam 불일치 — 클릭하여 사례 보기">
-        <rect x="100" y="128" width="100" height="76" rx="4" fill="#b23b3b" fill-opacity="0.10" stroke="#b23b3b" stroke-width="1.2"/>
-        <text id="nHS" x="150" y="172" text-anchor="middle" font-size="20" font-weight="700" fill="#b23b3b">2</text>
-      </g>
-      <g id="cellHH" class="cellbtn" role="button" tabindex="0" aria-label="A ham B ham 일치">
-        <rect x="200" y="128" width="100" height="76" rx="4" fill="#0066cc" fill-opacity="0.10" stroke="#0066cc" stroke-width="1.2"/>
-        <text id="nHH" x="250" y="172" text-anchor="middle" font-size="20" font-weight="700" fill="#0066cc">19</text>
-      </g>
-      <text id="agreeSvg" x="180" y="232" text-anchor="middle" font-size="12" fill="#7a7a7a">전체 합의율 83.3% · 총 30건</text>
-    </svg>
-
-    <div class="examples">
-      <h2 id="exHead">불일치 셀을 선택하세요</h2>
-      <div id="exBody"><p class="sub" style="margin:0">빨강 칸(대각선 밖)을 누르면 해당 불일치 사례 카드가 가림 처리로 열립니다.</p></div>
+<!-- purpose: show that high overall annotator agreement can hide disagreement concentrated in specific slices, with a drawer of masked boundary cases behind each off-diagonal cell | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Annotator disagreement matrix</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.flexrow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.mx{flex:0 0 300px}.mx svg{width:300px}
+.drawer{flex:1 1 280px;min-width:260px}
+.drawer h2{font-size:12.5px;font-weight:800;margin:0 0 6px}
+.dcard{border:1px solid var(--viz-hairline);border-radius:4px;padding:7px 9px;margin-bottom:6px;font-size:11.5px;line-height:1.45}
+.dcard .m{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--viz-muted)}
+.dcard .why{margin-top:3px;color:var(--viz-ink)}
+.dcard .why b{color:var(--viz-accent)}
+.dmeta{font-size:11px;color:var(--viz-muted)}
+.mcell{cursor:pointer}
+</style></head><body>
+<div class="steps" role="group" aria-label="Slice selection">
+  <button data-k="all" aria-pressed="true">All items</button>
+  <button data-k="src" aria-pressed="false">Slice: new senders</button>
+  <button data-k="len" aria-pressed="false">Slice: short messages</button>
+</div>
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-primary)"></span>Agreement (diagonal)</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>Disagreement (click to open drawer)</span>
+</div>
+<div class="stage">
+  <div class="flexrow">
+    <div class="mx">
+      <svg id="mx" viewBox="0 0 300 250" role="img"
+        aria-label="Two by two matrix of annotator A labels against annotator B labels; diagonal cells agree, off-diagonal cells disagree"></svg>
+    </div>
+    <div class="drawer">
+      <h2 id="dHead">Boundary-case drawer</h2>
+      <div id="dBody"></div>
     </div>
   </div>
-
-  <table class="a11y">
-    <caption>slice별 불일치 행렬 (annotator A 행 × B 열, 합계 30건) 및 합의율</caption>
-    <thead><tr><th>slice</th><th>A:spam·B:spam</th><th>A:spam·B:ham</th><th>A:ham·B:spam</th><th>A:ham·B:ham</th><th>합의율</th></tr></thead>
-    <tbody id="mtable"></tbody>
-  </table>
 </div>
-
+<div class="readout">
+  <div class="cell"><div class="k">AGREEMENT RATE</div><div class="v" id="rA">83.3%</div></div>
+  <div class="cell"><div class="k">DISAGREEMENTS / 30</div><div class="v" id="rD">5</div></div>
+  <div class="cell"><div class="k">HOTSPOT CELL</div><div class="v" id="rH" style="font-size:15px">A:spam / B:ham</div></div>
+</div>
+<p class="note" id="note"></p>
 <script>
-  // 세 slice의 카운트: [ss, sh, hs, hh], 각 합 30
-  var SLICES = {
-    all: { name: '전체', c: [6, 3, 2, 19] },
-    src: { name: '출처(새 발신처)', c: [4, 5, 4, 17] },
-    len: { name: '길이(짧은 문자)', c: [5, 2, 1, 22] }
-  };
-  // 불일치 셀별 가림 처리된 교육용 사례 (개인정보 없음)
-  var EXAMPLES = {
-    SH: [
-      { m: '[가림] 회원 등급 …혜택 링크 …', why: 'A는 광고성으로 spam, B는 요청 알림으로 ham 판정' },
-      { m: '[가림] 이벤트 당첨 …확인 …', why: '동의 맥락 해석 차이로 경계에서 갈림' }
-    ],
-    HS: [
-      { m: '[가림] 배송 지연 …보상 쿠폰 …', why: 'A는 정상 알림으로 ham, B는 쿠폰 유도로 spam 판정' },
-      { m: '[가림] 설문 참여 …상품 증정 …', why: '유인 문구 강도 판단 차이' }
-    ]
-  };
-
-  var cur = 'all';
-  var openCell = null;
-
-  function agreePct(c) { return ((c[0] + c[3]) / 30 * 100); }
-
-  function render() {
-    var c = SLICES[cur].c;
-    document.getElementById('nSS').textContent = c[0];
-    document.getElementById('nSH').textContent = c[1];
-    document.getElementById('nHS').textContent = c[2];
-    document.getElementById('nHH').textContent = c[3];
-    document.getElementById('agreeSvg').textContent =
-      '전체 합의율 ' + agreePct(c).toFixed(1) + '% · 총 30건 · slice: ' + SLICES[cur].name;
-    setBtn('s-all', cur === 'all'); setBtn('s-src', cur === 'src'); setBtn('s-len', cur === 'len');
-    if (openCell) showExamples(openCell);
-  }
-
-  function setBtn(id, on) {
-    var e = document.getElementById(id);
-    e.classList.toggle('active', on); e.setAttribute('aria-pressed', String(on));
-  }
-
-  function showExamples(cell) {
-    openCell = cell;
-    var c = SLICES[cur].c;
-    var idx = cell === 'SH' ? 1 : 2;
-    var count = c[idx];
-    var list = EXAMPLES[cell];
-    var head = (cell === 'SH' ? 'A:spam · B:ham' : 'A:ham · B:spam') + ' 불일치 ' + count + '건';
-    document.getElementById('exHead').textContent = head;
-    var s = '';
-    var n = Math.min(list.length, Math.max(1, count));
-    for (var i = 0; i < list.length; i++) {
-      s += '<div class="card"><div class="mask">' + list[i].m + '</div><div class="why">왜 갈렸나: ' + list[i].why + '</div></div>';
-    }
-    s += '<div class="agree">이 slice에서 이 유형 불일치 ' + count + '건 (표시는 대표 사례 ' + list.length + '건, 가림 처리).</div>';
-    document.getElementById('exBody').innerHTML = s;
-  }
-
-  document.getElementById('cellSH').onclick = function () { showExamples('SH'); };
-  document.getElementById('cellHS').onclick = function () { showExamples('HS'); };
-  document.getElementById('cellSH').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showExamples('SH'); } };
-  document.getElementById('cellHS').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showExamples('HS'); } };
-
-  document.getElementById('s-all').onclick = function () { cur = 'all'; render(); };
-  document.getElementById('s-src').onclick = function () { cur = 'src'; render(); };
-  document.getElementById('s-len').onclick = function () { cur = 'len'; render(); };
-
-  // 접근성 표
-  (function () {
-    var t = '';
-    var keys = ['all', 'src', 'len'];
-    for (var i = 0; i < keys.length; i++) {
-      var sl = SLICES[keys[i]];
-      t += '<tr><td>' + sl.name + '</td><td>' + sl.c[0] + '</td><td>' + sl.c[1] + '</td><td>' + sl.c[2] + '</td><td>' + sl.c[3] + '</td><td>' + agreePct(sl.c).toFixed(1) + '%</td></tr>';
-    }
-    document.getElementById('mtable').innerHTML = t;
-  })();
-
-  render();
+var NS='http://www.w3.org/2000/svg';
+// counts per slice: [A:spam&B:spam, A:spam&B:ham, A:ham&B:spam, A:ham&B:ham], each sums to 30
+var SLICES={
+ all:{c:[6,3,2,19],note:'Across all 30 double-labeled items agreement looks healthy at 83.3%. But an average hides where the 5 disagreements live: switch to a slice to see the boundary concentrate.'},
+ src:{c:[4,5,4,17],note:'On items from new senders, agreement collapses to 70.0% with 9 of 30 items disputed. The guideline is silent about unverified senders, so annotators improvise: this slice needs a guideline update, not more voting.'},
+ len:{c:[5,2,1,22],note:'Short messages agree at 90.0%: brevity leaves little room for interpretation. Comparing slices shows disagreement is not random noise; it clusters where the guideline is vague.'}
+};
+var EXAMPLES={
+ SH:[{m:'[masked] member-tier ... benefit link ...',why:'A read it as promotional (spam); B read it as a requested account notice (ham).'},
+     {m:'[masked] prize winner ... confirm ...',why:'Consent context was missing, so each annotator guessed a different default.'}],
+ HS:[{m:'[masked] delivery delayed ... coupon ...',why:'A saw a service notice (ham); B saw coupon bait (spam).'},
+     {m:'[masked] survey invite ... free gift ...',why:'They weighed the incentive wording differently: the guideline gives no threshold.'}]
+};
+var cur='all',open='SH';
+var svg=document.getElementById('mx');
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+function pct(c){return (c[0]+c[3])/30*100;}
+function cellRect(x,y,val,diag,id,sel){
+ var g=el('g',diag?{}:{class:'mcell',role:'button',tabindex:0,
+  'aria-label':(id==='SH'?'A spam, B ham':'A ham, B spam')+' disagreement, '+val+' items, open drawer'});
+ g.appendChild(el('rect',{x:x,y:y,width:96,height:74,rx:3,
+  fill:diag?'var(--viz-primary-soft)':'var(--viz-accent-soft)',
+  stroke:diag?'var(--viz-primary)':'var(--viz-accent)','stroke-width':sel?2.2:1.2}));
+ g.appendChild(el('text',{x:x+48,y:y+44,'text-anchor':'middle','font-size':21,'font-weight':800,
+  fill:diag?'var(--viz-primary-deep)':'var(--viz-accent)','font-variant-numeric':'tabular-nums'},String(val)));
+ if(!diag){
+  g.appendChild(el('text',{x:x+48,y:y+62,'text-anchor':'middle','font-size':8.5,fill:'var(--viz-accent)'},'click for cases'));
+  g.addEventListener('click',function(){open=id;render();});
+  g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open=id;render();}});
+ }
+ svg.appendChild(g);
+}
+function drawMatrix(){
+ svg.innerHTML='';
+ var c=SLICES[cur].c;
+ svg.appendChild(el('text',{x:190,y:16,'text-anchor':'middle','font-size':11.5,'font-weight':700,fill:'var(--viz-ink)'},'annotator B'));
+ svg.appendChild(el('text',{x:14,y:130,'font-size':11.5,'font-weight':700,fill:'var(--viz-ink)',transform:'rotate(-90 14 130)'},'annotator A'));
+ svg.appendChild(el('text',{x:140,y:38,'text-anchor':'middle','font-size':10.5,fill:'var(--viz-muted)'},'B: spam'));
+ svg.appendChild(el('text',{x:240,y:38,'text-anchor':'middle','font-size':10.5,fill:'var(--viz-muted)'},'B: ham'));
+ svg.appendChild(el('text',{x:44,y:85,'text-anchor':'middle','font-size':10.5,fill:'var(--viz-muted)',transform:'rotate(-90 44 85)'},'A: spam'));
+ svg.appendChild(el('text',{x:44,y:163,'text-anchor':'middle','font-size':10.5,fill:'var(--viz-muted)',transform:'rotate(-90 44 163)'},'A: ham'));
+ cellRect(92,46,c[0],true,'SS',false);
+ cellRect(192,46,c[1],false,'SH',open==='SH');
+ cellRect(92,124,c[2],false,'HS',open==='HS');
+ cellRect(192,124,c[3],true,'HH',false);
+ svg.appendChild(el('text',{x:190,y:226,'text-anchor':'middle','font-size':11,fill:'var(--viz-muted)'},
+  'n = 30 items, agreement '+pct(c).toFixed(1)+'%'));
+}
+function drawDrawer(){
+ var c=SLICES[cur].c;
+ var count=open==='SH'?c[1]:c[2];
+ document.getElementById('dHead').textContent=
+  (open==='SH'?'A:spam / B:ham':'A:ham / B:spam')+' — '+count+' item'+(count===1?'':'s')+' in this slice';
+ var s='';
+ EXAMPLES[open].forEach(function(x){
+  s+='<div class="dcard"><div class="m">'+x.m+'</div><div class="why"><b>why they split:</b> '+x.why+'</div></div>';
+ });
+ s+='<div class="dmeta">Showing 2 representative masked cases; texts are anonymized training examples, not real messages.</div>';
+ document.getElementById('dBody').innerHTML=s;
+}
+function render(){
+ drawMatrix();drawDrawer();
+ var c=SLICES[cur].c;
+ document.getElementById('rA').textContent=pct(c).toFixed(1)+'%';
+ document.getElementById('rD').textContent=String(c[1]+c[2]);
+ document.getElementById('rH').textContent=c[1]>=c[2]?'A:spam / B:ham':'A:ham / B:spam';
+ document.getElementById('note').textContent=SLICES[cur].note;
+ document.querySelectorAll('.steps button').forEach(function(b){
+  b.setAttribute('aria-pressed',b.getAttribute('data-k')===cur?'true':'false');
+ });
+}
+document.querySelectorAll('.steps button').forEach(function(b){
+ b.addEventListener('click',function(){cur=b.getAttribute('data-k');render();});
+});
+render();
 </script>
-</body>
-</html>
+</body></html>

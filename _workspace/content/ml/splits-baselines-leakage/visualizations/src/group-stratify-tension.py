@@ -25,10 +25,10 @@ from matplotlib.lines import Line2D
 plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["axes.unicode_minus"] = False
 
-CANVAS = "#ffffff"; INK = "#1a1a1a"
-PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"; ORANGE_FILL = "#fce4cf"
-MUTED = "#6b7280"; FAINT = "#d3d8e0"; FAINT_FILL = "#e7ebf1"
+CANVAS = "#ffffff"; INK = "#37352f"
+PRIMARY = "#2a6fdb"; PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"; ORANGE_FILL = "#f8e8d4"
+MUTED = "#787774"; FAINT = "#D3D1CB"; FAINT_FILL = "#F7F6F3"
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "group-stratify-tension"
 
@@ -83,7 +83,7 @@ def render(state):
     ax.add_patch(Rectangle((bx, by), bw, bh, facecolor=FAINT_FILL, edgecolor=INK,
                            linewidth=2.4, joinstyle="miter"))
     frac = min(diff / DIFF_MAX, 1.0)
-    fill_col = ORANGE if diff >= 0.12 else "#d98a3d"
+    fill_col = ORANGE if diff >= 0.12 else MUTED
     ax.add_patch(Rectangle((bx, by), bw * frac, bh, facecolor=ORANGE_FILL,
                            edgecolor=fill_col, linewidth=2.8, joinstyle="miter"))
     # target tick at 0 (left edge)

@@ -18,13 +18,13 @@ from matplotlib.patches import FancyArrowPatch, Rectangle
 
 # tools/viz/DESIGN.md 팔레트
 CANVAS = "#ffffff"
-INK = "#1a1a1a"
-PRIMARY = "#0066cc"
-PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"
-ORANGE_FILL = "#fce4cf"
-MUTED = "#6b7280"
-FAINT = "#d3d8e0"
+INK = "#37352f"
+PRIMARY = "#2a6fdb"
+PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"
+ORANGE_FILL = "#f8e8d4"
+MUTED = "#787774"
+FAINT = "#D3D1CB"
 
 MONO = "DejaVu Sans Mono"
 SANS = "DejaVu Sans"
@@ -58,7 +58,7 @@ def note(ax, x, y, text, color=INK, size=14, ha="left", weight="bold", family=SA
 
 
 def table(ax, x, y_top, header, rows, col_w, row_h=5.4, fs=13,
-          cell_style=None, header_fill="#f2f4f7", label=None, label_color=INK,
+          cell_style=None, header_fill="#F7F6F3", label=None, label_color=INK,
           dim=False):
     """표 하나를 그린다.
 

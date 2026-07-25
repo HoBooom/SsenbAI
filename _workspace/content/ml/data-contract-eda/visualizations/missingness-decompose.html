@@ -1,218 +1,135 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>결측 분해 — 같은 6% 뒤의 서로 다른 패턴</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: var(--color-warn, #b23b3b);
-    --ok: var(--color-ok, #2e7d5b);
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
-  }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .btns { display: flex; gap: var(--s1); flex-wrap: wrap; margin-bottom: var(--s2); }
-  button {
-    font-family: var(--mono); font-size: 12px; padding: 6px 12px;
-    border: 1px solid var(--hairline); border-radius: 4px;
-    background: var(--canvas); color: var(--muted); cursor: pointer;
-  }
-  button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 700; }
-  .layout { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: flex-start; }
-  svg { display: block; }
-  .card { border: 1px solid var(--hairline); border-radius: 5px; padding: 12px 14px; min-width: 200px; max-width: 240px; }
-  .card h3 { margin: 0 0 8px; font-size: 13px; }
-  .card .big { font-size: 26px; font-weight: 700; color: var(--primary); font-family: var(--mono); }
-  .card dl { margin: 8px 0 0; font-size: 12px; }
-  .card dt { color: var(--muted); margin-top: 6px; }
-  .card dd { margin: 1px 0 0; font-family: var(--mono); }
-  .card .cause { margin-top: 10px; padding: 6px 8px; border-left: 3px solid var(--warn); background: #f6f6f6; border-radius: 3px; font-size: 12px; }
-  table { border-collapse: collapse; width: 100%; margin-top: var(--s3); font-size: 12px; }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; }
-  th { background: #f6f6f6; font-weight: 600; }
-  td.mono { font-family: var(--mono); }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>결측 분해 — 같은 전체 6% 뒤에 다른 패턴이 숨어 있다</h1>
-  <p class="sub">전체 결측률은 <b>6%</b>로 낮아 보입니다. 하지만 원천×시간대로 펼치면 <b>sourceB의 야간(적재 지연)</b>에 결측이 몰려 있습니다. 아래 버튼으로 원천·시간대를 골라 분모·결측률·대표 원인이 어떻게 바뀌는지, 셀을 눌러 개별 값을 확인하세요.</p>
+<!-- purpose: decompose one overall missing rate into source-by-timeslot cells to reveal that a low 6% average hides a 40% load-delay hotspot | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Decomposing one missing rate</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.readout{grid-template-columns:repeat(4,1fr)}
+</style></head><body>
 
-  <div class="btns" role="group" aria-label="집계 선택">
-    <button id="agg-전체" aria-pressed="true" onclick="pickAgg('전체')">전체</button>
-    <button id="agg-아침" aria-pressed="false" onclick="pickAgg('아침')">아침</button>
-    <button id="agg-낮" aria-pressed="false" onclick="pickAgg('낮')">낮</button>
-    <button id="agg-야간" aria-pressed="false" onclick="pickAgg('야간')">야간</button>
-    <button id="agg-sourceA" aria-pressed="false" onclick="pickAgg('sourceA')">sourceA</button>
-    <button id="agg-sourceB" aria-pressed="false" onclick="pickAgg('sourceB')">sourceB</button>
-  </div>
-
-  <div class="layout">
-    <svg id="heat" width="380" height="230" viewBox="0 0 380 230" aria-label="원천 x 시간대 결측률 heatmap. 셀을 눌러 상세를 봅니다."></svg>
-    <div class="card" id="card" aria-live="polite"></div>
-  </div>
-
-  <table>
-    <caption>텍스트 버전 — 각 셀의 결측 건수 / 분모 / 비율 / 대표 원인</caption>
-    <thead>
-      <tr><th>원천</th><th>시간대</th><th class="mono">결측 건수</th><th class="mono">분모</th><th class="mono">비율</th><th>대표 원인</th></tr>
-    </thead>
-    <tbody id="tbody"></tbody>
-  </table>
+<div class="steps" role="group" aria-label="Aggregation scope">
+  <button id="s-all" aria-pressed="true" onclick="pick('all')">Overall</button>
+  <button id="s-night" aria-pressed="false" onclick="pick('night')">Night only</button>
+  <button id="s-srcB" aria-pressed="false" onclick="pick('srcB')">sourceB only</button>
+  <button id="s-worst" aria-pressed="false" onclick="pick('worst')">Worst cell</button>
 </div>
 
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-primary)"></span>missing rate (darker = higher)</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>selected scope</span>
+</div>
+
+<div class="stage">
+  <svg id="heat" viewBox="0 0 700 196" role="img" aria-label="Heatmap of missing rate by source and time slot; the selected scope is outlined"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">MISSING ROWS</div><div class="v" id="ro-miss"></div></div>
+  <div class="cell"><div class="k">DENOMINATOR</div><div class="v" id="ro-den"></div></div>
+  <div class="cell"><div class="k">MISSING RATE</div><div class="v" id="ro-rate" style="color:var(--viz-accent)"></div></div>
+  <div class="cell"><div class="k">TOP CAUSE</div><div class="v" id="ro-cause" style="font-size:14px"></div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
-  var SOURCES = ['sourceA', 'sourceB'];
-  var SLOTS = ['아침', '낮', '야간'];
-  var CELLS = [
-    { src: 'sourceA', slot: '아침', miss: 20, den: 1000, cause: '구조적' },
-    { src: 'sourceA', slot: '낮',   miss: 12, den: 1200, cause: '선택적' },
-    { src: 'sourceA', slot: '야간', miss: 24, den: 800,  cause: '수집실패' },
-    { src: 'sourceB', slot: '아침', miss: 27, den: 900,  cause: '선택적' },
-    { src: 'sourceB', slot: '낮',   miss: 21, den: 700,  cause: '수집실패' },
-    { src: 'sourceB', slot: '야간', miss: 200, den: 500, cause: '지연' }
-  ];
-  var CAUSE_DESC = {
-    '구조적': '해당 필드가 원래 존재하지 않아 비는 경우(설계상 결측).',
-    '수집실패': '센서·API 오류로 값을 못 받은 경우.',
-    '지연': '적재 파이프라인 지연으로 아직 도착하지 않은 값.',
-    '선택적': '사용자가 입력을 건너뛴 선택 항목.'
-  };
+var NS='http://www.w3.org/2000/svg';
+var SOURCES=['sourceA','sourceB'];
+var SLOTS=['morning','midday','night'];
+var CELLS=[
+  {src:'sourceA',slot:'morning',miss:20, den:1000,cause:'structural'},
+  {src:'sourceA',slot:'midday', miss:12, den:1200,cause:'opt-out'},
+  {src:'sourceA',slot:'night',  miss:24, den:800, cause:'collection failure'},
+  {src:'sourceB',slot:'morning',miss:27, den:900, cause:'opt-out'},
+  {src:'sourceB',slot:'midday', miss:21, den:700, cause:'collection failure'},
+  {src:'sourceB',slot:'night',  miss:200,den:500, cause:'load delay'}
+];
+var SCOPES={
+  all:  {filter:function(c){return true;},label:'overall'},
+  night:{filter:function(c){return c.slot==='night';},label:'night, both sources'},
+  srcB: {filter:function(c){return c.src==='sourceB';},label:'sourceB, all slots'},
+  worst:{filter:function(c){return c.src==='sourceB'&&c.slot==='night';},label:'sourceB x night'}
+};
+var NOTES={
+  all:'The overall rate is 6.0% — it looks safe. But this single number averages six very different cells. Step through the scopes to see where the missing values actually live before deciding on imputation or alerts.',
+  night:'Restricting the denominator to night rows raises the rate to 17.2%. The time dimension clearly matters, but night alone still mixes a healthy sourceA (3.0%) with a broken sourceB.',
+  srcB:'Slicing by source instead gives 11.8% for sourceB. Higher than average, yet still diluted: sourceB is fine in the morning and midday. Neither one-dimensional slice isolates the problem.',
+  worst:'Crossing both dimensions exposes the hotspot: sourceB at night is 40% missing, and the cause is load delay — rows that will arrive late, not values users skipped. The fix is pipeline scheduling, not imputation.'
+};
 
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+function fmt(x){return (Math.round(x*10)/10).toFixed(1);}
+
+function aggregate(key){
+  var sel=CELLS.filter(SCOPES[key].filter);
+  var miss=0,den=0,byCause={};
+  for(var i=0;i<sel.length;i++){
+    miss+=sel[i].miss;den+=sel[i].den;
+    byCause[sel[i].cause]=(byCause[sel[i].cause]||0)+sel[i].miss;
   }
-  function rate(m, d) { return (m / d * 100); }
-  function fmt(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+  var top='',topN=-1;
+  for(var c in byCause)if(byCause[c]>topN){topN=byCause[c];top=c;}
+  return{miss:miss,den:den,rate:miss/den*100,cause:top};
+}
 
-  function find(src, slot) {
-    for (var i = 0; i < CELLS.length; i++) if (CELLS[i].src === src && CELLS[i].slot === slot) return CELLS[i];
-    return null;
-  }
+function render(key){
+  var svg=document.getElementById('heat');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var inScope=SCOPES[key].filter;
 
-  // 집계: 전체 / 시간대 / 원천
-  function aggregate(key) {
-    var sel = CELLS;
-    var title;
-    if (key === '전체') { title = '전체'; }
-    else if (SLOTS.indexOf(key) >= 0) { sel = CELLS.filter(function (c) { return c.slot === key; }); title = key + ' (전 원천)'; }
-    else { sel = CELLS.filter(function (c) { return c.src === key; }); title = key + ' (전 시간대)'; }
-    var miss = 0, den = 0, byCause = {};
-    for (var i = 0; i < sel.length; i++) {
-      miss += sel[i].miss; den += sel[i].den;
-      byCause[sel[i].cause] = (byCause[sel[i].cause] || 0) + sel[i].miss;
-    }
-    var top = '', topN = -1;
-    for (var c in byCause) if (byCause[c] > topN) { topN = byCause[c]; top = c; }
-    return { title: title, miss: miss, den: den, rate: rate(miss, den), cause: top, causeN: topN };
-  }
-
-  function showCard(obj) {
-    var card = document.getElementById('card');
-    card.innerHTML = '';
-    var h = document.createElement('h3'); h.textContent = obj.title; card.appendChild(h);
-    var big = document.createElement('div'); big.className = 'big'; big.textContent = fmt(obj.rate) + '%'; card.appendChild(big);
-    var dl = document.createElement('dl');
-    function pair(k, v) { var dt = document.createElement('dt'); dt.textContent = k; var dd = document.createElement('dd'); dd.textContent = v; dl.appendChild(dt); dl.appendChild(dd); }
-    pair('결측 건수', obj.miss.toLocaleString());
-    pair('분모', obj.den.toLocaleString());
-    pair('비율', obj.miss + ' / ' + obj.den);
-    card.appendChild(dl);
-    var cs = document.createElement('div'); cs.className = 'cause';
-    cs.innerHTML = '<b>대표 원인 · ' + obj.cause + '</b><br>' + CAUSE_DESC[obj.cause];
-    card.appendChild(cs);
-  }
-
-  var CX = 90, CW = 88, CH = 46, gap = 6;
-
-  function drawHeat(activeKey) {
-    var svg = document.getElementById('heat');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    // 전체 요약 막대
-    var overall = aggregate('전체');
-    svg.appendChild(el('text', { x: 0, y: 12, 'font-size': 11, fill: 'var(--muted)' }, '전체 결측률 ' + fmt(overall.rate) + '% → 원천×시간대로 분해'));
-    // 열 헤더 (시간대)
-    for (var j = 0; j < SLOTS.length; j++) {
-      svg.appendChild(el('text', { x: CX + j * (CW + gap) + CW / 2, y: 34, 'font-size': 11, fill: 'var(--muted)', 'text-anchor': 'middle' }, SLOTS[j]));
-    }
-    // 행
-    for (var i = 0; i < SOURCES.length; i++) {
-      var y = 44 + i * (CH + gap);
-      svg.appendChild(el('text', { x: 78, y: y + CH / 2 + 4, 'font-family': 'var(--mono)', 'font-size': 11, fill: 'var(--muted)', 'text-anchor': 'end' }, SOURCES[i]));
-      for (var jj = 0; jj < SLOTS.length; jj++) {
-        var cell = find(SOURCES[i], SLOTS[jj]);
-        var x = CX + jj * (CW + gap);
-        var rt = rate(cell.miss, cell.den);
-        var op = 0.06 + Math.min(1, rt / 40) * 0.82;
-        var isActive = (activeKey === SOURCES[i] || activeKey === SLOTS[jj] || activeKey === '전체' || activeKey === (SOURCES[i] + '/' + SLOTS[jj]));
-        var g = el('g', { style: 'cursor:pointer', tabindex: 0, role: 'button',
-          'aria-label': SOURCES[i] + ' ' + SLOTS[jj] + ' 결측 ' + cell.miss + ' / ' + cell.den + ' = ' + fmt(rt) + '%, 원인 ' + cell.cause });
-        g.appendChild(el('rect', { x: x, y: y, width: CW, height: CH, rx: 4, fill: 'var(--primary)', 'fill-opacity': op, stroke: isActive ? 'var(--primary)' : 'var(--hairline)', 'stroke-width': isActive ? 1.8 : 1 }));
-        var tc = rt >= 22 ? 'var(--canvas)' : 'var(--ink)';
-        g.appendChild(el('text', { x: x + CW / 2, y: y + CH / 2 - 1, 'font-family': 'var(--mono)', 'font-size': 12, 'font-weight': 700, fill: tc, 'text-anchor': 'middle' }, fmt(rt) + '%'));
-        g.appendChild(el('text', { x: x + CW / 2, y: y + CH / 2 + 13, 'font-size': 10, fill: tc, 'text-anchor': 'middle' }, cell.miss + '/' + cell.den));
-        (function (s, sl) {
-          g.addEventListener('click', function () { pickCell(s, sl); });
-          g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickCell(s, sl); } });
-        })(SOURCES[i], SLOTS[jj]);
-        svg.appendChild(g);
-      }
+  svg.appendChild(el('text',{x:0,y:12,'font-size':11.5,fill:'var(--viz-muted)'},'one overall rate (6.0%) decomposed by source x time slot'));
+  var CX=130,CW=176,CH=62,gap=8;
+  for(var j=0;j<SLOTS.length;j++)
+    svg.appendChild(el('text',{x:CX+j*(CW+gap)+CW/2,y:34,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle'},SLOTS[j]));
+  for(var i=0;i<SOURCES.length;i++){
+    var y=44+i*(CH+gap);
+    svg.appendChild(el('text',{x:120,y:y+CH/2+4,'font-family':'ui-monospace,Menlo,monospace','font-size':11.5,fill:'var(--viz-muted)','text-anchor':'end'},SOURCES[i]));
+    for(var jj=0;jj<SLOTS.length;jj++){
+      var cell=CELLS[i*3+jj];
+      var x=CX+jj*(CW+gap);
+      var rt=cell.miss/cell.den*100;
+      var op=0.07+Math.min(1,rt/40)*0.8;
+      var act=inScope(cell);
+      svg.appendChild(el('rect',{x:x,y:y,width:CW,height:CH,rx:3,fill:'var(--viz-primary)','fill-opacity':op,
+        stroke:act?'var(--viz-accent)':'var(--viz-hairline)','stroke-width':act?2:1}));
+      var tc=rt>=22?'var(--viz-paper)':'var(--viz-ink)';
+      svg.appendChild(el('text',{x:x+CW/2,y:y+CH/2-2,'font-family':'ui-monospace,Menlo,monospace','font-size':13,'font-weight':700,fill:tc,'text-anchor':'middle'},fmt(rt)+'%'));
+      svg.appendChild(el('text',{x:x+CW/2,y:y+CH/2+14,'font-size':10.5,fill:tc,'text-anchor':'middle'},cell.miss+' / '+cell.den+' · '+cell.cause));
     }
   }
+  var agg=aggregate(key);
+  document.getElementById('ro-miss').textContent=agg.miss.toLocaleString('en-US');
+  document.getElementById('ro-den').textContent=agg.den.toLocaleString('en-US');
+  document.getElementById('ro-rate').textContent=fmt(agg.rate)+'%';
+  document.getElementById('ro-cause').textContent=agg.cause;
+  document.getElementById('note').textContent=NOTES[key];
+}
 
-  function clearBtns() {
-    var ks = ['전체', '아침', '낮', '야간', 'sourceA', 'sourceB'];
-    for (var i = 0; i < ks.length; i++) document.getElementById('agg-' + ks[i]).setAttribute('aria-pressed', 'false');
-  }
-  function pickAgg(key) {
-    clearBtns();
-    document.getElementById('agg-' + key).setAttribute('aria-pressed', 'true');
-    drawHeat(key);
-    showCard(aggregate(key));
-  }
-  function pickCell(src, slot) {
-    clearBtns();
-    drawHeat(src + '/' + slot);
-    var c = find(src, slot);
-    showCard({ title: src + ' · ' + slot, miss: c.miss, den: c.den, rate: rate(c.miss, c.den), cause: c.cause });
-  }
-
-  // 접근성 표
-  (function () {
-    var tb = document.getElementById('tbody');
-    for (var i = 0; i < CELLS.length; i++) {
-      var c = CELLS[i];
-      var tr = document.createElement('tr');
-      var vals = [c.src, c.slot, String(c.miss), String(c.den), fmt(rate(c.miss, c.den)) + '%', c.cause];
-      for (var k = 0; k < vals.length; k++) {
-        var td = document.createElement('td');
-        if (k >= 2 && k <= 4) td.className = 'mono';
-        td.textContent = vals[k]; tr.appendChild(td);
-      }
-      tb.appendChild(tr);
-    }
-  })();
-
-  pickAgg('전체');
+function pick(key){
+  var ids=['all','night','srcB','worst'];
+  for(var i=0;i<ids.length;i++)
+    document.getElementById('s-'+ids[i]).setAttribute('aria-pressed',ids[i]===key?'true':'false');
+  render(key);
+}
+render('all');
 </script>
-</body>
-</html>
+</body></html>

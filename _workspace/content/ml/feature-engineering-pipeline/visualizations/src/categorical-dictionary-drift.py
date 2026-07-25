@@ -34,7 +34,7 @@ FOCUS = {
     "deploy": {"W3"},
     "after": {"W4", "W5"},
 }
-RARE_FILL = "#e8ecf1"
+RARE_FILL = "#F7F6F3"
 
 
 def render(state):
@@ -78,7 +78,7 @@ def render(state):
                 tcol = T.CANVAS
                 lw = 2.6
             elif dim:
-                face = T.CANVAS if name != "known" else "#eef1f5"
+                face = T.CANVAS if name != "known" else "#F7F6F3"
                 ecol = T.FAINT
                 tcol = T.MUTED
                 lw = 1.6

@@ -1317,7 +1317,7 @@
       "levels": [
         {
           "level": "L1",
-          "title": "L1 · 문제 설계와 데이터 기초",
+          "title": "L1 · 문제 설계·데이터·파이프라인·평가 기초",
           "lessons": [
             {
               "slug": "problem-design",
@@ -1388,7 +1388,7 @@
               "title": "데이터 계약과 EDA",
               "is_model_lesson": false,
               "prerequisites": [
-                "programming.data-validation-eda"
+                "ml.problem-design"
               ],
               "status": "in_review",
               "description": "원본 파일을 모델 입력으로 바꾸기 전에 행의 의미·자료형·결측·분포·라벨·민감정보·라이선스를 검증하는 데이터 계약을 세웁니다.",
@@ -1449,7 +1449,7 @@
               "title": "분할·기준선·누수",
               "is_model_lesson": false,
               "prerequisites": [
-                "programming.pandas-features"
+                "ml.data-contract-eda"
               ],
               "status": "in_review",
               "description": "무엇을 숨기고 어떤 단위로 나누며 어떤 수준을 넘어야 하는지를 정하고, 누수·학습곡선·seed 변동으로 성능 수치의 신뢰성을 검사합니다.",
@@ -1504,6 +1504,133 @@
                   "section_id": "generalization-diagnostics"
                 }
               ]
+            },
+            {
+              "slug": "feature-engineering-pipeline",
+              "title": "특성공학과 안전한 Pipeline",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "ml.splits-baselines-leakage"
+              ],
+              "status": "in_review",
+              "description": "수치·범주·타깃 통계·시간 집계를 train fold에서만 fit하고 ColumnTransformer·Pipeline으로 학습과 서빙에서 같은 변환을 실행하도록 보호합니다.",
+              "tags": [
+                "AI필수"
+              ],
+              "key_concepts": [
+                "수치 변환·결측",
+                "one-hot·ordinal 인코딩",
+                "target encoding 누수",
+                "시간·lag·집계",
+                "예측 시점 제약",
+                "ColumnTransformer",
+                "feature lineage",
+                "training-serving parity"
+              ],
+              "ai_links": [
+                "fit-transform 누수 차단",
+                "범주를 안전하게 숫자로 인코딩",
+                "시점 안전한 집계 feature",
+                "학습·서빙 스키마 정합 테스트"
+              ],
+              "sub_topics": [
+                {
+                  "title": "수치 변환·결측 처리·극단값",
+                  "summary": "수치 변환·결측 처리·극단값 다루기를 train fold에서만 fit하도록 배웁니다. 전체 데이터로 스케일을 맞추면 생기는 누수를 관찰합니다.",
+                  "section_id": "numeric-transforms-missing"
+                },
+                {
+                  "title": "one-hot·ordinal — 범주를 숫자로",
+                  "summary": "one-hot과 ordinal로 범주를 숫자로 바꾸는 방법과 차이를 배웁니다. 순서가 없는 범주에 순서를 부여할 때 생기는 문제를 봅니다.",
+                  "section_id": "categorical-encoding"
+                },
+                {
+                  "title": "target encoding·고카디널리티·누수",
+                  "summary": "target encoding으로 고카디널리티 범주를 다루되 누수를 막는 법을 배웁니다. 자기 라벨을 포함한 인코딩이 성능을 부풀리는 함정을 봅니다.",
+                  "section_id": "target-encoding-leakage"
+                },
+                {
+                  "title": "시간·lag·집계 특징과 예측 시점",
+                  "summary": "시간·lag·집계 특징을 예측 시점 제약 아래 만드는 법을 배웁니다. 예측 시점 이후 정보가 집계에 섞이는 미래 누수를 차단합니다.",
+                  "section_id": "time-lag-aggregation"
+                },
+                {
+                  "title": "ColumnTransformer·Pipeline·feature lineage",
+                  "summary": "ColumnTransformer와 Pipeline으로 변환을 묶고 feature lineage를 남깁니다. 학습과 서빙에서 같은 변환이 실행되도록 하나의 객체로 관리합니다.",
+                  "section_id": "columntransformer-pipeline"
+                },
+                {
+                  "title": "schema test와 training-serving parity",
+                  "summary": "schema test와 training-serving parity로 배포를 보호합니다. unseen 범주·dtype·열 순서·timezone 불일치를 하네스가 잡아냅니다.",
+                  "section_id": "schema-test-parity"
+                }
+              ]
+            },
+            {
+              "slug": "evaluation-tuning-uncertainty",
+              "title": "평가·튜닝·불확실성 — 무엇을 최적화하고 어떻게 검증하는가",
+              "is_model_lesson": false,
+              "prerequisites": [
+                "ml.feature-engineering-pipeline"
+              ],
+              "status": "in_review",
+              "description": "지표와 업무 비용을 연결하고 CV를 분포로 읽으며 nested tuning과 calibration·conformal로 예측 불확실성까지 하나의 비교 하네스로 묶습니다.",
+              "tags": [
+                "AI필수"
+              ],
+              "key_concepts": [
+                "지표·업무 비용",
+                "비용 곡선",
+                "ROC·PR·lift",
+                "K-fold·group·time CV",
+                "nested tuning",
+                "AutoML 검증",
+                "calibration·conformal",
+                "모델 비교 하네스"
+              ],
+              "ai_links": [
+                "업무 비용에 맞춘 지표 최적화",
+                "CV 분포로 성능 신뢰도 판단",
+                "nested tuning으로 낙관 편향 차단",
+                "conformal로 예측 구간 제공"
+              ],
+              "sub_topics": [
+                {
+                  "title": "지표와 업무 비용 — 무엇을 최적화할 것인가",
+                  "summary": "무엇을 최적화할지 지표와 업무 비용을 연결해 정합니다. 정확도 하나가 실제 손익과 어긋나는 경우를 봅니다.",
+                  "section_id": "metrics-and-business-cost"
+                },
+                {
+                  "title": "confusion matrix·threshold·비용 곡선",
+                  "summary": "confusion matrix·threshold·비용 곡선으로 최적 임계값을 찾습니다. 비용 구조에 따라 최적 임계값이 어디로 움직이는지 관찰합니다.",
+                  "section_id": "threshold-cost-curves"
+                },
+                {
+                  "title": "ROC·PR·lift — 전 구간 비교",
+                  "summary": "ROC·PR·lift로 임계값 전 구간에서 모델을 비교합니다. 불균형 데이터에서 ROC와 PR이 다른 이야기를 하는 이유를 봅니다.",
+                  "section_id": "roc-pr-lift"
+                },
+                {
+                  "title": "K-fold·group·time CV와 분포로 말하기",
+                  "summary": "K-fold·group·time CV로 성능을 하나의 점이 아니라 분포로 말합니다. 데이터 구조에 맞는 CV를 골라 낙관·비관 편향을 피합니다.",
+                  "section_id": "cross-validation-distribution"
+                },
+                {
+                  "title": "nested tuning·search·AutoML 검증",
+                  "summary": "nested tuning과 search로 튜닝의 낙관 편향을 막고 AutoML 결과를 검증합니다. 튜닝에 쓴 데이터로 평가하면 성능이 부풀려지는 이유를 봅니다.",
+                  "section_id": "nested-tuning-automl"
+                },
+                {
+                  "title": "calibration·conformal·예측 불확실성",
+                  "summary": "calibration과 conformal로 예측 불확실성을 정량화합니다. 점 예측을 넘어 신뢰할 수 있는 구간을 제공하는 법을 배웁니다.",
+                  "section_id": "calibration-conformal-uncertainty"
+                },
+                {
+                  "title": "후보 모델 비교 하네스 — 평균 하나를 넘어서",
+                  "summary": "평균 하나를 넘어 여러 후보 모델을 공정하게 비교하는 하네스를 만듭니다. 분포·비용·불확실성을 함께 놓고 최종 후보를 고릅니다.",
+                  "section_id": "model-comparison-harness"
+                }
+              ]
             }
           ]
         },
@@ -1516,8 +1643,7 @@
               "title": "선형회귀",
               "is_model_lesson": false,
               "prerequisites": [
-                "ml.splits-baselines-leakage",
-                "math.optimization"
+                "ml.evaluation-tuning-uncertainty"
               ],
               "status": "in_review",
               "description": "직선·초평면 가설에서 MSE·경사하강·잔차 진단·규제까지 이어 선형 회귀를 빠르고 설명 가능한 기준선이자 E2E 심의 대상으로 다룹니다.",
@@ -1716,8 +1842,7 @@
               "title": "kNN·Naive Bayes·SVM 모델 스튜디오",
               "is_model_lesson": true,
               "prerequisites": [
-                "ml.decision-trees",
-                "math.linear-algebra-numerics"
+                "ml.decision-trees"
               ],
               "status": "in_review",
               "description": "세 고전 모델을 역사 전시품이 아니라 거리·희소 텍스트·margin이라는 조건부 강점으로 2026년에 다시 선택하는 기준을 배웁니다.",
@@ -1778,7 +1903,7 @@
               "title": "배깅과 랜덤포레스트",
               "is_model_lesson": true,
               "prerequisites": [
-                "ml.decision-trees"
+                "ml.model-studio"
               ],
               "status": "in_review",
               "description": "불안정한 결정트리 여러 개를 서로 다른 행·특징으로 학습해 평균함으로써 표형 데이터에서 강한 기준 모델을 만드는 원리를 다룹니다.",
@@ -1839,7 +1964,6 @@
               "title": "Gradient Boosting과 GBDT — 잔차를 이어 고치는 앙상블",
               "is_model_lesson": false,
               "prerequisites": [
-                "ml.decision-trees",
                 "ml.bagging-random-forest"
               ],
               "status": "in_review",
@@ -1905,141 +2029,15 @@
         },
         {
           "level": "L4",
-          "title": "L4 · 파이프라인·평가·비지도",
+          "title": "L4 · 비지도 학습",
           "lessons": [
-            {
-              "slug": "feature-engineering-pipeline",
-              "title": "특성공학과 안전한 Pipeline",
-              "is_model_lesson": false,
-              "prerequisites": [
-                "ml.splits-baselines-leakage"
-              ],
-              "status": "in_review",
-              "description": "수치·범주·타깃 통계·시간 집계를 train fold에서만 fit하고 ColumnTransformer·Pipeline으로 학습과 서빙에서 같은 변환을 실행하도록 보호합니다.",
-              "tags": [
-                "AI필수"
-              ],
-              "key_concepts": [
-                "수치 변환·결측",
-                "one-hot·ordinal 인코딩",
-                "target encoding 누수",
-                "시간·lag·집계",
-                "예측 시점 제약",
-                "ColumnTransformer",
-                "feature lineage",
-                "training-serving parity"
-              ],
-              "ai_links": [
-                "fit-transform 누수 차단",
-                "범주를 안전하게 숫자로 인코딩",
-                "시점 안전한 집계 feature",
-                "학습·서빙 스키마 정합 테스트"
-              ],
-              "sub_topics": [
-                {
-                  "title": "수치 변환·결측 처리·극단값",
-                  "summary": "수치 변환·결측 처리·극단값 다루기를 train fold에서만 fit하도록 배웁니다. 전체 데이터로 스케일을 맞추면 생기는 누수를 관찰합니다.",
-                  "section_id": "numeric-transforms-missing"
-                },
-                {
-                  "title": "one-hot·ordinal — 범주를 숫자로",
-                  "summary": "one-hot과 ordinal로 범주를 숫자로 바꾸는 방법과 차이를 배웁니다. 순서가 없는 범주에 순서를 부여할 때 생기는 문제를 봅니다.",
-                  "section_id": "categorical-encoding"
-                },
-                {
-                  "title": "target encoding·고카디널리티·누수",
-                  "summary": "target encoding으로 고카디널리티 범주를 다루되 누수를 막는 법을 배웁니다. 자기 라벨을 포함한 인코딩이 성능을 부풀리는 함정을 봅니다.",
-                  "section_id": "target-encoding-leakage"
-                },
-                {
-                  "title": "시간·lag·집계 특징과 예측 시점",
-                  "summary": "시간·lag·집계 특징을 예측 시점 제약 아래 만드는 법을 배웁니다. 예측 시점 이후 정보가 집계에 섞이는 미래 누수를 차단합니다.",
-                  "section_id": "time-lag-aggregation"
-                },
-                {
-                  "title": "ColumnTransformer·Pipeline·feature lineage",
-                  "summary": "ColumnTransformer와 Pipeline으로 변환을 묶고 feature lineage를 남깁니다. 학습과 서빙에서 같은 변환이 실행되도록 하나의 객체로 관리합니다.",
-                  "section_id": "columntransformer-pipeline"
-                },
-                {
-                  "title": "schema test와 training-serving parity",
-                  "summary": "schema test와 training-serving parity로 배포를 보호합니다. unseen 범주·dtype·열 순서·timezone 불일치를 하네스가 잡아냅니다.",
-                  "section_id": "schema-test-parity"
-                }
-              ]
-            },
-            {
-              "slug": "evaluation-tuning-uncertainty",
-              "title": "평가·튜닝·불확실성 — 무엇을 최적화하고 어떻게 검증하는가",
-              "is_model_lesson": false,
-              "prerequisites": [
-                "ml.splits-baselines-leakage",
-                "ml.logistic-regression"
-              ],
-              "status": "in_review",
-              "description": "지표와 업무 비용을 연결하고 CV를 분포로 읽으며 nested tuning과 calibration·conformal로 예측 불확실성까지 하나의 비교 하네스로 묶습니다.",
-              "tags": [
-                "AI필수"
-              ],
-              "key_concepts": [
-                "지표·업무 비용",
-                "비용 곡선",
-                "ROC·PR·lift",
-                "K-fold·group·time CV",
-                "nested tuning",
-                "AutoML 검증",
-                "calibration·conformal",
-                "모델 비교 하네스"
-              ],
-              "ai_links": [
-                "업무 비용에 맞춘 지표 최적화",
-                "CV 분포로 성능 신뢰도 판단",
-                "nested tuning으로 낙관 편향 차단",
-                "conformal로 예측 구간 제공"
-              ],
-              "sub_topics": [
-                {
-                  "title": "지표와 업무 비용 — 무엇을 최적화할 것인가",
-                  "summary": "무엇을 최적화할지 지표와 업무 비용을 연결해 정합니다. 정확도 하나가 실제 손익과 어긋나는 경우를 봅니다.",
-                  "section_id": "metrics-and-business-cost"
-                },
-                {
-                  "title": "confusion matrix·threshold·비용 곡선",
-                  "summary": "confusion matrix·threshold·비용 곡선으로 최적 임계값을 찾습니다. 비용 구조에 따라 최적 임계값이 어디로 움직이는지 관찰합니다.",
-                  "section_id": "threshold-cost-curves"
-                },
-                {
-                  "title": "ROC·PR·lift — 전 구간 비교",
-                  "summary": "ROC·PR·lift로 임계값 전 구간에서 모델을 비교합니다. 불균형 데이터에서 ROC와 PR이 다른 이야기를 하는 이유를 봅니다.",
-                  "section_id": "roc-pr-lift"
-                },
-                {
-                  "title": "K-fold·group·time CV와 분포로 말하기",
-                  "summary": "K-fold·group·time CV로 성능을 하나의 점이 아니라 분포로 말합니다. 데이터 구조에 맞는 CV를 골라 낙관·비관 편향을 피합니다.",
-                  "section_id": "cross-validation-distribution"
-                },
-                {
-                  "title": "nested tuning·search·AutoML 검증",
-                  "summary": "nested tuning과 search로 튜닝의 낙관 편향을 막고 AutoML 결과를 검증합니다. 튜닝에 쓴 데이터로 평가하면 성능이 부풀려지는 이유를 봅니다.",
-                  "section_id": "nested-tuning-automl"
-                },
-                {
-                  "title": "calibration·conformal·예측 불확실성",
-                  "summary": "calibration과 conformal로 예측 불확실성을 정량화합니다. 점 예측을 넘어 신뢰할 수 있는 구간을 제공하는 법을 배웁니다.",
-                  "section_id": "calibration-conformal-uncertainty"
-                },
-                {
-                  "title": "후보 모델 비교 하네스 — 평균 하나를 넘어서",
-                  "summary": "평균 하나를 넘어 여러 후보 모델을 공정하게 비교하는 하네스를 만듭니다. 분포·비용·불확실성을 함께 놓고 최종 후보를 고릅니다.",
-                  "section_id": "model-comparison-harness"
-                }
-              ]
-            },
             {
               "slug": "clustering",
               "title": "군집 모델 — K-means·GMM·DBSCAN과 세그먼트 심의",
               "is_model_lesson": false,
-              "prerequisites": [],
+              "prerequisites": [
+                "ml.gradient-boosting-gbdt"
+              ],
               "status": "in_review",
               "description": "정답 라벨이 없는 데이터에서 비슷한 관측을 묶되 번호 붙이기를 가치 판단으로 오해하지 않고 안정성·행동 가능성·운영 위험까지 심의합니다.",
               "tags": [
@@ -2098,7 +2096,9 @@
               "slug": "dimensionality-reduction",
               "title": "차원축소와 표현 공간",
               "is_model_lesson": false,
-              "prerequisites": [],
+              "prerequisites": [
+                "ml.clustering"
+              ],
               "status": "in_review",
               "description": "고차원 표현을 2차원 그림으로 줄이는 데서 멈추지 않고 무엇을 보존하고 무엇을 잃는지 실행 증거로 판단합니다.",
               "tags": [
@@ -2157,13 +2157,15 @@
         },
         {
           "level": "L5",
-          "title": "L5 · 이상탐지·책임·운영·출시 심의",
+          "title": "L5 · 이상탐지와 책임 있는 ML·AI 시스템 통합",
           "lessons": [
             {
               "slug": "anomaly-detection",
               "title": "이상탐지와 희귀 사건",
               "is_model_lesson": false,
-              "prerequisites": [],
+              "prerequisites": [
+                "ml.dimensionality-reduction"
+              ],
               "status": "in_review",
               "description": "무엇을 이상으로 정의할지부터 Isolation Forest·LOF·One-Class SVM, contamination과 alert 임계값, 라벨 부족 시 평가까지 희귀 사건을 다룹니다.",
               "tags": [
@@ -2220,10 +2222,10 @@
             },
             {
               "slug": "explainability-fairness-robustness",
-              "title": "설명가능성·공정성·강건성 — 모델 행동을 설명하고 위험을 소통하는 법",
+              "title": "책임 있는 ML과 AI 시스템 통합",
               "is_model_lesson": false,
               "prerequisites": [
-                "ml.evaluation-tuning-uncertainty"
+                "ml.anomaly-detection"
               ],
               "status": "in_review",
               "description": "global·local 설명과 그 한계, permutation·PDP·SHAP, 민감 속성 slice와 fairness trade-off, shift·robustness·model card로 위험을 소통합니다.",
@@ -2276,195 +2278,6 @@
                   "title": "shift·robustness·model card 위험 소통",
                   "summary": "분포 shift에 대한 robustness와 model card로 위험을 소통합니다. 한계·적용 범위·위험을 문서로 남겨 오용을 줄입니다.",
                   "section_id": "robustness-model-card"
-                }
-              ]
-            },
-            {
-              "slug": "image-problem-bridge",
-              "title": "이미지 문제 브리지",
-              "is_model_lesson": false,
-              "prerequisites": [
-                "ml.model-studio"
-              ],
-              "status": "in_review",
-              "description": "표형 ML에서 컴퓨터 비전으로 넘어갈 때 분류·탐지·분할이 요구하는 서로 다른 출력과 annotation·평가를 시각·수치 실습으로 연결합니다.",
-              "tags": [
-                "AI필수"
-              ],
-              "key_concepts": [
-                "class·box·mask annotation",
-                "image classification",
-                "object detection",
-                "IoU·NMS",
-                "semantic·instance segmentation",
-                "mAP·mIoU·Dice",
-                "오류 gallery",
-                "HOG+SVM baseline"
-              ],
-              "ai_links": [
-                "이미지 문제 유형 판별",
-                "탐지·분할 출력 계약 이해",
-                "mAP·Dice로 성능 해석",
-                "고전 baseline에서 CV 트랙으로"
-              ],
-              "sub_topics": [
-                {
-                  "title": "실제 이미지와 annotation — class·box·mask",
-                  "summary": "실제 이미지의 annotation이 class·box·mask로 나뉘는 방식을 이해합니다. normalized box 변환과 mask 외접 box로 출력 형식을 봅니다.",
-                  "section_id": "image-annotation-class-box-mask"
-                },
-                {
-                  "title": "image classification — 한 이미지의 대표 label",
-                  "summary": "image classification이 한 이미지에 대표 label 하나를 붙이는 문제임을 배웁니다. softmax와 confusion matrix로 분류 출력을 봅니다.",
-                  "section_id": "image-classification"
-                },
-                {
-                  "title": "object detection — box·class·confidence·IoU",
-                  "summary": "object detection의 box·class·confidence와 IoU 평가를 배웁니다. IoU와 NMS로 겹치는 예측을 정리하는 과정을 봅니다.",
-                  "section_id": "object-detection"
-                },
-                {
-                  "title": "semantic·instance segmentation — pixel mask",
-                  "summary": "semantic·instance segmentation이 pixel 단위 mask를 예측하는 문제임을 이해합니다. connected component로 개체를 분리하는 것을 봅니다.",
-                  "section_id": "segmentation-masks"
-                },
-                {
-                  "title": "mAP·mIoU·Dice와 오류 gallery",
-                  "summary": "mAP·mIoU·Dice로 탐지·분할 성능을 재고 오류 gallery로 실패를 읽습니다. interpolated AP와 Dice 계산을 직접 봅니다.",
-                  "section_id": "metrics-error-gallery"
-                },
-                {
-                  "title": "HOG+SVM baseline에서 CV 트랙으로",
-                  "summary": "HOG+SVM 고전 baseline을 만든 뒤 CV 트랙으로 이어갑니다. 고전 feature의 invariance 한계를 확인하고 딥러닝으로 넘어갑니다.",
-                  "section_id": "hog-svm-bridge"
-                }
-              ]
-            },
-            {
-              "slug": "production-ml",
-              "title": "Production ML과 2026 하네스",
-              "is_model_lesson": false,
-              "prerequisites": [
-                "ml.gradient-boosting-gbdt",
-                "programming.ai-data-pipeline"
-              ],
-              "status": "in_review",
-              "description": "모델·전처리·스키마 artifact와 registry, 배포 형태, serving contract, 모니터링, drift·재학습, rollout·보안, 재학습 CI 하네스를 다룹니다.",
-              "tags": [
-                "AI필수"
-              ],
-              "key_concepts": [
-                "artifact·registry",
-                "batch·realtime·edge 배포",
-                "serving contract",
-                "data·prediction 모니터링",
-                "drift·delayed label",
-                "재학습 조건",
-                "shadow·canary·rollback",
-                "재학습 CI 하네스"
-              ],
-              "ai_links": [
-                "모델 artifact 버전 관리",
-                "serving 입출력 계약 정의",
-                "drift 감지·재학습 트리거",
-                "AI 제안을 테스트·승인 게이트로"
-              ],
-              "sub_topics": [
-                {
-                  "title": "model·preprocessor·schema artifact와 registry",
-                  "summary": "model·preprocessor·schema를 artifact로 묶고 registry로 버전 관리하는 법을 배웁니다. 재현 가능한 배포를 위해 무엇을 함께 저장해야 하는지 봅니다.",
-                  "section_id": "artifact-registry"
-                },
-                {
-                  "title": "batch·realtime·edge 배포 형태 선택",
-                  "summary": "batch·realtime·edge 배포 형태를 요구사항에 맞춰 선택합니다. 지연·비용·갱신 주기가 배포 형태를 어떻게 결정하는지 봅니다.",
-                  "section_id": "deployment-form-selection"
-                },
-                {
-                  "title": "입력·출력·버전·latency serving contract",
-                  "summary": "입력·출력·버전·latency를 명시한 serving contract를 설계합니다. 계약이 없으면 조용히 깨지는 배포를 어떻게 막는지 봅니다.",
-                  "section_id": "serving-contract"
-                },
-                {
-                  "title": "data·prediction·performance monitoring",
-                  "summary": "data·prediction·performance를 함께 모니터링하는 체계를 배웁니다. 무엇을 관측해야 문제를 조기에 잡는지 봅니다.",
-                  "section_id": "monitoring"
-                },
-                {
-                  "title": "drift·delayed label·재학습 조건",
-                  "summary": "drift와 delayed label 상황에서 재학습 조건을 정합니다. 분포 변화만으로 concept drift를 확정할 수 없는 이유를 봅니다.",
-                  "section_id": "drift-retraining-conditions"
-                },
-                {
-                  "title": "shadow·canary·rollback·비용·보안",
-                  "summary": "shadow·canary·rollback으로 안전하게 배포하고 비용·보안을 함께 봅니다. 새 모델을 점진적으로 노출하며 되돌릴 길을 남깁니다.",
-                  "section_id": "rollout-security"
-                },
-                {
-                  "title": "AI 제안→테스트→승인 — 재학습 CI 하네스",
-                  "summary": "AI 제안을 테스트와 승인 게이트를 거치는 재학습 CI 하네스로 다룹니다. 자동 통과만으로 발행하지 않고 사람 심의를 남깁니다.",
-                  "section_id": "retraining-ci-harness"
-                }
-              ]
-            },
-            {
-              "slug": "churn-launch-review",
-              "title": "이탈 예측 서비스 출시 심의실",
-              "is_model_lesson": false,
-              "prerequisites": [
-                "ml.production-ml"
-              ],
-              "status": "in_review",
-              "description": "동결된 합성 evidence packet을 읽고 문제 계약·데이터·파이프라인·모델·threshold·장애 대응·최종 게이트를 순서대로 심의하는 종합 시나리오입니다.",
-              "tags": [
-                "AI필수"
-              ],
-              "key_concepts": [
-                "문제 계약 심의",
-                "데이터룸 감사",
-                "안전한 파이프라인 조립",
-                "threshold 결정",
-                "장애 대응",
-                "mandatory gate",
-                "rollback",
-                "최종 출시 승인"
-              ],
-              "ai_links": [
-                "증거 packet에서 누락·모순 탐지",
-                "잘못된 파이프라인 진단·수정",
-                "업무 비용 기반 threshold 판단",
-                "AI 보조 심의와 사람 서명 분리"
-              ],
-              "sub_topics": [
-                {
-                  "title": "제품 요청을 예측 문제로 번역하기",
-                  "summary": "고객 단위·기준일·관측창·예측창·타깃을 고정 시각자료로 비교해 제품 요청을 예측 문제로 번역합니다. 예측 시점 이후 정보가 섞인 계약의 전후 차이를 관찰하고 재현 가능한 계약을 조립합니다.",
-                  "section_id": "problem-contract"
-                },
-                {
-                  "title": "데이터룸 감사",
-                  "summary": "schema·결측·중복·class ratio·시간 분포 시각자료로 데이터룸을 감사합니다. 누수 후보와 민감 속성을 식별하고 삭제·유지·추가 조사로 나뉘는 근거를 확인합니다.",
-                  "section_id": "data-room-audit"
-                },
-                {
-                  "title": "안전한 파이프라인 조립",
-                  "summary": "snapshot→split→전처리 fit→baseline→모델→calibration 순서로 안전한 파이프라인을 조립합니다. 전체 데이터 fit·test 튜닝·미래 집계가 섞인 잘못된 예시를 의도적 에러로 관찰하고 원인·수정·출력 변화를 봅니다.",
-                  "section_id": "safe-pipeline-assembly"
-                },
-                {
-                  "title": "모델 심사와 threshold 결정",
-                  "summary": "Dummy·Logistic·RF·XGBoost 고정 dashboard에서 ROC·PR·calibration·slice·업무 비용을 심사합니다. 정확도 최고 모델과 업무상 최선 모델이 달라지는 조건을 threshold 비교로 관찰합니다.",
-                  "section_id": "model-threshold-review"
-                },
-                {
-                  "title": "출시 후 장애 대응",
-                  "summary": "schema drift·latency·prediction drift·label delay dashboard로 출시 후 장애를 다룹니다. detect→contain→diagnose→validate→rollout 순서를 조립하고 분포 변화만으로 concept drift를 확정할 수 없는 이유를 확인합니다.",
-                  "section_id": "incident-response"
-                },
-                {
-                  "title": "최종 출시 승인",
-                  "summary": "dataset card·model card·architecture·monitor·rollback 카드로 최종 운영 패키지를 조립합니다. mandatory gate가 하나라도 실패하면 HOLD인 고정 승인 기준표로 승인·조건부 승인·반려를 판단합니다.",
-                  "section_id": "final-release-decision"
                 }
               ]
             }

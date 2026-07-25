@@ -1,162 +1,115 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>dataset card — 여섯 겹의 문서</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --ok: #2e7d5b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s2); }
-  button { font-family: inherit; font-size: 12px; color: var(--ink); background: var(--canvas);
-    border: 1px solid var(--hairline); border-radius: 4px; padding: 6px 10px; cursor: pointer; }
-  button:hover { border-color: var(--primary); }
-  button[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
-  svg { display: block; }
-  .card { fill: var(--canvas); stroke: var(--hairline); stroke-width: 1.2; }
-  .card.on { stroke: var(--primary); stroke-width: 1.8; fill: var(--primary); fill-opacity: 0.08; }
-  .clabel { font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
-  .cmeta { font-size: 10px; fill: var(--muted); text-anchor: middle; }
-  .hub { fill: var(--primary); fill-opacity: 0.1; stroke: var(--primary); stroke-width: 1.6; }
-  .hublabel { font-size: 12px; font-weight: 700; fill: var(--primary); text-anchor: middle; }
-  .hubsub { font-size: 10px; fill: var(--muted); text-anchor: middle; }
-  .spoke { stroke: var(--hairline); stroke-width: 1; }
-  .spoke.on { stroke: var(--primary); stroke-width: 1.6; }
-  .note { font-size: 12px; line-height: 1.5; color: var(--ink); margin: var(--s2) 0 0;
-    padding: 10px 12px; border: 1px solid var(--hairline); border-left: 3px solid var(--primary);
-    border-radius: 4px; background: var(--canvas); min-height: 42px; }
-  .note b { color: var(--warn); }
-  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: var(--s2); }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; vertical-align: top; }
-  th { font-weight: 600; background: #fafafa; }
-  tr.on td { background: rgba(0,102,204,0.06); }
-  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>dataset card — 통계 요약이 아니라 여섯 겹의 문서</h1>
-  <p class="sub">dataset card는 목적·구성·품질·사람/권리·lineage·운영을 하나로 잇는 문서입니다. 섹션 버튼을 누르면 그 섹션이 비었을 때 <b>차단되는 파이프라인 단계</b>가 강조됩니다. license가 있어도 다른 칸이 비면 승인 준비는 끝나지 않습니다.</p>
+<!DOCTYPE html><!-- purpose: Show that a dataset card is six layers of documentation and that each empty layer blocks a specific pipeline stage. | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Dataset card — six layers</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+/* per-viz */
+.readout{grid-template-columns:repeat(3,1fr)}
+.cell .v.t{font-size:13.5px;font-weight:800;line-height:1.25}
+.cell .v.blk{color:var(--viz-accent)}
+.spoke{stroke:var(--viz-hairline);stroke-width:1}
+.spoke.on{stroke:var(--viz-primary);stroke-width:1.6}
+.hub{fill:var(--viz-cream);stroke:var(--viz-ink);stroke-width:1.4}
+.hubl{font-size:12.5px;font-weight:800;fill:var(--viz-ink);text-anchor:middle}
+.hubs{font-size:9.5px;fill:var(--viz-muted);text-anchor:middle}
+.lyr{fill:var(--viz-paper);stroke:var(--viz-hairline);stroke-width:1.2;transition:all .2s}
+.lyr.on{fill:var(--viz-primary-soft);stroke:var(--viz-primary);stroke-width:1.8}
+.cl{font-size:11.5px;font-weight:700;fill:var(--viz-ink);text-anchor:middle}
+.cm{font-size:9.5px;fill:var(--viz-muted);text-anchor:middle}
+.cm.blk{fill:var(--viz-accent);font-weight:700}
+.note b{color:var(--viz-ink)}
+</style></head><body>
 
-  <div class="btns" role="group" aria-label="섹션 선택">
-    <button data-k="purpose" aria-pressed="true">목적</button>
-    <button data-k="compose" aria-pressed="false">구성</button>
-    <button data-k="quality" aria-pressed="false">품질</button>
-    <button data-k="rights" aria-pressed="false">사람·권리</button>
-    <button data-k="lineage" aria-pressed="false">lineage</button>
-    <button data-k="ops" aria-pressed="false">운영</button>
-  </div>
-
-  <svg id="viz" width="760" height="330" viewBox="0 0 760 330" aria-label="dataset ID retail_ii_v1 주위에 여섯 겹 카드가 방사형으로 배치된 그림"></svg>
-
-  <div class="note" id="note" aria-live="polite"></div>
-
-  <table>
-    <caption>여섯 섹션 → 대표 필드 → 이 섹션이 비면 차단되는 단계</caption>
-    <thead><tr><th>섹션</th><th>대표 필드 (Online Retail II 교육용)</th><th>담당 role</th><th>누락 시 차단 단계</th></tr></thead>
-    <tbody id="tbody"></tbody>
-  </table>
+<div class="steps" role="group" aria-label="Card layer">
+  <button data-k="purpose" aria-pressed="true">Purpose</button>
+  <button data-k="compose" aria-pressed="false">Composition</button>
+  <button data-k="quality" aria-pressed="false">Quality</button>
+  <button data-k="rights" aria-pressed="false">People &amp; rights</button>
+  <button data-k="lineage" aria-pressed="false">Lineage</button>
+  <button data-k="ops" aria-pressed="false">Operations</button>
 </div>
 
+<div class="stage">
+  <svg id="viz" viewBox="0 0 700 264" role="img" aria-label="Six dataset-card layers arranged around the dataset ID retail_ii_v1; the selected layer shows which pipeline stage it blocks when empty"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">SELECTED LAYER</div><div class="v t" id="rLayer"></div></div>
+  <div class="cell"><div class="k">OWNER ROLE</div><div class="v t" id="rRole"></div></div>
+  <div class="cell"><div class="k">BLOCKED STAGE IF EMPTY</div><div class="v t blk" id="rBlock"></div></div>
+</div>
+
+<p class="note" id="note" aria-live="polite"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
-  var SECTIONS = [
-    { k:'purpose', label:'목적', fields:'용도(수요예측 교육), 적합 사용, 사용 금기(개인 재식별 금지)', role:'product owner', block:'문제 정의 승인' },
-    { k:'compose', label:'구성', fields:'schema: InvoiceNo, StockCode, Quantity, Price, CustomerID / 기간 2009–2011', role:'data owner', block:'스키마 검증' },
-    { k:'quality', label:'품질', fields:'결측 CustomerID 비율, 반품(음수 Quantity), 중복 규칙', role:'data steward', block:'EDA·품질 게이트' },
-    { k:'rights', label:'사람·권리', fields:'PII 여부, license, 삭제 경로(right to erasure)', role:'legal/DPO', block:'권리 승인' },
-    { k:'lineage', label:'lineage', fields:'출처 URL, checksum, transform 이력', role:'data engineer', block:'재현·감사' },
-    { k:'ops', label:'운영', fields:'버전, 갱신 주기, 연락 담당자', role:'platform owner', block:'배포·모니터링' }
-  ];
-  var current = 'purpose';
-
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var a in attrs) e.setAttribute(a, attrs[a]);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-
-  var cx = 380, cy = 165, R = 128;
-  // 6 positions around hub
-  var pos = [];
-  for (var i = 0; i < 6; i++) {
-    var ang = (-90 + i * 60) * Math.PI / 180;
-    pos.push({ x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang) });
-  }
-
-  function draw() {
-    var svg = document.getElementById('viz');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    // spokes
-    for (var i = 0; i < 6; i++) {
-      var on = SECTIONS[i].k === current;
-      svg.appendChild(el('line', { x1: cx, y1: cy, x2: pos[i].x, y2: pos[i].y, 'class': 'spoke' + (on ? ' on' : '') }));
-    }
-    // hub
-    svg.appendChild(el('rect', { x: cx - 66, y: cy - 26, width: 132, height: 52, rx: 6, 'class': 'hub' }));
-    svg.appendChild(el('text', { x: cx, y: cy - 4, 'class': 'hublabel' }, 'retail_ii_v1'));
-    svg.appendChild(el('text', { x: cx, y: cy + 12, 'class': 'hubsub' }, 'dataset ID'));
-    // cards
-    for (var j = 0; j < 6; j++) {
-      var s = SECTIONS[j], p = pos[j], onj = s.k === current;
-      var w = 108, h = 44;
-      var g = el('g', {});
-      g.appendChild(el('rect', { x: p.x - w/2, y: p.y - h/2, width: w, height: h, rx: 5, 'class': 'card' + (onj ? ' on' : '') }));
-      g.appendChild(el('text', { x: p.x, y: p.y - 3, 'class': 'clabel' }, s.label));
-      g.appendChild(el('text', { x: p.x, y: p.y + 13, 'class': 'cmeta' }, onj ? '차단: ' + s.block : s.role));
-      svg.appendChild(g);
-    }
-  }
-
-  function refresh() {
-    draw();
-    var s = SECTIONS.filter(function (x) { return x.k === current; })[0];
-    document.getElementById('note').innerHTML =
-      '<b>' + s.label + '</b> 섹션이 비면 → <b>' + s.block + '</b> 단계에서 파이프라인이 멈춥니다. ' +
-      '대표 필드: <span class="mono">' + s.fields + '</span>';
-    var btns = document.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++)
-      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-k') === current ? 'true' : 'false');
-    var rows = document.querySelectorAll('#tbody tr');
-    for (var r = 0; r < rows.length; r++)
-      rows[r].className = rows[r].getAttribute('data-k') === current ? 'on' : '';
-  }
-
-  (function () {
-    var tb = document.getElementById('tbody');
-    SECTIONS.forEach(function (s) {
-      var tr = el('tr', { 'data-k': s.k });
-      tr.appendChild(el('td', {}, s.label));
-      tr.appendChild(el('td', {}, s.fields));
-      tr.appendChild(el('td', {}, s.role));
-      tr.appendChild(el('td', {}, s.block));
-      tb.appendChild(tr);
-    });
-    var btns = document.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].addEventListener('click', function () {
-        current = this.getAttribute('data-k'); refresh();
-      });
-    }
-    refresh();
-  })();
+var NS='http://www.w3.org/2000/svg';
+var SECTIONS=[
+ {k:'purpose',label:'Purpose',pos:[350,40],role:'product owner',block:'Problem-framing sign-off',
+  fields:'intended use (demand-forecast teaching), fit-for-use notes, prohibited uses (no re-identification)'},
+ {k:'compose',label:'Composition',pos:[552,88],role:'data owner',block:'Schema validation',
+  fields:'schema — InvoiceNo, StockCode, Quantity, Price, CustomerID; coverage 2009–2011'},
+ {k:'quality',label:'Quality',pos:[552,192],role:'data steward',block:'EDA & quality gate',
+  fields:'missing-CustomerID rate, returns (negative Quantity), duplicate rule'},
+ {k:'rights',label:'People & rights',pos:[350,228],role:'legal / DPO',block:'Rights approval',
+  fields:'PII flag, license, erasure path (right to erasure)'},
+ {k:'lineage',label:'Lineage',pos:[148,192],role:'data engineer',block:'Reproduction & audit',
+  fields:'source URL, checksum, transform history'},
+ {k:'ops',label:'Operations',pos:[148,88],role:'platform owner',block:'Release & monitoring',
+  fields:'version, refresh cadence, contact owner'}
+];
+var current='purpose';
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+var CX=350,CY=134,W=150,H=42;
+function draw(){
+ var svg=document.getElementById('viz');
+ while(svg.firstChild)svg.removeChild(svg.firstChild);
+ SECTIONS.forEach(function(s){
+  svg.appendChild(el('line',{x1:CX,y1:CY,x2:s.pos[0],y2:s.pos[1],'class':'spoke'+(s.k===current?' on':'')}));
+ });
+ svg.appendChild(el('rect',{x:CX-66,y:CY-24,width:132,height:48,rx:3,'class':'hub'}));
+ svg.appendChild(el('text',{x:CX,y:CY-3,'class':'hubl'},'retail_ii_v1'));
+ svg.appendChild(el('text',{x:CX,y:CY+13,'class':'hubs'},'dataset ID'));
+ SECTIONS.forEach(function(s){
+  var on=s.k===current,x=s.pos[0],y=s.pos[1];
+  svg.appendChild(el('rect',{x:x-W/2,y:y-H/2,width:W,height:H,rx:3,'class':'lyr'+(on?' on':'')}));
+  svg.appendChild(el('text',{x:x,y:y-2,'class':'cl'},s.label));
+  svg.appendChild(el('text',{x:x,y:y+13,'class':'cm'+(on?' blk':'')},on?'blocks: '+s.block:s.role));
+ });
+}
+function refresh(){
+ draw();
+ var s=SECTIONS.filter(function(x){return x.k===current;})[0];
+ document.getElementById('rLayer').textContent=s.label;
+ document.getElementById('rRole').textContent=s.role;
+ document.getElementById('rBlock').textContent=s.block;
+ document.getElementById('note').innerHTML='If the <b>'+s.label+'</b> layer is empty, the pipeline halts at <b>'+
+  s.block+'</b>. Key fields: '+s.fields+'. A license line alone is not approval readiness — all six layers must be filled.';
+ var btns=document.querySelectorAll('.steps button');
+ for(var i=0;i<btns.length;i++)btns[i].setAttribute('aria-pressed',btns[i].getAttribute('data-k')===current?'true':'false');
+}
+(function(){
+ var btns=document.querySelectorAll('.steps button');
+ for(var i=0;i<btns.length;i++)btns[i].addEventListener('click',function(){current=this.getAttribute('data-k');refresh();});
+ refresh();
+})();
 </script>
-</body>
-</html>
+</body></html>

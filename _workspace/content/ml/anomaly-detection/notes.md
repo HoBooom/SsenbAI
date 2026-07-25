@@ -70,3 +70,7 @@
   sklearn run 산출이 아니다(자료의 replay ledger framing과 일치). 실제 수치 결속이 필요하면 검수 시 지정.
 - AI4I는 전 절에서 **합성 데이터**로 표기. 실제 공장 승인에는 현장 shadow·canary·사람 검토 증거를 요구
   하는 서술을 유지. anomaly score를 fault 확률/판정으로 표기하지 않음(정본 규칙 준수).
+
+## 2026-07-24 · v2 표준 개선 라운드
+
+14장 개선본 차분을 이식하고 시각자료를 DESIGN v2로 재렌더했습니다. 14.3(lof-ocsvm-density) 상단에 '주경로와 심화' 콜아웃을 넣고 OCSVM 두 소제목을 '(심화)'로 표기했으며, 14.6(sensor-anomaly-ops-review) flow 끝(한 줄 정리 앞)에 결제 도메인 코드 실습(IsolationForest 이상 점수 → alert budget top-k 조사 큐, precision@20 0.75·recall 1.00)을 code 블록(sklearn, static_output은 자료 출력 그대로)으로 이식했습니다. frames 31종 75장은 src의 구팔레트 hex를 v2 Paper&Ink 팔레트로 치환한 뒤 클라우드 matplotlib로 전량 재렌더했고(영문 전용·1280×720·결정론 유지), index.json은 렌더 스크립트가 재생성했습니다. 프론트 동기화 (concept/notebook/lesson/notes/index/assets.ts/frames)까지 반영, content_version 2.

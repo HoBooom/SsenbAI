@@ -11,12 +11,12 @@ import numpy as np
 plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["axes.unicode_minus"] = False
 
-CANVAS = "#ffffff"; INK = "#1a1a1a"
-PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"; ORANGE_FILL = "#fce4cf"
+CANVAS = "#ffffff"; INK = "#37352f"
+PRIMARY = "#2a6fdb"; PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"; ORANGE_FILL = "#f8e8d4"
 GREEN = "#128a3a"; GREEN_FILL = "#d6f0de"
 RED = "#c0392b"; RED_FILL = "#f7dedb"
-MUTED = "#6b7280"; FAINT = "#d3d8e0"
+MUTED = "#787774"; FAINT = "#D3D1CB"
 
 W, H = 12.8, 7.2  # 1280×720 @ dpi=100
 

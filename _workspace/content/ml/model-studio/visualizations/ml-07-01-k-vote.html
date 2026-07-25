@@ -1,112 +1,81 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>k에 따른 이웃 투표 변화</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Vote flip as k grows</title>
+<!-- Purpose: show how the kNN vote among the k nearest neighbours can flip the predicted class as k grows. Data: fixed distance-ordered fixture labels M M B B B B B M B (deterministic, no randomness). -->
 <style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1a1a1a);
-    --primary: var(--color-primary, #0066cc);
-    --orange: #e8730c;
-    --hairline: var(--color-hairline, #d3d8e0);
-    --muted: var(--color-ink-muted, #6b7280);
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 720px; margin: 0 auto; }
-  h1 { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); }
-  svg { width: 100%; height: auto; display: block; }
-  .tally { text-align: center; font-size: 16px; font-weight: 700; margin: var(--s2) 0 var(--s1); }
-  .tally .m { color: var(--orange); } .tally .b { color: var(--primary); }
-  .decision { font-size: 20px; }
-  .btns { display: flex; gap: var(--s1); justify-content: center; margin-top: var(--s1); }
-  button { font-family: var(--font); font-size: 15px; font-weight: 700; padding: 8px 20px;
-    border-radius: 6px; cursor: pointer; border: 2px solid var(--hairline);
-    background: var(--canvas); color: var(--ink); }
-  button.active { background: var(--primary); color: var(--canvas); border-color: var(--primary); }
-  .hint { text-align: center; font-size: 12px; color: var(--muted); margin-top: var(--s1); }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>k에 따른 이웃 투표 변화</h1>
-  <p class="sub">가까운 순서로 놓인 9개 이웃 중 <b>k명</b>의 표만 셉니다. k를 바꾸면 최종 클래스가 뒤집힐 수 있습니다. (M = 주황 ●, B = 파랑 ■)</p>
-
-  <svg id="viz" viewBox="0 0 720 220" role="img" aria-label="거리 순서로 놓인 9개 이웃과 k개 창">
-    <line x1="40" y1="150" x2="700" y2="150" stroke="var(--hairline)" stroke-width="2"/>
-    <text x="40" y="185" font-size="12" fill="var(--muted)">near</text>
-    <text x="700" y="185" font-size="12" fill="var(--muted)" text-anchor="end">far</text>
-    <rect id="window" x="28" y="70" width="76" height="90" rx="6" fill="var(--primary)" opacity="0.10"
-          stroke="var(--primary)" stroke-width="2"/>
-    <g id="neighbors"></g>
-  </svg>
-
-  <div class="tally" id="tally"></div>
-  <div class="btns" id="btns"></div>
-  <p class="hint">관찰: 가장 가까운 두 이웃은 M이지만, k를 키우면 먼 다수의 B 표가 결과를 뒤집습니다.</p>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+</style></head><body>
+<div class="steps" id="tabs" role="group" aria-label="number of neighbours k"></div>
+<div class="legend"><span><span class="sw" style="background:var(--viz-orange)"></span>class M</span>
+<span><span class="sq" style="background:var(--viz-primary)"></span>class B</span>
+<span><span class="sq" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>counted window</span></div>
+<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="nine neighbours ordered by distance with a window over the k counted votes">
+<line x1="30" y1="140" x2="676" y2="140" stroke="var(--viz-hairline)" stroke-width="2"/>
+<text x="30" y="172" font-size="11.5" font-weight="700" fill="var(--viz-muted)">near</text>
+<text x="676" y="172" font-size="11.5" font-weight="700" fill="var(--viz-muted)" text-anchor="end">far</text>
+<rect id="win" x="24" y="52" width="70" height="100" rx="3" fill="var(--viz-primary-soft)" opacity="0.55"
+ stroke="var(--viz-primary)" stroke-width="2"/>
+<g id="nb"></g>
+</svg></div>
+<div class="readout">
+<div class="cell"><div class="k">M votes</div><div class="v" id="vm" style="color:var(--viz-orange)">-</div></div>
+<div class="cell"><div class="k">B votes</div><div class="v" id="vb" style="color:var(--viz-primary)">-</div></div>
+<div class="cell"><div class="k">prediction</div><div class="v" id="pred">-</div></div>
 </div>
-<script>
-  // distance-ordered neighbour labels (nearest -> farthest). Fixed schematic sequence.
-  var LABELS = ["M","M","B","B","B","B","B","M","B"];
-  var KS = [1,3,5,9];
-  var ORANGE = "#e8730c", BLUE = "var(--primary)";
-  var g = document.getElementById("neighbors");
-  var x0 = 66, dx = 71;
-  for (var i = 0; i < LABELS.length; i++) {
-    var cx = x0 + i * dx;
-    var isM = LABELS[i] === "M";
-    var el = isM
-      ? '<circle cx="'+cx+'" cy="115" r="18" fill="none" stroke="'+ORANGE+'" stroke-width="3" data-i="'+i+'"/>'
-      : '<rect x="'+(cx-17)+'" y="98" width="34" height="34" rx="4" fill="none" stroke="'+BLUE+'" stroke-width="3" data-i="'+i+'"/>';
-    g.insertAdjacentHTML("beforeend", el);
-    g.insertAdjacentHTML("beforeend",
-      '<text x="'+cx+'" y="121" font-size="16" font-weight="700" text-anchor="middle" fill="'+(isM?ORANGE:BLUE)+'">'+LABELS[i]+'</text>');
-    g.insertAdjacentHTML("beforeend",
-      '<text x="'+cx+'" y="150" font-size="11" text-anchor="middle" fill="var(--muted)">#'+(i+1)+'</text>');
-  }
-  var win = document.getElementById("window");
-  var tally = document.getElementById("tally");
-  var btnbox = document.getElementById("btns");
-  var current = 1;
-
-  function render(k) {
-    current = k;
-    // window over first k neighbours
-    var left = x0 - 20;
-    var width = (k - 1) * dx + 40;
-    win.setAttribute("x", left);
-    win.setAttribute("width", width);
-    // fill counted, hollow rest
-    var shapes = g.querySelectorAll("[data-i]");
-    var m = 0, b = 0;
-    for (var i = 0; i < shapes.length; i++) {
-      var idx = +shapes[i].getAttribute("data-i");
-      var counted = idx < k;
-      var isM = LABELS[idx] === "M";
-      shapes[i].setAttribute("fill", counted ? (isM ? ORANGE : BLUE) : "none");
-      shapes[i].setAttribute("opacity", counted ? "0.28" : "1");
-      if (counted) { if (isM) m++; else b++; }
-    }
-    var win2 = m > b ? "M" : "B";
-    var col = win2 === "M" ? "orange" : "blue";
-    tally.innerHTML = 'k = ' + k + ' &nbsp; <span class="m">M: ' + m + '</span> &nbsp; <span class="b">B: ' + b + '</span>'
-      + ' &nbsp;&rarr;&nbsp; <span class="decision ' + (win2 === "M" ? "m" : "b") + '">predict ' + win2 + '</span>';
-    var bs = btnbox.querySelectorAll("button");
-    for (var j = 0; j < bs.length; j++) bs[j].className = (+bs[j].dataset.k === k) ? "active" : "";
-  }
-  KS.forEach(function (k) {
-    var btn = document.createElement("button");
-    btn.textContent = "k = " + k; btn.dataset.k = k;
-    btn.addEventListener("click", function () { render(+this.dataset.k); });
-    btnbox.appendChild(btn);
-  });
-  render(1);
-</script>
-</body>
-</html>
+<p class="note" id="story"></p>
+<script>(function(){
+var LAB=["M","M","B","B","B","B","B","M","B"],KS=[1,3,5,9];
+var x0=62,dx=69;
+var nb=document.getElementById('nb'),g='';
+for(var i=0;i<LAB.length;i++){var cx=x0+i*dx,isM=LAB[i]==="M";
+ g+=isM
+  ?'<circle data-i="'+i+'" cx="'+cx+'" cy="102" r="16" fill="none" stroke="var(--viz-orange)" stroke-width="2.6"/>'
+  :'<rect data-i="'+i+'" x="'+(cx-15)+'" y="87" width="30" height="30" rx="3" fill="none" stroke="var(--viz-primary)" stroke-width="2.6"/>';
+ g+='<text x="'+cx+'" y="107" font-size="14" font-weight="800" text-anchor="middle" fill="'+(isM?'var(--viz-orange)':'var(--viz-primary)')+'">'+LAB[i]+'</text>';
+ g+='<text x="'+cx+'" y="135" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)">#'+(i+1)+'</text>';}
+nb.innerHTML=g;
+var tabs=document.getElementById('tabs');
+KS.forEach(function(k){var b=document.createElement('button');b.textContent='k = '+k;b.dataset.k=k;
+ b.onclick=function(){render(k);
+  tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',+x.dataset.k===k?'true':'false')});};
+ tabs.appendChild(b);});
+function render(k){
+ var win=document.getElementById('win');
+ win.setAttribute('x',x0-24);win.setAttribute('width',(k-1)*dx+48);
+ var shapes=nb.querySelectorAll('[data-i]'),m=0,b=0;
+ for(var i=0;i<shapes.length;i++){
+  var idx=+shapes[i].getAttribute('data-i'),counted=idx<k,isM=LAB[idx]==="M";
+  shapes[i].setAttribute('fill',counted?(isM?'var(--viz-orange)':'var(--viz-primary)'):'none');
+  shapes[i].setAttribute('fill-opacity',counted?'0.25':'0');
+  if(counted){if(isM)m++;else b++;}}
+ var winner=m>b?'M':'B';
+ document.getElementById('vm').textContent=m;
+ document.getElementById('vb').textContent=b;
+ var p=document.getElementById('pred');p.textContent=winner;
+ p.style.color=winner==='M'?'var(--viz-orange)':'var(--viz-primary)';
+ document.getElementById('story').textContent=
+  k===1?'k = 1 copies the single nearest neighbour: the closest point is M, so the prediction is M - fast to flip on noise.'
+  :k===3?'k = 3 still lets the two nearest M votes win 2 to 1. Small k listens mostly to the local neighbourhood.'
+  :'With k = '+k+' the farther B majority outvotes the two near M points ('+m+' vs '+b+') and the prediction flips to B. k is a smoothing dial, not a detail.';}
+tabs.querySelectorAll('button')[0].setAttribute('aria-pressed','true');
+render(1);})();</script></body></html>

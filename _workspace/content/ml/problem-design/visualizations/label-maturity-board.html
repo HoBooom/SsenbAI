@@ -1,121 +1,45 @@
-<!DOCTYPE html>
-<html lang="ko">
-<meta charset="utf-8">
-<title>label-maturity-board</title>
-<style>
-  :root{ --ink:#1d1d1f; --canvas:#ffffff; --blue:#0066cc; --blue-fill:#dbe9fb;
-         --orange:#e8730c; --orange-fill:#fce4cf; --muted:#6b7280; --faint:#d3d8e0;
-         --green:#1f7a3d; --green-fill:#dcefe1; }
-  *{ box-sizing:border-box; }
-  body{ margin:0; background:var(--canvas); color:var(--ink);
-        font-family:-apple-system,"Pretendard","Segoe UI",Roboto,sans-serif; }
-  .wrap{ max-width:760px; margin:0 auto; padding:8px 14px 10px; }
-  h1{ font-size:16px; margin:2px 0 2px; }
-  .sub{ font-size:12px; color:var(--muted); margin:0 0 6px; }
-  .ctl{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
-  .ctl .lab{ font-size:11.5px; color:var(--muted); font-weight:700; }
-  .btns{ display:flex; border:1.5px solid var(--ink); border-radius:5px; overflow:hidden; }
-  .btns button{ border:0; background:#fff; color:var(--ink); font:inherit; font-size:12px;
-                padding:4px 12px; cursor:pointer; border-left:1.5px solid var(--faint); }
-  .btns button:first-child{ border-left:0; }
-  .btns button[aria-pressed="true"]{ background:var(--blue); color:#fff; }
-  svg{ display:block; width:100%; height:auto; }
-  .note{ margin-top:8px; font-size:11.8px; border:1.4px solid var(--faint); border-radius:6px;
-         padding:6px 9px; background:#fff; }
-  .note b{ color:var(--orange); }
-</style>
-<div class="wrap">
-  <h1>라벨 성숙도 보드 — “0” ≠ “아직 모름”</h1>
-  <p class="sub">품질 오류(미완료·음수·늦은 하차·중복)는 기준일이 지나도 절대 자동 확정되지 않는다. 미성숙 건만 시간이 지나며 확정된다.</p>
-
-  <div class="ctl">
-    <span class="lab">데이터 기준일</span>
-    <div class="btns" id="g-date">
-      <button data-v="0" aria-pressed="true">D+1 (07-19)</button>
-      <button data-v="1" aria-pressed="false">D+3 (07-21)</button>
-      <button data-v="2" aria-pressed="false">D+7 (07-25)</button>
-    </div>
-  </div>
-
-  <svg viewBox="0 0 760 392" role="img" aria-label="6개 운행 카드가 정답 확정 / 아직 보류 / 품질 제외 3열로 분류되는 보드">
-    <g id="board"></g>
-  </svg>
-
-  <div class="note" id="note"></div>
-</div>
-
-<script>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Label maturity board</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+</style></head><body><div class="steps" id="tabs" role="group"></div>
+<div class="stage"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px" id="cols"></div></div>
+<p class="note" id="story"></p>
+<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
 (function(){
-  var CASES = [
-    {t:"정상 완료",            val:"duration = 19분",      r:["하차·결제 정상,","예측창 종료 후 관측됨."], dest:"ok"},
-    {t:"예측창 미종료(정상)",   val:"duration = ?",         r:["정상 진행 중이나","결과가 아직 관측 안 됨."], immature:true, matureIdx:1},
-    {t:"미완료(하차 없음)",     val:"duration = (결측)",    r:["하차 이벤트 없음.","‘0’이 아니라 결측."], dest:"bad"},
-    {t:"음수 시간",            val:"duration = -4분",      r:["하차 < 승차.","불가능한 값."], dest:"bad"},
-    {t:"지나치게 늦은 하차",    val:"duration = 640분",     r:["미터 미종료 추정.","상한 초과 이상치."], dest:"bad"},
-    {t:"중복 이벤트",          val:"duration = 19분 (x2)", r:["같은 trip 중복 기록.","하나로 합쳐야 함."], dest:"bad"}
-  ];
-  var COLS = [
-    {key:"ok",   title:"정답 확정", x:12,  hf:"#dcefe1", ht:"#1f7a3d", card:"#1f7a3d", dash:false},
-    {key:"hold", title:"아직 보류", x:262, hf:"#dbe9fb", ht:"#0066cc", card:"#0066cc", dash:true},
-    {key:"bad",  title:"품질 제외", x:512, hf:"#fce4cf", ht:"#e8730c", card:"#e8730c", dash:false}
-  ];
-  var CW=236, CARDH=80, GAP=6, CY0=40;
-  var DATE_LABEL=["D+1 (07-19)","D+3 (07-21)","D+7 (07-25)"];
-  var state={date:0};
-
-  function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
-
-  function place(){
-    var buckets={ok:[],hold:[],bad:[]};
-    for(var i=0;i<CASES.length;i++){
-      var c=CASES[i];
-      if(c.immature){
-        if(state.date>=c.matureIdx) buckets.ok.push({c:c,moved:true});
-        else buckets.hold.push({c:c,moved:false});
-      } else buckets[c.dest].push({c:c,moved:false});
-    }
-    var s="";
-    for(var j=0;j<COLS.length;j++){
-      var col=COLS[j], list=buckets[col.key];
-      // column container
-      s+='<rect x="'+col.x+'" y="4" width="'+CW+'" height="384" rx="6" fill="#fbfcfe" stroke="#d3d8e0" stroke-width="1.6"/>';
-      // header
-      s+='<rect x="'+(col.x+6)+'" y="10" width="'+(CW-12)+'" height="24" rx="4" fill="'+col.hf+'"/>';
-      s+='<text x="'+(col.x+CW/2)+'" y="26" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+col.ht+'">'+col.title+' ('+list.length+')</text>';
-      if(!list.length){
-        s+='<text x="'+(col.x+CW/2)+'" y="90" text-anchor="middle" font-size="11" fill="#9aa0aa">— 없음 —</text>';
-      }
-      for(var k=0;k<list.length;k++){
-        var c=list[k].c, moved=list[k].moved;
-        var cx=col.x+8, cy=CY0+k*(CARDH+GAP), cw=CW-16;
-        if(moved){ s+='<rect x="'+(cx-3)+'" y="'+(cy-3)+'" width="'+(cw+6)+'" height="'+(CARDH+6)+'" rx="7" fill="#dcefe1"/>'; }
-        s+='<rect x="'+cx+'" y="'+cy+'" width="'+cw+'" height="'+CARDH+'" rx="5" fill="#ffffff" stroke="'+col.card+'" stroke-width="1.8"'+(col.dash?' stroke-dasharray="5 4"':'')+'/>';
-        s+='<text x="'+(cx+9)+'" y="'+(cy+18)+'" font-size="12" font-weight="700" fill="#1d1d1f">'+esc(c.t)+'</text>';
-        s+='<text x="'+(cx+9)+'" y="'+(cy+35)+'" font-size="11" font-weight="700" fill="'+col.card+'">'+esc(c.val)+'</text>';
-        s+='<text x="'+(cx+9)+'" y="'+(cy+52)+'" font-size="10.5" fill="#6b7280">'+esc(c.r[0])+'</text>';
-        s+='<text x="'+(cx+9)+'" y="'+(cy+67)+'" font-size="10.5" fill="#6b7280">'+esc(c.r[1])+'</text>';
-      }
-    }
-    document.getElementById("board").innerHTML=s;
-
-    var n=document.getElementById("note");
-    if(state.date>=1){
-      n.innerHTML='기준일 <b style="color:#1f7a3d">'+DATE_LABEL[state.date]+'</b>: “예측창 미종료” 건은 결과가 관측되어 <b style="color:#1f7a3d">확정</b>으로 이동. '
-        +'하지만 미완료 건의 빈 값은 <b>“0”이 아니라 “아직 모름/결측”</b> — 자동 확정되지 않는다.';
-    } else {
-      n.innerHTML='기준일 <b style="color:#0066cc">'+DATE_LABEL[state.date]+'</b>: “예측창 미종료” 건은 정상이지만 결과 미관측 → <b style="color:#0066cc">보류</b>. '
-        +'품질 오류 4건은 값이 있어 보여도(빈칸·음수) <b>확정이 아니라 제외</b>. 빈칸은 “0”이 아니라 “아직 모름”.';
-    }
-  }
-
-  document.getElementById("g-date").addEventListener("click",function(e){
-    var b=e.target.closest("button"); if(!b) return;
-    state.date=parseInt(b.getAttribute("data-v"),10);
-    var bs=this.querySelectorAll("button");
-    for(var i=0;i<bs.length;i++) bs[i].setAttribute("aria-pressed", bs[i]===b?"true":"false");
-    place();
-  });
-  place();
-})();
-</script>
-</html>
+var ITEMS=[["normal trip 19min","ok"],["window not finished","pending"],["no dropoff event","bad"],["negative duration","bad"],["640min outlier","bad"],["duplicate rows","bad"]];
+var MATURE=[1,3,7];
+tabs(["as-of D+1","as-of D+3","as-of D+7"],render);
+function card(t,sub,color){return '<div style="border:1.6px solid '+color+';border-radius:4px;padding:8px;margin-bottom:6px;font-size:11.5px"><b>'+t+'</b><br><span style="color:var(--viz-muted)">'+sub+'</span></div>'}
+function render(mi){var d=MATURE[mi];var cols=[[],[],[]];
+ ITEMS.forEach(function(it){
+  if(it[1]==='bad')cols[2].push(card(it[0],'quality error - EXCLUDED, never auto-confirms','var(--viz-orange)'));
+  else if(it[1]==='pending'&&d<3)cols[1].push(card(it[0],'still inside window - HOLD','var(--viz-primary)'));
+  else cols[0].push(card(it[0],'confirmed after window closed','var(--viz-green)'));});
+ var names=['CONFIRMED','HOLD','EXCLUDED'],colors=['var(--viz-green)','var(--viz-primary)','var(--viz-orange)'];
+ document.getElementById('cols').innerHTML=cols.map(function(c,i){
+  return '<div><div style="font-size:11px;font-weight:900;color:'+colors[i]+';margin-bottom:6px">'+names[i]+' ('+c.length+')</div>'+c.join('')+'</div>'}).join('');
+ document.getElementById('story').textContent='Move the as-of date: only immature-but-valid rows migrate to CONFIRMED. Quality errors stay EXCLUDED forever - a blank is \'unknown\', never \'0\'.';}
+render(0);})();</script></body></html>

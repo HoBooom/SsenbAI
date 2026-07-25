@@ -1,181 +1,154 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>aggregation receipt — 지표 정의에 따라 달라지는 합계</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink);
-    font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 18px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .btns { display: flex; gap: var(--s1); margin: 0 0 var(--s2); flex-wrap: wrap; }
-  button { font-family: var(--font); font-size: 12px; padding: 6px 12px; border-radius: 4px;
-    border: 1px solid var(--hairline); background: var(--canvas); color: var(--muted); cursor: pointer; }
-  button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
-  .row { display: flex; gap: var(--s3); align-items: flex-start; flex-wrap: wrap; }
-  svg { display: block; }
-  .info { flex: 1 1 300px; font-size: 12px; }
-  .info h2 { font-size: 13px; margin: 0 0 6px; }
-  .formula { font-family: var(--mono); font-size: 12px; padding: 8px 10px; border: 1px solid var(--hairline);
-    border-radius: 4px; margin-bottom: var(--s1); }
-  .formula .val { color: var(--primary); font-weight: 700; }
-  ul { margin: 4px 0 var(--s1); padding-left: 18px; }
-  li { margin: 2px 0; }
-  .excl { color: var(--warn); }
-  .note { color: var(--muted); }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>aggregation receipt — 같은 원본, 세 개의 합계</h1>
-  <p class="sub">송장 #1003의 합계는 <b>지표를 어떻게 정의하느냐</b>에 따라 달라집니다.
-    포함되는 거래선(진한 글씨)과 제외되는 거래선(취소선·회색)이 정의마다 바뀌며, 제외된 행 수도 함께 보고됩니다.</p>
+<!-- purpose: unfold three metric definitions over the same invoice lines like a receipt, showing how included/excluded rows change the total | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Aggregation receipt — one invoice, three totals</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+/* per-viz */
+.formula{font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:7px 10px;
+border:1px solid var(--viz-hairline);border-radius:4px;background:var(--viz-cream);
+margin:0 0 10px;color:var(--viz-ink)}
+.formula b{color:var(--viz-primary-deep)}
+.cell .v.excl{color:var(--viz-accent)}
+</style></head><body>
 
-  <div class="btns" role="group" aria-label="지표 정의 선택">
-    <button id="b-gross" aria-pressed="true" onclick="setMode('gross')">총판매 (gross)</button>
-    <button id="b-net" aria-pressed="false" onclick="setMode('net')">순매출 (net · 취소 상계)</button>
-    <button id="b-cust" aria-pressed="false" onclick="setMode('cust')">고객 귀속 (ID 누락 제외)</button>
-  </div>
-
-  <div class="row">
-    <svg id="svg" width="360" height="290" viewBox="0 0 360 290" aria-label="거래선 영수증과 합계"></svg>
-    <div class="info" aria-live="polite">
-      <h2 id="title"></h2>
-      <div class="formula" id="formula"></div>
-      <div><b>포함 행</b>
-        <ul id="incl"></ul>
-      </div>
-      <div><b class="excl">제외 행</b> <span id="exclCount" class="note"></span>
-        <ul id="excl"></ul>
-      </div>
-    </div>
-  </div>
+<div class="steps" role="group" aria-label="Choose metric definition">
+  <button id="b-gross" aria-pressed="true" onclick="setMode('gross')">Gross sales</button>
+  <button id="b-net" aria-pressed="false" onclick="setMode('net')">Net revenue</button>
+  <button id="b-cust" aria-pressed="false" onclick="setMode('cust')">Customer-attributed</button>
 </div>
 
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-primary)"></span>included in total</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>excluded (struck through)</span>
+</div>
+
+<div class="stage">
+  <div class="formula" id="formula" aria-live="polite"></div>
+  <svg id="svg" viewBox="0 0 700 252" role="img" aria-label="Receipt of invoice 1003 line items; included lines are ticked, excluded lines are struck through, total at the bottom"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">METRIC TOTAL</div><div class="v" id="r-total"></div></div>
+  <div class="cell"><div class="k">ROWS INCLUDED</div><div class="v" id="r-incl"></div></div>
+  <div class="cell"><div class="k">ROWS EXCLUDED</div><div class="v excl" id="r-excl"></div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
+var NS='http://www.w3.org/2000/svg';
+// invoice #1003 line items: 3 normal + 1 cancellation + 1 missing CustomerID
+var ITEMS=[
+  {id:'L1',code:'A',qty:6, value:15.30, cust:'C1',kind:'normal'},
+  {id:'L2',code:'B',qty:2, value:6.78,  cust:'C1',kind:'normal'},
+  {id:'L3',code:'C',qty:4, value:10.20, cust:'C2',kind:'normal'},
+  {id:'L4',code:'A',qty:-6,value:-15.30,cust:'C1',kind:'cancellation'},
+  {id:'L5',code:'D',qty:3, value:7.65,  cust:'null',kind:'no CustomerID'}
+];
+var MODES={
+  gross:{label:'gross',formula:'gross = SUM(value WHERE value > 0)',
+    incl:['L1','L2','L3','L5'],total:39.93,
+    note:'Gross counts every positive line, so the cancellation L4 is dropped — but the sale it offsets (L1, +15.30) stays in. Same receipt, total 39.93. The exclusion is part of the metric definition, not a data bug.'},
+  net:{label:'net',formula:'net = SUM(value)  — cancellations offset as negatives',
+    incl:['L1','L2','L3','L4','L5'],total:24.63,
+    note:'Net keeps all 5 lines and lets the cancellation offset its original sale: 39.93 − 15.30 = 24.63. Nothing is excluded, but the contract must state that negative lines are netted, not filtered.'},
+  cust:{label:'customer_rev',formula:'customer_rev = SUM(value WHERE CustomerID IS NOT NULL)',
+    incl:['L1','L2','L3','L4'],total:16.98,
+    note:'Customer-attributed revenue drops L5 because it has no CustomerID: 7.65 silently disappears from customer-level reports. A good contract reports the exclusion count (1 row) alongside the total.'}
+};
+var ORDER=['gross','net','cust'];
+var current='gross';
 
-  // 거래선: 정상 3 + 취소 1 + 고객ID 누락 1
-  var ITEMS = [
-    { id: 'L1', code: 'A', qty: 6,  value: 15.30, cust: 'C1', kind: '정상' },
-    { id: 'L2', code: 'B', qty: 2,  value: 6.78,  cust: 'C1', kind: '정상' },
-    { id: 'L3', code: 'C', qty: 4,  value: 10.20, cust: 'C2', kind: '정상' },
-    { id: 'L4', code: 'A', qty: -6, value: -15.30, cust: 'C1', kind: '취소(상계)' },
-    { id: 'L5', code: 'D', qty: 3,  value: 7.65,  cust: '—',  kind: '고객ID 누락' }
-  ];
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);
+  if(t!==undefined)e.textContent=t;return e;}
+function money(v){return (v<0?'−':'')+Math.abs(v).toFixed(2);}
 
-  var MODES = {
-    gross: {
-      title: '총판매 (gross)',
-      formula: 'SUM(value where value &gt; 0)',
-      incl: ['L1', 'L2', 'L3', 'L5'], excl: ['L4'],
-      exclReason: '취소(음수)선 제외', total: 39.93
-    },
-    net: {
-      title: '순매출 (net · 취소 상계)',
-      formula: 'SUM(value)  — 취소를 음수로 상계',
-      incl: ['L1', 'L2', 'L3', 'L4', 'L5'], excl: [],
-      exclReason: '제외 없음(전 행 포함)', total: 24.63
-    },
-    cust: {
-      title: '고객 귀속 매출 (ID 누락 제외)',
-      formula: 'SUM(value where CustomerID ≠ null)',
-      incl: ['L1', 'L2', 'L3', 'L4'], excl: ['L5'],
-      exclReason: '고객ID 누락선 제외', total: 16.98
-    }
-  };
-  var current = 'gross';
+function drawReceipt(){
+  var svg=document.getElementById('svg');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var M=MODES[current];
+  var inclSet={};M.incl.forEach(function(id){inclSet[id]=true;});
+  var RX=105,RW=490;
+  // receipt paper
+  svg.appendChild(el('rect',{x:RX,y:6,width:RW,height:240,rx:3,
+    fill:'var(--viz-paper)',stroke:'var(--viz-faint)','stroke-width':1}));
+  svg.appendChild(el('text',{x:RX+18,y:30,'font-size':12.5,'font-weight':700},
+    'Invoice #1003 — line items'));
+  svg.appendChild(el('line',{x1:RX+18,y1:40,x2:RX+RW-18,y2:40,
+    stroke:'var(--viz-hairline)','stroke-width':1}));
+  // column headers
+  var hy=56;
+  [['id',RX+18,'start'],['item',RX+70,'start'],['qty',RX+180,'end'],
+   ['value',RX+300,'end'],['status',RX+330,'start']].forEach(function(h){
+    svg.appendChild(el('text',{x:h[1],y:hy,'font-size':10,fill:'var(--viz-muted)',
+      'text-anchor':h[2]},h[0]));});
+  // rows
+  ITEMS.forEach(function(it,i){
+    var y=80+i*27;
+    var inc=!!inclSet[it.id];
+    var col=inc?'var(--viz-ink)':'var(--viz-muted)';
+    if(inc)svg.appendChild(el('rect',{x:RX+8,y:y-12,width:3,height:16,
+      fill:'var(--viz-primary)'}));
+    svg.appendChild(el('text',{x:RX+18,y:y,'font-size':11,
+      'font-family':'ui-monospace,Menlo,monospace',fill:col},it.id));
+    svg.appendChild(el('text',{x:RX+70,y:y,'font-size':11,fill:col},it.code));
+    svg.appendChild(el('text',{x:RX+180,y:y,'font-size':11,
+      'font-family':'ui-monospace,Menlo,monospace','text-anchor':'end',fill:col},String(it.qty)));
+    svg.appendChild(el('text',{x:RX+300,y:y,'font-size':11,
+      'font-family':'ui-monospace,Menlo,monospace','text-anchor':'end',fill:col},money(it.value)));
+    svg.appendChild(el('text',{x:RX+330,y:y,'font-size':10,
+      fill:inc?'var(--viz-muted)':'var(--viz-accent)'},it.kind));
+    if(!inc)svg.appendChild(el('line',{x1:RX+14,y1:y-4,x2:RX+310,y2:y-4,
+      stroke:'var(--viz-accent)','stroke-width':1.2}));
+  });
+  // total
+  var ty=80+ITEMS.length*27+4;
+  svg.appendChild(el('line',{x1:RX+18,y1:ty-14,x2:RX+RW-18,y2:ty-14,
+    stroke:'var(--viz-ink)','stroke-width':1}));
+  svg.appendChild(el('text',{x:RX+18,y:ty+8,'font-size':12,'font-weight':700},
+    M.label+' total'));
+  svg.appendChild(el('text',{x:RX+300,y:ty+8,'font-size':15,'font-weight':900,
+    'font-family':'ui-monospace,Menlo,monospace','text-anchor':'end',
+    fill:'var(--viz-primary-deep)'},money(M.total)));
+  var exclN=ITEMS.length-M.incl.length;
+  svg.appendChild(el('text',{x:RX+330,y:ty+8,'font-size':10.5,
+    fill:exclN?'var(--viz-accent)':'var(--viz-muted)'},
+    exclN?exclN+' row(s) excluded':'no rows excluded'));
+}
 
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-  function money(v) { return (v < 0 ? '−' : '') + Math.abs(v).toFixed(2); }
-
-  function drawReceipt() {
-    var svg = document.getElementById('svg');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var M = MODES[current];
-    var inclSet = {}; M.incl.forEach(function (id) { inclSet[id] = true; });
-
-    // 종이
-    svg.appendChild(el('rect', { x: 8, y: 8, width: 344, height: 274, rx: 4,
-      fill: 'var(--canvas)', stroke: 'var(--hairline)', 'stroke-width': 1 }));
-    svg.appendChild(el('text', { x: 24, y: 34, 'font-size': 13, 'font-weight': 600 }, '송장 #1003 — 거래선'));
-    svg.appendChild(el('line', { x1: 24, y1: 44, x2: 336, y2: 44, stroke: 'var(--hairline)', 'stroke-width': 1 }));
-
-    // 헤더 라벨 (열: id, 상품, 수량, 금액, 상태)
-    svg.appendChild(el('text', { x: 24,  y: 60, 'font-size': 10, fill: 'var(--muted)' }, 'id'));
-    svg.appendChild(el('text', { x: 56,  y: 60, 'font-size': 10, fill: 'var(--muted)' }, '상품'));
-    svg.appendChild(el('text', { x: 110, y: 60, 'font-size': 10, fill: 'var(--muted)', 'text-anchor': 'end' }, '수량'));
-    svg.appendChild(el('text', { x: 210, y: 60, 'font-size': 10, fill: 'var(--muted)', 'text-anchor': 'end' }, '금액'));
-    svg.appendChild(el('text', { x: 224, y: 60, 'font-size': 10, fill: 'var(--muted)' }, '상태'));
-
-    ITEMS.forEach(function (it, i) {
-      var y = 82 + i * 30;
-      var inc = !!inclSet[it.id];
-      var col = inc ? 'var(--ink)' : 'var(--muted)';
-      // 포함 표시 틱
-      if (inc) svg.appendChild(el('rect', { x: 16, y: y - 13, width: 3, height: 18, fill: 'var(--primary)' }));
-      svg.appendChild(el('text', { x: 24,  y: y, 'font-size': 11, 'font-family': 'var(--mono)', fill: col }, it.id));
-      svg.appendChild(el('text', { x: 56,  y: y, 'font-size': 11, fill: col }, it.code));
-      svg.appendChild(el('text', { x: 110, y: y, 'font-size': 11, 'font-family': 'var(--mono)', fill: col, 'text-anchor': 'end' }, String(it.qty)));
-      svg.appendChild(el('text', { x: 210, y: y, 'font-size': 11, 'font-family': 'var(--mono)', fill: it.value < 0 ? 'var(--warn)' : col, 'text-anchor': 'end' }, money(it.value)));
-      svg.appendChild(el('text', { x: 224, y: y, 'font-size': 10, fill: inc ? 'var(--muted)' : 'var(--warn)' }, it.kind));
-      // 제외 취소선
-      if (!inc) svg.appendChild(el('line', { x1: 22, y1: y - 4, x2: 300, y2: y - 4, stroke: 'var(--warn)', 'stroke-width': 1 }));
-    });
-
-    // 합계
-    var ty = 82 + ITEMS.length * 30 + 6;
-    svg.appendChild(el('line', { x1: 24, y1: ty - 14, x2: 336, y2: ty - 14, stroke: 'var(--ink)', 'stroke-width': 1 }));
-    svg.appendChild(el('text', { x: 24, y: ty + 6, 'font-size': 12, 'font-weight': 600 }, M.title.split(' ')[0] + ' 합계'));
-    svg.appendChild(el('text', { x: 300, y: ty + 6, 'font-size': 14, 'font-weight': 700, 'font-family': 'var(--mono)', fill: 'var(--primary)', 'text-anchor': 'end' }, money(M.total)));
-    svg.appendChild(el('text', { x: 24, y: ty + 24, 'font-size': 10, fill: 'var(--warn)' }, '제외 ' + M.excl.length + '행'));
-  }
-
-  function itemLabel(id) {
-    var it = ITEMS.filter(function (x) { return x.id === id; })[0];
-    return id + ' (' + it.code + ', ' + money(it.value) + ', ' + it.kind + ')';
-  }
-
-  function render() {
-    drawReceipt();
-    var M = MODES[current];
-    document.getElementById('title').textContent = M.title;
-    document.getElementById('formula').innerHTML =
-      M.formula + ' = <span class="val">' + money(M.total) + '</span>';
-    document.getElementById('incl').innerHTML =
-      M.incl.map(function (id) { return '<li>' + itemLabel(id) + '</li>'; }).join('');
-    document.getElementById('exclCount').textContent =
-      '(' + M.excl.length + '행 · ' + M.exclReason + ')';
-    document.getElementById('excl').innerHTML =
-      M.excl.length ? M.excl.map(function (id) { return '<li class="excl">' + itemLabel(id) + '</li>'; }).join('')
-                    : '<li class="note">없음</li>';
-    ['gross', 'net', 'cust'].forEach(function (m) {
-      var id = m === 'cust' ? 'b-cust' : 'b-' + m;
-      document.getElementById(id).setAttribute('aria-pressed', m === current ? 'true' : 'false');
-    });
-  }
-
-  function setMode(m) { current = m; render(); }
-  render();
+function render(){
+  drawReceipt();
+  var M=MODES[current];
+  document.getElementById('formula').innerHTML=
+    M.formula.replace(/^(\w+)/,'<b>$1</b>')+'  =  <b>'+money(M.total)+'</b>';
+  document.getElementById('r-total').textContent=money(M.total);
+  document.getElementById('r-incl').textContent=M.incl.length+' / 5';
+  document.getElementById('r-excl').textContent=String(5-M.incl.length);
+  document.getElementById('note').textContent=M.note;
+  ORDER.forEach(function(m){
+    document.getElementById('b-'+m).setAttribute('aria-pressed',m===current?'true':'false');});
+}
+function setMode(m){current=m;render();}
+render();
 </script>
-</body>
-</html>
+</body></html>

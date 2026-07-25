@@ -46,7 +46,7 @@
 - **flow-레거시 배타**: `flow`가 있는 섹션에 `body_md`(flow 밖)·`media`(body 직속)·`summary`·`code_illustration`이 함께 존재하면 반려(이중 렌더·혼합 모델 방지). 레거시 섹션(flow 부재)은 자동 유예 — 기존 단언들 그대로 적용.
 - **`frames` 형식(viz `type:"frames"` 존재 시)**: `states` ≥1 · `default_state`가 states 실재 · 각 `frame` 파일 실재 + 확장자 `.webp|.png` · 각 `alt` 존재 · states ≥2면 각 `label` 존재 · `clips[].{from,to}` states 실재 + `asset` 파일 실재·확장자 `.webm|.mp4` · `frames.source`(`src/*.py`) 파일 실재. frames 타입에는 `asset`/`sandbox` 불요(HTML 계열은 viz 샌드박스 단언 그대로). **게이트는 Manim을 실행하지 않는다** — 산출물 실재·정합만 검증.
 - **GIF 금지**: `visualizations/` 트리 전체에 `.gif` 파일 존재 시 반려(긴 GIF로 상태를 묶는 우회 차단 — 상태 점프·되돌아가기 보장).
-- **math HTML viz 신규 억제(warning)**: math 레슨의 `type:"interactive"|"animation"|"plot"` 항목에 warning 플래그(기존 4챕터 유예 — 하드 반려 ✗, 강제는 사전 검수 §5).
+- **math HTML viz 신규 억제(warning)**: math 레슨의 `type:"interactive"|"animation"|"plot"` 항목에 warning 플래그(기존 4챕터 유예 — 하드 반려 ✗, 강제는 사전 검수 §5). **[개정 2026-07-24] 3D Plotly HTML(DESIGN v2)은 예외 — notes.md `3d-plotly` 표기 시 warning 미부여.** 추가 검사: viz 자산 내 한글 텍스트 0(영문 전용), inline hex 0(tokens.css/헬퍼 상수만), 3D는 자동 회전+⏸ 버튼 존재.
 
 **[향후 고도화 — AI 컴파일러]** classification 정합: 각 셀의 `classification`(REAL/SIMULATE/HYBRID/DETERMINISTIC)이 AST 기반 자동 분류와 일치, 프레임워크별 `classification`과 `golden_required`가 정합(SIMULATE만 true). MVP 셀에는 적용하지 않는다.
 

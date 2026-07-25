@@ -61,3 +61,7 @@ fixture 수치를 실제 도메인 성능으로 해석하지 않습니다(본문
 - Flow: 3.1~3.6 = 11·11·11·11·12·11 = 67개 전량 flow 블록으로 이관.
 - 실습: 12/12 (절당 2), 단일 easy 구성, static_output 실측 일치.
 - 시각자료 설계: 31/31 렌더(25 frames + 6 SVG).
+
+## 2026-07-24 v2 표준 개정
+
+DESIGN.md v2(2026-07-24)에 맞춰 개정했다: 인터랙티브 HTML 6종(split-roles-cards·two-stage-split-ratio·deployment-question-tree·cutoff-timeline·target-copy-detour·extrapolation-fan)을 v2 스켈레톤(토큰 :root·영문 전용·step 버튼 유한 상태·readout 카드·결정론 fixture)으로 전부 재작성하고, frames 25종을 v2 팔레트로 재렌더했다(구팔레트 hex 치환 포함). 3장 md에는 '주경로와 심화' 콜아웃이 없어 concept.json 본문은 변경하지 않았다. index.json sandbox(allow-scripts, default-src 'none' CSP)는 기존 값 검증 완료. playwright pageerror 0·외부 요청 0·seed 게이트 통과. content_version 1→2.

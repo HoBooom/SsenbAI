@@ -243,6 +243,10 @@
           },
           {
             "type": "text",
+            "body_md": "> <span data-color=\"emphasis\">**주경로와 심화**</span> — 주경로는 'LOF는 이웃보다 혼자 성긴 점을 찾습니다'·'n_neighbors는 locality의 크기를 정합니다'·'LOF의 outlier detection과 novelty detection을 구분합니다'의 LOF 흐름(이웃 대비 성긴 점·locality 크기·outlier vs novelty)과 '모델 선택은 정상 구조와 serving 요구에서 시작합니다'·'비지도 fit과 label 평가를 분리합니다'·'score는 모델 간 같은 단위가 아닙니다'입니다. '(심화) OCSVM은 정상 데이터를 감싸는 kernel 경계를 배웁니다'와 '(심화) OCSVM은 scaling과 kernel 비용에 민감합니다'의 OCSVM은 2026년 대규모 이상탐지에 잘 쓰이지 않으므로 **심화**로 훑어도 됩니다."
+          },
+          {
+            "type": "text",
             "body_md": "### 이 절에서 배우는 것\n\nLOF의 지역 밀도비와 OCSVM의 정상 경계가 어떤 데이터·serving 계약을 요구하는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 한 점의 local reachability density를 이웃 밀도와 비교해, 주변보다 훨씬 낮은 밀도면 local outlier로 봅니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
           },
           {
@@ -296,7 +300,7 @@
           },
           {
             "type": "text",
-            "body_md": "### OCSVM은 정상 데이터를 감싸는 kernel 경계를 배웁니다\n\nOne-Class SVM은 feature space에서 정상점 대부분을 포함하면서 원점과 분리하는 경계를 찾습니다. RBF kernel은 비선형 경계를 만들며 `nu`는 training error와 support vector 비율에 대한 제약 성격을 가집니다.\n\n`nu`를 실제 anomaly prevalence나 고장 확률로 해석하지 않습니다. gamma가 크면 경계가 잘게 휘어 정상 train noise를 따라갈 수 있고, 작으면 복잡한 정상 영역을 뭉뚱그립니다."
+            "body_md": "### (심화) OCSVM은 정상 데이터를 감싸는 kernel 경계를 배웁니다\n\nOne-Class SVM은 feature space에서 정상점 대부분을 포함하면서 원점과 분리하는 경계를 찾습니다. RBF kernel은 비선형 경계를 만들며 `nu`는 training error와 support vector 비율에 대한 제약 성격을 가집니다.\n\n`nu`를 실제 anomaly prevalence나 고장 확률로 해석하지 않습니다. gamma가 크면 경계가 잘게 휘어 정상 train noise를 따라갈 수 있고, 작으면 복잡한 정상 영역을 뭉뚱그립니다."
           },
           {
             "type": "visual",
@@ -306,7 +310,7 @@
           },
           {
             "type": "text",
-            "body_md": "### OCSVM은 scaling과 kernel 비용에 민감합니다\n\nRBF 거리는 단위가 큰 특징에 지배되므로 StandardScaler 같은 변환을 Pipeline 안에서 정상 train에 fit합니다. sensor 단위 오류나 clip 변화가 있으면 경계 전체가 바뀔 수 있습니다.\n\nkernel OCSVM은 sample 수가 커질수록 학습·메모리 비용이 빠르게 증가할 수 있습니다. 10,000행 **합성** AI4I에서는 실습할 수 있어도 실제 고빈도 센서 window 수가 수백만이면 sampling·linear approximation·다른 detector를 검토합니다."
+            "body_md": "### (심화) OCSVM은 scaling과 kernel 비용에 민감합니다\n\nRBF 거리는 단위가 큰 특징에 지배되므로 StandardScaler 같은 변환을 Pipeline 안에서 정상 train에 fit합니다. sensor 단위 오류나 clip 변화가 있으면 경계 전체가 바뀔 수 있습니다.\n\nkernel OCSVM은 sample 수가 커질수록 학습·메모리 비용이 빠르게 증가할 수 있습니다. 10,000행 **합성** AI4I에서는 실습할 수 있어도 실제 고빈도 센서 window 수가 수백만이면 sampling·linear approximation·다른 detector를 검토합니다."
           },
           {
             "type": "visual",
@@ -655,6 +659,14 @@
           {
             "type": "text",
             "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 schema, model·policy version, review capacity, escalation, label maturity, rollback을 입력 계약으로 요구합니다. 출력은 triage summary와 누락 evidence만 제안하며 fault verdict·정비 명령을 자동 확정하지 않습니다.\n\n하네스는 golden sensor fixtures, score replay, cooldown·top-k rule, monitoring query, rollback smoke를 검증합니다. AI4I는 끝까지 **합성 데이터**로 표시하고 실제 공장 승인에는 현장 shadow·canary·사람 검토 증거를 요구합니다."
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "sklearn",
+            "code": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nrng=np.random.default_rng(7)\nn=500\namount   = np.abs(rng.normal(50, 30, n))      # 결제 금액(만원)\nhour     = rng.integers(0,24,n)               # 결제 시각\nvelocity = rng.poisson(2, n)                   # 최근 1시간 거래 수\nforeign  = rng.binomial(1,0.05,n)             # 해외 결제 여부\n# 알려진 사기 15건 주입: 큰 금액 + 새벽 + 다발 + 해외\nfraud_idx=rng.choice(n,15,replace=False)\namount[fraud_idx]   = rng.uniform(300,600,15)\nhour[fraud_idx]     = rng.integers(1,5,15)\nvelocity[fraud_idx] = rng.integers(8,20,15)\nforeign[fraud_idx]  = 1\ny=np.zeros(n,int); y[fraud_idx]=1\n\nX=np.column_stack([amount,hour,velocity,foreign])\niso=IsolationForest(n_estimators=200,contamination=0.03,random_state=0).fit(X)\nscore=-iso.score_samples(X)      # 클수록 이상 (비지도: 라벨 없이 학습)\n\nbudget=20                        # 조사팀이 하루 20건만 조사 가능\ntop=np.argsort(score)[::-1][:budget]\nprint(f\"주입 사기: {y.sum()}건 / 전체 {n}건\")\nprint(f\"alert budget top-{budget}: 적발 {int(y[top].sum())}건\")\nprint(f\"precision@{budget} = {y[top].sum()/budget:.2f}   사기 recall = {y[top].sum()/y.sum():.2f}\")",
+            "explanation_md": "**코드 실습 · 이상 점수에서 조사 큐까지 (결제)** — 앞의 episode 실습이 \"언제 묶을까\"였다면, 이 실습은 \"무엇부터 조사할까\"입니다. IsolationForest가 결제에 이상 점수를 매기고, 조사팀의 하루 처리 용량(alert budget)만큼만 top-k를 조사 큐에 올립니다. 교육용 합성 결제 500건입니다.\n\n관찰: 라벨 없이 학습한 이상 점수라도, 조사 용량만큼 상위 20건만 올리면 15건의 사기를 모두 잡고(recall 1.00) 그 안의 75%가 실제 사기입니다(precision@20 0.75). 나머지 5건의 오탐은 \"정상인데 특이한\" 거래이며, 이것을 0으로 만들려 threshold를 낮추면 조사 큐가 폭발합니다. **이상 점수는 확률이 아니라 조사 우선순위**이고, budget·precision@k·recall을 함께 보며 threshold를 정하는 것이 운영입니다. 실제로는 여기에 Flow 01의 episode 묶기와 Flow 04의 무작위 감사를 더합니다.",
+            "static_output": "주입 사기: 15건 / 전체 500건\nalert budget top-20: 적발 15건\nprecision@20 = 0.75   사기 recall = 1.00"
           },
           {
             "type": "text",

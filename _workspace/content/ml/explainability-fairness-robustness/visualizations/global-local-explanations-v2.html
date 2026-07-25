@@ -1,44 +1,68 @@
-<!-- global-local-explanations-v2 (section global-local-explanations). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="global_local_explanations_v2_root">
-<style>
-  #global_local_explanations_v2_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #global_local_explanations_v2_root *{box-sizing:border-box;}
-  #global_local_explanations_v2_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #global_local_explanations_v2_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #global_local_explanations_v2_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #global_local_explanations_v2_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #global_local_explanations_v2_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #global_local_explanations_v2_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #global_local_explanations_v2_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #global_local_explanations_v2_root table.cmp th,#global_local_explanations_v2_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #global_local_explanations_v2_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #global_local_explanations_v2_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #global_local_explanations_v2_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #global_local_explanations_v2_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>global 설명 도구 지도</h2>
-<p class="sub">계수·permutation·PDP는 순위가 비슷해도 서로 다른 질문에 답합니다. 도구를 선택하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">계수</button><button data-i="1" aria-pressed="false">permutation</button><button data-i="2" aria-pressed="false">PDP</button></div>
-<div class="content" id="global_local_explanations_v2_root_c"></div>
-<div class="cap" id="global_local_explanations_v2_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>측정 대상</th><th>필요 데이터</th><th>상관 위험</th><th>인과 주장</th></tr></thead><tbody><tr class=\"hi\"><td>계수(coefficient)</td><td>방향·크기(스케일 조건부)</td><td>학습된 파라미터</td><td>높음(스케일·다중공선성)</td><td>불가</td></tr><tr><td>permutation</td><td>held-out 성능 의존</td><td>평가 분할·지표</td><td>높음(대체 특징)</td><td>불가</td></tr><tr><td>PDP</td><td>평균 예측 반응</td><td>전체 행 강제 grid</td><td>높음(비현실 조합)</td><td>불가</td></tr></tbody></table>",c:"계수: 방향은 보이지만 스케일·연결함수 조건에서만 유효합니다."},{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>측정 대상</th><th>필요 데이터</th><th>상관 위험</th><th>인과 주장</th></tr></thead><tbody><tr><td>계수(coefficient)</td><td>방향·크기(스케일 조건부)</td><td>학습된 파라미터</td><td>높음(스케일·다중공선성)</td><td>불가</td></tr><tr class=\"hi\"><td>permutation</td><td>held-out 성능 의존</td><td>평가 분할·지표</td><td>높음(대체 특징)</td><td>불가</td></tr><tr><td>PDP</td><td>평균 예측 반응</td><td>전체 행 강제 grid</td><td>높음(비현실 조합)</td><td>불가</td></tr></tbody></table>",c:"permutation: 평가 성능에 대한 의존이며 상관 특징에서 과소평가됩니다."},{h:"<table class=\"cmp\"><thead><tr><th>도구</th><th>측정 대상</th><th>필요 데이터</th><th>상관 위험</th><th>인과 주장</th></tr></thead><tbody><tr><td>계수(coefficient)</td><td>방향·크기(스케일 조건부)</td><td>학습된 파라미터</td><td>높음(스케일·다중공선성)</td><td>불가</td></tr><tr><td>permutation</td><td>held-out 성능 의존</td><td>평가 분할·지표</td><td>높음(대체 특징)</td><td>불가</td></tr><tr class=\"hi\"><td>PDP</td><td>평균 예측 반응</td><td>전체 행 강제 grid</td><td>높음(비현실 조합)</td><td>불가</td></tr></tbody></table>",c:"PDP: 평균 반응 곡선이지만 상관 특징에서 비현실 조합을 만듭니다."}];
-  var root=document.getElementById("global_local_explanations_v2_root");
-  var c=document.getElementById("global_local_explanations_v2_root_c");
-  var cap=document.getElementById("global_local_explanations_v2_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: map four global explanation tools (coefficient, impurity, permutation, PDP) to what each measures and its characteristic trap. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Map of global explanation tools</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.2}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid var(--viz-hairline);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.35}
+thead th{background:var(--viz-cream);font-weight:700;font-size:11.5px;color:var(--viz-ink-70)}
+tr.hi td{background:var(--viz-primary-soft);border-color:var(--viz-primary)}
+tr.hi td:first-child{font-weight:900}
+tr.hi td.trap{color:var(--viz-accent);font-weight:700}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Global explanations</div>
+<h1>Map of global explanation tools</h1>
+<div class="steps" id="tabs" role="group" aria-label="tool"></div>
+<div class="stage"><table aria-label="global explanation tool comparison">
+<thead><tr><th>tool</th><th>what it measures</th><th>computed from</th><th>the trap</th><th>causal claim</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<div class="readout">
+<div class="cell"><div class="k">answers the question</div><div class="v" id="q">-</div></div>
+<div class="cell"><div class="k">the trap</div><div class="v" id="trap" style="color:var(--viz-accent)">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+var ROWS=[
+ ["Coefficient","direction & size of learned weight (scale-conditional)","trained parameters","scaling & multicollinearity flip ranks","none"],
+ ["Impurity importance","total split gain accumulated in training","fitted trees (train data)","biased to high-cardinality; train-only view","none"],
+ ["Permutation importance","held-out score drop when a feature is shuffled","eval split + metric","correlated substitutes make it look small","none"],
+ ["PDP","average prediction response along one feature","grid forced onto all rows","averages over unrealistic combinations","none"]];
+var Q=["what weight did the model learn?","which splits did training use?","what does held-out performance depend on?","how does the average prediction move?"];
+var NOTES=[
+ "A coefficient shows direction and size, but only under its scale and link function; two correlated features can trade weight and flip the ranking.",
+ "Impurity importance is a training-time bookkeeping number: it rewards features with many split points and says nothing about held-out behavior.",
+ "Permutation importance asks the held-out question directly, yet when two features carry the same signal, shuffling one lets the other cover for it.",
+ "PDP draws the average response curve, but forcing a grid value onto every row creates feature combinations no real customer has."];
+var tabs=document.getElementById('tabs');
+["Coefficient","Impurity","Permutation","PDP"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i)};tabs.appendChild(b);});
+function render(k){
+ tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
+ var h='';
+ ROWS.forEach(function(r,i){
+  h+='<tr'+(i===k?' class="hi"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td'+(i===k?' class="trap"':'')+'>'+r[3]+'</td><td>'+r[4]+'</td></tr>';});
+ document.getElementById('tb').innerHTML=h;
+ document.getElementById('q').textContent=Q[k];
+ document.getElementById('trap').textContent=ROWS[k][3];
+ document.getElementById('story').textContent=NOTES[k];
+}
+render(0);})();</script></body></html>

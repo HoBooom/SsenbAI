@@ -104,3 +104,7 @@ tools/viz/.venv/bin/python <각 셀 full_solution.py>   # 셀별 독립 실행(�
 4. **margin/c-violation 2D 좌표**: SVM 기하 설명용 고정 2D 좌표(schematic)에 **실제 linear SVC fit** 결과(경계·margin·위반)를 그림. 좌표는 도식, 경계 계산은 실측.
 5. **c-gamma-table 값**: 자료는 best {C:10,gamma:0.01}만 제시. 나머지 3셀은 동일 GridSearchCV의 실제 mean_test_score를 실측 채움(0.969/0.963/0.961/0.974) — 자료 미제시분의 실측 보강.
 6. **assessment 미저작**(v2 정책), frontend 미러·시드는 리더 소관(미수행).
+
+## v2 표준 개선 (2026-07-24)
+
+tools/viz DESIGN.md v2 기준으로 레슨을 재정비했다. frames 29종 41장(ch07-01~06)을 vizstyle.py v2 팔레트로 클라우드 재렌더해 전량 교체했고, 인터랙티브 ml-07-01-k-vote.html을 v2 완전판(영문 전용, --viz-* 토큰 :root, k=1/3/5/9 스텝 버튼, M/B 득표·예측 readout 카드, 고정 이웃 fixture M M B B B B B M B 결정론)으로 전면 재작성했다(파일명·id 유지, chromium pageerror 0 확인). index.json 인터랙티브 항목의 sandbox를 표준 키(allow-scripts, default-src 'none' CSP, max_height_px 520)로 보강했고 외부 참조 0건 게이트를 통과했다. 본문 차분 결과 09장 md에 '주경로와 심화' 콜아웃·(심화) 소제목이 없어 이식 대상 0절이었고, 09장 신설 '학습 목표 〔편집자용〕' 블록은 편집자 전용이라 이식하지 않았다. 프론트 동기화 및 content_version 2 반영.

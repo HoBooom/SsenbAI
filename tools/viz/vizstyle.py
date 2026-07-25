@@ -1,4 +1,4 @@
-"""SsenbAI 수학 시각자료 공용 스타일 — DESIGN.md 스펙 구현(2026-07-09).
+"""SsenbAI 2D 정적 시각자료 공용 스타일 — DESIGN.md v2 구현(팔레트 2026-07-24 Paper&Ink 통일).
 팔레트·정사각 셀(sq)·저장(save) 헬퍼. 모든 matplotlib viz는 이 모듈을 import해 일관 렌더.
 프레임 안 한글 금지(ASCII·수식 mathtext $...$만) · 각진 형태 · 고대비 굵은 테두리.
 사용: sys.path에 tools/viz 추가 후 `from vizstyle import *`.
@@ -8,8 +8,10 @@ from matplotlib.patches import Rectangle, FancyArrowPatch
 import numpy as np
 plt.rcParams["font.family"]="DejaVu Sans"     # 볼드 지원 · 프레임 내 한글 미사용
 plt.rcParams["axes.unicode_minus"]=False
-CANVAS="#ffffff"; INK="#1a1a1a"; PRIMARY="#0066cc"; PRIMARY_FILL="#dbe9fb"
-ORANGE="#e8730c"; ORANGE_FILL="#fce4cf"; MUTED="#6b7280"; FAINT="#d3d8e0"
+# Paper & Ink 통일 팔레트 (DESIGN.md v2 §2 — 2026-07-24, HTML·plotly3d와 공용 계열)
+CANVAS="#ffffff"; INK="#37352f"; PRIMARY="#2a6fdb"; PRIMARY_FILL="#e3ecfb"
+ORANGE="#e07b16"; ORANGE_FILL="#f8e8d4"; MUTED="#787774"; FAINT="#D3D1CB"
+ACCENT="#EB5757"; ACCENT_FILL="#fbe3e3"  # 결과·주목 1곳 전용(coral)
 def fig(w=12.8,h=7.2):
     f,ax=plt.subplots(figsize=(w,h),dpi=100); f.patch.set_facecolor(CANVAS); ax.set_facecolor(CANVAS)
     ax.axis("off"); ax.set_aspect("equal"); return f,ax

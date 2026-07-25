@@ -111,3 +111,6 @@
 ## 자료 대비 누락 계수
 
 - 절: 7/7 · Flow: 70/70(절당 10) · 실습: 14/14 · 시각 설계: 37/37 (전량 렌더 — frames 34 + interactive 3)
+## 2026-07-24 v2 표준 개선 (content_version 2)
+
+DESIGN.md v2(2026-07-24) 기준으로 전면 재정비했다. ① frames 34종 67장을 vizstyle.py v2 팔레트(Paper & Ink)로 전량 재렌더했다. ② 인터랙티브 3종(threshold-gate-on-probs·threshold-precision-recall-sweep·reliability-diagram-bins)을 v2 스켈레톤(steps 프리셋 버튼·legend·stage·readout·note, --viz-* 토큰, 영문 전용 라벨, 고정 fixture 결정론)으로 전면 재작성했고 playwright pageerror 0·외부 요청 0을 확인했다. 사기=magenta 의미색 고정을 threshold-gate 카드에 적용했다. ③ 기계학습 자료 07장 02절(cross_entropy)의 `주경로와 심화` 콜아웃을 concept.json cross-entropy-loss 절 상단에 이식하고 gradient p-y·최대가능도·logits 안정 3개 소제목에 `(심화)` 접두를 붙였다(Flow 번호 참조는 소제목 이름으로 치환). ④ seed 게이트(sandbox 존재·allow-same-origin 금지·외부참조 0)를 재확인하고 프론트를 동기화했다.

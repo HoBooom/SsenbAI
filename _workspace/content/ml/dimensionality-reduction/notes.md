@@ -44,3 +44,7 @@
 - 13.5-v1 등 합성 도식 프레임 수치가 교육 포인트만 보존(정확 셀값과 별개)임을 검수 확인.
 - assessment 미저작(F-QUIZ-001 미구축, 자료 정책). manifest에 assessment 미선언.
 - prerequisites 빈 배열(자유 접근) · related_lessons = math.advanced-linalg-dimreduction(실재 레슨).
+
+## v2 표준 개선 기록 (2026-07-24)
+
+DESIGN.md v2 기준으로 레슨을 재정비했다: 13장 정본의 `주경로와 심화` 콜아웃 2개(13.3 t-SNE·13.4 UMAP)를 concept.json 대응 섹션 상단에 이식하고 Flow 번호 참조를 소제목 이름 참조로 바꿨으며, 심화 소제목 3개(heavy tail·지역 거리 척도·fuzzy union)에 `(심화)` 접두를 달았고, 13.6의 `코드 실습 · recall@k와 중복 문서의 함정`을 embedding-projection-search 섹션 flow 끝에 code 블록(python·sklearn, static_output은 정본 출력 그대로·재실행 일치 확인)으로 이식했으며, frames 30종 73장을 v2 팔레트(ink #37352f·primary #2a6fdb·orange #e07b16 계열)로 전량 재렌더했다. 이 레슨은 인터랙티브 HTML 없이 frames 전용이며 외부 참조 0건·영문 전용 프레임·결정론 렌더를 확인했다(content_version 2).

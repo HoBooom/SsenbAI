@@ -83,3 +83,6 @@ immediate-vs-delayed-signals MAE 8.364; principle-practice-rails RMSE 6.729 / R�
   위치 조정 여부만 확인하면 됨(수치·의미 영향 없음).
 - California Housing 재배포 보류·Concrete 대체 판단, 계수의 조건부 연관(비인과) 서술, 작은 추출
   R²·coverage의 배포 성능 비일반화는 concept 본문에 반영됨 — 사업/도메인 관점 최종 승인 필요.
+## 2026-07-24 v2 표준 개선 (content_version 2)
+
+DESIGN.md v2(2026-07-24) 기준으로 시각자료를 재정비했다. frames 36종 70장을 vizstyle.py v2 팔레트(Paper & Ink)로 전량 재렌더했고, 렌더 소스의 구팔레트 hex(#1a1a1a·#0066cc·#e8730c 등)를 v2 값(#37352f·#2a6fdb·#e07b16)으로 치환했다(_lrviz.py 경유 렌더 경로 포함, 1280x720 webp 규격 유지). 이 레슨에는 인터랙티브 HTML이 없고, 기계학습 자료 06장에는 `주경로와 심화` 콜아웃·`(심화)` 소제목이 없어 concept.json 본문 이식 대상도 없다(차분 0건 확인). index.json 인터랙티브 sandbox 규칙은 해당 항목이 없어 적용 대상 아님. seed 게이트(외부참조 0)를 재확인하고 프론트(src/content·public/content/frames)를 동기화했다.

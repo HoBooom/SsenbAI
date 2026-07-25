@@ -1,139 +1,135 @@
-<!-- extrapolation-fan — learning-curve extrapolation is an experiment priority, not a promise.
-     Observed = solid line (3 validation points). next size (n=900) = dashed fan.
-     Slider = optimism assumption; fan bounds are a deterministic function of the slider.
-     Self-contained: inline SVG + vanilla JS + inline CSS. No external refs, no random/date/fetch.
-     Static initial state (no JS) shows observed line + a medium fan. Paper & Ink tokens. -->
-<style>
-  .exf-wrap{
-    box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Inter",
-      "Segoe UI",Roboto,sans-serif;background:#ffffff;color:#1d1d1f;
-    max-width:760px;margin:0 auto;padding:12px 14px 14px;border:1px solid #e5e7eb;border-radius:8px;}
-  .exf-wrap h2{font-size:15px;margin:0 0 2px;font-weight:700;letter-spacing:-.01em;}
-  .exf-wrap p.sub{font-size:12px;color:#6b7280;margin:0 0 8px;}
-  .exf-svg{width:100%;height:auto;display:block;}
-  .exf-controls{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap;}
-  .exf-controls label{font-size:12.5px;font-weight:600;color:#1d1d1f;white-space:nowrap;}
-  .exf-controls input[type=range]{flex:1 1 220px;min-width:180px;accent-color:#0066cc;}
-  .exf-range{font-size:13px;font-weight:700;color:#0066cc;
-    background:#f0f6ff;border:1px solid #cfe0f7;border-radius:6px;padding:4px 8px;}
-  .exf-range .warn{color:#6b7280;font-weight:600;}
-  .exf-tick{font-size:11px;fill:#6b7280;font-weight:600;}
-  .exf-axtitle{font-size:11.5px;fill:#1d1d1f;font-weight:700;}
-</style>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<!-- purpose: show that extrapolating a learning curve to the next data size (n=900) yields a fan of possible accuracies, so more data is an experiment candidate, not a promise | data: inline fixture | deterministic -->
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Extrapolation fan</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+/* per-viz */
+.readout{grid-template-columns:repeat(4,1fr)}
+.tick{font-size:10.5px;font-weight:600;fill:var(--viz-muted)}
+.axt{font-size:11px;font-weight:700;fill:var(--viz-ink)}
+#fan,#fan-hi,#fan-lo,#fan-mid,#mid-dot{transition:all .3s}
+</style></head><body>
 
-<div class="exf-wrap">
-  <h2>학습곡선 외삽 — 예측이 아니라 실험 후보</h2>
-  <p class="sub">관측 3점은 실선, 다음 크기(n=900)는 점선 부채꼴. 부채꼴이 넓으면 "좋아진다"고 단정할 수 없습니다.</p>
-
-  <svg class="exf-svg" viewBox="0 0 760 380" role="img"
-       aria-label="validation accuracy vs train size with an extrapolation fan to n=900">
-    <!-- gridlines + y labels (0.95 .. 1.00) -->
-    <g id="exf-grid" stroke="#eceef2" stroke-width="1">
-      <line x1="70" y1="30"  x2="700" y2="30"/>
-      <line x1="70" y1="88"  x2="700" y2="88"/>
-      <line x1="70" y1="146" x2="700" y2="146"/>
-      <line x1="70" y1="204" x2="700" y2="204"/>
-      <line x1="70" y1="262" x2="700" y2="262"/>
-      <line x1="70" y1="320" x2="700" y2="320"/>
-    </g>
-    <g class="exf-tick" text-anchor="end">
-      <text x="62" y="34">1.00</text>
-      <text x="62" y="92">0.99</text>
-      <text x="62" y="150">0.98</text>
-      <text x="62" y="208">0.97</text>
-      <text x="62" y="266">0.96</text>
-      <text x="62" y="324">0.95</text>
-    </g>
-
-    <!-- axes -->
-    <line x1="70" y1="30" x2="70" y2="320" stroke="#1d1d1f" stroke-width="2"/>
-    <line x1="70" y1="320" x2="700" y2="320" stroke="#1d1d1f" stroke-width="2"/>
-
-    <!-- x ticks: 91, 227, 455 (observed) and 900 (next) -->
-    <g class="exf-tick" text-anchor="middle">
-      <text x="70"  y="338">91</text>
-      <text x="176" y="338">227</text>
-      <text x="353" y="338">455</text>
-      <text x="700" y="338">900</text>
-    </g>
-    <text class="exf-axtitle" x="385" y="358" text-anchor="middle">train size (n)</text>
-    <text class="exf-axtitle" x="18" y="175" text-anchor="middle"
-          transform="rotate(-90 18 175)">accuracy</text>
-
-    <!-- boundary between observed and extrapolation -->
-    <line x1="353" y1="30" x2="353" y2="320" stroke="#d3d8e0" stroke-width="1"
-          stroke-dasharray="3 3"/>
-    <text class="exf-tick" x="360" y="44" text-anchor="start">observed | extrapolation</text>
-
-    <!-- FAN (dashed) — filled region + edges + center; initial = medium optimism (50) -->
-    <polygon id="exf-fan" points="353,140 700,30 700,187"
-             fill="#dbe9fb" fill-opacity="0.55" stroke="none"/>
-    <line id="exf-fan-hi" x1="353" y1="140" x2="700" y2="30"
-          stroke="#0066cc" stroke-width="2" stroke-dasharray="6 4" opacity="0.85"/>
-    <line id="exf-fan-lo" x1="353" y1="140" x2="700" y2="187"
-          stroke="#0066cc" stroke-width="2" stroke-dasharray="6 4" opacity="0.85"/>
-    <line id="exf-fan-mid" x1="353" y1="140" x2="700" y2="105"
-          stroke="#0066cc" stroke-width="2" stroke-dasharray="2 4" opacity="0.6"/>
-
-    <!-- OBSERVED solid line + points (91,0.972)(227,0.974)(455,0.981) -->
-    <polyline points="70,197 176,186 353,140" fill="none"
-              stroke="#0066cc" stroke-width="3"/>
-    <g fill="#ffffff" stroke="#0066cc" stroke-width="2.5">
-      <circle cx="70"  cy="197" r="5"/>
-      <circle cx="176" cy="186" r="5"/>
-      <circle cx="353" cy="140" r="5"/>
-    </g>
-    <text class="exf-tick" x="150" y="212" fill="#0066cc" font-weight="700">observed</text>
-
-    <!-- next-size marker at n=900 -->
-    <circle id="exf-mid-dot" cx="700" cy="105" r="4.5" fill="#0066cc"/>
-  </svg>
-
-  <div class="exf-controls">
-    <label for="exf-slider">낙관 가정 (optimism)</label>
-    <input id="exf-slider" type="range" min="0" max="100" value="50" step="1"
-           aria-label="optimism assumption"/>
-    <span class="exf-range" id="exf-readout">
-      next-size range: [0.973, 1.000] <span class="warn">— not a promise</span>
-    </span>
-  </div>
+<div class="steps" role="group" aria-label="Extrapolation assumption">
+  <button data-i="0" aria-pressed="false">Cautious</button>
+  <button data-i="1" aria-pressed="true">Neutral</button>
+  <button data-i="2" aria-pressed="false">Optimistic</button>
 </div>
+
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-primary)"></span>observed (3 sizes)</span>
+  <span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>fan of possibilities</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>center estimate at n=900</span>
+</div>
+
+<div class="stage">
+  <svg viewBox="0 0 700 202" role="img"
+       aria-label="Validation accuracy versus train size: three observed points as a solid line, then a dashed uncertainty fan from n=455 out to n=900">
+    <g stroke="var(--viz-hairline)" stroke-width="1">
+      <line x1="55" y1="20" x2="680" y2="20"/>
+      <line x1="55" y1="52" x2="680" y2="52"/>
+      <line x1="55" y1="84" x2="680" y2="84"/>
+      <line x1="55" y1="116" x2="680" y2="116"/>
+      <line x1="55" y1="148" x2="680" y2="148"/>
+    </g>
+    <g class="tick" text-anchor="end">
+      <text x="48" y="24">1.00</text>
+      <text x="48" y="56">0.99</text>
+      <text x="48" y="88">0.98</text>
+      <text x="48" y="120">0.97</text>
+      <text x="48" y="152">0.96</text>
+      <text x="48" y="184">0.95</text>
+    </g>
+    <line x1="55" y1="20" x2="55" y2="180" stroke="var(--viz-ink)" stroke-width="1.5"/>
+    <line x1="55" y1="180" x2="680" y2="180" stroke="var(--viz-ink)" stroke-width="1.5"/>
+    <g class="tick" text-anchor="middle">
+      <text x="55" y="196">91</text>
+      <text x="160" y="196">227</text>
+      <text x="336" y="196">455</text>
+      <text x="680" y="196">900</text>
+    </g>
+    <text class="axt" x="620" y="196" text-anchor="end">train size (n)</text>
+    <text class="axt" x="16" y="100" text-anchor="middle" transform="rotate(-90 16 100)">val accuracy</text>
+
+    <line x1="336" y1="20" x2="336" y2="180" stroke="var(--viz-faint)" stroke-width="1" stroke-dasharray="3 3"/>
+    <text class="tick" x="342" y="32" text-anchor="start">observed | extrapolated</text>
+
+    <polygon id="fan" points="336,80.8 680,20 680,106.4" fill="var(--viz-primary-soft)" fill-opacity="0.7"/>
+    <line id="fan-hi" x1="336" y1="80.8" x2="680" y2="20" stroke="var(--viz-primary)" stroke-width="2" stroke-dasharray="6 4"/>
+    <line id="fan-lo" x1="336" y1="80.8" x2="680" y2="106.4" stroke="var(--viz-primary)" stroke-width="2" stroke-dasharray="6 4"/>
+    <line id="fan-mid" x1="336" y1="80.8" x2="680" y2="61.6" stroke="var(--viz-primary)" stroke-width="1.5" stroke-dasharray="2 4" opacity="0.7"/>
+
+    <polyline points="55,109.6 160,103.2 336,80.8" fill="none" stroke="var(--viz-primary)" stroke-width="2.5"/>
+    <g fill="var(--viz-paper)" stroke="var(--viz-primary)" stroke-width="2.5">
+      <circle cx="55" cy="109.6" r="4.5"/>
+      <circle cx="160" cy="103.2" r="4.5"/>
+      <circle cx="336" cy="80.8" r="4.5"/>
+    </g>
+    <text class="tick" x="150" y="124" fill="var(--viz-primary)" font-weight="700">observed</text>
+    <circle id="mid-dot" cx="680" cy="61.6" r="5" fill="var(--viz-accent)"/>
+  </svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">CENTER @ n=900</div><div class="v" id="r-c">0.987</div></div>
+  <div class="cell"><div class="k">FAN LOW</div><div class="v" id="r-lo">0.973</div></div>
+  <div class="cell"><div class="k">FAN HIGH</div><div class="v" id="r-hi">1.000</div></div>
+  <div class="cell"><div class="k">FAN WIDTH</div><div class="v" id="r-w">0.027</div></div>
+</div>
+
+<p class="note" id="note">A neutral read of the curve slope centers n=900 at 0.987, but the fan still spans 0.027 of accuracy. A wide fan means: collect the data and measure &mdash; do not promise the midpoint.</p>
 
 <script>
 (function(){
-  var slider = document.getElementById("exf-slider");
-  var fan = document.getElementById("exf-fan");
-  var hi = document.getElementById("exf-fan-hi");
-  var lo = document.getElementById("exf-fan-lo");
-  var mid = document.getElementById("exf-fan-mid");
-  var midDot = document.getElementById("exf-mid-dot");
-  var out = document.getElementById("exf-readout");
-  if(!slider) return;
-
-  // accuracy -> svg y : 0.95->320, 1.00->30 (span 290 over 0.05)
-  function ym(a){ return 320 - (a - 0.95) / 0.05 * 290; }
-  function clamp(v){ return v < 0.95 ? 0.95 : (v > 1.0 ? 1.0 : v); }
-  var P3X = 353, P3Y = 140, NX = 700;   // last observed point + next-size x
-
-  function update(){
-    var o = parseInt(slider.value, 10) / 100;      // 0..1, deterministic
-    var center = 0.981 + o * 0.012;                // optimism raises the center
-    var half   = 0.011 + o * 0.006;                // more optimism -> wider (less certain)
-    var vhi = clamp(center + half);
-    var vlo = clamp(center - half);
-    var yhi = ym(vhi), ylo = ym(vlo), ymid = ym(clamp(center));
-
-    fan.setAttribute("points", P3X+","+P3Y+" "+NX+","+yhi+" "+NX+","+ylo);
-    hi.setAttribute("y1", P3Y); hi.setAttribute("y2", yhi);
-    lo.setAttribute("y1", P3Y); lo.setAttribute("y2", ylo);
-    mid.setAttribute("y1", P3Y); mid.setAttribute("y2", ymid);
-    midDot.setAttribute("cy", ymid);
-
-    out.innerHTML = "next-size range: [" + vlo.toFixed(3) + ", " + vhi.toFixed(3) +
-      "] <span class=\"warn\">— not a promise</span>";
+  // fixture: observed (n, val accuracy) = (91, 0.972), (227, 0.974), (455, 0.981); next size n=900
+  var S=[
+    {c:0.981, lo:0.970, hi:0.992,
+     note:"Under a cautious assumption the center stays at today's 0.981 and the fan spans 0.970–0.992 — from “nothing gained” to a real gain. Three points cannot distinguish these futures."},
+    {c:0.987, lo:0.973, hi:1.000,
+     note:"A neutral read of the curve slope centers n=900 at 0.987, but the fan still spans 0.027 of accuracy. A wide fan means: collect the data and measure — do not promise the midpoint."},
+    {c:0.993, lo:0.976, hi:1.000,
+     note:"Even the optimistic assumption is capped at 1.000 and keeps its lower edge down at 0.976. Extrapolation ranks “get more data” as a promising experiment — it never guarantees the outcome."}
+  ];
+  var P3X=336, P3Y=80.8, NX=680;
+  function ym(a){ return 180-(a-0.95)/0.05*160; }
+  var fan=document.getElementById("fan"),hi=document.getElementById("fan-hi"),
+      lo=document.getElementById("fan-lo"),mid=document.getElementById("fan-mid"),
+      dot=document.getElementById("mid-dot");
+  var rC=document.getElementById("r-c"),rLo=document.getElementById("r-lo"),
+      rHi=document.getElementById("r-hi"),rW=document.getElementById("r-w"),
+      note=document.getElementById("note");
+  var btns=Array.prototype.slice.call(document.querySelectorAll(".steps button"));
+  function setState(i){
+    var s=S[i], yh=ym(s.hi).toFixed(1), yl=ym(s.lo).toFixed(1), yc=ym(s.c).toFixed(1);
+    btns.forEach(function(b,j){b.setAttribute("aria-pressed", j===i ? "true":"false");});
+    fan.setAttribute("points", P3X+","+P3Y+" "+NX+","+yh+" "+NX+","+yl);
+    hi.setAttribute("y2",yh); lo.setAttribute("y2",yl); mid.setAttribute("y2",yc);
+    dot.setAttribute("cy",yc);
+    rC.textContent=s.c.toFixed(3); rLo.textContent=s.lo.toFixed(3); rHi.textContent=s.hi.toFixed(3);
+    rW.textContent=(s.hi-s.lo).toFixed(3);
+    note.textContent=s.note;
   }
-
-  slider.addEventListener("input", update);
-  update();
+  btns.forEach(function(b,i){b.addEventListener("click",function(){setState(i);});});
+  setState(1);
 })();
 </script>
+</body></html>

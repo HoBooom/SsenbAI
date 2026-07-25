@@ -1,44 +1,76 @@
-<!-- fairness-metrics-tradeoff-v5 (section fairness-metrics-tradeoff). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="fairness_metrics_tradeoff_v5_root">
-<style>
-  #fairness_metrics_tradeoff_v5_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #fairness_metrics_tradeoff_v5_root *{box-sizing:border-box;}
-  #fairness_metrics_tradeoff_v5_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #fairness_metrics_tradeoff_v5_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #fairness_metrics_tradeoff_v5_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #fairness_metrics_tradeoff_v5_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #fairness_metrics_tradeoff_v5_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #fairness_metrics_tradeoff_v5_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #fairness_metrics_tradeoff_v5_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #fairness_metrics_tradeoff_v5_root table.cmp th,#fairness_metrics_tradeoff_v5_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #fairness_metrics_tradeoff_v5_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #fairness_metrics_tradeoff_v5_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #fairness_metrics_tradeoff_v5_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #fairness_metrics_tradeoff_v5_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>calibration–오차 균등 상충 삼각형</h2>
-<p class="sub">한 지표의 개선이 다른 지표·효용을 악화시킵니다. 후보를 전환하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">calibration 우선</button><button data-i="1" aria-pressed="false">오차 균등 우선</button><button data-i="2" aria-pressed="false">정확도 우선</button></div>
-<div class="content" id="fairness_metrics_tradeoff_v5_root_c"></div>
-<div class="cap" id="fairness_metrics_tradeoff_v5_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 410\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><polygon points=\"480,70 210,360 750,360\" fill=\"#f4f8fd\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"480\" y=\"58\" font-size=\"14\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">calibration</text><text x=\"200\" y=\"384\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">오차 균등(TPR/FPR)</text><text x=\"760\" y=\"384\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">예측 정확도</text><circle cx=\"480\" cy=\"150\" r=\"10\" fill=\"#0066cc\" stroke=\"none\" stroke-width=\"0\"/><text x=\"480\" y=\"400\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">calibration gap 0.01 · TPR/FPR gap 0.14 · 효용 0.88</text></svg>",c:"calibration을 맞추면 오차 균등 격차가 커집니다."},{h:"<svg viewBox=\"0 0 960 410\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><polygon points=\"480,70 210,360 750,360\" fill=\"#f4f8fd\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"480\" y=\"58\" font-size=\"14\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">calibration</text><text x=\"200\" y=\"384\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">오차 균등(TPR/FPR)</text><text x=\"760\" y=\"384\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">예측 정확도</text><circle cx=\"330\" cy=\"300\" r=\"10\" fill=\"#0066cc\" stroke=\"none\" stroke-width=\"0\"/><text x=\"480\" y=\"400\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">calibration gap 0.09 · TPR/FPR gap 0.02 · 효용 0.83</text></svg>",c:"TPR/FPR을 맞추면 calibration이 나빠집니다."},{h:"<svg viewBox=\"0 0 960 410\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><polygon points=\"480,70 210,360 750,360\" fill=\"#f4f8fd\" stroke=\"#e3e7ee\" stroke-width=\"1.5\"/><text x=\"480\" y=\"58\" font-size=\"14\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">calibration</text><text x=\"200\" y=\"384\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">오차 균등(TPR/FPR)</text><text x=\"760\" y=\"384\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">예측 정확도</text><circle cx=\"620\" cy=\"300\" r=\"10\" fill=\"#0066cc\" stroke=\"none\" stroke-width=\"0\"/><text x=\"480\" y=\"400\" font-size=\"13\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">calibration gap 0.06 · TPR/FPR gap 0.11 · 효용 0.91</text></svg>",c:"정확도를 올리면 두 공정성 지표가 함께 흔들립니다 — 세 요구를 동시에 만족하기 어렵습니다."}];
-  var root=document.getElementById("fairness_metrics_tradeoff_v5_root");
-  var c=document.getElementById("fairness_metrics_tradeoff_v5_root_c");
-  var cap=document.getElementById("fairness_metrics_tradeoff_v5_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Calibration vs error-parity conflict triangle: with different base rates, calibrated scores, equal error rates and maximal utility cannot hold simultaneously; each priority moves the operating point toward one corner. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Calibration vs error-parity conflict triangle</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<p class="kicker">An impossibility, not a bug</p>
+<h1>Calibration vs error parity: you cannot reach every corner</h1>
+<div class="steps" id="tabs" role="group"></div>
+<div class="stage"><svg viewBox="0 0 700 225" role="img" aria-label="triangle of calibration, error parity and utility with the current operating point"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">calibration gap</div><div class="v" id="cal">-</div></div>
+<div class="cell"><div class="k">TPR/FPR gap</div><div class="v" id="err">-</div></div>
+<div class="cell"><div class="k">utility</div><div class="v" id="uti">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+var VX=[[350,32],[145,192],[555,192]];
+var VLBL=[["Calibration","score means the same for every group"],
+ ["Error parity","equal TPR / FPR"],
+ ["Utility","predictive accuracy"]];
+var STEPS=[
+ {label:"calibration first",x:350,y:74,cal:0.01,err:0.14,uti:0.88,
+  story:"Prioritize calibration: scores are honest per group (gap 0.01), but with different base rates the error-rate gap opens to 0.14. Calibration and equal error rates cannot both hold - the Kleinberg / Chouldechova impossibility."},
+ {label:"error parity first",x:250,y:160,cal:0.09,err:0.02,uti:0.83,
+  story:"Prioritize equal TPR/FPR: the error gap closes to 0.02, but scores become mis-calibrated (gap 0.09) and utility drops to 0.83. Equalizing errors bends the scores away from honesty."},
+ {label:"utility first",x:450,y:160,cal:0.06,err:0.11,uti:0.91,
+  story:"Prioritize accuracy: utility peaks at 0.91 while both fairness gaps stay open (0.06 and 0.11). The operating point can slide along the triangle, never sit on all three corners - which corner to give up is a policy choice."}];
+function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+tabs(STEPS.map(function(s){return s.label}),render);
+function render(k){
+ var s=STEPS[k],g='';
+ g+='<polygon points="'+VX.map(function(v){return v[0]+','+v[1]}).join(' ')+'" fill="var(--viz-cream)" stroke="var(--viz-hairline)" stroke-width="1.5"/>';
+ VX.forEach(function(v,i){
+  var anchor=i===0?'middle':(i===1?'end':'start');
+  var lx=i===0?v[0]:(i===1?v[0]+6:v[0]-6);
+  var ly=i===0?v[1]-14:v[1]+18;
+  var ly2=i===0?v[1]-2:v[1]+32;
+  g+='<circle cx="'+v[0]+'" cy="'+v[1]+'" r="4" fill="var(--viz-ink)"/>'
+  +'<text x="'+lx+'" y="'+ly+'" font-size="12.5" font-weight="900" text-anchor="'+(i===0?'middle':'middle')+'" fill="var(--viz-ink)">'+VLBL[i][0]+'</text>'
+  +'<text x="'+lx+'" y="'+ly2+'" font-size="10" font-weight="600" text-anchor="middle" fill="var(--viz-muted)">'+VLBL[i][1]+'</text>';
+ });
+ VX.forEach(function(v){
+  g+='<line x1="'+s.x+'" y1="'+s.y+'" x2="'+v[0]+'" y2="'+v[1]+'" stroke="var(--viz-hairline)" stroke-width="1" stroke-dasharray="3 3"/>';
+ });
+ g+='<circle cx="'+s.x+'" cy="'+s.y+'" r="9" fill="var(--viz-accent)" stroke="#fff" stroke-width="2"/>'
+ +'<text x="'+(s.x+16)+'" y="'+(s.y+4)+'" font-size="11" font-weight="800" fill="var(--viz-accent)">operating point</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('cal').textContent=s.cal.toFixed(2);
+ document.getElementById('err').textContent=s.err.toFixed(2);
+ document.getElementById('uti').textContent=s.uti.toFixed(2);
+ document.getElementById('story').textContent=s.story;
+}
+render(0);})();</script></body></html>

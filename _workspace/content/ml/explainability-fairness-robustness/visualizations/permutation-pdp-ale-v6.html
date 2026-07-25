@@ -1,44 +1,87 @@
-<!-- permutation-pdp-ale-v6 (section permutation-pdp-ale). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="permutation_pdp_ale_v6_root">
-<style>
-  #permutation_pdp_ale_v6_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #permutation_pdp_ale_v6_root *{box-sizing:border-box;}
-  #permutation_pdp_ale_v6_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #permutation_pdp_ale_v6_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #permutation_pdp_ale_v6_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #permutation_pdp_ale_v6_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #permutation_pdp_ale_v6_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #permutation_pdp_ale_v6_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #permutation_pdp_ale_v6_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #permutation_pdp_ale_v6_root table.cmp th,#permutation_pdp_ale_v6_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #permutation_pdp_ale_v6_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #permutation_pdp_ale_v6_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #permutation_pdp_ale_v6_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #permutation_pdp_ale_v6_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>ALE 구간별 차이 누적</h2>
-<p class="sub">구간 안의 실제 행만 바꾼 지역 차이를 누적·중심화합니다. bin을 선택하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">bin 1</button><button data-i="1" aria-pressed="false">bin 2</button><button data-i="2" aria-pressed="false">bin 3</button></div>
-<div class="content" id="permutation_pdp_ale_v6_root_c"></div>
-<div class="cap" id="permutation_pdp_ale_v6_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 400\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"40\" y=\"34\" font-size=\"15\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">분위수 구간별 지역 효과 → 누적·중심화</text><line x1=\"80\" y1=\"205.8917589175892\" x2=\"830\" y2=\"205.8917589175892\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><rect x=\"90.0\" y=\"80\" width=\"283.4490238611713\" height=\"230\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"90.0\" y1=\"205.8917589175892\" x2=\"373.4490238611713\" y2=\"292.31857318573185\" stroke=\"#0066cc\" stroke-width=\"3\"/><text x=\"231.72451193058566\" y=\"332\" font-size=\"12\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">bin 1 · 효과 +0.22</text><text x=\"231.72451193058566\" y=\"284.31857318573185\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">-2.44</text><rect x=\"373.4490238611713\" y=\"80\" width=\"125.36153289949391\" height=\"230\" rx=\"4\" fill=\"#f4f8fd\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"373.4490238611713\" y1=\"292.31857318573185\" x2=\"373.4490238611713\" y2=\"292.31857318573185\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"373.4490238611713\" y1=\"292.31857318573185\" x2=\"498.81055676066524\" y2=\"227.67527675276753\" stroke=\"#9db8dd\" stroke-width=\"2\"/><text x=\"436.1297903109183\" y=\"332\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">bin 2 · 효과 +1.83</text><text x=\"436.1297903109183\" y=\"219.67527675276753\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"700\">-0.62</text><rect x=\"498.81055676066524\" y=\"80\" width=\"321.18944323933476\" height=\"230\" rx=\"4\" fill=\"#f4f8fd\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"498.81055676066524\" y1=\"227.67527675276753\" x2=\"498.81055676066524\" y2=\"227.67527675276753\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"498.81055676066524\" y1=\"227.67527675276753\" x2=\"820.0\" y2=\"97.68142681426812\" stroke=\"#9db8dd\" stroke-width=\"2\"/><text x=\"659.4052783803327\" y=\"332\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">bin 3 · 효과 +3.67</text><text x=\"659.4052783803327\" y=\"89.68142681426812\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"700\">+3.06</text></svg>",c:"1구간의 실제 행만 경계로 바꿔 지역 효과 +0.22를 얻고 누적·중심화하면 −2.44입니다."},{h:"<svg viewBox=\"0 0 960 400\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"40\" y=\"34\" font-size=\"15\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">분위수 구간별 지역 효과 → 누적·중심화</text><line x1=\"80\" y1=\"205.8917589175892\" x2=\"830\" y2=\"205.8917589175892\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><rect x=\"90.0\" y=\"80\" width=\"283.4490238611713\" height=\"230\" rx=\"4\" fill=\"#f4f8fd\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"90.0\" y1=\"205.8917589175892\" x2=\"373.4490238611713\" y2=\"292.31857318573185\" stroke=\"#9db8dd\" stroke-width=\"2\"/><text x=\"231.72451193058566\" y=\"332\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">bin 1 · 효과 +0.22</text><text x=\"231.72451193058566\" y=\"284.31857318573185\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"700\">-2.44</text><rect x=\"373.4490238611713\" y=\"80\" width=\"125.36153289949391\" height=\"230\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"373.4490238611713\" y1=\"292.31857318573185\" x2=\"373.4490238611713\" y2=\"292.31857318573185\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"373.4490238611713\" y1=\"292.31857318573185\" x2=\"498.81055676066524\" y2=\"227.67527675276753\" stroke=\"#0066cc\" stroke-width=\"3\"/><text x=\"436.1297903109183\" y=\"332\" font-size=\"12\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">bin 2 · 효과 +1.83</text><text x=\"436.1297903109183\" y=\"219.67527675276753\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">-0.62</text><rect x=\"498.81055676066524\" y=\"80\" width=\"321.18944323933476\" height=\"230\" rx=\"4\" fill=\"#f4f8fd\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"498.81055676066524\" y1=\"227.67527675276753\" x2=\"498.81055676066524\" y2=\"227.67527675276753\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"498.81055676066524\" y1=\"227.67527675276753\" x2=\"820.0\" y2=\"97.68142681426812\" stroke=\"#9db8dd\" stroke-width=\"2\"/><text x=\"659.4052783803327\" y=\"332\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">bin 3 · 효과 +3.67</text><text x=\"659.4052783803327\" y=\"89.68142681426812\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"700\">+3.06</text></svg>",c:"2구간 지역 효과 +1.83이 누적되어 중심화 값 −0.62가 됩니다."},{h:"<svg viewBox=\"0 0 960 400\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"40\" y=\"34\" font-size=\"15\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">분위수 구간별 지역 효과 → 누적·중심화</text><line x1=\"80\" y1=\"205.8917589175892\" x2=\"830\" y2=\"205.8917589175892\" stroke=\"#6b7280\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><rect x=\"90.0\" y=\"80\" width=\"283.4490238611713\" height=\"230\" rx=\"4\" fill=\"#f4f8fd\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"90.0\" y1=\"205.8917589175892\" x2=\"373.4490238611713\" y2=\"292.31857318573185\" stroke=\"#9db8dd\" stroke-width=\"2\"/><text x=\"231.72451193058566\" y=\"332\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">bin 1 · 효과 +0.22</text><text x=\"231.72451193058566\" y=\"284.31857318573185\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"700\">-2.44</text><rect x=\"373.4490238611713\" y=\"80\" width=\"125.36153289949391\" height=\"230\" rx=\"4\" fill=\"#f4f8fd\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"373.4490238611713\" y1=\"292.31857318573185\" x2=\"373.4490238611713\" y2=\"292.31857318573185\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"373.4490238611713\" y1=\"292.31857318573185\" x2=\"498.81055676066524\" y2=\"227.67527675276753\" stroke=\"#9db8dd\" stroke-width=\"2\"/><text x=\"436.1297903109183\" y=\"332\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">bin 2 · 효과 +1.83</text><text x=\"436.1297903109183\" y=\"219.67527675276753\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"700\">-0.62</text><rect x=\"498.81055676066524\" y=\"80\" width=\"321.18944323933476\" height=\"230\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"498.81055676066524\" y1=\"227.67527675276753\" x2=\"498.81055676066524\" y2=\"227.67527675276753\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><line x1=\"498.81055676066524\" y1=\"227.67527675276753\" x2=\"820.0\" y2=\"97.68142681426812\" stroke=\"#0066cc\" stroke-width=\"3\"/><text x=\"659.4052783803327\" y=\"332\" font-size=\"12\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">bin 3 · 효과 +3.67</text><text x=\"659.4052783803327\" y=\"89.68142681426812\" font-size=\"12\" text-anchor=\"middle\" fill=\"#0066cc\" font-weight=\"700\">+3.06</text></svg>",c:"3구간 지역 효과 +3.68까지 누적하면 +3.06. 각 bin은 그 구간의 실제 다른 특징 값을 유지합니다."}];
-  var root=document.getElementById("permutation_pdp_ale_v6_root");
-  var c=document.getElementById("permutation_pdp_ale_v6_root_c");
-  var cap=document.getElementById("permutation_pdp_ale_v6_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Purpose: show how ALE builds its curve - quantile bins, a local low-to-high prediction difference per bin, then accumulation and centering. Data source: hardcoded fixture, deterministic (3 quantile bins, fixed local effects and centered cumulative values). No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>ALE accumulates per-bin differences</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px 12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Explainability &middot; local differences, accumulated</div>
+<h1>ALE accumulates per-bin differences</h1>
+<div class="steps" id="tabs" role="group" aria-label="which quantile bin to inspect"></div>
+<div class="stage"><svg viewBox="0 0 720 232" role="img" aria-label="three quantile bins with local effects and the cumulative centered ALE curve"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">bin x-range</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">local effect &Delta; (this bin)</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">centered ALE at bin end</div><div class="v" id="r3">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+/* quantile bin edges (equal row counts, so widths differ) */
+var EDGES=[0,1.55,2.24,4.0];
+var EFF=[0.22,1.83,3.67];               /* mean f(high)-f(low) over rows inside each bin */
+var ALE=[-2.66,-2.44,-0.62,3.06];       /* cumulative sum of EFF, centered to mean 0 */
+var NOTES=[
+ "Only the rows that actually fall in [0, 1.55) are copied to the bin edges; their mean prediction difference is +0.22. Accumulated and centered, the ALE curve ends this bin at −2.44. No row was moved outside its own neighbourhood.",
+ "Bin 2 is narrow: quantile bins hold equal numbers of rows, so dense regions give thin bins. Its local effect +1.83 is added to the running total, bringing the centered curve up to −0.62.",
+ "Bin 3 adds the largest local effect, +3.67, and the centered curve finishes at +3.06. Because every difference is computed on real in-bin rows, ALE stays honest where correlated features would make PDP extrapolate."];
+var X0=55,XK=158.75,YC=118,YK=16.5,TOP=30,BOT=192;
+function px(x){return X0+x*XK}
+function py(v){return YC-v*YK}
+function render(k){
+ var g="";
+ /* bin shading */
+ for(var i=0;i<3;i++){
+  var x1=px(EDGES[i]),x2=px(EDGES[i+1]),on=(i===k);
+  g+='<rect x="'+x1.toFixed(1)+'" y="'+TOP+'" width="'+(x2-x1).toFixed(1)+'" height="'+(BOT-TOP)+'" rx="2" fill="'+(on?'var(--viz-accent-soft)':(i%2?'var(--viz-cream)':'var(--viz-paper)'))+'" stroke="var(--viz-hairline)"/>'
+   +'<text x="'+((x1+x2)/2).toFixed(1)+'" y="'+(BOT+16)+'" font-size="12" font-weight="'+(on?'800':'600')+'" text-anchor="middle" fill="'+(on?'var(--viz-ink)':'var(--viz-muted)')+'">bin '+(i+1)+'</text>';
+ }
+ g+='<text x="'+X0+'" y="20" font-size="12" font-weight="700" fill="var(--viz-muted)">quantile bins &rarr; local &Delta; per bin &rarr; accumulate &amp; center</text>';
+ /* zero line + edge ticks */
+ g+='<line x1="'+(X0-8)+'" y1="'+YC+'" x2="'+(px(4)+8).toFixed(1)+'" y2="'+YC+'" stroke="var(--viz-ink)" stroke-width="1.2"/>'
+  +'<text x="'+(X0-14)+'" y="'+(YC+4)+'" font-size="11" font-weight="600" text-anchor="end" fill="var(--viz-muted)">0</text>';
+ EDGES.forEach(function(e){g+='<text x="'+px(e).toFixed(1)+'" y="'+(BOT+30)+'" font-size="10.5" font-weight="600" text-anchor="middle" fill="var(--viz-muted)" style="font-variant-numeric:tabular-nums">'+e.toFixed(2)+'</text>'});
+ /* ALE curve: faint full path, selected segment emphasized */
+ for(var i=0;i<3;i++){
+  var on=(i===k);
+  g+='<line x1="'+px(EDGES[i]).toFixed(1)+'" y1="'+py(ALE[i]).toFixed(1)+'" x2="'+px(EDGES[i+1]).toFixed(1)+'" y2="'+py(ALE[i+1]).toFixed(1)+'" stroke="'+(on?'var(--viz-accent)':'var(--viz-primary)')+'" stroke-width="'+(on?3.5:2)+'" opacity="'+(on?1:0.55)+'" stroke-linecap="round" style="transition:all .3s"/>';
+  var mx=(px(EDGES[i])+px(EDGES[i+1]))/2,my=(py(ALE[i])+py(ALE[i+1]))/2;
+  g+='<text x="'+mx.toFixed(1)+'" y="'+(my-10).toFixed(1)+'" font-size="11" font-weight="'+(on?'800':'600')+'" text-anchor="middle" fill="'+(on?'var(--viz-accent)':'var(--viz-muted)')+'" style="font-variant-numeric:tabular-nums">&Delta; +'+EFF[i].toFixed(2)+'</text>';
+ }
+ /* curve knots */
+ for(var j=0;j<4;j++){
+  var hot=(j===k||j===k+1);
+  g+='<circle cx="'+px(EDGES[j]).toFixed(1)+'" cy="'+py(ALE[j]).toFixed(1)+'" r="8" fill="'+(hot?'var(--viz-accent)':'var(--viz-primary)')+'" stroke="#fff" stroke-width="2" style="transition:all .3s"/>';
+ }
+ /* value label at selected bin end */
+ g+='<text x="'+(px(EDGES[k+1])-12).toFixed(1)+'" y="'+(py(ALE[k+1])+22).toFixed(1)+'" font-size="11.5" font-weight="800" text-anchor="end" fill="var(--viz-accent)" style="font-variant-numeric:tabular-nums">'+(ALE[k+1]>=0?'+':'−')+Math.abs(ALE[k+1]).toFixed(2)+'</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('r1').textContent=EDGES[k].toFixed(2)+' – '+EDGES[k+1].toFixed(2);
+ document.getElementById('r2').textContent='+'+EFF[k].toFixed(2);
+ document.getElementById('r3').textContent=(ALE[k+1]>=0?'+':'−')+Math.abs(ALE[k+1]).toFixed(2);
+ document.getElementById('story').textContent=NOTES[k];
+}
+var t=document.getElementById('tabs');
+["Bin 1","Bin 2","Bin 3"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
+ t.appendChild(b)});
+render(0);
+})();</script></body></html>

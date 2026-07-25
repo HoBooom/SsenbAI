@@ -16,8 +16,8 @@ import numpy as np
 plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["axes.unicode_minus"] = False
 
-CANVAS = "#ffffff"; INK = "#1a1a1a"; PRIMARY = "#0066cc"; ORANGE = "#e8730c"
-GREEN = "#2e7d5b"; PURPLE = "#7048c4"; MUTED = "#6b7280"; FAINT = "#d3d8e0"
+CANVAS = "#ffffff"; INK = "#37352f"; PRIMARY = "#2a6fdb"; ORANGE = "#e07b16"
+GREEN = "#1f9d76"; PURPLE = "#7a4fd0"; MUTED = "#787774"; FAINT = "#D3D1CB"
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "overall-vs-conditional"
 

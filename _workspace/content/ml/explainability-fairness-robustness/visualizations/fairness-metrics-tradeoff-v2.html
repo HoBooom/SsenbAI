@@ -1,44 +1,76 @@
-<!-- fairness-metrics-tradeoff-v2 (section fairness-metrics-tradeoff). Self-contained deterministic interactive viz. No network, no randomness, no clock. Paper & Ink tokens inline. CSP: default-src none; script-src/style-src unsafe-inline. -->
-<div id="fairness_metrics_tradeoff_v2_root">
-<style>
-  #fairness_metrics_tradeoff_v2_root{--canvas:#ffffff;--ink:#1a1a1a;--primary:#0066cc;--pfill:#dbe9fb;--orange:#e8730c;--muted:#6b7280;--faint:#e3e7ee;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
-    color:var(--ink);background:var(--canvas);padding:14px 16px;box-sizing:border-box;max-width:100%;}
-  #fairness_metrics_tradeoff_v2_root *{box-sizing:border-box;}
-  #fairness_metrics_tradeoff_v2_root h2{font-size:16px;margin:0 0 3px;font-weight:800;}
-  #fairness_metrics_tradeoff_v2_root .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  #fairness_metrics_tradeoff_v2_root .btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
-  #fairness_metrics_tradeoff_v2_root button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border:1.5px solid var(--primary);
-    border-radius:5px;background:#fff;color:var(--primary);cursor:pointer;}
-  #fairness_metrics_tradeoff_v2_root button[aria-pressed=true]{background:var(--primary);color:#fff;}
-  #fairness_metrics_tradeoff_v2_root .scene{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--faint);border-radius:6px;}
-  #fairness_metrics_tradeoff_v2_root table.cmp{border-collapse:collapse;width:100%;font-size:12.5px;}
-  #fairness_metrics_tradeoff_v2_root table.cmp th,#fairness_metrics_tradeoff_v2_root table.cmp td{border:1px solid var(--faint);padding:7px 9px;text-align:left;vertical-align:top;}
-  #fairness_metrics_tradeoff_v2_root table.cmp thead th{background:#f4f6f9;font-weight:700;}
-  #fairness_metrics_tradeoff_v2_root table.cmp tr.hi td{background:var(--pfill);border-color:var(--primary);}
-  #fairness_metrics_tradeoff_v2_root table.cmp tr.hi td:first-child{font-weight:800;}
-  #fairness_metrics_tradeoff_v2_root .cap{font-size:13px;line-height:1.5;margin-top:10px;padding:9px 11px;background:#f7f9fc;border-left:3px solid var(--primary);border-radius:0 5px 5px 0;}
-</style>
-<h2>같은 선택률, 다른 오류</h2>
-<p class="sub">선택률이 같아도 오류 구조가 다를 수 있습니다. 집단을 전환하세요.</p>
-<div class="btns" role="group"><button data-i="0" aria-pressed="true">집단 A</button><button data-i="1" aria-pressed="false">집단 B</button></div>
-<div class="content" id="fairness_metrics_tradeoff_v2_root_c"></div>
-<div class="cap" id="fairness_metrics_tradeoff_v2_root_cap"></div>
-<script>
-(function(){
-  var S=[{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"230\" y=\"40\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">집단 A · 선택률 0.50</text><text x=\"106\" y=\"125.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">실제 P</text><text x=\"106\" y=\"235.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">실제 N</text><text x=\"175.0\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측 P</text><text x=\"285.0\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측 N</text><rect x=\"120\" y=\"70\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"175.0\" y=\"121.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">3</text><text x=\"175.0\" y=\"149.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">TP</text><rect x=\"230\" y=\"70\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"285.0\" y=\"121.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">1</text><text x=\"285.0\" y=\"149.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">FN</text><rect x=\"120\" y=\"180\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"175.0\" y=\"231.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">1</text><text x=\"175.0\" y=\"259.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">FP</text><rect x=\"230\" y=\"180\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fff\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"285.0\" y=\"231.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">3</text><text x=\"285.0\" y=\"259.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">TN</text><text x=\"370\" y=\"100\" font-size=\"14\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">선택률 = 0.50</text><text x=\"370\" y=\"128\" font-size=\"14\" text-anchor=\"start\" fill=\"#0066cc\" font-weight=\"700\">TPR = 0.75</text><text x=\"370\" y=\"156\" font-size=\"14\" text-anchor=\"start\" fill=\"#e8730c\" font-weight=\"700\">FPR = 0.25</text></svg>",c:"A는 선택률 0.50, TPR 0.75, FPR 0.25입니다."},{h:"<svg viewBox=\"0 0 960 360\" class=\"scene\" role=\"img\"><defs><marker id=\"ah\" markerWidth=\"9\" markerHeight=\"9\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L7,3 L0,6 z\" fill=\"#1a1a1a\"/></marker></defs><text x=\"230\" y=\"40\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"700\">집단 B · 선택률 0.50</text><text x=\"106\" y=\"125.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">실제 P</text><text x=\"106\" y=\"235.0\" font-size=\"12\" text-anchor=\"end\" fill=\"#6b7280\" font-weight=\"500\">실제 N</text><text x=\"175.0\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측 P</text><text x=\"285.0\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">예측 N</text><rect x=\"120\" y=\"70\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#dbe9fb\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"175.0\" y=\"121.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">2</text><text x=\"175.0\" y=\"149.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">TP</text><rect x=\"230\" y=\"70\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"285.0\" y=\"121.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">2</text><text x=\"285.0\" y=\"149.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">FN</text><rect x=\"120\" y=\"180\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fce4cf\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"175.0\" y=\"231.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">2</text><text x=\"175.0\" y=\"259.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">FP</text><rect x=\"230\" y=\"180\" width=\"110\" height=\"110\" rx=\"4\" fill=\"#fff\" stroke=\"#1a1a1a\" stroke-width=\"1.5\"/><text x=\"285.0\" y=\"231.0\" font-size=\"30\" text-anchor=\"middle\" fill=\"#1a1a1a\" font-weight=\"800\">2</text><text x=\"285.0\" y=\"259.0\" font-size=\"12\" text-anchor=\"middle\" fill=\"#6b7280\" font-weight=\"500\">TN</text><text x=\"370\" y=\"100\" font-size=\"14\" text-anchor=\"start\" fill=\"#1a1a1a\" font-weight=\"700\">선택률 = 0.50</text><text x=\"370\" y=\"128\" font-size=\"14\" text-anchor=\"start\" fill=\"#0066cc\" font-weight=\"700\">TPR = 0.50</text><text x=\"370\" y=\"156\" font-size=\"14\" text-anchor=\"start\" fill=\"#e8730c\" font-weight=\"700\">FPR = 0.50</text></svg>",c:"B도 선택률 0.50이지만 TPR 0.50, FPR 0.50 — DP 격차 0인데 오류 parity는 남습니다."}];
-  var root=document.getElementById("fairness_metrics_tradeoff_v2_root");
-  var c=document.getElementById("fairness_metrics_tradeoff_v2_root_c");
-  var cap=document.getElementById("fairness_metrics_tradeoff_v2_root_cap");
-  var btns=root.querySelectorAll("button");
-  function draw(i){
-    c.innerHTML=S[i].h; cap.innerHTML=S[i].c;
-    for(var j=0;j<btns.length;j++){btns[j].setAttribute("aria-pressed", j==i?"true":"false");}
-  }
-  for(var j=0;j<btns.length;j++){
-    (function(k){btns[k].addEventListener("click",function(){draw(k);});})(j);
-  }
-  draw(0);
-})();
-</script>
+<!-- Same selection rate, different errors: two groups share selection rate 0.50 yet differ in TPR/FPR, showing parity in one metric hides disparity in others. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Same selection rate, different errors</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<p class="kicker">Demographic parity is not enough</p>
+<h1>Same selection rate, different errors</h1>
+<div class="steps" id="tabs" role="group"></div>
+<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="confusion matrix of the selected group with derived rates"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">selection rate</div><div class="v" id="sel">-</div></div>
+<div class="cell"><div class="k">TPR</div><div class="v" id="tpr">-</div></div>
+<div class="cell"><div class="k">FPR</div><div class="v" id="fpr">-</div></div>
+<div class="cell"><div class="k">DP gap A vs B</div><div class="v" id="gap">-</div></div>
 </div>
+<p class="note" id="story"></p>
+<script>(function(){
+var GROUPS=[
+ {label:"group A",tp:3,fn:1,fp:1,tn:3,
+  story:"Group A: selection rate 0.50 with TPR 0.75 and FPR 0.25. Now switch to group B - the selection rate will not move."},
+ {label:"group B",tp:2,fn:2,fp:2,tn:2,
+  story:"Group B also selects 0.50 - the demographic-parity gap is 0.00 - yet TPR fell 0.75 to 0.50 and FPR doubled 0.25 to 0.50. Parity in one metric can hide disparity in the others."}];
+function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+tabs(GROUPS.map(function(x){return x.label}),render);
+function cellBox(x,y,n,tag,fill,stroke){
+ return '<rect x="'+x+'" y="'+y+'" width="96" height="72" rx="3" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.5"/>'
+ +'<text x="'+(x+48)+'" y="'+(y+38)+'" font-size="24" font-weight="900" text-anchor="middle" fill="var(--viz-ink)">'+n+'</text>'
+ +'<text x="'+(x+48)+'" y="'+(y+58)+'" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+tag+'</text>';}
+function render(k){
+ var d=GROUPS[k],n=d.tp+d.fn+d.fp+d.tn;
+ var sel=(d.tp+d.fp)/n,tpr=d.tp/(d.tp+d.fn),fpr=d.fp/(d.fp+d.tn);
+ var g='';
+ g+='<text x="188" y="24" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">pred +</text>'
+ +'<text x="290" y="24" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">pred -</text>'
+ +'<text x="132" y="72" font-size="11" font-weight="700" text-anchor="end" fill="var(--viz-muted)">actual +</text>'
+ +'<text x="132" y="150" font-size="11" font-weight="700" text-anchor="end" fill="var(--viz-muted)">actual -</text>';
+ g+=cellBox(140,32,d.tp,'TP','var(--viz-primary-soft)','var(--viz-primary)');
+ g+=cellBox(242,32,d.fn,'FN','var(--viz-orange-soft)','var(--viz-orange)');
+ g+=cellBox(140,110,d.fp,'FP','var(--viz-orange-soft)','var(--viz-orange)');
+ g+=cellBox(242,110,d.tn,'TN','var(--viz-paper)','var(--viz-hairline)');
+ g+='<text x="380" y="58" font-size="13" font-weight="800" fill="var(--viz-ink)">selection = (TP+FP)/'+n+' = '+sel.toFixed(2)+'</text>'
+ +'<text x="380" y="94" font-size="13" font-weight="800" fill="var(--viz-accent)">TPR = TP/(TP+FN) = '+tpr.toFixed(2)+'</text>'
+ +'<text x="380" y="130" font-size="13" font-weight="800" fill="var(--viz-accent)">FPR = FP/(FP+TN) = '+fpr.toFixed(2)+'</text>'
+ +'<text x="380" y="164" font-size="11" font-weight="600" fill="var(--viz-muted)">'+d.label+' - n = '+n+'</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('sel').textContent=sel.toFixed(2);
+ var t=document.getElementById('tpr'),f=document.getElementById('fpr');
+ t.textContent=tpr.toFixed(2);f.textContent=fpr.toFixed(2);
+ t.style.color='var(--viz-accent)';f.style.color='var(--viz-accent)';
+ document.getElementById('gap').textContent='0.00';
+ document.getElementById('story').textContent=d.story;
+}
+render(0);})();</script></body></html>

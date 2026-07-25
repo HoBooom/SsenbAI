@@ -1,216 +1,144 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>집단별 지표 펼치기 — 같은 비율, 다른 의미</title>
-<style>
-  :root {
-    --canvas: var(--color-canvas, #ffffff);
-    --ink: var(--color-ink, #1d1d1f);
-    --primary: var(--color-primary, #0066cc);
-    --hairline: var(--color-hairline, #e0e0e0);
-    --muted: var(--color-ink-muted, #7a7a7a);
-    --warn: #b23b3b;
-    --ok: #2e7d5b;
-    --s1: 8px; --s2: 16px; --s3: 24px;
-    --font: var(--font-ui, system-ui, -apple-system, "SF Pro Text", Inter, sans-serif);
-    --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--canvas); color: var(--ink);
-    font-family: var(--font);
-    -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
-  }
-  .wrap { padding: var(--s2) var(--s3); max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 19px; font-weight: 600; margin: 0 0 var(--s1); }
-  p.sub { font-size: 13px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.5; }
-  .controls { display: flex; gap: var(--s1); margin: 0 0 var(--s2); flex-wrap: wrap; align-items: center; }
-  .controls .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; }
-  button {
-    font-family: inherit; font-size: 12px; color: var(--ink);
-    background: var(--canvas); border: 1px solid var(--hairline);
-    border-radius: 4px; padding: 6px 12px; cursor: pointer;
-    letter-spacing: -0.01em;
-  }
-  button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
-  svg { display: block; }
-  .overall { border: 1px solid var(--hairline); border-radius: 4px; padding: 10px 14px; margin: 0 0 var(--s2); font-size: 13px; }
-  .overall b { color: var(--primary); }
-  .note { font-size: 12px; color: var(--muted); margin: var(--s2) 0 0; line-height: 1.5; padding: var(--s1) 12px; border-left: 3px solid var(--primary); background: rgba(0,102,204,0.04); }
-  table { border-collapse: collapse; width: 100%; margin: var(--s2) 0 0; font-size: 12px; }
-  caption { text-align: left; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  th, td { border: 1px solid var(--hairline); padding: 6px 8px; text-align: left; }
-  th { font-weight: 600; background: rgba(0,0,0,0.02); }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>집단별 지표 펼치기 — 같은 비율도 표본·오류에 따라 다릅니다</h1>
-  <p class="sub">전체 지표 카드를 두 집단의 confusion matrix로 펼칩니다. 지표를 바꾸면 강조되는 셀·분모가 달라지고, 표본이 작은 셀은 불확실성 막대가 넓어집니다.</p>
+<!DOCTYPE html><!-- purpose: unfold one overall metric into per-group confusion-matrix numerators and denominators to show that groups can differ on one metric, match on another, and that small denominators make rates unstable | data: inline fixture | deterministic -->
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Group metric unfold — same rate, different meaning</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.readout{grid-template-columns:repeat(4,1fr)}
+</style></head><body>
 
-  <div class="controls" role="group" aria-label="지표 선택">
-    <span class="lbl">지표</span>
-    <button id="m-sel" aria-pressed="true"  aria-label="selection rate 선택 비율">selection</button>
-    <button id="m-tpr" aria-pressed="false" aria-label="TPR 참 양성 비율">TPR</button>
-    <button id="m-fpr" aria-pressed="false" aria-label="FPR 거짓 양성 비율">FPR</button>
-  </div>
-
-  <div class="overall" id="overall"></div>
-
-  <svg id="viz" width="760" height="300" viewBox="0 0 760 300" role="img" aria-label="Group-A와 Group-B의 confusion matrix와 불확실성 막대"></svg>
-
-  <div class="note" id="note"></div>
-
-  <table>
-    <caption>집단 · 지표 · 분자/분모 · 값 · 관련 오류</caption>
-    <thead>
-      <tr><th>집단</th><th>지표</th><th>분자/분모</th><th>값</th><th>관련 오류</th></tr>
-    </thead>
-    <tbody id="tbody"></tbody>
-  </table>
+<div class="steps" role="group" aria-label="Select metric to unfold">
+  <button id="m-sel" aria-pressed="true">Selection rate</button>
+  <button id="m-tpr" aria-pressed="false">TPR (recall)</button>
+  <button id="m-fpr" aria-pressed="false">FPR</button>
 </div>
 
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-primary)"></span>cells in this metric</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span>small cell / wide uncertainty</span>
+</div>
+
+<div class="stage">
+  <svg id="viz" viewBox="0 0 700 244" role="img" aria-label="Confusion matrices for Group A and Group B with the selected metric's cells highlighted and an uncertainty bar under each rate"></svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">GROUP A</div><div class="v" id="r-a">–</div></div>
+  <div class="cell"><div class="k">GROUP B</div><div class="v" id="r-b">–</div></div>
+  <div class="cell"><div class="k">GAP</div><div class="v" id="r-gap">–</div></div>
+  <div class="cell"><div class="k">SMALLEST DENOMINATOR</div><div class="v" id="r-den">–</div></div>
+</div>
+
+<p class="note" id="note"></p>
+
 <script>
-  var NS = 'http://www.w3.org/2000/svg';
+var NS='http://www.w3.org/2000/svg';
+// fixture matches the lesson: A sel=0.50 tpr=0.50 fpr=0.50 ; B sel=0.25 tpr=0.50 fpr=0.17
+var GROUPS=[
+  {name:'Group A',TP:10,FN:10,FP:10,TN:10,n:40,ox:120},
+  {name:'Group B',TP:2, FN:2, FP:2, TN:10,n:16,ox:470}
+];
+var METRICS={
+  sel:{cells:['TP','FP'],numName:'TP+FP',denName:'n',
+    num:function(g){return g.TP+g.FP;},den:function(g){return g.n;},
+    note:'Selection rate differs a lot: 0.50 vs 0.25. But whether TPR shows the same direction is a separate question — switch metrics to check before concluding anything.'},
+  tpr:{cells:['TP','FN'],numName:'TP',denName:'TP+FN',
+    num:function(g){return g.TP;},den:function(g){return g.TP+g.FN;},
+    note:'TPR is identical at 0.50 for both groups even though selection rates differed — metrics do not move together. And Group B computes it from a denominator of only 4, so its rate is highly unstable (wide bar).'},
+  fpr:{cells:['FP','TN'],numName:'FP',denName:'FP+TN',
+    num:function(g){return g.FP;},den:function(g){return g.FP+g.TN;},
+    note:'FPR is 0.50 vs 0.17: each metric highlights a different error and a different denominator, so the "fairness gap" changes with the metric. Cells flagged small carry too few counts to trust the rate.'}
+};
+var CELLPOS={TP:[0,0],FN:[0,1],FP:[1,0],TN:[1,1]};
+var CS=46,GY=54;
+var current='sel';
 
-  // 고정 집계 (레슨 픽스처와 일치)
-  // Group-A: selection=0.50, tpr=0.50 ; Group-B: selection=0.25, tpr=0.50
-  var GROUPS = [
-    { key: 'A', name: 'Group-A', TP: 10, FN: 10, FP: 10, TN: 10, n: 40, ox: 70 },
-    { key: 'B', name: 'Group-B', TP: 2,  FN: 2,  FP: 2,  TN: 10, n: 16, ox: 470 }
-  ];
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+function fmt(x){return (Math.round(x*100)/100).toFixed(2);}
+function se(p,den){return Math.sqrt(p*(1-p)/den);}
 
-  var METRICS = {
-    sel: { label: 'selection rate', cells: ['TP', 'FP'], numName: 'TP+FP', denName: 'n',
-      num: function (g) { return g.TP + g.FP; }, den: function (g) { return g.n; }, err: '예측 양성 비율' },
-    tpr: { label: 'TPR (재현율)', cells: ['TP', 'FN'], numName: 'TP', denName: 'TP+FN',
-      num: function (g) { return g.TP; }, den: function (g) { return g.TP + g.FN; }, err: 'FN=누락(놓친 양성)' },
-    fpr: { label: 'FPR', cells: ['FP', 'TN'], numName: 'FP', denName: 'FP+TN',
-      num: function (g) { return g.FP; }, den: function (g) { return g.FP + g.TN; }, err: 'FP=오경보(잘못된 양성)' }
-  };
+function drawMatrix(svg,g,m){
+  var ox=g.ox;
+  svg.appendChild(el('text',{x:ox+CS,y:20,'text-anchor':'middle','font-size':12.5,'font-weight':700,
+    fill:'var(--viz-ink)'},g.name+' (n='+g.n+')'));
+  svg.appendChild(el('text',{x:ox+CS/2,y:GY-6,'text-anchor':'middle','font-size':9,fill:'var(--viz-muted)'},'pred +'));
+  svg.appendChild(el('text',{x:ox+CS+CS/2,y:GY-6,'text-anchor':'middle','font-size':9,fill:'var(--viz-muted)'},'pred −'));
+  svg.appendChild(el('text',{x:ox-8,y:GY+CS/2,'text-anchor':'end','font-size':9,fill:'var(--viz-muted)','dominant-baseline':'central'},'actual +'));
+  svg.appendChild(el('text',{x:ox-8,y:GY+CS+CS/2,'text-anchor':'end','font-size':9,fill:'var(--viz-muted)','dominant-baseline':'central'},'actual −'));
 
-  // 셀 배치: 행=실제(+/-), 열=예측(+/-)
-  var CELLPOS = { TP: [0, 0], FN: [0, 1], FP: [1, 0], TN: [1, 1] };
-  var CS = 46, GY = 66;
-
-  var current = 'sel';
-
-  function el(name, attrs, text) {
-    var e = document.createElementNS(NS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-  function fmt(x) { return (Math.round(x * 100) / 100).toFixed(2); }
-  function se(p, den) { return Math.sqrt(p * (1 - p) / den); }
-
-  function drawMatrix(svg, g, m) {
-    var ox = g.ox;
-    // 그룹 라벨
-    svg.appendChild(el('text', { x: ox + CS, y: 24, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600, fill: 'var(--ink)' },
-      g.name + ' (n=' + g.n + ')'));
-    // 열 헤더
-    svg.appendChild(el('text', { x: ox + CS / 2, y: GY - 6, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--muted)' }, '예측+'));
-    svg.appendChild(el('text', { x: ox + CS + CS / 2, y: GY - 6, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--muted)' }, '예측-'));
-    // 행 헤더
-    svg.appendChild(el('text', { x: ox - 8, y: GY + CS / 2, 'text-anchor': 'end', 'font-size': 10, fill: 'var(--muted)', 'dominant-baseline': 'central' }, '실제+'));
-    svg.appendChild(el('text', { x: ox - 8, y: GY + CS + CS / 2, 'text-anchor': 'end', 'font-size': 10, fill: 'var(--muted)', 'dominant-baseline': 'central' }, '실제-'));
-
-    var keys = ['TP', 'FN', 'FP', 'TN'];
-    for (var i = 0; i < keys.length; i++) {
-      var k = keys[i];
-      var r = CELLPOS[k][0], c = CELLPOS[k][1];
-      var x = ox + c * CS, y = GY + r * CS;
-      var hot = m.cells.indexOf(k) !== -1;
-      var val = g[k];
-      var small = val < 5;
-      svg.appendChild(el('rect', { x: x, y: y, width: CS, height: CS, rx: 3,
-        fill: hot ? 'rgba(0,102,204,0.12)' : 'var(--canvas)',
-        stroke: hot ? 'var(--primary)' : 'var(--hairline)', 'stroke-width': hot ? 1.8 : 1 }));
-      svg.appendChild(el('text', { x: x + CS / 2, y: y + CS / 2 - 4, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-        'font-family': 'var(--mono)', 'font-size': 14, 'font-weight': hot ? 700 : 400,
-        fill: hot ? 'var(--primary)' : 'var(--ink)' }, String(val)));
-      svg.appendChild(el('text', { x: x + CS / 2, y: y + CS - 8, 'text-anchor': 'middle',
-        'font-size': 8, fill: small && hot ? 'var(--warn)' : 'var(--muted)' }, k + (small ? ' ⚠' : '')));
-    }
-
-    // 지표 값 + 분자/분모
-    var num = m.num(g), den = m.den(g), val = num / den;
-    var vy = GY + 2 * CS + 22;
-    svg.appendChild(el('text', { x: ox + CS, y: vy, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--ink)' },
-      m.numName + '/' + m.denName + ' = ' + num + '/' + den + ' = '));
-    svg.appendChild(el('text', { x: ox + CS, y: vy + 18, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: 'var(--primary)' },
-      fmt(val)));
-
-    // 불확실성 막대: 값 ± se
-    var s = se(val, den);
-    var barY = vy + 40, barCx = ox + CS, scale = 150; // ±0.5 → 75px
-    var half = Math.min(s * scale, 74);
-    // 축
-    svg.appendChild(el('line', { x1: barCx - 78, y1: barY, x2: barCx + 78, y2: barY, stroke: 'var(--hairline)', 'stroke-width': 1 }));
-    // CI 막대
-    svg.appendChild(el('rect', { x: barCx - half, y: barY - 5, width: half * 2, height: 10, rx: 2,
-      fill: 'rgba(178,59,59,0.14)', stroke: 'var(--warn)', 'stroke-width': 1 }));
-    svg.appendChild(el('line', { x1: barCx, y1: barY - 8, x2: barCx, y2: barY + 8, stroke: 'var(--primary)', 'stroke-width': 1.6 }));
-    svg.appendChild(el('text', { x: barCx, y: barY + 22, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--muted)' },
-      '±' + fmt(s) + ' (불확실성)'));
+  var keys=['TP','FN','FP','TN'];
+  for(var i=0;i<keys.length;i++){
+    var k=keys[i],r=CELLPOS[k][0],c=CELLPOS[k][1];
+    var x=ox+c*CS,y=GY+r*CS;
+    var hot=m.cells.indexOf(k)!==-1;
+    var val=g[k],small=val<5;
+    svg.appendChild(el('rect',{x:x,y:y,width:CS,height:CS,rx:3,
+      fill:hot?'var(--viz-primary-soft)':'var(--viz-paper)',
+      stroke:hot?'var(--viz-primary)':'var(--viz-hairline)','stroke-width':hot?1.8:1}));
+    svg.appendChild(el('text',{x:x+CS/2,y:y+CS/2-4,'text-anchor':'middle','dominant-baseline':'central',
+      'font-family':'ui-monospace,Menlo,monospace','font-size':14,'font-weight':hot?700:400,
+      fill:hot?'var(--viz-primary-deep)':'var(--viz-ink)'},String(val)));
+    svg.appendChild(el('text',{x:x+CS/2,y:y+CS-7,'text-anchor':'middle','font-size':8,'font-weight':small&&hot?700:400,
+      fill:small&&hot?'var(--viz-accent)':'var(--viz-muted)'},k+(small?' small':'')));
   }
 
-  function render() {
-    var svg = document.getElementById('viz');
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var m = METRICS[current];
-    for (var i = 0; i < GROUPS.length; i++) drawMatrix(svg, GROUPS[i], m);
+  var num=m.num(g),den=m.den(g),v=num/den;
+  var vy=GY+2*CS+20;
+  svg.appendChild(el('text',{x:ox+CS,y:vy,'text-anchor':'middle','font-size':11,
+    'font-family':'ui-monospace,Menlo,monospace',fill:'var(--viz-ink)'},
+    m.numName+'/'+m.denName+' = '+num+'/'+den+' = '+fmt(v)));
 
-    // overall 카드
-    var a = m.num(GROUPS[0]) / m.den(GROUPS[0]);
-    var b = m.num(GROUPS[1]) / m.den(GROUPS[1]);
-    document.getElementById('overall').innerHTML =
-      '전체 지표: <b>' + m.label + '</b> &nbsp;|&nbsp; Group-A = <b>' + fmt(a) + '</b>, Group-B = <b>' + fmt(b) +
-      '</b> &nbsp;|&nbsp; 차이 = ' + fmt(Math.abs(a - b));
+  // uncertainty bar: value ± 1 SE, scaled 150 px per unit rate
+  var s=se(v,den),barY=vy+22,barCx=ox+CS,half=Math.min(s*150,74);
+  svg.appendChild(el('line',{x1:barCx-78,y1:barY,x2:barCx+78,y2:barY,stroke:'var(--viz-hairline)','stroke-width':1}));
+  svg.appendChild(el('rect',{x:barCx-half,y:barY-5,width:half*2,height:10,rx:2,
+    fill:'var(--viz-accent-soft)',stroke:'var(--viz-accent)','stroke-width':1}));
+  svg.appendChild(el('line',{x1:barCx,y1:barY-8,x2:barCx,y2:barY+8,stroke:'var(--viz-primary)','stroke-width':1.6}));
+  svg.appendChild(el('text',{x:barCx,y:barY+22,'text-anchor':'middle','font-size':9.5,
+    fill:'var(--viz-muted)'},'uncertainty ±'+fmt(s)));
+  return {v:v,den:den};
+}
 
-    // note
-    var note = document.getElementById('note');
-    if (current === 'sel') {
-      note.innerHTML = 'selection 차이는 <b>0.50 vs 0.25</b>로 큽니다. 하지만 이것이 TPR 차이와 같은 방향인지는 별개입니다.';
-    } else if (current === 'tpr') {
-      note.innerHTML = 'TPR은 <b>두 집단 모두 0.50으로 동일</b>합니다. selection은 달랐지만 TPR은 같습니다 — 같은 방향이 아닙니다. 게다가 Group-B는 분모(TP+FN=4)가 작아 불확실성이 큽니다.';
-    } else {
-      note.innerHTML = 'FPR은 <b>0.50 vs 0.17</b>. 지표마다 강조되는 오류와 분모가 달라 해석이 달라집니다. 작은 셀(⚠)일수록 값을 단정하기 어렵습니다.';
-    }
-  }
+function render(){
+  var svg=document.getElementById('viz');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var m=METRICS[current];
+  var a=drawMatrix(svg,GROUPS[0],m);
+  var b=drawMatrix(svg,GROUPS[1],m);
+  document.getElementById('r-a').textContent=fmt(a.v);
+  document.getElementById('r-b').textContent=fmt(b.v);
+  document.getElementById('r-gap').textContent=fmt(Math.abs(a.v-b.v));
+  document.getElementById('r-den').textContent=Math.min(a.den,b.den);
+  document.getElementById('note').textContent=m.note;
+}
 
-  function select(key) {
-    current = key;
-    var ids = { sel: 'm-sel', tpr: 'm-tpr', fpr: 'm-fpr' };
-    for (var k in ids) document.getElementById(ids[k]).setAttribute('aria-pressed', k === key);
-    render();
-  }
-  document.getElementById('m-sel').addEventListener('click', function () { select('sel'); });
-  document.getElementById('m-tpr').addEventListener('click', function () { select('tpr'); });
-  document.getElementById('m-fpr').addEventListener('click', function () { select('fpr'); });
-
-  // 접근성 표
-  (function () {
-    var tb = document.getElementById('tbody');
-    var order = ['sel', 'tpr', 'fpr'];
-    for (var gi = 0; gi < GROUPS.length; gi++) {
-      for (var mi = 0; mi < order.length; mi++) {
-        var g = GROUPS[gi], m = METRICS[order[mi]];
-        var num = m.num(g), den = m.den(g);
-        var tr = document.createElement('tr');
-        tr.innerHTML = '<td>' + g.name + '</td><td>' + m.label + '</td><td>' + m.numName + '/' + m.denName +
-          ' = ' + num + '/' + den + '</td><td>' + fmt(num / den) + '</td><td>' + m.err + '</td>';
-        tb.appendChild(tr);
-      }
-    }
-  })();
-
+function select(key){
+  current=key;
+  var ids={sel:'m-sel',tpr:'m-tpr',fpr:'m-fpr'};
+  for(var k in ids)document.getElementById(ids[k]).setAttribute('aria-pressed',String(k===key));
   render();
+}
+document.getElementById('m-sel').addEventListener('click',function(){select('sel');});
+document.getElementById('m-tpr').addEventListener('click',function(){select('tpr');});
+document.getElementById('m-fpr').addEventListener('click',function(){select('fpr');});
+render();
 </script>
-</body>
-</html>
+</body></html>

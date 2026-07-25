@@ -24,10 +24,10 @@ plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
-INK = "#1a1a1a"
-PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"; ORANGE_FILL = "#fce4cf"
-MUTED = "#6b7280"; FAINT = "#d3d8e0"
+INK = "#37352f"
+PRIMARY = "#2a6fdb"; PRIMARY_FILL = "#e3ecfb"
+ORANGE = "#e07b16"; ORANGE_FILL = "#f8e8d4"
+MUTED = "#787774"; FAINT = "#D3D1CB"
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "baseline-contract-card"
 
@@ -95,7 +95,7 @@ def render(state):
         val = c[f]
         is_empty = (val == "")
         # 라벨 칸 배경
-        ax.add_patch(Rectangle((CARD_X, y), LABEL_W, ROW_H, facecolor="#f4f6f9",
+        ax.add_patch(Rectangle((CARD_X, y), LABEL_W, ROW_H, facecolor="#F7F6F3",
                                edgecolor=INK, linewidth=1.6, zorder=3,
                                joinstyle="miter"))
         ax.text(CARD_X + 0.3, y + ROW_H / 2, f, ha="left", va="center",
