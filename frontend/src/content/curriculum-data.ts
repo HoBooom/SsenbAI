@@ -3,6 +3,8 @@
  * 흐름 맵(단계·과목) + 과목 상세(챕터·세부목차 + 수학 리치 메타데이터).
  * 수학 챕터는 실제 레슨 슬러그(slug)로 링크 매핑 — 학습 가능.
  */
+import curriculumJson from "./curriculum.json";
+
 export interface CChapter {
   title: string;
   hint?: string;
@@ -13,7 +15,7 @@ export interface CChapter {
   tags?: string[];
   done?: number;
   studyingIdx?: number;
-  /** 실제 레슨 슬러그(수학만) — /lessons/math.{slug} */
+  /** 실제 레슨 슬러그 — /lessons/{trackId}.{slug} */
   slug?: string;
 }
 export interface CSubject {
@@ -27,7 +29,7 @@ export interface CSubject {
   progress?: number;
   progressDetail?: string;
   chapters: CChapter[];
-  /** 실제 트랙 id — 저작된 콘텐츠가 있는 과목만(math·programming) */
+  /** 실제 트랙 id — 저작된 콘텐츠가 있는 과목만(programming·math·ml) */
   trackId?: string;
 }
 export interface CStage {
@@ -72,6 +74,65 @@ const MATH_SLUGS = [
   "rl-preference-optimization",
   "generalization-high-dim",
 ];
+
+/* ── ml 트랙: curriculum.json(단일 진실원)에서 챕터 파생 ──────────────────────
+ * 15장 커리큘럼을 이 파일에 손으로 옮겨 적으면 반드시 드리프트가 생긴다
+ * (실제로 구 9장 목록이 남아 커리큘럼 페이지가 옛 목차를 보여 줬다).
+ * 제목·세부목차·설명·개념·AI 연결은 전부 curriculum.json에서 읽고,
+ * 화면용 부가 문구(hint)와 진도 표시(done·studyingIdx)만 오버레이로 얹는다. */
+type RawSubTopic = { title: string; summary?: string; section_id?: string };
+type RawLessonRef = {
+  slug: string;
+  title: string;
+  description?: string;
+  tags?: string[];
+  key_concepts?: string[];
+  ai_links?: string[];
+  sub_topics?: RawSubTopic[];
+};
+type RawCurriculum = { tracks: { id: string; levels: { lessons: RawLessonRef[] }[] }[] };
+
+function chaptersFromTrack(
+  trackId: string,
+  overlay: Record<string, Partial<CChapter>> = {},
+): CChapter[] {
+  const track = (curriculumJson as RawCurriculum).tracks.find((tr) => tr.id === trackId);
+  if (!track) return [];
+  return track.levels
+    .flatMap((lv) => lv.lessons)
+    .map((l) => ({
+      title: l.title,
+      subs: (l.sub_topics ?? []).map((s) => s.title),
+      desc: l.description,
+      links: (l.ai_links ?? []).join(" · "),
+      concepts: l.key_concepts ?? [],
+      tags: l.tags ?? [],
+      slug: l.slug,
+      ...(overlay[l.slug] ?? {}),
+    }));
+}
+
+/** 머신러닝 15장 — 화면용 한 줄 힌트(콘텐츠는 curriculum.json이 원본). */
+const ML_HINTS: Record<string, Partial<CChapter>> = {
+  "problem-design": { hint: "알고리즘보다 먼저, 문제 계약" },
+  "data-contract-eda": { hint: "한 행은 무엇인가" },
+  "splits-baselines-leakage": { hint: "점수가 너무 좋을 때" },
+  "feature-engineering-pipeline": { hint: "누수를 막는 순서" },
+  "evaluation-tuning-uncertainty": { hint: "무엇을 최적화할 것인가" },
+  "linear-regression": { hint: "실무의 영원한 베이스라인" },
+  "logistic-regression": { hint: "점수를 확률로, 확률을 결정으로" },
+  "decision-trees": { hint: "사람이 읽는 규칙" },
+  "model-studio": { hint: "kNN·나이브베이즈·SVM" },
+  "bagging-random-forest": { hint: "여러 그루의 투표" },
+  "gradient-boosting-gbdt": { hint: "정형 데이터 실무의 심장" },
+  "clustering": { hint: "정답 없이 구조 찾기" },
+  "dimensionality-reduction": { hint: "고차원을 볼 수 있게" },
+  "anomaly-detection": { hint: "드문 사건을 잡아내기" },
+  "explainability-fairness-robustness": { hint: "설명·공정성·AI 시스템 통합" },
+};
+
+const ML_CHAPTERS: CChapter[] = chaptersFromTrack("ml", ML_HINTS);
+const ML_SUB_COUNT = ML_CHAPTERS.reduce((n, ch) => n + (ch.subs?.length ?? 0), 0);
 
 export const CURRICULUM: CStage[] = [
   {
@@ -125,19 +186,12 @@ export const CURRICULUM: CStage[] = [
     subjects: [
       {
         no: 3, id: "machine-learning", title: "머신러닝",
-        oneLiner: "정형 데이터 실무의 표준 — 베이스라인부터 부스팅·비지도까지.",
-        chips: ["회귀", "랜덤포레스트", "XGBoost·LightGBM", "k-means·PCA", "평가·검증"], status: "preview",
-        chapters: [
-          c("학습이라는 문제", "과적합·일반화·편향-분산", ["지도와 비지도 — 정답이 있는/없는 학습", "학습/검증/테스트 분할", "과적합과 일반화 — 외운 모델 vs 이해한 모델", "편향-분산 트레이드오프", "AI 연결: 새 데이터에서도 될까"]),
-          c("선형·로지스틱 회귀", "실무의 영원한 베이스라인", ["선형회귀 — 직선 하나로 예측", "손실과 경사하강 — 오차를 줄이는 방향", "로지스틱 회귀 — 직선으로 확률 만들기", "규제(릿지·라쏘) — 과적합 브레이크", "실무: 베이스라인 파이프라인 · 확률 스코어"]),
-          c("단일 모델의 시대 (계보)", "kNN·나이브베이즈·SVM·결정트리", ["kNN — 비슷한 것끼리, 차원의 저주", "나이브베이즈 — 독립 가정의 힘과 한계", "SVM — 마진 최대화", "결정트리 — 읽을 수 있는 규칙", "아이디어 생존 지도 — RAG·부스팅으로"]),
-          c("랜덤포레스트", "여러 그루의 투표", ["배깅 — 흔들어 뽑아 여러 모델", "랜덤포레스트 — 트리들의 앙상블", "OOB와 검증 — 공짜 검증 데이터", "피처 중요도 — 무엇을 보고 있나", "실무: 해석 가능한 ML 리포트"]),
-          c("XGBoost·LightGBM", "정형 데이터 실무의 심장", ["부스팅 — 앞 모델의 오차를 보정", "그래디언트 부스팅", "XGBoost의 정규화 — 과적합 제어", "LightGBM — 더 빠르게, 더 크게", "조기 종료와 튜닝", "실무: 이탈 예측·신용 스코어링·수요 예측"]),
-          c("비지도: k-means·PCA·UMAP", "정답 없이 구조 찾기", ["k-means — 할당과 갱신의 반복", "군집 개수와 한계", "PCA — 분산이 큰 방향으로 요약", "t-SNE·UMAP — 고차원을 2D로", "실무: 세그먼테이션 · 이상 탐지 전처리"]),
-          c("평가와 검증", "숫자 하나로 속지 않기", ["혼동행렬 — 맞음과 틀림의 네 얼굴", "정밀도와 재현율", "F1과 ROC-AUC", "교차검증 — 운에 속지 않는 평가", "하이퍼파라미터 튜닝", "AI 연결: 불균형 데이터의 지표 함정"]),
-          c("sklearn 파이프라인·특성공학", "누수를 막는 순서", ["인코딩과 스케일링", "파이프라인 — 전처리와 모델을 하나로", "데이터 누수 — 미래를 훔쳐보는 실수", "특성 선택 — 덜어내서 좋아지는 경우", "AI 연결: 프로덕션 전처리 파이프라인"]),
-          c("통합: 정형 ML 엔드투엔드", "전처리→베이스라인→부스팅→평가"),
-        ],
+        oneLiner: "정형 데이터 실무의 표준 — 문제 설계·데이터 계약에서 부스팅·비지도·책임 있는 운영까지.",
+        tag: { label: "학습 가능", tone: "info" },
+        chips: ["문제 설계", "데이터 계약", "평가·검증", "선형·트리", "부스팅", "군집·차원축소", "설명가능성"],
+        status: "available",
+        trackId: "ml", progress: 0, progressDetail: `0/${ML_SUB_COUNT} 목차`,
+        chapters: ML_CHAPTERS,
       },
       {
         no: 4, id: "deep-learning", title: "딥러닝",

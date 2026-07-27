@@ -72,35 +72,43 @@ const ROLE_CHIP: Record<Role, Tone> = {
 /* ══════════════════ 대표 데이터(정적 — 추후 API 연결) ══════════════════ */
 
 type TagRef = { label: string; tone: keyof typeof TAG };
-type Card = { id: string; title: string; tags: TagRef[]; avatar: AvatarKey; byline: string };
+type Card = { id: string; title: string; tags: TagRef[]; avatar: AvatarKey; byline: string;
+  /** 있으면 카드 전체가 링크가 된다 — 예: 커리큘럼 페이지의 해당 과목으로 이동. */
+  href?: string };
 type Column = { status: StatusKey; count: number; cards: Card[]; more?: string };
 
 const BOARD: Column[] = [
   {
     status: "draft",
-    count: 2,
+    count: 1,
     cards: [
       {
         id: "d1",
         title: "프로그래밍·데이터 for 인공지능",
-        tags: [{ label: "기초", tone: "기초" }, { label: "8챕터", tone: "neutral" }],
+        tags: [{ label: "기초", tone: "기초" }, { label: "10챕터", tone: "neutral" }],
         avatar: "author",
         byline: "curriculum-author · 7월 11일",
-      },
-      {
-        id: "d2",
-        title: "머신러닝",
-        tags: [{ label: "코어", tone: "코어" }, { label: "9챕터", tone: "neutral" }],
-        avatar: "author",
-        byline: "curriculum-author · 7월 8일",
       },
     ],
   },
   {
     status: "review",
-    count: 11,
+    count: 12,
     more: "수학 트랙 7개 더 보기 …",
     cards: [
+      {
+        id: "r0",
+        title: "머신러닝 — 15챕터 커리큘럼",
+        tags: [
+          { label: "코어", tone: "코어" },
+          { label: "커리큘럼", tone: "커리큘럼" },
+          { label: "15챕터", tone: "neutral" },
+          { label: "100목차", tone: "neutral" },
+        ],
+        avatar: "author",
+        byline: "curriculum-author · 7월 24일",
+        href: "/curriculum?subject=machine-learning",
+      },
       {
         id: "r1",
         title: "선형대수 기초와 수치계산",
@@ -280,6 +288,9 @@ function ConsoleBar({
         </span>
         <ViewSegment view={view} onChange={onViewChange} />
         <div className="ml-auto flex items-center" style={{ gap: 14 }}>
+          <a href="/curriculum" className="text-[13px]" style={{ color: "#787774" }}>
+            커리큘럼 →
+          </a>
           <a href="/me" className="text-[13px]" style={{ color: "#787774" }}>
             내 계정
           </a>
@@ -347,7 +358,7 @@ function BoardHeader() {
 
 function BoardCard({ card }: { card: Card }) {
   const av = AVATAR[card.avatar];
-  return (
+  const body = (
     <div
       className="board-card cursor-pointer"
       style={{
@@ -378,6 +389,14 @@ function BoardCard({ card }: { card: Card }) {
         </span>
       </div>
     </div>
+  );
+  /* href 가 있는 카드는 통째로 링크가 된다(머신러닝 → 커리큘럼 페이지). */
+  return card.href ? (
+    <a href={card.href} className="block no-underline">
+      {body}
+    </a>
+  ) : (
+    body
   );
 }
 

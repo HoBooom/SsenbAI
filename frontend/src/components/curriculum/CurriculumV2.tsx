@@ -5,7 +5,7 @@
  * 좌 400px 흐름 맵(단계·과목) + 우 선택 과목 상세(이어서 학습·챕터 접기/펼치기·세부목차·개념·분야 태그).
  * Paper & Ink 규범. 수학은 실제 레슨(/lessons/math.{slug}/s/{n})으로 링크.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRICULUM, ALL_SUBJECTS, type CSubject, type CStage } from "@/content/curriculum-data";
 
@@ -296,6 +296,20 @@ function Detail({ subject }: { subject: CSubject }) {
   const [openSet, setOpenSet] = useState<Set<number>>(() => new Set([initialOpen]));
   const allOpen = openSet.size === subject.chapters.length;
 
+  /* 이어서 학습 — 과목별로 파생. 과거에는 수학 전용 링크가 하드코딩돼 있어
+   * 다른 트랙(ml)을 available 로 바꾸면 엉뚱한 레슨으로 보냈다. */
+  const resumeIdx = subject.chapters.findIndex((ch) => typeof ch.studyingIdx === "number");
+  const resumeChapter = resumeIdx >= 0 ? subject.chapters[resumeIdx] : null;
+  const firstChapter = subject.chapters[0];
+  const startHref =
+    subject.trackId && firstChapter?.slug
+      ? `/lessons/${subject.trackId}.${firstChapter.slug}/s/1`
+      : null;
+  const resumeHref =
+    resumeChapter && subject.trackId && resumeChapter.slug
+      ? `/lessons/${subject.trackId}.${resumeChapter.slug}/s/${(resumeChapter.studyingIdx ?? 0) + 1}`
+      : startHref;
+
   function toggleChapter(i: number) {
     setOpenSet((prev) => {
       const next = new Set(prev);
@@ -352,21 +366,31 @@ function Detail({ subject }: { subject: CSubject }) {
           <>
             <div className="mt-[18px] flex flex-wrap items-center gap-3.5 rounded-[6px] border border-hairline px-[18px] py-3.5" style={{ background: "#F7F6F3" }}>
               <div className="min-w-[240px] flex-1">
-                <p className="mb-0.5 text-[12px] font-semibold text-muted">공부하던 곳</p>
+                <p className="mb-0.5 text-[12px] font-semibold text-muted">
+                  {resumeChapter ? "공부하던 곳" : "여기서 시작하세요"}
+                </p>
                 <p className="m-0 text-[14px] font-semibold text-ink">
-                  챕터 2 · 행렬곱과 전치{" "}
-                  <span className="ml-1 inline-block rounded-[3px] px-1.5 py-0.5 text-[11px] font-medium leading-[1.2]" style={{ background: "#DDEBF1", color: "#0B6E99" }}>
-                    공부 중 1/6
-                  </span>
+                  {resumeChapter
+                    ? `챕터 ${resumeIdx + 1} · ${resumeChapter.subs?.[resumeChapter.studyingIdx ?? 0] ?? resumeChapter.title}`
+                    : `챕터 1 · ${firstChapter?.title ?? ""}`}
+                  {resumeChapter && (
+                    <span className="ml-1 inline-block rounded-[3px] px-1.5 py-0.5 text-[11px] font-medium leading-[1.2]" style={{ background: "#DDEBF1", color: "#0B6E99" }}>
+                      공부 중 {(resumeChapter.studyingIdx ?? 0) + 1}/{resumeChapter.subs?.length ?? 0}
+                    </span>
+                  )}
                 </p>
               </div>
               <div className="flex gap-2.5">
-                <Link href="/lessons/math.linear-algebra-numerics/s/1" className="inline-block rounded-[4px] px-[18px] py-[11px] text-[14px] font-medium leading-none text-on-dark" style={{ background: "#EB5757" }}>
-                  이어서 학습
-                </Link>
-                <Link href="/lessons/math.data-representation/s/1" className="inline-block rounded-[4px] border px-[17px] py-2.5 text-[14px] font-medium leading-none text-ink" style={{ background: "#FFFFFF", borderColor: "#D3D1CB" }}>
-                  처음부터
-                </Link>
+                {resumeHref && (
+                  <Link href={resumeHref} className="inline-block rounded-[4px] px-[18px] py-[11px] text-[14px] font-medium leading-none text-on-dark" style={{ background: "#EB5757" }}>
+                    {resumeChapter ? "이어서 학습" : "학습 시작"}
+                  </Link>
+                )}
+                {resumeChapter && startHref && (
+                  <Link href={startHref} className="inline-block rounded-[4px] border px-[17px] py-2.5 text-[14px] font-medium leading-none text-ink" style={{ background: "#FFFFFF", borderColor: "#D3D1CB" }}>
+                    처음부터
+                  </Link>
+                )}
               </div>
             </div>
             <div className="mt-3 flex items-center gap-2.5">
@@ -419,6 +443,12 @@ function Detail({ subject }: { subject: CSubject }) {
 export function CurriculumV2() {
   const [selectedId, setSelectedId] = useState<string>("math");
   const subject = ALL_SUBJECTS.find((s) => s.id === selectedId) ?? ALL_SUBJECTS[0];
+
+  /* 딥링크 — /curriculum?subject=machine-learning (admin 보드 카드 등에서 진입). */
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("subject");
+    if (q && ALL_SUBJECTS.some((s) => s.id === q)) setSelectedId(q);
+  }, []);
 
   return (
     <div className="min-h-screen bg-canvas">

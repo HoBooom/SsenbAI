@@ -287,26 +287,190 @@ const BUNDLES: Record<string, LessonBundle> = {
   },
 };
 
+
+/* ── ml 트랙(15장) — 지연 로딩 ──────────────────────────────────────────────
+ * ml 15개 레슨의 assets.ts 를 위 BUNDLES 처럼 정적 import 하면 클라이언트
+ * 번들이 ~780KB 커진다(개별 최대 256KB). 레슨을 실제로 열 때만 불러오고
+ * 모듈 수준 캐시로 재방문 비용을 없앤다. 모든 getter 가 이미 async 라 무해. */
+type JsonMod = Promise<{ default: unknown }>;
+type AssetsMod = Promise<{ VIZ_ASSETS: Record<string, string> }>;
+
+async function loadMl(
+  lessonMod: JsonMod,
+  conceptMod: JsonMod,
+  notebookMod: JsonMod,
+  vizMod: JsonMod,
+  assetsMod: AssetsMod
+): Promise<LessonBundle> {
+  const [lesson, concept, notebook, viz, assets] = await Promise.all([
+    lessonMod,
+    conceptMod,
+    notebookMod,
+    vizMod,
+    assetsMod,
+  ]);
+  return {
+    lesson: lesson.default as Lesson,
+    concept: concept.default as ConceptDoc,
+    notebook: notebook.default as Notebook,
+    applied: null,
+    viz: { index: viz.default as VizIndexDoc, assets: assets.VIZ_ASSETS },
+  };
+}
+
+const ML_LOADERS: Record<string, () => Promise<LessonBundle>> = {
+  "ml.problem-design": () =>
+    loadMl(
+      import("@/content/ml/problem-design/lesson.json"),
+      import("@/content/ml/problem-design/concept.json"),
+      import("@/content/ml/problem-design/notebook.json"),
+      import("@/content/ml/problem-design/visualizations/index.json"),
+      import("@/content/ml/problem-design/visualizations/assets")
+    ),
+  "ml.data-contract-eda": () =>
+    loadMl(
+      import("@/content/ml/data-contract-eda/lesson.json"),
+      import("@/content/ml/data-contract-eda/concept.json"),
+      import("@/content/ml/data-contract-eda/notebook.json"),
+      import("@/content/ml/data-contract-eda/visualizations/index.json"),
+      import("@/content/ml/data-contract-eda/visualizations/assets")
+    ),
+  "ml.splits-baselines-leakage": () =>
+    loadMl(
+      import("@/content/ml/splits-baselines-leakage/lesson.json"),
+      import("@/content/ml/splits-baselines-leakage/concept.json"),
+      import("@/content/ml/splits-baselines-leakage/notebook.json"),
+      import("@/content/ml/splits-baselines-leakage/visualizations/index.json"),
+      import("@/content/ml/splits-baselines-leakage/visualizations/assets")
+    ),
+  "ml.feature-engineering-pipeline": () =>
+    loadMl(
+      import("@/content/ml/feature-engineering-pipeline/lesson.json"),
+      import("@/content/ml/feature-engineering-pipeline/concept.json"),
+      import("@/content/ml/feature-engineering-pipeline/notebook.json"),
+      import("@/content/ml/feature-engineering-pipeline/visualizations/index.json"),
+      import("@/content/ml/feature-engineering-pipeline/visualizations/assets")
+    ),
+  "ml.evaluation-tuning-uncertainty": () =>
+    loadMl(
+      import("@/content/ml/evaluation-tuning-uncertainty/lesson.json"),
+      import("@/content/ml/evaluation-tuning-uncertainty/concept.json"),
+      import("@/content/ml/evaluation-tuning-uncertainty/notebook.json"),
+      import("@/content/ml/evaluation-tuning-uncertainty/visualizations/index.json"),
+      import("@/content/ml/evaluation-tuning-uncertainty/visualizations/assets")
+    ),
+  "ml.linear-regression": () =>
+    loadMl(
+      import("@/content/ml/linear-regression/lesson.json"),
+      import("@/content/ml/linear-regression/concept.json"),
+      import("@/content/ml/linear-regression/notebook.json"),
+      import("@/content/ml/linear-regression/visualizations/index.json"),
+      import("@/content/ml/linear-regression/visualizations/assets")
+    ),
+  "ml.logistic-regression": () =>
+    loadMl(
+      import("@/content/ml/logistic-regression/lesson.json"),
+      import("@/content/ml/logistic-regression/concept.json"),
+      import("@/content/ml/logistic-regression/notebook.json"),
+      import("@/content/ml/logistic-regression/visualizations/index.json"),
+      import("@/content/ml/logistic-regression/visualizations/assets")
+    ),
+  "ml.decision-trees": () =>
+    loadMl(
+      import("@/content/ml/decision-trees/lesson.json"),
+      import("@/content/ml/decision-trees/concept.json"),
+      import("@/content/ml/decision-trees/notebook.json"),
+      import("@/content/ml/decision-trees/visualizations/index.json"),
+      import("@/content/ml/decision-trees/visualizations/assets")
+    ),
+  "ml.model-studio": () =>
+    loadMl(
+      import("@/content/ml/model-studio/lesson.json"),
+      import("@/content/ml/model-studio/concept.json"),
+      import("@/content/ml/model-studio/notebook.json"),
+      import("@/content/ml/model-studio/visualizations/index.json"),
+      import("@/content/ml/model-studio/visualizations/assets")
+    ),
+  "ml.bagging-random-forest": () =>
+    loadMl(
+      import("@/content/ml/bagging-random-forest/lesson.json"),
+      import("@/content/ml/bagging-random-forest/concept.json"),
+      import("@/content/ml/bagging-random-forest/notebook.json"),
+      import("@/content/ml/bagging-random-forest/visualizations/index.json"),
+      import("@/content/ml/bagging-random-forest/visualizations/assets")
+    ),
+  "ml.gradient-boosting-gbdt": () =>
+    loadMl(
+      import("@/content/ml/gradient-boosting-gbdt/lesson.json"),
+      import("@/content/ml/gradient-boosting-gbdt/concept.json"),
+      import("@/content/ml/gradient-boosting-gbdt/notebook.json"),
+      import("@/content/ml/gradient-boosting-gbdt/visualizations/index.json"),
+      import("@/content/ml/gradient-boosting-gbdt/visualizations/assets")
+    ),
+  "ml.clustering": () =>
+    loadMl(
+      import("@/content/ml/clustering/lesson.json"),
+      import("@/content/ml/clustering/concept.json"),
+      import("@/content/ml/clustering/notebook.json"),
+      import("@/content/ml/clustering/visualizations/index.json"),
+      import("@/content/ml/clustering/visualizations/assets")
+    ),
+  "ml.dimensionality-reduction": () =>
+    loadMl(
+      import("@/content/ml/dimensionality-reduction/lesson.json"),
+      import("@/content/ml/dimensionality-reduction/concept.json"),
+      import("@/content/ml/dimensionality-reduction/notebook.json"),
+      import("@/content/ml/dimensionality-reduction/visualizations/index.json"),
+      import("@/content/ml/dimensionality-reduction/visualizations/assets")
+    ),
+  "ml.anomaly-detection": () =>
+    loadMl(
+      import("@/content/ml/anomaly-detection/lesson.json"),
+      import("@/content/ml/anomaly-detection/concept.json"),
+      import("@/content/ml/anomaly-detection/notebook.json"),
+      import("@/content/ml/anomaly-detection/visualizations/index.json"),
+      import("@/content/ml/anomaly-detection/visualizations/assets")
+    ),
+  "ml.explainability-fairness-robustness": () =>
+    loadMl(
+      import("@/content/ml/explainability-fairness-robustness/lesson.json"),
+      import("@/content/ml/explainability-fairness-robustness/concept.json"),
+      import("@/content/ml/explainability-fairness-robustness/notebook.json"),
+      import("@/content/ml/explainability-fairness-robustness/visualizations/index.json"),
+      import("@/content/ml/explainability-fairness-robustness/visualizations/assets")
+    ),
+};
+
+const mlCache = new Map<string, Promise<LessonBundle>>();
+
+/** BUNDLES(정적) → ML_LOADERS(지연) 순으로 레슨 번들을 해석한다. */
+async function bundleOf(lessonId: string): Promise<LessonBundle | null> {
+  const direct = BUNDLES[lessonId];
+  if (direct) return direct;
+  const loader = ML_LOADERS[lessonId];
+  if (!loader) return null;
+  let pending = mlCache.get(lessonId);
+  if (!pending) {
+    pending = loader();
+    mlCache.set(lessonId, pending);
+  }
+  return pending;
+}
+
 /**
  * Mock learner progress (mock mode only — api mode uses GET /me/progress via
  * getProgress()). Drives the progress dots on /curriculum; curriculum access
  * itself is open to everyone (prerequisites are advisory, never a lock).
  */
 export const MOCK_COMPLETED: ReadonlySet<string> = new Set([
-  "ml.python-numpy-foundations",
-  "ml.tensors-autograd",
-  "ml.linear-regression",
-  "ml.logistic-regression",
-  "ml.mlp-from-scratch",
-  "ml.training-loop-optimization",
-  "cv.image-tensors-basics",
-  "cv.cnn-fundamentals",
-  "nlp.text-preprocessing-tokenization",
+  // 실재하는 레슨만 — 과거 목록은 존재하지 않는 구 슬러그를 가리켜 진도 도트가
+  // 엉뚱한 곳에 찍혔다(curriculum-data.ts 의 done 오버레이와도 어긋났다).
+  "math.data-representation",
 ]);
 
 /** Lessons that have authored content and are therefore openable. */
 export function hasContent(lessonId: string): boolean {
-  return lessonId in BUNDLES;
+  return lessonId in BUNDLES || lessonId in ML_LOADERS;
 }
 
 /* --------------------------------------------------- content documents */
@@ -346,7 +510,7 @@ export async function getLesson(lessonId: string): Promise<Lesson | null> {
       (d) => isObj(d) && typeof d.lesson_id === "string" && isObj(d.metadata)
     );
   }
-  return BUNDLES[lessonId]?.lesson ?? null;
+  return (await bundleOf(lessonId))?.lesson ?? null;
 }
 
 export async function getConcept(lessonId: string): Promise<ConceptDoc | null> {
@@ -357,7 +521,7 @@ export async function getConcept(lessonId: string): Promise<ConceptDoc | null> {
       (d) => isObj(d) && Array.isArray(d.sections)
     );
   }
-  return BUNDLES[lessonId]?.concept ?? null;
+  return (await bundleOf(lessonId))?.concept ?? null;
 }
 
 export async function getNotebook(lessonId: string): Promise<Notebook | null> {
@@ -368,7 +532,7 @@ export async function getNotebook(lessonId: string): Promise<Notebook | null> {
       (d) => isObj(d) && Array.isArray(d.cells)
     );
   }
-  return BUNDLES[lessonId]?.notebook ?? null;
+  return (await bundleOf(lessonId))?.notebook ?? null;
 }
 
 export async function getApplied(lessonId: string): Promise<AppliedDoc | null> {
@@ -379,7 +543,7 @@ export async function getApplied(lessonId: string): Promise<AppliedDoc | null> {
       (d) => isObj(d) && isObj(d.applied_example)
     );
   }
-  return BUNDLES[lessonId]?.applied ?? null;
+  return (await bundleOf(lessonId))?.applied ?? null;
 }
 
 /**
@@ -418,7 +582,7 @@ export async function getViz(lessonId: string): Promise<VizBundle | null> {
     );
     return { index, assets, assetBaseUrl: vizAssetBaseUrl(lessonId) };
   }
-  const bundle = BUNDLES[lessonId]?.viz ?? null;
+  const bundle = (await bundleOf(lessonId))?.viz ?? null;
   if (!bundle) return null;
   return { ...bundle, assetBaseUrl: vizAssetBaseUrl(lessonId) };
 }
@@ -460,7 +624,7 @@ export async function verifyCell(
     return data;
   }
 
-  const bundle = BUNDLES[req.notebook_id];
+  const bundle = await bundleOf(req.notebook_id);
   if (!bundle?.notebook) throw new Error(`unknown notebook: ${req.notebook_id}`);
 
   const cell = bundle.notebook.cells.find(
