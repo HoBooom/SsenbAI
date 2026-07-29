@@ -1,51 +1,189 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Baseline ladder</title><style>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The ladder is built before the model arrives</title>
+<!-- Purpose: 후보 모델이 넘어야 할 선은 0.5(동전)가 아니라 **이미 손에 있는 것 중 가장 높은 칸**이다.
+     그 칸들은 학습을 하나도 하지 않고 세울 수 있으므로 모델이 도착하기 전에 먼저 적는다.
+     v3.1 재저작(2026-07-29): 구 자산은 영문 라벨 + 지어낸 정확도(0.70/0.74/0.78/0.81) + viz-math 없음
+     이었다. 이 장의 12행 fixture 에서 세 기준선의 정확도를 **직접 계산**해 채우고, 꼭대기 칸은
+     비워 두었다 — 이 절 시점에 후보 모델은 아직 없다(그것이 이 자산의 논지다).
+     경로 A(직접 저작): 사다리 = 자유 배치 도식이며 축·눈금이 필요한 플롯이 아니다
+     (visualization-standard §2). 상태 없음 — 비교·전환이 아니라 한 장의 목록이므로 §5 상 정적.
+     색(§6-1 도식형): primary = 사람이 쓴 판단 기준(상수 예측·규칙),
+     accent = 학습이 만들어 낼 것이 놓이는 자리(아직 빈 꼭대기 칸), ink = 잰 값(정확도·넘어야 할 선).
+     비용은 이 화면에 없다 — 비용으로 다시 읽는 것은 뒤 화면(confusion-to-cost)의 몫이고,
+     여기서 미리 보여 주면 그 자리의 반전이 죽는다.
+     정답 열의 극성은 이 장의 계약 그대로다 — **target 1 = 기준일부터 30일 안에 구매가 없음**
+     (3절 계약 문장 · 4절 블록 12). 그래서 담당자의 행동은 `1`로 예측된 고객에게 쿠폰을 보내는 것이고,
+     상수 기준선 가운데 다수 클래스는 `전원 1`(= 전원 발송) 쪽이다.
+     Data: 이 절의 12행 교육용 fixture(recency·target). Seed: n/a — 난수 없음. -->
+<style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
---viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
 --viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
 --viz-purple:#7a4fd0;--viz-green:#1f9d76;
---viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
-font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
-.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
-.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
-.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
-.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
-.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
-.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
-.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.cell .v{font-size:14px;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
-.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-</style></head><body><div class="steps" id="tabs" role="group"></div>
-<div class="stage"><svg viewBox="0 0 700 240" role="img" aria-label="ladder of baselines and model"><g id="g"></g></svg></div>
-<div class="readout"><div class="cell"><div class="k">bar to beat</div><div class="v" id="bar">-</div></div>
-<div class="cell"><div class="k">model beats it?</div><div class="v" id="ok">-</div></div></div>
-<p class="note" id="story"></p>
-<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
-var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
-t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
-t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
-(function(){
-var STEPS=[["majority class",0.70,"predict nobody churns - already 0.70 accurate"],
- ["one business rule",0.74,"90-day inactivity rule the team already uses"],
- ["simple model",0.78,"logistic regression on 5 features"],
- ["candidate model",0.81,"GBDT - must beat the BEST baseline, not zero"]];
-tabs(["rung 1","rung 2","rung 3","rung 4"],render);
-function render(k){var g='';
- STEPS.forEach(function(s,i){var y=210-i*52,on=i<=k;var w=(s[1]-0.6)/0.25*520;
-  g+='<text x="10" y="'+(y-6)+'" font-size="11.5" font-weight="800" fill="'+(on?'var(--viz-ink)':'var(--viz-hairline)')+'">'+s[0]+'</text>'
-  +'<rect x="170" y="'+(y-20)+'" width="'+w+'" height="22" rx="3" fill="'+(on?(i===3?'var(--viz-accent)':'var(--viz-primary)'):'var(--viz-cream)')+'" opacity="'+(on?(i===3?.9:.75):1)+'"/>'
-  +(on?'<text x="'+(176+w)+'" y="'+(y-4)+'" font-size="12" font-weight="900" fill="var(--viz-ink)">'+s[1].toFixed(2)+'</text>':'');});
- document.getElementById('g').innerHTML=g;
- var bar=Math.max.apply(null,STEPS.slice(0,Math.min(k+1,3)).map(function(s){return s[1]}));
- document.getElementById('bar').textContent=bar.toFixed(2);
- var ok=document.getElementById('ok');
- if(k===3){ok.textContent=STEPS[3][1]>bar?'YES (+'+(STEPS[3][1]-bar).toFixed(2)+')':'NO';ok.style.color=STEPS[3][1]>bar?'var(--viz-green)':'var(--viz-accent)';}
- else{ok.textContent='-';}
- document.getElementById('story').textContent=STEPS[Math.min(k,3)][2]+(k===3?' A model that only beats 0.5 coin-flip proves nothing - the ladder sets the honest bar.':'');}
-render(0);})();</script></body></html>
+@media (max-width:470px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .stage{padding:9px}
+  .readout{grid-template-columns:1fr;gap:6px}
+  .cell{padding:7px 9px}
+  .cell .v{font-size:13px}
+  .note{font-size:11.5px}
+}
+</style></head><body>
+
+<p class="kicker">1장 · 기준선과 성공 기준</p>
+<h1>사다리는 후보 모델이 오기 전에 세웁니다</h1>
+
+<div class="stage">
+  <svg viewBox="0 0 720 250" role="img" id="fig"
+       aria-label="아래에서 위로 네 칸의 사다리. 아무에게도 안 보냄 0.417, 전원 발송 0.583, 30일 규칙 0.750 세 칸은 막대로 채워져 있고, 맨 위 후보 모델 칸은 비어 있다. 30일 규칙 칸에서 오른쪽으로 뻗은 점선이 넘어야 할 선을 표시한다.">
+    <g id="fig-g"></g>
+  </svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">이미 손에 있는 칸</div><div class="v" id="r1">-</div></div>
+  <div class="cell"><div class="k">지금 넘어야 할 선</div><div class="v" id="r2">-</div></div>
+  <div class="cell"><div class="k">후보 모델</div><div class="v" id="r3">-</div></div>
+</div>
+
+<p class="note">세 칸은 모두 <b>학습을 한 번도 하지 않고</b> 세운 것입니다 &#8212; 상수 하나, 상수 하나,
+그리고 담당자가 이미 쓰던 규칙 하나. 그래서 후보 모델이 도착하기 전에 적을 수 있습니다. 이 화면의 자는
+<b>정확도 하나뿐</b>이고, 계약이 정한 오판 비용은 아직 얹지 않았습니다. 12행은 이 절의 교육용 fixture 입니다.</p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "recency": [205, 104, 42, 20, 157, 10, 86, 21, 113, 49, 16, 97],
+    "target":  [1, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1],
+    "thresh": 30
+  },
+  "claims": [
+    { "id": "acc_send_none",
+      "shown_as": "아무에게도 안 보냄(전원 '구매할 것 = 0' 예측)의 정확도",
+      "js": "VIZMATH.accuracy(target, VIZMATH.constPred(target, 0))",
+      "ref": "(len(target) - sum(target)) / len(target)",
+      "value": 0.4166666666666667, "tol": 1e-9, "in_asset": "0.417" },
+    { "id": "acc_send_all",
+      "shown_as": "전원 발송(전원 '30일 무구매 = 1' 예측)의 정확도",
+      "js": "VIZMATH.accuracy(target, VIZMATH.constPred(target, 1))",
+      "ref": "sum(target) / len(target)",
+      "value": 0.5833333333333334, "tol": 1e-9, "in_asset": "0.583" },
+    { "id": "acc_rule",
+      "shown_as": "30일 규칙(recency > 30 이면 '무구매')의 정확도",
+      "js": "VIZMATH.accuracy(target, VIZMATH.rulePred(recency, thresh))",
+      "ref": "sum([1 for i in range(len(target)) if (1 if recency[i] > thresh else 0) == target[i]]) / len(target)",
+      "value": 0.75, "tol": 1e-9, "in_asset": "0.750" },
+    { "id": "bar_to_beat",
+      "shown_as": "후보 모델이 넘어야 할 정확도 = 세 칸의 최댓값",
+      "js": "VIZMATH.bar(target, recency, thresh)",
+      "ref": "max([(len(target)-sum(target))/len(target), sum(target)/len(target), sum([1 for i in range(len(target)) if (1 if recency[i] > thresh else 0) == target[i]])/len(target)])",
+      "value": 0.75, "tol": 1e-9, "in_asset": "0.750" }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  function constPred(y,c){ return y.map(function(){ return c; }); }
+  function rulePred(rec,th){ return rec.map(function(r){ return r>th?1:0; }); }
+  function accuracy(y,p){ var n=0,i;
+    for(i=0;i<y.length;i++) if(y[i]===p[i]) n++;
+    return n/y.length; }
+  function bar(y,rec,th){
+    var a=accuracy(y,constPred(y,0)), b=accuracy(y,constPred(y,1)),
+        c=accuracy(y,rulePred(rec,th));
+    return Math.max(a,Math.max(b,c)); }
+  return {constPred:constPred, rulePred:rulePred, accuracy:accuracy, bar:bar};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+  var SVGNS="http://www.w3.org/2000/svg";
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var Y=FIX.target, REC=FIX.recency, TH=FIX.thresh;
+
+  var RUNGS=[
+    { name:'아무에게도 안 보냄',  sub:'전원 "구매할 것(0)"으로 예측 · 상수',
+      acc:VIZMATH.accuracy(Y,VIZMATH.constPred(Y,0)) },
+    { name:'전원 발송',          sub:'전원 "30일 무구매(1)"로 예측 · 다수 클래스',
+      acc:VIZMATH.accuracy(Y,VIZMATH.constPred(Y,1)) },
+    { name:'30일 규칙',          sub:'경과일이 30일을 넘으면 "무구매(1)"',
+      acc:VIZMATH.accuracy(Y,VIZMATH.rulePred(REC,TH)) }
+  ];
+  var BAR=VIZMATH.bar(Y,REC,TH);
+
+  function el(t,a,s){ var e=document.createElementNS(SVGNS,t);
+    for(var k in a) e.setAttribute(k,a[k]);
+    if(s!==undefined) e.textContent=s; return e; }
+  function txt(g,x,y,s,o){ o=o||{};
+    g.appendChild(el('text',{x:x,y:y,'font-size':o.fs||11.5,'font-weight':o.fw||700,
+      'text-anchor':o.ta||'start',fill:o.fill||'var(--viz-ink)'},s)); }
+
+  function render(){
+    var g=document.getElementById('fig-g');
+    while(g.firstChild) g.removeChild(g.firstChild);
+
+    var X0=250, W=352, H=34, GAP=14, BOT=214;
+
+    /* 세 칸 — 아래에서 위로 */
+    RUNGS.forEach(function(r,i){
+      var y=BOT-i*(H+GAP);
+      txt(g,6,y-13,r.name,{fs:12.5});
+      txt(g,6,y-1,r.sub,{fs:9.5,fw:600,fill:'var(--viz-muted)'});
+      g.appendChild(el('rect',{x:X0,y:y-H+6,width:W,height:H-8,rx:3,
+        fill:'var(--viz-paper)',stroke:'var(--viz-hairline)','stroke-width':1}));
+      g.appendChild(el('rect',{x:X0,y:y-H+6,width:(W*r.acc).toFixed(1),height:H-8,rx:3,
+        fill:'var(--viz-primary-soft)',stroke:'var(--viz-primary)','stroke-width':1.6}));
+      txt(g,X0+W*r.acc+8,y-9,r.acc.toFixed(3),
+        {fs:13,fill:'var(--viz-ink)','ta':'start'});
+    });
+
+    /* 꼭대기 — 아직 비어 있는 칸 */
+    var yTop=BOT-3*(H+GAP);
+    txt(g,6,yTop-13,'후보 모델',{fs:12.5,fill:'var(--viz-accent)'});
+    txt(g,6,yTop-1,'아직 없습니다',{fs:9.5,fw:600,fill:'var(--viz-accent)'});
+    g.appendChild(el('rect',{x:X0,y:yTop-H+6,width:W,height:H-8,rx:3,
+      fill:'var(--viz-paper)',stroke:'var(--viz-accent)','stroke-width':1.6,
+      'stroke-dasharray':'5 4'}));
+    txt(g,X0+W/2,yTop-9,'학습이 만들어 낼 것이 놓이는 자리',
+      {fs:11,fw:700,fill:'var(--viz-accent)',ta:'middle'});
+
+    /* 넘어야 할 선 */
+    var yBar=BOT-2*(H+GAP);
+    g.appendChild(el('line',{x1:X0+W*BAR,y1:yTop-H+2,x2:X0+W*BAR,y2:yBar+8,
+      stroke:'var(--viz-ink)','stroke-width':1.8,'stroke-dasharray':'4 3'}));
+    txt(g,X0+W*BAR-6,yTop-H-6,'넘어야 할 선 '+BAR.toFixed(3),
+      {fs:11.5,fill:'var(--viz-ink)',ta:'end'});
+
+    /* 축 라벨 */
+    txt(g,X0,238,'정확도 0',{fs:10,fw:600,fill:'var(--viz-muted)'});
+    txt(g,X0+W,238,'1',{fs:10,fw:600,fill:'var(--viz-muted)',ta:'end'});
+    g.appendChild(el('line',{x1:X0,y1:226,x2:X0+W,y2:226,
+      stroke:'var(--viz-hairline)','stroke-width':1}));
+
+    document.getElementById('r1').textContent='3개 (상수 둘 · 규칙 하나)';
+    document.getElementById('r2').textContent=BAR.toFixed(3)+' — 30일 규칙';
+    document.getElementById('r3').textContent='아직 없음';
+  }
+  render();
+})();</script>
+</body></html>

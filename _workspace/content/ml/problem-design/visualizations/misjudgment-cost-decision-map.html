@@ -1,53 +1,262 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Misjudgment cost decision map</title><style>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Cost of error moves the action boundary</title>
+<!-- Purpose: 모델은 그대로인데 오판 비용이 바뀌면 같은 점수에 대한 행동이 바뀐다.
+     경계는 기대 비용이 같아지는 점 p* = 거짓경고비용 / (거짓경고비용 + 놓침비용) 이다.
+     Data: 실습 셀 ml-01-02-error-cost 의 fixture 를 그대로 씀 —
+       위험 점수 0.12 / 0.22 / 0.71, 사람 검토 폭 ±0.05, 비용 (놓침 8, 거짓 경고 2).
+       비용 값은 교육용 가정(합성)이며 본문에도 그렇게 적었다. Seed: n/a(난수 없음).
+     v3.1 전면 재저작(2026-07-28): 구 자산은 영문 라벨에 경계값이 손으로 박은 임의 값
+     ([0.5,0.5] / [0.25,0.6] / [0.1,0.75]) 이라 실습 셀의 공식 fa/(fa+miss) 와 어긋났다.
+     이제 세 상태의 경계가 모두 그 공식의 결과이고, 두 번째 상태가 셀의 값과 정확히 같다.
+     경로 A — 수직선 하나 위의 구간·점 배치(플롯 아님). -->
+<style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
---viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
 --viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
---viz-purple:#7a4fd0;--viz-green:#1f9d76;
---viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
-font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
-.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s;
+font-variant-numeric:tabular-nums}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
-.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+.steps .lb{font-size:11.5px;font-weight:800;color:var(--viz-ink-70)}
+.legend{display:flex;gap:13px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:10px;height:10px;display:inline-block;margin-right:4px}
+.legend .sw{width:10px;height:10px;display:inline-block;margin-right:4px;border-radius:50%}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
-.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.formula{margin:10px 0 0;font-size:15px;font-weight:700;color:var(--viz-ink-70);
+text-align:center}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
-.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
-.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
-.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-</style></head><body><div class="steps" id="tabs" role="group"></div>
-<div class="stage"><svg viewBox="0 0 700 150" role="img" aria-label="score line with action zones">
-<line x1="40" y1="90" x2="680" y2="90" stroke="var(--viz-ink)" stroke-width="2"/>
-<text x="40" y="112" font-size="10.5" fill="var(--viz-muted)">score 0</text>
-<text x="680" y="112" text-anchor="end" font-size="10.5" fill="var(--viz-muted)">1</text>
-<g id="z"></g></svg></div>
-<div class="readout"><div class="cell"><div class="k">auto-pass ends</div><div class="v" id="a">-</div></div>
-<div class="cell"><div class="k">review band</div><div class="v" id="b" style="color:var(--viz-orange)">-</div></div>
-<div class="cell"><div class="k">auto-act starts</div><div class="v" id="c" style="color:var(--viz-accent)">-</div></div></div>
-<p class="note" id="story"></p>
-<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
-var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
-t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
-t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
-(function(){
-tabs(["miss:alarm = 1:1","miss:alarm = 10:1","miss:alarm = 50:1"],render);
-var TH=[[0.5,0.5],[0.25,0.6],[0.1,0.75]];
-function render(mi){var lo=TH[mi][0],hi=TH[mi][1];var g=document.getElementById('z');
- function X(v){return 40+v*640}
- g.innerHTML='<rect x="'+X(0)+'" y="60" width="'+(X(lo)-X(0))+'" height="30" fill="rgba(42,157,143,.25)"/>'
- +'<rect x="'+X(lo)+'" y="60" width="'+(X(hi)-X(lo))+'" height="30" fill="var(--viz-orange-soft)"/>'
- +'<rect x="'+X(hi)+'" y="60" width="'+(X(1)-X(hi))+'" height="30" fill="var(--viz-accent-soft)"/>'
- +'<text x="'+(X(lo)/2+20)+'" y="50" text-anchor="middle" font-size="11" font-weight="800" fill="var(--viz-teal)">AUTO-PASS</text>'
- +'<text x="'+((X(lo)+X(hi))/2)+'" y="50" text-anchor="middle" font-size="11" font-weight="800" fill="var(--viz-orange)">HUMAN REVIEW</text>'
- +'<text x="'+((X(hi)+X(1))/2)+'" y="50" text-anchor="middle" font-size="11" font-weight="800" fill="var(--viz-accent)">ACT</text>';
- document.getElementById('a').textContent=lo.toFixed(2);
- document.getElementById('b').textContent=lo.toFixed(2)+'-'+hi.toFixed(2);
- document.getElementById('c').textContent=hi.toFixed(2);
- document.getElementById('story').textContent='As missing gets more expensive than a false alarm, the pass zone shrinks and the review band widens - costs move thresholds, the model stays identical.';}
-render(0);})();</script></body></html>
+.cell .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+math{font-size:1em}
+/* 좁은 폭에서만 압축 — max_height_px 는 고정 높이라 좁은 폭의 최대치가 모든 폭의 높이가 된다. */
+@media (max-width:430px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .stage{padding:9px}
+  .legend{gap:8px;font-size:11px}
+  .formula{font-size:11.5px}
+  .readout{grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px}
+  .cell{padding:7px 8px}
+  .cell .v{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · prediction unit, target, timing, cost of error">1장 · 예측 단위·타깃·시점·오판 비용</p>
+<h1 data-en="Same score, different action">모델은 그대로인데 행동이 바뀝니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="놓침 대 거짓 경고 비용 비율">
+  <span class="lb" data-en="miss : false alarm =">놓침 : 거짓 경고 =</span>
+</div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-cream);border:1px solid var(--viz-faint)"></span><span data-en="do nothing">경고 안 함</span></span>
+  <span><span class="sq" style="background:var(--viz-orange-soft);border:1px solid var(--viz-orange)"></span><span data-en="send to a person">사람 검토</span></span>
+  <span><span class="sq" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span><span data-en="warn — acted on without a person">경고</span></span>
+  <span><span class="sw" style="background:var(--viz-ink)"></span><span data-en="risk score the model returned">모델이 낸 위험 점수</span></span>
+</div>
+
+<div class="stage">
+<svg viewBox="0 0 720 186" role="img" id="fig"
+     aria-label="0에서 1까지의 위험 점수 수직선. 경계값을 기준으로 왼쪽은 경고 안 함, 경계 좌우 0.05 폭은 사람 검토, 오른쪽은 경고 구간으로 칠해져 있다. 모델이 낸 세 위험 점수 0.12, 0.22, 0.71이 검은 점으로 찍혀 있고, 비용 비율을 바꾸면 점은 그대로인 채 경계와 구간만 왼쪽으로 움직여 같은 점수가 다른 구간에 들어간다.">
+  <g id="zones"></g>
+</svg>
+</div>
+
+<p class="formula">
+<math display="inline"><msup><mi>p</mi><mo>*</mo></msup><mo>=</mo><mfrac>
+<msub><mi>C</mi><mrow><mtext>거짓 경고</mtext></mrow></msub>
+<mrow><msub><mi>C</mi><mrow><mtext>거짓 경고</mtext></mrow></msub><mo>+</mo><msub><mi>C</mi><mrow><mtext>놓침</mtext></mrow></msub></mrow>
+</mfrac></math>
+</p>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="cost assumption (synthetic)">비용 가정 (교육용)</div><div class="v" id="cc" style="font-size:14px">-</div></div>
+  <div class="cell"><div class="k" data-en="action boundary">행동 경계</div><div class="v" id="th" style="color:var(--viz-primary-deep)">-</div></div>
+  <div class="cell"><div class="k" data-en="human review band">사람 검토 구간</div><div class="v" id="bd" style="font-size:15px;color:var(--viz-orange)">-</div></div>
+  <div class="cell"><div class="k" data-en="what happens to 0.22">0.22는 어떻게 됩니까</div><div class="v" id="a22" style="font-size:14px">-</div></div>
+</div>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "costs": [[1, 1], [8, 2], [9, 1]],
+    "scores": [0.12, 0.22, 0.71],
+    "band": 0.05
+  },
+  "claims": [
+    { "id": "threshold_1to1",
+      "shown_as": "놓침:거짓 경고 = 1:1 일 때의 행동 경계",
+      "js": "VIZMATH.threshold(costs[0][0], costs[0][1])",
+      "ref": "sp.solve(sp.Eq((1 - symbols('p'))*costs[0][1], symbols('p')*costs[0][0]), symbols('p'))[0]",
+      "value": 0.5, "tol": 1e-12, "in_asset": false },
+    { "id": "threshold_4to1",
+      "shown_as": "놓침 8 · 거짓 경고 2 일 때의 행동 경계",
+      "js": "VIZMATH.threshold(costs[1][0], costs[1][1])",
+      "ref": "sp.solve(sp.Eq((1 - symbols('p'))*costs[1][1], symbols('p')*costs[1][0]), symbols('p'))[0]",
+      "value": 0.2, "tol": 1e-12, "in_asset": false },
+    { "id": "threshold_9to1",
+      "shown_as": "놓침:거짓 경고 = 9:1 일 때의 행동 경계",
+      "js": "VIZMATH.threshold(costs[2][0], costs[2][1])",
+      "ref": "sp.solve(sp.Eq((1 - symbols('p'))*costs[2][1], symbols('p')*costs[2][0]), symbols('p'))[0]",
+      "value": 0.1, "tol": 1e-12, "in_asset": false },
+    { "id": "warn_count_4to1",
+      "shown_as": "놓침 8 · 거짓 경고 2 에서 경고로 가는 점수 개수",
+      "js": "VIZMATH.warnCount(scores, VIZMATH.threshold(costs[1][0], costs[1][1]), band)",
+      "ref": "len([s for s in scores if s > sp.solve(sp.Eq((1 - symbols('p'))*costs[1][1], symbols('p')*costs[1][0]), symbols('p'))[0] + band])",
+      "value": 1, "tol": 1e-12, "in_asset": false },
+    { "id": "review_count_4to1",
+      "shown_as": "놓침 8 · 거짓 경고 2 에서 사람 검토로 가는 점수 개수",
+      "js": "VIZMATH.reviewCount(scores, VIZMATH.threshold(costs[1][0], costs[1][1]), band)",
+      "ref": "len([s for s in scores if abs(s - sp.solve(sp.Eq((1 - symbols('p'))*costs[1][1], symbols('p')*costs[1][0]), symbols('p'))[0]) <= band])",
+      "value": 1, "tol": 1e-12, "in_asset": false },
+    { "id": "warn_count_9to1",
+      "shown_as": "놓침:거짓 경고 = 9:1 에서 경고로 가는 점수 개수",
+      "js": "VIZMATH.warnCount(scores, VIZMATH.threshold(costs[2][0], costs[2][1]), band)",
+      "ref": "len([s for s in scores if s > sp.solve(sp.Eq((1 - symbols('p'))*costs[2][1], symbols('p')*costs[2][0]), symbols('p'))[0] + band])",
+      "value": 2, "tol": 1e-12, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 실습 셀 ml-01-02-error-cost 와 같은 식 */
+  function threshold(missCost, falseAlarmCost){
+    return falseAlarmCost / (falseAlarmCost + missCost);
+  }
+  function action(score, th, band){
+    if(Math.abs(score - th) <= band) return 'review';
+    return score > th ? 'warn' : 'pass';
+  }
+  function warnCount(scores, th, band){
+    var n=0;
+    for(var i=0;i<scores.length;i++){ if(action(scores[i], th, band)==='warn') n++; }
+    return n;
+  }
+  function reviewCount(scores, th, band){
+    var n=0;
+    for(var i=0;i<scores.length;i++){ if(action(scores[i], th, band)==='review') n++; }
+    return n;
+  }
+  return {threshold:threshold, action:action, warnCount:warnCount, reviewCount:reviewCount};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var COSTS=FIX.costs, SCORES=FIX.scores, BAND=FIX.band;
+  var NS='http://www.w3.org/2000/svg';
+  var X0=50, XW=640, Y_BAND=92, H=30, Y_AXIS=122;
+
+  function X(v){ return X0 + v*XW; }
+  function el(tag, attrs, text){
+    var e=document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    if(text!==undefined) e.textContent=text;
+    return e;
+  }
+  var ACTION_KO={pass:'경고 안 함', review:'사람 검토', warn:'경고'}  /* 실습 셀 출력 문면과 동일 */;
+
+  function render(si){
+    var miss=COSTS[si][0], fa=COSTS[si][1];
+    var th=VIZMATH.threshold(miss, fa);
+    var lo=Math.max(0, th-BAND), hi=Math.min(1, th+BAND);
+    var g=document.getElementById('zones');
+    g.textContent='';
+
+    /* 구간 */
+    g.appendChild(el('rect',{x:X(0), y:Y_BAND, width:X(lo)-X(0), height:H,
+      fill:'var(--viz-cream)', stroke:'var(--viz-faint)', 'stroke-width':1}));
+    g.appendChild(el('rect',{x:X(lo), y:Y_BAND, width:X(hi)-X(lo), height:H,
+      fill:'var(--viz-orange-soft)', stroke:'var(--viz-orange)', 'stroke-width':1}));
+    g.appendChild(el('rect',{x:X(hi), y:Y_BAND, width:X(1)-X(hi), height:H,
+      fill:'var(--viz-primary-soft)', stroke:'var(--viz-primary)', 'stroke-width':1}));
+
+    /* 구간 이름은 폭이 충분할 때만 띠 안에 — 좁으면 아래 지시선으로 뺀다 */
+    if(X(lo)-X(0) > 62){
+      g.appendChild(el('text',{x:(X(0)+X(lo))/2, y:Y_BAND+19, 'font-size':11, 'font-weight':800,
+        'text-anchor':'middle', fill:'var(--viz-muted)'}, '경고 안 함'));
+    }
+    g.appendChild(el('text',{x:(X(lo)+X(hi))/2, y:Y_AXIS+50, 'font-size':10.5,
+      'font-weight':800, 'text-anchor':'middle', fill:'var(--viz-orange)'}, '사람 검토'));
+    g.appendChild(el('line',{x1:(X(lo)+X(hi))/2, y1:Y_BAND+H+2, x2:(X(lo)+X(hi))/2, y2:Y_AXIS+42,
+      stroke:'var(--viz-orange)', 'stroke-width':1.2, 'stroke-dasharray':'3 3'}));
+    if(X(1)-X(hi) > 62){
+      g.appendChild(el('text',{x:(X(hi)+X(1))/2, y:Y_BAND+19, 'font-size':11, 'font-weight':800,
+        'text-anchor':'middle', fill:'var(--viz-primary-deep)'}, '경고'));
+    }
+
+    /* 경계선 */
+    g.appendChild(el('line',{x1:X(th), y1:44, x2:X(th), y2:Y_AXIS+6,
+      stroke:'var(--viz-primary)', 'stroke-width':2.4}));
+    g.appendChild(el('rect',{x:X(th)-42, y:24, width:84, height:19, rx:3,
+      fill:'var(--viz-paper)', stroke:'var(--viz-primary)', 'stroke-width':1.2}));
+    g.appendChild(el('text',{x:X(th), y:38, 'font-size':11, 'font-weight':900,
+      'text-anchor':'middle', fill:'var(--viz-primary-deep)'}, '경계 ' + th.toFixed(2)));
+
+    /* 축 */
+    g.appendChild(el('line',{x1:X(0), y1:Y_AXIS, x2:X(1), y2:Y_AXIS,
+      stroke:'var(--viz-ink)', 'stroke-width':1.8}));
+    [0, 0.25, 0.5, 0.75, 1].forEach(function(v){
+      g.appendChild(el('line',{x1:X(v), y1:Y_AXIS, x2:X(v), y2:Y_AXIS+5,
+        stroke:'var(--viz-ink)', 'stroke-width':1.2}));
+      g.appendChild(el('text',{x:X(v), y:Y_AXIS+19, 'font-size':10, 'font-weight':700,
+        'text-anchor':'middle', fill:'var(--viz-muted)'}, v.toFixed(2)));
+    });
+    g.appendChild(el('text',{x:X(1), y:Y_AXIS+34, 'font-size':10, 'font-weight':700,
+      'text-anchor':'end', fill:'var(--viz-muted)'}, '이탈 위험 점수'));
+
+    /* 모델이 낸 점수 세 개 — 값과 그 결과 행동은 띠 위에 쌓아 축 라벨과 겹치지 않게 한다 */
+    SCORES.forEach(function(s){
+      var act=VIZMATH.action(s, th, BAND);
+      g.appendChild(el('circle',{cx:X(s), cy:Y_BAND+H/2, r:6.5,
+        fill:'var(--viz-ink)', stroke:'var(--viz-paper)', 'stroke-width':2}));
+      g.appendChild(el('text',{x:X(s), y:Y_BAND-16, 'font-size':11, 'font-weight':900,
+        'text-anchor':'middle', fill:'var(--viz-ink)'}, s.toFixed(2)));
+      g.appendChild(el('text',{x:X(s), y:Y_BAND-30, 'font-size':9.5, 'font-weight':800,
+        'text-anchor':'middle',
+        fill: act==='warn' ? 'var(--viz-primary-deep)'
+            : act==='review' ? 'var(--viz-orange)' : 'var(--viz-muted)'}, ACTION_KO[act]));
+      g.appendChild(el('line',{x1:X(s), y1:Y_BAND-13, x2:X(s), y2:Y_BAND+H/2-7,
+        stroke:'var(--viz-faint)', 'stroke-width':1}));
+    });
+
+    document.getElementById('cc').textContent='놓침 '+miss+' · 거짓 경고 '+fa;
+    document.getElementById('th').textContent=th.toFixed(2);
+    document.getElementById('bd').textContent=lo.toFixed(2)+' ~ '+hi.toFixed(2);
+    document.getElementById('a22').textContent=ACTION_KO[VIZMATH.action(0.22, th, BAND)];
+
+    var btns=document.querySelectorAll('#tabs button');
+    for(var b=0;b<btns.length;b++) btns[b].setAttribute('aria-pressed', b===si?'true':'false');
+  }
+
+  var tabs=document.getElementById('tabs');
+  COSTS.forEach(function(c, i){
+    var b=document.createElement('button');
+    b.textContent=(c[0]/c[1])+' : 1';
+    b.setAttribute('data-en', 'miss:false alarm = '+(c[0]/c[1])+':1');
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

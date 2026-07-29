@@ -1,59 +1,236 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>ML readiness gate</title><style>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Count them, or let one of them take it?</title>
+<!-- Purpose: 여섯 질문은 채점표가 아니라 세 성격(갈림길·조건·거부권)이 섞인 목록이라는 것 —
+     통과한 칸을 아무리 늘려도 갈림길 하나 또는 거부권 하나가 결론을 가져간다는 것을 직접 눌러 보게 한다.
+     Data: 고정 칸 7개(= 여섯 질문, ③만 실무에서 둘로 갈림). Seed: n/a — 난수 없음.
+     2026-07-28 R2 개정(검수 [치명]·[중대] 반영):
+       ① ②「묻는 것이 새 사례의 결과입니까」칸을 신설했다. R1 자산에는 ②가 아예 없는데 본문이
+          "다섯 질문을 여섯 칸으로 펼쳤다"고 진술해 칸 수가 맞지 않았다.
+       ② ⑥「데이터를 쓸 권한」을 사다리 자산과 같은 문면·같은 위치로 맞췄다(두 자산의 목록 통일).
+       ③ 칸 문면을 사다리와 **글자 그대로 같은 의문형**으로 바꿨다. R1은 ①만 부정 진술형이라
+          같은 '예'가 두 자산에서 반대를 뜻했다. 대신 칸 색을 예/아니오가 아니라 **통과 여부**로 칠한다.
+       ④ 판정을 3값 → 5값으로 늘렸다(규칙 / 요약·효과 추정 / 중단 / 조건부 / 진행). ①·②는 조건이
+          아니라 갈림길이라 '조건부'로 뭉뚱그릴 수 없다.
+       ⑤ 판정 우선순위를 화면에 명시했다: 갈림길 > 거부권 > 조건 > 진행.
+     2026-07-28 R2-b: 실습 셀 ml-01-01-readiness-gate 를 이 일곱 칸과 같은 수·같은 순서로 재작성했다.
+       셀 키 순서 = rule_cannot_be_written · question_is_about_new_case · similar_cases_repeat ·
+       outcome_is_recorded · prediction_changes_action · errors_can_be_undone · data_use_is_allowed.
+       첫 키가 부정형인 것은 첫 칸이 '아니오'일 때 통과이기 때문이며(통과를 True 로 적으려면 뒤집는다),
+       셀 기본값이 이 판의 기본 상태와 같아 static_output 첫 줄이 '통과한 칸: 6 / 7'로 일치한다.
+     2026-07-28 R3(검수 [중대] 반영):
+       ① 판정 색 문법을 problem-routing-evidence-matrix 와 통일 —
+          파랑 계열 = 갈림길(다른 도구로) · 주황 = 조건부 · 빨강 = 중단 · 초록 = 진행.
+          '요약·효과 추정으로'가 R2 에서 '조건부'와 같은 주황이었던 것도 함께 갈랐다.
+       ② 갈림길 칸이 발동하면 파랑으로 칠한다 — 갈림길에는 통과/실패가 없고 '다른 도구로 간다'만 있다. -->
+<style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
---viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
 --viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
 --viz-purple:#7a4fd0;--viz-green:#1f9d76;
---viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
-font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
-.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
-.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
-.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
-.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
-svg{width:100%;height:auto;display:block;overflow:visible}
-.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
-.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
-.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
-.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
-.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
-.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-.conds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.conds button{font:inherit;font-size:12px;font-weight:700;padding:9px 10px;text-align:left;cursor:pointer;border:1px solid var(--viz-hairline);border-radius:3px;background:var(--viz-paper);color:var(--viz-ink)}.conds button[data-on='1']{border-color:var(--viz-green);background:rgba(31,157,118,.08)}.conds button[data-on='0']{border-color:var(--viz-accent);background:var(--viz-accent-soft)}.conds .st{float:right;font-weight:900}.verdict{border:2px solid var(--viz-ink);border-radius:4px;padding:14px;text-align:center;font-size:20px;font-weight:900}</style></head><body>
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 4px;line-height:1.25}
+.lead{font-size:11.5px;color:var(--viz-muted);margin:0 0 9px;line-height:1.45}
+.conds{display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:7px;margin:0 0 9px}
+.conds button{font:inherit;font-size:11.5px;font-weight:700;padding:8px 10px;text-align:left;
+cursor:pointer;border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-btn);
+background:var(--viz-paper);color:var(--viz-ink);line-height:1.35;transition:background .15s}
+.conds button[data-pass='1']{border-color:var(--viz-green);background:rgba(31,157,118,.07)}
+.conds button[data-pass='0']{border-color:var(--viz-accent);background:var(--viz-accent-soft)}
+.conds button[data-pass='fork']{border-color:var(--viz-primary-deep);background:var(--viz-primary-soft)}
+.conds .st{float:right;font-weight:900;margin-left:8px}
+.tag{font-size:9.5px;font-weight:800;border-radius:3px;padding:0 4px;margin-left:5px;white-space:nowrap}
+.tag.veto{color:var(--viz-accent);border:1px solid var(--viz-accent)}
+.tag.fork{color:var(--viz-primary-deep);border:1px solid var(--viz-primary-deep)}
+.verdict{border:2px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:12px;
+text-align:center;font-size:19px;font-weight:900;line-height:1.25}
+.order{margin:9px 0 0;font-size:11px;color:var(--viz-muted);text-align:center}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:9px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12px;line-height:1.55;color:var(--viz-ink-70)}
+@media (max-width:360px){
+h1{font-size:15px}.lead{font-size:11px}
+.conds{gap:5px}.conds button{font-size:11px;padding:6px 8px;line-height:1.3}
+.verdict{font-size:16px;padding:9px}.note{font-size:11.5px}
+.cell .v{font-size:15px}.cell{padding:6px 8px}}
+@media (prefers-reduced-motion:reduce){.conds button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · does this problem need machine learning">1장 · 이 문제에 기계학습이 필요한가</p>
+<h1 data-en="Count them, or let one of them take it?">세어서 정합니까, 하나가 가져갑니까</h1>
+<p class="lead" data-en="click a row to flip its answer; colour shows pass/fail, not yes/no">
+칸을 눌러 답을 바꿔 보세요. 칸 색은 예·아니오가 아니라 <b>통과 여부</b>입니다.</p>
+
 <div class="conds" id="conds"></div>
-<div class="verdict" id="verdict"></div>
+<div class="verdict" id="verdict">-</div>
+<p class="order" data-en="priority: fork &gt; veto &gt; condition &gt; proceed">
+판정 우선순위 — 갈림길 &gt; 거부권 &gt; 조건 &gt; 진행</p>
+<div class="readout">
+  <div class="cell"><div class="k" data-en="rows passing">통과한 칸</div><div class="v" id="pc">-</div></div>
+  <div class="cell"><div class="k" data-en="veto rows failing">막힌 거부권 칸</div><div class="v" id="vc">-</div></div>
+</div>
 <p class="note" id="why"></p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "start":         [0, 1, 1, 1, 1, 1, 0],
+    "passAns":       [0, 1, 1, 1, 1, 1, 1],
+    "veto":          [0, 0, 0, 0, 0, 1, 1],
+    "allPass":       [0, 1, 1, 1, 1, 1, 1],
+    "ruleCase":      [1, 1, 1, 1, 1, 1, 1],
+    "notPredictive": [0, 0, 1, 1, 1, 1, 1],
+    "oneCondFails":  [0, 1, 0, 1, 1, 1, 1]
+  },
+  "claims": [
+    { "id": "pass_count_start",
+      "shown_as": "기본 상태에서 통과한 칸 수",
+      "js": "VIZMATH.passCount(start, passAns)",
+      "ref": "len(start) - len([i for i in range(len(start)) if start[i] != passAns[i]])",
+      "value": 6, "tol": 1e-12, "in_asset": false },
+    { "id": "veto_fail_start",
+      "shown_as": "기본 상태에서 막힌 거부권 칸 수",
+      "js": "VIZMATH.vetoFailCount(start, passAns, veto)",
+      "ref": "len([i for i in range(len(start)) if veto[i] == 1]) - len([i for i in range(len(start)) if veto[i] == 1 and start[i] == passAns[i]])",
+      "value": 1, "tol": 1e-12, "in_asset": false },
+    { "id": "verdict_start",
+      "shown_as": "기본 상태 판정 — 0 중단",
+      "js": "VIZMATH.verdictCode(start, passAns, veto)",
+      "ref": "3 if start[0] == 1 else (4 if start[1] == 0 else (0 if any(veto[i] == 1 and start[i] != passAns[i] for i in range(len(start))) else (2 if all(start[i] == passAns[i] for i in range(len(start))) else 1)))",
+      "value": 0, "tol": 1e-12, "in_asset": false },
+    { "id": "verdict_all_pass",
+      "shown_as": "모두 통과 판정 — 2 진행",
+      "js": "VIZMATH.verdictCode(allPass, passAns, veto)",
+      "ref": "3 if allPass[0] == 1 else (4 if allPass[1] == 0 else (0 if any(veto[i] == 1 and allPass[i] != passAns[i] for i in range(len(allPass))) else (2 if all(allPass[i] == passAns[i] for i in range(len(allPass))) else 1)))",
+      "value": 2, "tol": 1e-12, "in_asset": false },
+    { "id": "verdict_rule",
+      "shown_as": "첫 칸이 예일 때 판정 — 3 규칙",
+      "js": "VIZMATH.verdictCode(ruleCase, passAns, veto)",
+      "ref": "3 if ruleCase[0] == 1 else (4 if ruleCase[1] == 0 else (0 if any(veto[i] == 1 and ruleCase[i] != passAns[i] for i in range(len(ruleCase))) else (2 if all(ruleCase[i] == passAns[i] for i in range(len(ruleCase))) else 1)))",
+      "value": 3, "tol": 1e-12, "in_asset": false },
+    { "id": "verdict_not_predictive",
+      "shown_as": "둘째 칸이 아니오일 때 판정 — 4 요약·효과 추정",
+      "js": "VIZMATH.verdictCode(notPredictive, passAns, veto)",
+      "ref": "3 if notPredictive[0] == 1 else (4 if notPredictive[1] == 0 else (0 if any(veto[i] == 1 and notPredictive[i] != passAns[i] for i in range(len(notPredictive))) else (2 if all(notPredictive[i] == passAns[i] for i in range(len(notPredictive))) else 1)))",
+      "value": 4, "tol": 1e-12, "in_asset": false },
+    { "id": "verdict_one_cond",
+      "shown_as": "거부권 아닌 조건 하나만 막혔을 때 판정 — 1 조건부",
+      "js": "VIZMATH.verdictCode(oneCondFails, passAns, veto)",
+      "ref": "3 if oneCondFails[0] == 1 else (4 if oneCondFails[1] == 0 else (0 if any(veto[i] == 1 and oneCondFails[i] != passAns[i] for i in range(len(oneCondFails))) else (2 if all(oneCondFails[i] == passAns[i] for i in range(len(oneCondFails))) else 1)))",
+      "value": 1, "tol": 1e-12, "in_asset": false },
+    { "id": "pass_count_rule_case",
+      "shown_as": "첫 칸만 예로 바꿨을 때 통과 칸 수 — 여섯 칸이 통과해도 판정은 규칙",
+      "js": "VIZMATH.passCount(ruleCase, passAns)",
+      "ref": "len(ruleCase) - len([i for i in range(len(ruleCase)) if ruleCase[i] != passAns[i]])",
+      "value": 6, "tol": 1e-12, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 답이 그 칸의 '통과하는 답'과 다른 칸의 인덱스 목록 */
+  function failedRows(state, passAns){
+    var out=[];
+    for(var i=0;i<state.length;i++){ if(state[i]!==passAns[i]) out.push(i); }
+    return out;
+  }
+  function passCount(state, passAns){
+    return state.length - failedRows(state, passAns).length;
+  }
+  function vetoFailCount(state, passAns, veto){
+    var f=failedRows(state, passAns), n=0;
+    for(var k=0;k<f.length;k++){ if(veto[f[k]]===1) n++; }
+    return n;
+  }
+  /* 0 중단 · 1 조건부 · 2 진행 · 3 규칙으로 · 4 요약·효과 추정으로
+     우선순위: 갈림길(0·1번 칸) > 거부권 > 조건 > 진행 */
+  function verdictCode(state, passAns, veto){
+    if(state[0]===1) return 3;      /* 기준을 받아 적을 수 있다 */
+    if(state[1]===0) return 4;      /* 새 사례의 결과를 묻는 것이 아니다 */
+    if(vetoFailCount(state, passAns, veto) > 0) return 0;
+    return failedRows(state, passAns).length === 0 ? 2 : 1;
+  }
+  return {failedRows:failedRows, passCount:passCount,
+          vetoFailCount:vetoFailCount, verdictCode:verdictCode};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
 <script>(function(){
-var CONDS=[["Repeated labeled examples exist","label",false],
- ["Data use rights are confirmed","rights",true],
- ["Prediction changes a real action","action",false],
- ["Errors can be detected & recovered","recover",true],
- ["Human approval for high-risk calls","human",false]];
-var state=[true,true,true,true,true];
-var box=document.getElementById('conds');
-CONDS.forEach(function(c,i){
- var b=document.createElement('button');
- b.innerHTML=c[0]+(c[2]?' <span style="color:var(--viz-accent)">VETO</span>':'')+'<span class="st" id="st'+i+'"></span>';
- b.onclick=function(){state[i]=!state[i];render();};
- box.appendChild(b);
-});
-function render(){
- var vetoFail=false,fails=0;
- CONDS.forEach(function(c,i){
-  var el=document.getElementById('st'+i);
-  el.textContent=state[i]?'YES':'NO';
-  el.style.color=state[i]?'var(--viz-green)':'var(--viz-accent)';
-  el.parentElement.dataset.on=state[i]?'1':'0';
-  if(!state[i]){fails++; if(c[2])vetoFail=true;}
- });
- var v=document.getElementById('verdict'),w=document.getElementById('why');
- if(vetoFail){v.textContent='STOP';v.style.color='var(--viz-accent)';v.style.borderColor='var(--viz-accent)';
-  w.textContent='A veto condition failed (rights / recovery). No amount of model accuracy can compensate — do not start.';}
- else if(fails===0){v.textContent='PROCEED';v.style.color='var(--viz-green)';v.style.borderColor='var(--viz-green)';
-  w.textContent='All gates pass. ML is a candidate — next: define the prediction unit, target and cost (1.2).';}
- else{v.textContent='CONDITIONAL';v.style.color='var(--viz-orange)';v.style.borderColor='var(--viz-orange)';
-  w.textContent=fails+' non-veto gate(s) failing. Fix them before modeling; gates are not averaged, each must pass.';}
-}
-render();})();</script></body></html>
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var PASS=FIX.passAns, VETO=FIX.veto;
+  var state=FIX.start.slice();
+  /* 문면은 사다리 자산(problem-routing-evidence-matrix)과 글자 그대로 같습니다.
+     ③만 실무에서 둘로 갈리므로 여섯 질문이 일곱 칸이 됩니다. */
+  var ROWS=[
+    {ko:'① 판단 기준을 지금 문장으로 받아 적을 수 있습니까?', en:'can you write the rule down right now?', kind:'fork'},
+    {ko:'② 묻는 것이 새 사례의 결과입니까?',                  en:'is the question about a new case?',       kind:'fork'},
+    {ko:'③ 비슷한 사례가 반복해서 쌓입니까?',                  en:'do similar cases pile up?',              kind:''},
+    {ko:'③ 그 결과가 관찰돼 기록됩니까?',                      en:'is the outcome observed and recorded?',  kind:''},
+    {ko:'④ 예측이 실제 행동을 바꿉니까?',                      en:'does the prediction change an action?',  kind:''},
+    {ko:'⑤ 틀렸을 때 찾아내고 되돌릴 수 있습니까?',            en:'can a wrong call be caught and undone?', kind:'veto'},
+    {ko:'⑥ 그 데이터를 쓸 권한이 있습니까?',                   en:'do you have the right to use the data?', kind:'veto'}
+  ];
+  var VERDICT=[
+    {t:'중단 — 착수하지 않습니다', en:'STOP',                 c:'var(--viz-accent)'},
+    {t:'조건부',                   en:'CONDITIONAL',          c:'var(--viz-orange)'},
+    {t:'진행 — ML 후보',           en:'PROCEED',              c:'var(--viz-green)'},
+    {t:'규칙으로 씁니다',           en:'WRITE A RULE',         c:'var(--viz-primary-deep)'},
+    {t:'요약·효과 추정으로',        en:'SUMMARISE / ESTIMATE', c:'var(--viz-primary)'}
+  ];
+  var WHY=[
+    '거부권 칸이 막혔습니다. 모델 정확도로는 메울 수 없는 실패라, 이 조건 그대로는 착수하지 않습니다.',
+    '거부권은 아니지만 통과하지 못한 칸이 있습니다. 모델을 만들기 전에 그 칸부터 채웁니다.',
+    '일곱 칸이 모두 통과했습니다. 이제 ML을 검토할 자격이 생겼을 뿐, 무엇을 예측할지는 아직 정하지 않았습니다.',
+    '첫 칸이 “예”입니다. 아래 칸이 몇 개 통과했는지는 상관없습니다 — 기준을 받아 적을 수 있으면 규칙으로 쓰고 여기서 끝납니다.',
+    '둘째 칸이 “아니오”입니다. 묻는 것이 새 사례의 결과가 아니므로 이 판이 아니라 요약·효과 추정 설계로 갑니다.'
+  ];
+
+  var box=document.getElementById('conds');
+  ROWS.forEach(function(r, i){
+    var b=document.createElement('button');
+    b.type='button';
+    b.setAttribute('data-en', r.en);
+    b.innerHTML='<span class="st" id="st'+i+'"></span>' + r.ko +
+      (r.kind==='veto' ? ' <span class="tag veto">거부권</span>'
+       : r.kind==='fork' ? ' <span class="tag fork">갈림길</span>' : '');
+    b.onclick=function(){ state[i] = state[i]===1 ? 0 : 1; render(); };
+    box.appendChild(b);
+  });
+
+  function render(){
+    var btns=box.querySelectorAll('button');
+    for(var i=0;i<ROWS.length;i++){
+      var ok = state[i]===PASS[i];
+      /* 갈림길 칸이 발동하면 '실패'가 아니라 '다른 도구로 간다'는 뜻이므로 파랑으로 둔다 */
+      var fired = (i===0 && state[0]===1) || (i===1 && state[1]===0);
+      var el=document.getElementById('st'+i);
+      el.textContent = state[i]===1 ? '예' : '아니오';
+      el.style.color = fired ? 'var(--viz-primary-deep)'
+                             : (ok ? 'var(--viz-green)' : 'var(--viz-accent)');
+      btns[i].dataset.pass = fired ? 'fork' : (ok ? '1' : '0');
+      btns[i].setAttribute('aria-pressed', state[i]===1 ? 'true' : 'false');
+    }
+    var code=VIZMATH.verdictCode(state, PASS, VETO), v=VERDICT[code];
+    var vd=document.getElementById('verdict');
+    vd.textContent=v.t; vd.setAttribute('data-en', v.en);
+    vd.style.color=v.c; vd.style.borderColor=v.c;
+    document.getElementById('pc').textContent=VIZMATH.passCount(state, PASS)+' / '+ROWS.length;
+    var vc=document.getElementById('vc');
+    var vf=VIZMATH.vetoFailCount(state, PASS, VETO);
+    vc.textContent=vf+'칸';
+    vc.style.color = vf>0 ? 'var(--viz-accent)' : 'var(--viz-green)';
+    document.getElementById('why').textContent=WHY[code];
+  }
+  render();
+})();</script>
+</body></html>

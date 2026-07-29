@@ -1,0 +1,279 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The same thirty days cannot be both answer and input</title>
+<!-- Purpose: 시간이 있는 데이터를 무작위로 나누면, 한 분할의 **예측창(정답이 만들어지는 30일)**이
+     다음 분할의 **관측창(입력을 집계하는 30일)**과 겹친다. 겹친 구간은 한쪽에서는 정답이고
+     한쪽에서는 입력이므로 두 성적표가 독립이 아니게 된다. 겹침은 표에서는 보이지 않고
+     시간축 위에서만 보인다.
+     v3.1 이관(2026-07-29): frames(webp 2상태) -> 경로 A(직접 저작). 날짜 막대·화살표 도식이라
+     자유 배치가 본질이고 축·눈금이 필요한 플롯이 아니다(visualization-standard §2).
+     데이터 보존(§9): 두 상태(겹침 있음 / 비움)와 세 분할(학습·검증·테스트) 구성은 그대로다.
+     **데이터를 바꾼 곳과 그 근거**: 구 자산은 90일 라벨 창을 썼는데, 이 장의 계약이 정한 예측창은
+     30일이다(3절 계약 문장 · 4절 · 5절이 모두 30일로 씀). 90일을 그대로 두면 같은 장 안에서
+     정답 창의 길이가 두 값이 되므로 30일로 맞췄다. 날짜도 계약대로 **모두 월요일 기준일**로 다시
+     잡았고(2011-03-07 · 04-11 · 05-16 · 06-06 · 09-05), Online Retail II 의 관측 기간
+     (2009-12-01 ~ 2011-12-09) 안에 있다. 겹침 25일 · 비움 31일은 이 날짜에서 계산된 값이다.
+     비움을 30일 이상 두는 근거도 지어내지 않았다 — 관측창이 30일이므로, 다음 관측창의 시작이
+     앞 예측창의 끝보다 뒤에 오려면 기준일을 그만큼 미뤄야 한다.
+     색: primary = 계약이 정한 구간(관측창·예측창·기준일) — 3절 `observation-prediction-timeline`
+     이 두 창을 모두 primary-deep 으로 쓴 것을 그대로 잇는다. 두 창은 채움 농도(soft vs cream)와
+     라벨로 가른다. ink = 기준일 선·축,
+     magenta = 값을 치르는 잘못(겹침), green = 비움이 확보된 상태. accent 는 쓰지 않는다.
+     Data: 위 날짜 고정. Seed: n/a — 난수 없음. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-magenta-soft:rgba(194,64,142,.10);
+--viz-teal:#2a9d8f;--viz-yellow:#f2b705;--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-green-soft:rgba(31,157,118,.10);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:14px;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (max-width:470px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .steps{gap:6px}
+  .steps button{font-size:11.5px;padding:6px 10px}
+  .stage{padding:9px}
+  .readout{grid-template-columns:1fr;gap:6px}
+  .cell{padding:7px 9px}
+  .cell .v{font-size:13px}
+  .note{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker">1장 · 기준선과 성공 기준</p>
+<h1>같은 서른 날을 한쪽은 정답으로, 한쪽은 입력으로 씁니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="분할 사이를 비우기 전과 후"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>관측창 30일 &#8212; 입력</span>
+  <span><span class="sq" style="background:var(--viz-cream);border:1px solid var(--viz-primary)"></span>예측창 30일 &#8212; 정답이 만들어지는 구간</span>
+  <span><span class="sq" style="background:var(--viz-magenta)"></span>겹침</span>
+</div>
+
+<div class="stage">
+  <svg viewBox="0 0 720 326" role="img" id="fig"
+       aria-label="학습·검증·테스트 세 줄이 같은 시간축 위에 놓여 있다. 각 줄은 관측창 30일, 월요일 기준일, 예측창 30일로 이루어진다. 겹침 있음 상태에서는 앞 분할의 예측창과 다음 분할의 관측창이 25일씩 겹치고, 한 달 비움 상태에서는 그 사이가 31일씩 비어 겹침이 0일이 된다.">
+    <defs>
+      <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="7" stroke="var(--viz-magenta)" stroke-width="2.4"/>
+      </pattern>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6"
+              orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--viz-ink)"/>
+      </marker>
+    </defs>
+    <g id="fig-g"></g>
+  </svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">학습 → 검증 겹침</div><div class="v" id="r1">-</div></div>
+  <div class="cell"><div class="k">검증 → 테스트 겹침</div><div class="v" id="r2">-</div></div>
+  <div class="cell"><div class="k">마지막 기준일</div><div class="v" id="r3">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+<p class="note">세 줄의 기준일은 모두 <b>월요일</b>이고 예측창은 계약대로 <b>30일</b>입니다. 두 상태에서
+<b>학습 줄은 한 칸도 움직이지 않습니다</b> &#8212; 움직이는 것은 검증과 테스트의 기준일뿐입니다.
+날짜는 Online Retail II 의 관측 기간(2009-12-01 ~ 2011-12-09) 안에서 고른 예시이고, 성능 실험이 아닙니다.</p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "train":      [0, 30, 60],
+    "val_close":  [35, 65, 95],
+    "test_close": [70, 100, 130],
+    "val_gap":    [91, 121, 151],
+    "test_gap":   [182, 212, 242]
+  },
+  "claims": [
+    { "id": "window_len",
+      "shown_as": "예측창의 길이(일)",
+      "js": "VIZMATH.span(train, 1, 2)",
+      "ref": "train[2] - train[1]",
+      "value": 30, "tol": 1e-9, "in_asset": "30일" },
+    { "id": "overlap_close_1",
+      "shown_as": "겹침 있음 상태에서 학습 예측창과 검증 관측창이 겹치는 일수",
+      "js": "VIZMATH.overlap(train, val_close)",
+      "ref": "max(0, min(train[2], val_close[1]) - max(train[1], val_close[0]))",
+      "value": 25, "tol": 1e-9, "in_asset": "25일" },
+    { "id": "overlap_close_2",
+      "shown_as": "겹침 있음 상태에서 검증 예측창과 테스트 관측창이 겹치는 일수",
+      "js": "VIZMATH.overlap(val_close, test_close)",
+      "ref": "max(0, min(val_close[2], test_close[1]) - max(val_close[1], test_close[0]))",
+      "value": 25, "tol": 1e-9, "in_asset": false },
+    { "id": "overlap_gap_1",
+      "shown_as": "비움 상태에서 학습 예측창과 검증 관측창이 겹치는 일수",
+      "js": "VIZMATH.overlap(train, val_gap)",
+      "ref": "max(0, min(train[2], val_gap[1]) - max(train[1], val_gap[0]))",
+      "value": 0, "tol": 1e-9, "in_asset": "0일" },
+    { "id": "gap_days",
+      "shown_as": "비움 상태에서 학습 예측창이 닫힌 뒤 검증 관측창이 열릴 때까지의 일수",
+      "js": "VIZMATH.gap(train, val_gap)",
+      "ref": "val_gap[0] - train[2]",
+      "value": 31, "tol": 1e-9, "in_asset": "31일" }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 한 분할 = [관측창 시작, 기준일, 예측창 끝] (기준 날짜로부터의 경과일) */
+  function span(a,i,j){ return a[j]-a[i]; }
+  /* 앞 분할의 예측창 [a[1],a[2]] 와 뒤 분할의 관측창 [b[0],b[1]] 이 겹치는 일수 */
+  function overlap(a,b){
+    var lo=Math.max(a[1],b[0]), hi=Math.min(a[2],b[1]);
+    return hi>lo ? hi-lo : 0;
+  }
+  function gap(a,b){ return b[0]-a[2]; }
+  return {span:span, overlap:overlap, gap:gap};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+  var SVGNS="http://www.w3.org/2000/svg";
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+
+  var X0=58, XW=636, DAYS=242;
+  function X(d){ return X0 + d*(XW/DAYS); }
+
+  var DATES={
+    train:      ['2011-02-05','2011-03-07','2011-04-06'],
+    val_close:  ['2011-03-12','2011-04-11','2011-05-11'],
+    test_close: ['2011-04-16','2011-05-16','2011-06-15'],
+    val_gap:    ['2011-05-07','2011-06-06','2011-07-06'],
+    test_gap:   ['2011-08-06','2011-09-05','2011-10-05']
+  };
+
+  var STATES=[
+    { id:'close', label:'겹침 있음',
+      lanes:[['학습','train'],['검증','val_close'],['테스트','test_close']],
+      story:'라벨이 확정되자마자 다음 기준일을 잡았습니다. 그러면 학습의 예측창(3월 7일 ~ 4월 6일)과 검증의 관측창(3월 12일 ~ 4월 11일)이 25일 겹칩니다. 그 25일은 학습 쪽에서는 정답을 만든 기간이고 검증 쪽에서는 입력을 집계한 기간입니다. 검증 점수가 좋게 나와도 그것이 미래를 맞힌 실력인지 같은 기간을 두 번 쓴 결과인지 가를 수 없습니다.' },
+    { id:'gap', label:'한 달 비움',
+      lanes:[['학습','train'],['검증','val_gap'],['테스트','test_gap']],
+      story:'다음 기준일을 뒤로 미뤄, 앞 예측창이 닫힌 뒤 31일을 비우고 관측창을 엽니다. 겹침이 0일이 되고, 검증 줄이 쓰는 입력은 학습의 정답이 만들어진 기간과 한 날도 겹치지 않습니다. 대신 값을 치릅니다 — 같은 달력에서 만들 수 있는 분할이 줄고, 마지막 기준일이 5월 16일에서 9월 5일로 밀립니다.' }
+  ];
+
+  function el(t,a,s){ var e=document.createElementNS(SVGNS,t);
+    for(var k in a) e.setAttribute(k,a[k]);
+    if(s!==undefined) e.textContent=s; return e; }
+  function txt(g,x,y,s,o){ o=o||{};
+    g.appendChild(el('text',{x:x,y:y,'font-size':o.fs||10,'font-weight':o.fw||700,
+      'text-anchor':o.ta||'middle',fill:o.fill||'var(--viz-ink)'},s)); }
+
+  function render(si){
+    var st=STATES[si];
+    var g=document.getElementById('fig-g');
+    while(g.firstChild) g.removeChild(g.firstChild);
+
+    var YS=[52,140,228], BH=36;
+
+    /* 세 줄 — 날짜는 상자 안에 넣어 줄 사이 공간을 비워 둔다 */
+    st.lanes.forEach(function(ln,i){
+      var key=ln[1], d=FIX[key], dt=DATES[key], y=YS[i];
+      txt(g,6,y+BH/2+4,ln[0],{fs:12,ta:'start'});
+      /* 관측창 */
+      g.appendChild(el('rect',{x:X(d[0]),y:y,width:X(d[1])-X(d[0]),height:BH,rx:3,
+        fill:'var(--viz-primary-soft)',stroke:'var(--viz-primary)','stroke-width':1.6}));
+      txt(g,(X(d[0])+X(d[1]))/2,y+15,'관측창 30일',{fs:9.5,fill:'var(--viz-primary-deep)'});
+      txt(g,(X(d[0])+X(d[1]))/2,y+28,dt[0].slice(5)+' ~ '+dt[1].slice(5),
+        {fs:8.5,fw:600,fill:'var(--viz-primary-deep)'});
+      /* 예측창 */
+      g.appendChild(el('rect',{x:X(d[1]),y:y,width:X(d[2])-X(d[1]),height:BH,rx:3,
+        fill:'var(--viz-cream)',stroke:'var(--viz-primary)','stroke-width':1.6}));
+      txt(g,(X(d[1])+X(d[2]))/2,y+15,'예측창 30일',{fs:9.5,fill:'var(--viz-primary-deep)'});
+      txt(g,(X(d[1])+X(d[2]))/2,y+28,dt[1].slice(5)+' ~ '+dt[2].slice(5),
+        {fs:8.5,fw:600,fill:'var(--viz-muted)'});
+      /* 기준일 */
+      g.appendChild(el('line',{x1:X(d[1]),y1:y-6,x2:X(d[1]),y2:y+BH+4,
+        stroke:'var(--viz-ink)','stroke-width':1.8,'stroke-dasharray':'4 3'}));
+      g.appendChild(el('rect',{x:X(d[1])-32,y:y-19,width:64,height:14,rx:2,
+        fill:'var(--viz-paper)',stroke:'none'}));
+      txt(g,X(d[1]),y-9,'기준일 (월)',{fs:9});
+    });
+
+    /* 겹침 또는 비움 표시 — 두 줄 사이 */
+    [[0,1],[1,2]].forEach(function(pr,k){
+      var a=FIX[st.lanes[pr[0]][1]], b2=FIX[st.lanes[pr[1]][1]];
+      var ov=VIZMATH.overlap(a,b2), yTop=YS[pr[0]]+BH+6, yBot=YS[pr[1]]-22;
+      if(ov>0){
+        var lo=Math.max(a[1],b2[0]), hi=Math.min(a[2],b2[1]);
+        g.appendChild(el('rect',{x:X(lo),y:yTop,width:X(hi)-X(lo),height:yBot-yTop,
+          fill:'url(#hatch)',opacity:'0.35'}));
+        g.appendChild(el('rect',{x:X(lo),y:yTop,width:X(hi)-X(lo),height:yBot-yTop,
+          fill:'none',stroke:'var(--viz-magenta)','stroke-width':1.6}));
+        var cx=(X(lo)+X(hi))/2, cy=(yTop+yBot)/2;
+        g.appendChild(el('rect',{x:cx-60,y:cy-10,width:120,height:20,rx:3,
+          fill:'var(--viz-paper)',stroke:'var(--viz-magenta)','stroke-width':1.4}));
+        txt(g,cx,cy+4,'겹침 '+ov+'일',{fs:10.5,fill:'var(--viz-magenta)'});
+      } else {
+        var gp=VIZMATH.gap(a,b2);
+        g.appendChild(el('rect',{x:X(a[2]),y:yTop,width:X(b2[0])-X(a[2]),height:yBot-yTop,
+          fill:'var(--viz-green-soft)',stroke:'var(--viz-green)','stroke-width':1.2,
+          'stroke-dasharray':'4 3'}));
+        var cx2=(X(a[2])+X(b2[0]))/2, cy2=(yTop+yBot)/2;
+        g.appendChild(el('rect',{x:cx2-54,y:cy2-10,width:108,height:20,rx:3,
+          fill:'var(--viz-paper)',stroke:'var(--viz-green)','stroke-width':1.4}));
+        txt(g,cx2,cy2+4,'비움 '+gp+'일',{fs:10.5,fill:'var(--viz-green)'});
+      }
+    });
+
+    /* 시간축 */
+    var AY=292;
+    g.appendChild(el('line',{x1:X(0),y1:AY,x2:X(DAYS)+10,y2:AY,
+      stroke:'var(--viz-ink)','stroke-width':1.6,'marker-end':'url(#ar)'}));
+    [[0,'2월'],[24,'3월'],[54,'4월'],[85,'5월'],[115,'6월'],[146,'7월'],
+     [176,'8월'],[207,'9월'],[237,'10월']].forEach(function(t){
+      g.appendChild(el('line',{x1:X(t[0]),y1:AY,x2:X(t[0]),y2:AY+5,
+        stroke:'var(--viz-faint)','stroke-width':1.2}));
+      txt(g,X(t[0]),AY+17,t[1],{fs:9,fw:600,fill:'var(--viz-muted)'});
+    });
+    txt(g,6,AY+4,'2011년',{fs:9.5,fw:700,fill:'var(--viz-muted)',ta:'start'});
+
+    var o1=VIZMATH.overlap(FIX[st.lanes[0][1]],FIX[st.lanes[1][1]]);
+    var o2=VIZMATH.overlap(FIX[st.lanes[1][1]],FIX[st.lanes[2][1]]);
+    document.getElementById('r1').textContent=o1+'일';
+    document.getElementById('r2').textContent=o2+'일';
+    document.getElementById('r3').textContent=DATES[st.lanes[2][1]][1];
+    document.getElementById('story').textContent=st.story;
+  }
+
+  var tabs=document.getElementById('tabs');
+  STATES.forEach(function(s,i){
+    var b=document.createElement('button'); b.type='button';
+    b.textContent=s.label; b.dataset.i=i;
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i);
+      tabs.querySelectorAll('button').forEach(function(o){
+        o.setAttribute('aria-pressed',(+o.dataset.i===i)?'true':'false'); }); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

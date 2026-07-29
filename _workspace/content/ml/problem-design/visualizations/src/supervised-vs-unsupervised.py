@@ -1,171 +1,272 @@
 #!/usr/bin/env python3
-"""supervised-vs-unsupervised — 정답이 있으면 지도, 없으면 비지도 (frames, 2 states).
+"""supervised-vs-unsupervised — 정답이 있으면 지도, 없으면 비지도 (경로 C, 2 states).
 
-학습 포인트: 완전히 같은 점(같은 데이터)이라도, 각 점에 정답 라벨이 함께 주어지면
-지도학습(라벨을 예측하는 경계를 배움)이고, 라벨이 없으면 비지도학습(가까운 점끼리
-스스로 묶어 구조를 찾음)이 된다. 데이터가 아니라 "정답의 유무"가 갈래를 정한다.
+v3.1 이관(2026-07-28) + 검수 1R·2R 반영.
+산점도이므로 visualization-standard §2의 **경로 C**(matplotlib → mplsvg).
 
-레이아웃: 두 특징 축의 산점도. supervised 상태는 두 클래스를 색·모양으로 구분하고
-결정 경계를 그린다. unsupervised 상태는 같은 점을 모두 회색으로 바꾸고 알고리즘이
-찾은 두 묶음을 점선 타원으로 감싼다. 프레임 안 한글 없음 — 영문/기호만.
-두 상태 모두 정확히 1280x720(set_position 전체 채움 + bbox_inches 미사용).
+학습 포인트: 완전히 같은 14개 점이라도 각 점에 정답 라벨이 함께 주어지면 지도학습이고,
+라벨이 없으면 비지도학습이 된다. 그리고 **두 방법은 서로 다른 것을 최적화한다** —
+경계는 '주어진 정답'을 지키려 하고, 군집은 '점 사이의 거리'만 본다. 그래서 같은 점 하나가
+두 상태에서 서로 다른 쪽에 놓인다.
 
-상태:
-  supervised:   라벨 주어짐 → 클래스 색·모양 + 결정 경계.
-  unsupervised: 라벨 없음 → 회색 점 + 발견한 두 묶음.
+── 2R 변경: 데이터 한 점 이동 ─────────────────────────────────────────────────
+1R 이관본(v2 좌표 그대로)에서는 비지도 상태의 두 묶음이 지도 상태의 두 클래스를 오차 없이
+재현했다. 화면이 "라벨을 떼도 알고리즘이 정답을 되찾아 준다"를 보여 주는 셈이라, 뒤 장이
+되돌려야 할 오개념을 이 그림이 먼저 심었다. 그래서 클래스 B의 한 점 `(6.0, 6.0)`을
+`(4.3, 4.9)`로 옮겼다(나머지 13점은 v2 좌표 그대로).
 
-실행: ../../../../tools/viz/.venv/bin/python src/supervised-vs-unsupervised.py
+── 3R 변경: 경계 규칙 교체 (검수 [치명] 반영) ─────────────────────────────────
+2R은 경계를 **두 클래스 평균의 수직이등분선**으로 그렸다. 그 규칙은 조악해서 옮긴 점 하나를
+틀렸고, 본문 해설이 그 오차를 "직선 하나로는 이 점을 맞힐 수 없습니다 / 모델은 대체로만
+맞힙니다"라고 설명했다. **이 진술은 거짓이다** — 이 14점은 완전히 선형 분리 가능하다
+(클래스 A의 최대 x = 3.8 < 클래스 B의 최소 x = 4.3이므로 `x = 4.05` 수직선 하나로도 전부
+맞는다). 틀린 것은 데이터의 성질이 아니라 저작자가 고른 경계 규칙이었다.
+
+그래서 경계를 **두 클래스 볼록껍질 사이 최단 선분의 수직이등분선**(= 하드마진 최대여백
+분리선)으로 바꿨다. 결과적으로 14점을 **전부** 올바르게 가른다. 이렇게 하면:
+  · 거짓 진술이 사라지고,
+  · 옮긴 점이 "두 방법 모두에서 말썽 부리는 이상치"가 아니라 **"정답을 본 경계는 B로 보내고,
+    정답을 못 본 군집은 A 무리에 넣는 점"**이 되어, 이 그림이 심으려던 대비가 정확히 선다.
+
+묶음은 손으로 그린 것이 아니라 **실제 KMeans(k=2, 초기 중심 = 가장 먼 두 점, 무작위성 0)**
+결과의 볼록껍질이다. k=2는 사람이 정해 준 값임을 화면에 명시한다.
+
+── 3R 변경: 클래스 색 ─────────────────────────────────────────────────────────
+같은 절의 `program-rules-vs-learned-rules`가 범례에서 **primary(파랑) = 사람이 쓴 판단 기준**
+이라고 명시적으로 가르친다. 그 직후 이 그림이 같은 파랑을 '클래스 A'(사람의 판단과 무관한
+데이터 범주)로 쓰면 색 단서가 신뢰를 잃는다. 그래서 클래스 색을 **teal / purple**로 바꿨다.
+두 자산에서 accent(붉은색)만이 공통 의미('학습이 만들어 낸 것')를 갖는다.
+
+표현(1R 확정, 유지): 축 1~9 × 2~8, 눈금 숫자 없음(교육용 임의 단위), 우측 설명 패널 없음.
+
+실행: tools/viz/.venv/bin/python src/supervised-vs-unsupervised.py
 """
-from pathlib import Path
+import os
+import sys
 
-import matplotlib
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "..", "..", "..", "..", "..", "..", "tools", "viz"))
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle, Ellipse, RegularPolygon, Circle
-from matplotlib.lines import Line2D
+import matplotlib.patheffects as pe  # noqa: E402
+from matplotlib.patches import Polygon  # noqa: E402
 
-plt.rcParams["font.family"] = "DejaVu Sans"
-plt.rcParams["axes.unicode_minus"] = False
+from mplsvg import P, L, write2d_mpl  # noqa: E402
 
-CANVAS = "#ffffff"
-INK = "#1a1a1a"
-PRIMARY = "#0066cc"; PRIMARY_FILL = "#dbe9fb"
-ORANGE = "#e8730c"; ORANGE_FILL = "#fce4cf"
-MUTED = "#6b7280"; FAINT = "#d3d8e0"
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
+                   "supervised-vs-unsupervised.html")
 
-OUT = Path(__file__).resolve().parent.parent / "frames" / "supervised-vs-unsupervised"
+# ── 고정 fixture (13점은 v2 좌표 그대로, ★ 하나만 이동) ────────────────────
+CLASS0 = [(2.6, 3.6), (3.0, 4.6), (3.6, 3.9), (2.9, 4.9),
+          (3.8, 4.7), (2.4, 4.3), (3.4, 3.2)]
+CLASS1 = [(6.2, 5.4), (6.9, 6.4), (7.3, 5.7), (6.4, 6.6),
+          (7.1, 6.9), (4.3, 4.9), (7.5, 6.2)]          # ★ (6.0,6.0) → (4.3,4.9)
+POINTS = CLASS0 + CLASS1
 
-# plot region in frame coords
-PX0, PX1, PY0, PY1 = 1.35, 8.55, 0.95, 5.95
-SX = (PX1 - PX0) / 10.0
-SY = (PY1 - PY0) / 10.0
-
-# class 0 (lower-left blob) and class 1 (upper-right blob) — data coords in [0,10]
-CLASS0 = [(2.6, 3.6), (3.0, 4.6), (3.6, 3.9), (2.9, 4.9), (3.8, 4.7), (2.4, 4.3), (3.4, 3.2)]
-CLASS1 = [(6.2, 5.4), (6.9, 6.4), (7.3, 5.7), (6.4, 6.6), (7.1, 6.9), (6.0, 6.0), (7.5, 6.2)]
-
-STATES = ["supervised", "unsupervised"]
+XLIM = (1.0, 9.0)
+YLIM = (2.0, 8.0)
+PAD = 0.42                                              # 볼록껍질 바깥 여유
 
 
-def fx(d):
-    return PX0 + d * SX
+# ── 결정론 계산 (외부 의존 없음 — 같은 입력이면 언제나 같은 그림) ──────────
+def mean(pts):
+    return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
 
 
-def fy(d):
-    return PY0 + d * SY
+def d2(a, b):
+    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
 
 
-def render(state):
-    fig, ax = plt.subplots(figsize=(12.8, 7.2), dpi=100)
-    fig.patch.set_facecolor(CANVAS)
-    ax.set_facecolor(CANVAS)
-    ax.set_position([0, 0, 1, 1])
-    ax.set_xlim(0, 12.8)
-    ax.set_ylim(0, 7.2)
+def hull(pts):
+    """단조 체인 볼록껍질 — scipy 없이 결정론적으로."""
+    pts = sorted(set(pts))
+    if len(pts) <= 2:
+        return list(pts)
+
+    def half(seq):
+        out = []
+        for p in seq:
+            while len(out) >= 2:
+                (x1, y1), (x2, y2) = out[-2], out[-1]
+                if (x2 - x1) * (p[1] - y1) - (y2 - y1) * (p[0] - x1) > 0:
+                    break
+                out.pop()
+            out.append(p)
+        return out
+
+    return half(pts)[:-1] + half(list(reversed(pts)))[:-1]
+
+
+def closest_on_segment(p, a, b):
+    vx, vy = b[0] - a[0], b[1] - a[1]
+    L2 = vx * vx + vy * vy
+    if L2 == 0:
+        return a
+    t = ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / L2
+    t = max(0.0, min(1.0, t))
+    return (a[0] + t * vx, a[1] + t * vy)
+
+
+def max_margin_boundary(a_pts, b_pts, ylim):
+    """두 볼록껍질 사이 최단 선분의 수직이등분선 = 하드마진 최대여백 분리선.
+
+    선형 분리가 가능하면 이 선은 두 클래스를 **전부** 올바르게 가른다.
+    """
+    ha, hb = hull(a_pts), hull(b_pts)
+
+    def edges(h):
+        return [(h[i], h[(i + 1) % len(h)]) for i in range(len(h))]
+
+    best = None
+    for p in ha:                                        # A의 꼭짓점 → B의 변
+        for a, b in edges(hb):
+            q = closest_on_segment(p, a, b)
+            cand = (d2(p, q), p, q)
+            if best is None or cand[0] < best[0]:
+                best = cand
+    for q in hb:                                        # B의 꼭짓점 → A의 변
+        for a, b in edges(ha):
+            p = closest_on_segment(q, a, b)
+            cand = (d2(p, q), p, q)
+            if best is None or cand[0] < best[0]:
+                best = cand
+    _, p, q = best
+    mx, my = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
+    dx, dy = q[0] - p[0], q[1] - p[1]                   # 경계의 법선
+    # dx*(x-mx) + dy*(y-my) = 0  →  x = mx - dy*(y-my)/dx
+    line = [(mx - dy * (y - my) / dx, y) for y in ylim]
+    return line, (mx, my), (dx, dy), (p, q)
+
+
+def side(pt, m, n):
+    return n[0] * (pt[0] - m[0]) + n[1] * (pt[1] - m[1])
+
+
+def kmeans2(pts, k=2, iters=60):
+    """Lloyd 알고리즘. 초기 중심 = 가장 멀리 떨어진 두 점(무작위 초기화 없음)."""
+    far = max(((d2(a, b), i, j) for i, a in enumerate(pts)
+               for j, b in enumerate(pts) if i < j))
+    cents = [pts[far[1]], pts[far[2]]]
+    labels = [-1] * len(pts)
+    for _ in range(iters):
+        new = [min(range(k), key=lambda c: d2(p, cents[c])) for p in pts]
+        if new == labels:
+            break
+        labels = new
+        cents = [mean([p for p, l in zip(pts, labels) if l == c]) for c in range(k)]
+    return labels, cents
+
+
+def inflate(poly, center, pad=PAD):
+    out = []
+    for x, y in poly:
+        dx, dy = x - center[0], y - center[1]
+        n = (dx * dx + dy * dy) ** 0.5 or 1.0
+        out.append((x + dx / n * pad, y + dy / n * pad))
+    return out
+
+
+BOUNDARY, BMID, BNORM, SUPPORT = max_margin_boundary(CLASS0, CLASS1, YLIM)
+# 하드 단언 — 경계가 14점을 전부 맞히지 못하면 본문 해설이 거짓이 된다(3R [치명]).
+assert all(side(p, BMID, BNORM) < 0 for p in CLASS0), "클래스 A 오분류"
+assert all(side(p, BMID, BNORM) > 0 for p in CLASS1), "클래스 B 오분류"
+
+LABELS, CENTS = kmeans2(POINTS)
+GROUPS = [[p for p, l in zip(POINTS, LABELS) if l == c] for c in (0, 1)]
+if CENTS[0][0] > CENTS[1][0]:                           # 좌하단 묶음을 항상 '묶음 1'로
+    GROUPS.reverse()
+    CENTS.reverse()
+HULLS = [inflate(hull(g), mean(g)) for g in GROUPS]
+
+
+# ── 그리기 ──────────────────────────────────────────────────────────────────
+def _stage(ax):
+    """두 상태가 공유하는 무대 — 축·여백이 같아야 viewBox가 흔들리지 않는다."""
+    ax.set_xlim(*XLIM)
+    ax.set_ylim(*YLIM)
     ax.set_aspect("equal")
-    ax.axis("off")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    for s in ("left", "bottom"):
+        ax.spines[s].set_color(P.FAINT)
+        ax.spines[s].set_linewidth(1.2)
+    ax.set_xlabel(L("특징 1", "feature 1"), fontsize=10.5, color=P.MUTED)
+    ax.set_ylabel(L("특징 2", "feature 2"), fontsize=10.5, color=P.MUTED)
 
-    # title
-    if state == "supervised":
-        t = "Supervised learning: labels are given, learn to predict them"
-    else:
-        t = "Unsupervised learning: no labels, find the structure"
-    ax.text(0.4, 6.82, t, ha="left", va="center", fontsize=20,
-            color=INK, fontweight="bold")
 
-    # plot frame + axes
-    ax.add_patch(Rectangle((PX0, PY0), PX1 - PX0, PY1 - PY0, facecolor=CANVAS,
-                           edgecolor=INK, lw=2.2, zorder=1, joinstyle="miter"))
-    ax.text((PX0 + PX1) / 2, PY0 - 0.35, "feature 1", ha="center", va="center",
-            fontsize=12.5, color=MUTED, fontweight="bold")
-    ax.text(PX0 - 0.35, (PY0 + PY1) / 2, "feature 2", ha="center", va="center",
-            fontsize=12.5, color=MUTED, fontweight="bold", rotation=90)
+def draw_supervised(ax, state):
+    _stage(ax)
+    ax.plot([BOUNDARY[0][0], BOUNDARY[1][0]], [BOUNDARY[0][1], BOUNDARY[1][1]],
+            color=P.ACCENT, linewidth=2.4, linestyle=(0, (6, 3)), zorder=2)
+    ax.text(6.4, 2.55, L("결정 경계", "decision boundary"), ha="center", va="center",
+            fontsize=10.5, color=P.ACCENT, fontweight="bold", zorder=4)
+    ax.scatter([p[0] for p in CLASS0], [p[1] for p in CLASS0], s=95, marker="o",
+               facecolor=P.TEAL, edgecolor=P.INK, linewidth=0.9, zorder=3)
+    ax.scatter([p[0] for p in CLASS1], [p[1] for p in CLASS1], s=115, marker="^",
+               facecolor=P.PURPLE, edgecolor=P.INK, linewidth=0.9, zorder=3)
+    ax.text(3.1, 2.55, L("클래스 A", "class A"), ha="center", va="center",
+            fontsize=10.5, color=P.TEAL, fontweight="bold", zorder=4)
+    ax.text(6.8, 7.55, L("클래스 B", "class B"), ha="center", va="center",
+            fontsize=10.5, color=P.PURPLE, fontweight="bold", zorder=4)
+    ax.text(1.35, 7.55, L("정답 라벨 있음", "labels given"), ha="left", va="center",
+            fontsize=10, color=P.MUTED, zorder=4)
 
-    if state == "unsupervised":
-        # enclosing groups discovered by clustering (drawn under points)
-        for (cx, cy, r) in [(3.1, 4.2, 1.35), (6.8, 6.1, 1.25)]:
-            ax.add_patch(Ellipse((fx(cx), fy(cy)), 2 * r * SX, 2 * r * SY,
-                                 facecolor=PRIMARY_FILL, edgecolor=PRIMARY, lw=2.4,
-                                 linestyle=(0, (5, 3)), alpha=0.9, zorder=1))
-        ax.text(fx(3.1), fy(4.2) - 1.35 * SY - 0.22, "group 1", ha="center",
-                va="center", fontsize=12.5, color=PRIMARY, fontweight="bold")
-        ax.text(fx(6.8), fy(6.1) + 1.25 * SY + 0.22, "group 2", ha="center",
-                va="center", fontsize=12.5, color=PRIMARY, fontweight="bold")
 
-    # points
-    if state == "supervised":
-        for (dx, dy) in CLASS0:
-            ax.add_patch(Circle((fx(dx), fy(dy)), 0.11, facecolor=PRIMARY,
-                                edgecolor=INK, lw=1.2, zorder=3))
-        for (dx, dy) in CLASS1:
-            ax.add_patch(RegularPolygon((fx(dx), fy(dy)), numVertices=3, radius=0.15,
-                                        orientation=0, facecolor=ORANGE,
-                                        edgecolor=INK, lw=1.2, zorder=3))
-        # decision boundary line (data (1.5,6.8) -> (8.5,3.0))
-        ax.add_line(Line2D([fx(1.5), fx(8.5)], [fy(6.8), fy(3.0)], color=INK,
-                           lw=2.6, linestyle=(0, (6, 3)), zorder=2))
-        ax.text(fx(7.7), fy(1.55), "decision boundary", ha="center", va="center",
-                fontsize=11.5, color=INK, fontweight="bold", zorder=4)
-    else:
-        for (dx, dy) in CLASS0 + CLASS1:
-            ax.add_patch(Circle((fx(dx), fy(dy)), 0.11, facecolor=MUTED,
-                                edgecolor=INK, lw=1.0, zorder=3))
+def draw_unsupervised(ax, state):
+    _stage(ax)
+    for poly in HULLS:
+        ax.add_patch(Polygon(poly, closed=True, facecolor=P.ACCENT_SOFT,
+                             edgecolor=P.ACCENT, linewidth=2.2,
+                             linestyle=(0, (5, 3)), joinstyle="miter", zorder=1))
+    ax.scatter([p[0] for p in POINTS], [p[1] for p in POINTS], s=95, marker="o",
+               facecolor=P.FAINT, edgecolor=P.MUTED, linewidth=1.0, zorder=3)
+    # 중심은 계산된 평균이지 데이터 점이 아니다 — 흰 테두리로 점과 분리해 보이게 한다.
+    for cx, cy in CENTS:
+        ax.plot([cx], [cy], marker="x", markersize=11, markeredgewidth=2.6,
+                color=P.ACCENT, zorder=5,
+                path_effects=[pe.withStroke(linewidth=5.5, foreground=P.PAPER)])
+    ax.text(3.1, 2.55, L("묶음 1", "group 1"), ha="center", va="center",
+            fontsize=10.5, color=P.ACCENT, fontweight="bold", zorder=4)
+    ax.text(6.8, 7.55, L("묶음 2", "group 2"), ha="center", va="center",
+            fontsize=10.5, color=P.ACCENT, fontweight="bold", zorder=4)
+    ax.text(1.35, 7.55, L("정답 라벨 없음 · k = 2는 사람이 정함",
+                          "no labels · k = 2 chosen by a person"),
+            ha="left", va="center", fontsize=10, color=P.MUTED, zorder=4)
 
-    # ---- right legend / annotation panel ----
-    lx = 9.05
-    ax.add_patch(Rectangle((lx, 0.95), 3.35, 5.0, facecolor=CANVAS,
-                           edgecolor=FAINT, lw=1.5, zorder=1, joinstyle="miter"))
-    if state == "supervised":
-        ax.text(lx + 0.2, 5.55, "Each point has a label", ha="left", va="center",
-                fontsize=13.5, color=INK, fontweight="bold")
-        # legend swatches
-        ax.add_patch(Circle((lx + 0.42, 4.95), 0.12, facecolor=PRIMARY,
-                            edgecolor=INK, lw=1.2, zorder=3))
-        ax.text(lx + 0.72, 4.95, "class A", ha="left", va="center",
-                fontsize=12.5, color=INK)
-        ax.add_patch(RegularPolygon((lx + 0.42, 4.45), numVertices=3, radius=0.16,
-                                    facecolor=ORANGE, edgecolor=INK, lw=1.2, zorder=3))
-        ax.text(lx + 0.72, 4.45, "class B", ha="left", va="center",
-                fontsize=12.5, color=INK)
-        ax.add_line(Line2D([lx + 0.28, lx + 0.58], [3.95, 3.95], color=INK,
-                           lw=2.6, linestyle=(0, (6, 3)), zorder=3))
-        ax.text(lx + 0.72, 3.95, "boundary", ha="left", va="center",
-                fontsize=12.5, color=INK)
-        goal = ("Goal: learn a rule that\n"
-                "predicts the label of a\n"
-                "NEW point.\n\n"
-                "e.g. classification,\n"
-                "regression")
-        ax.text(lx + 0.2, 2.6, goal, ha="left", va="top", fontsize=12,
-                color=MUTED)
-    else:
-        ax.text(lx + 0.2, 5.55, "No labels are given", ha="left", va="center",
-                fontsize=13.5, color=INK, fontweight="bold")
-        ax.add_patch(Circle((lx + 0.42, 4.95), 0.12, facecolor=MUTED,
-                            edgecolor=INK, lw=1.0, zorder=3))
-        ax.text(lx + 0.72, 4.95, "one data point", ha="left", va="center",
-                fontsize=12.5, color=INK)
-        ax.add_patch(Ellipse((lx + 0.42, 4.4), 0.5, 0.34, facecolor=PRIMARY_FILL,
-                             edgecolor=PRIMARY, lw=2.0, linestyle=(0, (4, 2)),
-                             zorder=3))
-        ax.text(lx + 0.82, 4.4, "found group", ha="left", va="center",
-                fontsize=12.5, color=INK)
-        goal = ("Goal: discover structure\n"
-                "the data already has\n"
-                "(nearby points cluster).\n\n"
-                "e.g. clustering,\n"
-                "dimensionality reduction,\n"
-                "anomaly detection")
-        ax.text(lx + 0.2, 3.7, goal, ha="left", va="top", fontsize=12,
-                color=MUTED)
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{state}.webp", format="webp", facecolor=CANVAS, dpi=100)
-    plt.close(fig)
-    print(f"rendered {state}.webp")
-
+NOTE = ("두 상태의 점 14개는 좌표까지 완전히 같습니다 &#8212; 달라진 것은 "
+        "&#8216;각 점에 정답이 함께 주어졌는가&#8217; 하나뿐입니다. "
+        "경계는 두 무리 사이 빈틈의 한가운데를 지나는 선이고, 묶음은 "
+        "<b>KMeans(k = 2) 실행 결과</b>의 볼록껍질입니다. &#215; 는 각 묶음의 "
+        "<b>평균 위치</b>이며 실제 데이터 점이 아닙니다. 좌표는 교육용 고정값입니다.")
 
 if __name__ == "__main__":
-    for s in STATES:
-        render(s)
+    n_mixed = sum(1 for p in CLASS1 if p in GROUPS[0])
+    print("cluster sizes:", [len(g) for g in GROUPS],
+          "| 묶음1 안의 클래스 B 점:", n_mixed,
+          "| centroids:", [(round(c[0], 3), round(c[1], 3)) for c in CENTS])
+    print("support pair:", SUPPORT,
+          "| boundary:", [(round(x, 3), round(y, 3)) for x, y in BOUNDARY],
+          "| 오분류: 0/14 (단언 통과)")
+    write2d_mpl(
+        OUT,
+        title="Supervised vs unsupervised: same points, labels or not",
+        purpose="같은 점이라도 정답 라벨의 유무가 갈래를 가르고, 경계와 군집이 서로 다른 것을 최적화함을 보인다",
+        kicker=L("1장 · 기계학습이란 무엇인가", "ch.1 · what is machine learning"),
+        h1=L("같은 점, 정답이 있을 때와 없을 때", "Same points, with and without labels"),
+        states=[
+            ("supervised", L("지도학습", "supervised"),
+             "두 특징 축의 산점도에서 점들이 클래스 A 청록 원과 클래스 B 보라 삼각형으로 "
+             "구분되고, 두 무리 사이 빈틈의 한가운데를 지나는 결정 경계 파선이 14점을 모두 "
+             "올바르게 가르는 상태. 왼쪽 아래 무리 가까이 있는 삼각형도 경계의 오른쪽에 있다.",
+             draw_supervised),
+            ("unsupervised", L("비지도학습", "unsupervised"),
+             "같은 점들이 모두 회색으로 바뀌어 라벨이 사라지고, KMeans가 k=2로 찾은 두 묶음이 "
+             "파선 다각형으로 감싸진 상태. 지도 상태에서 클래스 B였던 그 삼각형이 여기서는 "
+             "왼쪽 아래 묶음 안에 들어가 있다.",
+             draw_unsupervised),
+        ],
+        note=NOTE,
+        math={"kind": "diagram", "fixture": {}, "claims": []},
+        w=6.4, h=4.8, seed="n/a")

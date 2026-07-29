@@ -1,72 +1,356 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Same table, four output contracts</title><style>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>One table, four output contracts — and what follows each</title>
+<!-- Purpose: 출력 계약을 갈아 끼우면 타깃 열 하나만 바뀌는 것이 아니라
+     ① 타깃 열 → ② 학습 행의 열쇠 → ③ 채점 단위 → ④ 서빙 응답의 모양 이 연쇄로 함께 바뀐다.
+     그리고 네 번째 계약(이상 점수)에서는 ①이 비어 있고, 그 때문에 ③도 비어 있다.
+     ①이 ③을 비게 만드는 것 자체가 이 화면이 보여 주는 연쇄다.
+     Data: 4절 확정 fixture 그대로 —
+       ids C101~C104 · 예측 순매출 118/4/47/-6 GBP · 이탈 위험 0.06/0.71/0.26/0.31 · 경계 0.20
+       (one-request-three-outputs.html 의 fixture 와 값이 같다).
+       이상 점수 0.12/0.34/0.19/0.88 은 이 자산에서만 쓰는 교육용 합성 값이며,
+       1위가 C104(반품이 섞인 특이 패턴)라서 이탈 위험 1위 C102 와 순서가 다르다 —
+       "이상 점수는 분류 점수를 이름만 바꾼 것이 아니다"를 화면에서 확인시키기 위한 배치다.
+     기준 상태를 '상태' 로 둔 이유: 3절 계약이 분류 계약이고 4절이 그 계약으로 닫혔다.
+       즉 이 팀이 지금 운영 중인 계약이 상태 계약이므로, 나머지 셋은 그것을 '갈아 끼운' 결과다.
+       버튼 순서도 그래서 상태 → 금액 → 순서 → 이상 점수이며, 절 제목의 나열 순서와는 다르다.
+     Seed: n/a — 난수 없음. -->
+<style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
---viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
 --viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
---viz-purple:#7a4fd0;--viz-green:#1f9d76;
---viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
-font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
-.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
-.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
-.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
-.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.cell .v{font-size:13px;font-weight:800;line-height:1.4}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
-.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-</style></head><body>
-<div class="steps" id="tabs" role="group" aria-label="output contracts">
-<button data-m="0" aria-pressed="true">Regression</button><button data-m="1" aria-pressed="false">Classification</button>
-<button data-m="2" aria-pressed="false">Ranking</button><button data-m="3" aria-pressed="false">Anomaly score</button></div>
-<div class="stage"><svg viewBox="0 0 700 210" role="img" aria-label="four customers and the output column each contract produces">
-<g id="rows"></g></svg></div>
-<div class="readout">
-<div class="cell"><div class="k">Question</div><div class="v" id="q" style="font-size:13px;line-height:1.3"></div></div>
-<div class="cell"><div class="k">Output type</div><div class="v" id="o" style="font-size:13px;line-height:1.3"></div></div>
-<div class="cell"><div class="k">Check with</div><div class="v" id="m" style="font-size:13px;line-height:1.3"></div></div></div>
-<p class="note" id="story"></p>
-<script>(function(){
-var CUST=[["C01",52000,0.34],["C02",49000,0.18],["C03",180000,0.91],["C04",61000,0.73]];
-var MODES=[
- {q:"How much next month?",o:"a number (KRW)",m:"MAE / RMSE",
-  s:"Regression keeps magnitude: 180,000 and 61,000 are very different answers.",
-  f:function(c){return c[1].toLocaleString()+" KRW"},col:"var(--viz-primary-deep)"},
- {q:"Will they buy again?",o:"probability -> state",m:"confusion + threshold",
-  s:"Classification collapses magnitude into a state. The threshold (0.6) is policy, not model.",
-  f:function(c){return (c[2]>=0.6?"BUY":"PASS")+"  (p="+c[2].toFixed(2)+")"},col:"var(--viz-magenta)"},
- {q:"Who first, budget for 2?",o:"an ordering",m:"precision@k / NDCG",
-  s:"Ranking only preserves relative order inside this request - top-2 get the coupon.",
-  f:null,col:"var(--viz-orange)"},
- {q:"Is this unlike normal?",o:"review priority score",m:"precision@k + audit",
-  s:"An anomaly score is not a fraud probability - it decides who gets reviewed first.",
-  f:function(c){return "score "+((c[2]*1.1)%1).toFixed(2)},col:"var(--viz-teal)"}];
-var g=document.getElementById('rows');
-function render(mi){
- var M=MODES[mi]; g.innerHTML='';
- var order=CUST.map(function(c,i){return [c[2],i]}).sort(function(a,b){return b[0]-a[0]});
- var rank={}; order.forEach(function(p,r){rank[p[1]]=r+1});
- CUST.forEach(function(c,i){
-  var y=20+i*48;
-  g.innerHTML+='<rect x="6" y="'+(y-16)+'" width="120" height="34" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)"/>'
-   +'<text x="66" y="'+(y+6)+'" text-anchor="middle" font-size="13" font-weight="800" fill="var(--viz-ink)">'+c[0]+'</text>'
-   +'<line x1="132" y1="'+(y+1)+'" x2="240" y2="'+(y+1)+'" stroke="var(--viz-hairline)" stroke-width="2"/>';
-  var out = M.f? M.f(c) : ('rank '+rank[i]+(rank[i]<=2?'  << coupon':''));
-  var hot = (mi===2&&rank[i]<=2)||(mi===1&&c[2]>=0.6)||(mi===0&&c[1]>=100000)||(mi===3&&((c[2]*1.1)%1)>0.7);
-  g.innerHTML+='<rect x="244" y="'+(y-16)+'" width="300" height="34" rx="3" fill="'+(hot?'var(--viz-accent-soft)':'#fff')+'" stroke="'+(hot?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="1.6"/>'
-   +'<text x="258" y="'+(y+6)+'" font-size="13.5" font-weight="700" fill="'+M.col+'">'+out+'</text>';
- });
- document.getElementById('q').textContent=M.q;
- document.getElementById('o').textContent=M.o;
- document.getElementById('m').textContent=M.m;
- document.getElementById('story').textContent=M.s;
- document.querySelectorAll('#tabs button').forEach(function(b,bi){b.setAttribute('aria-pressed',bi===mi?'true':'false')});
+@media (max-width:470px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .steps{gap:6px}
+  .steps button{font-size:11.5px;padding:6px 10px}
+  .stage{padding:9px}
+  .readout{grid-template-columns:1fr;gap:6px}
+  .cell{padding:7px 9px}
+  .cell .v{font-size:12px}
+  .note{font-size:11.5px}
 }
-document.querySelectorAll('#tabs button').forEach(function(b,i){b.onclick=function(){render(i)}});
-render(0);})();</script></body></html>
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · same data, different outputs">1장 · 같은 데이터, 다른 출력</p>
+<h1 data-en="Swap the output and four cells move">출력을 갈아 끼우면 네 칸이 함께 움직입니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="어떤 출력 계약을 얹을 것인가"></div>
+
+<div class="stage">
+<svg viewBox="0 0 720 306" role="img" id="fig"
+     aria-label="맨 위에 네 계약에서 바뀌지 않는 입력 표가 있고, 그 아래로 타깃 열, 학습 행의 열쇠, 채점 단위, 서빙 응답의 모양 네 칸이 세로로 이어져 있다. 버튼으로 계약을 바꾸면 상태 계약과 달라지는 칸에 바뀜 표시가 붙는다. 이상 점수 계약에서는 타깃 열과 채점 단위 두 칸이 비어 있다.">
+  <g id="fig-g"></g>
+</svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="the question this contract answers">이 계약이 답하는 질문</div><div class="v" id="q">-</div></div>
+  <div class="cell"><div class="k" data-en="cells that differ from the class contract">상태 계약과 달라지는 칸</div><div class="v" id="d">-</div></div>
+  <div class="cell"><div class="k" data-en="what it does not tell you">이 계약이 말해 주지 않는 것</div><div class="v" id="x">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "ids": ["C101", "C102", "C103", "C104"],
+    "spendPred": [118, 4, 47, -6],
+    "risk": [0.06, 0.71, 0.26, 0.31],
+    "anomaly": [0.12, 0.34, 0.19, 0.88],
+    "listIds": ["2026-03-02", "2026-03-02", "2026-03-02", "2026-03-02"],
+    "sig": {
+      "klass":  ["target_buy01",      "key_customer_monday", "score_per_row_hit",  "api_rows_action"],
+      "amount": ["target_net_gbp",    "key_customer_monday", "score_per_row_dist", "api_rows_spend"],
+      "order":  ["target_buy01_list", "key_list_customer",   "score_per_request",  "api_request_items"],
+      "anom":   ["target_none",       "key_customer_monday", "score_none",         "api_rows_anomaly"]
+    }
+  },
+  "claims": [
+    { "id": "changed_amount",
+      "shown_as": "금액 계약이 상태 계약과 달라지는 칸의 수",
+      "js": "VIZMATH.changedCells(sig.amount, sig.klass)",
+      "ref": "len([1 for i in range(len(sig['amount'])) if sig['amount'][i] != sig['klass'][i]])",
+      "value": 3, "tol": 1e-9, "in_asset": "①③④" },
+    { "id": "changed_order",
+      "shown_as": "순서 계약이 상태 계약과 달라지는 칸의 수",
+      "js": "VIZMATH.changedCells(sig.order, sig.klass)",
+      "ref": "len([1 for i in range(len(sig['order'])) if sig['order'][i] != sig['klass'][i]])",
+      "value": 4, "tol": 1e-9, "in_asset": "①②③④" },
+    { "id": "changed_anom",
+      "shown_as": "이상 점수 계약이 상태 계약과 달라지는 칸의 수",
+      "js": "VIZMATH.changedCells(sig.anom, sig.klass)",
+      "ref": "len([1 for i in range(len(sig['anom'])) if sig['anom'][i] != sig['klass'][i]])",
+      "value": 3, "tol": 1e-9, "in_asset": "①③④" },
+    { "id": "scoring_row",
+      "shown_as": "회귀·분류 계약에서 이 한 벌이 만들어 내는 점수의 개수",
+      "js": "VIZMATH.countRows(ids)",
+      "ref": "len(ids)",
+      "value": 4, "tol": 1e-9, "in_asset": false },
+    { "id": "scoring_request",
+      "shown_as": "순위 계약에서 이 한 벌이 만들어 내는 점수의 개수",
+      "js": "VIZMATH.distinctCount(listIds)",
+      "ref": "len([1 for i in range(len(listIds)) if listIds.index(listIds[i]) == i])",
+      "value": 1, "tol": 1e-9, "in_asset": false },
+    { "id": "risk_top",
+      "shown_as": "이탈 위험 최고값을 가진 고객의 자리 번호(0부터)",
+      "js": "VIZMATH.argmax(risk)",
+      "ref": "[i for i in range(len(risk)) if risk[i] == max(risk)][0]",
+      "value": 1, "tol": 1e-9, "in_asset": "\"customer_id\":\"C102\"" },
+    { "id": "anomaly_top",
+      "shown_as": "이상 점수 최고값을 가진 고객의 자리 번호(0부터)",
+      "js": "VIZMATH.argmax(anomaly)",
+      "ref": "[i for i in range(len(anomaly)) if anomaly[i] == max(anomaly)][0]",
+      "value": 3, "tol": 1e-9, "in_asset": "\"customer_id\":\"C104\"" }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 두 계약의 칸 서명을 나란히 놓고 다른 칸의 수를 센다 */
+  function changedCells(a, b){
+    var n=0;
+    for(var i=0;i<a.length;i++){ if(a[i]!==b[i]) n++; }
+    return n;
+  }
+  /* 행 단위로 채점하면 점수는 행 수만큼 나온다 */
+  function countRows(rows){ return rows.length; }
+  /* 요청 단위로 채점하면 점수는 서로 다른 요청 수만큼 나온다 */
+  function distinctCount(a){
+    var seen=[];
+    for(var i=0;i<a.length;i++){ if(seen.indexOf(a[i])<0) seen.push(a[i]); }
+    return seen.length;
+  }
+  function argmax(a){
+    var k=0;
+    for(var i=1;i<a.length;i++){ if(a[i]>a[k]) k=i; }
+    return k;
+  }
+  return {changedCells:changedCells, countRows:countRows,
+          distinctCount:distinctCount, argmax:argmax};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var IDS=FIX.ids, RISK=FIX.risk, ANOM=FIX.anomaly, SIG=FIX.sig, LIST=FIX.listIds;
+  var NS='http://www.w3.org/2000/svg';
+
+  function el(tag, attrs, text){
+    var e=document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    if(text!==undefined) e.textContent=text;
+    return e;
+  }
+
+  /* 칸 기하 — 모든 상태에서 같다(레이아웃 점프 금지) */
+  var CARD=[{y:86,h:48},{y:140,h:40},{y:186,h:40},{y:232,h:66}];
+  var LABX=20, CONX=190, CARDX=8, CARDW=704;
+
+  var CHAIN=[
+    {n:'①', t:'타깃 열',        s:'원장에서 만드는 정답'},
+    {n:'②', t:'학습 행의 열쇠',  s:'한 행이 무엇인가'},
+    {n:'③', t:'채점 단위',      s:'이 한 벌에서 점수가 몇 번'},
+    {n:'④', t:'서빙 응답의 모양', s:'다른 팀이 받아 가는 것'}
+  ];
+
+  var ROWS4 = '행 ' + VIZMATH.countRows(IDS) + '개';
+  var SCORE_ROW = VIZMATH.countRows(IDS) + '번';
+  var SCORE_REQ = VIZMATH.distinctCount(LIST) + '번';
+  var TOPRISK = IDS[VIZMATH.argmax(RISK)];
+  var TOPANOM = IDS[VIZMATH.argmax(ANOM)];
+
+  var STATES=[
+    { id:'klass', key:'klass', label:'상태', en:'class', base:true,
+      arrow:'상태 계약을 얹으면 (앞 절이 정한 계약)',
+      cells:[
+        {v:'창 안에 구매가 있었는가 — 0 또는 1', c:'ink',
+         s:'원장에서 세면 나옵니다', sc:'green'},
+        {v:'고객 × 월요일', c:'ink', s:ROWS4, sc:'muted'},
+        {v:SCORE_ROW, c:'ink', s:'행마다 맞음·틀림 하나', sc:'muted'},
+        {api:['[ {"customer_id":"C101", "action":"none"},',
+              '  {"customer_id":"C102", "action":"send_coupon"},',
+              '  … 고객 4개 ]'], c:'ink'}
+      ],
+      q:'이 고객은 30일 안에 떠납니까?',
+      d:'기준입니다 — 지금 운영 중인 계약',
+      x:'경계를 넘은 고객 가운데 누구부터 연락할지',
+      story:'앞 절 계약이 그대로 얹힌 상태입니다. 네 칸이 모두 채워져 있습니다 — 정답은 원장에서 세면 나오고, 한 행은 고객 한 명이고, 채점은 행마다 한 번씩 '+SCORE_ROW+' 일어나고, 응답은 고객별 객체 네 개입니다. 다른 세 버튼은 이 계약을 갈아 끼운 결과이고, 상태 계약과 달라지는 칸에는 `바뀜` 표시가 붙습니다.' },
+
+    { id:'amount', key:'amount', label:'금액', en:'amount',
+      arrow:'금액 계약으로 갈아 끼우면',
+      cells:[
+        {v:'창 안 순매출 합계 — GBP', c:'ink',
+         s:'원장에서 더하면 나옵니다', sc:'green'},
+        {v:'고객 × 월요일', c:'ink', s:ROWS4, sc:'muted'},
+        {v:SCORE_ROW, c:'ink', s:'행마다 오차 거리 하나', sc:'muted'},
+        {api:['[ {"customer_id":"C101", "expected_spend_gbp":118.0},',
+              '  {"customer_id":"C102", "expected_spend_gbp":4.0},',
+              '  … 고객 4개 ]'], c:'ink'}
+      ],
+      q:'이 고객은 30일 동안 얼마를 씁니까?',
+      d:'①③④ — 세 칸',
+      x:'누가 떠날지, 그래서 누구에게 쿠폰을 보낼지',
+      story:'타깃 열을 금액으로 바꾸면 ② 한 행의 열쇠는 그대로인데 ③ 채점 방식과 ④ 응답 필드가 함께 바뀝니다. 채점 횟수는 '+SCORE_ROW+'으로 같지만 세는 것이 “맞았나”에서 “얼마나 멀었나”로 달라집니다. 응답에서 `action` 이 빠지고 `expected_spend_gbp` 가 들어옵니다.' },
+
+    { id:'order', key:'order', label:'순서', en:'order',
+      arrow:'순서 계약으로 갈아 끼우면',
+      cells:[
+        {v:'창 안에 구매가 있었는가  +  어느 월요일 목록에 함께 올랐는가', c:'ink',
+         s:'뒤 열은 원장에 없습니다 — 따로 기록해야 합니다', sc:'orange'},
+        {v:'월요일 목록 × 고객', c:'ink', s:'행 4개 (목록 1개 × 고객 4명)', sc:'muted'},
+        {v:SCORE_REQ, c:'ink', s:'목록 하나에 점수 하나', sc:'muted'},
+        {api:['{ "request_id":"2026-03-02-월요일-연락목록",',
+              '  "items":[ {"customer_id":"C102","position":1},',
+              '            … 후보 4개 ] }'], c:'ink'}
+      ],
+      q:'오늘 누구부터 연락합니까? (이탈 위험 순)',
+      d:'①②③④ — 네 칸 전부',
+      x:'1위가 위험한 수준인지, 1위와 2위의 차이가 얼마인지',
+      story:'네 칸이 전부 바뀝니다. ② 가 바뀌는 계약은 이것 하나뿐입니다 — 한 행의 열쇠가 고객에서 `목록 × 고객` 이 되기 때문입니다. 그래서 ③ 도 따라 바뀝니다: 같은 네 명인데 점수가 '+SCORE_ROW+'이 아니라 '+SCORE_REQ+' 나옵니다. 이 계약을 채점하려면 월요일이 여러 번 필요합니다. ④ 는 최상위가 배열에서 객체로 바뀌어, 받아 가는 쪽 코드가 첫 줄부터 달라집니다.' },
+
+    { id:'anom', key:'anom', label:'이상 점수', en:'anomaly score',
+      arrow:'이상 점수 계약으로 갈아 끼우면',
+      cells:[
+        {v:'없습니다', c:'orange',
+         s:'원장에 “평소와 다름” 열이 없습니다', sc:'orange'},
+        {v:'고객 × 월요일', c:'ink', s:ROWS4, sc:'muted'},
+        {v:'이 표만으로는 셀 수 없습니다', c:'orange',
+         s:'① 이 비어 있기 때문입니다', sc:'orange'},
+        {api:['[ {"customer_id":"C104", "anomaly_score":0.88, "review_rank":1},',
+              '  {"customer_id":"C102", "anomaly_score":0.34, "review_rank":2},',
+              '  … 고객 4개 ]'], c:'ink'}
+      ],
+      q:'이 고객은 평소와 다릅니까?',
+      d:'①③④ — 세 칸 (①이 ③을 비웁니다)',
+      x:'맞았는지 틀렸는지 — 견줄 정답 열이 없습니다',
+      story:'앞의 셋과 다른 일이 벌어집니다. ① 이 비어 있고, 그 때문에 ③ 도 비어 있습니다 — 정답 열이 없으면 오차를 셀 대상이 없습니다. 그런데 ② 와 ④ 는 멀쩡히 있습니다. 응답 모양도 있고 화면에 뜨기도 합니다. 순서도 앞의 계약과 다릅니다: 이탈 위험 1위는 '+TOPRISK+' 인데 이상 점수 1위는 '+TOPANOM+' 입니다 — 같은 점수에 이름만 바꿔 붙인 것이 아닙니다. 이상 점수 네 개는 교육용 합성 값입니다.' }
+  ];
+
+  var COL={ink:'var(--viz-ink)', muted:'var(--viz-muted)', green:'var(--viz-green)',
+           orange:'var(--viz-orange)', primary:'var(--viz-primary-deep)'};
+
+  function render(si){
+    var st=STATES[si];
+    var g=document.getElementById('fig-g');
+    g.textContent='';
+
+    /* ── 입력 표 — 네 상태에서 같다 ── */
+    g.appendChild(el('rect',{x:CARDX, y:6, width:CARDW, height:56, rx:3,
+      fill:'var(--viz-cream)', stroke:'var(--viz-hairline)', 'stroke-width':1.4}));
+    g.appendChild(el('text',{x:LABX, y:24, 'font-size':11.5, 'font-weight':800,
+      fill:'var(--viz-muted)'}, '입력 표 — 네 계약에서 바뀌지 않습니다'));
+    g.appendChild(el('rect',{x:520, y:11, width:184, height:18, rx:3,
+      fill:'var(--viz-green-soft)', stroke:'var(--viz-green)', 'stroke-width':1.2}));
+    g.appendChild(el('text',{x:612, y:24, 'font-size':10.5, 'font-weight':800,
+      'text-anchor':'middle', fill:'var(--viz-green)'}, '같은 데이터 · C101~C104'));
+    var chips=[['고객 아이디',86],['마지막 구매 경과일',122],['90일 주문 수',96],
+               ['지난 90일 순매출',104],['배송 지연 건수',100]];
+    var cx=LABX;
+    chips.forEach(function(c){
+      g.appendChild(el('rect',{x:cx, y:36, width:c[1], height:18, rx:3,
+        fill:'var(--viz-paper)', stroke:'var(--viz-faint)', 'stroke-width':1.2}));
+      g.appendChild(el('text',{x:cx+c[1]/2, y:49, 'font-size':10.2, 'font-weight':700,
+        'text-anchor':'middle', fill:'var(--viz-ink-70)'}, c[0]));
+      cx+=c[1]+6;
+    });
+
+    /* ── 계약 화살표 ── */
+    g.appendChild(el('line',{x1:52, y1:62, x2:52, y2:80,
+      stroke:'var(--viz-primary)', 'stroke-width':2}));
+    g.appendChild(el('path',{d:'M52 80 l-5 -9 h10 z', fill:'var(--viz-primary)'}));
+    g.appendChild(el('text',{x:66, y:77, 'font-size':11.5, 'font-weight':800,
+      fill:COL.primary}, st.arrow));
+
+    /* ── 연쇄 네 칸 ── */
+    CARD.forEach(function(box, i){
+      var cell=st.cells[i], meta=CHAIN[i];
+      var changed = !st.base && SIG[st.key][i] !== SIG.klass[i];
+
+      g.appendChild(el('rect',{x:CARDX, y:box.y, width:CARDW, height:box.h, rx:3,
+        fill:'var(--viz-paper)', stroke:'var(--viz-hairline)', 'stroke-width':1.4}));
+      g.appendChild(el('text',{x:LABX, y:box.y+21, 'font-size':12.5, 'font-weight':900,
+        fill:'var(--viz-ink)'}, meta.n + ' ' + meta.t));
+      g.appendChild(el('text',{x:LABX, y:box.y+35, 'font-size':9.8, 'font-weight':700,
+        fill:'var(--viz-muted)'}, meta.s));
+
+      if(changed){
+        g.appendChild(el('rect',{x:142, y:box.y+9, width:38, height:16, rx:3,
+          fill:'var(--viz-ink)'}));
+        g.appendChild(el('text',{x:161, y:box.y+20.5, 'font-size':9.5, 'font-weight':800,
+          'text-anchor':'middle', fill:'var(--viz-paper)'}, '바뀜'));
+      } else if(st.base && i===0){
+        g.appendChild(el('rect',{x:142, y:box.y+9, width:38, height:16, rx:3,
+          fill:'var(--viz-primary-soft)', stroke:'var(--viz-primary)', 'stroke-width':1.2}));
+        g.appendChild(el('text',{x:161, y:box.y+20.5, 'font-size':9.5, 'font-weight':800,
+          'text-anchor':'middle', fill:COL.primary}, '기준'));
+      }
+
+      if(cell.api){
+        cell.api.forEach(function(line, li){
+          g.appendChild(el('text',{x:CONX, y:box.y+22+li*17, 'font-size':10.8,
+            'font-family':'var(--viz-mono)', fill:'var(--viz-ink-70)'}, line));
+        });
+      } else {
+        g.appendChild(el('text',{x:CONX, y:box.y+21, 'font-size':12.5, 'font-weight':800,
+          fill:COL[cell.c]}, cell.v));
+        g.appendChild(el('text',{x:CONX, y:box.y+36, 'font-size':10.5, 'font-weight':700,
+          fill:COL[cell.sc]}, cell.s));
+      }
+
+      /* 칸과 칸을 잇는 연쇄 표시 */
+      if(i<CARD.length-1){
+        g.appendChild(el('line',{x1:88, y1:box.y+box.h, x2:88, y2:CARD[i+1].y,
+          stroke:'var(--viz-faint)', 'stroke-width':1.6}));
+      }
+    });
+
+    document.getElementById('q').textContent=st.q;
+    document.getElementById('d').textContent=st.d;
+    document.getElementById('x').textContent=st.x;
+    document.getElementById('story').textContent=st.story;
+  }
+
+  var t=document.getElementById('tabs');
+  STATES.forEach(function(st, i){
+    var b=document.createElement('button');
+    b.type='button'; b.textContent=st.label; b.setAttribute('data-en', st.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){
+      t.querySelectorAll('button').forEach(function(x, xi){
+        x.setAttribute('aria-pressed', xi===i?'true':'false');
+      });
+      render(i);
+    };
+    t.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

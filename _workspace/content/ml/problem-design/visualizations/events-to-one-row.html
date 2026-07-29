@@ -1,0 +1,173 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Many event rows to one prediction row</title>
+<!-- Purpose: 저장소의 한 줄과 모델의 한 행은 다르다 — 하나의 의사결정에 필요한 이벤트가
+     `대상 × 결정 시점` 열쇠 아래로 모이고, 결정 시점이 그 행을 입력과 타깃으로 가른다.
+     Data: 교육용 고정 운행 1건(합성 — 실제 운행 아님). Seed: n/a(난수 없음).
+
+     v3.1 이관(2026-07-28): frames(webp 2상태) → 경로 A 자체완결 HTML.
+       근거: 축·눈금·스케일이 없는 카드-화살표 도식이고, 카드의 배치 자체가 의미
+       (왼쪽=저장소, 오른쪽=학습 행, 가로 점선=결정 시점)를 나른다.
+       visualization-standard §2 표의 "박스&화살표 = 경로 A"에 해당. 플롯이 아니다.
+
+     이관 시 바꾼 것(§9 "다시 본다"):
+       ① 상태 2개(training-row / serving-row) → 정적 1상태.
+          구 자산의 두 상태는 "하차 뒤 필드가 타깃이 되느냐 금지되느냐"였는데, 그 대비는
+          같은 절의 train-serving-twin-schema 가 available_at 숫자까지 보여 주며 담당한다.
+          한 절에 같은 대비를 두 번 두면 두 번째가 "같은 걸 또"로 읽힌다(§5 정적 1상태 허용).
+          이 자산은 그 앞 단계 — "여러 줄이 한 줄이 된다"만 담당한다.
+       ② 시각을 실습 셀 ml-01-02-field-availability 의 fixture 와 글자 단위로 맞췄다
+          (승차 08:00 / 하차 08:24 / 결제 08:25, 필드명 PULocationID·passenger_count·
+          DOLocationID·total_amount). 구 frames 는 08:12/08:31/08:33 이라 셀·본문과 판본이
+          갈렸다. 본문·자산·셀이 한 판본을 쓰게 하는 것이 이관보다 우선한다.
+       ③ 결정 시점을 가로 점선으로 행을 가로질러 그렸다 — 이 절의 척추("못 하나가 시간축을
+          둘로 가른다")가 그림의 구조 자체가 되게.
+     레거시 소스는 src/events-to-one-row.v2-frames.py.bak 에 보존, frames/*.webp 도 그대로 둔다. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.legend{display:flex;gap:13px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:10px;height:10px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+@media (max-width:430px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .stage{padding:9px}
+  .legend{gap:8px;font-size:11px;margin-bottom:6px}
+}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · prediction unit, target, timing, cost of error">1장 · 예측 단위·타깃·시점·오판 비용</p>
+<h1 data-en="Many stored rows, one prediction row">저장소의 여러 줄이 예측 한 행이 됩니다</h1>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-primary-soft);border:2px solid var(--viz-primary)"></span><span data-en="written into the contract by a person">사람이 계약으로 정한 것</span></span>
+  <span><span class="sq" style="background:var(--viz-green-soft);border:2px solid var(--viz-green)"></span><span data-en="usable as input at 08:00">08:00에 입력으로 쓸 수 있음</span></span>
+  <span><span class="sq" style="background:var(--viz-accent-soft);border:2px solid var(--viz-accent)"></span><span data-en="after the decision time — blocked as input">결정 시점 뒤 · 입력 금지</span></span>
+</div>
+
+<div class="stage">
+<svg viewBox="0 0 720 378" role="img"
+     aria-label="왼쪽에 택시 운행 한 건이 저장소에 남긴 기록이 네 장의 카드(승차 08:00, 주행 중 위치 기록 여러 줄, 하차 08:24, 결제 08:25)로 묶여 있고, 오른쪽에 그것들이 모여 만든 예측 행 한 줄이 있다. 예측 행은 열쇠(운행 아이디 곱하기 승차 08:00), 08:00까지 알 수 있는 입력 두 칸, 가로 점선으로 그은 결정 시점 08:00, 그 뒤에 생긴 값 두 칸, 그리고 그 값으로 만든 타깃 24분 순서로 세로로 쌓여 있다.">
+
+  <text x="6" y="24" font-size="12" font-weight="800" fill="var(--viz-muted)" data-en="what the store keeps — one trip, many rows">저장소가 남긴 것 — 운행 1건, 여러 줄</text>
+  <text x="330" y="24" font-size="12" font-weight="800" fill="var(--viz-muted)" data-en="what the model learns from — one row">모델이 배우는 것 — 한 행</text>
+
+  <!-- ── 왼쪽: 원시 이벤트 4줄 ───────────────────────────────────────── -->
+  <rect x="6" y="44" width="280" height="86" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)" stroke-width="1.4"/>
+  <text x="18" y="64" font-size="12" font-weight="800" fill="var(--viz-ink)" data-en="1  pickup   08:00">① 승차   08:00</text>
+  <rect x="18" y="72" width="256" height="22" rx="3" fill="var(--viz-paper)" stroke="var(--viz-green)" stroke-width="1.6"/>
+  <text x="27" y="87" font-size="11.5" font-weight="700" fill="var(--viz-ink)">PULocationID = 142</text>
+  <rect x="18" y="98" width="256" height="22" rx="3" fill="var(--viz-paper)" stroke="var(--viz-green)" stroke-width="1.6"/>
+  <text x="27" y="113" font-size="11.5" font-weight="700" fill="var(--viz-ink)">passenger_count = 2</text>
+
+  <rect x="6" y="140" width="280" height="52" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)" stroke-width="1.4"/>
+  <text x="18" y="160" font-size="12" font-weight="800" fill="var(--viz-ink)" data-en="2  in transit   08:00 - 08:24">② 주행   08:00 ~ 08:24</text>
+  <text x="18" y="180" font-size="11.5" font-weight="600" fill="var(--viz-muted)" data-en="location pings, many rows">위치 기록 여러 줄</text>
+
+  <rect x="6" y="202" width="280" height="62" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)" stroke-width="1.4"/>
+  <text x="18" y="222" font-size="12" font-weight="800" fill="var(--viz-ink)" data-en="3  dropoff   08:24">③ 하차   08:24</text>
+  <rect x="18" y="230" width="256" height="22" rx="3" fill="var(--viz-paper)" stroke="var(--viz-accent)" stroke-width="1.6"/>
+  <text x="27" y="245" font-size="11.5" font-weight="700" fill="var(--viz-ink)">DOLocationID = 236</text>
+
+  <rect x="6" y="274" width="280" height="62" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)" stroke-width="1.4"/>
+  <text x="18" y="294" font-size="12" font-weight="800" fill="var(--viz-ink)" data-en="4  payment   08:25">④ 결제   08:25</text>
+  <rect x="18" y="302" width="256" height="22" rx="3" fill="var(--viz-paper)" stroke="var(--viz-accent)" stroke-width="1.6"/>
+  <text x="27" y="317" font-size="11.5" font-weight="700" fill="var(--viz-ink)">total_amount = 18.50</text>
+
+  <!-- ── 연결선 ─────────────────────────────────────────────────────── -->
+  <path d="M 286 83 L 322 133" fill="none" stroke="var(--viz-green)" stroke-width="1.8"/>
+  <path d="M 322 133 l -7 -3 l 1 7 z" fill="var(--viz-green)"/>
+  <path d="M 286 109 L 322 159" fill="none" stroke="var(--viz-green)" stroke-width="1.8"/>
+  <path d="M 322 159 l -7 -3 l 1 7 z" fill="var(--viz-green)"/>
+  <path d="M 286 241 L 322 241" fill="none" stroke="var(--viz-accent)" stroke-width="1.8"/>
+  <path d="M 322 241 l -7 -3.5 l 0 7 z" fill="var(--viz-accent)"/>
+  <path d="M 286 313 L 322 267" fill="none" stroke="var(--viz-accent)" stroke-width="1.8"/>
+  <path d="M 322 267 l -6 -4 l -1 7 z" fill="var(--viz-accent)"/>
+
+  <!-- ── 오른쪽: 예측 행 한 줄 ──────────────────────────────────────── -->
+  <rect x="330" y="44" width="384" height="44" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/>
+  <text x="342" y="61" font-size="11" font-weight="800" fill="var(--viz-primary-deep)" data-en="key of the row = target x decision time">행의 열쇠 = 대상 × 결정 시점</text>
+  <text x="342" y="79" font-size="13" font-weight="900" fill="var(--viz-ink)">운행 T-8842 × 승차 08:00</text>
+
+  <rect x="330" y="98" width="384" height="80" rx="3" fill="var(--viz-paper)" stroke="var(--viz-green)" stroke-width="2"/>
+  <text x="342" y="115" font-size="11" font-weight="800" fill="var(--viz-green)" data-en="input — values knowable by 08:00">입력 — 08:00까지 알 수 있는 값</text>
+  <rect x="342" y="122" width="360" height="22" rx="3" fill="var(--viz-green-soft)" stroke="var(--viz-green)" stroke-width="1.2"/>
+  <text x="351" y="137" font-size="11.5" font-weight="700" fill="var(--viz-ink)">PULocationID = 142</text>
+  <rect x="342" y="148" width="360" height="22" rx="3" fill="var(--viz-green-soft)" stroke="var(--viz-green)" stroke-width="1.2"/>
+  <text x="351" y="163" font-size="11.5" font-weight="700" fill="var(--viz-ink)">passenger_count = 2</text>
+
+  <line x1="330" y1="192" x2="714" y2="192" stroke="var(--viz-primary)" stroke-width="2" stroke-dasharray="6 4"/>
+  <rect x="452" y="182" width="140" height="20" rx="3" fill="var(--viz-paper)" stroke="var(--viz-primary)" stroke-width="1.4"/>
+  <text x="522" y="196" font-size="11" font-weight="900" text-anchor="middle" fill="var(--viz-primary-deep)" data-en="decision time 08:00">결정 시점 08:00</text>
+
+  <rect x="330" y="206" width="384" height="80" rx="3" fill="var(--viz-paper)" stroke="var(--viz-accent)" stroke-width="2"/>
+  <text x="342" y="223" font-size="11" font-weight="800" fill="var(--viz-accent)" data-en="created after 08:00 — cannot be an input">08:00 뒤에 생긴 값 — 입력이 될 수 없습니다</text>
+  <rect x="342" y="230" width="360" height="22" rx="3" fill="var(--viz-accent-soft)" stroke="var(--viz-accent)" stroke-width="1.2"/>
+  <text x="351" y="245" font-size="11.5" font-weight="700" fill="var(--viz-ink)">DOLocationID = 236</text>
+  <rect x="342" y="256" width="360" height="22" rx="3" fill="var(--viz-accent-soft)" stroke="var(--viz-accent)" stroke-width="1.2"/>
+  <text x="351" y="271" font-size="11.5" font-weight="700" fill="var(--viz-ink)">total_amount = 18.50</text>
+
+  <path d="M 372 286 L 372 304" fill="none" stroke="var(--viz-primary)" stroke-width="1.8"/>
+  <path d="M 372 306 l -3.5 -7 l 7 0 z" fill="var(--viz-primary)"/>
+
+  <rect x="330" y="306" width="384" height="56" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/>
+  <text x="390" y="324" font-size="11" font-weight="800" fill="var(--viz-primary-deep)" data-en="target — the answer column, training only">타깃 — 정답 칸, 학습에만 있습니다</text>
+  <text x="390" y="344" font-size="13.5" font-weight="900" fill="var(--viz-ink)">duration_minutes = 24</text>
+  <text x="596" y="344" font-size="11" font-weight="700" fill="var(--viz-muted)" data-en="08:24 - 08:00">하차 08:24 − 승차 08:00</text>
+</svg>
+</div>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "pickup": [8, 0],
+    "dropoff": [8, 24],
+    "decision": [8, 0],
+    "fieldTimes": [[8, 0], [8, 0], [8, 24], [8, 25]]
+  },
+  "claims": [
+    { "id": "duration_minutes",
+      "shown_as": "duration_minutes = 24",
+      "js": "VIZMATH.durationMinutes(pickup, dropoff)",
+      "ref": "60*(dropoff[0] - pickup[0]) + (dropoff[1] - pickup[1])",
+      "value": 24, "tol": 1e-12, "in_asset": "duration_minutes = 24" },
+    { "id": "blocked_field_count",
+      "shown_as": "결정 시점 뒤에 생겨 입력이 될 수 없는 필드 수",
+      "js": "VIZMATH.blockedCount(fieldTimes, decision)",
+      "ref": "len(fieldTimes) - len([t for t in fieldTimes if 60*t[0] + t[1] <= 60*decision[0] + decision[1]])",
+      "value": 2, "tol": 1e-12, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  function toMinutes(hm){ return hm[0]*60 + hm[1]; }
+  /* 타깃 = 하차 시각 − 승차 시각 (분) */
+  function durationMinutes(pickup, dropoff){
+    return toMinutes(dropoff) - toMinutes(pickup);
+  }
+  /* 결정 시점보다 늦게 생기는 필드 수 */
+  function blockedCount(fieldTimes, decision){
+    var d=toMinutes(decision), n=0;
+    for(var i=0;i<fieldTimes.length;i++){ if(toMinutes(fieldTimes[i]) > d) n++; }
+    return n;
+  }
+  return {toMinutes:toMinutes, durationMinutes:durationMinutes, blockedCount:blockedCount};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+</body></html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The day the policy changes — rule vs model</title>
+<!-- Purpose: 판단 기준이 이미 확정된 문제에 모델을 얹으면, 모델이 아무리 잘 배웠어도
+     기준이 바뀌는 날 구조적으로 틀린다는 것을 한 화면에서 보게 한다.
+     Data: 교육용 고정 주문 12건(합성). Seed: n/a — 난수 없음.
+     v3.1 이관(2026-07-28): frames(webp 3상태) → 경로 A 자체완결 HTML.
+       판정 격자 + 경계선 주석이라 자유 배치가 본질 → 경로 A(플롯 아님).
+     이관 시 바꾼 것(§9 "다시 본다"):
+       ① 표를 금액 오름차순으로 고정하고, 규칙 경계(파랑 실선)와 모델이 배운 경계(붉은 파선)를
+          행 사이에 그렸다. 두 선 사이 띠 = 모델이 틀리는 구간이며, 띠 안 행 수가 곧 오답 수다.
+          구 frames는 행마다 체크/엑스만 있어서 "왜 하필 저 행들이 틀리는가"가 보이지 않았다.
+       ② 자산 안 텍스트를 한국어로(2026-07-28 규율). 영어 원문은 data-en 에 보존.
+       ③ 색 의미를 1절과 통일: primary = 사람이 쓴 판단 기준(규칙), accent = 학습이 만들어 낸 것(모델).
+          판정 맞음/틀림은 green/orange 로 분리해 열 정체성 색과 겹치지 않게 했다.
+     데이터(주문 12건·경계 3종·모델 경계 5만)는 구 frames 그대로 보존.
+     레거시 소스는 src/rule-vs-model-policy-change.v2-frames.py.bak 에 보존. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:13px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:10px;height:10px;display:inline-block;margin-right:4px}
+.legend .ln{width:16px;height:0;display:inline-block;margin-right:4px;vertical-align:middle}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · does this problem need machine learning">1장 · 이 문제에 기계학습이 필요한가</p>
+<h1 data-en="The day the policy changes">정책이 바뀌는 날, 규칙과 모델</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="무료 배송 정책 버전"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-primary-soft);border:2px solid var(--viz-primary-deep)"></span><span data-en="rule — written by a person">규칙 · 사람이 씀</span></span>
+  <span><span class="sq" style="background:var(--viz-accent-soft);border:2px solid var(--viz-accent)"></span><span data-en="model — produced by training">모델 · 학습이 만듦</span></span>
+  <span><span class="sq" style="background:var(--viz-green)"></span><span data-en="decision correct">판정 맞음</span></span>
+  <span><span class="sq" style="background:var(--viz-orange)"></span><span data-en="decision wrong">판정 틀림</span></span>
+</div>
+
+<div class="stage">
+<svg viewBox="0 0 720 402" role="img" id="fig"
+     aria-label="주문 12건을 금액 오름차순으로 세운 표. 각 행에 지금 정책의 정답과 규칙 판정, 모델 판정이 있다. 규칙이 쓰는 경계는 파란 실선, 모델이 배운 5만 원 경계는 붉은 파선으로 행 사이에 그려지고, 두 선 사이 띠 안의 행에서만 모델이 틀린다.">
+  <!-- 열 머리 칩 -->
+  <rect x="344" y="4" width="120" height="18" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary-deep)" stroke-width="1"/>
+  <text x="404" y="17" font-size="10" font-weight="800" text-anchor="middle" fill="var(--viz-primary-deep)"
+        data-en="judgement rule · written by a person">판단 기준 · 사람이 씀</text>
+  <rect x="475" y="4" width="120" height="18" rx="3" fill="var(--viz-accent-soft)" stroke="var(--viz-accent)" stroke-width="1"/>
+  <text x="535" y="17" font-size="10" font-weight="800" text-anchor="middle" fill="var(--viz-accent)"
+        data-en="judgement rule · made by training">판단 기준 · 학습이 만듦</text>
+
+  <!-- 표 머리 -->
+  <text x="102" y="42" font-size="12" font-weight="800" text-anchor="middle" fill="var(--viz-ink)" data-en="order amount (KRW)">주문 금액 (원)</text>
+  <text x="257" y="42" font-size="12" font-weight="800" text-anchor="middle" fill="var(--viz-ink)" data-en="correct answer under the current policy">지금 정책의 정답</text>
+  <text x="404" y="42" font-size="12" font-weight="800" text-anchor="middle" fill="var(--viz-primary-deep)" data-en="rule">규칙</text>
+  <text x="535" y="42" font-size="12" font-weight="800" text-anchor="middle" fill="var(--viz-accent)" data-en="model (trained on v1)">모델 (v1로 학습)</text>
+  <line x1="28" y1="50" x2="600" y2="50" stroke="var(--viz-ink)" stroke-width="1.8"/>
+
+  <g id="band"></g>
+  <g id="rows"></g>
+  <g id="lines"></g>
+</svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="rule — wrong decisions">규칙 오답</div><div class="v" id="rw" style="color:var(--viz-green)">-</div></div>
+  <div class="cell"><div class="k" data-en="model — wrong decisions">모델 오답</div><div class="v" id="mw">-</div></div>
+  <div class="cell"><div class="k" data-en="what it takes to fix">고치는 데 드는 일</div><div class="v" id="fx" style="font-size:12.5px;font-weight:700;line-height:1.4">-</div></div>
+</div>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "orders": [12000, 28000, 31000, 42000, 49000, 50000, 55000, 62000, 68000, 71000, 88000, 120000],
+    "modelThreshold": 50000,
+    "thresholds": [50000, 30000, 70000]
+  },
+  "claims": [
+    { "id": "model_wrong_v1",
+      "shown_as": "모델 오답 건수 (정책 v1)",
+      "js": "VIZMATH.wrongCount(orders, thresholds[0], modelThreshold)",
+      "ref": "len([a for a in orders if min(thresholds[0], modelThreshold) <= a < max(thresholds[0], modelThreshold)])",
+      "value": 0, "tol": 1e-12, "in_asset": false },
+    { "id": "model_wrong_v2",
+      "shown_as": "모델 오답 건수 (정책 v2)",
+      "js": "VIZMATH.wrongCount(orders, thresholds[1], modelThreshold)",
+      "ref": "len([a for a in orders if min(thresholds[1], modelThreshold) <= a < max(thresholds[1], modelThreshold)])",
+      "value": 3, "tol": 1e-12, "in_asset": false },
+    { "id": "model_wrong_v3",
+      "shown_as": "모델 오답 건수 (정책 v3)",
+      "js": "VIZMATH.wrongCount(orders, thresholds[2], modelThreshold)",
+      "ref": "len([a for a in orders if min(thresholds[2], modelThreshold) <= a < max(thresholds[2], modelThreshold)])",
+      "value": 4, "tol": 1e-12, "in_asset": false },
+    { "id": "free_count_v2",
+      "shown_as": "정책 v2에서 무료 배송인 주문 수",
+      "js": "VIZMATH.freeCount(orders, thresholds[1])",
+      "ref": "len(orders) - len([a for a in orders if a < thresholds[1]])",
+      "value": 10, "tol": 1e-12, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 어떤 경계로 판정하느냐(decide)와 지금 정책의 정답(truth)이 갈리는 주문 수 */
+  function wrongCount(orders, truthThreshold, decideThreshold){
+    var n=0;
+    for(var i=0;i<orders.length;i++){
+      var truth = orders[i] >= truthThreshold;
+      var said  = orders[i] >= decideThreshold;
+      if(truth !== said) n++;
+    }
+    return n;
+  }
+  function freeCount(orders, threshold){
+    var n=0;
+    for(var i=0;i<orders.length;i++){ if(orders[i] >= threshold) n++; }
+    return n;
+  }
+  return {wrongCount:wrongCount, freeCount:freeCount};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var ORDERS=FIX.orders, MODEL=FIX.modelThreshold;
+  var STATES=[
+    {id:'policy-v1', label:'정책 v1 (5만 원)', en:'policy v1 (KRW 50,000)', t:FIX.thresholds[0]},
+    {id:'policy-v2', label:'정책 v2 (3만 원)', en:'policy v2 (KRW 30,000)', t:FIX.thresholds[1]},
+    {id:'policy-v3', label:'정책 v3 (7만 원)', en:'policy v3 (KRW 70,000)', t:FIX.thresholds[2]}
+  ];
+  var X_AMT=165, X_ANS=257, X_RULE=404, X_MODEL=535;
+  var ROW_H=26, Y0=68, N=ORDERS.length;
+  var NS='http://www.w3.org/2000/svg';
+
+  function el(tag, attrs, text){
+    var e=document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    if(text!==undefined) e.textContent=text;
+    return e;
+  }
+  function won(v){ return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  /* 행 k 와 k+1 사이의 y — 금액 오름차순이므로 경계는 항상 행 사이에 놓인다 */
+  function gapY(threshold){
+    var k=0;
+    while(k<N && ORDERS[k]<threshold) k++;
+    return Y0 + k*ROW_H - ROW_H/2;
+  }
+  function mark(g, cx, cy, ok){
+    var c = ok ? 'var(--viz-green)' : 'var(--viz-orange)';
+    if(ok){
+      g.appendChild(el('path',{d:'M '+(cx-6)+' '+cy+' L '+(cx-1.5)+' '+(cy+5)+' L '+(cx+6.5)+' '+(cy-6),
+        fill:'none', stroke:c, 'stroke-width':2.6, 'stroke-linecap':'round', 'stroke-linejoin':'round'}));
+    } else {
+      g.appendChild(el('path',{d:'M '+(cx-5.5)+' '+(cy-5.5)+' L '+(cx+5.5)+' '+(cy+5.5)+
+        ' M '+(cx-5.5)+' '+(cy+5.5)+' L '+(cx+5.5)+' '+(cy-5.5),
+        fill:'none', stroke:c, 'stroke-width':2.6, 'stroke-linecap':'round'}));
+    }
+  }
+
+  function render(i){
+    var st=STATES[i], t=st.t;
+    var rows=document.getElementById('rows');
+    var band=document.getElementById('band');
+    var lines=document.getElementById('lines');
+    rows.textContent=''; band.textContent=''; lines.textContent='';
+
+    var ruleY=gapY(t), modelY=gapY(MODEL);
+    var top=Math.min(ruleY, modelY), bot=Math.max(ruleY, modelY);
+
+    /* 모델이 틀리는 띠 — 두 경계 사이 */
+    if(bot-top > 1){
+      band.appendChild(el('rect',{x:28, y:top, width:572, height:(bot-top),
+        fill:'var(--viz-accent-soft)'}));
+    }
+
+    for(var k=0;k<N;k++){
+      var cy=Y0+k*ROW_H, amt=ORDERS[k];
+      if(k%2===1) rows.appendChild(el('rect',{x:28, y:cy-ROW_H/2, width:572, height:ROW_H,
+        fill:'var(--viz-cream)', opacity:'.55'}));
+      var truth = amt>=t, said = amt>=MODEL;
+      rows.appendChild(el('text',{x:X_AMT, y:cy+4, 'font-size':12.5, 'font-weight':700,
+        'text-anchor':'end', fill:'var(--viz-ink)', 'font-variant-numeric':'tabular-nums'}, won(amt)));
+      rows.appendChild(el('text',{x:X_ANS, y:cy+4, 'font-size':12, 'text-anchor':'middle',
+        fill: truth ? 'var(--viz-ink)' : 'var(--viz-muted)',
+        'font-weight': truth ? 700 : 500}, truth ? '무료' : '3,000원'));
+      mark(rows, X_RULE, cy, true);      /* 규칙은 언제나 지금 정책을 그대로 적용한다 */
+      mark(rows, X_MODEL, cy, truth===said);
+    }
+
+    var bottom=Y0+(N-1)*ROW_H+ROW_H/2;
+    rows.appendChild(el('line',{x1:28, y1:bottom, x2:600, y2:bottom,
+      stroke:'var(--viz-hairline)', 'stroke-width':1}));
+
+    /* 경계선 두 개 */
+    lines.appendChild(el('line',{x1:28, y1:ruleY, x2:606, y2:ruleY,
+      stroke:'var(--viz-primary-deep)', 'stroke-width':2.2}));
+    lines.appendChild(el('text',{x:612, y:ruleY+4, 'font-size':10.5, 'font-weight':800,
+      fill:'var(--viz-primary-deep)'}, '규칙이 쓰는 경계 ' + won(t)));
+    lines.appendChild(el('line',{x1:28, y1:modelY, x2:606, y2:modelY,
+      stroke:'var(--viz-accent)', 'stroke-width':2.2, 'stroke-dasharray':'6 4'}));
+    lines.appendChild(el('text',{x:612, y:modelY+(ruleY===modelY?15:4), 'font-size':10.5,
+      'font-weight':800, fill:'var(--viz-accent)'}, '모델이 배운 경계 50,000'));
+
+    var wrong=VIZMATH.wrongCount(ORDERS, t, MODEL);
+    if(wrong>0){
+      /* 띠 왼쪽 여백에만 놓는다 — 금액은 x=165 에 오른쪽 정렬이라 x<110 은 항상 비어 있다 */
+      lines.appendChild(el('rect',{x:32, y:top+5, width:76, height:16, rx:3,
+        fill:'var(--viz-paper)', stroke:'var(--viz-accent)', 'stroke-width':1}));
+      lines.appendChild(el('text',{x:70, y:top+16.5, 'font-size':9.5, 'font-weight':800,
+        'text-anchor':'middle', fill:'var(--viz-accent)'}, '모델 오답 ' + wrong + '건'));
+    }
+
+    document.getElementById('rw').textContent='0건';
+    var mw=document.getElementById('mw');
+    mw.textContent=wrong+'건';
+    mw.style.color = wrong>0 ? 'var(--viz-orange)' : 'var(--viz-green)';
+    document.getElementById('fx').textContent = (t===MODEL)
+      ? '아직 정책을 바꾸지 않은 상태입니다'
+      : '규칙: 숫자 하나 수정 · 모델: 새 라벨 수집 → 재학습 → 검증';
+
+    var btns=document.querySelectorAll('#tabs button');
+    for(var b=0;b<btns.length;b++) btns[b].setAttribute('aria-pressed', b===i?'true':'false');
+  }
+
+  var tabs=document.getElementById('tabs');
+  STATES.forEach(function(s, i){
+    var b=document.createElement('button');
+    b.textContent=s.label; b.setAttribute('data-en', s.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

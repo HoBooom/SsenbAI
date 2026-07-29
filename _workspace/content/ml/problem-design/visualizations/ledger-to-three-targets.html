@@ -1,0 +1,303 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>One ledger, two observable targets and one derived order</title>
+<!-- Purpose: 같은 거래 원장에서 회귀 타깃(금액)과 분류 타깃(0/1)은 창 안의 사건을 세면 그대로 나오지만,
+     순위 열은 원장 어디에도 없다 — 무엇으로 줄을 세울지 사람이 고른 뒤에야 생긴다.
+     Data: 실습 셀 ml-01-03-three-targets 의 fixture 와 동일한 결과가 나오도록 짠 교육용 합성 원장.
+       C101 120 / C102 0 / C103 45 / C104 -10 GBP, 구매 여부 1 / 0 / 1 / 1,
+       금액 내림차순 순서 C101 > C103 > C102 > C104 — 셀 출력 세 줄과 글자 그대로 같다.
+       C104 의 -70 은 기준일 이전 주문(+90)에 대한 반품이라 창 안 순매출을 음수로 만든다.
+     Seed: n/a — 난수 없음.
+     v3.1 이관(2026-07-29): frames(webp 3상태) → 경로 A 자체완결 HTML.
+       사건 표식·창 음영·타깃 열의 자유 배치가 본질이고 날짜 축은 눈금 다섯 개의 표시일 뿐
+       데이터 플롯이 아니므로 경로 A. (같은 레슨 3절 observation-prediction-timeline 과 같은 판단)
+     이관 시 바꾼 것(§9 "다시 본다"):
+       ① 구 자산은 고객 C1~C4 에 자체 값을 썼고 순위 상태에서 'C3 는 후보 집합이 아니라 제외'라는
+          화면 밖 규칙으로 결론을 갈랐다. 실습 셀 fixture 로 갈아 끼우고, 순위 상태의 논지를
+          **'원장에 그 열이 없다'** 로 바꿨다 — 제외 규칙 없이 원장 자체로 결론이 난다.
+       ② 표를 오른쪽 별도 패널에서 각 고객 레인 끝 칸으로 옮겼다. 원장 → 타깃의 대응이 한 줄 안에서 읽힌다.
+       ③ 반품을 별도 색으로 칠하지 않는다 — 반품도 원장에 적힌 데이터이므로 ink 다.
+          상태가 세는 사건만 계약 색(primary)으로 테두리를 두른다. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:13px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:10px;height:10px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13px;font-weight:800;line-height:1.4}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (max-width:470px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .stage{padding:9px}
+  .legend{gap:8px;font-size:11px}
+  .readout{grid-template-columns:1fr;gap:6px}
+  .cell{padding:7px 9px}
+  .cell .v{font-size:12px}
+  .note{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · regression, classification, ranking">1장 · 회귀·분류·순위</p>
+<h1 data-en="Two targets are read off the ledger; the order is not">원장에서 바로 읽히는 열과 그렇지 않은 열</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="원장에서 만들 열"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span><span data-en="30-day window fixed by the contract">계약이 정한 30일 창</span></span>
+  <span><span class="sq" style="background:var(--viz-paper);border:1px solid var(--viz-ink)"></span><span data-en="ledger event (purchase or return)">원장 사건 (구매·반품)</span></span>
+  <span><span class="sq" style="background:var(--viz-green-soft);border:1px solid var(--viz-green)"></span><span data-en="confirmed target value">확정된 정답 값</span></span>
+</div>
+
+<div class="stage">
+<svg viewBox="0 0 720 250" role="img" id="fig"
+     aria-label="고객 네 명의 거래 원장 타임라인. 기준일에서 30일 뒤까지가 계약이 정한 창으로 칠해져 있고, 창 안의 사건만 타깃 계산에 들어간다. 오른쪽 끝 칸에는 상태에 따라 순매출 금액, 구매 여부 0과 1, 또는 순서가 표시된다. 순서 상태에서는 그 칸이 원장에서 관찰된 값이 아니라는 표시가 함께 나온다.">
+  <g id="fig-g"></g>
+</svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="column name">만들려는 열</div><div class="v" id="col">-</div></div>
+  <div class="cell"><div class="k" data-en="how the value is produced">이 값은 어떻게 나옵니까</div><div class="v" id="how">-</div></div>
+  <div class="cell"><div class="k" data-en="does the ledger contain it?">원장에 있습니까</div><div class="v" id="has">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "ids": ["C101", "C102", "C103", "C104"],
+    "events": [
+      [[-18, 50], [8, 120]],
+      [[-10, 40]],
+      [[-22, 70], [12, 45]],
+      [[-6, 90], [6, 60], [20, -70]]
+    ],
+    "window": 30
+  },
+  "claims": [
+    { "id": "net_c101",
+      "shown_as": "C101 의 창 안 순매출 (GBP)",
+      "js": "VIZMATH.net(events[0], window)",
+      "ref": "sum([e[1] for e in events[0]]) - sum([e[1] for e in events[0] if e[0] <= 0])",
+      "value": 120, "tol": 1e-9, "in_asset": true },
+    { "id": "net_c102",
+      "shown_as": "C102 의 창 안 순매출 (GBP)",
+      "js": "VIZMATH.net(events[1], window)",
+      "ref": "sum([e[1] for e in events[1]]) - sum([e[1] for e in events[1] if e[0] <= 0])",
+      "value": 0, "tol": 1e-9, "in_asset": true },
+    { "id": "net_c103",
+      "shown_as": "C103 의 창 안 순매출 (GBP)",
+      "js": "VIZMATH.net(events[2], window)",
+      "ref": "sum([e[1] for e in events[2]]) - sum([e[1] for e in events[2] if e[0] <= 0])",
+      "value": 45, "tol": 1e-9, "in_asset": true },
+    { "id": "net_c104",
+      "shown_as": "C104 의 창 안 순매출 (GBP) — 반품이 섞여 음수가 된다",
+      "js": "VIZMATH.net(events[3], window)",
+      "ref": "sum([e[1] for e in events[3]]) - sum([e[1] for e in events[3] if e[0] <= 0])",
+      "value": -10, "tol": 1e-9, "in_asset": true },
+    { "id": "bought_c104",
+      "shown_as": "C104 의 구매 여부 — 순매출이 음수여도 1 이다",
+      "js": "VIZMATH.bought(events[3], window)",
+      "ref": "int(max([0] + [e[1] for e in events[3] if 0 < e[0] <= window]) > 0)",
+      "value": 1, "tol": 1e-9, "in_asset": true },
+    { "id": "bought_c102",
+      "shown_as": "C102 의 구매 여부 — 창 안에 사건이 없다",
+      "js": "VIZMATH.bought(events[1], window)",
+      "ref": "int(max([0] + [e[1] for e in events[1] if 0 < e[0] <= window]) > 0)",
+      "value": 0, "tol": 1e-9, "in_asset": true },
+    { "id": "rank_pos_c104",
+      "shown_as": "금액으로 줄을 세웠을 때 C104 앞에 서는 고객 수",
+      "js": "VIZMATH.order(events, window)[3]",
+      "ref": "len([j for j in range(len(ids)) if (sum([e[1] for e in events[j] if 0 < e[0] <= window])) > (sum([e[1] for e in events[3] if 0 < e[0] <= window]))])",
+      "value": 3, "tol": 1e-9, "in_asset": true }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 창 안(기준일 다음날부터 30일까지) 사건 금액의 합 = 회귀 타깃 */
+  function net(evts, w){
+    var s=0;
+    for(var i=0;i<evts.length;i++){ var d=evts[i][0]; if(d>0 && d<=w) s+=evts[i][1]; }
+    return s;
+  }
+  /* 창 안에 금액이 양수인 사건이 하나라도 있으면 1 = 분류 타깃 */
+  function bought(evts, w){
+    for(var i=0;i<evts.length;i++){ var d=evts[i][0]; if(d>0 && d<=w && evts[i][1]>0) return 1; }
+    return 0;
+  }
+  /* 금액 내림차순으로 줄을 세웠을 때 각 고객이 몇 번째인지(0부터) — 동률은 원래 자리 순서 */
+  function order(allEvts, w){
+    var nets=[], idx=[];
+    for(var i=0;i<allEvts.length;i++){ nets.push(net(allEvts[i], w)); idx.push(i); }
+    idx.sort(function(a,b){ return nets[b]-nets[a] || a-b; });
+    var pos=[];
+    for(var k=0;k<idx.length;k++) pos[idx[k]]=k;
+    return pos;
+  }
+  return {net:net, bought:bought, order:order};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var IDS=FIX.ids, EV=FIX.events, WIN=FIX.window;
+  var NS='http://www.w3.org/2000/svg';
+  var TL0=64, TL1=500, DMIN=-30, DMAX=30;
+  var LANE=[62, 96, 130, 164];
+  var COLX=548;
+
+  function X(d){ return TL0 + (d-DMIN)/(DMAX-DMIN)*(TL1-TL0); }
+  function el(tag, attrs, text){
+    var e=document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    if(text!==undefined) e.textContent=text;
+    return e;
+  }
+
+  var STATES=[
+    { id:'net', label:'순매출 금액', en:'net spend',
+      col:'net_spend (GBP)',
+      how:'창 안 사건 금액을 모두 더합니다',
+      has:'있습니다 — 세면 나옵니다',
+      story:'창 안의 구매와 반품을 모두 더한 값입니다. C104 는 창 안에서 60 을 사고, 기준일 이전 주문(+90)에 대한 반품 70 이 창 안에 찍혀 순매출이 -10 이 됩니다. 금액은 반품까지 반영하므로 음수가 될 수 있습니다.' },
+    { id:'bought', label:'구매 여부', en:'purchased or not',
+      col:'made_purchase (0/1)',
+      how:'창 안에 구매 사건이 하나라도 있으면 1',
+      has:'있습니다 — 세면 나옵니다',
+      story:'같은 창을 보면서 금액 대신 사건의 유무만 셉니다. C104 는 순매출이 -10 인데도 구매 여부는 1 입니다 — 반품은 금액을 깎지만 구매가 있었다는 사실을 지우지 못합니다. 두 타깃이 서로 바꿔 쓸 수 없다는 것이 이 한 줄에서 보입니다.' },
+    { id:'order', label:'순서 만들기', en:'deriving an order',
+      col:'순서 — 원장에 없는 열',
+      how:'무엇으로 줄을 세울지 사람이 고른 뒤에 계산합니다',
+      has:'없습니다 — 관찰이 아니라 파생입니다',
+      story:'원장을 아무리 뒤져도 “누구부터”라는 열은 나오지 않습니다. 여기서는 금액을 기준으로 줄을 세웠고, 그 결과 C104 가 꼴찌가 됩니다 — 반품을 했을 뿐 구매는 한 고객인데도 그렇습니다. 기준을 이탈 위험으로 바꾸면 순서도 통째로 바뀝니다. 순서는 원장이 아니라 고른 기준이 만듭니다.' }
+  ];
+
+  function render(si){
+    var st=STATES[si];
+    var g=document.getElementById('fig-g');
+    g.textContent='';
+
+    /* 계약이 정한 30일 창 */
+    g.appendChild(el('rect',{x:X(0), y:40, width:X(WIN)-X(0), height:146,
+      fill:'var(--viz-primary-soft)', stroke:'none'}));
+    g.appendChild(el('text',{x:(X(0)+X(WIN))/2, y:34, 'font-size':10.5, 'font-weight':800,
+      'text-anchor':'middle', fill:'var(--viz-primary-deep)'}, '계약이 정한 30일 창'));
+    g.appendChild(el('line',{x1:X(0), y1:34, x2:X(0), y2:196,
+      stroke:'var(--viz-primary)', 'stroke-width':2, 'stroke-dasharray':'4 3'}));
+    g.appendChild(el('text',{x:X(0), y:212, 'font-size':10.5, 'font-weight':800,
+      'text-anchor':'middle', fill:'var(--viz-primary-deep)'}, '기준일 (월) 09:00'));
+
+    /* 원장 제목 · 타깃 열 제목 */
+    g.appendChild(el('text',{x:8, y:22, 'font-size':11.5, 'font-weight':800,
+      fill:'var(--viz-muted)'}, '거래 원장 · 기준일로부터 며칠'));
+    g.appendChild(el('text',{x:COLX, y:22, 'font-size':11.5, 'font-weight':800,
+      fill: st.id==='order' ? 'var(--viz-accent)' : 'var(--viz-green)'}, st.col));
+
+    /* 레인 */
+    var pos = VIZMATH.order(EV, WIN);
+    IDS.forEach(function(id, i){
+      var y=LANE[i];
+      g.appendChild(el('line',{x1:TL0, y1:y, x2:TL1, y2:y,
+        stroke:'var(--viz-hairline)', 'stroke-width':1.6}));
+      g.appendChild(el('text',{x:TL0-10, y:y+4, 'font-size':12, 'font-weight':800,
+        'text-anchor':'end', fill:'var(--viz-ink)'}, id));
+
+      EV[i].forEach(function(e){
+        var d=e[0], amt=e[1];
+        var inWin = (d>0 && d<=WIN);
+        /* 이 상태가 실제로 세는 사건만 계약 색으로 두른다.
+           구매 여부는 양수 사건만 세고, 금액과 순서(금액 기준 정렬)는 창 안 사건을 모두 센다. */
+        var counted = inWin && (st.id==='bought' ? amt>0 : true);
+        var stroke = counted ? 'var(--viz-primary)' : 'var(--viz-faint)';
+        var fill = counted ? 'var(--viz-paper)' : 'var(--viz-cream)';
+        var tcol = inWin ? 'var(--viz-ink)' : 'var(--viz-faint)';
+        g.appendChild(el('rect',{x:X(d)-18, y:y-11, width:36, height:22, rx:3,
+          fill:fill, stroke:stroke, 'stroke-width': counted?1.8:1.2}));
+        g.appendChild(el('text',{x:X(d), y:y+4, 'font-size':10.5, 'font-weight':800,
+          'text-anchor':'middle', 'font-variant-numeric':'tabular-nums',
+          fill:tcol}, (amt>0?'+':'')+amt));
+      });
+
+      /* 오른쪽 끝 칸 = 이 상태가 만드는 열의 값 */
+      var val, vcol, vbg, vbd;
+      if(st.id==='net'){ val = VIZMATH.net(EV[i], WIN) + ''; }
+      else if(st.id==='bought'){ val = VIZMATH.bought(EV[i], WIN) + ''; }
+      else { val = (pos[i]+1) + '번째'; }
+      if(st.id==='order'){ vcol='var(--viz-accent)'; vbg='var(--viz-accent-soft)'; vbd='var(--viz-accent)'; }
+      else { vcol='var(--viz-green)'; vbg='var(--viz-green-soft)'; vbd='var(--viz-green)'; }
+      g.appendChild(el('rect',{x:COLX, y:y-13, width:86, height:26, rx:3,
+        fill:vbg, stroke:vbd, 'stroke-width':1.4}));
+      g.appendChild(el('text',{x:COLX+43, y:y+5, 'font-size':13, 'font-weight':900,
+        'text-anchor':'middle', 'font-variant-numeric':'tabular-nums', fill:vcol}, val));
+    });
+
+    /* 날짜 축 */
+    g.appendChild(el('line',{x1:TL0, y1:196, x2:TL1, y2:196,
+      stroke:'var(--viz-ink)', 'stroke-width':1.6}));
+    [-30,-15,0,15,30].forEach(function(d){
+      g.appendChild(el('line',{x1:X(d), y1:196, x2:X(d), y2:201,
+        stroke:'var(--viz-ink)', 'stroke-width':1.2}));
+      if(d!==0){
+        g.appendChild(el('text',{x:X(d), y:212, 'font-size':10, 'font-weight':700,
+          'text-anchor':'middle', fill:'var(--viz-muted)'}, (d>0?'+':'')+d));
+      }
+    });
+
+    /* 순서 상태에서만 — 이 칸이 원장에서 온 것이 아님을 화면에 적는다 */
+    if(st.id==='order'){
+      g.appendChild(el('text',{x:COLX, y:236, 'font-size':10.5, 'font-weight':800,
+        fill:'var(--viz-accent)'}, '정렬 기준: 금액 (사람이 고름)'));
+    } else {
+      g.appendChild(el('text',{x:COLX, y:236, 'font-size':10.5, 'font-weight':800,
+        fill:'var(--viz-green)'}, '창 안 사건에서 계산됨'));
+    }
+
+    document.getElementById('col').textContent=st.col;
+    document.getElementById('how').textContent=st.how;
+    document.getElementById('has').textContent=st.has;
+    document.getElementById('story').textContent=st.story;
+  }
+
+  var t=document.getElementById('tabs');
+  STATES.forEach(function(st, i){
+    var b=document.createElement('button');
+    b.type='button'; b.textContent=st.label; b.setAttribute('data-en', st.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){
+      t.querySelectorAll('button').forEach(function(x, xi){
+        x.setAttribute('aria-pressed', xi===i?'true':'false');
+      });
+      render(i);
+    };
+    t.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

@@ -1,45 +1,251 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Label maturity board</title><style>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Label maturity board</title>
+<!-- Purpose: 라벨은 계산값이 아니라 시간과 예외 규칙을 통과한 결과다. 예측창이 닫히지 않은 행은
+     '이탈 아님(0)'이 아니라 '아직 모름'이고, 그 둘을 섞으면 최근 데이터의 이탈률이 낮게 나온다.
+     품질 오류로 뺀 행은 시간이 지나도 확정되지 않는다.
+     Data: 교육용 고정 고객 6명(합성 — 실제 고객 아님). Seed: n/a(난수 없음).
+     v3.1 전면 재저작(2026-07-28): 구 자산은 영문 라벨에 날짜가 없었고("as-of D+1"), 카드가
+     보류인 이유가 화면에 없었으며 viz-math 선언이 없었다. 이제 각 카드가 기준일·창 종료일과
+     기준일 눈금 막대를 함께 보여 주므로, 왜 이 칸에 있는지가 그림 안에서 닫힌다.
+     경로 A — 카드 격자(플롯 아님). 좁은 폭에서 1열로 접히도록 auto-fit 격자를 썼다. -->
+<style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
---viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
 --viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
---viz-purple:#7a4fd0;--viz-green:#1f9d76;
---viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
-font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
-.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
-.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
-svg{width:100%;height:auto;display:block;overflow:visible}
-.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.steps .lb{font-size:11.5px;font-weight:800;color:var(--viz-ink-70)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+/* 세 칸(확정·보류·제외)은 항상 나란히 — auto-fit 로 두면 중간 폭에서 2열이 되어 셋째 칸이
+   아래로 떨어지고 높이가 튄다(500px 에서 858px 측정). 아주 좁은 폭에서만 1열로 접는다. */
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.col h2{font-size:11.5px;font-weight:900;margin:0 0 6px;letter-spacing:.02em}
+.card{border:1.6px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);
+padding:7px 9px 9px;margin-bottom:7px;background:var(--viz-paper)}
+.card .hd{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.card .id{font-size:12px;font-weight:900}
+.card .dt{font-size:10.5px;font-weight:700;color:var(--viz-muted);
+font-variant-numeric:tabular-nums}
+.card .verdict{font-size:11px;font-weight:800;margin-top:5px;line-height:1.35}
+.track{position:relative;height:11px;margin-top:6px;background:var(--viz-cream);
+border:1px solid var(--viz-hairline);border-radius:2px}
+.win{position:absolute;top:1px;bottom:1px;border-radius:1px}
+.asof{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--viz-primary)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
-.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
-.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
-.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-</style></head><body><div class="steps" id="tabs" role="group"></div>
-<div class="stage"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px" id="cols"></div></div>
-<p class="note" id="story"></p>
-<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
-var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
-t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
-t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
-(function(){
-var ITEMS=[["normal trip 19min","ok"],["window not finished","pending"],["no dropoff event","bad"],["negative duration","bad"],["640min outlier","bad"],["duplicate rows","bad"]];
-var MATURE=[1,3,7];
-tabs(["as-of D+1","as-of D+3","as-of D+7"],render);
-function card(t,sub,color){return '<div style="border:1.6px solid '+color+';border-radius:4px;padding:8px;margin-bottom:6px;font-size:11.5px"><b>'+t+'</b><br><span style="color:var(--viz-muted)">'+sub+'</span></div>'}
-function render(mi){var d=MATURE[mi];var cols=[[],[],[]];
- ITEMS.forEach(function(it){
-  if(it[1]==='bad')cols[2].push(card(it[0],'quality error - EXCLUDED, never auto-confirms','var(--viz-orange)'));
-  else if(it[1]==='pending'&&d<3)cols[1].push(card(it[0],'still inside window - HOLD','var(--viz-primary)'));
-  else cols[0].push(card(it[0],'confirmed after window closed','var(--viz-green)'));});
- var names=['CONFIRMED','HOLD','EXCLUDED'],colors=['var(--viz-green)','var(--viz-primary)','var(--viz-orange)'];
- document.getElementById('cols').innerHTML=cols.map(function(c,i){
-  return '<div><div style="font-size:11px;font-weight:900;color:'+colors[i]+';margin-bottom:6px">'+names[i]+' ('+c.length+')</div>'+c.join('')+'</div>'}).join('');
- document.getElementById('story').textContent='Move the as-of date: only immature-but-valid rows migrate to CONFIRMED. Quality errors stay EXCLUDED forever - a blank is \'unknown\', never \'0\'.';}
-render(0);})();</script></body></html>
+.cell .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+/* 좁은 폭(개념 pane 최소 30%)에서 1열로 접히면 세로로 폭발하므로 그때만 압축한다 —
+   max_height_px 는 고정 높이라 좁은 폭의 최대치가 모든 폭의 높이가 된다. */
+@media (max-width:430px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .stage{padding:9px}
+  .cols{grid-template-columns:1fr;gap:7px}
+  .col h2{font-size:10.5px;margin-bottom:4px}
+  .card{padding:5px 7px 6px;margin-bottom:5px}
+  .card .id{font-size:11.5px}
+  .card .dt{font-size:10px}
+  .card .verdict{font-size:10.5px;margin-top:3px}
+  .track{height:9px;margin-top:4px}
+  .readout{grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px}
+  .cell{padding:7px 8px}
+  .cell .v{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · prediction unit, target, timing, cost of error">1장 · 예측 단위·타깃·시점·오판 비용</p>
+<h1 data-en="Zero and not-yet-known are different">‘이탈 아님’과 ‘아직 모름’은 다릅니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="데이터 마감일">
+  <span class="lb" data-en="data as-of date">데이터 마감일</span>
+</div>
+
+<div class="stage">
+  <div class="cols" id="cols"></div>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="churn rate from confirmed rows only">이탈률 · 확정 행만</div><div class="v" id="r1" style="color:var(--viz-green)">-</div></div>
+  <div class="cell"><div class="k" data-en="churn rate if holds are filled with 0">이탈률 · 보류를 0으로</div><div class="v" id="r2" style="color:var(--viz-orange)">-</div></div>
+  <div class="cell"><div class="k" data-en="confirmed / hold / excluded">확정 · 보류 · 제외</div><div class="v" id="r3" style="font-size:15px">-</div></div>
+</div>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "t0Days":  [5, 12, 26, 40, 19, 33],
+    "labels":  [0, 1, 1, 0, 0, 0],
+    "valid":   [1, 1, 1, 1, 0, 0],
+    "windowDays": 30,
+    "asofDays": [46, 60, 79]
+  },
+  "claims": [
+    { "id": "confirmed_asof1",
+      "shown_as": "기준일 2월 15일의 확정 행 수",
+      "js": "VIZMATH.confirmedCount(t0Days, valid, windowDays, asofDays[0])",
+      "ref": "len([i for i in range(len(t0Days)) if valid[i] == 1]) - len([i for i in range(len(t0Days)) if valid[i] == 1 and t0Days[i] > asofDays[0] - windowDays])",
+      "value": 2, "tol": 1e-12, "in_asset": false },
+    { "id": "confirmed_asof2",
+      "shown_as": "기준일 3월 1일의 확정 행 수",
+      "js": "VIZMATH.confirmedCount(t0Days, valid, windowDays, asofDays[1])",
+      "ref": "len([i for i in range(len(t0Days)) if valid[i] == 1]) - len([i for i in range(len(t0Days)) if valid[i] == 1 and t0Days[i] > asofDays[1] - windowDays])",
+      "value": 3, "tol": 1e-12, "in_asset": false },
+    { "id": "confirmed_asof3",
+      "shown_as": "기준일 3월 20일의 확정 행 수",
+      "js": "VIZMATH.confirmedCount(t0Days, valid, windowDays, asofDays[2])",
+      "ref": "len([i for i in range(len(t0Days)) if valid[i] == 1]) - len([i for i in range(len(t0Days)) if valid[i] == 1 and t0Days[i] > asofDays[2] - windowDays])",
+      "value": 4, "tol": 1e-12, "in_asset": false },
+    { "id": "excluded_count",
+      "shown_as": "품질 규칙으로 제외한 행 수",
+      "js": "VIZMATH.excludedCount(valid)",
+      "ref": "len(valid) - sum(valid)",
+      "value": 2, "tol": 1e-12, "in_asset": false },
+    { "id": "rate_honest_asof1",
+      "shown_as": "기준일 2월 15일 · 확정 행만으로 계산한 이탈률",
+      "js": "VIZMATH.churnRateConfirmed(t0Days, labels, valid, windowDays, asofDays[0])",
+      "ref": "1 - Rational(len([i for i in range(len(t0Days)) if valid[i] == 1 and t0Days[i] + windowDays <= asofDays[0] and labels[i] == 0]), len([i for i in range(len(t0Days)) if valid[i] == 1 and t0Days[i] + windowDays <= asofDays[0]]))",
+      "value": 0.5, "tol": 1e-12, "in_asset": false },
+    { "id": "rate_zerofill_asof1",
+      "shown_as": "기준일 2월 15일 · 보류를 0으로 채웠을 때의 이탈률",
+      "js": "VIZMATH.churnRateZeroFill(t0Days, labels, valid, windowDays, asofDays[0])",
+      "ref": "Rational(sum([labels[i] for i in range(len(t0Days)) if valid[i] == 1 and t0Days[i] + windowDays <= asofDays[0]]), len([i for i in range(len(t0Days)) if valid[i] == 1 and t0Days[i] <= asofDays[0]]))",
+      "value": 0.25, "tol": 1e-12, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 예측창이 닫힌 유효 행 = 정답을 확정할 수 있는 행 */
+  function isConfirmed(t0, window_, asof){ return t0 + window_ <= asof; }
+  function confirmedCount(t0s, valid, window_, asof){
+    var n=0;
+    for(var i=0;i<t0s.length;i++){ if(valid[i]===1 && isConfirmed(t0s[i], window_, asof)) n++; }
+    return n;
+  }
+  /* 유효 행인데 창이 아직 안 닫힌 것 = 보류 */
+  function holdCount(t0s, valid, window_, asof){
+    var n=0;
+    for(var i=0;i<t0s.length;i++){
+      if(valid[i]===1 && t0s[i] <= asof && !isConfirmed(t0s[i], window_, asof)) n++;
+    }
+    return n;
+  }
+  function excludedCount(valid){
+    var n=0;
+    for(var i=0;i<valid.length;i++){ if(valid[i]!==1) n++; }
+    return n;
+  }
+  function churnSum(t0s, labels, valid, window_, asof){
+    var s=0;
+    for(var i=0;i<t0s.length;i++){
+      if(valid[i]===1 && isConfirmed(t0s[i], window_, asof)) s+=labels[i];
+    }
+    return s;
+  }
+  /* 확정 행만으로 계산한 이탈률 */
+  function churnRateConfirmed(t0s, labels, valid, window_, asof){
+    var c=confirmedCount(t0s, valid, window_, asof);
+    return c===0 ? 0 : churnSum(t0s, labels, valid, window_, asof)/c;
+  }
+  /* 보류 행을 '이탈 아님(0)'으로 채웠을 때의 이탈률 */
+  function churnRateZeroFill(t0s, labels, valid, window_, asof){
+    var d=confirmedCount(t0s, valid, window_, asof) + holdCount(t0s, valid, window_, asof);
+    return d===0 ? 0 : churnSum(t0s, labels, valid, window_, asof)/d;
+  }
+  return {isConfirmed:isConfirmed, confirmedCount:confirmedCount, holdCount:holdCount,
+          excludedCount:excludedCount, churnSum:churnSum,
+          churnRateConfirmed:churnRateConfirmed, churnRateZeroFill:churnRateZeroFill};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var T0=FIX.t0Days, LAB=FIX.labels, VAL=FIX.valid, W=FIX.windowDays, ASOF=FIX.asofDays;
+
+  var NAMES=['C-101','C-118','C-204','C-233','C-140','C-262'];
+  /* [2R] 기준일을 2026년 실제 월요일로 맞췄다 — 계약 A 가 '매주 월요일 09:00'인데
+     1R 의 1/06·1/13 은 화요일이었다. 1/05·1/12·1/19·1/26·2/02·2/09 는 모두 월요일이다. */
+  var DATE = {5:'1/05', 12:'1/12', 26:'1/26', 40:'2/09', 19:'1/19', 33:'2/02',
+              35:'2/04', 42:'2/11', 56:'2/25', 70:'3/11', 49:'2/18', 63:'3/04'};
+  var ASOF_LABEL=['2월 15일','3월 1일','3월 20일'];
+  var ASOF_EN=['as-of Feb 15','as-of Mar 1','as-of Mar 20'];
+  var EXCL_REASON=['', '', '', '', '사내 테스트 계정', '같은 사람이 두 줄'];
+
+  var LO=1, HI=85;                       /* 눈금 막대의 날짜 범위 */
+  function pct(d){ return ((d-LO)/(HI-LO)*100).toFixed(1); }
+
+  function card(i, kind, asof){
+    var col = kind==='confirmed' ? 'var(--viz-green)'
+            : kind==='hold' ? 'var(--viz-orange)' : 'var(--viz-accent)';
+    var verdict = kind==='confirmed'
+        ? (LAB[i]===1 ? '정답 = 이탈(1)' : '정답 = 이탈 아님(0)')
+        : kind==='hold' ? '아직 모름 — 창이 안 닫혔습니다'
+        : '제외 — ' + EXCL_REASON[i];
+    var win = kind==='excluded' ? 'var(--viz-accent-soft)'
+            : kind==='hold' ? 'var(--viz-orange-soft)' : 'var(--viz-green-soft)';
+    return '<div class="card" style="border-color:'+col+'">'
+      + '<div class="hd"><span class="id">고객 '+NAMES[i]+'</span>'
+      + '<span class="dt">기준일 '+DATE[T0[i]]+' → 창 종료 '+DATE[T0[i]+W]+'</span></div>'
+      + '<div class="track"><div class="win" style="left:'+pct(T0[i])+'%;width:'
+        + ((W/(HI-LO))*100).toFixed(1)+'%;background:'+win+';border:1px solid '+col+'"></div>'
+      + '<div class="asof" style="left:'+pct(asof)+'%"></div></div>'
+      + '<div class="verdict" style="color:'+col+'">'+verdict+'</div></div>';
+  }
+
+  function render(si){
+    var asof=ASOF[si];
+    var groups={confirmed:[], hold:[], excluded:[]};
+    for(var i=0;i<T0.length;i++){
+      var kind = VAL[i]!==1 ? 'excluded'
+               : (VIZMATH.isConfirmed(T0[i], W, asof) ? 'confirmed' : 'hold');
+      groups[kind].push(card(i, kind, asof));
+    }
+    var titles=[['확정','confirmed','var(--viz-green)','confirmed'],
+                ['보류 — 아직 모름','hold','var(--viz-orange)','hold'],
+                ['제외 — 품질 규칙','excluded','var(--viz-accent)','excluded']];
+    document.getElementById('cols').innerHTML = titles.map(function(t){
+      return '<div class="col"><h2 style="color:'+t[2]+'">'+t[0]+' ('+groups[t[1]].length+')</h2>'
+           + (groups[t[1]].join('') || '<div class="card" style="border-style:dashed">'
+              + '<div class="hd"><span class="dt">없습니다</span></div></div>') + '</div>';
+    }).join('');
+
+    var r1=VIZMATH.churnRateConfirmed(T0, LAB, VAL, W, asof);
+    var r2=VIZMATH.churnRateZeroFill(T0, LAB, VAL, W, asof);
+    document.getElementById('r1').textContent=r1.toFixed(2);
+    document.getElementById('r2').textContent=r2.toFixed(2);
+    document.getElementById('r3').textContent =
+      groups.confirmed.length+' · '+groups.hold.length+' · '+groups.excluded.length;
+
+    var btns=document.querySelectorAll('#tabs button');
+    for(var b=0;b<btns.length;b++) btns[b].setAttribute('aria-pressed', b===si?'true':'false');
+  }
+
+  var tabs=document.getElementById('tabs');
+  ASOF_LABEL.forEach(function(l, i){
+    var b=document.createElement('button');
+    b.textContent=l; b.setAttribute('data-en', ASOF_EN[i]);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

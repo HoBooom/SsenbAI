@@ -1,0 +1,337 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Train / serving twin schema</title>
+<!-- Purpose: 학습 행(과거)과 서빙 요청(지금)의 특징 영역은 필드 단위로 같아야 하고, 타깃은
+     학습 행에만 있다. 학습 파일에 열이 있다고 해서 입력으로 고르면, 가용 시각이 결정 시각보다
+     늦은 열은 서빙 요청에서 채울 수가 없어 연결이 끊긴다.
+     Data: 교육용 고정 운행 2건(합성 — 실제 운행 아님). Seed: n/a(난수 없음).
+
+     v3.1 이관(2026-07-28): frames(webp 2상태) → 경로 A 자체완결 HTML.
+       근거: 열×행 격자 + 세로 연결선 + 절단 표식이다. 축·눈금·스케일이 없고 배치가 곧 의미다
+       (같은 x 좌표에 있으면 같은 필드). visualization-standard §2 "격자·상태 비교 = 경로 A".
+
+     이관 시 바꾼 것(§9 "다시 본다"):
+       ① 가용 시각을 실습 셀 ml-01-02-field-availability 와 일치시켰다
+          (DOLocationID 08:24 · total_amount 08:25, 결정 08:00). 구 frames 는 08:31/08:33 이었다.
+       ② 필드명을 셀과 글자 단위로 통일(dropoff_zone → DOLocationID, pickup_zone → PULocationID,
+          recent_zone_vol 삭제). 본문 표·자산·셀이 한 판본을 쓰게 하는 것이 우선이다.
+       ③ 색을 이 절의 문법으로 재배정: green = 지금 쓸 수 있음 / accent = 계약이 막음 /
+          primary = 사람이 계약으로 정한 것(결정 시각·타깃). 구 frames 는 파랑/주황 2색뿐이라
+          "타깃"과 "정상 특징"이 같은 색이었다.
+       ④ 절단 이유를 화면에 숫자로 남겼다 — `가용 08:24 > 결정 08:00`. 구 frames 는 avail 시각만
+          적고 비교 대상을 적지 않아 "왜 끊기는가"가 그림에서 닫히지 않았다.
+       ⑤ [2R 2026-07-28] **열쇠 열과 특징 열을 갈랐다.** 1R 은 trip_id·decision_time 을 특징 영역
+          안에 초록(=쓸 수 있음)으로 넣어 readout 이 '특징 열 4개'를 띄웠는데, 같은 절 앞의
+          events-to-one-row 는 그 둘을 파란 '행의 열쇠'로 두고 입력은 두 칸이라고 가르친다.
+          같은 문자열이 두 자산에서 다른 색·다른 역할을 갖고 있었고, 학습자에게는 "운행 ID 가
+          모델 입력"으로 읽혔다(식별자를 특징으로 넣는 입문자 대표 실수). 이제 왼쪽 두 칸은
+          파란 '열쇠 — 어느 행인가' 괄호 안에 있고 입력이 아니라고 화면에 적힌다.
+     레거시 소스는 src/train-serving-twin-schema.v2-frames.py.bak 에 보존. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:13px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:10px;height:10px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+/* 좁은 폭에서만 압축 — max_height_px 는 고정 높이라 좁은 폭의 최대치가 모든 폭의 높이가 된다. */
+@media (max-width:430px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .stage{padding:9px}
+  .legend{gap:8px;font-size:11px;margin-bottom:6px}
+  .readout{grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px}
+  .cell{padding:7px 8px}
+  .cell .v{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · prediction unit, target, timing, cost of error">1장 · 예측 단위·타깃·시점·오판 비용</p>
+<h1 data-en="Twin schema — the training row and the serving request">학습 행과 서빙 요청은 쌍둥이여야 합니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="입력으로 고른 필드"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-primary-soft);border:2px solid var(--viz-primary)"></span><span data-en="key / target — set by a person, not an input">열쇠와 타깃 · 사람이 정한 것, 입력 아님</span></span>
+  <span><span class="sq" style="background:var(--viz-green-soft);border:2px solid var(--viz-green)"></span><span data-en="feature — usable at the decision time">특징 · 결정 시각에 쓸 수 있음</span></span>
+  <span><span class="sq" style="background:var(--viz-accent-soft);border:2px solid var(--viz-accent)"></span><span data-en="blocked by the contract — available too late">계약이 막음 · 가용 시각이 늦음</span></span>
+</div>
+
+<div class="stage">
+<svg viewBox="0 0 720 322" role="img" id="fig"
+     aria-label="위아래 두 줄의 격자. 위는 과거의 학습 행, 아래는 지금 들어온 서빙 요청이고, 같은 열이 같은 필드다. 왼쪽 두 칸은 파란 열쇠 영역으로 어느 행인지를 가리킬 뿐 입력이 아니고, 그 오른쪽이 특징 영역, 세로 점선 오른쪽이 타깃이다. 타깃은 학습 행에만 값이 있다. 입력으로 고른 필드를 바꾸면 가용 시각이 결정 시각보다 늦은 열이 특징 영역에 나타나고, 그 열은 서빙 요청 칸이 물음표가 되며 두 행을 잇는 세로선이 가위표로 끊긴다.">
+  <text x="20" y="16" font-size="11" font-weight="700" fill="var(--viz-muted)" data-en="decision time = 08:00">결정 시각 = 08:00</text>
+  <g id="grid"></g>
+</svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="key columns">열쇠 열</div><div class="v" id="nk" style="font-size:13px;line-height:1.35">-</div></div>
+  <div class="cell"><div class="k" data-en="feature columns">특징 열</div><div class="v" id="nf">-</div></div>
+  <div class="cell"><div class="k" data-en="columns the contract blocks">계약이 막는 열</div><div class="v" id="nb">-</div></div>
+  <div class="cell"><div class="k" data-en="can this serving request be built">서빙 요청을 만들 수 있습니까</div><div class="v" id="ok" style="font-size:13px;line-height:1.35">-</div></div>
+</div>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "decision": [8, 0],
+    "alignedFeatureTimes": [[8, 0], [8, 0]],
+    "violationFeatureTimes": [[8, 0], [8, 0], [8, 24], [8, 25]]
+  },
+  "claims": [
+    { "id": "blocked_aligned",
+      "shown_as": "일치 상태에서 계약이 막는 특징 열 수",
+      "js": "VIZMATH.blockedCount(alignedFeatureTimes, decision)",
+      "ref": "len([t for t in alignedFeatureTimes if not (60*t[0] + t[1] <= 60*decision[0] + decision[1])])",
+      "value": 0, "tol": 1e-12, "in_asset": false },
+    { "id": "blocked_violation",
+      "shown_as": "시점 위반 상태에서 계약이 막는 특징 열 수",
+      "js": "VIZMATH.blockedCount(violationFeatureTimes, decision)",
+      "ref": "len(violationFeatureTimes) - len([t for t in violationFeatureTimes if 60*t[0] + t[1] <= 60*decision[0] + decision[1]])",
+      "value": 2, "tol": 1e-12, "in_asset": false },
+    { "id": "usable_violation",
+      "shown_as": "시점 위반 상태에서 그래도 쓸 수 있는 특징 열 수",
+      "js": "violationFeatureTimes.length - VIZMATH.blockedCount(violationFeatureTimes, decision)",
+      "ref": "len([t for t in violationFeatureTimes if 60*(decision[0] - t[0]) + (decision[1] - t[1]) >= 0])",
+      "value": 2, "tol": 1e-12, "in_asset": false },
+    { "id": "lateness_minutes",
+      "shown_as": "가장 늦게 도착하는 필드가 결정 시각보다 늦는 정도(분)",
+      "js": "VIZMATH.maxLateness(violationFeatureTimes, decision)",
+      "ref": "max([60*(t[0] - decision[0]) + (t[1] - decision[1]) for t in violationFeatureTimes])",
+      "value": 25, "tol": 1e-12, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  function toMinutes(hm){ return hm[0]*60 + hm[1]; }
+  /* 가용 시각이 결정 시각보다 늦은 특징 열 수 = 계약이 막는 열 */
+  function blockedCount(times, decision){
+    var d=toMinutes(decision), n=0;
+    for(var i=0;i<times.length;i++){ if(toMinutes(times[i]) > d) n++; }
+    return n;
+  }
+  /* 가장 늦게 도착하는 필드가 결정 시각을 얼마나 넘기는가 */
+  function maxLateness(times, decision){
+    var d=toMinutes(decision), m=-Infinity;
+    for(var i=0;i<times.length;i++){ var v=toMinutes(times[i]); if(v>m) m=v; }
+    return m - d;
+  }
+  return {toMinutes:toMinutes, blockedCount:blockedCount, maxLateness:maxLateness};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var DEC=FIX.decision, DECM=VIZMATH.toMinutes(DEC);
+  var NS='http://www.w3.org/2000/svg';
+
+  /* 열쇠 열 — 어느 행인지를 가리킬 뿐 모델 입력이 아니다 */
+  var KEYCOLS=[
+    ['trip_id',       'T-8842', 'T-9107'],
+    ['decision_time', '08:00',  '08:00']
+  ];
+  /* 특징 열 — [이름, 학습 행 값, 서빙 요청 값, 가용 시각] */
+  var FEAT_OK=[
+    ['PULocationID',    '142', '142', [8,0]],
+    ['passenger_count', '2',   '3',   [8,0]]
+  ];
+  var FEAT_LATE=[
+    ['DOLocationID',  '236',   '?', [8,24]],
+    ['total_amount',  '18.50', '?', [8,25]]
+  ];
+  var TARGET=['duration_minutes', '24', '아직 없음'];
+
+  var STATES=[
+    {id:'aligned', label:'일치', en:'aligned', feats:FEAT_OK},
+    {id:'time-violation', label:'시점 위반', en:'time violation', feats:FEAT_OK.concat(FEAT_LATE)}
+  ];
+
+  var X0=96, X1=700, GAP=8, SEP_KEY=22, SEP_TGT=26;
+  var TR_TOP=66, SV_TOP=216, CELL_H=50;
+
+  function el(tag, attrs, text){
+    var e=document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    if(text!==undefined) e.textContent=text;
+    return e;
+  }
+  function hm(t){ return (t[0]<10?'0':'')+t[0]+':'+(t[1]<10?'0':'')+t[1]; }
+  function splitName(name){
+    var i=name.indexOf('_');
+    if(i<0 || name.length<=12) return [name];
+    return [name.slice(0, i+1), name.slice(i+1)];
+  }
+  function cell(g, cx, cw, top, small, value, ec, fc, vcol){
+    g.appendChild(el('rect',{x:cx-cw/2, y:top, width:cw, height:CELL_H, rx:3,
+      fill:fc, stroke:ec, 'stroke-width':2}));
+    g.appendChild(el('text',{x:cx, y:top+17, 'font-size':10, 'font-weight':700,
+      'text-anchor':'middle', fill:'var(--viz-muted)'}, small));
+    g.appendChild(el('text',{x:cx, y:top+37, 'font-size':12.5, 'font-weight':900,
+      'text-anchor':'middle', fill:vcol||'var(--viz-ink)'}, value));
+  }
+  function bracket(g, x1, x2, label, sub){
+    g.appendChild(el('path',{d:'M '+x1+' 40 L '+x1+' 34 L '+x2+' 34 L '+x2+' 40',
+      fill:'none', stroke:'var(--viz-primary)', 'stroke-width':1.4}));
+    /* 제목이 위, 부제가 아래(괄호에 가깝게) — 읽는 순서와 맞춘다 */
+    g.appendChild(el('text',{x:(x1+x2)/2, y:18, 'font-size':10.5, 'font-weight':800,
+      'text-anchor':'middle', fill:'var(--viz-primary-deep)'}, label));
+    if(sub){
+      g.appendChild(el('text',{x:(x1+x2)/2, y:30, 'font-size':9.5, 'font-weight':700,
+        'text-anchor':'middle', fill:'var(--viz-muted)'}, sub));
+    }
+  }
+
+  function render(si){
+    var st=STATES[si], feats=st.feats, nk=KEYCOLS.length, nf=feats.length;
+    var g=document.getElementById('grid');
+    g.textContent='';
+
+    var usable=X1-X0;
+    var slots=nk+nf+1;
+    var cw=(usable - SEP_KEY - SEP_TGT - (nk-1)*GAP - (nf-1)*GAP) / slots;
+
+    var xs=[];
+    for(var i=0;i<nk;i++) xs.push(X0 + cw/2 + i*(cw+GAP));
+    var featStart=xs[nk-1] + cw/2 + SEP_KEY;
+    for(var j=0;j<nf;j++) xs.push(featStart + cw/2 + j*(cw+GAP));
+    var divX=xs[xs.length-1] + cw/2 + SEP_TGT/2;
+    var tgtX=divX + SEP_TGT/2 + cw/2;
+    var hdrFs = nf>2 ? 9.5 : 11;
+
+    /* 행 이름 */
+    g.appendChild(el('text',{x:20, y:TR_TOP+20, 'font-size':11.5, 'font-weight':800,
+      fill:'var(--viz-ink)'}, '학습 행'));
+    g.appendChild(el('text',{x:20, y:TR_TOP+36, 'font-size':10.5, 'font-weight':600,
+      fill:'var(--viz-muted)'}, '(과거)'));
+    g.appendChild(el('text',{x:20, y:SV_TOP+20, 'font-size':11.5, 'font-weight':800,
+      fill:'var(--viz-ink)'}, '서빙 요청'));
+    g.appendChild(el('text',{x:20, y:SV_TOP+36, 'font-size':10.5, 'font-weight':600,
+      fill:'var(--viz-muted)'}, '(지금)'));
+
+    /* 영역 괄호 셋 */
+    bracket(g, X0, xs[nk-1]+cw/2, '열쇠 — 어느 행인가', '입력이 아닙니다');
+    bracket(g, featStart, xs[xs.length-1]+cw/2, '특징 영역 — 두 행이 같아야 합니다', null);
+    g.appendChild(el('text',{x:tgtX, y:18, 'font-size':10.5, 'font-weight':800,
+      'text-anchor':'middle', fill:'var(--viz-primary-deep)'}, '타깃'));
+    g.appendChild(el('text',{x:tgtX, y:30, 'font-size':9.5, 'font-weight':700,
+      'text-anchor':'middle', fill:'var(--viz-muted)'}, '학습 행에만'));
+
+    /* 세로 구분선 — 특징 영역과 타깃 사이 */
+    g.appendChild(el('line',{x1:divX, y1:42, x2:divX, y2:304,
+      stroke:'var(--viz-primary)', 'stroke-width':1.8, 'stroke-dasharray':'6 5'}));
+
+    /* 열쇠 열 */
+    for(var k=0;k<nk;k++){
+      var kc=KEYCOLS[k], kx=xs[k], parts=splitName(kc[0]);
+      for(var p=0;p<parts.length;p++){
+        g.appendChild(el('text',{x:kx, y:(parts.length===1?56:49+p*11), 'font-size':hdrFs,
+          'font-weight':800, 'text-anchor':'middle', fill:'var(--viz-primary-deep)'}, parts[p]));
+      }
+      cell(g, kx, cw, TR_TOP, '학습', kc[1], 'var(--viz-primary)', 'var(--viz-primary-soft)');
+      cell(g, kx, cw, SV_TOP, '서빙', kc[2], 'var(--viz-primary)', 'var(--viz-primary-soft)');
+      g.appendChild(el('line',{x1:kx, y1:TR_TOP+CELL_H, x2:kx, y2:SV_TOP,
+        stroke:'var(--viz-primary)', 'stroke-width':1.6, 'stroke-dasharray':'2 4'}));
+    }
+
+    /* 특징 열 */
+    var blocked=0;
+    for(var c=0;c<nf;c++){
+      var f=feats[c], cx=xs[nk+c];
+      var late=VIZMATH.toMinutes(f[3]) > DECM;
+      if(late) blocked++;
+      var ec = late ? 'var(--viz-accent)' : 'var(--viz-green)';
+      var fc = late ? 'var(--viz-accent-soft)' : 'var(--viz-green-soft)';
+      var parts2=splitName(f[0]);
+      for(var q=0;q<parts2.length;q++){
+        g.appendChild(el('text',{x:cx, y:(parts2.length===1?56:49+q*11), 'font-size':hdrFs,
+          'font-weight':800, 'text-anchor':'middle',
+          fill: late ? 'var(--viz-accent)' : 'var(--viz-ink)'}, parts2[q]));
+      }
+      cell(g, cx, cw, TR_TOP, '학습', f[1], ec, fc);
+      cell(g, cx, cw, SV_TOP, '서빙', f[2], ec,
+           late ? 'var(--viz-paper)' : fc,
+           late ? 'var(--viz-accent)' : 'var(--viz-ink)');
+
+      var yTop=TR_TOP+CELL_H, yBot=SV_TOP, my=(yTop+yBot)/2;
+      if(late){
+        g.appendChild(el('line',{x1:cx, y1:yTop, x2:cx, y2:yBot,
+          stroke:'var(--viz-accent)', 'stroke-width':2, 'stroke-dasharray':'4 4'}));
+        g.appendChild(el('path',{d:'M '+(cx-11)+' '+(my-11)+' L '+(cx+11)+' '+(my+11)+
+          ' M '+(cx-11)+' '+(my+11)+' L '+(cx+11)+' '+(my-11),
+          fill:'none', stroke:'var(--viz-accent)', 'stroke-width':3.2, 'stroke-linecap':'round'}));
+        g.appendChild(el('text',{x:cx, y:my+30, 'font-size':9.5, 'font-weight':800,
+          'text-anchor':'middle', fill:'var(--viz-accent)'}, '시점 위반'));
+        g.appendChild(el('text',{x:cx, y:SV_TOP+CELL_H+16, 'font-size':9.5, 'font-weight':800,
+          'text-anchor':'middle', fill:'var(--viz-accent)'}, '가용 '+hm(f[3])));
+        g.appendChild(el('text',{x:cx, y:SV_TOP+CELL_H+28, 'font-size':9.5, 'font-weight':800,
+          'text-anchor':'middle', fill:'var(--viz-accent)'}, '> 결정 '+hm(DEC)));
+      } else {
+        g.appendChild(el('line',{x1:cx, y1:yTop, x2:cx, y2:yBot,
+          stroke:'var(--viz-green)', 'stroke-width':2.2}));
+      }
+    }
+
+    /* 타깃 열 */
+    g.appendChild(el('text',{x:tgtX, y:56, 'font-size':hdrFs, 'font-weight':800,
+      'text-anchor':'middle', fill:'var(--viz-primary-deep)'}, TARGET[0]));
+    cell(g, tgtX, cw, TR_TOP, '학습', TARGET[1], 'var(--viz-primary)', 'var(--viz-primary-soft)');
+    g.appendChild(el('rect',{x:tgtX-cw/2, y:SV_TOP, width:cw, height:CELL_H, rx:3,
+      fill:'var(--viz-paper)', stroke:'var(--viz-faint)', 'stroke-width':2,
+      'stroke-dasharray':'4 4'}));
+    g.appendChild(el('text',{x:tgtX, y:SV_TOP+17, 'font-size':10, 'font-weight':700,
+      'text-anchor':'middle', fill:'var(--viz-muted)'}, '서빙'));
+    g.appendChild(el('text',{x:tgtX, y:SV_TOP+37, 'font-size':11.5, 'font-weight':800,
+      'text-anchor':'middle', fill:'var(--viz-muted)'}, TARGET[2]));
+
+    document.getElementById('nk').textContent=nk+'개 · 입력이 아닙니다';
+    document.getElementById('nf').textContent=nf+'개';
+    var nb=document.getElementById('nb');
+    nb.textContent=blocked+'개';
+    nb.style.color = blocked>0 ? 'var(--viz-accent)' : 'var(--viz-green)';
+    var okEl=document.getElementById('ok');
+    okEl.textContent = blocked>0
+      ? '만들 수 없습니다 — 08:00에 채울 값이 없습니다'
+      : '만들 수 있습니다';
+    okEl.style.color = blocked>0 ? 'var(--viz-accent)' : 'var(--viz-green)';
+
+    var btns=document.querySelectorAll('#tabs button');
+    for(var b=0;b<btns.length;b++) btns[b].setAttribute('aria-pressed', b===si?'true':'false');
+  }
+
+  var tabs=document.getElementById('tabs');
+  STATES.forEach(function(s, i){
+    var b=document.createElement('button');
+    b.textContent=s.label; b.setAttribute('data-en', s.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

@@ -1,55 +1,249 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Observation to prediction timeline</title><style>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Observation window, prediction window, arrival delay</title>
+<!-- Purpose: 결정 시점 t0 를 박으면 시간축이 둘로 갈리고, 앞쪽 질문은 "일어났는가"가 아니라
+     "그때 도착해 있었는가"라는 것. 사건 시각과 도착 시각이 다르면 같은 사건이 학습 표에는
+     들어가고 운영 요청에는 없다.
+     Data: 교육용 고정 이벤트 6건(합성 — 실제 로그 아님). Seed: n/a(난수 없음).
+     v3.1 전면 재저작(2026-07-28): 구 자산은 픽셀 좌표만 있고 실제 시각이 없었으며
+     (OCC=[120,180,...] px, delay=[0,18,70] px), 라벨이 영문이고 viz-math 선언이 없었다.
+     경로 A — 시간 축 하나 위의 자유 배치 도식(막대·산점·곡선이 아니므로 경로 C 아님).
+     상단 개요 띠는 축척 없는 도식이며 화면에 그렇게 적어 두었다. -->
+<style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
---viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
 --viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
---viz-purple:#7a4fd0;--viz-green:#1f9d76;
---viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
-font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
 .steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
-.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+.legend{display:flex;gap:13px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sw{width:10px;height:10px;display:inline-block;margin-right:4px;border-radius:50%}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
-.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
-.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
-.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
-.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
-.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-</style></head><body><div class="steps" id="tabs" role="group"></div>
-<div class="stage"><svg viewBox="0 0 700 250" role="img" aria-label="event timeline around t0">
-<line x1="40" y1="200" x2="680" y2="200" stroke="var(--viz-ink)" stroke-width="2"/>
-<line id="t0" x1="360" y1="30" x2="360" y2="210" stroke="var(--viz-ink)" stroke-width="2" stroke-dasharray="4 4"/>
-<text x="360" y="22" text-anchor="middle" font-size="12" font-weight="900" fill="var(--viz-ink)">t0 06:00</text>
-<rect x="520" y="40" width="150" height="150" fill="var(--viz-primary-soft)" opacity=".7"/>
-<text x="595" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="var(--viz-primary-deep)">prediction window</text>
-<text x="52" y="86" font-size="11" font-weight="800" fill="var(--viz-muted)">occurs</text>
-<text x="52" y="156" font-size="11" font-weight="800" fill="var(--viz-muted)">arrives</text>
-<g id="ev"></g></svg></div>
-<div class="readout"><div class="cell"><div class="k">usable at t0</div><div class="v" id="u">-</div></div>
-<div class="cell"><div class="k">dropped (late)</div><div class="v" id="d" style="color:var(--viz-accent)">-</div></div></div>
-<p class="note" id="story"></p>
-<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
-var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
-t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
-t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
-(function(){
-var OCC=[120,180,250,300,330,352]; // px of occurrence
-tabs(["delay 0 min","delay 15 min","delay 60 min"],render);
-var g=document.getElementById('ev');
-function render(mi){var delay=[0,18,70][mi];g.innerHTML='';var use=0;
- OCC.forEach(function(x,i){var ax=x+delay,late=ax>360;
-  if(!late)use++;
-  g.innerHTML+='<line x1="'+x+'" y1="90" x2="'+ax+'" y2="150" stroke="'+(late?'var(--viz-hairline)':'var(--viz-primary-soft)')+'" stroke-width="2.4"/>'
-  +'<circle cx="'+x+'" cy="90" r="8" fill="'+(late?'var(--viz-hairline)':'var(--viz-primary)')+'" stroke="#fff" stroke-width="2"/>'
-  +'<circle cx="'+ax+'" cy="150" r="8" fill="'+(late?'#fff':'var(--viz-primary-deep)')+'" stroke="'+(late?'var(--viz-accent)':'#fff')+'" stroke-width="2"/>'
-  +(late?'<text x="'+ax+'" y="172" text-anchor="middle" font-size="10" font-weight="800" fill="var(--viz-accent)">drop</text>':'');});
- document.getElementById('u').textContent=use+' / '+OCC.length;
- document.getElementById('d').textContent=(OCC.length-use);
- document.getElementById('story').textContent='Events OCCUR before t0 but may ARRIVE after it. With larger arrival delay, fewer rows are usable at decision time - training must join by arrival time, or offline scores lie.';}
-render(0);})();</script></body></html>
+.cell .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+/* 좁은 폭에서만 압축 — max_height_px 는 고정 높이라 좁은 폭의 최대치가 모든 폭의 높이가 된다. */
+@media (max-width:430px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .stage{padding:9px}
+  .legend{gap:8px;font-size:11px;margin-bottom:6px}
+  .steps{gap:6px}
+  .steps button{padding:6px 10px;font-size:11.5px}
+  .readout{grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px}
+  .cell{padding:7px 8px}
+  .cell .v{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · prediction unit, target, timing, cost of error">1장 · 예측 단위·타깃·시점·오판 비용</p>
+<h1 data-en="It happened before t0. Had it arrived by t0?">일어난 것과 도착한 것은 다릅니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="원장이 도착하는 데 걸리는 시간"></div>
+
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-green)"></span><span data-en="arrived by t0 — usable">t₀까지 도착함 · 사용 가능</span></span>
+  <span><span class="sw" style="background:var(--viz-paper);border:2px solid var(--viz-orange)"></span><span data-en="not yet arrived at t0">t₀에 아직 도착 안 함</span></span>
+  <span><span class="sw" style="background:var(--viz-primary);border-radius:0;width:12px;height:3px"></span><span data-en="set by a person: t0, window length">사람이 정한 것 · t₀와 창 길이</span></span>
+</div>
+
+<div class="stage">
+<svg viewBox="0 0 720 300" role="img" id="fig"
+     aria-label="위쪽에 축척 없는 개요 띠가 있다. 왼쪽부터 관측창 지난 7일, 결정 시점 t0 월요일 09시, 예측창 다음 30일, 정정 반영 구간, 라벨 확정 시점 순서다. 아래쪽은 t0 부근을 확대한 시간축으로, 사건이 일어난 시각 여섯 점과 각 사건이 데이터베이스에 도착한 시각이 사선으로 이어져 있다. 도착 지연을 바꾸면 t0 세로선 오른쪽으로 넘어가는 점이 늘고, 그 사건은 예측에 쓸 수 없다.">
+
+  <!-- ── 개요 띠(축척 없음) ─────────────────────────────────────────── -->
+  <text x="6" y="14" font-size="10.5" font-weight="700" fill="var(--viz-muted)" data-en="overview — not to scale">개요 · 축척 없음</text>
+  <text x="330" y="28" font-size="11" font-weight="900" text-anchor="middle" fill="var(--viz-primary-deep)" data-en="t0 Mon 09:00">t₀ 월 09:00</text>
+  <text x="640" y="28" font-size="11" font-weight="900" text-anchor="middle" fill="var(--viz-green)" data-en="label is final">라벨 확정</text>
+
+  <rect x="50" y="34" width="280" height="30" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.2"/>
+  <text x="190" y="53" font-size="11" font-weight="800" text-anchor="middle" fill="var(--viz-primary-deep)" data-en="observation window · last 7 days">관측창 · 지난 7일</text>
+  <rect x="330" y="34" width="240" height="30" fill="var(--viz-cream)" stroke="var(--viz-primary)" stroke-width="1.2"/>
+  <text x="450" y="53" font-size="11" font-weight="800" text-anchor="middle" fill="var(--viz-primary-deep)" data-en="prediction window · next 30 days">예측창 · 다음 30일</text>
+  <rect x="570" y="34" width="70" height="30" fill="var(--viz-orange-soft)" stroke="var(--viz-orange)" stroke-width="1.2"/>
+  <text x="605" y="53" font-size="10" font-weight="800" text-anchor="middle" fill="var(--viz-orange)" data-en="late corrections">정정 반영</text>
+  <line x1="330" y1="30" x2="330" y2="70" stroke="var(--viz-primary)" stroke-width="2.4"/>
+  <line x1="640" y1="30" x2="640" y2="70" stroke="var(--viz-green)" stroke-width="2.4"/>
+  <text x="50" y="80" font-size="10" font-weight="700" fill="var(--viz-muted)" data-en="inputs are built here">여기서 입력을 만듭니다</text>
+  <text x="640" y="80" font-size="10" font-weight="700" text-anchor="end" fill="var(--viz-muted)" data-en="only from here can the row be used for training">여기부터 학습에 넣을 수 있습니다</text>
+
+  <!-- 확대 괄호 -->
+  <path d="M 250 86 L 6 108 M 400 86 L 714 108" fill="none" stroke="var(--viz-faint)" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="360" y="100" font-size="10" font-weight="700" text-anchor="middle" fill="var(--viz-muted)" data-en="zoom around t0">t₀ 부근 확대</text>
+
+  <g id="detail"></g>
+</svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="visible at t0 in production">운영에서 t₀에 보이는 사건</div><div class="v" id="u">-</div></div>
+  <div class="cell"><div class="k" data-en="not yet arrived">아직 도착 안 함</div><div class="v" id="d">-</div></div>
+  <div class="cell"><div class="k" data-en="counted later, when the training table is built">나중에 학습 표를 만들면</div><div class="v" id="f">-</div></div>
+</div>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "occurHours": [8, 30, 52, 68, 76, 79],
+    "t0Hour": 81,
+    "delays": [0, 6, 24]
+  },
+  "claims": [
+    { "id": "usable_delay0",
+      "shown_as": "지연 0시간일 때 t₀까지 도착한 사건 수",
+      "js": "VIZMATH.usableCount(occurHours, t0Hour, delays[0])",
+      "ref": "len([e for e in occurHours if e <= t0Hour - delays[0]])",
+      "value": 6, "tol": 1e-12, "in_asset": false },
+    { "id": "usable_delay6",
+      "shown_as": "지연 6시간일 때 t₀까지 도착한 사건 수",
+      "js": "VIZMATH.usableCount(occurHours, t0Hour, delays[1])",
+      "ref": "len([e for e in occurHours if e <= t0Hour - delays[1]])",
+      "value": 4, "tol": 1e-12, "in_asset": false },
+    { "id": "usable_delay24",
+      "shown_as": "지연 24시간일 때 t₀까지 도착한 사건 수",
+      "js": "VIZMATH.usableCount(occurHours, t0Hour, delays[2])",
+      "ref": "len([e for e in occurHours if e <= t0Hour - delays[2]])",
+      "value": 3, "tol": 1e-12, "in_asset": false },
+    { "id": "missing_delay24",
+      "shown_as": "지연 24시간일 때 아직 도착하지 않은 사건 수",
+      "js": "VIZMATH.missingCount(occurHours, t0Hour, delays[2])",
+      "ref": "len(occurHours) - len([e for e in occurHours if e + delays[2] <= t0Hour])",
+      "value": 3, "tol": 1e-12, "in_asset": false },
+    { "id": "offline_count",
+      "shown_as": "24시간 뒤에 같은 표를 다시 세면 보이는 사건 수 — 지연 24시간이어도 전부",
+      "js": "VIZMATH.usableCount(occurHours, t0Hour + delays[2], delays[2])",
+      "ref": "len([e for e in occurHours if e <= t0Hour])",
+      "value": 6, "tol": 1e-12, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 도착 시각 = 사건 시각 + 지연. t0 까지 도착한 사건만 입력에 쓸 수 있다. */
+  function arrival(occur, delay){ return occur + delay; }
+  function usableCount(occurs, t0, delay){
+    var n=0;
+    for(var i=0;i<occurs.length;i++){ if(arrival(occurs[i], delay) <= t0) n++; }
+    return n;
+  }
+  function missingCount(occurs, t0, delay){
+    return occurs.length - usableCount(occurs, t0, delay);
+  }
+  return {arrival:arrival, usableCount:usableCount, missingCount:missingCount};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var OCC=FIX.occurHours, T0=FIX.t0Hour, DELAYS=FIX.delays;
+  var NS='http://www.w3.org/2000/svg';
+
+  var X0=50, SCALE=5.818;          /* px per hour — 0~110시간을 50~690px 에 놓는다 */
+  var Y_OCC=152, Y_ARR=212, Y_AXIS=252;
+  var DAYS=[[0,'금 00:00'],[24,'토 00:00'],[48,'일 00:00'],[72,'월 00:00'],[96,'화 00:00']];
+
+  function X(h){ return X0 + h*SCALE; }
+  function el(tag, attrs, text){
+    var e=document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    if(text!==undefined) e.textContent=text;
+    return e;
+  }
+
+  function render(si){
+    var delay=DELAYS[si];
+    var g=document.getElementById('detail');
+    g.textContent='';
+
+    /* 축 */
+    g.appendChild(el('line',{x1:X0-8, y1:Y_AXIS, x2:700, y2:Y_AXIS,
+      stroke:'var(--viz-ink)', 'stroke-width':1.8}));
+    DAYS.forEach(function(d){
+      g.appendChild(el('line',{x1:X(d[0]), y1:Y_AXIS, x2:X(d[0]), y2:Y_AXIS+5,
+        stroke:'var(--viz-ink)', 'stroke-width':1.2}));
+      g.appendChild(el('text',{x:X(d[0]), y:Y_AXIS+18, 'font-size':10, 'font-weight':700,
+        'text-anchor':'middle', fill:'var(--viz-muted)'}, d[1]));
+    });
+
+    /* 행 이름 */
+    g.appendChild(el('text',{x:6, y:Y_OCC-16, 'font-size':10.5, 'font-weight':800,
+      fill:'var(--viz-ink)'}, '일어난 시각'));
+    g.appendChild(el('text',{x:6, y:Y_ARR-16, 'font-size':10.5, 'font-weight':800,
+      fill:'var(--viz-ink)'}, '도착한 시각'));
+
+    /* t0 */
+    g.appendChild(el('line',{x1:X(T0), y1:Y_OCC-30, x2:X(T0), y2:Y_AXIS,
+      stroke:'var(--viz-primary)', 'stroke-width':2.4}));
+    g.appendChild(el('rect',{x:X(T0)-46, y:Y_OCC-48, width:92, height:18, rx:3,
+      fill:'var(--viz-paper)', stroke:'var(--viz-primary)', 'stroke-width':1.2}));
+    g.appendChild(el('text',{x:X(T0), y:Y_OCC-35, 'font-size':10.5, 'font-weight':900,
+      'text-anchor':'middle', fill:'var(--viz-primary-deep)'}, 't₀ 월 09:00'));
+
+    var late=0;
+    for(var i=0;i<OCC.length;i++){
+      var ax=VIZMATH.arrival(OCC[i], delay), miss=(ax>T0);
+      if(miss) late++;
+      var lblY = Y_ARR + (late%2===1 ? 20 : 32);   /* 늦은 점이 가까이 붙을 때 라벨 어긋내기 */
+      var col = miss ? 'var(--viz-orange)' : 'var(--viz-green)';
+      g.appendChild(el('line',{x1:X(OCC[i]), y1:Y_OCC, x2:X(ax), y2:Y_ARR,
+        stroke:col, 'stroke-width':1.6, 'stroke-dasharray': miss ? '4 3' : '0'}));
+      g.appendChild(el('circle',{cx:X(OCC[i]), cy:Y_OCC, r:6,
+        fill:'var(--viz-ink)', stroke:'var(--viz-paper)', 'stroke-width':1.6}));
+      g.appendChild(el('circle',{cx:X(ax), cy:Y_ARR, r:6,
+        fill: miss ? 'var(--viz-paper)' : 'var(--viz-green)',
+        stroke: col, 'stroke-width':2.2}));
+      if(miss){
+        g.appendChild(el('line',{x1:X(ax), y1:Y_ARR+7, x2:X(ax), y2:lblY-9,
+          stroke:'var(--viz-orange)', 'stroke-width':1}));
+        g.appendChild(el('text',{x:X(ax), y:lblY, 'font-size':9.5, 'font-weight':800,
+          'text-anchor':'middle', fill:'var(--viz-orange)'}, '미도착'));
+      }
+    }
+
+    var use=OCC.length-late;
+    document.getElementById('u').textContent=use+'건';
+    document.getElementById('u').style.color='var(--viz-green)';
+    var dd=document.getElementById('d');
+    dd.textContent=late+'건';
+    dd.style.color = late>0 ? 'var(--viz-orange)' : 'var(--viz-green)';
+    /* 값은 데이터(=ink). 이 절에서 accent 는 '계약이 막는 것' 한 뜻이므로 여기 쓰지 않는다. */
+    var ff=document.getElementById('f');
+    ff.textContent=OCC.length+'건 — 전부 보입니다';
+    ff.style.fontSize='14px';
+    ff.style.color='var(--viz-ink)';
+
+    var btns=document.querySelectorAll('#tabs button');
+    for(var b=0;b<btns.length;b++) btns[b].setAttribute('aria-pressed', b===si?'true':'false');
+  }
+
+  var LABELS=[['도착 지연 0시간','arrival delay 0 h'],['도착 지연 6시간','arrival delay 6 h'],
+              ['도착 지연 24시간','arrival delay 24 h']];
+  var tabs=document.getElementById('tabs');
+  LABELS.forEach(function(s, i){
+    var b=document.createElement('button');
+    b.textContent=s[0]; b.setAttribute('data-en', s[1]);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

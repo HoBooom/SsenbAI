@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>A high anomaly score opens a review, it does not close one</title>
+<!-- Purpose: 이상 점수는 판결이 아니라 검토 큐의 입력이다. 같은 후보 한 마리(P8)에 대해
+     원본 기록과 집단 맥락에서 읽은 것이 달라지면 결론과 조치가 갈리고, 어느 경로에도
+     자동 삭제는 없다.
+     v3.1 이관(2026-07-29): frames(webp 3상태) → 경로 A(직접 저작). 박스&화살표 도식이므로
+     경로 A 다. 플롯이 아니라 자유 배치가 본질이다(visualization-standard §2).
+     데이터 보존(§9): 상태 셋(측정 오류 · 희귀하지만 정상 · 집단이 다름)과 고정 흐름
+     (높은 점수 → 원본 확인 → 집단 맥락 → 결론 → 조치), 자동 삭제 경로 없음까지 그대로다.
+     표현을 다시 본 것: 구 자산은 두 처리 상자가 세 상태에서 **글자까지 똑같아서**, 결론이
+     갈리는 이유가 화면 어디에도 없었다(브리프 §6-2 4번 — 결론을 갈라 내는 변수가 그림 밖).
+     두 상자에 '무엇을 읽었는가' 줄을 넣어 결론이 그 두 줄에서 나오게 했다.
+     후보는 notebook.json `ml-01-05-anomaly-candidate` 가 뽑는 P8 로 맞췄다(몸무게 4675 g,
+     아홉 행 중앙값 3650 g 에서 1025 g). 세 사례의 판정 내용은 교육용 시나리오다.
+     색(도식형 §6-1): accent = 학습이 만들어 낸 것(이상 후보), ink = 데이터·처리,
+     primary = 사람이 내리는 판단(결론·조치). Data: embedded fixture. Seed: n/a — 난수 없음. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13px;font-weight:800;line-height:1.4}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (max-width:470px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .steps{gap:6px}
+  .steps button{font-size:11.5px;padding:6px 10px}
+  .stage{padding:9px}
+  .readout{grid-template-columns:1fr;gap:6px}
+  .cell{padding:7px 9px}
+  .cell .v{font-size:12px}
+  .note{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker">1장 · 레이블이 없을 때</p>
+<h1>높은 이상 점수는 검토를 여는 표시입니다 — 닫는 판결이 아닙니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="세 가지 검토 결과"></div>
+
+<div class="stage">
+  <svg viewBox="0 0 720 288" role="img" id="fig"
+       aria-label="위쪽에 검토 후보 P8, 원본 기록 확인, 집단 맥락 확인 세 상자가 화살표로 이어져 있고, 그 아래에 결론 상자와 조치 상자가 있다. 버튼으로 사례를 바꾸면 두 확인 상자에서 읽은 내용과 결론·조치가 함께 바뀐다. 맨 아래 자동 삭제 상자는 가위표로 지워져 있어 어느 사례에서도 그 경로가 없음을 보여 준다.">
+    <g id="fig-g"></g>
+  </svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">검토 후보</div><div class="v" id="r1">-</div></div>
+  <div class="cell"><div class="k">원본 기록</div><div class="v" id="r2">-</div></div>
+  <div class="cell"><div class="k">집단 맥락</div><div class="v" id="r3">-</div></div>
+  <div class="cell"><div class="k">결론 → 조치</div><div class="v" id="r4">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+<p class="note">세 사례에서 왼쪽 숫자는 하나도 바뀌지 않습니다 &#8212; 아홉 행 몸무게의 중앙값
+<b>3650 g</b>, P8의 <b>4675 g</b>, 그 차이 <b>1025 g</b>. 사례마다 바뀌는 것은 <b>두 확인 상자가 읽은 내용</b>이고, 아래 결론과
+조치는 그 두 줄을 따라 나옵니다. 측정값은 Palmer Penguins 공개 데이터의 실제 값이고 세 사례의 판정은 교육용
+시나리오입니다.</p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "masses": [3750, 3800, 3250, 3450, 3650, 3625, 4675, 3475, 4250]
+  },
+  "claims": [
+    { "id": "median_mass",
+      "shown_as": "아홉 행 몸무게의 중앙값 (g)",
+      "js": "VIZMATH.median(masses)",
+      "ref": "sorted(masses)[len(masses)//2]",
+      "value": 3650, "tol": 1e-9, "in_asset": "3650 g" },
+    { "id": "max_dev",
+      "shown_as": "중앙값에서 가장 멀리 떨어진 행의 거리 (g)",
+      "js": "VIZMATH.maxDev(masses)",
+      "ref": "max([abs(m - sorted(masses)[len(masses)//2]) for m in masses])",
+      "value": 1025, "tol": 1e-9, "in_asset": "1025 g" },
+    { "id": "candidate_index",
+      "shown_as": "검토 후보의 자리 번호(0부터)",
+      "js": "VIZMATH.candidate(masses)",
+      "ref": "sorted([(abs(masses[i] - sorted(masses)[len(masses)//2]), i) for i in range(len(masses))])[-1][1]",
+      "value": 6, "tol": 1e-9, "in_asset": "P8" },
+    { "id": "candidate_mass",
+      "shown_as": "검토 후보의 몸무게 (g)",
+      "js": "masses[VIZMATH.candidate(masses)]",
+      "ref": "masses[sorted([(abs(masses[i] - sorted(masses)[len(masses)//2]), i) for i in range(len(masses))])[-1][1]]",
+      "value": 4675, "tol": 1e-9, "in_asset": "4675 g" }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  function median(a){ var b=a.slice().sort(function(x,y){return x-y;});
+    return b[Math.floor(b.length/2)]; }
+  function devs(a){ var c=median(a); return a.map(function(v){return Math.abs(v-c);}); }
+  function maxDev(a){ var d=devs(a),m=d[0],i;
+    for(i=1;i<d.length;i++) if(d[i]>m) m=d[i]; return m; }
+  function candidate(a){ var d=devs(a),k=0,i;
+    for(i=1;i<d.length;i++) if(d[i]>d[k]) k=i; return k; }
+  return {median:median, devs:devs, maxDev:maxDev, candidate:candidate};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+  var SVGNS="http://www.w3.org/2000/svg";
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var NAMES=["P1","P2","P3","P5","P6","P7","P8","P9","P10"];
+  var CI=VIZMATH.candidate(FIX.masses);
+  var CAND=NAMES[CI], CMASS=FIX.masses[CI], CDEV=VIZMATH.maxDev(FIX.masses),
+      CMED=VIZMATH.median(FIX.masses);
+
+  var CASES=[
+    { id:'case-error', label:'측정 오류',
+      src:'입력값이 원본 대장과 다릅니다',
+      grp:'원본대로 고치면 어긋나지 않습니다',
+      concl:['결론: 옮겨 적을 때 생긴','기록 오류입니다'],
+      act:['조치: 원본대로 고치고','같은 날 입력분을 함께 봅니다'],
+      story:'표에 들어온 값이 원본 대장과 달랐습니다. 이 경우에만 데이터를 고칩니다 — 고치는 근거는 이상 점수가 아니라 원본 대장입니다.'},
+    { id:'case-rare-normal', label:'희귀하지만 정상',
+      src:'원본 대장과 같습니다',
+      grp:'같은 무리에 이만한 개체가 더 있지는 않습니다',
+      concl:['결론: 드물지만 실제로 있는','정상 개체입니다'],
+      act:['조치: 그대로 둡니다','(드묾 자체는 오류가 아닙니다)'],
+      story:'값도 맞고 집단도 하나입니다. 드물다는 것만으로는 지울 이유가 되지 않습니다 — 이 줄을 지우면 실제로 있는 개체를 데이터에서 없애는 셈입니다.'},
+    { id:'case-group-diff', label:'집단이 다름',
+      src:'원본 대장과 같습니다',
+      grp:'다른 무리의 몸무게 범위 안에 들어옵니다',
+      concl:['결론: 서로 다른 집단이','한 표에 섞여 있습니다'],
+      act:['조치: 집단을 나눠','다시 봅니다'],
+      story:'값은 맞는데 비교 대상이 잘못돼 있었습니다. 이때 고쳐야 하는 것은 데이터가 아니라 무엇과 비교할 것인가 — 곧 자를 고르는 자리입니다.'}
+  ];
+
+  function el(t,a,txt){ var e=document.createElementNS(SVGNS,t);
+    for(var k in a) e.setAttribute(k,a[k]);
+    if(txt!==undefined) e.textContent=txt; return e; }
+
+  function box(g,x,y,w,h,stroke,fill){
+    g.appendChild(el('rect',{x:x,y:y,width:w,height:h,rx:3,fill:fill,
+      stroke:stroke,'stroke-width':1.6}));
+  }
+  function txt(g,x,y,s,o){ o=o||{};
+    g.appendChild(el('text',{x:x,y:y,'font-size':o.fs||11.5,
+      'font-weight':o.fw||700,'text-anchor':o.ta||'middle',
+      fill:o.fill||'var(--viz-ink)'},s)); }
+  function arrow(g,x1,y1,x2,y2,col){
+    g.appendChild(el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:col,'stroke-width':1.6,
+      'marker-end':'url(#ar)'}));
+  }
+  function poly(g,pts,col){
+    g.appendChild(el('polyline',{points:pts,fill:'none',stroke:col,'stroke-width':1.6,
+      'marker-end':'url(#ar)'}));
+  }
+
+  function render(i){
+    var c=CASES[i], g=document.getElementById('fig-g');
+    while(g.firstChild) g.removeChild(g.firstChild);
+
+    var defs=el('defs',{});
+    var m=el('marker',{id:'ar',viewBox:'0 0 10 10',refX:'9',refY:'5',
+      markerWidth:'6',markerHeight:'6',orient:'auto-start-reverse'});
+    m.appendChild(el('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'var(--viz-ink)'}));
+    defs.appendChild(m); g.appendChild(defs);
+
+    /* ── 윗줄: 세 사례에서 자리와 이름이 같은 고정 흐름 ── */
+    var W=212,H=78,Y=16, xs=[6,254,502];
+    box(g,xs[0],Y,W,H,'var(--viz-accent)','var(--viz-accent-soft)');
+    txt(g,xs[0]+W/2,Y+22,'이상 후보 '+CAND,{fs:13,fill:'var(--viz-accent)'});
+    txt(g,xs[0]+W/2,Y+41,'몸무게 '+CMASS+' g',{fs:11,fw:600});
+    txt(g,xs[0]+W/2,Y+58,'중앙값 '+CMED+' g 에서 '+CDEV+' g',{fs:10.5,fw:600,
+      fill:'var(--viz-muted)'});
+    txt(g,xs[0]+W/2,Y+73,'모델이 낸 값',{fs:9.5,fw:700,fill:'var(--viz-accent)'});
+
+    box(g,xs[1],Y,W,H,'var(--viz-ink)','var(--viz-paper)');
+    txt(g,xs[1]+W/2,Y+22,'원본 기록 확인',{fs:13});
+    txt(g,xs[1]+W/2,Y+45,c.src,{fs:10.5,fw:600,fill:'var(--viz-ink-70)'});
+    txt(g,xs[1]+W/2,Y+73,'사람이 확인',{fs:9.5,fill:'var(--viz-muted)'});
+
+    box(g,xs[2],Y,W,H,'var(--viz-ink)','var(--viz-paper)');
+    txt(g,xs[2]+W/2,Y+22,'집단 맥락 확인',{fs:13});
+    txt(g,xs[2]+W/2,Y+45,c.grp,{fs:10.5,fw:600,fill:'var(--viz-ink-70)'});
+    txt(g,xs[2]+W/2,Y+73,'사람이 확인',{fs:9.5,fill:'var(--viz-muted)'});
+
+    arrow(g,xs[0]+W+4,Y+H/2,xs[1]-6,Y+H/2,'var(--viz-ink)');
+    arrow(g,xs[1]+W+4,Y+H/2,xs[2]-6,Y+H/2,'var(--viz-ink)');
+
+    /* ── 두 확인 결과가 아래 결론으로 내려간다 ── */
+    poly(g, (xs[2]+W/2)+','+(Y+H+2)+' '+(xs[2]+W/2)+',124 176,124 176,142',
+         'var(--viz-ink)');
+
+    /* ── 아랫줄: 사례마다 달라지는 두 칸 ── */
+    var BY=146,BH=62;
+    box(g,36,BY,280,BH,'var(--viz-primary)','var(--viz-primary-soft)');
+    txt(g,176,BY+25,c.concl[0],{fs:12,fill:'var(--viz-primary-deep)'});
+    txt(g,176,BY+43,c.concl[1],{fs:12,fill:'var(--viz-primary-deep)'});
+
+    box(g,404,BY,280,BH,'var(--viz-primary)','var(--viz-paper)');
+    txt(g,544,BY+25,c.act[0],{fs:12,fill:'var(--viz-primary-deep)'});
+    txt(g,544,BY+43,c.act[1],{fs:12,fill:'var(--viz-primary-deep)'});
+    arrow(g,320,BY+BH/2,398,BY+BH/2,'var(--viz-primary)');
+
+    /* ── 어느 사례에도 없는 경로 ── */
+    var AY=236,AX=246,AW=228,AH=34;
+    g.appendChild(el('rect',{x:AX,y:AY,width:AW,height:AH,rx:3,fill:'var(--viz-paper)',
+      stroke:'var(--viz-faint)','stroke-width':1.4}));
+    txt(g,AX+AW/2,AY+22,'점수가 높으니 자동 삭제',{fs:11.5,fill:'var(--viz-muted)'});
+    g.appendChild(el('line',{x1:AX+6,y1:AY+4,x2:AX+AW-6,y2:AY+AH-4,
+      stroke:'var(--viz-faint)','stroke-width':1.3}));
+    g.appendChild(el('line',{x1:AX+6,y1:AY+AH-4,x2:AX+AW-6,y2:AY+4,
+      stroke:'var(--viz-faint)','stroke-width':1.3}));
+    txt(g,AX+AW+10,AY+22,'세 사례 어디에도 이 경로는 없습니다',
+      {fs:10.5,ta:'start',fill:'var(--viz-ink-70)'});
+
+    document.getElementById('r1').textContent=CAND+' · '+CMASS+' g (중앙값에서 '+CDEV+' g)';
+    document.getElementById('r2').textContent=c.src;
+    document.getElementById('r3').textContent=c.grp;
+    document.getElementById('r4').textContent=
+      c.concl.join(' ').replace('결론: ','')+' → '+c.act.join(' ').replace('조치: ','');
+    document.getElementById('story').textContent=c.story;
+  }
+
+  var tabs=document.getElementById('tabs');
+  CASES.forEach(function(c,i){
+    var b=document.createElement('button'); b.type='button';
+    b.textContent=c.label; b.dataset.i=i;
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i);
+      tabs.querySelectorAll('button').forEach(function(o){
+        o.setAttribute('aria-pressed', (+o.dataset.i===i)?'true':'false'); }); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

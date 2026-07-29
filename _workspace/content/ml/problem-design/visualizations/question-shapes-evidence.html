@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Change the question, change the evidence</title>
+<!-- Purpose: "데이터를 쓴다"가 곧 "예측한다"는 뜻이 아니라는 것 — 같은 회사 데이터에서
+     요약·효과 추정·예측이 서로 다른 데이터 모양·출력·확인 방법을 요구한다는 것을 한 화면에서 대조시킨다.
+     Data: 고정 도식(수치 없음). Seed: n/a.
+     v3.1 이관(2026-07-28): frames(webp 3상태) → 경로 A 자체완결 HTML.
+       카드 격자 도식이라 자유 배치가 본질 → 경로 A(플롯 아님).
+     이관 시 바꾼 것(§9 "다시 본다"):
+       ① 상태 버튼 제거 — 구 frames 는 선택된 열만 파랑, 나머지 두 열은 흐리게 두는 3상태였는데,
+          흐린 열의 글자가 그대로 읽혀 상태 전환이 화면을 바꾸지 않았다(visualization-standard §5
+          "opacity 로 감추지 않는다" 위반). 학습 포인트가 열 사이 '대조'이므로 세 열 동시 노출이 맞다.
+          같은 절 1절 fig1 이 2R 검수에서 동일 사유로 정적화된 선례를 따른다.
+       ② 행을 [질문 → 필요한 데이터 → 나오는 답 → 무엇으로 확인하나] 로 고정해 세로로 읽으면 한 갈래,
+          가로로 읽으면 세 갈래가 비교되게 했다.
+       ③ 자산 안 텍스트 한국어(영어 원문은 data-en 보존). accent 는 이 과정이 다루는 '예측' 열 하나에만.
+     레거시 소스는 src/question-shapes-evidence.v2-frames.py.bak 에 보존. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · does this problem need machine learning">1장 · 이 문제에 기계학습이 필요한가</p>
+<h1 data-en="Change the question, change the evidence">질문이 바뀌면 필요한 증거도 바뀝니다</h1>
+
+<div class="stage">
+<svg viewBox="0 0 720 352" role="img" id="fig"
+     aria-label="세 열 비교표. 왼쪽 행 이름은 위에서부터 질문, 필요한 데이터, 나오는 답, 무엇으로 확인하나. 첫째 열 요약은 지난달 매출이 왜 줄었나를 묻고 이미 일어난 일의 기록으로 채널별 증감 표를 낸다. 둘째 열 효과 추정은 새 화면이 구매율을 올렸나를 묻고 비교 집단이 있는 기록으로 차이와 불확실 구간을 낸다. 셋째 열 예측은 다음 달에 누가 이탈하나를 묻고 결과가 붙은 과거 사례로 고객별 이탈 확률을 내며 학습에 쓰지 않은 사례에서 확인한다.">
+  <g id="fig-body"></g>
+</svg>
+</div>
+
+<script type="application/json" id="viz-math">{
+  "kind": "diagram",
+  "fixture": {},
+  "claims": []
+}</script>
+
+<script>(function(){
+  var NS='http://www.w3.org/2000/svg';
+  var g=document.getElementById('fig-body');
+  function el(tag, attrs, text){
+    var e=document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    if(text!==undefined) e.textContent=text;
+    g.appendChild(e); return e;
+  }
+
+  var ROWS=[
+    {ko:'질문',            en:'question'},
+    {ko:'필요한 데이터',    en:'data it needs'},
+    {ko:'나오는 답',        en:'what comes out'},
+    {ko:'무엇으로 확인하나', en:'how you check it'}
+  ];
+  var COLS=[
+    {ko:'요약',      en:'summarize',      sub:'무슨 일이 있었나',   subEn:'what happened',    on:false},
+    {ko:'효과 추정', en:'effect estimate', sub:'그것 때문인가',     subEn:'did it cause that', on:false},
+    {ko:'예측',      en:'predict',         sub:'다음에 누가 그럴까', subEn:'who will do it',    on:true}
+  ];
+  /* [열][행] = 카드 안 줄들 */
+  var CARDS=[
+    [['지난달 매출이','왜 줄었나?'],
+     ['이미 일어난 일의 기록','(비교 집단 없음)'],
+     ['채널·지역별 증감 표'],
+     ['집계가 원장과 맞는가']],
+    [['새 화면이','구매율을 올렸나?'],
+     ['비교 집단이 있는 기록','(무작위 배정이 가장 강함)'],
+     ['차이 + 불확실 구간'],
+     ['두 집단이 공정하게','갈렸는가']],
+    [['다음 달에','누가 이탈하나?'],
+     ['결과가 붙은 과거 사례','(반복해서 쌓임)'],
+     ['고객별 이탈 확률'],
+     ['학습에 쓰지 않은','사례에서 맞는가']]
+  ];
+
+  var LBL_W=104, COL_X=[110, 314, 518], COL_W=196;
+  var HEAD_T=6, HEAD_H=30;
+  var ROW_T=[46, 118, 190, 262], CARD_H=58;
+
+  /* 열 머리 */
+  COLS.forEach(function(c, j){
+    var stroke = c.on ? 'var(--viz-accent)' : 'var(--viz-ink)';
+    var fill   = c.on ? 'var(--viz-accent-soft)' : 'var(--viz-cream)';
+    el('rect',{x:COL_X[j], y:HEAD_T, width:COL_W, height:HEAD_H, rx:3,
+      fill:fill, stroke:stroke, 'stroke-width':c.on?2:1.4});
+    el('text',{x:COL_X[j]+COL_W/2, y:HEAD_T+14, 'font-size':12.5, 'font-weight':900,
+      'text-anchor':'middle', fill:'var(--viz-ink)', 'data-en':c.en}, c.ko);
+    el('text',{x:COL_X[j]+COL_W/2, y:HEAD_T+26, 'font-size':10, 'text-anchor':'middle',
+      fill:'var(--viz-muted)', 'data-en':c.subEn}, '“'+c.sub+'”');
+  });
+
+  /* 행 이름 */
+  ROWS.forEach(function(r, i){
+    el('text',{x:0, y:ROW_T[i]+CARD_H/2+4, 'font-size':11.5, 'font-weight':800,
+      fill:'var(--viz-ink-70)', 'data-en':r.en}, r.ko);
+    if(i>0){
+      el('line',{x1:0, y1:ROW_T[i]-8, x2:714, y2:ROW_T[i]-8,
+        stroke:'var(--viz-hairline)', 'stroke-width':1});
+    }
+  });
+
+  /* 카드 */
+  COLS.forEach(function(c, j){
+    for(var i=0;i<ROWS.length;i++){
+      var t=ROW_T[i], lines=CARDS[j][i];
+      var stroke = c.on ? 'var(--viz-accent)' : 'var(--viz-faint)';
+      el('rect',{x:COL_X[j], y:t, width:COL_W, height:CARD_H, rx:3,
+        fill:'var(--viz-paper)', stroke:stroke, 'stroke-width':c.on?1.8:1.2});
+      var base = lines.length===1 ? [t+34] : [t+25, t+42];
+      lines.forEach(function(s, li){
+        el('text',{x:COL_X[j]+COL_W/2, y:base[li], 'font-size':11.5,
+          'font-weight': i===0?800:600, 'text-anchor':'middle',
+          fill: i===0 ? 'var(--viz-ink)' : 'var(--viz-ink-70)'}, s);
+      });
+      /* 아래 카드로 내려가는 화살표 */
+      if(i<ROWS.length-1){
+        var ax=COL_X[j]+COL_W/2, ay=t+CARD_H;
+        el('path',{d:'M '+(ax-5)+' '+(ay+3)+' L '+ax+' '+(ay+9)+' L '+(ax+5)+' '+(ay+3),
+          fill:'none', stroke: c.on?'var(--viz-accent)':'var(--viz-faint)',
+          'stroke-width':2, 'stroke-linecap':'round', 'stroke-linejoin':'round'});
+      }
+    }
+  });
+
+  /* 바닥 한 줄 */
+  el('line',{x1:0, y1:332, x2:714, y2:332, stroke:'var(--viz-hairline)', 'stroke-width':1});
+  el('text',{x:0, y:348, 'font-size':11, fill:'var(--viz-muted)',
+    'data-en':'all three questions come from the same company and the same database'},
+    '세 질문 모두 같은 회사, 같은 데이터베이스에서 나옵니다 — 다른 것은 무엇을 알고 싶은가입니다.');
+})();</script>
+</body></html>

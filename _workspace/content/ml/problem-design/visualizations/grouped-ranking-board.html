@@ -1,54 +1,268 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Grouped ranking board</title><style>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Ranking scores are comparable inside a request, not across requests</title>
+<!-- Purpose: 순위 점수는 같은 요청 안의 후보끼리 비교하라고 만든 값이다.
+     요청 경계를 지우고 전부 섞어 정렬하면 점수대가 높은 요청이 배정을 쓸어 가고,
+     낮은 요청은 계약 건수를 채우지 못한다 — 요청별 상위 k 라는 계약이 깨진다.
+     Data: 교육용 합성 — 요청 Q1(고객 K-11) 후보 P1 0.90 · P2 0.72 · P3 0.41,
+       요청 Q2(고객 K-27) 후보 P4 0.34 · P5 0.29 · P6 0.25.
+       계약은 요청당 2건이고 오늘 나가는 추천은 모두 4건이다.
+       두 요청의 점수대를 일부러 다르게 두었다 — 점수대가 같으면 전역 정렬이 우연히 균등해져
+       그림이 결론을 보여 주지 못한다. 오른쪽 실습 셀 ml-01-03-grouped-ranking 은
+       같은 절차를 다른 후보 집합(R1 · R2)으로 만들어 봅니다.
+     Seed: n/a — 난수 없음.
+     v3.1 전면 재저작(2026-07-29): 구 자산은 전역 정렬 상태에서 상위 4개를 뽑았는데,
+       그 fixture(0.9/0.7/0.4 와 0.55/0.5/0.45)에서는 전역 상위 4개가 각 요청에 2개씩 고르게
+       떨어져 **화면이 보여 주는 결과가 두 상태에서 똑같았다.** 그런데 해설은 'request B 가 굶는다'고
+       적혀 있었다 — 그림이 본문의 주장을 뒷받침하지 못하는 상태였다.
+       점수대를 갈라 결론이 화면에서 실제로 갈리게 고쳤다(K-11 3건 · K-27 1건).
+       [2R 2026-07-29] 칸을 계약 수 K 개로 잘라 그리는 바람에 '세 칸'이 화면에 없었고
+       대신 '정원 초과' 라는 다른 사건이 보고됐다. max(배정, 계약) 만큼 그려
+       '한쪽이 더 받고 다른 쪽이 계약을 못 채운다' 가 화면에서 그대로 읽히게 고쳤다.
+     경로 A — 요청 레인과 후보 카드의 자유 배치(플롯 아님). -->
+<style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
---viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
 --viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
---viz-purple:#7a4fd0;--viz-green:#1f9d76;
---viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
-font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
-.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
-.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+.legend{display:flex;gap:13px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:10px;height:10px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
-.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
-.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
-.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.cell .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
-.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-</style></head><body><div class="steps" id="tabs" role="group"></div>
-<div class="stage"><svg viewBox="0 0 700 240" role="img" aria-label="two requests with candidates ranked">
-<g id="g"></g></svg></div>
-<div class="readout"><div class="cell"><div class="k">picked in request A</div><div class="v" id="ra" style="font-size:14px"></div></div>
-<div class="cell"><div class="k">picked in request B</div><div class="v" id="rb" style="font-size:14px"></div></div></div>
+@media (max-width:470px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .stage{padding:9px}
+  .legend{gap:8px;font-size:11px}
+  .readout{grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px}
+  .cell{padding:7px 8px}
+  .cell .v{font-size:14px}
+  .note{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · regression, classification, ranking">1장 · 회귀·분류·순위</p>
+<h1 data-en="Scores compare inside a request, not across requests">점수는 요청 안에서만 비교됩니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="후보를 어떻게 정렬하는가"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span><span data-en="assigned to that customer today">그 고객에게 배정됨</span></span>
+  <span><span class="sq" style="background:var(--viz-paper);border:1px solid var(--viz-faint)"></span><span data-en="candidate that was not assigned">배정되지 않은 후보</span></span>
+  <span><span class="sq" style="background:var(--viz-accent-soft);border:1px solid var(--viz-accent)"></span><span data-en="contract quota left unfilled">채우지 못한 계약 건수</span></span>
+</div>
+
+<div class="stage">
+<svg viewBox="0 0 720 220" role="img" id="fig"
+     aria-label="두 고객의 추천 요청이 위아래 두 줄로 놓여 있다. 위 줄 K-11 의 후보 세 개는 점수가 0.90, 0.72, 0.41 이고 아래 줄 K-27 의 후보 세 개는 0.34, 0.29, 0.25 로 점수대가 더 낮다. 요청 안에서 정렬하면 두 고객이 각각 두 건씩 받는다. 전부 섞어서 정렬하면 위 줄 고객이 세 건을 받고 아래 줄 고객은 한 건만 받아 계약 두 건 가운데 한 건을 채우지 못한다.">
+  <g id="fig-g"></g>
+</svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="items K-11 receives today">K-11 이 오늘 받는 건수</div><div class="v" id="q1">-</div></div>
+  <div class="cell"><div class="k" data-en="items K-27 receives today">K-27 이 오늘 받는 건수</div><div class="v" id="q2">-</div></div>
+  <div class="cell"><div class="k" data-en="is the two-per-request contract kept?">요청당 2건 계약</div><div class="v" id="ok" style="font-size:13px">-</div></div>
+</div>
+
 <p class="note" id="story"></p>
-<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
-var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
-t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
-t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
-(function(){
-var A=[["a1",.9],["a2",.7],["a3",.4]], B=[["b1",.55],["b2",.5],["b3",.45]];
-tabs(["rank WITHIN request (correct)","one GLOBAL ranking (wrong)"],render);
-function render(mode){var g='';var y0=40;
- function draw(req,items,y,picks){g+='<text x="16" y="'+(y-14)+'" font-size="12" font-weight="900" fill="var(--viz-ink)">'+req+'</text>';
-  items.forEach(function(it,i){var x=90+i*200;var pick=picks.indexOf(it[0])>=0;
-   g+='<rect x="'+x+'" y="'+(y-24)+'" width="170" height="40" rx="3" fill="'+(pick?'var(--viz-primary-soft)':'#fff')+'" stroke="'+(pick?'var(--viz-primary-deep)':'var(--viz-hairline)')+'" stroke-width="1.8"/>'
-   +'<text x="'+(x+12)+'" y="'+y+'" font-size="12.5" font-weight="800" fill="var(--viz-ink)">'+it[0]+'  score '+it[1]+'</text>'
-   +(pick?'<text x="'+(x+150)+'" y="'+y+'" text-anchor="end" font-size="11" font-weight="900" fill="var(--viz-primary-deep)">TOP-2</text>':'');});}
- var pa,pb;
- if(mode===0){pa=['a1','a2'];pb=['b1','b2'];}
- else{var all=A.concat(B).sort(function(x,y){return y[1]-x[1]}).slice(0,4).map(function(x){return x[0]});
-  pa=all.filter(function(n){return n[0]==='a'});pb=all.filter(function(n){return n[0]==='b'});}
- draw('request A',A,y0+30,pa);draw('request B',B,y0+140,pb);
- document.getElementById('g').innerHTML=g;
- document.getElementById('ra').textContent=pa.join(', ')||'(none)';
- document.getElementById('rb').textContent=pb.join(', ')||'(none)';
- document.getElementById('story').textContent=mode===0
- ?'Ranking is judged INSIDE each request: every request gets its own top-2, and precision@k is averaged over requests.'
- :'A single global sort starves request B - its candidates all score below request A. Cross-request scores are not comparable; this is the classic grouped-ranking mistake.';}
-render(0);})();</script></body></html>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "requests": ["Q1", "Q2"],
+    "customers": ["K-11", "K-27"],
+    "items": [["P1", "P2", "P3"], ["P4", "P5", "P6"]],
+    "scores": [[0.9, 0.72, 0.41], [0.34, 0.29, 0.25]],
+    "slotsPerRequest": 2
+  },
+  "claims": [
+    { "id": "grouped_q1",
+      "shown_as": "요청 안에서 정렬했을 때 K-11 이 받는 건수",
+      "js": "VIZMATH.groupedCount(scores, slotsPerRequest, 0)",
+      "ref": "min(slotsPerRequest, len(scores[0]))",
+      "value": 2, "tol": 1e-9, "in_asset": true },
+    { "id": "grouped_q2",
+      "shown_as": "요청 안에서 정렬했을 때 K-27 이 받는 건수",
+      "js": "VIZMATH.groupedCount(scores, slotsPerRequest, 1)",
+      "ref": "min(slotsPerRequest, len(scores[1]))",
+      "value": 2, "tol": 1e-9, "in_asset": true },
+    { "id": "global_q1",
+      "shown_as": "전부 섞어 정렬했을 때 K-11 이 받는 건수",
+      "js": "VIZMATH.globalCount(scores, slotsPerRequest, 0)",
+      "ref": "len([s for s in scores[0] if len([t for r in scores for t in r if t > s]) < slotsPerRequest*len(scores)])",
+      "value": 3, "tol": 1e-9, "in_asset": true },
+    { "id": "global_q2",
+      "shown_as": "전부 섞어 정렬했을 때 K-27 이 받는 건수",
+      "js": "VIZMATH.globalCount(scores, slotsPerRequest, 1)",
+      "ref": "len([s for s in scores[1] if len([t for r in scores for t in r if t > s]) < slotsPerRequest*len(scores)])",
+      "value": 1, "tol": 1e-9, "in_asset": true },
+    { "id": "empty_slots_q2",
+      "shown_as": "전부 섞어 정렬했을 때 K-27 이 채우지 못하는 계약 건수",
+      "js": "slotsPerRequest - VIZMATH.globalCount(scores, slotsPerRequest, 1)",
+      "ref": "slotsPerRequest - len([s for s in scores[1] if len([t for r in scores for t in r if t > s]) < slotsPerRequest*len(scores)])",
+      "value": 1, "tol": 1e-9, "in_asset": true }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 요청 안에서만 정렬해 위에서 k 개 */
+  function groupedPicks(scores, k, g){
+    var idx=[]; for(var i=0;i<scores[g].length;i++) idx.push(i);
+    idx.sort(function(a,b){ return scores[g][b]-scores[g][a] || a-b; });
+    return idx.slice(0, Math.min(k, scores[g].length));
+  }
+  function groupedCount(scores, k, g){ return groupedPicks(scores, k, g).length; }
+  /* 요청 경계를 지우고 전부 한 줄로 세워 위에서 (요청 수 x k) 개 */
+  function globalPicks(scores, k){
+    var flat=[];
+    for(var g=0;g<scores.length;g++){
+      for(var i=0;i<scores[g].length;i++) flat.push([g, i, scores[g][i]]);
+    }
+    flat.sort(function(a,b){ return b[2]-a[2] || a[0]-b[0] || a[1]-b[1]; });
+    return flat.slice(0, k*scores.length);
+  }
+  function globalCount(scores, k, g){
+    var picks=globalPicks(scores, k), n=0;
+    for(var i=0;i<picks.length;i++){ if(picks[i][0]===g) n++; }
+    return n;
+  }
+  return {groupedPicks:groupedPicks, groupedCount:groupedCount,
+          globalPicks:globalPicks, globalCount:globalCount};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var REQ=FIX.requests, CUST=FIX.customers, ITEMS=FIX.items, SC=FIX.scores, K=FIX.slotsPerRequest;
+  var NS='http://www.w3.org/2000/svg';
+  var LANE_Y=[54, 150];
+  var CARD_X=[150, 340, 530], CARD_W=170, CARD_H=40;
+  var SCREEN_X=150, SLOT_W=82;
+
+  function el(tag, attrs, text){
+    var e=document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    if(text!==undefined) e.textContent=text;
+    return e;
+  }
+
+  var STATES=[
+    { id:'grouped', label:'요청 안에서 정렬', en:'rank within each request',
+      story:'각 요청 안에서만 점수를 비교해 위에서 두 개씩 고릅니다. 두 고객이 계약대로 두 건씩 받습니다. 순위 모델의 채점도 이 단위로 합니다 — 요청마다 상위 두 칸이 잘 맞았는지 세고, 요청들에 걸쳐 평균을 냅니다.' },
+    { id:'global', label:'전부 섞어서 정렬', en:'one global sort',
+      story:'요청 경계를 지우고 후보 여섯 개를 한 줄로 세운 뒤 위에서 네 개를 가져갔습니다. K-11 의 세 후보가 모두 K-27 의 1위 후보(0.34)보다 점수가 높아서, K-11 이 세 건을 받고 K-27 은 한 건만 받습니다 — K-27 은 계약 두 건 가운데 한 건을 채우지 못합니다. K-27 의 셋째·둘째 후보가 밀려난 것이 아니라, K-11 의 셋째 후보가 K-27 의 첫째 후보보다 위에 섰기 때문입니다. K-27 의 후보가 나쁜 것이 아닙니다 — 그 고객 안에서는 P4 가 1위입니다. 두 요청의 점수대가 다를 뿐인데, 점수를 요청 사이에서도 비교할 수 있다고 다루는 순간 낮은 쪽 요청이 계약을 채우지 못합니다.' }
+  ];
+
+  function render(si){
+    var st=STATES[si];
+    var g=document.getElementById('fig-g');
+    g.textContent='';
+
+    var picked=[[],[]];
+    if(st.id==='grouped'){
+      picked[0]=VIZMATH.groupedPicks(SC, K, 0);
+      picked[1]=VIZMATH.groupedPicks(SC, K, 1);
+    } else {
+      VIZMATH.globalPicks(SC, K).forEach(function(p){ picked[p[0]].push(p[1]); });
+    }
+
+    REQ.forEach(function(rid, r){
+      var y=LANE_Y[r];
+      g.appendChild(el('text',{x:8, y:y+4, 'font-size':12, 'font-weight':900,
+        fill:'var(--viz-ink)'}, '요청 '+rid));
+      g.appendChild(el('text',{x:8, y:y+20, 'font-size':10.5, 'font-weight':700,
+        fill:'var(--viz-muted)'}, '고객 '+CUST[r]));
+
+      ITEMS[r].forEach(function(id, i){
+        var on = picked[r].indexOf(i)>=0;
+        var x=CARD_X[i];
+        g.appendChild(el('rect',{x:x, y:y-18, width:CARD_W, height:CARD_H, rx:3,
+          fill: on ? 'var(--viz-primary-soft)' : 'var(--viz-paper)',
+          stroke: on ? 'var(--viz-primary)' : 'var(--viz-faint)',
+          'stroke-width': on ? 1.8 : 1.2}));
+        g.appendChild(el('text',{x:x+12, y:y+2, 'font-size':12.5, 'font-weight':800,
+          fill: on ? 'var(--viz-ink)' : 'var(--viz-muted)'}, '상품 '+id));
+        g.appendChild(el('text',{x:x+CARD_W-12, y:y+2, 'font-size':12.5, 'font-weight':900,
+          'text-anchor':'end', 'font-variant-numeric':'tabular-nums',
+          fill: on ? 'var(--viz-primary-deep)' : 'var(--viz-muted)'}, SC[r][i].toFixed(2)));
+        if(on){
+          g.appendChild(el('text',{x:x+12, y:y+16, 'font-size':9.5, 'font-weight':800,
+            fill:'var(--viz-primary-deep)'}, '이 고객에게 배정'));
+        }
+      });
+
+      /* 그 고객이 오늘 실제로 받는 건수. 계약은 요청당 K 건인데 전역 정렬은 그 수를 지키지 않는다.
+         칸을 K 개로 잘라 그리면 넘치는 배정이 화면에서 사라지므로 max(배정, 계약) 만큼 그린다. */
+      var filled=picked[r].length;
+      var boxes=Math.max(filled, K);
+      var sy=y+38;
+      g.appendChild(el('text',{x:8, y:sy+15, 'font-size':10.5, 'font-weight':700,
+        fill:'var(--viz-muted)'}, '오늘 배정'));
+      for(var s=0;s<boxes;s++){
+        var ok = s < filled;
+        g.appendChild(el('rect',{x:SCREEN_X+s*(SLOT_W+8), y:sy, width:SLOT_W, height:22, rx:3,
+          fill: ok ? 'var(--viz-primary-soft)' : 'var(--viz-accent-soft)',
+          stroke: ok ? 'var(--viz-primary)' : 'var(--viz-accent)',
+          'stroke-width':1.4, 'stroke-dasharray': ok ? 'none' : '4 3'}));
+        g.appendChild(el('text',{x:SCREEN_X+s*(SLOT_W+8)+SLOT_W/2, y:sy+15, 'font-size':10.5,
+          'font-weight':800, 'text-anchor':'middle',
+          fill: ok ? 'var(--viz-primary-deep)' : 'var(--viz-accent)'},
+          ok ? '1건' : '계약 미달'));
+      }
+      g.appendChild(el('text',{x:SCREEN_X+boxes*(SLOT_W+8)+8, y:sy+15, 'font-size':10.5,
+        'font-weight':800,
+        fill: filled===K ? 'var(--viz-green)' : 'var(--viz-accent)'},
+        filled===K ? '계약대로 '+K+'건' : '계약 '+K+'건 → 실제 '+filled+'건'));
+    });
+
+    var c1=picked[0].length, c2=picked[1].length;
+    document.getElementById('q1').textContent=c1+'건';
+    document.getElementById('q2').textContent=c2+'건';
+    var okEl=document.getElementById('ok');
+    var kept=(c1===K && c2===K);
+    okEl.textContent = kept ? '지켜집니다' : '깨집니다';
+    okEl.style.color = kept ? 'var(--viz-green)' : 'var(--viz-accent)';
+    document.getElementById('story').textContent=st.story;
+  }
+
+  var t=document.getElementById('tabs');
+  STATES.forEach(function(st, i){
+    var b=document.createElement('button');
+    b.type='button'; b.textContent=st.label; b.setAttribute('data-en', st.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){
+      t.querySelectorAll('button').forEach(function(x, xi){
+        x.setAttribute('aria-pressed', xi===i?'true':'false');
+      });
+      render(i);
+    };
+    t.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

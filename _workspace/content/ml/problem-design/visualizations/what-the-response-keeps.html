@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>What the response keeps decides what can be built on it</title>
+<!-- Purpose: 출력 계약의 네 번째 칸(서빙 응답의 모양)은 우리 팀 밖에 있는 유일한 칸이다.
+     응답에 무엇을 남기고 무엇을 버렸는지가, 그 응답을 받아 가는 쪽이 나중에 할 수 있는 일을 정한다.
+     같은 대시보드 세 칸을 놓고 응답만 갈아 끼우면 켜지는 칸이 바뀐다.
+     핵심 대비는 1번 상태와 4번 상태다 — 모델은 같은 점수를 계산했는데,
+     응답에서 점수를 뺀 계약은 `오늘 연락 상위 2명` 을 만들 수 없고 점수를 남긴 계약은 만들 수 있다.
+     Data: 4절 확정 fixture 그대로 —
+       ids C101~C104 · 예측 순매출 118/4/47/-6 GBP(합계 163) ·
+       이탈 위험 0.06/0.71/0.26/0.31 · 경계 0.20(초과 3명: C102·C103·C104) ·
+       위험 내림차순 C102 > C104 > C103 > C101 (4절 one-request-three-outputs 의 `연락 순서` 와 같다).
+       연락 가능 인원 2명은 이 화면의 축소판 인원이다(3절 계약의 하루 50명을 고객 4명 규모로 줄인 것).
+     색: green = 이 응답으로 할 수 있는 것 / accent = 이 응답이 막는 것 / primary = 사람이 계약으로 정한 것
+       (4절 one-request-three-outputs 의 `할 수 있는 것`·`말해 주지 않는 것` 색과 같다).
+     Seed: n/a — 난수 없음. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13px;font-weight:800;line-height:1.4}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (max-width:470px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .steps{gap:6px}
+  .steps button{font-size:11.5px;padding:6px 10px}
+  .stage{padding:9px}
+  .readout{grid-template-columns:1fr;gap:6px}
+  .cell{padding:7px 9px}
+  .cell .v{font-size:12px}
+  .note{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · same data, different outputs">1장 · 같은 데이터, 다른 출력</p>
+<h1 data-en="What the response keeps decides what can be built on it">응답이 남긴 것이 나중에 할 수 있는 일을 정합니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="서빙 응답을 어떤 모양으로 낼 것인가"></div>
+
+<div class="stage">
+<svg viewBox="0 0 720 268" role="img" id="fig"
+     aria-label="왼쪽에 서빙 응답이 담는 필드 목록이 있고 오른쪽에 영업 대시보드의 세 칸이 있다. 응답을 바꾸면 세 칸 가운데 켜지는 칸이 바뀐다. 점수를 뺀 응답에서는 연락 순서 칸이 꺼지고, 점수를 남긴 응답에서는 켜진다.">
+  <g id="fig-g"></g>
+</svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="top level shape of the response">응답의 최상위 모양</div><div class="v" id="shape">-</div></div>
+  <div class="cell"><div class="k" data-en="dashboard panels this response turns on">이 응답으로 켜지는 칸</div><div class="v" id="cnt">-</div></div>
+  <div class="cell"><div class="k" data-en="what this response threw away">이 응답이 버린 것</div><div class="v" id="drop">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "ids": ["C101", "C102", "C103", "C104"],
+    "spendPred": [118, 4, 47, -6],
+    "risk": [0.06, 0.71, 0.26, 0.31],
+    "threshold": 0.2,
+    "fields": {
+      "klass":  ["customer_id", "action"],
+      "amount": ["customer_id", "expected_spend_gbp"],
+      "order":  ["request_id", "items[].customer_id", "items[].position"],
+      "score":  ["customer_id", "churn_score", "action"]
+    },
+    "needs": {
+      "coupon": ["action", "churn_score"],
+      "total":  ["expected_spend_gbp"],
+      "callist": ["churn_score", "items[].position"]
+    }
+  },
+  "claims": [
+    { "id": "total_spend",
+      "shown_as": "금액 응답으로 그리는 예상 매출 합계 (GBP)",
+      "js": "VIZMATH.sum(spendPred)",
+      "ref": "sum(spendPred)",
+      "value": 163, "tol": 1e-9, "in_asset": false },
+    { "id": "flagged",
+      "shown_as": "경계 0.20 을 넘어 쿠폰 명단에 드는 고객 수",
+      "js": "VIZMATH.countAtLeast(risk, threshold)",
+      "ref": "len([1 for r in risk if r >= threshold])",
+      "value": 3, "tol": 1e-9, "in_asset": false },
+    { "id": "call_first",
+      "shown_as": "연락 순서 1위 고객의 자리 번호(0부터)",
+      "js": "VIZMATH.nthByRisk(risk, 0)",
+      "ref": "[i for i in range(len(risk)) if len([r for r in risk if r > risk[i]]) == 0][0]",
+      "value": 1, "tol": 1e-9, "in_asset": false },
+    { "id": "call_second",
+      "shown_as": "연락 순서 2위 고객의 자리 번호(0부터)",
+      "js": "VIZMATH.nthByRisk(risk, 1)",
+      "ref": "[i for i in range(len(risk)) if len([r for r in risk if r > risk[i]]) == 1][0]",
+      "value": 3, "tol": 1e-9, "in_asset": false },
+    { "id": "on_klass",
+      "shown_as": "상태만 담은 응답이 켜는 대시보드 칸의 수",
+      "js": "VIZMATH.panelsOn(fields.klass, needs)",
+      "ref": "int(('action' in fields['klass']) or ('churn_score' in fields['klass'])) + int('expected_spend_gbp' in fields['klass']) + int(('churn_score' in fields['klass']) or ('items[].position' in fields['klass']))",
+      "value": 1, "tol": 1e-9, "in_asset": false },
+    { "id": "on_order",
+      "shown_as": "순서 응답이 켜는 대시보드 칸의 수",
+      "js": "VIZMATH.panelsOn(fields.order, needs)",
+      "ref": "int(('action' in fields['order']) or ('churn_score' in fields['order'])) + int('expected_spend_gbp' in fields['order']) + int(('churn_score' in fields['order']) or ('items[].position' in fields['order']))",
+      "value": 1, "tol": 1e-9, "in_asset": false },
+    { "id": "on_score",
+      "shown_as": "점수를 남긴 응답이 켜는 대시보드 칸의 수",
+      "js": "VIZMATH.panelsOn(fields.score, needs)",
+      "ref": "int(('action' in fields['score']) or ('churn_score' in fields['score'])) + int('expected_spend_gbp' in fields['score']) + int(('churn_score' in fields['score']) or ('items[].position' in fields['score']))",
+      "value": 2, "tol": 1e-9, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  function sum(a){ var s=0; for(var i=0;i<a.length;i++) s+=a[i]; return s; }
+  function countAtLeast(a, t){ var n=0; for(var i=0;i<a.length;i++){ if(a[i]>=t) n++; } return n; }
+  /* 위험 내림차순으로 k 번째(0부터) 자리에 서는 고객의 자리 번호 */
+  function nthByRisk(a, k){
+    var idx=[]; for(var i=0;i<a.length;i++) idx.push(i);
+    idx.sort(function(p,q){ return a[q]-a[p]; });
+    return idx[k];
+  }
+  /* 한 칸은 필요한 필드 가운데 하나라도 응답에 있으면 켜진다 */
+  function canDo(fields, need){
+    for(var i=0;i<need.length;i++){ if(fields.indexOf(need[i])>=0) return true; }
+    return false;
+  }
+  function panelsOn(fields, needs){
+    var n=0;
+    var keys=['coupon','total','callist'];
+    for(var i=0;i<keys.length;i++){ if(canDo(fields, needs[keys[i]])) n++; }
+    return n;
+  }
+  return {sum:sum, countAtLeast:countAtLeast, nthByRisk:nthByRisk,
+          canDo:canDo, panelsOn:panelsOn};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var IDS=FIX.ids, RISK=FIX.risk, SPEND=FIX.spendPred, TH=FIX.threshold;
+  var FIELDS=FIX.fields, NEEDS=FIX.needs;
+  var NS='http://www.w3.org/2000/svg';
+
+  function el(tag, attrs, text){
+    var e=document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    if(text!==undefined) e.textContent=text;
+    return e;
+  }
+
+  var TOTAL = VIZMATH.sum(SPEND) + ' GBP';
+  var FLAG  = VIZMATH.countAtLeast(RISK, TH) + '명';
+  var CAPACITY = 2;
+  var CALLTOP = [0,1].map(function(k){ return IDS[VIZMATH.nthByRisk(RISK, k)]; }).join(' · ');
+  var FLAGNAMES = IDS.filter(function(id, i){ return RISK[i] >= TH; }).join(' · ');
+
+  /* 대시보드 세 칸 — 네 상태에서 같은 자리, 같은 이름 */
+  var PANELS=[
+    {key:'coupon',  t:'쿠폰 대상자 명단',      on:FLAG + ' — ' + FLAGNAMES,
+     onSub:'경계 ' + TH.toFixed(2) + ' 초과'},
+    {key:'total',   t:'이번 달 예상 매출 합계', on:TOTAL, onSub:'네 고객의 예측 금액을 더한 값'},
+    {key:'callist', t:'오늘 연락 상위 ' + CAPACITY + '명', on:CALLTOP,
+     onSub:'이탈 위험 내림차순 · 오늘 연락 가능 인원 ' + CAPACITY + '명'}
+  ];
+
+  var STATES=[
+    { id:'klass', key:'klass', label:'상태만 담은 응답', en:'class only',
+      shape:'배열 — 고객당 객체 4개',
+      off:{coupon:'', total:'응답에 금액 필드가 없습니다',
+           callist:'점수가 빠져 있어 줄을 세울 수 없습니다'},
+      drop:'모델이 낸 점수 — 화면에 안 쓴다고 뺐습니다',
+      story:'지금 운영 중인 응답입니다. `action` 만 담았으므로 쿠폰 명단은 그대로 나옵니다. 그런데 `오늘 연락 상위 2명` 칸은 켜지지 않습니다 — 모델은 이미 위험 점수를 계산했는데 응답에서 버렸기 때문입니다. 네 번째 버튼과 견주어 보십시오.' },
+
+    { id:'amount', key:'amount', label:'금액 응답', en:'amount',
+      shape:'배열 — 고객당 객체 4개',
+      off:{coupon:'응답에 이탈 위험이 없습니다', total:'',
+           callist:'금액 순서는 이탈 위험 순서가 아닙니다'},
+      drop:'이탈 위험 — 금액 계약에는 애초에 없습니다',
+      story:'금액 계약으로 갈아 끼우면 매출 합계 칸이 켜지는 대신 쿠폰 명단 칸이 꺼집니다. 새 칸이 생기는 것이 아니라 켜지는 자리가 옮겨 갑니다. 연락 순서도 금액으로는 만들 수 없습니다 — 앞 절에서 본 대로 금액 순서와 이탈 위험 순서는 다른 줄이기 때문입니다.' },
+
+    { id:'order', key:'order', label:'순서 응답', en:'order',
+      shape:'객체 — 목록 하나 + items 4개',
+      off:{coupon:'누가 경계를 넘었는지가 없습니다',
+           total:'응답에 금액 필드가 없습니다', callist:''},
+      drop:'점수 — 자리 번호만 남겼습니다',
+      story:'여기서는 필드만 바뀌는 것이 아니라 응답의 최상위 모양이 배열에서 객체로 바뀝니다. 받아 가는 쪽 코드는 첫 줄부터 다시 짜야 합니다 — 고객 목록을 훑던 반복문이 이제 `items` 안으로 한 겹 들어가야 하기 때문입니다. 자리 번호만 남았으므로 경계 판단은 되돌릴 수 없습니다.' },
+
+    { id:'score', key:'score', label:'점수를 남긴 응답', en:'score kept',
+      shape:'배열 — 고객당 객체 4개',
+      off:{coupon:'', total:'응답에 금액 필드가 없습니다', callist:''},
+      drop:'없습니다 — 점수를 남겼습니다',
+      story:'첫 번째 응답에 필드 하나(`churn_score`)를 더한 것뿐인데 대시보드 두 칸이 켜집니다. 모델도 정답 열도 채점 방식도 첫 번째와 같습니다 — 달라진 것은 응답에 무엇을 남겼는가뿐입니다. 매출 합계 칸은 여전히 꺼져 있습니다: 그 칸은 다른 계약이 내는 값을 필요로 하고, 응답에 필드를 더한다고 생기지 않습니다.' }
+  ];
+
+  var LX=8, LW=292, RX=346, RW=366;
+  var PY=[6, 92, 178], PH=78;
+
+  function render(si){
+    var st=STATES[si];
+    var g=document.getElementById('fig-g');
+    g.textContent='';
+    var fields=FIELDS[st.key];
+
+    /* ── 왼쪽: 응답이 담는 필드 ── */
+    g.appendChild(el('rect',{x:LX, y:40, width:LW, height:170, rx:3,
+      fill:'var(--viz-primary-soft)', stroke:'var(--viz-primary)', 'stroke-width':1.4}));
+    g.appendChild(el('text',{x:LX+14, y:62, 'font-size':11.5, 'font-weight':800,
+      fill:'var(--viz-primary-deep)'}, '서빙 응답이 담는 필드'));
+    g.appendChild(el('text',{x:LX+14, y:79, 'font-size':10.5, 'font-weight':700,
+      fill:'var(--viz-ink-70)'}, '최상위: ' + st.shape));
+    fields.forEach(function(f, i){
+      g.appendChild(el('rect',{x:LX+14, y:92+i*30, width:LW-28, height:24, rx:3,
+        fill:'var(--viz-paper)', stroke:'var(--viz-primary)', 'stroke-width':1.2}));
+      g.appendChild(el('text',{x:LX+26, y:108+i*30, 'font-size':11.5,
+        'font-family':'var(--viz-mono)', fill:'var(--viz-ink)'}, f));
+    });
+
+    /* ── 화살표 ── */
+    g.appendChild(el('line',{x1:LX+LW+4, y1:125, x2:RX-8, y2:125,
+      stroke:'var(--viz-primary)', 'stroke-width':2}));
+    g.appendChild(el('path',{d:'M'+(RX-8)+' 125 l-9 -5 v10 z', fill:'var(--viz-primary)'}));
+
+    /* ── 오른쪽: 대시보드 세 칸 ── */
+    g.appendChild(el('text',{x:RX, y:0, 'font-size':1, fill:'var(--viz-paper)'}, ''));
+    PANELS.forEach(function(p, i){
+      var on = VIZMATH.canDo(fields, NEEDS[p.key]);
+      var y=PY[i];
+      g.appendChild(el('rect',{x:RX, y:y, width:RW, height:PH, rx:3,
+        fill: on?'var(--viz-green-soft)':'var(--viz-accent-soft)',
+        stroke: on?'var(--viz-green)':'var(--viz-accent)', 'stroke-width':1.4}));
+      var col = on?'var(--viz-green)':'var(--viz-accent)';
+      g.appendChild(el('circle',{cx:RX+22, cy:y+24, r:9, fill:'var(--viz-paper)',
+        stroke:col, 'stroke-width':1.6}));
+      if(on){
+        g.appendChild(el('path',{d:'M'+(RX+17)+' '+(y+24)+' l4 4 l7 -8',
+          fill:'none', stroke:col, 'stroke-width':2}));
+      } else {
+        g.appendChild(el('path',{d:'M'+(RX+18)+' '+(y+20)+' l8 8 M'+(RX+26)+' '+(y+20)+' l-8 8',
+          fill:'none', stroke:col, 'stroke-width':2}));
+      }
+      g.appendChild(el('text',{x:RX+40, y:y+29, 'font-size':12.5, 'font-weight':800,
+        fill:'var(--viz-ink)'}, p.t));
+      /* 켜진 칸의 답은 데이터이므로 ink — 켜짐·꺼짐 신호는 표식과 패널 색조가 낸다.
+         꺼진 칸의 사유만 accent(계약이 막음)로 쓴다. */
+      g.appendChild(el('text',{x:RX+40, y:y+50, 'font-size':12, 'font-weight':800,
+        fill: on ? 'var(--viz-ink)' : 'var(--viz-accent)'}, on ? p.on : st.off[p.key]));
+      g.appendChild(el('text',{x:RX+40, y:y+66, 'font-size':10.5, 'font-weight':700,
+        fill:'var(--viz-muted)'}, on ? p.onSub : '이 응답으로는 그릴 수 없습니다'));
+    });
+
+    var n=VIZMATH.panelsOn(fields, NEEDS);
+    document.getElementById('shape').textContent=st.shape;
+    document.getElementById('cnt').textContent='세 칸 가운데 ' + n + '칸';
+    document.getElementById('drop').textContent=st.drop;
+    document.getElementById('story').textContent=st.story;
+  }
+
+  var t=document.getElementById('tabs');
+  STATES.forEach(function(st, i){
+    var b=document.createElement('button');
+    b.type='button'; b.textContent=st.label; b.setAttribute('data-en', st.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){
+      t.querySelectorAll('button').forEach(function(x, xi){
+        x.setAttribute('aria-pressed', xi===i?'true':'false');
+      });
+      render(i);
+    };
+    t.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

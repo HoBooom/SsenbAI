@@ -1,0 +1,297 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Where one accuracy number comes from</title>
+<!-- Purpose: 정확도 한 숫자가 열두 줄의 어느 칸에서 나왔는지, 그리고 그 칸들이 계약의 두 실수
+     (놓침 · 거짓 경고)와 어떻게 맞물리는지 보인다. 같은 열두 명에 두 기준선을 얹으면 정확도는
+     0.583 -> 0.750 으로 오르는데, 오른 만큼 좋아졌다고 말할 수 없는 이유가 네 칸 안에 있다.
+     v3.1 이관(2026-07-29): frames(webp 2상태) -> 경로 A(직접 저작). 12행 격자 + 2x2 혼동행렬은
+     자유 배치 도식이고 축·눈금이 필요한 플롯이 아니다(visualization-standard §2 — 숫자 격자는 A).
+     데이터 보존(§9): 12행 fixture(recency·target)·두 상태·혼동행렬·정확도·재현율 전부 그대로다.
+     표현을 다시 본 것 세 가지 —
+       (1) 상태 이름을 계약의 행동으로 바꿨다(`majority` -> `전원 발송`, `rule-30` -> `30일 규칙`).
+           이 장의 계약에서 "구매 없음으로 예측"은 곧 쿠폰 발송이므로, 예측값이 아니라 행동으로
+           불러야 뒤의 비용 화면과 이어진다.
+       (2) 혼동행렬 네 칸에 표준 약어(TP·FN·FP·TN)와 **계약의 이름**(맞음·놓침·거짓 경고)을 함께
+           적었다. 정답 열의 극성은 이 장의 계약 그대로 **1 = 30일 무구매**이므로(3절 계약 문장 ·
+           4절 블록 12) FN 이 놓침, FP 가 거짓 경고로 계약의 이름과 그대로 맞물린다.
+       (3) 비용은 이 화면에 없다(뒤 화면 confusion-to-cost 의 몫).
+     색: ink = 데이터·정답, primary = 사람이 쓴 판단 기준(상수·규칙과 그 예측),
+     magenta = 값을 치르는 잘못(놓침 · 계약값 8 · FN), purple = 거짓 경고(계약값 2 · FP). accent 는 쓰지 않는다 —
+     이 절에서 accent 는 `baseline-ladder` 의 '학습이 만들어 낼 것' 한 뜻으로 묶여 있다.
+     Data: 이 절의 12행 교육용 fixture. Seed: n/a — 난수 없음. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-purple-soft:rgba(122,79,208,.12);--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-magenta-soft:rgba(194,64,142,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (max-width:470px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .steps{gap:6px}
+  .steps button{font-size:11.5px;padding:6px 10px}
+  .stage{padding:9px}
+  .readout{grid-template-columns:repeat(2,1fr);gap:6px}
+  .cell{padding:7px 9px}
+  .cell .v{font-size:15px}
+  .note{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker">1장 · 기준선과 성공 기준</p>
+<h1>정확도 한 숫자는 열두 줄 가운데 어디에서 나왔습니까</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="두 기준선"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-ink)"></span>맞음</span>
+  <span><span class="sq" style="background:var(--viz-magenta)"></span>놓침 &#8212; 떠날 고객에게 못 보냄</span>
+  <span><span class="sq" style="background:var(--viz-purple)"></span>거짓 경고 &#8212; 남을 고객에게 헛쿠폰</span>
+</div>
+
+<div class="stage">
+  <svg viewBox="0 0 720 336" role="img" id="fig"
+       aria-label="왼쪽에 고객 열두 명의 최근 구매 후 경과일, 30일 무구매 정답, 예측, 판정이 한 줄씩 놓여 있고 오른쪽에 2x2 혼동행렬이 있다. 전원 발송 상태의 정확도는 0.583, 재현율은 1.000, 정밀도는 0.583이고, 30일 규칙 상태의 정확도는 0.750, 재현율은 0.857이다.">
+    <g id="fig-g"></g>
+  </svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">정확도</div><div class="v" id="r1">-</div></div>
+  <div class="cell"><div class="k">재현율 &#8212; 무구매 기준</div><div class="v" id="r2">-</div></div>
+  <div class="cell"><div class="k">놓침 (FN)</div><div class="v" id="r3">-</div></div>
+  <div class="cell"><div class="k">거짓 경고 (FP)</div><div class="v" id="r4">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+<p class="note">이 표의 <b>1은 이 장의 계약 그대로 '30일 무구매'</b>입니다. 그래서 <b>FN</b>이 놓침,
+<b>FP</b>가 거짓 경고로 계약의 이름과 그대로 맞물립니다. 다만 약어가 어느 실수를 가리키는지는
+<b>어느 쪽을 1로 두었는가</b>에 달려 있으므로, 지표를 받아 볼 때 그 배정을 먼저 물어야 합니다.
+열두 행은 이 절의 교육용 fixture 이고, 오른쪽 두 셀이 같은 표에서 같은 숫자를 냅니다.</p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "recency": [205, 104, 42, 20, 157, 10, 86, 21, 113, 49, 16, 97],
+    "target":  [1, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1],
+    "thresh": 30
+  },
+  "claims": [
+    { "id": "acc_all",
+      "shown_as": "전원 발송의 정확도",
+      "js": "VIZMATH.accuracy(target, VIZMATH.pred(recency, thresh, 'all'))",
+      "ref": "sum(target) / len(target)",
+      "value": 0.5833333333333334, "tol": 1e-9, "in_asset": "0.583" },
+    { "id": "acc_rule",
+      "shown_as": "30일 규칙의 정확도",
+      "js": "VIZMATH.accuracy(target, VIZMATH.pred(recency, thresh, 'rule'))",
+      "ref": "sum([1 for i in range(len(target)) if (1 if recency[i] > thresh else 0) == target[i]]) / len(target)",
+      "value": 0.75, "tol": 1e-9, "in_asset": "0.750" },
+    { "id": "prec_all",
+      "shown_as": "전원 발송의 정밀도 — 쿠폰을 받은 사람 가운데 실제로 떠난 비율",
+      "js": "VIZMATH.precision(target, VIZMATH.pred(recency, thresh, 'all'))",
+      "ref": "sum(target) / len(target)",
+      "value": 0.5833333333333334, "tol": 1e-9, "in_asset": "0.583" },
+    { "id": "rec_all",
+      "shown_as": "전원 발송의 재현율(무구매 기준)",
+      "js": "VIZMATH.recall(target, VIZMATH.pred(recency, thresh, 'all'))",
+      "ref": "sum(target) / sum(target)",
+      "value": 1, "tol": 1e-9, "in_asset": "1.000" },
+    { "id": "rec_rule",
+      "shown_as": "30일 규칙의 재현율(무구매 기준)",
+      "js": "VIZMATH.recall(target, VIZMATH.pred(recency, thresh, 'rule'))",
+      "ref": "sum([1 for i in range(len(target)) if target[i] == 1 and recency[i] > thresh]) / sum(target)",
+      "value": 0.8571428571428571, "tol": 1e-9, "in_asset": "0.857" },
+    { "id": "cm_rule",
+      "shown_as": "30일 규칙의 네 칸 [TP, FN, FP, TN]",
+      "js": "VIZMATH.confusion(target, VIZMATH.pred(recency, thresh, 'rule'))",
+      "ref": "[sum([1 for i in range(len(target)) if target[i]==1 and recency[i]>thresh]), sum([1 for i in range(len(target)) if target[i]==1 and recency[i]<=thresh]), sum([1 for i in range(len(target)) if target[i]==0 and recency[i]>thresh]), sum([1 for i in range(len(target)) if target[i]==0 and recency[i]<=thresh])]",
+      "value": 6, "tol": 1e-9, "in_asset": false },
+    { "id": "cm_all",
+      "shown_as": "전원 발송의 네 칸 [TP, FN, FP, TN]",
+      "js": "VIZMATH.confusion(target, VIZMATH.pred(recency, thresh, 'all'))",
+      "ref": "[sum(target), 0, len(target) - sum(target), 0]",
+      "value": 7, "tol": 1e-9, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 예측값 1 = "이 고객은 30일 안에 구매하지 않을 것" = 쿠폰을 보낸다
+     예측값 0 = "구매할 것"                        = 쿠폰을 보내지 않는다 */
+  function pred(rec,th,mode){
+    if(mode==='all') return rec.map(function(){ return 1; });
+    return rec.map(function(r){ return r>th?1:0; });
+  }
+  function confusion(y,p){
+    var tp=0,fn=0,fp=0,tn=0,i;
+    for(i=0;i<y.length;i++){
+      if(y[i]===1&&p[i]===1) tp++;
+      else if(y[i]===1&&p[i]===0) fn++;
+      else if(y[i]===0&&p[i]===1) fp++;
+      else tn++;
+    }
+    return [tp,fn,fp,tn];
+  }
+  function accuracy(y,p){ var c=confusion(y,p); return (c[0]+c[3])/y.length; }
+  function recall(y,p){ var c=confusion(y,p); return (c[0]+c[1])===0?0:c[0]/(c[0]+c[1]); }
+  function precision(y,p){ var c=confusion(y,p); return (c[0]+c[2])===0?0:c[0]/(c[0]+c[2]); }
+  return {pred:pred, confusion:confusion, accuracy:accuracy, recall:recall, precision:precision};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+  var SVGNS="http://www.w3.org/2000/svg";
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var REC=FIX.recency, Y=FIX.target, TH=FIX.thresh;
+  var IDS=["C001","C002","C003","C004","C005","C006","C007","C008","C009","C010","C011","C012"];
+  var REC_MAX=210;
+
+  var STATES=[
+    { id:'all', label:'전원 발송',
+      rule:'모두 "30일 무구매(1)"로 예측 — 다수 클래스 상수 기준선',
+      story:'열두 명 모두에게 쿠폰이 나갑니다. 실제로 떠난 일곱 명은 한 명도 놓치지 않아 재현율이 1.000입니다. 그런데 남을 고객 다섯 명에게 헛쿠폰이 가서 정확도는 0.583에 그칩니다. 재현율 하나만 보고하면 이 기준선은 만점처럼 보입니다 — 아무도 놓치지 않는 가장 쉬운 방법은 전원에게 보내는 것이기 때문입니다.' },
+    { id:'rule', label:'30일 규칙',
+      rule:'최근 구매 후 30일이 넘으면 "무구매(1)"로 예측 — 담당자가 쓰던 규칙',
+      story:'네 명(C004 · C006 · C008 · C011)에게서 쿠폰을 거둡니다. 그 가운데 셋은 실제로 남을 고객이라 헛쿠폰을 아꼈고, C006 하나는 실제로 떠나서 놓침이 됩니다. 정확도는 0.583에서 0.750으로 오르지만 재현율은 1.000에서 0.857로 내려갑니다 — 두 지표가 반대로 움직입니다.' }
+  ];
+
+  function el(t,a,s){ var e=document.createElementNS(SVGNS,t);
+    for(var k in a) e.setAttribute(k,a[k]);
+    if(s!==undefined) e.textContent=s; return e; }
+  function txt(g,x,y,s,o){ o=o||{};
+    g.appendChild(el('text',{x:x,y:y,'font-size':o.fs||10.5,'font-weight':o.fw||700,
+      'text-anchor':o.ta||'start',fill:o.fill||'var(--viz-ink)'},s)); }
+
+  function kindOf(t,p){
+    if(t===1&&p===1) return 'tp';
+    if(t===1&&p===0) return 'fn';
+    if(t===0&&p===1) return 'fp';
+    return 'tn';
+  }
+  var COL={tp:'var(--viz-ink)',tn:'var(--viz-ink)',
+           fn:'var(--viz-magenta)',fp:'var(--viz-purple)'};
+  var MARK={tp:'맞음',tn:'맞음',fn:'놓침',fp:'거짓 경고'};
+
+  function render(si){
+    var st=STATES[si], P=VIZMATH.pred(REC,TH,st.id), C=VIZMATH.confusion(Y,P);
+    var g=document.getElementById('fig-g');
+    while(g.firstChild) g.removeChild(g.firstChild);
+
+    txt(g,4,14,st.rule,{fs:11,fill:'var(--viz-primary-deep)'});
+
+    /* 열 머리 */
+    var BX0=62, BX1=152, CX_Y=214, CX_P=258, CX_M=302;
+    txt(g,4,34,'고객',{fs:9.5,fill:'var(--viz-muted)'});
+    txt(g,BX0,34,'최근 구매 후 경과일',{fs:9.5,fill:'var(--viz-muted)'});
+    txt(g,CX_M,34,'',{fs:9.5});
+    txt(g,CX_Y,34,'정답',{fs:9.5,fill:'var(--viz-muted)',ta:'middle'});
+    txt(g,CX_Y,22,'30일 무구매',{fs:8.5,fw:600,fill:'var(--viz-muted)',ta:'middle'});
+    txt(g,CX_P,34,'예측',{fs:9.5,fill:'var(--viz-muted)',ta:'middle'});
+    txt(g,CX_M,34,'판정',{fs:9.5,fill:'var(--viz-muted)'});
+
+    var Y0=44, RH=23;
+    for(var i=0;i<12;i++){
+      var y=Y0+i*RH, cy=y+RH/2, k=kindOf(Y[i],P[i]);
+      g.appendChild(el('rect',{x:0,y:y,width:452,height:RH-3,rx:3,
+        fill:(k==='fn'||k==='fp')?'var(--viz-cream)':'var(--viz-paper)',
+        stroke:'var(--viz-hairline)','stroke-width':1}));
+      txt(g,6,cy+3.5,IDS[i],{fs:10.5});
+      /* 경과일 막대 */
+      g.appendChild(el('rect',{x:BX0,y:cy-4,width:BX1-BX0,height:8,
+        fill:'var(--viz-cream)',stroke:'var(--viz-faint)','stroke-width':.8}));
+      var bw=(Math.min(REC[i],REC_MAX)/REC_MAX)*(BX1-BX0);
+      g.appendChild(el('rect',{x:BX0,y:cy-4,width:bw.toFixed(1),height:8,
+        fill:REC[i]>TH?'var(--viz-primary)':'var(--viz-faint)'}));
+      txt(g,BX1+38,cy+3.5,REC[i]+'일',{fs:9.5,fw:600,fill:'var(--viz-muted)',ta:'end'});
+      /* 정답 · 예측 칩 */
+      txt(g,CX_Y,cy+3.5,String(Y[i]),{fs:11.5,fw:900,ta:'middle'});
+      txt(g,CX_P,cy+3.5,String(P[i]),{fs:11.5,fw:900,ta:'middle',
+        fill:'var(--viz-primary-deep)'});
+      /* 판정 */
+      g.appendChild(el('circle',{cx:CX_M-10,cy:cy,r:4.2,
+        fill:(k==='tp'||k==='tn')?'var(--viz-ink)':'var(--viz-paper)',
+        stroke:COL[k],'stroke-width':2}));
+      txt(g,CX_M,cy+3.5,MARK[k],{fs:10,fill:COL[k]});
+    }
+    /* 규칙 문턱 표시 */
+    if(st.id==='rule'){
+      var tx=BX0+(TH/REC_MAX)*(BX1-BX0);
+      g.appendChild(el('line',{x1:tx,y1:Y0,x2:tx,y2:Y0+12*RH-2,
+        stroke:'var(--viz-primary)','stroke-width':1.4,'stroke-dasharray':'3 3'}));
+      txt(g,tx,Y0+12*RH+11,'30일',{fs:9,fill:'var(--viz-primary-deep)',ta:'middle'});
+    }
+
+    /* ── 혼동행렬 ── */
+    var MX=506, MY=64, CW=104, CH=76;
+    txt(g,MX,42,'네 칸으로 접으면',{fs:11.5});
+    txt(g,MX+CW/2,MY-6,'예측 0',{fs:9.5,fw:700,fill:'var(--viz-muted)',ta:'middle'});
+    txt(g,MX+CW*1.5,MY-6,'예측 1',{fs:9.5,fw:700,fill:'var(--viz-muted)',ta:'middle'});
+    txt(g,MX-6,MY+CH*0.5,'정답 1',{fs:9.5,fw:700,fill:'var(--viz-muted)',ta:'end'});
+    txt(g,MX-6,MY+CH*1.5,'정답 0',{fs:9.5,fw:700,fill:'var(--viz-muted)',ta:'end'});
+    var CELLS=[
+      {r:0,c:0,n:C[1],ab:'FN',ko:'놓침',col:'var(--viz-magenta)',bg:'var(--viz-magenta-soft)'},
+      {r:0,c:1,n:C[0],ab:'TP',ko:'맞음',col:'var(--viz-ink)',bg:'var(--viz-paper)'},
+      {r:1,c:0,n:C[3],ab:'TN',ko:'맞음',col:'var(--viz-ink)',bg:'var(--viz-paper)'},
+      {r:1,c:1,n:C[2],ab:'FP',ko:'거짓 경고',col:'var(--viz-purple)',bg:'var(--viz-purple-soft)'}
+    ];
+    CELLS.forEach(function(c){
+      var x=MX+c.c*CW, y=MY+c.r*CH;
+      g.appendChild(el('rect',{x:x,y:y,width:CW,height:CH,rx:3,
+        fill:c.n>0?c.bg:'var(--viz-paper)',stroke:'var(--viz-ink)','stroke-width':1.4}));
+      txt(g,x+CW/2,y+38,String(c.n),{fs:26,fw:900,ta:'middle',
+        fill:c.n>0?c.col:'var(--viz-faint)'});
+      txt(g,x+CW/2,y+55,c.ab,{fs:10,fw:800,ta:'middle',fill:'var(--viz-muted)'});
+      txt(g,x+CW/2,y+68,c.ko,{fs:10,fw:800,ta:'middle',
+        fill:c.n>0?c.col:'var(--viz-faint)'});
+    });
+    txt(g,MX,MY+2*CH+22,'정확도 = (TP + TN) / 12',{fs:10,fw:700,fill:'var(--viz-muted)'});
+    txt(g,MX,MY+2*CH+38,'재현율 = TP / (TP + FN)',{fs:10,fw:700,fill:'var(--viz-muted)'});
+    txt(g,MX,MY+2*CH+54,'— 떠날 고객(1)을 얼마나 찾았는가',{fs:10,fw:700,fill:'var(--viz-muted)'});
+
+    document.getElementById('r1').textContent=VIZMATH.accuracy(Y,P).toFixed(3);
+    document.getElementById('r2').textContent=VIZMATH.recall(Y,P).toFixed(3);
+    document.getElementById('r3').textContent=C[1]+'명';
+    document.getElementById('r4').textContent=C[2]+'명';
+    document.getElementById('story').textContent=st.story;
+  }
+
+  var tabs=document.getElementById('tabs');
+  STATES.forEach(function(s,i){
+    var b=document.createElement('button'); b.type='button';
+    b.textContent=s.label; b.dataset.i=i;
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i);
+      tabs.querySelectorAll('button').forEach(function(o){
+        o.setAttribute('aria-pressed',(+o.dataset.i===i)?'true':'false'); }); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

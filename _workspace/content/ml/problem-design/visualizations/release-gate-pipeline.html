@@ -1,50 +1,285 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Release gate pipeline</title><style>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Clearing the bar is not the same as being allowed to ship</title>
+<!-- Purpose: 이 절이 세운 네 통과선은 평균 하나로 합쳐지지 않는다. 네 줄을 모두 지나야 배포이고,
+     그래서 **정확도가 가장 낮은 후보가 유일하게 배포되는** 일이 생긴다.
+     v3.1 재저작(2026-07-29): 구 자산은 영문 + `GATE 1..4` 라는 이름 없는 게이트 + 사용자가
+     PASS/FAIL 을 임의로 뒤집는 조작이었다. 두 가지가 문제였다 —
+       (1) 게이트 내용이 화면에 없어서 무엇이 걸렸는지 알 수 없었다(브리프 §6-2 4번).
+       (2) 6단계 릴리스 파이프라인(데이터 준비 -> ... -> 제한 배포)은 이 장 소관이 아니다.
+           ml-track §5·§10 은 12단계 전체 흐름을 7장·10장에서 완결하고 다른 장에 배포 시스템을
+           억지로 붙이지 말라고 못 박는다. 그래서 **이 절이 실제로 계산한 네 줄**로만 좁혔다.
+     통과선 넷은 지어낸 값이 아니다 — 0.750 은 이 절 사다리의 가장 높은 칸, 10 은 가장 싼 기준선의
+     계약 비용, 0.70 은 하위 집단 최저선, 15 는 하루 검토 용량이다.
+     [2라운드 정정] 구 판본은 후보의 비용을 9 로 두었는데, 이 절이 세운 식 `비용 = 8×놓침 + 2×거짓경고`
+     에서는 **홀수가 나올 수 없다.** 손으로 세어 확인하도록 훈련시킨 절의 마지막 화면이 검산을 통과하지
+     못한 것이다. 그래서 후보를 **12행 판의 네 칸(놓침·거짓 경고 건수)** 으로 주고 정확도와 비용을 그
+     칸에서 계산하게 바꿨다. 아울러 줄마다 재는 판이 다르다는 사실(1·2번 = 12행 판, 3번 = 운영 200건,
+     4번 = 하루 목록)을 화면에 적어, 한 후보가 서로 다른 판에서 낸 네 숫자를 나란히 놓는다는 것을
+     숨기지 않았다. 후보 셋의 네 칸·하위 집단·검토 건수는 교육용 시나리오다.
+     색: accent = 학습이 만들어 낸 것(후보 — `baseline-ladder` 의 빈 칸이 여기서 채워진다),
+     primary = 사람이 적어 둔 통과선, green = 통과, magenta = 막힌 칸, ink = 잰 값.
+     Data: 통과선은 이 절에서 계산된 값, 후보 셋은 교육용 시나리오. Seed: n/a — 난수 없음. -->
+<style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
---viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
---viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
---viz-purple:#7a4fd0;--viz-green:#1f9d76;
---viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
-font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-magenta-soft:rgba(194,64,142,.12);
+--viz-teal:#2a9d8f;--viz-yellow:#f2b705;--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
 .steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
-.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
-.readout{display:grid;grid-template-columns:repeat(1,1fr);gap:8px;margin-top:10px}
-.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
-.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.cell .v{font-size:14px;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
-.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-</style></head><body><div class="steps" id="tabs" role="group"></div>
-<div class="stage"><svg viewBox="0 0 700 120" role="img" aria-label="four release gates"><g id="g"></g></svg></div>
-<div class="readout" style="grid-template-columns:1fr"><div class="cell"><div class="k">decision</div><div class="v" id="d">-</div></div></div>
+@media (max-width:470px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .steps{gap:6px}
+  .steps button{font-size:11.5px;padding:6px 10px}
+  .stage{padding:9px}
+  .readout{grid-template-columns:1fr;gap:6px}
+  .cell{padding:7px 9px}
+  .cell .v{font-size:13px}
+  .note{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker">1장 · 기준선과 성공 기준</p>
+<h1>네 줄을 모두 지나야 배포입니다 &#8212; 평균 하나로 합치지 않습니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="세 후보 모델"></div>
+
+<div class="stage">
+  <svg viewBox="0 0 720 306" role="img" id="fig"
+       aria-label="네 줄의 통과선이 위에서 아래로 놓여 있고 각 줄에 통과선, 그 줄을 재는 판, 후보의 값, 통과 여부가 적혀 있다. 후보 A는 정확도 0.917 · 비용 2 이지만 가장 낮은 집단이 0.600 이라 하위 집단 최저선에서, 후보 B는 정확도 0.917 · 비용 8 인데 하루 검토 23건이라 용량에서 막히고, 후보 C만 지난 줄 4 / 4 로 제한 배포로 간다. 후보 C의 정확도 0.833은 셋 가운데 가장 낮다.">
+    <g id="fig-g"></g>
+  </svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">지난 줄</div><div class="v" id="r1">-</div></div>
+  <div class="cell"><div class="k">막힌 줄</div><div class="v" id="r2">-</div></div>
+  <div class="cell"><div class="k">판정</div><div class="v" id="r3">-</div></div>
+</div>
+
 <p class="note" id="story"></p>
-<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
-var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
-t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
-t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
-(function(){
-var GATES=[["beats best baseline",true],["worst slice acceptable",true],["cost at threshold ok",true],["rollback plan ready",true]];
-var st=[true,true,true,true];
-var t=document.getElementById('tabs');
-GATES.forEach(function(gt,i){var b=document.createElement('button');b.textContent=gt[0]+': PASS';
- b.onclick=function(){st[i]=!st[i];b.textContent=gt[0]+': '+(st[i]?'PASS':'FAIL');render();};t.appendChild(b);});
-function render(){var g='';var x=10;
- GATES.forEach(function(gt,i){var ok=st[i];
-  g+='<rect x="'+x+'" y="30" width="150" height="54" rx="3" fill="'+(ok?'rgba(31,157,118,.12)':'var(--viz-accent-soft)')+'" stroke="'+(ok?'var(--viz-green)':'var(--viz-accent)')+'" stroke-width="2"/>'
-  +'<text x="'+(x+75)+'" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--viz-ink)">GATE '+(i+1)+'</text>'
-  +'<text x="'+(x+75)+'" y="70" text-anchor="middle" font-size="11" font-weight="900" fill="'+(ok?'var(--viz-green)':'var(--viz-accent)')+'">'+(ok?'PASS':'FAIL')+'</text>';
-  if(i<3)g+='<line x1="'+(x+150)+'" y1="57" x2="'+(x+170)+'" y2="57" stroke="var(--viz-ink)" stroke-width="2"/>';
-  x+=170;});
- document.getElementById('g').innerHTML=g;
- var pass=st.every(Boolean),d=document.getElementById('d');
- d.textContent=pass?'SHIP (to limited rollout)':'HOLD - fix the failing gate';
- d.style.color=pass?'var(--viz-green)':'var(--viz-accent)';
- document.getElementById('story').textContent='Gates are sequential vetoes, not a scoreboard: one FAIL holds the release even if the average looks great. Click any gate to flip it.';}
-render();})();</script></body></html>
+<p class="note">통과선 넷은 이 절에서 계산한 값 그대로입니다 &#8212; <b>0.750</b>은 사다리의 가장 높은 칸,
+<b>10</b>은 가장 싼 기준선의 계약 비용, <b>0.70</b>은 하위 집단 최저선, <b>15건</b>은 하루 검토 용량.
+줄마다 <b>어느 판에서 재는지</b>가 다르므로 그 판도 함께 적었습니다. 아직 오지 않은 후보를 가정한
+교육용 시나리오이지만, 시나리오 값도 <b>그 판에서 실제로 나올 수 있는 수</b>여야 합니다 &#8212; 그래서
+후보를 12행 판의 <b>놓침·거짓 경고 건수</b>로 주고 정확도와 비용은 거기서 계산했습니다.
+비용은 <code>8 &#215; 놓침 + 2 &#215; 거짓 경고</code>라 <b>언제나 짝수</b>이고, 손으로 검산됩니다.</p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "rows": 12,
+    "bar_acc": 0.75,
+    "bar_cost": 10,
+    "bar_floor": 0.70,
+    "bar_cap": 15,
+    "c_miss": 8,
+    "c_fa": 2,
+    "fn":    [0, 1, 0],
+    "fp":    [1, 0, 2],
+    "floor": [0.60, 0.74, 0.72],
+    "review": [12, 23, 14]
+  },
+  "claims": [
+    { "id": "acc_a",
+      "shown_as": "후보 A 의 정확도 — 12행 판에서 놓침 0 · 거짓 경고 1",
+      "js": "VIZMATH.acc(rows, fn, fp, 0)",
+      "ref": "(rows - fn[0] - fp[0]) / rows",
+      "value": 0.9166666666666666, "tol": 1e-9, "in_asset": "0.917" },
+    { "id": "cost_b",
+      "shown_as": "후보 B 의 계약 비용 — 놓침 1 · 거짓 경고 0",
+      "js": "VIZMATH.cost(fn, fp, c_miss, c_fa, 1)",
+      "ref": "fn[1] * c_miss + fp[1] * c_fa",
+      "value": 8, "tol": 1e-9, "in_asset": "8" },
+    { "id": "cost_c",
+      "shown_as": "후보 C 의 계약 비용 — 놓침 0 · 거짓 경고 2",
+      "js": "VIZMATH.cost(fn, fp, c_miss, c_fa, 2)",
+      "ref": "fn[2] * c_miss + fp[2] * c_fa",
+      "value": 4, "tol": 1e-9, "in_asset": "4" },
+    { "id": "costs_even",
+      "shown_as": "세 후보의 비용이 모두 짝수인가 — 비용 = 8·놓침 + 2·거짓경고 이므로 홀수는 나올 수 없다 (0이면 전부 짝수)",
+      "js": "VIZMATH.oddCount(fn, fp, c_miss, c_fa)",
+      "ref": "sum([(fn[k]*c_miss + fp[k]*c_fa) % 2 for k in range(3)])",
+      "value": 0, "tol": 1e-9, "in_asset": false },
+    { "id": "pass_a",
+      "shown_as": "후보 A 가 지난 줄 수",
+      "js": "VIZMATH.passCount(rows, fn, fp, floor, review, [bar_acc, bar_cost, bar_floor, bar_cap], c_miss, c_fa, 0)",
+      "ref": "sum([1 if (rows-fn[0]-fp[0])/rows > bar_acc else 0, 1 if fn[0]*c_miss+fp[0]*c_fa < bar_cost else 0, 1 if floor[0] >= bar_floor else 0, 1 if review[0] <= bar_cap else 0])",
+      "value": 3, "tol": 1e-9, "in_asset": false },
+    { "id": "pass_b",
+      "shown_as": "후보 B 가 지난 줄 수",
+      "js": "VIZMATH.passCount(rows, fn, fp, floor, review, [bar_acc, bar_cost, bar_floor, bar_cap], c_miss, c_fa, 1)",
+      "ref": "sum([1 if (rows-fn[1]-fp[1])/rows > bar_acc else 0, 1 if fn[1]*c_miss+fp[1]*c_fa < bar_cost else 0, 1 if floor[1] >= bar_floor else 0, 1 if review[1] <= bar_cap else 0])",
+      "value": 3, "tol": 1e-9, "in_asset": false },
+    { "id": "pass_c",
+      "shown_as": "후보 C 가 지난 줄 수",
+      "js": "VIZMATH.passCount(rows, fn, fp, floor, review, [bar_acc, bar_cost, bar_floor, bar_cap], c_miss, c_fa, 2)",
+      "ref": "sum([1 if (rows-fn[2]-fp[2])/rows > bar_acc else 0, 1 if fn[2]*c_miss+fp[2]*c_fa < bar_cost else 0, 1 if floor[2] >= bar_floor else 0, 1 if review[2] <= bar_cap else 0])",
+      "value": 4, "tol": 1e-9, "in_asset": "4 / 4" },
+    { "id": "ship_is_lowest_acc",
+      "shown_as": "네 줄을 모두 지난 후보의 정확도가 셋 가운데 최솟값인가 (0이면 그렇다)",
+      "js": "VIZMATH.shipAcc(rows, fn, fp, floor, review, [bar_acc, bar_cost, bar_floor, bar_cap], c_miss, c_fa) - VIZMATH.minAcc(rows, fn, fp)",
+      "ref": "min([(rows-fn[k]-fp[k])/rows for k in range(3) if (rows-fn[k]-fp[k])/rows > bar_acc and fn[k]*c_miss+fp[k]*c_fa < bar_cost and floor[k] >= bar_floor and review[k] <= bar_cap]) - min([(rows-fn[k]-fp[k])/rows for k in range(3)])",
+      "value": 0, "tol": 1e-12, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 후보는 12행 판 위의 네 칸으로 주어진다 — 정확도도 비용도 그 칸에서 나온다 */
+  function acc(rows,fn,fp,k){ return (rows-fn[k]-fp[k])/rows; }
+  function cost(fn,fp,cmiss,cfa,k){ return fn[k]*cmiss + fp[k]*cfa; }
+  function oddCount(fn,fp,cmiss,cfa){
+    var n=0,k; for(k=0;k<fn.length;k++) if(cost(fn,fp,cmiss,cfa,k)%2!==0) n++;
+    return n;
+  }
+  /* B = [정확도 통과선, 비용 통과선, 하위 집단 최저선, 하루 검토 용량] */
+  function gates(rows,fn,fp,floor,review,B,cmiss,cfa,k){
+    return [acc(rows,fn,fp,k) > B[0],
+            cost(fn,fp,cmiss,cfa,k) < B[1],
+            floor[k] >= B[2],
+            review[k] <= B[3]];
+  }
+  function passCount(rows,fn,fp,floor,review,B,cmiss,cfa,k){
+    var g=gates(rows,fn,fp,floor,review,B,cmiss,cfa,k), n=0, i;
+    for(i=0;i<g.length;i++) if(g[i]) n++;
+    return n;
+  }
+  function shipAcc(rows,fn,fp,floor,review,B,cmiss,cfa){
+    var k; for(k=0;k<fn.length;k++)
+      if(passCount(rows,fn,fp,floor,review,B,cmiss,cfa,k)===4) return acc(rows,fn,fp,k);
+    return null;
+  }
+  function minAcc(rows,fn,fp){
+    var m=acc(rows,fn,fp,0),k;
+    for(k=1;k<fn.length;k++) if(acc(rows,fn,fp,k)<m) m=acc(rows,fn,fp,k);
+    return m;
+  }
+  return {acc:acc, cost:cost, oddCount:oddCount, gates:gates,
+          passCount:passCount, shipAcc:shipAcc, minAcc:minAcc};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+  var SVGNS="http://www.w3.org/2000/svg";
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var BARS=[FIX.bar_acc, FIX.bar_cost, FIX.bar_floor, FIX.bar_cap];
+  var A=function(k){ return VIZMATH.acc(FIX.rows,FIX.fn,FIX.fp,k); };
+  var C=function(k){ return VIZMATH.cost(FIX.fn,FIX.fp,FIX.c_miss,FIX.c_fa,k); };
+
+  var GATES=[
+    { name:'사다리를 넘었는가',          bar:'정확도 > 0.750',       board:'12행 판',
+      src:'가장 높은 기준선 — 30일 규칙',   val:function(k){ return A(k).toFixed(3); } },
+    { name:'계약 비용이 더 싼가',        bar:'비용 < 10',            board:'12행 판 · 총합',
+      src:'가장 싼 기준선 — 전원 발송',     val:function(k){ return String(C(k)); } },
+    { name:'하위 집단 최저선을 지키는가', bar:'가장 낮은 집단 ≥ 0.70', board:'운영 200건',
+      src:'성공 기준에 적어 둔 최저선',     val:function(k){ return FIX.floor[k].toFixed(3); } },
+    { name:'용량 안에서 도는가',          bar:'사람 검토 ≤ 15건',     board:'하루 목록',
+      src:'하루 검토 용량',                val:function(k){ return FIX.review[k]+'건'; } }
+  ];
+  var CAND=[
+    { label:'후보 A',
+      story:'12행 판에서 놓침 0건 · 거짓 경고 1건이라 정확도 0.917, 비용 2로 앞의 두 줄을 지납니다. 그런데 앞 화면에서 본 그 후보라 신규 고객 집단의 재현율(떠난 고객 기준)이 0.600 으로 최저선 아래입니다. 전체 재현율 0.820 만 보던 자리에서는 보이지 않던 줄입니다.' },
+    { label:'후보 B',
+      story:'놓침 1건 · 거짓 경고 0건이라 정확도는 A와 같은 0.917인데 비용은 8입니다 — 같은 오답 한 건이라도 어느 쪽으로 틀렸는지에 따라 값이 네 배 다릅니다. 두 줄을 지나고 하위 집단도 0.740 으로 통과하지만, 경계 언저리로 들어오는 건수가 하루 23건이라 네 번째 줄에서 막힙니다. 이 줄은 다시 학습해서 푸는 문제가 아니라 폭을 좁히거나 사람을 늘려야 푸는 문제입니다.' },
+    { label:'후보 C',
+      story:'놓침 0건 · 거짓 경고 2건이라 정확도 0.833 으로 셋 가운데 가장 낮습니다. 그런데 비용은 4로 B의 절반이고, 하위 집단도 0.720, 검토 건수도 14건이라 네 줄을 모두 지납니다. 성적표 한 장으로 골랐다면 뽑히지 않았을 후보가, 네 줄을 미리 적어 두었기 때문에 유일하게 배포됩니다.' }
+  ];
+
+  function el(t,a,s2){ var e=document.createElementNS(SVGNS,t);
+    for(var k in a) e.setAttribute(k,a[k]);
+    if(s2!==undefined) e.textContent=s2; return e; }
+  function txt(g,x,y,s2,o){ o=o||{};
+    g.appendChild(el('text',{x:x,y:y,'font-size':o.fs||10.5,'font-weight':o.fw||700,
+      'text-anchor':o.ta||'start',fill:o.fill||'var(--viz-ink)'},s2)); }
+
+  function render(ci){
+    var g=document.getElementById('fig-g');
+    while(g.firstChild) g.removeChild(g.firstChild);
+    var res=VIZMATH.gates(FIX.rows,FIX.fn,FIX.fp,FIX.floor,FIX.review,BARS,FIX.c_miss,FIX.c_fa,ci),
+        n=VIZMATH.passCount(FIX.rows,FIX.fn,FIX.fp,FIX.floor,FIX.review,BARS,FIX.c_miss,FIX.c_fa,ci),
+        ship=(n===4);
+
+    /* 후보 카드 — 12행 판의 네 칸을 함께 적어 정확도·비용을 손으로 셀 수 있게 한다 */
+    g.appendChild(el('rect',{x:2,y:6,width:236,height:46,rx:3,
+      fill:'var(--viz-accent-soft)',stroke:'var(--viz-accent)','stroke-width':1.6}));
+    txt(g,120,22,CAND[ci].label+' — 학습이 만들어 낸 것',
+      {fs:11,ta:'middle',fill:'var(--viz-accent)'});
+    txt(g,120,37,'12행 판에서 놓침 '+FIX.fn[ci]+'건 · 거짓 경고 '+FIX.fp[ci]+'건',
+      {fs:9.5,fw:700,ta:'middle',fill:'var(--viz-ink)'});
+    txt(g,120,48,'사다리의 빈 칸에 도착한 후보',{fs:8.5,fw:600,ta:'middle',fill:'var(--viz-muted)'});
+    txt(g,250,22,'통과선',{fs:9.5,fill:'var(--viz-primary-deep)'});
+    txt(g,250,36,'재는 판',{fs:8.5,fw:600,fill:'var(--viz-muted)'});
+    txt(g,424,22,'이 후보',{fs:9.5,fill:'var(--viz-ink)'});
+    txt(g,520,22,'판정',{fs:9.5,fill:'var(--viz-muted)'});
+
+    var Y0=58, RH=44;
+    GATES.forEach(function(gt,i){
+      var y=Y0+i*RH, ok=res[i];
+      var col=ok?'var(--viz-green)':'var(--viz-magenta)';
+      g.appendChild(el('rect',{x:2,y:y,width:716,height:RH-6,rx:3,
+        fill:ok?'var(--viz-paper)':'var(--viz-magenta-soft)',
+        stroke:ok?'var(--viz-hairline)':'var(--viz-magenta)','stroke-width':ok?1:1.6}));
+      txt(g,12,y+16,(i+1)+'. '+gt.name,{fs:11.5});
+      txt(g,12,y+29,gt.src,{fs:9,fw:600,fill:'var(--viz-muted)'});
+      txt(g,250,y+16,gt.bar,{fs:11,fill:'var(--viz-primary-deep)'});
+      txt(g,250,y+29,gt.board,{fs:8.5,fw:600,fill:'var(--viz-muted)'});
+      txt(g,424,y+22,gt.val(ci),{fs:13,fw:900});
+      g.appendChild(el('rect',{x:514,y:y+7,width:66,height:22,rx:3,
+        fill:ok?'var(--viz-green-soft)':'var(--viz-paper)',stroke:col,'stroke-width':1.4}));
+      txt(g,547,y+22,ok?'통과':'막힘',{fs:11,ta:'middle',fill:col});
+      if(!ok) txt(g,592,y+22,'이 한 줄이 배포를 막습니다',{fs:10,fill:'var(--viz-magenta)'});
+    });
+
+    var VY=Y0+4*RH+4;
+    g.appendChild(el('rect',{x:2,y:VY,width:716,height:38,rx:3,
+      fill:ship?'var(--viz-green-soft)':'var(--viz-cream)',
+      stroke:ship?'var(--viz-green)':'var(--viz-magenta)','stroke-width':1.8}));
+    txt(g,16,VY+24,'지난 줄 '+n+' / 4',{fs:12});
+    txt(g,140,VY+24,ship?'→  제한 배포 — 작은 범위에서 먼저 돌립니다'
+                        :'→  배포 보류 — 막힌 줄을 먼저 처리합니다',
+      {fs:12,fill:ship?'var(--viz-green)':'var(--viz-magenta)'});
+
+    document.getElementById('r1').textContent=n+' / 4';
+    document.getElementById('r2').textContent=ship?'없음':GATES[res.indexOf(false)].name;
+    document.getElementById('r3').textContent=ship?'제한 배포':'배포 보류';
+    document.getElementById('story').textContent=CAND[ci].story;
+  }
+
+  var tabs=document.getElementById('tabs');
+  CAND.forEach(function(c,i){
+    var b2=document.createElement('button'); b2.type='button';
+    b2.textContent=c.label; b2.dataset.i=i;
+    b2.setAttribute('aria-pressed', i===0?'true':'false');
+    b2.onclick=function(){ render(i);
+      tabs.querySelectorAll('button').forEach(function(o){
+        o.setAttribute('aria-pressed',(+o.dataset.i===i)?'true':'false'); }); };
+    tabs.appendChild(b2);
+  });
+  render(0);
+})();</script>
+</body></html>

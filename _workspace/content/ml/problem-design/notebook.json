@@ -43,14 +43,14 @@
       "id": "ml-01-01-readiness-gate",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "일부 장점이 아니라 필수 착수 조건 전체를 검사합니다.",
+      "learning_objective": "착수 판정판의 일곱 칸을 하나도 빠뜨리지 않고 검사하고, 통과한 개수가 아니라 막힌 칸의 이름을 남깁니다.",
       "implementations": [
         {
           "stack": "python",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "checks = {\n    \"rules_are_insufficient\": True,\n    \"repeated_examples_exist\": True,\n    \"feedback_is_observable\": True,\n    \"prediction_changes_action\": True,\n    \"error_plan_exists\": True,\n    \"data_use_is_allowed\": False,\n}\n\nready = all(checks.values())\nfailed = [name for name, passed in checks.items() if not passed]\n\nprint(\"ML 후보 검토:\", ready)\nprint(\"중단 사유:\", \", \".join(failed))\n",
+              "full_solution": "# 게이트 자산의 일곱 칸을 그대로 옮긴 표입니다. 값이 True면 그 칸을 통과한 것입니다.\nchecks: dict[str, bool] = {\n    \"rule_cannot_be_written\": True,      # ① 판단 기준을 문장으로 받아 적을 수 없다\n    \"question_is_about_new_case\": True,  # ② 묻는 것이 새 사례의 결과다\n    \"similar_cases_repeat\": True,        # ③ 비슷한 사례가 반복해서 쌓인다\n    \"outcome_is_recorded\": True,         # ③ 그 결과가 관찰돼 기록된다\n    \"prediction_changes_action\": True,   # ④ 예측이 실제 행동을 바꾼다\n    \"errors_can_be_undone\": True,        # ⑤ 틀렸을 때 찾아내고 되돌릴 수 있다 [거부권]\n    \"data_use_is_allowed\": False,        # ⑥ 그 데이터를 쓸 권한이 있다       [거부권]\n}\n\n# 하나라도 막히면 진행이 없습니다 — 통과한 개수를 세지 않습니다.\nready = all(checks.values())\nfailed = [name for name, passed in checks.items() if not passed]\n\nprint(\"통과한 칸:\", len(checks) - len(failed), \"/\", len(checks))\nprint(\"ML 후보 검토:\", ready)\nprint(\"막힌 칸:\", \", \".join(failed))\n",
               "slots": [
                 {
                   "id": "s1",
@@ -59,18 +59,23 @@
                 {
                   "id": "s2",
                   "answer": "failed = [name for name, passed in checks.items() if not passed]\n"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"통과한 칸:\", len(checks) - len(failed), \"/\", len(checks))\n"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "ready = all(checks.values())\n",
-                  "failed = [name for name, passed in checks.items() if not passed]\n"
+                  "failed = [name for name, passed in checks.items() if not passed]\n",
+                  "print(\"통과한 칸:\", len(checks) - len(failed), \"/\", len(checks))\n"
                 ]
               },
-              "static_output": "ML 후보 검토: False\n중단 사유: data_use_is_allowed\n",
+              "static_output": "통과한 칸: 6 / 7\nML 후보 검토: False\n막힌 칸: data_use_is_allowed\n",
               "reveal_on_complete": true,
               "hints": [
-                "필수 조건은 하나라도 거짓이면 중단합니다."
+                "일곱 칸 중 하나라도 막히면 진행이 없습니다. 통과한 개수를 세는 함수가 아니라 전부를 요구하는 함수를 씁니다."
               ]
             }
           }
@@ -233,18 +238,18 @@
       "id": "ml-01-04-score-to-class-rank",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "같은 score를 분류(threshold)와 순위(정렬)로 다르게 소비하는 계약을 구분합니다.",
+      "learning_objective": "이 장의 고객 네 명(C101~C104)의 위험 점수 한 벌을 놓고, 경계(분류)와 정렬(순위)이 같은 점수를 서로 다르게 소비하는 것을 구분합니다.",
       "implementations": [
         {
           "stack": "python",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "scores = [0.18, 0.73, 0.44, 0.91]\nclasses = [score >= 0.60 for score in scores]\nranking = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)\n\nprint(\"class\", classes)\nprint(\"rank\", ranking)\nprint(\"top2\", ranking[:2])",
+              "full_solution": "# C101~C104 의 이탈 위험 점수 — 경계 0.20 은 3절이 비용에서 유도한 값입니다\nscores = [0.06, 0.71, 0.26, 0.31]\nclasses = [score >= 0.20 for score in scores]\nranking = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)\n\nprint(\"class\", classes)\nprint(\"rank\", ranking)\nprint(\"top2\", ranking[:2])",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "classes = [score >= 0.60 for score in scores]"
+                  "answer": "classes = [score >= 0.20 for score in scores]"
                 },
                 {
                   "id": "s2",
@@ -253,15 +258,14 @@
               ],
               "block_split": {
                 "blocks": [
-                  "classes = [score >= 0.60 for score in scores]",
-                  "ranking = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)",
-                  "print(\"class\", classes)\nprint(\"rank\", ranking)\nprint(\"top2\", ranking[:2])"
+                  "classes = [score >= 0.20 for score in scores]",
+                  "ranking = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)"
                 ]
               },
-              "static_output": "class [False, True, False, True]\nrank [3, 1, 2, 0]\ntop2 [3, 1]\n",
+              "static_output": "class [False, True, True, True]\nrank [1, 3, 2, 0]\ntop2 [1, 3]\n",
               "reveal_on_complete": true,
               "hints": [
-                "분류는 각 항목을 threshold와 비교하고, 순위는 항목들 사이를 정렬합니다."
+                "분류는 각 점수를 경계 0.20과 하나씩 견주고, 순위는 점수들끼리 견줍니다. 경계는 옆 사람을 보지 않고, 정렬은 옆 사람만 봅니다."
               ]
             }
           }
@@ -272,35 +276,34 @@
       "id": "ml-01-04-threshold-loses-distance",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "회귀값을 threshold로 잘라 분류로 바꾸면 경계 근처의 거리 정보가 사라짐을 관찰합니다.",
+      "learning_objective": "원장에서 확정한 순매출 정답 열을 경계로 잘라 상태로 바꾸면 경계까지의 거리가 사라짐을 관찰합니다.",
       "implementations": [
         {
           "stack": "python",
-          "role": "scratch",
+          "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "spend = [52_000, 49_000, 180_000, 61_000]\nlabels = [\"VIP\" if won >= 60_000 else \"일반\" for won in spend]\nprint(\"label\", labels)\ngap = [won - 60_000 for won in spend]\nprint(\"gap  \", gap)",
+              "full_solution": "# 원장에서 확정한 향후 30일 순매출 정답 (GBP) — 우수 고객 경계 40 은 교육용 가정입니다\nspend = [120, 0, 45, -10]\nlabels = [\"상위\" if gbp >= 40 else \"하위\" for gbp in spend]\nprint(\"label\", labels)\ngap = [gbp - 40 for gbp in spend]\nprint(\"gap  \", gap)",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "labels = [\"VIP\" if won >= 60_000 else \"일반\" for won in spend]"
+                  "answer": "labels = [\"상위\" if gbp >= 40 else \"하위\" for gbp in spend]"
                 },
                 {
                   "id": "s2",
-                  "answer": "gap = [won - 60_000 for won in spend]"
+                  "answer": "gap = [gbp - 40 for gbp in spend]"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "labels = [\"VIP\" if won >= 60_000 else \"일반\" for won in spend]",
-                  "print(\"label\", labels)",
-                  "gap = [won - 60_000 for won in spend]\nprint(\"gap  \", gap)"
+                  "labels = [\"상위\" if gbp >= 40 else \"하위\" for gbp in spend]",
+                  "gap = [gbp - 40 for gbp in spend]"
                 ]
               },
-              "static_output": "label ['일반', '일반', 'VIP', 'VIP']\ngap   [-8000, -11000, 120000, 1000]\n",
+              "static_output": "label ['상위', '하위', '상위', '하위']\ngap   [80, -40, 5, -50]\n",
               "reveal_on_complete": true,
               "hints": [
-                "61,000원과 180,000원은 같은 VIP지만 경계까지의 거리(gap)는 전혀 다릅니다."
+                "C101(120 GBP)과 C103(45 GBP)은 똑같이 `상위`가 되지만 경계 40까지의 거리는 80과 5로 다릅니다. 상태 열에는 그 차이가 남지 않습니다."
               ]
             }
           }
@@ -387,34 +390,34 @@
       "id": "ml-01-06-baseline-metrics",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "두 기준선의 정확도와 재현율을 같은 함수로 비교합니다.",
+      "learning_objective": "전원 이탈 예측과 30일 규칙을 같은 함수로 채점해, 정확도와 재현율이 서로 다른 이야기를 한다는 것을 확인합니다.",
       "implementations": [
         {
           "stack": "python",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "customers = [\n    {\"id\": \"C001\", \"recency\": 205, \"target\": 0},\n    {\"id\": \"C002\", \"recency\": 104, \"target\": 0},\n    {\"id\": \"C003\", \"recency\": 42,  \"target\": 1},\n    {\"id\": \"C004\", \"recency\": 20,  \"target\": 1},\n    {\"id\": \"C005\", \"recency\": 157, \"target\": 0},\n    {\"id\": \"C006\", \"recency\": 10,  \"target\": 0},\n    {\"id\": \"C007\", \"recency\": 86,  \"target\": 0},\n    {\"id\": \"C008\", \"recency\": 21,  \"target\": 1},\n    {\"id\": \"C009\", \"recency\": 113, \"target\": 0},\n    {\"id\": \"C010\", \"recency\": 49,  \"target\": 1},\n    {\"id\": \"C011\", \"recency\": 16,  \"target\": 1},\n    {\"id\": \"C012\", \"recency\": 97,  \"target\": 0},\n]\n\ndef evaluate(name, predictions):\n    targets = [row[\"target\"] for row in customers]\n    correct = sum(y == p for y, p in zip(targets, predictions))\n    true_positive = sum(y == 1 and p == 1 for y, p in zip(targets, predictions))\n    false_negative = sum(y == 1 and p == 0 for y, p in zip(targets, predictions))\n    accuracy = correct / len(targets)\n    recall = true_positive / (true_positive + false_negative)\n    print(f\"{name}: accuracy={accuracy:.3f}, recall={recall:.3f}\")\n\nmajority_predictions = [0 for _ in customers]\nrule_predictions = [int(row[\"recency\"] <= 30) for row in customers]\n\nevaluate(\"always_0\", majority_predictions)\nevaluate(\"recency_30\", rule_predictions)\n",
+              "full_solution": "customers = [\n    {\"id\": \"C001\", \"recency\": 205, \"target\": 1},\n    {\"id\": \"C002\", \"recency\": 104, \"target\": 1},\n    {\"id\": \"C003\", \"recency\": 42,  \"target\": 0},\n    {\"id\": \"C004\", \"recency\": 20,  \"target\": 0},\n    {\"id\": \"C005\", \"recency\": 157, \"target\": 1},\n    {\"id\": \"C006\", \"recency\": 10,  \"target\": 1},\n    {\"id\": \"C007\", \"recency\": 86,  \"target\": 1},\n    {\"id\": \"C008\", \"recency\": 21,  \"target\": 0},\n    {\"id\": \"C009\", \"recency\": 113, \"target\": 1},\n    {\"id\": \"C010\", \"recency\": 49,  \"target\": 0},\n    {\"id\": \"C011\", \"recency\": 16,  \"target\": 0},\n    {\"id\": \"C012\", \"recency\": 97,  \"target\": 1},\n]  # target 1 = 기준일부터 30일 안에 구매가 없음(이탈) — 3절 계약 그대로\n\ndef evaluate(name, predictions):\n    targets = [row[\"target\"] for row in customers]\n    correct = sum(y == p for y, p in zip(targets, predictions))\n    true_positive = sum(y == 1 and p == 1 for y, p in zip(targets, predictions))\n    false_negative = sum(y == 1 and p == 0 for y, p in zip(targets, predictions))\n    accuracy = correct / len(targets)\n    recall = true_positive / (true_positive + false_negative)\n    print(f\"{name}: accuracy={accuracy:.3f}, recall={recall:.3f}\")\n\nmajority_predictions = [1 for _ in customers]\nrule_predictions = [int(row[\"recency\"] > 30) for row in customers]\n\nevaluate(\"always_1\", majority_predictions)\nevaluate(\"recency_30\", rule_predictions)\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "majority_predictions = [0 for _ in customers]\nrule_predictions = [int(row[\"recency\"] <= 30) for row in customers]\n"
+                  "answer": "majority_predictions = [1 for _ in customers]\nrule_predictions = [int(row[\"recency\"] > 30) for row in customers]\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "evaluate(\"always_0\", majority_predictions)\nevaluate(\"recency_30\", rule_predictions)\n"
+                  "answer": "evaluate(\"always_1\", majority_predictions)\nevaluate(\"recency_30\", rule_predictions)\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "majority_predictions = [0 for _ in customers]\nrule_predictions = [int(row[\"recency\"] <= 30) for row in customers]\n",
-                  "evaluate(\"always_0\", majority_predictions)\nevaluate(\"recency_30\", rule_predictions)\n"
+                  "majority_predictions = [1 for _ in customers]\nrule_predictions = [int(row[\"recency\"] > 30) for row in customers]\n",
+                  "evaluate(\"always_1\", majority_predictions)\nevaluate(\"recency_30\", rule_predictions)\n"
                 ]
               },
-              "static_output": "always_0: accuracy=0.583, recall=0.000\nrecency_30: accuracy=0.750, recall=0.600\n",
+              "static_output": "always_1: accuracy=0.583, recall=1.000\nrecency_30: accuracy=0.750, recall=0.857\n",
               "reveal_on_complete": true,
               "hints": [
-                "모든 고객을 0으로 예측하는 기준선과 recency가 30일 이하인 규칙을 같은 지표로 비교합니다."
+                "전원을 이탈로 예측하는 상수 기준선과, 최근 구매 후 30일이 넘으면 이탈로 보는 규칙을 같은 지표로 비교합니다."
               ]
             }
           }
@@ -425,14 +428,14 @@
       "id": "ml-01-06-error-cost",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "놓침·거짓 경고 건수에 교육용 비용을 곱해 기준선의 오판 비용을 비교합니다.",
+      "learning_objective": "3절 계약이 정한 오판 비용(놓침 8 · 거짓 경고 2)을 두 기준선에 곱해, 정확도로 이긴 쪽이 비용으로도 이기는지 확인합니다.",
       "implementations": [
         {
           "stack": "python",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "targets = [0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0]\nalways_0 = [0] * len(targets)\nrecency_30 = [0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0]\n\nfalse_negative_cost = 10  # 교육용 가정\nfalse_positive_cost = 2   # 교육용 가정\n\ndef error_cost(predictions):\n    false_negative = sum(y == 1 and p == 0 for y, p in zip(targets, predictions))\n    false_positive = sum(y == 0 and p == 1 for y, p in zip(targets, predictions))\n    total = false_negative * false_negative_cost + false_positive * false_positive_cost\n    return false_negative, false_positive, total\n\nfor name, predictions in [(\"always_0\", always_0), (\"recency_30\", recency_30)]:\n    fn, fp, cost = error_cost(predictions)\n    print(f\"{name}: FN={fn}, FP={fp}, cost={cost}\")\n",
+              "full_solution": "targets = [1, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1]\nalways_1 = [1] * len(targets)\nrecency_30 = [1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1]\n\nfalse_negative_cost = 8  # 3절 계약의 놓침 — 떠날 고객에게 쿠폰을 못 보냄\nfalse_positive_cost = 2  # 3절 계약의 거짓 경고 — 남을 고객에게 헛쿠폰\n\ndef error_cost(predictions):\n    false_negative = sum(y == 1 and p == 0 for y, p in zip(targets, predictions))\n    false_positive = sum(y == 0 and p == 1 for y, p in zip(targets, predictions))\n    total = false_negative * false_negative_cost + false_positive * false_positive_cost\n    return false_negative, false_positive, total\n\nfor name, predictions in [(\"always_1\", always_1), (\"recency_30\", recency_30)]:\n    fn, fp, cost = error_cost(predictions)\n    print(f\"{name}: FN={fn}, FP={fp}, cost={cost}\")\n",
               "slots": [
                 {
                   "id": "s1",
@@ -440,19 +443,19 @@
                 },
                 {
                   "id": "s2",
-                  "answer": "for name, predictions in [(\"always_0\", always_0), (\"recency_30\", recency_30)]:\n    fn, fp, cost = error_cost(predictions)\n    print(f\"{name}: FN={fn}, FP={fp}, cost={cost}\")\n"
+                  "answer": "for name, predictions in [(\"always_1\", always_1), (\"recency_30\", recency_30)]:\n    fn, fp, cost = error_cost(predictions)\n    print(f\"{name}: FN={fn}, FP={fp}, cost={cost}\")\n"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "    false_negative = sum(y == 1 and p == 0 for y, p in zip(targets, predictions))\n    false_positive = sum(y == 0 and p == 1 for y, p in zip(targets, predictions))\n    total = false_negative * false_negative_cost + false_positive * false_positive_cost\n",
-                  "for name, predictions in [(\"always_0\", always_0), (\"recency_30\", recency_30)]:\n    fn, fp, cost = error_cost(predictions)\n    print(f\"{name}: FN={fn}, FP={fp}, cost={cost}\")\n"
+                  "for name, predictions in [(\"always_1\", always_1), (\"recency_30\", recency_30)]:\n    fn, fp, cost = error_cost(predictions)\n    print(f\"{name}: FN={fn}, FP={fp}, cost={cost}\")\n"
                 ]
               },
-              "static_output": "always_0: FN=5, FP=0, cost=50\nrecency_30: FN=2, FP=1, cost=22\n",
+              "static_output": "always_1: FN=0, FP=5, cost=10\nrecency_30: FN=1, FP=2, cost=12\n",
               "reveal_on_complete": true,
               "hints": [
-                "오류 건수에 각 오류의 교육용 비용을 곱해 더합니다."
+                "오류 건수에 3절 계약이 정한 각 오류의 값을 곱해 더합니다."
               ]
             }
           }

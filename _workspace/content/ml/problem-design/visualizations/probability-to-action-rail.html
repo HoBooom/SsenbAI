@@ -1,53 +1,266 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Probability to action rail</title><style>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>A boundary picks a set; a ranking picks a count</title>
+<!-- Purpose: 같은 점수 목록에 경계를 얹으면 '누가 넘었는가'가 정해지고 인원은 정해지지 않는다.
+     순서를 얹으면 인원은 정확히 정해지지만 그 사람이 위험한지는 정해지지 않는다.
+     담당자가 하루에 처리할 수 있는 인원이 정해져 있을 때 이 차이가 행동을 가른다.
+     Data: 교육용 합성 위험 점수 12개 × 두 주. 경계 0.20 은 3절이 비용 8:2 에서 유도한 p* = 2/(2+8),
+       '넘는' 판정도 3절과 같은 초과 비교다. 본문 이야기의 하루 50명을 12명·3명으로 줄인 축소판이다.
+     Seed: n/a — 난수 없음.
+     v3.1 전면 재저작(2026-07-29): 구 자산은 영문 라벨에 정책 세 개(0.4/0.7, 0.3/0.6, 0.5/0.8)의
+       두 경계를 움직이는 그림이었다. '점수는 그대로인데 경계가 움직인다'는 관찰은 3절
+       misjudgment-cost-decision-map 이 이미 수행하므로 그대로 두면 같은 화면을 두 번 보여 주는 셈이었다.
+       이 절이 이 자리에서 필요한 것은 경계의 재방문이 아니라 **경계와 순서가 서로 다른 것을 정한다**는
+       관찰이므로, 축을 그쪽으로 갈아 끼웠다. 경계값도 손으로 박은 임의 값에서 3절이 유도한 0.20 으로 맞췄다.
+     경로 A — 수직선 하나 위의 점·구간 배치(플롯 아님). -->
+<style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
---viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
 --viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
---viz-purple:#7a4fd0;--viz-green:#1f9d76;
---viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
-font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
-.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s;
+font-variant-numeric:tabular-nums}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
-.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+.legend{display:flex;gap:13px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sw{width:3px;height:12px;display:inline-block;margin-right:5px;vertical-align:-2px}
+.legend .sq{width:10px;height:10px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
-.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
-.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.cell .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
-.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-</style></head><body><div class="steps" id="tabs" role="group"></div>
-<div class="stage"><svg viewBox="0 0 700 170" role="img" aria-label="customer probabilities on an action rail">
-<g id="z"></g><line x1="40" y1="110" x2="680" y2="110" stroke="var(--viz-ink)" stroke-width="2"/>
-<g id="pts"></g></svg></div>
-<div class="readout"><div class="cell"><div class="k">no action</div><div class="v" id="n0" style="color:var(--viz-teal)">-</div></div>
-<div class="cell"><div class="k">coupon</div><div class="v" id="n1" style="color:var(--viz-orange)">-</div></div>
-<div class="cell"><div class="k">call</div><div class="v" id="n2" style="color:var(--viz-accent)">-</div></div></div>
+@media (max-width:470px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .stage{padding:9px}
+  .legend{gap:8px;font-size:11px}
+  .readout{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+  .cell{padding:7px 8px}
+  .cell .v{font-size:15px}
+  .note{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · regression, classification, ranking">1장 · 회귀·분류·순위</p>
+<h1 data-en="A boundary picks a set; an order picks a count">경계는 사람을 고르고, 순서는 인원을 고릅니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="점수 목록에 얹을 규칙"></div>
+
+<div class="legend">
+  <span><span class="sw" style="background:var(--viz-ink)"></span><span data-en="risk score the model returned">모델이 낸 위험 점수</span></span>
+  <span><span class="sw" style="background:var(--viz-primary-deep)"></span><span data-en="picked for a call today">오늘 연락 대상으로 골라짐</span></span>
+  <span><span class="sq" style="background:var(--viz-paper);border:2px solid var(--viz-primary)"></span><span data-en="boundary the cost analysis fixed">비용이 정한 경계 0.20</span></span>
+</div>
+
+<div class="stage">
+<svg viewBox="0 0 720 160" role="img" id="fig"
+     aria-label="0에서 1까지의 이탈 위험 점수 수직선 위에 고객 열두 명의 점수가 점으로 찍혀 있다. 경계 규칙 상태에서는 0.20 자리에 세로선이 서고 그 오른쪽 일곱 명이 골라진다. 순서 규칙 상태에서는 세로선이 없고 오른쪽 끝에서 세 명만 골라진다. 조용한 주 상태에서는 열두 점수가 모두 0.20 아래에 몰려 있어 경계 규칙은 아무도 고르지 않고 순서 규칙은 그대로 세 명을 고른다.">
+  <g id="fig-g"></g>
+</svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="rule on the scores">얹은 규칙</div><div class="v" id="rule" style="font-size:13px">-</div></div>
+  <div class="cell"><div class="k" data-en="people picked">골라진 인원</div><div class="v" id="picked" style="color:var(--viz-primary-deep)">-</div></div>
+  <div class="cell"><div class="k" data-en="calls available today">오늘 연락 가능</div><div class="v" id="cap">3명</div></div>
+  <div class="cell"><div class="k" data-en="does it fit?">맞습니까</div><div class="v" id="fit" style="font-size:13px">-</div></div>
+</div>
+
 <p class="note" id="story"></p>
-<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
-var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
-t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
-t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
-(function(){
-var P=[.08,.15,.22,.31,.38,.45,.52,.58,.63,.71,.79,.9];
-tabs(["policy A (0.4 / 0.7)","policy B (0.3 / 0.6)","policy C (0.5 / 0.8)"],render);
-var TH=[[.4,.7],[.3,.6],[.5,.8]];
-function X(v){return 40+v*640}
-function render(mi){var lo=TH[mi][0],hi=TH[mi][1];
- document.getElementById('z').innerHTML=
-  '<rect x="'+X(0)+'" y="86" width="'+(X(lo)-X(0))+'" height="24" fill="rgba(42,157,143,.22)"/>'
- +'<rect x="'+X(lo)+'" y="86" width="'+(X(hi)-X(lo))+'" height="24" fill="var(--viz-orange-soft)"/>'
- +'<rect x="'+X(hi)+'" y="86" width="'+(X(1)-X(hi))+'" height="24" fill="var(--viz-accent-soft)"/>';
- var c=[0,0,0],g='';
- P.forEach(function(p,i){var band=p<lo?0:(p<hi?1:2);c[band]++;
-  var col=['var(--viz-teal)','var(--viz-orange)','var(--viz-accent)'][band];
-  g+='<circle cx="'+X(p)+'" cy="'+(110-(i%2?26:40))+'" r="8" fill="'+col+'" stroke="#fff" stroke-width="2"/>';});
- document.getElementById('pts').innerHTML=g;
- ['n0','n1','n2'].forEach(function(id,i){document.getElementById(id).textContent=c[i]});
- document.getElementById('story').textContent='Same 12 probabilities, three policies: only the two cut points move customers between no-action, coupon and call. Probability is a model output - action is a policy choice.';}
-render(0);})();</script></body></html>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "risky": [0.04, 0.07, 0.11, 0.16, 0.19, 0.23, 0.28, 0.34, 0.41, 0.52, 0.66, 0.83],
+    "quiet": [0.01, 0.02, 0.02, 0.03, 0.03, 0.04, 0.05, 0.06, 0.07, 0.09, 0.13, 0.18],
+    "threshold": 0.2,
+    "capacity": 3
+  },
+  "claims": [
+    { "id": "over_risky",
+      "shown_as": "위험한 주에 경계 0.20 을 넘는 고객 수",
+      "js": "VIZMATH.overCount(risky, threshold)",
+      "ref": "len(risky) - len([s for s in risky if s <= threshold])",
+      "value": 7, "tol": 1e-9, "in_asset": true },
+    { "id": "topk_risky",
+      "shown_as": "위험한 주에 순서 규칙이 고르는 인원",
+      "js": "VIZMATH.topIndices(risky, capacity).length",
+      "ref": "min(capacity, len(risky))",
+      "value": 3, "tol": 1e-9, "in_asset": true },
+    { "id": "topk_min_risky",
+      "shown_as": "위험한 주 상위 3명의 하한 점수",
+      "js": "VIZMATH.topMin(risky, capacity)",
+      "ref": "sorted(risky)[len(risky)-capacity]",
+      "value": 0.52, "tol": 1e-9, "in_asset": true },
+    { "id": "over_quiet",
+      "shown_as": "조용한 주에 경계 0.20 을 넘는 고객 수",
+      "js": "VIZMATH.overCount(quiet, threshold)",
+      "ref": "len(quiet) - len([s for s in quiet if s <= threshold])",
+      "value": 0, "tol": 1e-9, "in_asset": true },
+    { "id": "topk_quiet",
+      "shown_as": "조용한 주에도 순서 규칙이 고르는 인원",
+      "js": "VIZMATH.topIndices(quiet, capacity).length",
+      "ref": "min(capacity, len(quiet))",
+      "value": 3, "tol": 1e-9, "in_asset": true },
+    { "id": "topk_min_quiet",
+      "shown_as": "조용한 주 상위 3명의 하한 점수",
+      "js": "VIZMATH.topMin(quiet, capacity)",
+      "ref": "sorted(quiet)[len(quiet)-capacity]",
+      "value": 0.09, "tol": 1e-9, "in_asset": true }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 3절과 같은 판정 — 경계를 '넘는' 사람만 고른다 */
+  function overCount(scores, th){
+    var n=0; for(var i=0;i<scores.length;i++){ if(scores[i]>th) n++; } return n;
+  }
+  /* 점수 내림차순으로 k 명 — 동점은 원래 자리 순서 */
+  function topIndices(scores, k){
+    var idx=[]; for(var i=0;i<scores.length;i++) idx.push(i);
+    idx.sort(function(a,b){ return scores[b]-scores[a] || a-b; });
+    return idx.slice(0, Math.min(k, scores.length));
+  }
+  function topMin(scores, k){
+    var t=topIndices(scores, k), m=Infinity;
+    for(var i=0;i<t.length;i++){ if(scores[t[i]]<m) m=scores[t[i]]; }
+    return m;
+  }
+  return {overCount:overCount, topIndices:topIndices, topMin:topMin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var RISKY=FIX.risky, QUIET=FIX.quiet, TH=FIX.threshold, CAP=FIX.capacity;
+  var NS='http://www.w3.org/2000/svg';
+  var X0=44, XW=632, Y_AXIS=118, LBL_Y=48, RUG_A=60, RUG_B=84, RUG_H=18;
+
+  function X(v){ return X0 + v*XW; }
+  function el(tag, attrs, text){
+    var e=document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    if(text!==undefined) e.textContent=text;
+    return e;
+  }
+
+  var STATES=[
+    { id:'boundary', label:'경계 0.20', en:'boundary 0.20', scores:RISKY, rule:'boundary',
+      week:'고객 12명 · 위험이 몰린 주의 월요일 09:00', ruleText:'경계 0.20 을 넘으면 연락',
+      story:'비용이 정한 경계 0.20 을 얹으면 일곱 명이 골라집니다. 규칙은 “누가 넘었는가”를 정하지 “몇 명인가”를 정하지 않습니다. 이번 주에 위험이 몰리면 스무 명이 될 수도 있고, 조용하면 한 명도 안 나올 수도 있습니다. 담당자가 오늘 세 명만 연락할 수 있다면 이 화면은 그 셋을 골라 주지 못합니다.' },
+    { id:'topk', label:'상위 3명', en:'top 3', scores:RISKY, rule:'topk',
+      week:'고객 12명 · 앞 상태와 같은 주 · 같은 점수', ruleText:'점수 순으로 위에서 3명',
+      story:'같은 주, 같은 점수인데 규칙만 순서로 바꾸면 정확히 세 명이 나옵니다. 순서 규칙은 “몇 명인가”를 먼저 정하고 그 자리에 누구를 넣을지 고릅니다. 처리 용량이 정해져 있는 일에서는 이쪽이 계약에 맞습니다.' },
+    { id:'quiet', label:'조용한 주', en:'a quiet week', scores:QUIET, rule:'both',
+      week:'고객 12명 · 다른 주 · 점수가 통째로 바뀝니다', ruleText:'두 규칙을 같은 점수에',
+      story:'여기서만 점수를 통째로 갈아 끼웁니다 — 다른 주의 열두 명입니다. 열두 명이 모두 경계 0.20 아래에 있습니다. 경계 규칙은 한 명도 고르지 않습니다 — 이번 주에는 연락할 만한 사람이 없다는 뜻이고, 그것이 맞는 답일 수 있습니다. 그런데 순서 규칙은 그대로 세 명을 골라냅니다. 1위의 점수가 0.18 이어도 그 사람은 여전히 1위입니다. 순서는 “누가 더 위험한가”만 말하고 “위험한가”는 말하지 않습니다.' }
+  ];
+
+  function render(si){
+    var st=STATES[si];
+    var S=st.scores;
+    var g=document.getElementById('fig-g');
+    g.textContent='';
+
+    var over = VIZMATH.overCount(S, TH);
+    var top = VIZMATH.topIndices(S, CAP);
+    var pickedByBoundary = (st.rule==='boundary' || st.rule==='both');
+    var pickedByTop = (st.rule==='topk' || st.rule==='both');
+
+    /* 경계선 — 사람이 비용으로 정한 것 */
+    if(pickedByBoundary){
+      g.appendChild(el('line',{x1:X(TH), y1:32, x2:X(TH), y2:Y_AXIS+6,
+        stroke:'var(--viz-primary)', 'stroke-width':2.2}));
+      g.appendChild(el('rect',{x:X(TH)-40, y:12, width:80, height:19, rx:3,
+        fill:'var(--viz-paper)', stroke:'var(--viz-primary)', 'stroke-width':1.2}));
+      g.appendChild(el('text',{x:X(TH), y:26, 'font-size':11, 'font-weight':900,
+        'text-anchor':'middle', fill:'var(--viz-primary-deep)'}, '경계 0.20'));
+    }
+
+    /* 점수 열두 개를 두 줄 눈금으로 찍는다. 점수 숫자는 그 규칙이 고른 표식에만 붙인다 —
+       조용한 주에는 열두 점수가 좁은 구간에 몰려 전수 라벨이 서로 겹친다. */
+    S.forEach(function(s, i){
+      var picked = (pickedByTop && top.indexOf(i)>=0) || (pickedByBoundary && s>TH);
+      var y0 = (i%2===0) ? RUG_A : RUG_B;
+      g.appendChild(el('line',{x1:X(s), y1:y0, x2:X(s), y2:y0+RUG_H,
+        stroke: picked ? 'var(--viz-primary-deep)' : 'var(--viz-ink)',
+        'stroke-width': picked ? 3.6 : 2.2, 'stroke-linecap':'butt'}));
+      if(picked){
+        g.appendChild(el('line',{x1:X(s), y1:LBL_Y+4, x2:X(s), y2:y0-2,
+          stroke:'var(--viz-hairline)', 'stroke-width':1}));
+        g.appendChild(el('text',{x:X(s), y:LBL_Y, 'font-size':9.5, 'font-weight':800,
+          'text-anchor':'middle', 'font-variant-numeric':'tabular-nums',
+          fill:'var(--viz-primary-deep)'}, s.toFixed(2)));
+      }
+    });
+
+    /* 축 */
+    g.appendChild(el('line',{x1:X(0), y1:Y_AXIS, x2:X(1), y2:Y_AXIS,
+      stroke:'var(--viz-ink)', 'stroke-width':1.8}));
+    [0,0.2,0.4,0.6,0.8,1].forEach(function(v){
+      g.appendChild(el('line',{x1:X(v), y1:Y_AXIS, x2:X(v), y2:Y_AXIS+5,
+        stroke:'var(--viz-ink)', 'stroke-width':1.2}));
+      g.appendChild(el('text',{x:X(v), y:Y_AXIS+19, 'font-size':10, 'font-weight':700,
+        'text-anchor':'middle', fill:'var(--viz-muted)'}, v.toFixed(1)));
+    });
+    g.appendChild(el('text',{x:X(1), y:Y_AXIS+34, 'font-size':10, 'font-weight':700,
+      'text-anchor':'end', fill:'var(--viz-muted)'}, '이탈 위험 점수'));
+    g.appendChild(el('text',{x:X(0), y:Y_AXIS+34, 'font-size':10, 'font-weight':700,
+      fill: st.id==='quiet' ? 'var(--viz-accent)' : 'var(--viz-muted)'}, st.week));
+
+    var picked, fit, fitColor;
+    if(st.rule==='boundary'){
+      picked = over + '명';
+      fit = over > CAP ? '아니요 — ' + (over-CAP) + '명이 넘칩니다' : '예';
+      fitColor = over > CAP ? 'var(--viz-accent)' : 'var(--viz-green)';
+    } else if(st.rule==='topk'){
+      picked = top.length + '명';
+      fit = '예 — 정확히 맞습니다';
+      fitColor = 'var(--viz-green)';
+    } else {
+      picked = '경계 ' + over + '명 · 순서 ' + top.length + '명';
+      fit = '규칙마다 다릅니다';
+      fitColor = 'var(--viz-ink)';
+    }
+    document.getElementById('rule').textContent=st.ruleText;
+    document.getElementById('picked').textContent=picked;
+    var fitEl=document.getElementById('fit');
+    fitEl.textContent=fit; fitEl.style.color=fitColor;
+    document.getElementById('story').textContent=st.story;
+  }
+
+  var t=document.getElementById('tabs');
+  STATES.forEach(function(st, i){
+    var b=document.createElement('button');
+    b.type='button'; b.textContent=st.label; b.setAttribute('data-en', st.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){
+      t.querySelectorAll('button').forEach(function(x, xi){
+        x.setAttribute('aria-pressed', xi===i?'true':'false');
+      });
+      render(i);
+    };
+    t.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

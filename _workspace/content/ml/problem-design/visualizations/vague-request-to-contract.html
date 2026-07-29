@@ -1,47 +1,203 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Vague request to contract</title><style>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>One sentence, two contracts</title>
+<!-- Purpose: 같은 요청 문장이 서로 다른 두 계약으로 접힐 수 있고, 두 계약은 학습 표의 행 수도
+     정답도 다르다. 그러니 문장만 보고 착수할 수 없다 — 되물어야 한다.
+     Data: 교육용 고정 계약 2종·고객 1명(합성). Seed: n/a(난수 없음).
+     v3.1 전면 재저작(2026-07-28): 구 자산은 영문 5단계 누적 공개(step 1~5)라
+     "빈칸이 차례로 채워진다"만 보여 주고 **어느 칸을 어떻게 채우느냐가 문제를 바꾼다**는
+     이 절의 결론을 보여 주지 못했다. 상태를 5개(§5 권장 2~4 초과)에서 3개로 줄이고,
+     누적 공개 대신 **같은 문장의 두 접기**를 나란히 비교하도록 바꿨다.
+     경로 A — 계약 카드 격자(플롯 아님). 좁은 폭에서 1열로 접힌다.
+     [2R 2026-07-28] 세 가지를 고쳤다.
+       ① 칸 이름에 축 번호(①~④)를 넣었다 — '네 칸'(본문)과 '다섯 칸'(화면)이 갈려 보였다.
+          시점 하나가 앞/뒤 둘로 펼쳐진다는 것이 이름에서 읽힌다.
+       ② 행동 절을 '위험 상위 고객' → '경계를 넘는 고객'으로. 승4 가 비용에서 경계(p*)를 도출해
+          놓고 계약은 상위-K 정책을 적고 있었다. 상위-K 라면 경계를 정하는 것은 비용이 아니라
+          처리 용량이라 '놓침 8 · 거짓 경고 2'가 아무 데도 쓰이지 않는다.
+       ③ 비교 칸을 '3월' 한 칸 → 계약별 **한 판정**으로. 계약 A 는 주 단위라 3월에 판정이 넷이고,
+          그것을 한 칸으로 접으면 이 절 승1 의 경고("대상만 열쇠로 쓰면 여러 판단이 덮어써진다")를
+          자산 자신이 어기게 된다. -->
+<style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
---viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
 --viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
---viz-purple:#7a4fd0;--viz-green:#1f9d76;
---viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
-font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-green-soft:rgba(31,157,118,.12);
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
 .steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
-.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
-svg{width:100%;height:auto;display:block;overflow:visible}
-.readout{display:grid;grid-template-columns:repeat(1,1fr);gap:8px;margin-top:10px}
-.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+.req{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px;margin-bottom:10px}
+.req .k{font-size:11px;font-weight:800;color:var(--viz-ink-70);margin-bottom:3px}
+.req .v{font-size:14px;font-weight:900;line-height:1.35}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:126px 1fr;gap:8px;align-items:start;
+border-bottom:1px solid var(--viz-hairline);padding-bottom:6px}
+.row .k{font-size:11.5px;font-weight:800;color:var(--viz-ink)}
+.row .v{font-size:12.5px;font-weight:700;line-height:1.45;color:var(--viz-primary-deep)}
+.row .v.empty{color:var(--viz-orange)}
+.ex{margin-top:10px;border:1.6px solid var(--viz-ink);border-radius:var(--viz-radius-panel);
+padding:9px 11px}
+.ex .k{font-size:11px;font-weight:800;color:var(--viz-ink-70);margin-bottom:4px}
+.ex .v{font-size:13px;font-weight:800;line-height:1.45}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
-.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
-.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
-.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
-</style></head><body><div class="steps" id="tabs" role="group"></div>
-<div class="stage"><table style="border-collapse:collapse;width:100%;font-size:12.5px" id="tb"></table></div>
-<p class="note" id="story"></p>
-<script>function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
-var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
-t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
-t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
-(function(){
-var ROWS=[["request","\"predict churn somehow\"","vague verbs, no unit, no timing"],
- ["prediction unit","customer x every Monday 09:00","WHO and WHEN exactly"],
- ["target","no purchase in next 30 days","observable, dated definition"],
- ["inputs","only fields available before t0","availability, not table columns"],
- ["error cost","miss=5x false alarm - review queue 100/day","cost decides threshold later"]];
-var tb=document.getElementById('tb');
-ROWS.forEach(function(r,i){var tr=document.createElement('tr');tr.id='row'+i;
- tr.innerHTML='<td style="border:1px solid var(--viz-hairline);padding:8px;width:150px;font-weight:800;background:var(--viz-cream)">'+r[0]+'</td>'
- +'<td style="border:1px solid var(--viz-hairline);padding:8px;font-weight:700" id="c'+i+'"></td>';
- tb.appendChild(tr)});
-tabs(["step 1","step 2","step 3","step 4","step 5"],render);
-function render(k){ROWS.forEach(function(r,i){var c=document.getElementById('c'+i);
- if(i<=k){c.textContent=r[1];c.style.color=i===0?'var(--viz-muted)':'var(--viz-primary-deep)';document.getElementById('row'+i).style.opacity=1;}
- else{c.textContent='';document.getElementById('row'+i).style.opacity=.35;}});
- document.getElementById('story').textContent=k===0?'A vague request cannot be trained on - nothing here is measurable yet.':ROWS[k][0].toUpperCase()+': '+ROWS[k][2]+'. Each step turns words into a testable contract.';}
-render(0);})();</script></body></html>
+.cell .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+/* 좁은 폭에서만 압축 — max_height_px 는 고정 높이라 좁은 폭의 최대치가 모든 폭의 높이가 된다. */
+@media (max-width:430px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .stage{padding:9px}
+  .req{padding:7px 9px;margin-bottom:8px}
+  .req .v{font-size:12.5px}
+  .row{grid-template-columns:1fr;gap:1px;padding-bottom:5px}
+  .row .k{color:var(--viz-muted);font-size:10.5px}
+  .row .v{font-size:11.5px;line-height:1.4}
+  .rows{gap:5px}
+  .ex{padding:7px 9px;margin-top:8px}
+  .ex .v{font-size:12px}
+  .readout{grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px}
+  .cell{padding:7px 8px}
+  .cell .v{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · prediction unit, target, timing, cost of error">1장 · 예측 단위·타깃·시점·오판 비용</p>
+<h1 data-en="One sentence folds into more than one contract">한 문장이 접히는 방법은 하나가 아닙니다</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="요청을 접는 방법"></div>
+
+<div class="stage">
+  <div class="req">
+    <div class="k" data-en="the request, unchanged in every state">요청 문장 — 세 상태에서 모두 같습니다</div>
+    <div class="v">“다음 달에 이탈할 고객을 예측해 주세요”</div>
+  </div>
+  <div class="rows" id="rows"></div>
+  <div class="ex">
+    <div class="k" data-en="the same customer, one judgement in March">같은 고객 C-204 — 이 계약에서 3월의 한 판정은</div>
+    <div class="v" id="ex">-</div>
+  </div>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="rows one customer makes in a year">한 고객이 1년에 만드는 행</div><div class="v" id="rows-year">-</div></div>
+  <div class="cell"><div class="k" data-en="axes filled in">채워진 축</div><div class="v" id="axes">-</div></div>
+  <div class="cell"><div class="k" data-en="can we start building the table">지금 학습 표를 만들 수 있습니까</div><div class="v" id="ready" style="font-size:13px;line-height:1.35">-</div></div>
+</div>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "daysPerYear": 365,
+    "weekDays": 7,
+    "monthsPerYear": 12
+  },
+  "claims": [
+    { "id": "rows_weekly",
+      "shown_as": "계약 A에서 한 고객이 1년에 만드는 행 수",
+      "js": "VIZMATH.rowsPerYear(daysPerYear, weekDays)",
+      "ref": "int(Rational(daysPerYear, weekDays))",
+      "value": 52, "tol": 1e-12, "in_asset": false },
+    { "id": "row_gap",
+      "shown_as": "계약 A와 계약 B의 1년치 행 수 차이",
+      "js": "VIZMATH.rowsPerYear(daysPerYear, weekDays) - monthsPerYear",
+      "ref": "int(Rational(daysPerYear, weekDays)) - monthsPerYear",
+      "value": 40, "tol": 1e-12, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  /* 주기가 periodDays 일이면 1년에 몇 번 판정하는가 */
+  function rowsPerYear(daysPerYear, periodDays){
+    return Math.floor(daysPerYear / periodDays);
+  }
+  return {rowsPerYear:rowsPerYear};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var WEEKLY=VIZMATH.rowsPerYear(FIX.daysPerYear, FIX.weekDays);
+  var MONTHLY=FIX.monthsPerYear;
+
+  /* 다섯 칸은 네 축이 펼쳐진 것이다 — 시점 하나가 앞(입력)/뒤(정답 확정) 둘로 나뉜다.
+     [2R] 1R 은 칸 이름에 축 번호가 없어 본문의 '네 칸'과 화면의 '다섯 칸'이 갈렸다. */
+  var KEYS=['① 예측 단위 — 한 행',
+            '② 타깃 — 무엇을 1로 볼 것인가',
+            '③ 시점 (앞) — 입력으로 쓸 수 있는 것',
+            '③ 시점 (뒤) — 정답이 확정되는 때',
+            '④ 오판 비용 — 행동과 두 오류의 값'];
+  var KEYS_EN=['1 prediction unit (one row)','2 target','3a timing — usable inputs',
+               '3b timing — when the label is final','4 cost of error — action and two errors'];
+
+  var STATES=[
+    { label:'접기 전', en:'before folding',
+      vals:['?','?','?','?','?'],
+      ex:'알 수 없습니다 — 어느 날짜의 어떤 결과를 물어야 하는지 정하지 않았습니다',
+      rows:'?', axes:'0 / 4', ready:'만들 수 없습니다' },
+    { label:'계약 A', en:'contract A',
+      vals:['고객 × 기준 월요일 09:00',
+            '기준일부터 30일 안에 구매가 없으면 1',
+            '월요일 09:00까지 원장에 도착한 값만',
+            '기준일 + 30일',
+            '경계를 넘는 고객에게 쿠폰 · 놓침 8 · 거짓 경고 2'],
+      ex:'3월 2일(월) 행 → 이탈 = 1 · 그 30일 동안 구매가 없었습니다',
+      rows:WEEKLY+'행', axes:'4 / 4', ready:'만들 수 있습니다' },
+    { label:'계약 B', en:'contract B',
+      vals:['고객-월 (고객 × 그달 1일 09:00)',
+            '그달 안에 구독을 해지하면 1',
+            '1일 09:00까지 원장에 도착한 값만',
+            '그달 말일',
+            '경계를 넘는 고객에게 쿠폰 · 놓침 8 · 거짓 경고 2'],
+      ex:'3월 행 → 이탈 = 0 · 그달 안에 구독을 해지하지 않았습니다',
+      rows:MONTHLY+'행', axes:'4 / 4', ready:'만들 수 있습니다' }
+  ];
+
+  function render(si){
+    var st=STATES[si];
+    document.getElementById('rows').innerHTML = KEYS.map(function(k, i){
+      var empty = st.vals[i]==='?';
+      return '<div class="row"><div class="k" data-en="'+KEYS_EN[i]+'">'+k+'</div>'
+        + '<div class="v'+(empty?' empty':'')+'">'
+        + (empty ? '아직 정하지 않았습니다' : st.vals[i]) + '</div></div>';
+    }).join('');
+    document.getElementById('ex').textContent=st.ex;
+    document.getElementById('ex').style.color = si===0 ? 'var(--viz-orange)' : 'var(--viz-ink)';
+    document.getElementById('rows-year').textContent=st.rows;
+    document.getElementById('axes').textContent=st.axes;
+    var rd=document.getElementById('ready');
+    rd.textContent=st.ready;
+    rd.style.color = si===0 ? 'var(--viz-orange)' : 'var(--viz-green)';
+
+    var btns=document.querySelectorAll('#tabs button');
+    for(var b=0;b<btns.length;b++) btns[b].setAttribute('aria-pressed', b===si?'true':'false');
+  }
+
+  var tabs=document.getElementById('tabs');
+  STATES.forEach(function(s, i){
+    var b=document.createElement('button');
+    b.textContent=s.label; b.setAttribute('data-en', s.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>
