@@ -8,6 +8,7 @@ import { objectivePath } from "@/components/lesson/edit/notebookPaths";
 import { AddMarkdownRow, MarkdownCellBlock } from "./MarkdownCellBlock";
 import { PyCode, DictHintBadge } from "./PyCode";
 import { CellOutput } from "./CellOutput";
+import { resolveOutputs } from "@/lib/verify";
 import { ImplementationTabs } from "./ImplementationTabs";
 
 /**
@@ -15,11 +16,14 @@ import { ImplementationTabs } from "./ImplementationTabs";
  * before switching to block placement. Uses the easy variant's full_solution.
  */
 export function StudyView({
+  lessonId,
   notebook,
   implByCell,
   onPickImpl,
   onGoProblem,
 }: {
+  /** "{track}.{slug}" — 셀 출력 이미지 자산 base 파생용(계약 D10) */
+  lessonId: string;
   notebook: Notebook;
   implByCell: Record<string, number>;
   onPickImpl: (cellId: string, index: number) => void;
@@ -52,7 +56,8 @@ export function StudyView({
           const implIndex = implByCell[cell.id] ?? 0;
           const impl = cell.implementations[implIndex] ?? cell.implementations[0];
           const variant = impl.variants.easy;
-          const out = variant.static_output;
+          // typed outputs ↔ 레거시 static_output 정규화는 resolveOutputs 한 곳에서만.
+          const outItems = resolveOutputs(variant, cell.intentional_error);
           inCounter += 1;
           return (
             <div key={cell.id}>
@@ -89,15 +94,15 @@ export function StudyView({
               </div>
               {/* Out[n] 행 — 대응 프롬프트(주피터 적갈) + 출력. stream은 시트 위
                   맨 텍스트, 에러만 상태 라벨을 유지한 프레임(CellOutput jupyter). */}
-              {out && (
+              {outItems.length > 0 && (
                 <div className="mt-2 flex items-start gap-2">
                   <span className="w-[60px] shrink-0 select-none pt-[3px] text-right font-mono text-[11.5px] font-semibold leading-none text-jup-out">
                     Out[{inCounter}]:
                   </span>
                   <div className="min-w-0 flex-1">
                     <CellOutput
-                      output={out}
-                      intentionalError={cell.intentional_error}
+                      items={outItems}
+                      lessonId={lessonId}
                       variant="jupyter"
                     />
                   </div>

@@ -72,7 +72,47 @@ def test_validate_incorrect_has_empty_outputs():
 def test_validate_intentional_error_output_type():
     r = client.post("/validate", json=make_request(intentional_error=True))
     assert r.status_code == 200
-    assert r.json()["outputs"][0]["type"] == "error"
+    body = r.json()
+    assert body["outputs"][0]["type"] == "error"
+    # 선택 필드 ename/evalue는 null로 방출되지 않는다(계약 §8 `ename?: string`)
+    assert body["outputs"] == [{"type": "error", "text": "(3, 32, 32)"}]
+
+
+def test_validate_legacy_variant_has_no_outputs_key_effect():
+    """레거시 변형(1037개) — `outputs` 키 부재 시 응답이 오늘과 동형이다."""
+    assert "outputs" not in VARIANT
+    r = client.post("/validate", json=make_request())
+    assert r.json()["outputs"] == [{"type": "stream", "text": "(3, 32, 32)"}]
+
+
+def test_validate_typed_outputs_round_trip():
+    """typed `outputs`는 검증 응답에 그대로 실려 나간다(계약 §7.1 C)."""
+    typed = [
+        {
+            "type": "image",
+            "src": "cell-sample-plot/pytorch-1.webp",
+            "alt": "CIFAR-10 샘플 2×5 격자…",
+            "width": 2000,
+            "height": 800,
+            "source": "src/cell-sample-plot.py",
+        },
+        {
+            "type": "table",
+            "columns": ["a", "b"],
+            "rows": [[1, "x"], [2, None]],
+            "caption": "2 rows × 2 columns",
+        },
+    ]
+    variant = dict(VARIANT, outputs=typed)
+    r = client.post("/validate", json=make_request(variant=variant))
+    assert r.status_code == 200
+    assert r.json()["outputs"] == typed
+
+
+def test_validate_rejects_unknown_output_type():
+    variant = dict(VARIANT, outputs=[{"type": "chart", "text": "nope"}])
+    r = client.post("/validate", json=make_request(variant=variant))
+    assert r.status_code == 422
 
 
 def test_422_slot_mode_blocks_mismatch():

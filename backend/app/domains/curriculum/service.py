@@ -185,6 +185,41 @@ def lesson_doc(lesson: Lesson, viewer: User | None = None) -> dict[str, Any]:
 
 # ---------- notebook.v1 ----------
 
+# typed 출력 원소의 정준 키 순서(계약 notebook-cell-outputs.md §2.2 예시 순서).
+#
+# **왜 필요한가**: PostgreSQL JSONB는 객체 키를 (길이, 바이트) 순으로 재정렬해 저장한다.
+# 저작 원문 `{"type":"stream","text":…}`가 읽을 때 `{"text":…,"type":"stream"}`로 돌아온다
+# ("text"/"type" 동률 길이 → 알파벳). 변형 수준 키 순서는 `variant_to_dict`가 파이썬에서
+# 조립하므로 안전하지만(§7.1), **배열 원소 내부**는 DB가 정한다. 정규화하지 않으면 typed
+# 저작분의 git dual-write 내보내기가 저작 파일과 바이트 불일치한다(deep_diff는 dict 비교라
+# 통과하므로 조용히 샌다). 레거시 1037 변형은 `outputs`가 없어 이 경로를 타지 않는다.
+_OUTPUT_KEY_ORDER: dict[str, tuple[str, ...]] = {
+    "stream": ("type", "text"),
+    "table": ("type", "columns", "rows", "index", "dtypes", "caption", "truncated"),
+    "image": ("type", "src", "alt", "width", "height", "source", "caption"),
+    "error": ("type", "text", "ename", "evalue"),
+}
+
+
+def _canonical_outputs(outputs: Any) -> Any:
+    """`outputs[]` 원소의 키를 계약 §2.2 순서로 되돌린다(미지 키는 뒤에 원순서 보존)."""
+    if not isinstance(outputs, list):
+        return outputs
+    out: list[Any] = []
+    for item in outputs:
+        if not isinstance(item, dict):
+            out.append(item)
+            continue
+        order = _OUTPUT_KEY_ORDER.get(item.get("type"))
+        if order is None:  # 미지 타입 — 검증이 막지만 직렬화는 손대지 않는다
+            out.append(item)
+            continue
+        ordered = {k: item[k] for k in order if k in item}
+        ordered.update({k: v for k, v in item.items() if k not in ordered})
+        out.append(ordered)
+    return out
+
+
 def variant_to_dict(variant: CellVariant) -> dict[str, Any]:
     """CellVariant 행 → 원본 variant dict (optional 키는 값이 있을 때만 포함)."""
     d: dict[str, Any] = {
@@ -195,6 +230,11 @@ def variant_to_dict(variant: CellVariant) -> dict[str, Any]:
     if variant.distractors is not None:
         d["distractors"] = variant.distractors
     d["static_output"] = variant.static_output
+    # [additive 2026-07-29] typed 출력은 static_output 직후·reveal_on_complete 직전
+    # (계약 notebook-cell-outputs.md §7.1 정준 키 순서). **값이 있을 때만 키 방출** —
+    # distractors/hints와 동일 패턴이며 이것이 시드 왕복 deep-diff==0의 보존 지점이다.
+    if variant.outputs is not None:
+        d["outputs"] = _canonical_outputs(variant.outputs)
     d["reveal_on_complete"] = variant.reveal_on_complete
     if variant.hints is not None:
         d["hints"] = variant.hints
@@ -300,7 +340,9 @@ async def get_news_doc(db: AsyncSession) -> dict[str, Any]:
 # ---------- 콘텐츠 인라인 편집 (F-CONTENT-001 §7) ----------
 
 _EDITABLE_STATUSES = ("draft", "in_review")
-_FLOW_BLOCK_TYPES = {"text", "visual", "formula", "code"}
+_FLOW_LEAF_BLOCK_TYPES = {"text", "visual", "formula", "code"}
+# collapse(접기 영역, §3.2 2026-07-28)는 leaf 블록을 담는 컨테이너 — 최상위에만 온다(깊이 1).
+_FLOW_BLOCK_TYPES = _FLOW_LEAF_BLOCK_TYPES | {"collapse"}
 # flow가 있는 섹션에 공존 금지(flow-레거시 배타, content-schema §8-13-1)
 _FLOW_EXCLUSIVE_BODY_KEYS = ("body_md", "media")
 _FLOW_EXCLUSIVE_SECTION_KEYS = ("summary", "code_illustration")
@@ -364,6 +406,44 @@ def _iter_prose_md(node: Any, path: str):
             yield from _iter_prose_md(item, f"{path}[{i}]")
 
 
+def _flow_block_violations(blk: Any, bloc: str, *, nested: bool) -> list[str]:
+    """flow 블록 하나의 구조 단언(부패 방지). nested=True면 collapse 안의 자식이라
+    다시 collapse일 수 없다(깊이 1 고정, content-schema §8-13-0)."""
+    v: list[str] = []
+    if not isinstance(blk, dict):
+        return [f"{bloc}: 객체가 아님"]
+    t = blk.get("type")
+    allowed = _FLOW_LEAF_BLOCK_TYPES if nested else _FLOW_BLOCK_TYPES
+    if t not in allowed:
+        names = "|".join(sorted(allowed))
+        suffix = "(접기 안에는 접기를 넣을 수 없음)" if nested else ""
+        v.append(f"{bloc}.type: {names} 중 하나여야 함{suffix}")
+        return v
+    if t in ("text", "visual") and not blk.get("body_md"):
+        v.append(f"{bloc}.body_md: 비어있지 않아야 함({t} 블록)")
+    if t == "formula" and not isinstance(blk.get("katex"), str):
+        v.append(f"{bloc}.katex: 문자열 필수(formula 블록)")
+    if t == "code":
+        if not isinstance(blk.get("code"), str):
+            v.append(f"{bloc}.code: 문자열 필수(code 블록)")
+        if not isinstance(blk.get("explanation_md"), str):
+            v.append(f"{bloc}.explanation_md: 문자열 필수(code 블록)")
+    if t == "visual" and not blk.get("viz"):
+        v.append(f"{bloc}.viz: visual 블록에 viz 참조 필수")
+    if t == "collapse":
+        if not blk.get("title") or not isinstance(blk.get("title"), str):
+            v.append(f"{bloc}.title: 문자열 title 필수(collapse 블록)")
+        children = blk.get("blocks")
+        if not isinstance(children, list) or not children:
+            v.append(f"{bloc}.blocks: 1개 이상의 배열 필수(collapse 블록)")
+        else:
+            for c, child in enumerate(children):
+                v.extend(_flow_block_violations(child, f"{bloc}.blocks[{c}]", nested=True))
+        if "default_open" in blk and not isinstance(blk.get("default_open"), bool):
+            v.append(f"{bloc}.default_open: 불리언이어야 함(collapse 블록)")
+    return v
+
+
 def validate_concept(concept: Any) -> list[str]:
     """서버 최소 구조 단언(api-spec §7.2) — 부패 방지만. 위반 목록 반환(빈=통과).
 
@@ -414,28 +494,10 @@ def validate_concept(concept: Any) -> list[str]:
             for k in _FLOW_EXCLUSIVE_SECTION_KEYS:
                 if k in s and s.get(k):
                     v.append(f"{loc}.{k}: flow와 공존 금지(flow-레거시 배타)")
-        # 5. flow 블록 형식(구조만)
+        # 5. flow 블록 형식(구조만) — collapse는 자식 blocks까지 1단 재귀
         if has_flow:
             for j, blk in enumerate(flow):
-                bloc = f"{loc}.flow[{j}]"
-                if not isinstance(blk, dict):
-                    v.append(f"{bloc}: 객체가 아님")
-                    continue
-                t = blk.get("type")
-                if t not in _FLOW_BLOCK_TYPES:
-                    v.append(f"{bloc}.type: text|visual|formula|code 중 하나여야 함")
-                    continue
-                if t in ("text", "visual") and not blk.get("body_md"):
-                    v.append(f"{bloc}.body_md: 비어있지 않아야 함({t} 블록)")
-                if t == "formula" and not isinstance(blk.get("katex"), str):
-                    v.append(f"{bloc}.katex: 문자열 필수(formula 블록)")
-                if t == "code":
-                    if not isinstance(blk.get("code"), str):
-                        v.append(f"{bloc}.code: 문자열 필수(code 블록)")
-                    if not isinstance(blk.get("explanation_md"), str):
-                        v.append(f"{bloc}.explanation_md: 문자열 필수(code 블록)")
-                if t == "visual" and not blk.get("viz"):
-                    v.append(f"{bloc}.viz: visual 블록에 viz 참조 필수")
+                v.extend(_flow_block_violations(blk, f"{loc}.flow[{j}]", nested=False))
         # 6. 제한 스타일 스팬 게이트(§8-16) — 산문 md 필드만 검사(code/katex/viz 제외)
         for fld, text in _iter_prose_md(s, loc):
             for reason in _restricted_span_violations(text):
@@ -463,6 +525,7 @@ _KEY_ORDER: dict[str, tuple[str, ...]] = {
     "flow.visual": ("type", "viz", "caption", "body_md"),
     "flow.formula": ("type", "katex", "label", "vars", "note", "plain", "point"),
     "flow.code": ("type", "language", "framework", "code", "explanation_md", "static_output"),
+    "flow.collapse": ("type", "title", "default_open", "blocks"),
     "sym": ("sym", "meaning"),
     "summary": ("one_liner", "formulas", "cautions", "symbols", "media", "narrative"),
     "formula_item": ("label", "katex", "vars", "note", "plain", "point"),
@@ -482,6 +545,7 @@ _CHILD_CTX: dict[str, dict[str, str]] = {
     },
     "body": {"flow": "flow"},
     "flow.formula": {"vars": "sym"},
+    "flow.collapse": {"blocks": "flow"},  # 자식도 블록 정준 순서로(깊이 1)
     "summary": {"formulas": "formula_item", "symbols": "sym", "narrative": "narrative"},
     "formula_item": {"vars": "sym"},
     "narrative": {"what_formulas": "formula_item"},
@@ -650,6 +714,9 @@ _LOCKED_VARIANT_FIELDS = (
     "block_split",
     "distractors",
     "static_output",
+    # typed 출력은 이미지 경로·표 데이터를 담는 저작 자산이다. 잠금하지 않으면 인라인
+    # 편집기가 무가드로 덮어쓸 수 있다(계약 notebook-cell-outputs.md §6.1 주의).
+    "outputs",
     "reveal_on_complete",
 )
 
@@ -688,6 +755,143 @@ def _sequential_anchor_failure(full: str, needles: list[str]) -> int | None:
             return i
         cursor = at + len(needle)
     return None
+
+
+# --- typed 셀 출력(V17~V24) — 계약 _workspace/contracts/notebook-cell-outputs.md §6.1 ------
+#
+# **계층 A(API)는 구조만 본다.** 파일시스템을 만지지 않는다 — 개발자 워킹트리에 이미지
+# 바이너리가 없다는 이유로 편집 API가 422를 뱉으면 안 된다(계약 D9). 자산 실재·선언
+# 크기 일치·재현 소스 실재는 계층 B(발행 게이트 단언 8-1)의 몫이다.
+
+_OUTPUT_TYPES = ("stream", "table", "image", "error")
+# 레슨 outputs/ 기준 상대 경로 — 절대 경로·상위 참조 금지(§4 경로 안전)
+_OUTPUT_PATH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
+_IMAGE_EXTS = (".webp", ".png")
+_TABLE_CELL_TYPES = (str, int, float, bool)
+
+
+def _is_pos_int(x: Any) -> bool:
+    """양의 정수(bool 제외 — 파이썬에서 True는 int의 인스턴스다)."""
+    return isinstance(x, int) and not isinstance(x, bool) and x > 0
+
+
+def _is_nonneg_int(x: Any) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+
+def _validate_output_path(value: Any, loc: str, exts: tuple[str, ...]) -> list[str]:
+    v: list[str] = []
+    if not isinstance(value, str) or not value:
+        v.append(f"{loc}: 비어있지 않은 문자열 필수")
+        return v
+    if not _OUTPUT_PATH_RE.match(value) or ".." in value:
+        v.append(f"{loc}: 상대 경로 형식 위반(상위 경로 참조 금지)")
+    elif not value.endswith(exts):
+        v.append(f"{loc}: 확장자는 {'|'.join(exts)} 중 하나여야 함")
+    return v
+
+
+def _validate_outputs(outputs: Any, loc: str) -> list[str]:
+    """V17~V23 — typed 출력 목록의 구조 단언(파일시스템 접근 없음)."""
+    v: list[str] = []
+    # V17
+    if not isinstance(outputs, list) or not outputs:
+        return [f"{loc}: 비어있지 않은 배열이어야 함(출력 없는 셀은 필드 자체를 생략)"]
+
+    for i, item in enumerate(outputs):
+        iloc = f"{loc}[{i}]"
+        # V18
+        if not isinstance(item, dict):
+            v.append(f"{iloc}: 객체가 아님")
+            continue
+        otype = item.get("type")
+        if otype not in _OUTPUT_TYPES:
+            v.append(f"{iloc}.type: {'|'.join(_OUTPUT_TYPES)} 중 하나여야 함")
+            continue
+
+        if otype in ("stream", "error"):
+            # V19
+            text_ = item.get("text")
+            if not isinstance(text_, str) or not text_:
+                v.append(f"{iloc}.text: 비어있지 않은 문자열 필수")
+            if otype == "error":
+                for k in ("ename", "evalue"):
+                    if k in item and not isinstance(item[k], str):
+                        v.append(f"{iloc}.{k}: 문자열이어야 함")
+
+        elif otype == "table":
+            # V20 — columns/rows + 직사각 + 셀 값 원시형
+            columns = item.get("columns")
+            if (
+                not isinstance(columns, list)
+                or not columns
+                or not all(isinstance(c, str) for c in columns)
+            ):
+                v.append(f"{iloc}.columns: 1개 이상의 문자열 배열 필수")
+                columns = None
+            rows = item.get("rows")
+            if not isinstance(rows, list):
+                v.append(f"{iloc}.rows: 배열 필수")
+                rows = None
+            if rows is not None:
+                for r, row in enumerate(rows):
+                    if not isinstance(row, list):
+                        v.append(f"{iloc}.rows[{r}]: 배열이어야 함")
+                        continue
+                    if columns is not None and len(row) != len(columns):
+                        v.append(
+                            f"{iloc}.rows[{r}]: 열 수 불일치"
+                            f"({len(row)} != {len(columns)})"
+                        )
+                    for c, cellv in enumerate(row):
+                        if cellv is not None and not isinstance(cellv, _TABLE_CELL_TYPES):
+                            v.append(
+                                f"{iloc}.rows[{r}][{c}]: "
+                                f"string|number|boolean|null만 허용(중첩 구조 금지)"
+                            )
+            # V21 — 선택 필드. **값이 없으면 키를 생략한다(null 금지)** — 원소 내부의
+            # 선택 필드는 `키 생략 == 값 없음`이 FE·엔진 공통 확정이라 명시 null을 반려한다.
+            # (변형 수준 `outputs: null`은 distractors/hints 선례대로 부재와 동일 취급.)
+            if "index" in item:
+                index = item["index"]
+                if not isinstance(index, list) or not all(isinstance(x, str) for x in index):
+                    v.append(f"{iloc}.index: 문자열 배열이어야 함")
+                elif rows is not None and len(index) != len(rows):
+                    v.append(f"{iloc}.index: rows와 길이가 같아야 함")
+            if "dtypes" in item:
+                dtypes = item["dtypes"]
+                if not isinstance(dtypes, list) or not all(isinstance(x, str) for x in dtypes):
+                    v.append(f"{iloc}.dtypes: 문자열 배열이어야 함")
+                elif columns is not None and len(dtypes) != len(columns):
+                    v.append(f"{iloc}.dtypes: columns와 길이가 같아야 함")
+            if "caption" in item and not isinstance(item["caption"], str):
+                v.append(f"{iloc}.caption: 문자열이어야 함")
+            if "truncated" in item:
+                truncated = item["truncated"]
+                if not isinstance(truncated, dict):
+                    v.append(f"{iloc}.truncated: 객체여야 함")
+                else:
+                    if not _is_nonneg_int(truncated.get("rows_total")):
+                        v.append(f"{iloc}.truncated.rows_total: 음이 아닌 정수 필수")
+                    if "cols_total" in truncated and not _is_nonneg_int(
+                        truncated["cols_total"]
+                    ):
+                        v.append(f"{iloc}.truncated.cols_total: 음이 아닌 정수여야 함")
+
+        else:  # image
+            # V22 — 경로 형식·확장자(실재 여부는 발행 게이트 8-1 소관)
+            v += _validate_output_path(item.get("src"), f"{iloc}.src", _IMAGE_EXTS)
+            v += _validate_output_path(item.get("source"), f"{iloc}.source", (".py",))
+            # V23 — 접근성·레이아웃 박스
+            alt = item.get("alt")
+            if not isinstance(alt, str) or not alt.strip():
+                v.append(f"{iloc}.alt: 비어있지 않은 문자열 필수(접근성)")
+            for k in ("width", "height"):
+                if not _is_pos_int(item.get(k)):
+                    v.append(f"{iloc}.{k}: 양의 정수 필수")
+            if "caption" in item and not isinstance(item["caption"], str):
+                v.append(f"{iloc}.caption: 문자열이어야 함")
+    return v
 
 
 def _validate_variant(variant: Any, loc: str, difficulty: str) -> list[str]:
@@ -751,6 +955,12 @@ def _validate_variant(variant: Any, loc: str, difficulty: str) -> list[str]:
                 )
             if set(distractors) & set(blocks):
                 v.append(f"{loc}.distractors: 정답 블록과 겹칠 수 없음")
+
+    # V17~V23 — typed 출력(선택). 부재면 레거시 경로이며 단언 대상이 아니다.
+    # V24는 별도 코드가 아니다: 위 `static_output: 문자열 필수` 단언이 outputs 유무와
+    # 무관하게 그대로 걸린다(완화 금지 — 계약 §2.1·§6.1).
+    if variant.get("outputs") is not None:
+        v += _validate_outputs(variant["outputs"], f"{loc}.outputs")
 
     if v or not isinstance(full, str):
         return v  # 형식이 깨진 상태에서 앵커 계약을 검사하면 무의미한 위반이 쏟아진다

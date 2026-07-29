@@ -8,7 +8,7 @@
 
 ## 0. 한 줄 요약
 
-노트북 편집은 **산문 3필드(markdown `source`·`learning_objective`·`hints[]`)와 markdown 셀의 구조(추가·삭제·이동)만** 허용한다. `full_solution`/`slots`/`block_split`/`distractors`/`static_output`과 코드 셀의 집합·순서는 **1차 잠금**이며, 요청에서 변경되면 **422로 하드 반려**한다(조용한 무시 금지).
+노트북 편집은 **산문 3필드(markdown `source`·`learning_objective`·`hints[]`)와 markdown 셀의 구조(추가·삭제·이동)만** 허용한다. `full_solution`/`slots`/`block_split`/`distractors`/`static_output`/`outputs`(2026-07-29 additive)과 코드 셀의 집합·순서는 **1차 잠금**이며, 요청에서 변경되면 **422로 하드 반려**한다(조용한 무시 금지).
 
 ---
 
@@ -220,7 +220,11 @@ V12/V13은 **`frontend/src/lib/cell.ts`·`CodeSkeleton.tsx`가 실제 계약**�
 비교 대상 잠금 경로:
 - 셀 수준: `id`, `type`, **셀 배열에서 code 셀만 추출한 `id` 시퀀스**(= 코드 셀 집합·상대 순서 불변), `intentional_error`
 - 구현 수준: `stack`, `role`, 배열 인덱스(표시 순서), `archived_implementations` 전체
-- 변형 수준: `full_solution`, `slots`, `block_split`, `distractors`, `static_output`, `reveal_on_complete`
+- 변형 수준: `full_solution`, `slots`, `block_split`, `distractors`, `static_output`, `outputs`, `reveal_on_complete`
+  > **[additive 2026-07-29] `outputs` 추가 필수** — typed output 계약(`contracts/notebook-cell-outputs.md`)이
+  > 더하는 변형 필드다. `_LOCKED_VARIANT_FIELDS`에 넣지 않으면 편집기가 이미지 경로·표 데이터를
+  > **무가드로 덮어쓸 수 있다**. 잠금 사유는 `static_output`과 동일하다(실측 진실 — 브라우저는
+  > 코드를 실행할 수 없고, 이미지 자산은 재현 소스와 함께 저작 파이프라인이 소유한다).
 - 문서 수준: `schema_version`
 
 허용 diff(가드 통과):

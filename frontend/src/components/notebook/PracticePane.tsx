@@ -66,6 +66,7 @@ export function PracticePane({
       {prelude}
       {mode === "study" ? (
         <StudyView
+          lessonId={notebookId}
           notebook={notebook}
           implByCell={implByCell}
           onPickImpl={pickImpl}

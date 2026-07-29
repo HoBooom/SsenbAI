@@ -495,3 +495,73 @@ decision-inline-editor.md 추보로 정정 확정). 값은 디자인 토큰 enum
 3. **그립 뷰포트 추종**: absolute 스트립 중앙 고정(긴 페이지에서 스크롤 시 화면 이탈) → **`sticky top:calc(50vh - 14px)`** — 그립이 항상 뷰포트 세로 중앙을 따라오고 스트립 상·하단에서는 sticky 한계로 스트립 안에 머문다. 스트립 자체는 self-stretch 전체 높이 유지. 드래그 30~68% 클램프·더블클릭 50 리셋·col-resize·전역 커서/선택 방지·키보드·localStorage 전부 불변.
 
 **검증**: tsc·roundtrip PASS. Playwright cv s/1 — computed 실측 bg rgb(247,246,243)·border 1px rgb(211,209,203)×2·폭 9px, 그립 span 2개(2×28px, position sticky top 436px), 스크롤 0/50%/최하단 3지점 그립 centerY=450px(뷰포트 중앙) 유지 스크린샷, 드래그 50→37·드래그 중 bg 블루 틴트·좌단 클램프 30·더블클릭 50·localStorage 0.5 회귀 확인. 레슨 페이지 3지점 동일 PASS. 콘솔 에러 0. :3000 dev 서버(8000 정본) 무변경.
+
+## 2026-07-29 — 노트북 셀 typed output 렌더러(표·그림) + error 오탐 교정
+
+정본: `_workspace/contracts/notebook-cell-outputs.md`(tech-lead). 이 슬라이스의 frontend 항목은 계약 §7.4.
+
+**변경 파일**: `lib/types.ts`, `lib/verify.ts`, `lib/outputs.ts`(신규), `notebook/CellOutput.tsx`, `notebook/OutputPanel.tsx`, `notebook/BlockCell.tsx`, `notebook/StudyView.tsx`, `notebook/PracticePane.tsx`, `concept/CodeIllustration.tsx`.
+
+1. **하위호환 seam 단일화** — `lib/verify.ts::resolveOutputs(variant, intentionalError)` 신규 export.
+   `outputs`가 있으면 그대로, 없고 `static_output`이 비어있지 않으면 `[{type: classifyOutput(...), text}]`,
+   둘 다 없으면 `[]`. **`outputs: []`(빈 배열)는 레거시 폴백으로 떨어진다**(계약 §3 의사코드 `length > 0`).
+   렌더러(CellOutput/OutputPanel)는 문자열 `static_output`을 더 이상 직접 읽지 않는다 — 분기가 두 곳이 되면
+   typed 도입 후 레거시 경로만 조용히 갈라지기 때문.
+2. **`classifyOutput` 반환 축소 → `"stream" | "error"`**(계약 §6.3).
+   - `chart` 분기 폐기: placeholder 문장(`[matplotlib figure] …`)에 "출력 (차트)" 라벨을 붙이는 것이
+     유일한 효과였다. 이제 정직한 stream 평문으로 떨어지고 `image` 전환 대상으로 남는다(6변형).
+   - 파이프 표 휴리스틱 폐기: 렌더가 어차피 `<pre>`라 라벨만 틀렸다(5변형, 시각 변화 0).
+   - `error` 오탐 차단: **엔진(`engine/app/matcher.py::_ERROR_LINE`)과 문자 단위 동일**한 판정.
+     `intentional_error` ∨ `"Traceback (most recent call last)"` 포함 ∨
+     `/^\s*[A-Za-z_][A-Za-z0-9_]*(?:Error|Exception|Warning):/m`.
+     **콜론 뒤 후행 공백 없음**(메시지 없는 예외 `"ValueError:"`에서 엔진과 갈리므로) ·
+     **대소문자 구분**(`toLowerCase()` 선처리 폐기가 오탐 차단의 핵심 — `max error:`가 매칭되지 않는 이유).
+     실측: `_workspace/content` 1037변형에서 error 113 → 75(오탐 38 해소), `frontend/src/content` 1113변형에서
+     123 → 75. 남는 12건 중 9건(3셀 × 3난이도)은 `intentional_error=false`지만 첫 줄이 진짜 예외 메시지인
+     **정탐**(`programming/dev-env-and-git#nb-http-4` 등) — 붉은 프레임 유지가 의도.
+3. **`CellOutput` 입력 교체**: `output: string` → `items: CellOutputItem[]` (+ `lessonId?`).
+   `intentionalError` prop 제거(판정은 이미 resolveOutputs에서 끝났다). 원소를 순서대로 렌더하며
+   블록 흐름 + `space-y`로 쌓는다 — flex column은 자식 `min-width:auto` 때문에 `<pre>`·표의 자체
+   가로 스크롤이 부모를 밀어버린다.
+   - 프레임 착색은 **전 원소가 error일 때만** — 혼합(stdout 뒤 트레이스백)은 중립 프레임에 두고
+     트레이스백 텍스트만 붉게(주피터와 동일). `jupyter` variant는 원소 단위로 갈라 error만 err 프레임.
+   - 라벨: 단일 타입이면 그 타입 라벨(`출력 (표)`/`출력 (그림)` 추가), 섞이면 `출력`.
+4. **표 렌더**: 진짜 `<table>`. 흰 종이(`bg-canvas`) + hairline 테두리 + `rounded-slot`(3px) —
+   평문 stdout(회색 터미널 밴드)과 문서형 출력(DataFrame)의 직무를 분리한다. thead는 cream + 1px ink
+   underline, 행 구분은 hairline. **열 전체가 숫자일 때만** `tabular-nums` 우측 정렬(자리수가 눈으로 맞는다).
+   index 열은 muted + 우측 hairline. `dtypes`/`caption`은 표 아래 11.5px muted 한 줄, `truncated`는
+   마지막 행에 `… 전체 N rows`. 래퍼는 `w-fit max-w-full overflow-x-auto` — **가로 넘침은 표 자신 안에서만**
+   (420px 뷰포트 실측: wrapper scrollWidth 449 > clientWidth 340인데 page scrollWidth == innerWidth 420).
+   `null` → `—`, `true/false` → `True/False`(출력 주체가 파이썬).
+5. **이미지 렌더**: `<img width height loading="lazy" decoding="async">` + 흰 매트 + hairline 프레임.
+   width/height 속성으로 레이아웃 박스를 예약해 CLS 0. **다크 테마에서도 반전하지 않는다**(계약 §5.2 —
+   `facecolor="white"`로 구워진 자산이고 "학습자의 주피터가 만들 그림"이 약속). `caption`은 `<figcaption>`.
+   경로는 `lib/outputs.ts::outputAssetUrl(lessonId, src)` — base는 문서 필드가 아니라 `lessonId`에서 파생
+   (`ml.problem-design` → `/content/ml/problem-design/outputs`, `vizAssetBaseUrl`와 동일 규약).
+   해석 불가(레슨 id 부재·`..`·절대경로)면 깨진 `<img>` 대신 `alt` 텍스트로 폴백.
+6. **`OutputPanel` 공개 게이트**: "출력 있음" 판정을 `items.length > 0`으로 교체하고,
+   **공개 전에는 `items`를 자식에 넘기지 않는다** — `<img>`가 DOM에 나가면 정답 그림이 미리 로드된다(D7).
+   기밀 경계는 아니다(`full_solution`은 이미 클라이언트에 있다).
+7. **prop 배선**: `PracticePane → StudyView(lessonId)`, `ProblemView → BlockCell(notebookId)` →
+   `OutputPanel(lessonId)`. `notebookId`는 이미 `"{track}.{slug}"` 레슨 키다.
+   `CodeIllustration`은 개념 스키마(`static_output` 문자열만)를 그대로 두고 resolveOutputs 레거시 분기를 탄다.
+
+**검증**: `npm run build` PASS(lint+tsc 포함). 임시 재현 페이지 `/preview/outputs-demo`로 stream/table/image
++ 레거시 문자열 + 빈 출력 + 공개 게이트를 나란히 렌더해 스크린샷 확인 후 **페이지·임시 자산 삭제**.
+오탐 교정 전/후 좌우 비교 스크린샷(붉은 err 프레임 → 중립 stdout 프레임) 확보, 정탐 2건은 err 유지 확인.
+공개 게이트 섹션 `<img>` 개수 0 실측. `/lessons/cv.image-classifier-cnn` 실렌더 회귀 확인
+(`[matplotlib figure]` placeholder가 라벨 없는 평문 stream으로 정직하게 렌더).
+
+**미착수(내 범위 밖 — 리더 확인 필요)**: 계약 §7.5 `scripts/sync-viz-assets.py`의 `outputs/` 복사 분기.
+현재 `outputs/`를 가진 레슨이 0개라 즉시 영향은 없지만, 콘텐츠 저자가 첫 이미지를 커밋하는 순간
+`frontend/public/`에 복사되지 않아 404가 된다.
+
+**콘텐츠 저작 제약(저자 통지 필요)**:
+- `image.src`는 `{lesson}/outputs/` 기준 상대 경로(`cell-sample-plot/pytorch-1.webp`), `.webp|.png`만.
+  `..`·절대경로·`^[A-Za-z0-9][A-Za-z0-9._/-]*$` 위반은 렌더러가 그림 대신 alt로 폴백한다.
+- `alt` **필수**(빈 문자열 금지 — 래스터의 유일한 텍스트 대체물). 기존 `[matplotlib figure] …` 서술문을 승계.
+- `width`/`height`는 **실제 파일 픽셀과 일치**해야 한다(레이아웃 박스 예약값이라 틀리면 CLS가 생긴다).
+- `table.rows`의 각 행 길이 == `columns.length`, `index` 길이 == `rows` 길이, `dtypes` 길이 == `columns` 길이.
+  셀 값은 JSON 원시형만. `null`은 `—`로, `true/false`는 `True/False`로 렌더된다.
+- 선택 필드는 값이 없으면 **키 자체를 생략**한다(`null` 금지).
+- `outputs`는 있으면 길이 1 이상. 출력 없는 셀은 `outputs`를 두지 않고 `static_output: ""`로 남긴다.

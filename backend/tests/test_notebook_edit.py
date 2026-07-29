@@ -34,8 +34,9 @@ NB_SLUG = "python-bridge"
 CV_LESSON = "cv.image-classifier-cnn"  # published — 편집 잠금 대상
 CONCEPT_ONLY = "math.data-representation"  # 노트북 없음 → 404 NOTEBOOK_NOT_FOUND
 
-CODE_CELL = "nb-s1-raw-types"
-MD_CELL = "nb-s1-intro"
+# 셀 id는 하드코딩하지 않는다 — 재저작으로 id가 바뀌면 조회가 StopIteration으로 새어
+# 테스트 전량이 조용히 무력화된다. 문서에서 대상 셀을 찾아 쓴다
+# (test_notebook_outputs.py의 `_code_cell` 패턴).
 
 
 @pytest.fixture
@@ -60,7 +61,40 @@ def _exported_path(base: Path, lesson_id: str, slug: str) -> Path:
 
 
 def _cell(doc, cell_id):
-    return next(c for c in doc["cells"] if c["id"] == cell_id)
+    cell = next((c for c in doc["cells"] if c["id"] == cell_id), None)
+    assert cell is not None, (
+        f"셀 id {cell_id!r}가 문서에 없다 — 현재 id: {[c['id'] for c in doc['cells']]}"
+    )
+    return cell
+
+
+def _code_cell(doc) -> dict:
+    """첫 code 셀(implementations 보유)."""
+    cell = next(
+        (c for c in doc["cells"] if c["type"] == "code" and c.get("implementations")), None
+    )
+    assert cell is not None, "implementations를 가진 code 셀이 없다 — 픽스처 노트북 확인"
+    return cell
+
+
+def _md_cell(doc) -> dict:
+    """첫 markdown 셀(편집 가능한 산문 표면)."""
+    cell = next((c for c in doc["cells"] if c["type"] == "markdown"), None)
+    assert cell is not None, "markdown 셀이 없다 — 픽스처 노트북 확인"
+    return cell
+
+
+def _bound_md_cell(fx, doc, lesson_id=NB_LESSON) -> dict:
+    """개념 섹션 binds_cells가 참조 중인 markdown 셀 — D-6 가드의 검증 대상."""
+    bundle = next(b for b in fx["content_lessons"] if b["lesson"]["lesson_id"] == lesson_id)
+    bound = {
+        cid for s in bundle["concept"]["sections"] for cid in (s.get("binds_cells") or [])
+    }
+    cell = next(
+        (c for c in doc["cells"] if c["type"] == "markdown" and c["id"] in bound), None
+    )
+    assert cell is not None, "binds_cells가 참조하는 markdown 셀이 없다 — D-6 검증 불가"
+    return cell
 
 
 # ---------- 저장 성공 + 응답 shape + git dual-write + 다음 GET 일치 ----------
@@ -68,7 +102,7 @@ def _cell(doc, cell_id):
 async def test_edit_markdown_success(client, db_session, seeded, content_dir):
     headers = await _auth(client, "instructor@ssenbai.dev")
     doc = _notebook(seeded)
-    _cell(doc, MD_CELL)["source"] += "\n\n**편집으로 추가된 문장.**"
+    _md_cell(doc)["source"] += "\n\n**편집으로 추가된 문장.**"
 
     res = await client.put(
         f"/lessons/{NB_LESSON}/notebook", json={"notebook": doc}, headers=headers
@@ -103,7 +137,8 @@ async def test_edit_learning_objective_and_hints(client, seeded, content_dir):
     """code 셀의 편집 가능 3필드 중 learning_objective·hints (§1.1)."""
     headers = await _auth(client, "instructor@ssenbai.dev")
     doc = _notebook(seeded)
-    cell = _cell(doc, CODE_CELL)
+    cell = _code_cell(doc)
+    code_cell = cell["id"]
     cell["learning_objective"] = "편집된 학습 목표"
     variant = cell["implementations"][0]["variants"]["easy"]
     variant["hints"] = ["편집된 힌트 1", "편집된 힌트 2"]
@@ -112,7 +147,7 @@ async def test_edit_learning_objective_and_hints(client, seeded, content_dir):
         f"/lessons/{NB_LESSON}/notebook", json={"notebook": doc}, headers=headers
     )
     assert res.status_code == 200, res.text
-    saved = _cell(res.json()["notebook"], CODE_CELL)
+    saved = _cell(res.json()["notebook"], code_cell)
     assert saved["learning_objective"] == "편집된 학습 목표"
     assert saved["implementations"][0]["variants"]["easy"]["hints"] == [
         "편집된 힌트 1",
@@ -153,7 +188,8 @@ async def test_static_output_change_rejected(client, db_session, seeded, content
     """static_output 1글자 변경 → 422 + changes[0].path가 정확한 변형을 지목(§8.1)."""
     headers = await _auth(client, "instructor@ssenbai.dev")
     doc = _notebook(seeded)
-    cell = _cell(doc, CODE_CELL)
+    cell = _code_cell(doc)
+    code_cell = cell["id"]
     stack = cell["implementations"][0]["stack"]
     cell["implementations"][0]["variants"]["easy"]["static_output"] += "X"
 
@@ -165,7 +201,7 @@ async def test_static_output_change_rejected(client, db_session, seeded, content
     assert err["code"] == "NOTEBOOK_LOCKED_FIELD_MODIFIED"
     change = err["detail"]["changes"][0]
     assert change["path"] == (
-        f"cells[{CODE_CELL}].implementations[0].variants.easy.static_output"
+        f"cells[{code_cell}].implementations[0].variants.easy.static_output"
     ), change
     assert change["submitted"].endswith("X")
     assert not change["stored"].endswith("X")
@@ -186,7 +222,9 @@ async def test_structurally_valid_full_solution_change_hits_locked_guard(
     """
     headers = await _auth(client, "instructor@ssenbai.dev")
     doc = _notebook(seeded)
-    variant = _cell(doc, CODE_CELL)["implementations"][0]["variants"]["easy"]
+    cell = _code_cell(doc)
+    code_cell = cell["id"]
+    variant = cell["implementations"][0]["variants"]["easy"]
     variant["full_solution"] = variant["full_solution"] + "\n# 덧붙인 주석"
 
     res = await client.put(
@@ -196,7 +234,7 @@ async def test_structurally_valid_full_solution_change_hits_locked_guard(
     err = res.json()["error"]
     assert err["code"] == "NOTEBOOK_LOCKED_FIELD_MODIFIED"
     assert err["detail"]["changes"][0]["path"] == (
-        f"cells[{CODE_CELL}].implementations[0].variants.easy.full_solution"
+        f"cells[{code_cell}].implementations[0].variants.easy.full_solution"
     )
 
 
@@ -221,7 +259,7 @@ async def test_locked_variant_fields_rejected(
 ):
     headers = await _auth(client, "instructor@ssenbai.dev")
     doc = _notebook(seeded)
-    _cell(doc, CODE_CELL)["implementations"][0]["variants"]["easy"][field] = value
+    _code_cell(doc)["implementations"][0]["variants"]["easy"][field] = value
     res = await client.put(
         f"/lessons/{NB_LESSON}/notebook", json={"notebook": doc}, headers=headers
     )
@@ -238,7 +276,8 @@ async def test_code_cell_deletion_rejected(client, seeded, content_dir):
     """코드 셀 집합·상대 순서는 잠금(§1.1 — 흐름형 노트북의 상태 승계 전제)."""
     headers = await _auth(client, "instructor@ssenbai.dev")
     doc = _notebook(seeded)
-    doc["cells"] = [c for c in doc["cells"] if c["id"] != CODE_CELL]
+    code_cell = _code_cell(doc)["id"]
+    doc["cells"] = [c for c in doc["cells"] if c["id"] != code_cell]
     res = await client.put(
         f"/lessons/{NB_LESSON}/notebook", json={"notebook": doc}, headers=headers
     )
@@ -264,7 +303,7 @@ async def test_code_cell_reorder_rejected(client, seeded, content_dir):
 async def test_intentional_error_change_rejected(client, seeded, content_dir):
     headers = await _auth(client, "instructor@ssenbai.dev")
     doc = _notebook(seeded)
-    cell = _cell(doc, CODE_CELL)
+    cell = _code_cell(doc)
     cell["intentional_error"] = not cell.get("intentional_error", False)
     res = await client.put(
         f"/lessons/{NB_LESSON}/notebook", json={"notebook": doc}, headers=headers
@@ -295,21 +334,23 @@ async def test_invalid_schema_version(client, seeded, content_dir):
 async def test_empty_markdown_source_rejected(client, seeded, content_dir):
     headers = await _auth(client, "instructor@ssenbai.dev")
     doc = _notebook(seeded)
-    _cell(doc, MD_CELL)["source"] = "   "
+    cell = _md_cell(doc)
+    md_cell = cell["id"]
+    cell["source"] = "   "
     res = await client.put(
         f"/lessons/{NB_LESSON}/notebook", json={"notebook": doc}, headers=headers
     )
     assert res.status_code == 422
     err = res.json()["error"]
     assert err["code"] == "NOTEBOOK_INVALID"
-    assert any(f"cells[{MD_CELL}].source" in v for v in err["detail"]["violations"])
+    assert any(f"cells[{md_cell}].source" in v for v in err["detail"]["violations"])
 
 
 async def test_restricted_span_in_markdown_rejected(client, seeded, content_dir):
     """V9 — 산문 md 제한 스타일 스팬 게이트(개념과 같은 sanitize 표면)."""
     headers = await _auth(client, "instructor@ssenbai.dev")
     doc = _notebook(seeded)
-    _cell(doc, MD_CELL)["source"] = '<span style="color:red">금지</span>'
+    _md_cell(doc)["source"] = '<span style="color:red">금지</span>'
     res = await client.put(
         f"/lessons/{NB_LESSON}/notebook", json={"notebook": doc}, headers=headers
     )
@@ -368,14 +409,15 @@ async def test_bound_markdown_deletion_rejected(client, seeded, content_dir):
     """D-6 — 개념 섹션 binds_cells가 참조 중인 markdown 셀 삭제는 422."""
     headers = await _auth(client, "instructor@ssenbai.dev")
     doc = _notebook(seeded)
-    doc["cells"] = [c for c in doc["cells"] if c["id"] != MD_CELL]
+    md_cell = _bound_md_cell(seeded, doc)["id"]
+    doc["cells"] = [c for c in doc["cells"] if c["id"] != md_cell]
     res = await client.put(
         f"/lessons/{NB_LESSON}/notebook", json={"notebook": doc}, headers=headers
     )
     assert res.status_code == 422
     err = res.json()["error"]
     assert err["code"] == "NOTEBOOK_INVALID"
-    assert any("binds_cells" in v and MD_CELL in v for v in err["detail"]["violations"])
+    assert any("binds_cells" in v and md_cell in v for v in err["detail"]["violations"])
     assert not _exported_path(content_dir, NB_LESSON, NB_SLUG).exists()
 
 
@@ -449,7 +491,7 @@ async def test_reused_token_conflicts(client, seeded, content_dir):
     assert token
 
     doc = copy.deepcopy(got)
-    _cell(doc, MD_CELL)["source"] += "\n\n첫 번째 저장."
+    _md_cell(doc)["source"] += "\n\n첫 번째 저장."
     res1 = await client.put(
         f"/lessons/{NB_LESSON}/notebook",
         json={"notebook": doc, "expected_updated_at": token},
@@ -459,7 +501,7 @@ async def test_reused_token_conflicts(client, seeded, content_dir):
     assert res1.json()["updated_at"] != token  # 토큰이 실제로 전진했다
 
     doc2 = copy.deepcopy(res1.json()["notebook"])
-    _cell(doc2, MD_CELL)["source"] += "\n\n두 번째 저장(같은 토큰 재사용)."
+    _md_cell(doc2)["source"] += "\n\n두 번째 저장(같은 토큰 재사용)."
     res2 = await client.put(
         f"/lessons/{NB_LESSON}/notebook",
         json={"notebook": doc2, "expected_updated_at": token},  # stale
@@ -508,7 +550,7 @@ async def test_concept_and_notebook_tokens_are_independent(client, seeded, conte
     # 2) 노트북 저장(개념 토큰을 밀면 안 된다)
     doc = (await client.get(f"/lessons/{NB_LESSON}/notebook", headers=headers)).json()
     doc.pop("updated_at", None)
-    _cell(doc, MD_CELL)["source"] += "\n\n노트북만 편집."
+    _md_cell(doc)["source"] += "\n\n노트북만 편집."
     r2 = await client.put(
         f"/lessons/{NB_LESSON}/notebook", json={"notebook": doc}, headers=headers
     )
@@ -536,7 +578,7 @@ async def test_export_failure_rolls_back(client, db_session, seeded, tmp_path, m
     monkeypatch.setattr(get_settings(), "content_dir", str(blocker))
 
     doc = copy.deepcopy(before)
-    _cell(doc, MD_CELL)["source"] += "\n\n저장되면 안 되는 변경."
+    _md_cell(doc)["source"] += "\n\n저장되면 안 되는 변경."
     res = await client.put(
         f"/lessons/{NB_LESSON}/notebook", json={"notebook": doc}, headers=headers
     )

@@ -34,6 +34,7 @@ export function ResizableSplit({
   rightClassName = "",
   className = "",
   storageKey = "ssenbai:lesson-split",
+  hide = null,
 }: {
   left: ReactNode;
   right: ReactNode;
@@ -41,6 +42,12 @@ export function ResizableSplit({
   rightClassName?: string;
   className?: string;
   storageKey?: string;
+  /**
+   * 한쪽만 보기(2026-07-27) — 지정한 페인을 CSS로 숨기고 반대쪽이 전폭을 쓴다.
+   * 언마운트가 아니라 숨김인 이유: 실습 페인의 블록 배치·검증 결과는 컴포넌트
+   * 지역 상태라 언마운트하면 풀던 문제가 초기화된다. 보기 전환은 되돌릴 수 있어야 한다.
+   */
+  hide?: "left" | "right" | null;
 }) {
   const [ratio, setRatio] = useState(DEFAULT_RATIO);
   const [dragging, setDragging] = useState(false);
@@ -118,9 +125,15 @@ export function ResizableSplit({
       style={{ "--split": `${(ratio * 100).toFixed(2)}%` } as CSSProperties}
       className={`flex flex-col items-start gap-9 lg:flex-row lg:gap-0 ${className}`}
     >
-      {/* LEFT — lg+에서 flex-basis %(--split)로 폭 고정 */}
+      {/* LEFT — lg+에서 flex-basis %(--split)로 폭 고정. 한쪽만 보기면 숨김/전폭 */}
       <div
-        className={`w-full min-w-0 lg:w-auto lg:shrink-0 lg:grow-0 lg:basis-[var(--split)] ${leftClassName}`}
+        className={`w-full min-w-0 ${
+          hide === "left"
+            ? "hidden"
+            : hide === "right"
+              ? ""
+              : "lg:w-auto lg:shrink-0 lg:grow-0 lg:basis-[var(--split)]"
+        } ${leftClassName}`}
       >
         {left}
       </div>
@@ -144,7 +157,9 @@ export function ResizableSplit({
         onPointerDown={onDragStart}
         onDoubleClick={onReset}
         onKeyDown={onKeyDown}
-        className={`group hidden w-[9px] shrink-0 cursor-col-resize touch-none select-none self-stretch border-x border-border-input outline-none transition-colors lg:block ${
+        className={`group hidden w-[9px] shrink-0 cursor-col-resize touch-none select-none self-stretch border-x border-border-input outline-none transition-colors ${
+          hide === null ? "lg:block" : ""
+        } ${
           dragging
             ? "bg-accent-surface"
             : "bg-surface-muted hover:bg-accent-surface focus-visible:bg-accent-surface"
@@ -171,8 +186,14 @@ export function ResizableSplit({
         </div>
       </div>
 
-      {/* RIGHT — 나머지 폭 */}
-      <div className={`w-full min-w-0 lg:flex-1 ${rightClassName}`}>{right}</div>
+      {/* RIGHT — 나머지 폭. 한쪽만 보기면 숨김/전폭 */}
+      <div
+        className={`w-full min-w-0 ${
+          hide === "right" ? "hidden" : hide === "left" ? "" : "lg:flex-1"
+        } ${rightClassName}`}
+      >
+        {right}
+      </div>
     </div>
   );
 }

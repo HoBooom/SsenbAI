@@ -17,6 +17,7 @@ import {
   seededShuffle,
 } from "@/lib/cell";
 import { putProgress, verifyCell } from "@/lib/api";
+import { resolveOutputs } from "@/lib/verify";
 import { useConceptEdit } from "@/components/lesson/edit/ConceptEditContext";
 import { EditableText } from "@/components/lesson/edit/EditableText";
 import { EditableHints } from "@/components/lesson/edit/EditableHints";
@@ -66,6 +67,11 @@ export function BlockCell({
       "medium"
     : difficulty;
   const positions = useMemo(() => getPositions(variant), [variant]);
+  // typed `outputs` ↔ 레거시 `static_output` 정규화는 resolveOutputs 한 곳에서만(계약 §3.3).
+  const outputItems = useMemo(
+    () => resolveOutputs(variant, cell.intentional_error),
+    [variant, cell.intentional_error]
+  );
   const whole = isWholeCell(variant);
   const hasDistractors = difficulty === "medium" && !!variant.distractors?.length;
 
@@ -254,10 +260,10 @@ export function BlockCell({
 
       <div className="mt-3.5">
         <OutputPanel
-          staticOutput={variant.static_output}
+          items={outputItems}
+          lessonId={notebookId}
           revealOnComplete={variant.reveal_on_complete}
           correct={!!result?.correct}
-          intentionalError={cell.intentional_error}
         />
       </div>
     </div>

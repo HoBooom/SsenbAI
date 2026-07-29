@@ -237,3 +237,24 @@ env: `SSENBAI_OAUTH_{GOOGLE|GITHUB|KAKAO|NAVER}_CLIENT_ID/_CLIENT_SECRET`, `SSEN
 | GET /lessons/{id}/notebook | 코드 셀: `frameworks{}` 제거 → `implementations: {stack, role, variants{easy,medium,hard?}}[]` + archived 존재 시에만 `archived_implementations[]` (없으면 키 자체 생략) |
 | POST /notebooks/{id}/cells/{cid}/validate | 요청 `framework` → `stack`. 미등록 스택(`keras` 등) 422. archived 구현(`tensorflow`) 404 VARIANT_NOT_FOUND. hard 부재 시 medium 폴백(응답 difficulty는 hard echo) |
 | PUT /me/progress · GET /me/progress | `framework` → `stack` (`ProgressUpdate`, `cell_states[*]`) |
+
+## 노트북 셀 typed output `outputs[]` — backend (2026-07-29)
+
+계약: `_workspace/contracts/notebook-cell-outputs.md`(tech-lead 정본). 계약 §7.2 backend 항목 전량 + §7.5 자산 동기화.
+
+### 구현 결정
+
+- **0016 마이그레이션 — `cell_variants.outputs JSONB NULL`**: 기본값 없음·백필 없음. `static_output`(Text, 필수)은 손대지 않았다(D1). downgrade는 컬럼 드롭이며 `downgrade -1` → `upgrade head` 왕복을 실측 확인했다.
+- **`variant_to_dict`는 값이 있을 때만 키 방출**: `distractors`/`hints`와 동일 패턴. 이것이 레거시 1037 변형의 바이트 불변과 시드 왕복 `deep_diff == 0`이 성립하는 지점이다.
+- **`_LOCKED_VARIANT_FIELDS`에 `outputs` 추가**: 인라인 편집기가 이미지 경로·표 데이터를 무가드로 덮어쓰는 경로를 차단(계약 §6.1 주의). 잠금 diff 가드는 `s_var.get(f) != r_var.get(f)`라 "키 생략 == null"이 그대로 유지된다.
+- **검증은 구조만(계층 A)**: `_validate_variant`에 V17~V23을 추가했고 **파일시스템에 접근하지 않는다**(D9). 자산 실재·선언 픽셀 일치·재현 소스 실재는 발행 게이트 단언 8-1의 몫이다. V24는 별도 코드가 아니라 **기존 `static_output: 문자열 필수` 단언을 `outputs` 유무와 무관하게 그대로 두는 것**으로 충족했다(완화 0).
+- **선택 필드의 null 취급이 두 층에서 다르다**: 변형 수준 `outputs: null`은 부재와 동일 취급(distractors/hints 선례·잠금 가드 주석과 일관). 반면 **원소 내부**의 선택 필드(`index`/`dtypes`/`caption`/`truncated`/`ename`/`evalue`)는 명시 null을 반려한다 — "값이 없으면 키 생략"이 FE·엔진 공통 확정이기 때문. `table.rows`의 셀 값 null은 정상 값이므로 예외.
+- **[계약 밖 추가 — 리더 확인 필요] `_canonical_outputs`**: PostgreSQL JSONB는 객체 키를 (길이, 바이트) 순으로 재정렬해 저장한다. 저작 원문 `{"type":"stream","text":…}`가 읽을 때 `{"text":…,"type":"stream"}`으로 돌아오는 것을 실측했다. 변형 수준 키 순서는 `variant_to_dict`가 파이썬에서 조립하므로 안전하지만 **배열 원소 내부는 DB가 정한다**. 정규화하지 않으면 typed 저작분의 git dual-write 내보내기가 저작 파일과 바이트 불일치하는데, `deep_diff`는 dict 비교라 **통과해 버려서 조용히 샌다**. `variant_to_dict`가 계약 §2.2 순서로 되돌리도록 했고 미지 키는 뒤에 원순서로 보존한다. 레거시 1037 변형은 `outputs`가 없어 이 경로를 타지 않는다.
+- **`sync-viz-assets.py`에 `outputs/` 복사 분기(§7.5)**: 별도 스크립트를 만들지 않았다. `visualizations/` 경로는 한 줄도 바꾸지 않았다. `outputs/`는 **`visualizations/` 유무와 독립**이라 index.json 글롭이 아니라 레슨 디렉토리를 직접 훑는다(셀 출력만 있고 시각자료가 없는 레슨이 정상적으로 가능). 재현 소스 제외는 **최상위 `outputs/src/`만** 대상으로 경로를 비교한다 — `ignore_patterns("src")`를 쓰면 셀 id가 우연히 `src`인 하위 디렉토리까지 사라진다.
+
+### 미해결 / 다음 담당자에게
+
+- **`tests/test_notebook_edit.py`가 사전 실패 16건**(내 변경 이전부터). `CODE_CELL = "nb-s1-raw-types"` / `MD_CELL = "nb-s1-intro"`가 재저작된 `programming/python-bridge` 노트북에 더 이상 없어 `next()`가 `StopIteration`을 낸다. 잠금 가드·토큰 회귀를 지키는 테스트가 통째로 무력화된 상태다. 신규 `test_notebook_outputs.py`는 같은 함정을 피해 셀 id를 문서에서 동적으로 찾는다.
+- 발행 게이트 단언 8-1(자산 실재·픽셀 일치·재현 소스 실재·`outputs/` GIF 금지)은 **미구현**. `docs/content-schema.md` §8·`content-pipeline` 게이트 소관이라 이번 범위 밖으로 두었다.
+- 백엔드 이미지 서빙 라우트 `GET /lessons/{key}/outputs/{path}`는 계약대로 P-Gate 유예. MVP는 mock/api 모두 Next.js `public/`을 쓴다.
+- `_workspace/contracts/db-schema.sql`에 `cell_variants.outputs` 반영은 tech-lead 소관이라 손대지 않았다.

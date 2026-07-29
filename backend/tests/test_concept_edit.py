@@ -220,6 +220,75 @@ async def test_flow_block_bad_type_rejected(client, seeded, content_dir):
     assert any("type" in v for v in res.json()["error"]["detail"]["violations"])
 
 
+# ---------- collapse(접기 영역) 블록 — §3.2 / §8-13-0 ----------
+
+_COLLAPSE = {
+    "type": "collapse",
+    "title": "더 깊이 — 유도 과정",
+    "default_open": False,
+    "blocks": [{"type": "text", "body_md": "접혀 있는 심화 설명입니다."}],
+}
+
+
+async def test_collapse_block_accepted(client, seeded, content_dir):
+    """collapse 블록(title + blocks[]) 저장 200 + 파일 왕복 보존."""
+    headers = await _auth(client, "instructor@ssenbai.dev")
+    concept = _concept(seeded)
+    concept["sections"][0]["body"]["flow"].append(json.loads(json.dumps(_COLLAPSE)))
+    res = await client.put(
+        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+    )
+    assert res.status_code == 200, res.text
+    saved = res.json()["concept"]["sections"][0]["body"]["flow"][-1]
+    assert saved["type"] == "collapse"
+    assert saved["title"] == "더 깊이 — 유도 과정"
+    assert saved["blocks"][0]["body_md"] == "접혀 있는 심화 설명입니다."
+    # 정준 키 순서(type→title→default_open→blocks)로 export
+    exported = json.loads(
+        _exported_path(content_dir, MATH_LESSON, "data-representation").read_text()
+    )
+    block = exported["sections"][0]["body"]["flow"][-1]
+    assert list(block.keys()) == ["type", "title", "default_open", "blocks"]
+
+
+async def test_collapse_without_blocks_rejected(client, seeded, content_dir):
+    """내용 없는 접기(blocks 빈 배열) → 422."""
+    headers = await _auth(client, "instructor@ssenbai.dev")
+    concept = _concept(seeded)
+    concept["sections"][0]["body"]["flow"].append({**_COLLAPSE, "blocks": []})
+    res = await client.put(
+        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+    )
+    assert res.status_code == 422
+    assert any("blocks" in v for v in res.json()["error"]["detail"]["violations"])
+
+
+async def test_collapse_without_title_rejected(client, seeded, content_dir):
+    headers = await _auth(client, "instructor@ssenbai.dev")
+    concept = _concept(seeded)
+    concept["sections"][0]["body"]["flow"].append({**_COLLAPSE, "title": ""})
+    res = await client.put(
+        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+    )
+    assert res.status_code == 422
+    assert any("title" in v for v in res.json()["error"]["detail"]["violations"])
+
+
+async def test_nested_collapse_rejected(client, seeded, content_dir):
+    """접기 안의 접기 → 422 (깊이 1 고정, §8-13-0)."""
+    headers = await _auth(client, "instructor@ssenbai.dev")
+    concept = _concept(seeded)
+    concept["sections"][0]["body"]["flow"].append(
+        {**_COLLAPSE, "blocks": [json.loads(json.dumps(_COLLAPSE))]}
+    )
+    res = await client.put(
+        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+    )
+    assert res.status_code == 422
+    violations = res.json()["error"]["detail"]["violations"]
+    assert any("blocks[0].type" in v for v in violations), violations
+
+
 # ---------- 422: 제한 스타일 스팬 게이트 (§3.2 / §8-16) ----------
 
 # 허용 3종: color(primary|emphasis|muted)·size(small|large)·align(문단 단일 래퍼)

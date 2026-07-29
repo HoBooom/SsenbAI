@@ -9,13 +9,15 @@ from dataclasses import dataclass
 
 from .schemas import (
     BlockVerifyResponse,
+    CellOutputItem,
     CellVariant,
     Difficulty,
+    ErrorOutput,
+    LegacyOutputType,
     Stack,
-    OutputType,
     SlotResult,
+    StreamOutput,
     VerifyMeta,
-    VerifyOutput,
 )
 
 _WS = re.compile(r"\s+")
@@ -50,20 +52,57 @@ def get_positions(variant: CellVariant) -> list[DropPosition]:
     return [DropPosition(key=s.id, expected=s.answer) for s in variant.slots]
 
 
-def classify_output(static_output: str, intentional_error: bool) -> OutputType:
-    """verify.ts classifyOutput과 동일한 분기 순서."""
+# contracts/notebook-cell-outputs.md §6.3 — 레거시 문자열 경로의 error 판정.
+# 기존 부분문자열 `"error"` 매칭은 오탐을 낳았다(`relation max error: 0.000000`,
+# `Diagnostic Run torch.onnx.export ...`, `credential=<API_KEY> error=timeout`).
+# 대소문자 구분 + 행 앵커로 좁힌다. verify.ts와 동일 규칙이어야 한다:
+#   /^\s*[A-Za-z_][A-Za-z0-9_]*(?:Error|Exception|Warning):/m
+_TRACEBACK_HEADER = "Traceback (most recent call last)"
+_ERROR_LINE = re.compile(
+    r"^\s*[A-Za-z_][A-Za-z0-9_]*(?:Error|Exception|Warning):", re.MULTILINE
+)
+
+
+def classify_output(static_output: str, intentional_error: bool) -> LegacyOutputType:
+    """verify.ts classifyOutput과 동일한 분기 순서.
+
+    `outputs`(typed) 부재 경로에만 쓰인다. chart·table 휴리스틱은 폐기됐다
+    (계약 §6.3·§8) — 진짜 표·그림은 저작된 `outputs[]`로만 표현한다.
+    """
     if intentional_error:
         return "error"
-    t = static_output.lower()
-    if "traceback" in t or "error" in t:
+    if _TRACEBACK_HEADER in static_output:
         return "error"
-    if "[matplotlib figure]" in t or "chart" in t or "곡선" in t:
-        return "chart"
-    # tabular if multiple lines share a column separator
-    lines = [l for l in static_output.split("\n") if l]
-    if len(lines) >= 2 and all("|" in l for l in lines):
-        return "table"
+    if _ERROR_LINE.search(static_output):
+        return "error"
     return "stream"
+
+
+def resolve_outputs(
+    variant: CellVariant, intentional_error: bool
+) -> list[CellOutputItem]:
+    """typed `outputs` ↔ 레거시 `static_output`의 **단일 정규화 지점**.
+
+    contracts/notebook-cell-outputs.md §3-3의 3분기를 그대로 포팅한다
+    (frontend/src/lib/verify.ts `resolveOutputs`가 정본).
+
+        1) outputs가 있고 비어있지 않으면 → 그대로 (렌더 정본)
+        2) static_output이 공백이 아니면 → [{type: classify(...), text: static_output}]
+        3) 그 외 → []
+
+    하위호환 seam이 이 한 곳에만 있어야 한다 — 호출부가 static_output을 직접
+    읽지 않도록 유지할 것.
+    """
+    if variant.outputs:
+        return list(variant.outputs)
+
+    text = variant.static_output
+    if not text.strip():
+        return []
+
+    if classify_output(text, intentional_error) == "error":
+        return [ErrorOutput(text=text)]
+    return [StreamOutput(text=text)]
 
 
 def verify_placement(
@@ -85,16 +124,10 @@ def verify_placement(
 
     correct = len(slot_results) > 0 and all(r.correct for r in slot_results)
 
-    # static_output is only attached once the placement is correct.
-    outputs: list[VerifyOutput] = (
-        [
-            VerifyOutput(
-                type=classify_output(variant.static_output, intentional_error),
-                text=variant.static_output,
-            )
-        ]
-        if correct
-        else []
+    # 출력은 정답 배치가 완성된 뒤에만 붙는다(기존 규칙 불변).
+    # typed/레거시 분기는 resolve_outputs 한 곳에만 존재한다.
+    outputs: list[CellOutputItem] = (
+        resolve_outputs(variant, intentional_error) if correct else []
     )
 
     return BlockVerifyResponse(

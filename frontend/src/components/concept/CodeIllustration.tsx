@@ -3,6 +3,7 @@
 import type { ConceptCodeIllustration } from "@/lib/types";
 import { PyCode, DictHintBadge } from "@/components/notebook/PyCode";
 import { CellOutput } from "@/components/notebook/CellOutput";
+import { resolveOutputs } from "@/lib/verify";
 import { MarkdownKatex } from "./MarkdownKatex";
 import { EditableMarkdown } from "@/components/lesson/edit/EditableMarkdown";
 import { LockBadge } from "@/components/lesson/edit/LockBadge";
@@ -32,7 +33,9 @@ export function CodeIllustration({
   /** 편집 경로 접두사(예: "code_illustration" · "body.flow.3"). explanation만 편집(code 잠금). */
   pathPrefix?: string;
 }) {
-  const out = code.static_output;
+  // 개념 code 블록은 문자열 static_output만 갖는다(개념 스키마는 건드리지 않는다) —
+  // resolveOutputs의 레거시 분기를 그대로 탄다. 이미지가 없으므로 lessonId도 불필요.
+  const outItems = resolveOutputs(code, false);
 
   return (
     <div className="mt-5">
@@ -55,13 +58,13 @@ export function CodeIllustration({
             </div>
           </div>
           {/* Out[ ] 행 — stream은 시트 위 맨 텍스트, 에러만 err 프레임(CellOutput jupyter) */}
-          {out && (
+          {outItems.length > 0 && (
             <div className="mt-2 flex items-start gap-2">
               <span className="w-[50px] shrink-0 select-none pt-[3px] text-right font-mono text-[11.5px] font-semibold leading-none text-jup-out">
                 Out[ ]:
               </span>
               <div className="min-w-0 flex-1">
-                <CellOutput output={out} variant="jupyter" />
+                <CellOutput items={outItems} variant="jupyter" />
               </div>
             </div>
           )}

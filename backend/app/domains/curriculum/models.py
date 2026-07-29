@@ -166,6 +166,10 @@ class CellVariant(PKMixin, TimestampMixin, Base):
     block_split: Mapped[Any] = mapped_column(JSONB)
     distractors: Mapped[Any | None] = mapped_column(JSONB)
     static_output: Mapped[str] = mapped_column(Text)
+    # [additive 2026-07-29] typed 셀 출력(stream|table|image|error) — 계약
+    # `_workspace/contracts/notebook-cell-outputs.md` §2.2. NULL이면 static_output 폴백
+    # 경로(레거시)이며 `variant_to_dict`가 키 자체를 방출하지 않는다(왕복 무손실 보존).
+    outputs: Mapped[Any | None] = mapped_column(JSONB)
     reveal_on_complete: Mapped[bool] = mapped_column(Boolean)
     hints: Mapped[Any | None] = mapped_column(JSONB)
 

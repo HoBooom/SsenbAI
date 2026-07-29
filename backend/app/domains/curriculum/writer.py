@@ -26,7 +26,7 @@ async def _upsert_impl(
     stack, role = impl["stack"], impl["role"]
     keep: set[tuple[str, str]] = set()
     for diff, var in impl["variants"].items():
-        # 원본 variant dict 보존 적재 — optional 키(distractors/hints)는 없으면 NULL
+        # 원본 variant dict 보존 적재 — optional 키(distractors/outputs/hints)는 없으면 NULL
         v_values = dict(
             role=role,
             position=position,
@@ -36,6 +36,7 @@ async def _upsert_impl(
             block_split=var["block_split"],
             distractors=var.get("distractors"),
             static_output=var["static_output"],
+            outputs=var.get("outputs"),
             reveal_on_complete=var["reveal_on_complete"],
             hints=var.get("hints"),
         )

@@ -6,7 +6,7 @@
 
 > **[변경됨 2026-07-12 — 사업전략 문서 v1.1 반영]** ① **TensorFlow는 MVP 기본 탭에서 제외** — 프레임워크 필수 축이 `numpy`·`pytorch` 2종으로 축소된다(§0·§4·게이트 단언 1 개정, 기존 3종 저작분은 보존). ② `applied.json`(응용예제+아키텍처)이 **Production Lens**(실무 응용 섹션)의 데이터 그릇이 된다 — 모든 챕터가 아니라 실무 연결이 명확한 챕터에만 저작(§5). ③ **진단·퀴즈 문항 스키마 `assessment.v1` 확정**(§10 — 진단 뱅크 + 레슨 퀴즈 통합, MVP Beta 2026.08 대상). ④ **[2차 개정] 개념 설명 이중 깊이(easy/master) 폐지** — 타깃이 "AI 엔지니어 지망 성인" 단일층으로 확정되어 이중 본문은 이중학습(어느 쪽을 읽어야 할지 혼란)·저작 2배 문제를 낳음. 전 트랙이 수학 선례(2026-07-06 단일 body)를 따라 **`body` 단일 본문 표준**(§3 개정, master급 심화는 단일 본문에 필요한 만큼 통합). 의존 스킬(`curriculum-authoring`·`content-pipeline`/quality-gates·`learner-web-frontend`) 동기화 완료 — 프론트 DepthToggle 제거는 dev-ledger F-DEPTH-001.
 
-> **[3차 개정 2026-07-12 — 실습(코드) 구성 체계 확정]** ⑤ **프레임워크 고정 축 → 구현(implementation) 배열**(§4 재개정): 셀 = 구현 1개 이상, 스택은 등록 enum(§4.0), 탭 병기는 "셀 단위 1:1 대응"일 때만(원리 셀 vs 실무 셀은 별도 셀 순차 배치). "numpy·pytorch 필수 2종"(2차 개정)은 딥러닝 계열에만 맞는 계약이었으므로 폐기·일반화. ⑥ **실행 계층 전면 STATIC** — REAL 셀 샌드박스 실행은 MVP 제거([향후 검토 — Phase G 동반]). ⑦ **출력 규격 확장**: `image` 타입·`is_illustrative` 플래그·출력 재현성 규칙(§4.5). ⑧ **난이도 변형 정책 차등**: 실무 셀 3변형 / 원리 셀 2변형 허용(§4.2). ⑨ 과목별 저작 표준 분리: `curriculum-authoring/references/subjects/`(9과목 — 스택 프로파일·원리 소유·문항 포인트).
+> **[3차 개정 2026-07-12 — 실습(코드) 구성 체계 확정]** ⑤ **프레임워크 고정 축 → 구현(implementation) 배열**(§4 재개정): 셀 = 구현 1개 이상, 스택은 등록 enum(§4.0), 탭 병기는 "셀 단위 1:1 대응"일 때만(원리 셀 vs 실무 셀은 별도 셀 순차 배치). "numpy·pytorch 필수 2종"(2차 개정)은 딥러닝 계열에만 맞는 계약이었으므로 폐기·일반화. ⑥ **실행 계층 전면 STATIC** — REAL 셀 샌드박스 실행은 MVP 제거([향후 검토 — Phase G 동반]). ⑦ **출력 규격 확장**: `image` 타입·`is_illustrative` 플래그·출력 재현성 규칙(§4.5). *(**§4.5 본문 확정 2026-07-29** — `outputs[]`(stream/table/image/error)·이미지 파일 참조·재현 소스 커밋 규율로 실체화. `is_illustrative`는 MVP 실행 0에서 셀별로 값이 갈리지 않아 P-Gate로 유예.)* ⑧ **난이도 변형 정책 차등**: 실무 셀 3변형 / 원리 셀 2변형 허용(§4.2). ⑨ 과목별 저작 표준 분리: `curriculum-authoring/references/subjects/`(9과목 — 스택 프로파일·원리 소유·문항 포인트).
 
 ---
 
@@ -237,7 +237,7 @@ _workspace/content/
 
       // [시각 → 설명] 단위: visual 블록 = 시각자료 + 바로 아래 해설(필수)
       { "type": "visual",
-        "viz": "vector-addition-paths",                 // §6 viz id (type:"frames" 권장, 레거시 html도 참조 가능)
+        "viz": "vector-addition-paths",                 // §6 viz id (신규는 §6.2 자체완결 HTML, frames는 동결 레거시)
         "caption": "a 먼저? b 먼저? 도착점은 같습니다",  // 선택 — 짧은 캡션 한 구
         "body_md": "위 그림의 버튼으로 두 경로를 비교해 보세요. a를 먼저 가든 b를 먼저 가든 ..." },
 
@@ -265,7 +265,7 @@ _workspace/content/
 }
 ```
 
-블록 4종(판별 필드 `type`):
+블록 5종(판별 필드 `type`):
 
 | 타입 | 필수 | 선택 | 렌더 |
 |------|------|------|------|
@@ -273,6 +273,27 @@ _workspace/content/
 | `visual` | `viz`(index.json 실재 id), `body_md`(**시각자료 바로 아래 해설 — 필수**, [시각→설명] 단위 강제) | `caption` | FrameViewer(frames) 또는 iframe(레거시 html) + 해설 |
 | `formula` | `katex`(순수식, `$` 없이) | `note`, `plain`, `vars[]` | 중앙 display 공식 패널(구 정리 카드 공식 스타일) |
 | `code` | `code`, `explanation_md` | `static_output`, `language`(기본 `"python"`), `framework`(기본 `"numpy"`) | 읽기 전용 코드 + 정적 출력(구 code_illustration 렌더) |
+| `collapse` | `title`(비어있지 않음), `blocks[]`(1개 이상) | `default_open`(기본 `false`) | 접기 영역 — 제목 줄 클릭으로 내부 블록 묶음을 접고 편다 |
+
+#### `collapse` — 접기 영역 (2026-07-28 신설)
+
+심화·보충·긴 유도·참고처럼 **모든 학습자가 매번 읽을 필요는 없는 묶음**을 접어 둔다. 본문 길이를 줄이지 않고도 첫 화면의 인지 부하를 낮추는 장치다.
+
+```jsonc
+{ "type": "collapse",
+  "title": "더 깊이 — 정규방정식 유도",          // 필수. 접힌 상태에서 보이는 유일한 단서라 내용을 예고해야 한다
+  "default_open": false,                        // 선택(기본 false = 접힘). true면 펼친 상태로 진입
+  "blocks": [                                   // 필수, 1개 이상. text·visual·formula·code
+    { "type": "text", "body_md": "…" },
+    { "type": "formula", "katex": "X^\\top X w = X^\\top y" }
+  ] }
+```
+
+- **중첩 깊이는 1**이다 — `collapse` 안에 `collapse`를 넣을 수 없다(게이트 반려). 접기 안의 접기는 학습자가 무엇을 놓쳤는지 알 수 없게 만든다.
+- **핵심 개념을 접지 않는다.** 접힌 내용만 읽지 않아도 그 절의 학습 목표에 도달할 수 있어야 한다 — 접기는 *심화·곁가지·반복 확인*용이고, 절의 논지가 접혀 있으면 검수가 반려한다.
+- `title`은 "더 보기" 같은 빈 라벨이 아니라 **무엇이 들어 있는지** 말한다(예: "왜 로그를 쓰나 — 수치 안정성", "선택 — pandas로 같은 계산").
+- 빈 `blocks`(내용 없는 접기)는 저장 시 폐기된다(편집기), 게이트에서는 반려된다.
+- 접힌 상태로도 **검색·인쇄·스크린리더 접근이 가능해야 한다** — 렌더러는 내용을 DOM에 유지하고 시각적으로만 접는다.
 
 규칙:
 - **[시각→설명] 교차가 기본형**이다 — 긴 text 블록 연속(글 벽)이나 visual 블록 연속(시각 벽)을 피하고, 시각자료마다 그 아래 해설(`visual.body_md`)이 따라붙는다. visual 블록이 0개인 섹션은 게이트 warning(반려 아님 — 드물게 순수 서사 섹션 허용, 검수가 판단).
@@ -406,6 +427,66 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 
 > **난이도-불변 골든**: 정답 동작이 난이도 무관이므로 SIMULATE 셀의 골든 *content*는 3난이도에서 동일하나, `cache_key`에 `difficulty`가 포함되므로 난이도별 골든 행을 모두 생성한다(어느 난이도든 캐시 히트).
 
+### 4.5 출력 규격 — typed output `outputs[]` [신설 2026-07-29, additive]
+
+> 3차 개정(2026-07-12) ⑦이 예약해 두고 본문이 없던 절이다. §1 디렉토리 레이아웃의 `outputs/`도 같은 절을 가리키고 있었다. 계약 정본 = `_workspace/contracts/notebook-cell-outputs.md`.
+
+`static_output`(문자열, **항상 필수**)은 출력의 **평문 표현**이다. 표·그림처럼 평문으로 표현할 수 없는 출력은 형제 필드 `outputs[]`(선택)에 구조화해 저작한다. **`outputs`가 있으면 렌더 정본**이고 `static_output`은 폴백·대체텍스트·검색 텍스트로 남는다. `outputs`가 없으면 기존 동작과 완전히 동일하다(**하위호환 하드 요구** — 기존 저작분은 수정 대상이 아니다).
+
+원소 타입은 `stream | table | image | error` 4종이며 배열 순서 = 렌더 순서(주피터와 동일하게 한 셀이 출력 여러 개를 낼 수 있다).
+
+```jsonc
+{
+  "static_output": "[matplotlib figure] 2×5 격자: CIFAR-10 샘플 10장…",   // 불변 — 폴백·alt 소스
+  "outputs": [                                                            // additive(선택)
+    { "type": "stream", "text": "epoch 0 loss=2.31\n" },
+    { "type": "table",
+      "columns": ["passenger_count", "trip_distance"],
+      "rows": [[1, 2.4], [2, 0.9]],                    // 각 행 길이 == columns 길이(직사각)
+      "index": ["0", "1"],                              // 선택 — pandas 인덱스 라벨
+      "dtypes": ["int64", "float64"],                   // 선택 — 표 하단 dtype 줄
+      "caption": "2 rows × 2 columns",                  // 선택
+      "truncated": { "rows_total": 995 } },             // 선택 — 생략 행 표시
+    { "type": "image",
+      "src": "cell-sample-plot/pytorch-1.webp",         // outputs/ 기준 상대 경로(.webp | .png)
+      "alt": "CIFAR-10 샘플 2×5 격자. 각 이미지 위에 클래스 이름.",  // 필수 — 빈 문자열 반려
+      "width": 2000, "height": 800,                     // 내재 픽셀 — 레이아웃 박스 예약
+      "source": "src/cell-sample-plot.py",              // 재현 소스 — 커밋 필수
+      "caption": "학습 데이터 앞 10장" },                 // 선택
+    { "type": "error", "text": "Traceback (most recent call last):\n…",
+      "ename": "ValueError", "evalue": "shapes not aligned" }   // ename/evalue는 선택
+  ]
+}
+```
+
+| type | 필수 | 선택 |
+|------|------|------|
+| `stream` | `text`(비어있지 않은 문자열) | — |
+| `table` | `columns`(1개+), `rows`(각 행 길이 == columns 길이) | `index`, `dtypes`, `caption`, `truncated` |
+| `image` | `src`, `alt`, `width`, `height`, `source` | `caption` |
+| `error` | `text` | `ename`, `evalue` |
+
+`outputs`가 존재하면 **길이 1 이상**이어야 한다. 출력이 없는 셀은 필드를 아예 두지 않고 `static_output: ""`로 남긴다(빈 배열은 저작 실수로 본다).
+
+**이미지 자산**은 레슨 `outputs/` 하위 **파일**이다(data URI 금지 — 페이로드 33% 인플레이션·HTTP 캐시/lazy 상실·git diff 불능). `src`·`source`는 `outputs/` 기준 상대 경로이며 base URL은 문서에 싣지 않는다(레슨 id에서 파생 — 문서에 필드를 더하면 시드 왕복 무손실이 깨진다).
+
+```
+{lesson}/outputs/{cell_id}/{stack}-{n}.webp    # 이미지(.webp 1순위, .png 허용)
+{lesson}/outputs/src/{cell_id}.py              # 재현 소스 — 커밋 필수
+```
+
+경로는 파생하지 않고 `src`로 **명시 선언**한다 — 같은 그림을 easy/medium/hard 3변형이 **공유**해야 하기 때문이다(정답 동작은 난이도 불변 — §4.4의 난이도-불변 원칙). 규약 경로는 권고이고 게이트가 단언하는 것은 "선언된 경로에 파일이 실재하는가"다.
+
+**재현성**: 모든 `image` 출력은 그것을 만든 `.py`를 함께 커밋하고 `source`로 선언한다. 재실행 시 동일 산출이 나오도록 `matplotlib.use("Agg")` · 명시 시드(`np.random.seed(0)` 등, 무시드 난수·`datetime.now`/`time.time` 금지) · `figsize`/`dpi` 상수 고정 · `bbox_inches="tight"` 금지(폰트 메트릭에 따라 크기가 흔들린다) · `facecolor="white"` 고정을 지킨다. 게이트는 "소스 실재 + 선언 크기와 실제 파일 일치"까지 단언한다 — 바이트 동일성은 matplotlib 버전 종속이라 단언하지 않는다(규율이지 게이트가 아니다).
+
+**시각자료(§6)와의 구분**: viz는 교육적 삽화이므로 토큰화 SVG(경로 C, `tools/viz/mplsvg.py`)로 테마에 반응한다. 셀 출력은 **학습자가 주피터에서 볼 그림의 재현**이므로 matplotlib이 실제로 그린 래스터를 그대로 쓴다 — 셀 출력은 **코드가 화면에 같이 있어서**, 팔레트를 브랜드 토큰으로 치환하면 `color='tab:orange'`라 쓰인 코드 옆에 coral 막대가 놓이는 셈이라 콘텐츠가 학습자를 속이게 된다. `imshow` 계열(픽셀 데이터)은 SVG화 이득이 원리적으로 0이기도 하다. 다크 테마에서도 **반전하지 않고** 흰 그림에 프레임을 두른다(실제 주피터 다크 테마와 동일 동작).
+
+`reveal_on_complete` 시맨틱은 불변이다. "출력 있음" 판정만 `outputs[] 비어있지 않음 ∨ static_output 비어있지 않음`으로 확장되며, 공개 전에는 이미지를 DOM에 렌더하지 않는다.
+
+> **[유예] `is_illustrative`**: 3차 개정 ⑦이 함께 예약했으나 이번 슬라이스에서는 도입하지 않는다. MVP는 실행 계층이 전면 STATIC이라 전 출력이 저작 산출물이므로 셀별로 값이 갈리지 않는다(정보량 0). REAL 실행 셀과 저작 셀이 공존하는 P-Gate에서 부활시킨다.
+
+> **[유예] 다크 변형 `src_dark`·백엔드 이미지 서빙 라우트**: 전자는 저작 2배 비용 대비 이득 미검증, 후자는 이미지가 git 커밋 자산이고 `outputs`가 편집기 잠금 필드라 DB 경유 이유가 없다. 둘 다 additive로 나중에 붙일 수 있어 이 계약이 막지 않는다.
+
 ---
 
 ## 5. `applied.json` — 응용 예제 + 아키텍처 = **Production Lens** (모델 레슨 한정)
@@ -460,10 +541,15 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 
 ## 6. 시각화 — `visualizations/index.json` + 에셋
 
-시각화는 에셋 파일로 저장하고 id로 참조한다(인라인 문자열 금지 — JSON 비대화·diff 불가·CSP 샌드박스 곤란). 레지스트리(`index.json`)가 메타데이터·바인딩·샌드박스를 선언한다. 유형은 두 갈래다:
+시각화는 에셋 파일로 저장하고 id로 참조한다(인라인 문자열 금지 — JSON 비대화·diff 불가·CSP 샌드박스 곤란). 레지스트리(`index.json`)가 메타데이터·바인딩·샌드박스를 선언한다.
 
-- **`type:"frames"` — 사전 렌더 프레임 상태 시각자료 (2026-07-07 신설, math 신규 표준)**: §6.1. 실시간 인터랙션 없음 — 상태 버튼이 미리 렌더된 프레임(이미지)을 교체하는 **유사 인터랙션**.
-- **`type:"interactive"|"animation"|"plot"` — 자체완결 HTML (레거시·일반 트랙)**: 아래 기존 규격. **math 신규 저작에서는 HTML viz 신규 등록을 금지한다(검수 기준)** — 파라미터 조작이 학습의 핵심인 예외적 경우만 `notes.md` 사유 + 검수 승인으로 허용. 기존 수학 4챕터의 HTML viz는 유예(재저작 시 frames로 이관). 비수학 트랙은 기존 표준 유지. **[개정 2026-07-24 — DESIGN v2 §1] 단, 3D 시각자료는 트랙 무관 Plotly(WebGL) 자체완결 HTML + 결정론 자동 회전이 표준이며 이 금지의 예외다(`tools/viz/plotly3d.py`). 3D를 matplotlib/Manim 정적 frames로 신규 저작하지 않는다.
+**[개정 2026-07-27 — DESIGN v3 §1] 신규 저작은 트랙·정적/조작 구분 없이 `type:"interactive"` 자체완결 HTML 하나다.**
+정적 도식과 조작형이 도구로 갈리던 v2 이원화를 폐기한다. 판단 기준은 아래 두 줄이 전부다:
+
+- **신규·재저작 → §6.2 자체완결 HTML(`type:"interactive"`)**. 2D는 순수 SVG/CSS/vanilla JS, 3D는 Plotly(WebGL). 수식은 MathML. **matplotlib 신규 저작 금지.**
+- **`type:"frames"` → §6.1 동결 레거시**. 렌더러(FrameViewer)는 계속 지원하나 **신규 등록 금지**. 해당 절을 손댈 때 HTML로 이관한다(일괄 변환하지 않음).
+
+v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제 HTML이 전 트랙 표준이다.
 
 ```jsonc
 {
@@ -492,7 +578,9 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 - 부모가 학습 시각자료 토큰을 CSS 커스텀 속성으로 주입: `--color-primary:#0066cc`, `--canvas:#ffffff`, `--ink:#1d1d1f`. viz는 **인라인 hex 금지**, 토큰만 사용하며 `tools/viz/DESIGN.md` 팔레트를 따른다.
 - 품질 게이트가 에셋의 `sandbox` 선언 존재와 외부 `http(s)://` 페치 부재를 검사한다.
 
-### 6.1 `type:"frames"` — 사전 렌더 프레임 상태 시각자료 (2026-07-07 신설)
+### 6.1 `type:"frames"` — 사전 렌더 프레임 상태 시각자료 [**동결 레거시 · 신규 등록 금지 (2026-07-27 DESIGN v3)**]
+
+아래는 기존 686건 자산을 계속 렌더하기 위한 규격이다. 신규 저작은 §6.2를 쓴다. 이관 시 `frames/*.webp`·`src/*.py`는 삭제하지 않고 남기되 `index.json` 참조만 끊는다.
 
 **실시간 인터랙션 없음.** 필요한 개념에만 **상태 전환 버튼**을 두고, 버튼이 **미리 렌더된 프레임(이미지 src)을 교체**한다(예: [경로 a→b] / [b→a] / [겹침]). 상태별로 **개별 프레임**(또는 짧은 전환 클립)을 렌더한다 — **하나의 긴 GIF로 묶지 않는다**(임의 상태 점프·되돌아가기를 위함). 기하학적 내용의 렌더 도구는 **Manim**을 표준으로 한다.
 
@@ -531,8 +619,41 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 - 파일 레이아웃: `visualizations/frames/{viz_id}/{state_id}.webp` · `visualizations/frames/{viz_id}/{from}__{to}.webm`(클립) · `visualizations/src/{viz_id}.py`(**소스 커밋 필수**).
 - **Manim 정책**: 저작자가 로컬에서 렌더 → 프레임 + `.py` 소스를 함께 커밋. **파이프라인·게이트는 Manim을 실행하지 않는다** — 파일 실재·확장자·참조 정합만 검증(§8-14). 렌더 이미지에는 토큰 주입이 불가하므로 디자인 정합(화이트 캔버스·`#1d1d1f` ink·단일 블루 `#0066cc`)은 저작 표준(math-track.md 팔레트 상수)으로 강제하고 검수가 육안 확인한다.
 - `alt`는 모든 프레임에 필수(접근성 — 그 상태가 무엇을 보여주는지 1문장).
+- **[additive 2026-07-28] 자산 텍스트 언어 = 한국어**: 상태 버튼 `label`·`alt`·자산 안 라벨은 본문과 같은 한국어로 쓴다(구 "영문 전용" 규율 폐기 — 사용자 결정). 전문 용어는 `정밀도(precision)`처럼 영문 병기. **영어 원문은 폐기하지 않고 숨겨 보존**한다(추후 글로벌 버전) — 선택 필드 `label_en`·`alt_en`(states·steps 공통)에 남기며 **렌더러는 이 필드를 표시하지 않는다**. 자산 파일 안의 영어 원문은 생성 소스의 `L(ko, en)`(파이썬) 또는 `data-en` 속성(손저작 HTML)에 보존한다(tools/viz/DESIGN.md §3-1). 게이트의 "자산 내 한글 0" 검사는 함께 폐지됐다(§8-15-4).
 - **[additive 2026-07-16] `states[].steps`** — 상태 **내부** 세부 스텝 배열(`[{id,label,frame,alt?}]`, 2개 이상). 렌더러(FrameViewer)가 컨트롤을 **2줄**로 구성한다 — **윗줄 = 각 상태 열 위의 step 버튼, 아랫줄 = 상태 버튼**. step 버튼 클릭 = 그 상태로 전환 + 해당 스텝 프레임 표시. 상태 버튼은 굵은 축(예: CPU/GPU), steps는 그 안의 세밀한 진행(예: CPU step 20→21→22 = 한 스텝에 픽셀 1칸, GPU 발사 전→발사)일 때 사용. `frame`은 반드시 `steps[0].frame`과 동일(미지원 렌더러 폴백), step `alt` 생략 시 상태 alt 사용. 게이트: 배열 2개 이상 · 각 step `id`/`label` 존재 · 전 프레임 실재·`.webp|.png` · `steps[0].frame==frame`(§8-14 확장). 여전히 사전 렌더 정적 이미지만 사용(인터랙티브 HTML 아님).
 - 개념 섹션과의 바인딩은 기존과 동일(`bound_section` + §3.2 `visual.viz` 참조).
+
+### 6.2 자체완결 HTML — 신규 표준 (2026-07-27 신설, DESIGN v3)
+
+2D·3D, 정적·조작형을 가리지 않고 **한 자산 = 한 `.html` 파일**이다. 등록은 §6 상단 예시와 동일한
+`asset`/`type:"interactive"`/`sandbox` 형태를 쓰며 `frames` 블록은 두지 않는다.
+
+```jsonc
+{
+  "id": "weighted-sum-receipt",
+  "title": "한 행의 가중합 영수증",
+  "type": "interactive",                    // 정적 도식도 동일 — "상태 1개"일 뿐이다
+  "bound_section": "line-and-hyperplane",
+  "asset": "weighted-sum-receipt.html",     // visualizations/ 바로 아래
+  "sandbox": {
+    "iframe_attrs": "allow-scripts",
+    "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+    "max_height_px": 600                    // 렌더 높이 실측값 + 여유
+  }
+}
+```
+
+규칙(전문은 `tools/viz/DESIGN.md` §4·§5):
+
+- **자체완결**: 외부 `http(s)://` 요청 0. 폰트·스크립트·이미지 모두 인라인. 예외는 MathML/SVG 네임스페이스(`www.w3.org`)뿐.
+- **토큰만 사용**: `tokens.css` 내용을 `:root`로 인라인 복사하되 값을 고치지 않는다. `:root` 블록 밖 **inline hex 금지** — `var(--viz-*)`만 쓴다(부모가 iframe에 토큰을 주입해 덮어쓴다).
+- **수식은 MathML**. 이미지로 굽지 않는다(텍스트·검색·스크린리더·확대 보존).
+- **자산 안 텍스트는 영문·숫자·수식만.** 한글 해설은 `concept.json`의 `visual.body_md` 몫이다.
+- **상태**는 유한 개 버튼(`<button aria-pressed>`)으로 표현한다. 정적 도식이면 버튼 블록을 두지 않는다. 상태 2~4개 권장.
+- **결정론**: `Math.random()`·`Date.now()`·`new Date()` 금지(diff·리뷰 재현성).
+- **수학 정확도 선언 필수**: `<script type="application/json" id="viz-math">` 블록. 수치가 하나라도 있으면 `kind:"numeric"` + `claims[]`, 순수 도식이면 `kind:"diagram"` + `claims:[]`. 수치 자산은 DOM을 건드리지 않는 순수 함수 블록 `<script id="viz-math-js">`를 함께 둔다. 검증은 `python3 tools/viz/mathcheck.py <경로>` — 자산의 JS를 node로 단독 실행한 값과 `claims[].ref`(sympy로 정의에서 다시 세운 식)가 허용오차 안에서 일치해야 통과한다(게이트 15-4).
+- 파일 레이아웃: `visualizations/{viz_id}.html` · 생성 경로일 때만 `visualizations/src/{viz_id}.py`(`tools/viz/svgkit.py` 사용).
+- 뼈대는 `tools/viz/template2d.html`을 복사해 시작한다.
 
 ---
 
@@ -584,7 +705,9 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 5. **`full_solution` 존재**: 모든 코드 셀의 모든 변형(easy/medium/hard)에 `full_solution`이 존재하고 비어있지 않음.
 6. **`block_split` ↔ `full_solution` 정합**: `block_split.blocks`를 정답 순서로 결합하면 `slots` 정답 토큰을 포함해 `full_solution`을 재구성함(불일치 시 반려).
 7. **`distractors`는 medium만**: easy·hard 변형에는 `distractors`가 없고 정답 블록만 존재. medium은 오답 수 = 정답 블록 수(총 2N).
-8. **`static_output` 존재**: 모든 코드 셀의 모든 변형에 `static_output`과 `reveal_on_complete`가 존재(easy=`false`, medium/hard=`true`).
+8. **`static_output` 존재**: 모든 코드 셀의 모든 변형에 `static_output`과 `reveal_on_complete`가 존재(easy=`false`, medium/hard=`true`). **`outputs`가 있어도 이 단언은 완화되지 않는다**(§4.5 — `static_output`은 평문 표현·폴백·대체텍스트로 항상 필수).
+8-1. **`outputs` 형식·자산·재현 정합(존재 시, 2026-07-29 신설 — §4.5)**: `outputs`는 **비어있지 않은 배열**이고 각 원소의 `type`이 `stream|table|image|error` 중 하나. · `stream`/`error`는 `text`가 비어있지 않은 문자열(`error`의 `ename`/`evalue`는 있으면 문자열). · `table`은 `columns`가 1개 이상의 문자열 배열 + `rows`의 **모든 행 길이 == columns 길이**(직사각) + 셀 값이 `string|number|boolean|null` + (있으면) `index` 길이 == rows 길이 · `dtypes` 길이 == columns 길이 · `truncated.rows_total`이 음이 아닌 정수. · `image`는 `src`·`source`가 상대 경로 형식(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`, `..` 미포함)이고 확장자가 각각 `.webp|.png` / `.py` + `alt`가 비어있지 않은 문자열(**접근성 — 빈 alt 반려**) + `width`·`height`가 양의 정수 + **`outputs/{src}` 파일이 실재**하고 **선언 크기가 실제 이미지 픽셀 크기와 일치** + **`outputs/{source}` 재현 소스가 실재**하고 그 소스가 `matplotlib.use("Agg")`를 선언하며 무시드 난수(`random.`/`np.random.`)·`datetime.now`/`time.time`을 쓰지 않음. · **`outputs/` 트리 전체에 `.gif` 존재 시 반려**(단언 15의 GIF 금지를 `outputs/`로 확장). `outputs` 부재는 통과(선택 필드).
+   > **검증 2계층**: 위 단언 중 **구조 검사**(타입·필수 필드·직사각·경로 형식)는 저장 API(`validate_notebook`)가 함께 수행하고, **자산 실재·크기 일치·재현 소스 검사**는 발행 게이트에서만 수행한다. 저장 API가 개발자 워킹트리의 바이너리 유무로 422를 내면 안 되고, 반대로 발행이 깨진 `<img>`를 학습자에게 내보내면 안 되기 때문이다.
 9. **2축 난이도 규칙**: easy=일부 빈칸·오답 없음, medium=빈칸 증가·오답 2N, hard=전체 빈칸·오답 없음·힌트 없음. (easy/hard 오답 없음은 정상.)
 10. **졸업 가능성**: `full_solution`+`slots`+`block_split`이 모든 변형에 항상 존재(타이핑 모드 확장 보장).
 
@@ -594,11 +717,17 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 12. **`code_illustration` 형식(존재 시)**: `code`가 파이썬 AST로 파싱 가능 + `language=="python"` + `framework=="numpy"` + `explanation_md` 존재 + `static_output`이 있으면 문자열. (선택 필드이므로 부재는 통과. 읽기 전용 정적 셀이므로 실행·골든 없음.)
 
 단계 2(Validate) 수학 flow·frames 단언 [2026-07-07 신설 — §3.2·§6.1]:
-13. **`flow` 형식(존재 시)**: 각 블록의 `type`이 `text|visual|formula|code` 중 하나 · `text.body_md`·`visual.body_md` 비어있지 않음([시각→설명] 단위 — visual 아래 해설 필수) · `visual.viz`가 `visualizations/index.json`에 실재하는 id · `formula.katex`가 KaTeX로 파싱 가능(순수식, `$` 없음) + `note`/`plain`/`vars[].meaning` 산문 속 수식 조각 `$...$` 래핑·구 단위 짧게(단언 11 규칙 이관) · `code.code`가 파이썬 AST로 파싱 가능 + `explanation_md` 존재 + `static_output`이 있으면 문자열(단언 12 규칙 이관) · 산문 어체 ~습니다체. **visual 블록이 0개인 섹션은 warning**(반려 아님 — 검수 플래그).
+13. **`flow` 형식(존재 시)**: 각 블록의 `type`이 `text|visual|formula|code|collapse` 중 하나 · `text.body_md`·`visual.body_md` 비어있지 않음([시각→설명] 단위 — visual 아래 해설 필수) · `visual.viz`가 `visualizations/index.json`에 실재하는 id · `formula.katex`가 KaTeX로 파싱 가능(순수식, `$` 없음) + `note`/`plain`/`vars[].meaning` 산문 속 수식 조각 `$...$` 래핑·구 단위 짧게(단언 11 규칙 이관) · `code.code`가 파이썬 AST로 파싱 가능 + `explanation_md` 존재 + `static_output`이 있으면 문자열(단언 12 규칙 이관) · 산문 어체 ~습니다체. **visual 블록이 0개인 섹션은 warning**(반려 아님 — 검수 플래그).
+13-0. **`collapse` 형식(2026-07-28 신설 — §3.2)**: `title`이 비어있지 않은 문자열 · `blocks`가 1개 이상의 배열 · `blocks[]` 각 원소는 `text|visual|formula|code`(**중첩 `collapse` 반려 — 깊이 1 고정**)이며 단언 13의 타입별 규칙을 그대로 적용 · `default_open`이 있으면 불리언. **접힌 묶음이 그 절의 학습 목표 달성에 필수인지**는 기계가 판정할 수 없으므로 사람 검수 항목이다(심화·곁가지만 접는다 — §3.2).
+
 13-1. **flow-레거시 배타**: `flow`가 있는 섹션에 `body_md`(flow 밖 직속)·`media`(body 직속)·`summary`·`code_illustration`이 함께 존재하면 반려(이중 렌더·혼합 모델 방지 — math 신규 정리 카드 사용 중단의 기계적 강제. 레거시 섹션은 flow가 없으므로 자동 유예되며 단언 2·11·11-1·12가 그대로 적용).
-14. **`frames` 형식(`type:"frames"` 존재 시)**: `frames.states`가 1개 이상 · `default_state`가 states에 실재 · 각 `states[].frame` 파일이 실재하고 확장자가 `.webp|.png` · 각 `states[].alt` 존재 · states 2개 이상이면 각 `label` 존재 · `clips[].{from,to}`가 states에 실재하는 id + `clips[].asset` 파일 실재·확장자 `.webm|.mp4` · `frames.source`(`src/*.py`) 파일 실재. frames 타입에는 `asset`/`sandbox` 불요(HTML 계열은 단언 3 그대로).
+14. **`frames` 형식(`type:"frames"` 존재 시 — 동결 레거시)**: `frames.states`가 1개 이상 · `default_state`가 states에 실재 · 각 `states[].frame` 파일이 실재하고 확장자가 `.webp|.png` · 각 `states[].alt` 존재 · states 2개 이상이면 각 `label` 존재 · `clips[].{from,to}`가 states에 실재하는 id + `clips[].asset` 파일 실재·확장자 `.webm|.mp4` · `frames.source`(`src/*.py`) 파일 실재. frames 타입에는 `asset`/`sandbox` 불요(HTML 계열은 단언 3 그대로).
 15. **GIF 금지**: `visualizations/` 트리 전체에 `.gif` 파일이 존재하면 반려(하나의 긴 GIF로 상태를 묶는 우회 차단 — 상태 점프·되돌아가기 보장).
-15-1. **math HTML viz 신규 억제(warning)**: math 레슨에서 `type:"interactive"|"animation"|"plot"` 항목은 warning 플래그(하드 반려 ✗ — 기존 4챕터 유예). 신규 등록 금지의 강제는 검수 기준(§6 규칙·notes.md 사유+검수 승인 예외)으로 운용. **[개정 2026-07-24] 3D Plotly HTML(DESIGN v2 §5)은 warning 대상이 아니다 — notes.md에 `3d-plotly` 표기로 게이트 통과.**
+15-1. ~~math HTML viz 신규 억제(warning)~~ — **[폐기 2026-07-27 — DESIGN v3]** HTML이 전 트랙 신규 표준이 되면서 이 warning은 제거한다. 반대로 **신규 `type:"frames"` 등록**이 warning 대상이다(15-3).
+
+15-3. **`frames` 신규 등록 억제(warning, 2026-07-27 신설)**: 새로 추가된 `type:"frames"` 항목은 warning. 기존 항목의 수정·재렌더는 대상 아님(동결 레거시 유지보수는 허용). 신규는 §6.2 HTML로 저작한다.
+
+15-4. **수학 정확도 게이트(2026-07-27 신설 — DESIGN v3 §5)**: `type:"interactive"|"animation"|"plot"` 자산 전부에 대해 `python3 tools/viz/mathcheck.py <visualizations 경로>` 를 실행해 exit 0이어야 통과. 검사 항목 = `viz-math` 선언 존재·JSON 유효 · `kind:"numeric"`이면 `claims[]` 비지 않음 + `viz-math-js` 존재 · 자산 JS(node 단독 실행)와 `claims[].ref`(sympy 독립 재계산) 값 일치(`tol`) · 선언 `value`와 sympy 값 일치 · `in_asset` 값이 실제 자산 텍스트에 존재 · 외부 `https://` 참조 없음(`www.w3.org` 예외) · `:root` 밖 inline hex 없음 · `Math.random`/`Date.now`/`new Date(` 없음 · `<svg>`에 `viewBox` 존재 · 상태 버튼에 `aria-pressed` 존재. 레거시 frames만 있는 디렉토리는 `--legacy-ok`로 건너뛴다.
 16. **제한 스타일 스팬 형식(존재 시, 2026-07-07 신설 — §3.2)**: 산문 md 필드의 `<span data-*>`는 `data-color`(primary|emphasis|muted|ink)·`data-size`(small|large)·`data-align`(left|center|right)만 허용 + 값이 enum에 실재. `style=` 속성·`<font>`·원시 hex(`#RGB`) 포함 시 반려. `data-align` 스팬은 문단 전체 단일 래퍼일 것.
 
 [향후 고도화 — AI 컴파일러] 단계 3(Golden-Gen): 골든은 `framework × difficulty × seed`로 생성. 단계 4(Auto-Verify): 단언은 프레임워크 변형별로 실행하며 현실 지표 상한은 데이터셋 기준. **MVP에서는 골든 단언을 실행하지 않는다**(검증=결정론 슬롯 매칭, 출력=`static_output`).

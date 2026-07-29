@@ -8,25 +8,43 @@ import { FrameViewer } from "./FrameViewer";
 import { FormulaDisplay } from "./FormulaDisplay";
 import { CodeIllustration } from "./CodeIllustration";
 import { EditableMarkdown } from "@/components/lesson/edit/EditableMarkdown";
+import { EditablePlainText } from "@/components/lesson/edit/EditablePlainText";
 import { useConceptEdit } from "@/components/lesson/edit/ConceptEditContext";
 import { LockBadge } from "@/components/lesson/edit/LockBadge";
+import { flattenDraft } from "@/components/lesson/edit/flowDraft";
+
+/** 구조 편집 초안의 한 블록 — collapse는 children으로 자식 블록을 갖는다(깊이 1). */
+export interface FlowDraftEntry {
+  k: string;
+  block: ConceptFlowBlock;
+  children?: FlowDraftEntry[];
+}
 
 /** 구조 편집 초안(주피터식 블록 추가/삭제·이동·시각자료/코드 배치, 2026-07-08/09/16) — SectionView가 소유. */
 export interface FlowDraftEditor {
-  entries: Array<{ k: string; block: ConceptFlowBlock }>;
+  entries: FlowDraftEntry[];
   /** 숨긴 코드 셀 보관 풀(세션 내) — "+ 코드" 픽커의 재배치 후보 */
   hiddenCode: Array<{ k: string; block: Extract<ConceptFlowBlock, { type: "code" }> }>;
-  /** index 위치에 새 텍스트 블록 삽입 */
-  onAdd: (index: number) => void;
+  /** index 위치에 새 텍스트 블록 삽입. parentK가 있으면 그 접기 영역 안에 삽입 */
+  onAdd: (index: number, parentK?: string | null) => void;
   /** index 위치에 시각자료(viz) 블록 삽입 — 현재 챕터의 미배치 자료 선택 */
-  onAddVisual: (index: number, vizId: string) => void;
+  onAddVisual: (index: number, vizId: string, parentK?: string | null) => void;
   /** index 위치에 숨겼던 코드 셀 복원 — 보관 시의 안정 키(hiddenKey)로 식별 */
-  onAddCode: (index: number, hiddenKey: string) => void;
+  onAddCode: (index: number, hiddenKey: string, parentK?: string | null) => void;
+  /** index 위치에 빈 접기 영역 삽입(최상위 전용 — 접기 중첩 금지) */
+  onAddCollapse: (index: number) => void;
   /** index 블록 삭제(텍스트=삭제, 시각자료·코드=숨김/보관) */
-  onDelete: (index: number) => void;
+  onDelete: (index: number, parentK?: string | null) => void;
   /** index 블록을 위(-1)/아래(+1)로 이동 */
-  onMove: (index: number, dir: -1 | 1) => void;
+  onMove: (index: number, dir: -1 | 1, parentK?: string | null) => void;
+  /** 접기 영역의 기본 상태(접힘/펼침) 토글 */
+  onToggleDefaultOpen: (k: string) => void;
+  /** 최상위 index 블록을 바로 위(없으면 바로 아래) 접기 영역 안으로 이동 */
+  onMoveIntoCollapse: (index: number) => void;
+  /** 접기 영역 안의 index 블록을 바깥(접기 바로 뒤)으로 빼낸다 */
+  onMoveOutOfCollapse: (parentK: string, index: number) => void;
 }
+
 
 /**
  * math 신규 본문 — [시각→설명] 교차 블록 흐름 렌더러 (content-schema §3.2, 2026-07-07).
@@ -71,26 +89,27 @@ export function ConceptFlow({
 
   // 이 세부 목차(bound_section)에 묶인 시각자료 중 아직 배치되지 않은 것 —
   // 다시 배치 가능한 풀(다른 목차 자료는 섞이지 않게 목차별로 한정).
+  // 접기 영역 **안에** 배치된 자료도 배치된 것으로 센다(중복 배치 방지).
   const placed = new Set(
-    editor.entries
+    flattenDraft(editor.entries)
       .filter((e) => e.block.type === "visual")
       .map((e) => (e.block as Extract<ConceptFlowBlock, { type: "visual" }>).viz)
   );
   const available = (viz?.index.items ?? []).filter(
     (v) => !placed.has(v.id) && (!sectionId || v.bound_section === sectionId)
   );
+  const insertProps = { available, viz, hiddenCode: editor.hiddenCode };
 
   return (
     <div className="flex flex-col">
       {editor.entries.map((it, i) => (
         <div key={it.k} className="group/blk relative">
           <InsertBar
-            available={available}
-            viz={viz}
-            hiddenCode={editor.hiddenCode}
+            {...insertProps}
             onAddText={() => editor.onAdd(i)}
             onAddVisual={(id) => editor.onAddVisual(i, id)}
             onAddCode={(k) => editor.onAddCode(i, k)}
+            onAddCollapse={() => editor.onAddCollapse(i)}
           />
           <BlockControls
             index={i}
@@ -98,67 +117,180 @@ export function ConceptFlow({
             block={it.block}
             onMove={editor.onMove}
             onDelete={editor.onDelete}
+            // 위·아래에 접기 영역이 있으면 그 안으로 넣을 수 있다
+            onMoveInto={
+              it.block.type !== "collapse" &&
+              (editor.entries[i - 1]?.block.type === "collapse" ||
+                editor.entries[i + 1]?.block.type === "collapse")
+                ? () => editor.onMoveIntoCollapse(i)
+                : undefined
+            }
           />
-          <FlowBlock block={it.block} viz={viz} prefix={`flow.${it.k}`} />
+          {it.block.type === "collapse" ? (
+            <CollapseEditor entry={it} editor={editor} viz={viz} insertProps={insertProps} />
+          ) : (
+            <FlowBlock block={it.block} viz={viz} prefix={`flow.${it.k}`} />
+          )}
         </div>
       ))}
       <InsertBar
-        available={available}
-        viz={viz}
-        hiddenCode={editor.hiddenCode}
+        {...insertProps}
         always
         onAddText={() => editor.onAdd(editor.entries.length)}
         onAddVisual={(id) => editor.onAddVisual(editor.entries.length, id)}
         onAddCode={(k) => editor.onAddCode(editor.entries.length, k)}
+        onAddCollapse={() => editor.onAddCollapse(editor.entries.length)}
       />
     </div>
   );
 }
 
-/** 블록 우상단 컨트롤 — 위/아래 이동 + 삭제(텍스트)·숨김(시각자료·코드). hover 시 표시. */
+/**
+ * 편집 모드의 접기 영역 — **항상 펼친 채로** 편집한다(내용이 접혀 있으면 편집할 수 없다).
+ * 학습자가 처음 볼 상태는 [기본 접힘 / 기본 펼침] 칩으로 따로 정한다.
+ */
+function CollapseEditor({
+  entry,
+  editor,
+  viz,
+  insertProps,
+}: {
+  entry: FlowDraftEntry;
+  editor: FlowDraftEditor;
+  viz: VizBundle | null;
+  insertProps: { available: VizItem[]; viz: VizBundle | null; hiddenCode: FlowDraftEditor["hiddenCode"] };
+}) {
+  const block = entry.block as Extract<ConceptFlowBlock, { type: "collapse" }>;
+  const children = entry.children ?? [];
+  const open = block.default_open ?? false;
+  return (
+    <section className="my-4 rounded-card border border-dashed border-primary/45 bg-accent-surface/25">
+      <div className="flex flex-wrap items-center gap-2 border-b border-primary/20 px-3 py-2">
+        <span className="shrink-0 text-[11px] font-bold uppercase tracking-[0.06em] text-primary">
+          접기 영역
+        </span>
+        <EditablePlainText
+          path={`flow.${entry.k}.title`}
+          value={block.title}
+          placeholder="접힌 줄에 보일 제목 — 무엇이 들어 있는지 쓰세요"
+        />
+        <button
+          type="button"
+          onClick={() => editor.onToggleDefaultOpen(entry.k)}
+          title="학습자가 이 절에 처음 들어왔을 때의 상태"
+          className="shrink-0 rounded-[3px] border border-border-input bg-canvas px-2 py-1 text-[11.5px] font-semibold text-secondary transition-colors hover:text-ink"
+        >
+          {open ? "기본 펼침" : "기본 접힘"}
+        </button>
+      </div>
+      <div className="px-3 pb-2 pt-1">
+        {children.length === 0 && (
+          <p className="m-0 py-3 text-center text-[12.5px] text-faint">
+            비어 있는 접기 영역입니다 — 아래 삽입선으로 내용을 넣으세요.
+            <br />
+            (비어 있으면 저장 시 사라집니다.)
+          </p>
+        )}
+        {children.map((child, ci) => (
+          <div key={child.k} className="group/blk relative">
+            <InsertBar
+              {...insertProps}
+              onAddText={() => editor.onAdd(ci, entry.k)}
+              onAddVisual={(id) => editor.onAddVisual(ci, id, entry.k)}
+              onAddCode={(k) => editor.onAddCode(ci, k, entry.k)}
+            />
+            <BlockControls
+              index={ci}
+              total={children.length}
+              block={child.block}
+              parentK={entry.k}
+              onMove={editor.onMove}
+              onDelete={editor.onDelete}
+              onMoveOut={() => editor.onMoveOutOfCollapse(entry.k, ci)}
+            />
+            <FlowBlock block={child.block} viz={viz} prefix={`flow.${child.k}`} />
+          </div>
+        ))}
+        <InsertBar
+          {...insertProps}
+          always
+          onAddText={() => editor.onAdd(children.length, entry.k)}
+          onAddVisual={(id) => editor.onAddVisual(children.length, id, entry.k)}
+          onAddCode={(k) => editor.onAddCode(children.length, k, entry.k)}
+        />
+      </div>
+    </section>
+  );
+}
+
+/** 블록 우상단 컨트롤 — 위/아래 이동, 접기 안팎 이동, 삭제(텍스트)·숨김(시각자료·코드). hover 시 표시. */
 function BlockControls({
   index,
   total,
   block,
+  parentK = null,
   onMove,
   onDelete,
+  onMoveInto,
+  onMoveOut,
 }: {
   index: number;
   total: number;
   block: ConceptFlowBlock;
-  onMove: (index: number, dir: -1 | 1) => void;
-  onDelete: (index: number) => void;
+  /** 접기 영역 안의 블록이면 그 접기의 안정 키 */
+  parentK?: string | null;
+  onMove: (index: number, dir: -1 | 1, parentK?: string | null) => void;
+  onDelete: (index: number, parentK?: string | null) => void;
+  /** 접기 영역 안으로 넣기(인접 접기가 있을 때만) */
+  onMoveInto?: () => void;
+  /** 접기 영역 밖으로 빼내기(접기 안 블록 전용) */
+  onMoveOut?: () => void;
 }) {
   const removable =
-    block.type === "text" || block.type === "visual" || block.type === "code";
+    block.type === "text" ||
+    block.type === "visual" ||
+    block.type === "code" ||
+    block.type === "collapse";
   const hideNotDelete = block.type === "visual" || block.type === "code";
+  const deleteTitle =
+    block.type === "visual"
+      ? "이 시각자료를 숨김 — 자료는 보관되어 다시 배치할 수 있습니다"
+      : block.type === "code"
+        ? "이 코드 셀을 숨김 — 보관되어 다시 배치할 수 있습니다"
+        : block.type === "collapse"
+          ? "접기 영역 삭제 — 안의 시각자료·코드는 보관되고 텍스트는 사라집니다"
+          : "이 텍스트 박스 삭제";
   return (
     <div className="absolute right-0 top-1 z-[3] flex items-center gap-0.5 rounded-md border border-hairline bg-canvas px-0.5 py-0.5 opacity-0 shadow-card-idle transition-opacity group-hover/blk:opacity-100">
       <IconBtn
         label="위로 이동"
         disabled={index === 0}
-        onClick={() => onMove(index, -1)}
+        onClick={() => onMove(index, -1, parentK)}
       >
         ↑
       </IconBtn>
       <IconBtn
         label="아래로 이동"
         disabled={index === total - 1}
-        onClick={() => onMove(index, 1)}
+        onClick={() => onMove(index, 1, parentK)}
       >
         ↓
       </IconBtn>
+      {onMoveInto && (
+        <IconBtn label="접기 영역 안으로 넣기" onClick={onMoveInto}>
+          ⤵
+        </IconBtn>
+      )}
+      {onMoveOut && (
+        <IconBtn label="접기 영역 밖으로 빼내기" onClick={onMoveOut}>
+          ⤴
+        </IconBtn>
+      )}
       {removable && (
         <button
           type="button"
-          onClick={() => onDelete(index)}
-          title={
-            block.type === "visual"
-              ? "이 시각자료를 숨김 — 자료는 보관되어 다시 배치할 수 있습니다"
-              : block.type === "code"
-                ? "이 코드 셀을 숨김 — 보관되어 다시 배치할 수 있습니다"
-                : "이 텍스트 박스 삭제"
-          }
+          onClick={() => onDelete(index, parentK)}
+          title={deleteTitle}
           className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-faint transition-colors hover:bg-err-surface hover:text-err"
         >
           {hideNotDelete ? "🙈 숨김" : "✕ 삭제"}
@@ -202,6 +334,7 @@ function InsertBar({
   onAddText,
   onAddVisual,
   onAddCode,
+  onAddCollapse,
 }: {
   available: VizItem[];
   viz: VizBundle | null;
@@ -210,6 +343,8 @@ function InsertBar({
   onAddText: () => void;
   onAddVisual: (vizId: string) => void;
   onAddCode: (hiddenKey: string) => void;
+  /** 최상위 삽입선에만 전달 — 접기 안에는 접기를 넣을 수 없다(깊이 1) */
+  onAddCollapse?: () => void;
 }) {
   const [picker, setPicker] = useState<"viz" | "code" | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -276,6 +411,16 @@ function InsertBar({
         >
           + 코드
         </button>
+        {onAddCollapse && (
+          <button
+            type="button"
+            onClick={onAddCollapse}
+            title="심화·보충처럼 매번 읽지 않아도 되는 묶음을 접어 둡니다"
+            className="rounded-pill border border-hairline bg-canvas px-2.5 py-0.5 text-[11px] font-bold text-faint transition-all hover:border-primary hover:text-primary"
+          >
+            + 접기
+          </button>
+        )}
       </div>
       {picker === "viz" && (
         <VizPicker
@@ -485,7 +630,53 @@ function FlowBlock({
         />
       );
 
+    case "collapse":
+      return <CollapseView block={block} viz={viz} prefix={prefix} />;
+
     default:
       return null;
   }
+}
+
+/**
+ * 접기 영역(학습자 렌더) — 네이티브 `<details>`/`<summary>` 위에 Paper & Ink 스킨.
+ *
+ * 커스텀 버튼+상태 대신 네이티브를 쓰는 이유: disclosure 시맨틱·키보드 조작이 공짜로
+ * 따라오고, Chromium 계열은 **접힌 내용도 브라우저 찾기(Ctrl+F)로 자동 펼쳐 준다**.
+ * 자식은 항상 마운트된 채라 시각자료의 상태 버튼 선택 같은 내부 상태도 접었다 펴도 남는다.
+ */
+function CollapseView({
+  block,
+  viz,
+  prefix,
+}: {
+  block: Extract<ConceptFlowBlock, { type: "collapse" }>;
+  viz: VizBundle | null;
+  prefix: string;
+}) {
+  return (
+    <details
+      open={block.default_open ?? false}
+      className="group/col my-4 rounded-card border border-hairline bg-surface-muted/50"
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-card px-4 py-2.5 transition-colors marker:content-none hover:bg-surface-muted [&::-webkit-details-marker]:hidden">
+        <span
+          aria-hidden
+          className="shrink-0 text-[11px] leading-none text-muted transition-transform group-open/col:rotate-90"
+        >
+          ▶
+        </span>
+        <span className="min-w-0 flex-1 text-[14.5px] font-bold text-ink">{block.title}</span>
+        <span className="shrink-0 text-[12px] font-medium text-faint">
+          <span className="group-open/col:hidden">펼치기</span>
+          <span className="hidden group-open/col:inline">접기</span>
+        </span>
+      </summary>
+      <div className="border-t border-hairline px-4 pb-3 pt-1">
+        {block.blocks.map((child, i) => (
+          <FlowBlock key={i} block={child} viz={viz} prefix={`${prefix}.blocks.${i}`} />
+        ))}
+      </div>
+    </details>
+  );
 }

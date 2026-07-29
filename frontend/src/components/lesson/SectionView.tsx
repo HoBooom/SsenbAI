@@ -27,10 +27,20 @@ import { MarkdownKatex } from "@/components/concept/MarkdownKatex";
 import { VisualizationFrame } from "@/components/concept/VisualizationFrame";
 import { SummaryCard } from "@/components/concept/SummaryCard";
 import { CodeIllustration } from "@/components/concept/CodeIllustration";
-import { ConceptFlow } from "@/components/concept/ConceptFlow";
+import { ConceptFlow, type FlowDraftEntry } from "@/components/concept/ConceptFlow";
 import { ConceptEditProvider } from "@/components/lesson/edit/ConceptEditContext";
 import { EditableMarkdown } from "@/components/lesson/edit/EditableMarkdown";
 import { setByPath } from "@/components/lesson/edit/paths";
+import {
+  buildFlowFromDraft,
+  insertEntry,
+  moveEntry,
+  moveIntoCollapse,
+  moveOutOfCollapse,
+  removeEntry,
+  toDraftEntries,
+  toggleDefaultOpen,
+} from "@/components/lesson/edit/flowDraft";
 import {
   applyNotebookEdits,
   NotebookEditRegistry,
@@ -48,6 +58,11 @@ import {
 import { TRACK_TITLE } from "./LessonView";
 import { CurriculumToc } from "./CurriculumToc";
 import { ResizableSplit } from "./ResizableSplit";
+
+/** 개념+실습 절의 보기 모드 — 같이보기(기본) / 개념만 / 코드만 */
+type ViewMode = "both" | "concept" | "code";
+
+const VIEW_MODE_KEY = "ssenbai:section-view-mode";
 
 /**
  * 세부 목차(개념 섹션) 단위 학습 페이지 — 커리큘럼 세부 목차 클릭으로 진입.
@@ -107,10 +122,10 @@ export function SectionView({
   const [draftVersion, setDraftVersion] = useState(0);
   // 주피터식 구조 편집 초안(flow 섹션 전용, 2026-07-08) — 블록 추가/삭제는 이
   // 초안에서 일어나고 저장 시 flow로 반영. 안정 키(k)로 필드 registry와 연결.
-  const [draftFlow, setDraftFlow] = useState<Array<{
-    k: string;
-    block: ConceptFlowBlock;
-  }> | null>(null);
+  // 접기 영역(2026-07-28)은 children으로 자식 블록을 갖는다(깊이 1). 자식도 **자기
+  // 안정 키**를 가지므로 registry 경로는 중첩 여부와 무관하게 늘 `flow.{k}.{field}`다
+  // — 접기 안팎으로 옮겨도 편집 중인 값이 따라간다.
+  const [draftFlow, setDraftFlow] = useState<FlowDraftEntry[] | null>(null);
   const draftKeyRef = useRef(0);
   // 숨긴 시각자료 보관 풀(세션 내) — 삭제가 아니라 보관이라 다시 배치하면 작성한
   // 설명(body_md)까지 복원된다. viz 에셋 자체는 index.json에 상시 남아있다.
@@ -129,6 +144,22 @@ export function SectionView({
   const section = sections[idx];
   const prev = idx > 0 ? sections[idx - 1] : null;
   const next = idx < sections.length - 1 ? sections[idx + 1] : null;
+
+  // ---- 보기 모드(2026-07-27) — 개념+실습 절에서 한쪽만 보기 지원 ----
+  // 기본은 같이보기. 선택은 localStorage에 남겨 절·챕터를 넘어가도 유지한다.
+  const [viewMode, setViewMode] = useState<ViewMode>("both");
+  useEffect(() => {
+    const stored = localStorage.getItem(VIEW_MODE_KEY);
+    if (stored === "both" || stored === "concept" || stored === "code") setViewMode(stored);
+  }, []);
+  function changeViewMode(next: ViewMode) {
+    setViewMode(next);
+    try {
+      localStorage.setItem(VIEW_MODE_KEY, next);
+    } catch {
+      /* storage 불가 환경은 세션 내 상태만 유지 */
+    }
+  }
 
   // ---- 관련 개념 같이보기(2026-07-21 v2) — 노션식 사이드 피크 드로어 ----
   const related = m.related_lessons ?? [];
@@ -200,6 +231,8 @@ export function SectionView({
 
   // lg 오버레이 모드 — 노트북 페인의 왼쪽 끝을 측정해 드로어 좌측 경계로 쓴다
   // (스플리터 드래그·창 리사이즈에 추종). 개념 전용 챕터는 인플로우 패널이라 불요.
+  // (보기 모드 전환 시에도 다시 측정 — 2단이 아니면 ref가 없어 그대로 빠져나가고,
+  //  이때 오버레이는 고정 폭 모드로 렌더된다.)
   useEffect(() => {
     if (!peekId) return;
     const el = practiceWrapRef.current;
@@ -216,7 +249,7 @@ export function SectionView({
       window.removeEventListener("resize", update);
       ro.disconnect();
     };
-  }, [peekId]);
+  }, [peekId, viewMode, editing]);
 
   // 편집 권한/조건은 클라이언트에서만 판정(localStorage 세션 → 하이드레이션 안전).
   useEffect(() => {
@@ -266,6 +299,17 @@ export function SectionView({
   const boundCellIds = activeBinds.filter((id) => notebookCellIds.has(id));
   const hasPractice = activeNotebook !== null && boundCellIds.length > 0;
 
+  /* 보기 모드 적용 — 실습이 없는 절(수학 등)에는 토글 자체가 없고, 편집 중에는 개념·
+     실습을 함께 저장하므로 항상 같이보기로 고정한다(한쪽만 보이면 반대쪽 편집 필드가
+     언마운트된 채로 저장 흐름에 들어간다). */
+  const effectiveMode: ViewMode = !hasPractice || editing ? "both" : viewMode;
+  const showConcept = effectiveMode !== "code";
+  const showPractice = hasPractice && effectiveMode !== "concept";
+  /** 좌(개념)+우(실습) 2단 — 스플리터·드로어 좌측 경계 측정이 이 모드에서만 유효 */
+  const twoPane = showConcept && showPractice;
+  /** 2단이 아닌 화면에서 드로어가 열렸을 때 — 본문을 드로어 폭만큼 왼쪽으로 민다 */
+  const peekPadded = peekId !== null && !twoPane;
+
   // 전 트랙 단일 본문(이중 깊이 폐지, F-DEPTH-001) — 레거시 depth 데이터는 easy 우선 폴백
   const body = section.body ?? section.depth?.easy;
   // math 신규 표준: flow 존재 시 렌더 정본(레거시 필드 미렌더, content-schema §3.2)
@@ -305,9 +349,10 @@ export function SectionView({
     setDraftVersion((v) => v + 1);
     setHiddenViz([]);
     setHiddenCode([]);
-    // flow 섹션이면 구조 편집 초안 구성(안정 키 부여)
+    // flow 섹션이면 구조 편집 초안 구성(안정 키 부여 — 접기 자식까지)
     if (flow?.length) {
-      setDraftFlow(flow.map((block, i) => ({ k: `b${i}`, block })));
+      let n = 0;
+      setDraftFlow(toDraftEntries(flow, () => `b${n++}`));
       draftKeyRef.current = 0;
     }
     setEditing(true);
@@ -420,41 +465,64 @@ export function SectionView({
     },
   };
 
-  function addTextBlock(index: number) {
-    setDraftFlow((prev) => {
-      if (!prev) return prev;
-      const next = [...prev];
-      next.splice(index, 0, {
-        k: `n${draftKeyRef.current++}`,
-        block: { type: "text", body_md: "" },
-      });
-      return next;
-    });
+  /** 삭제·이동 시 편집 중이던 값을 블록에 심는다(보관 풀로 갈 때 편집분 보존). */
+  function withEditedProse(block: ConceptFlowBlock, k: string): ConceptFlowBlock {
+    const field =
+      block.type === "visual" ? "body_md" : block.type === "code" ? "explanation_md" : null;
+    if (!field) return block;
+    const getter = registryRef.current.get(`flow.${k}.${field}`);
+    return getter ? { ...block, [field]: getter() } : block;
   }
-  function deleteBlock(index: number) {
+
+  /** 시각자료·코드 블록을 보관 풀로 옮긴다(텍스트·공식은 그대로 사라진다). */
+  function stash(entry: FlowDraftEntry) {
+    const block = withEditedProse(entry.block, entry.k);
+    if (block.type === "visual") {
+      setHiddenViz((h) => [...h, { k: entry.k, block }]);
+    } else if (block.type === "code") {
+      setHiddenCode((h) => [...h, { k: entry.k, block }]);
+    }
+  }
+
+  function addEntry(index: number, parentK: string | null | undefined, block: ConceptFlowBlock) {
+    setDraftFlow((prev) =>
+      prev
+        ? insertEntry(prev, index, parentK, { k: `n${draftKeyRef.current++}`, block })
+        : prev
+    );
+  }
+
+  function addTextBlock(index: number, parentK?: string | null) {
+    addEntry(index, parentK, { type: "text", body_md: "" });
+  }
+  /** 접기 영역 추가 — 빈 채로 넣고 그 자리에서 제목·내용을 채운다(최상위 전용). */
+  function addCollapseBlock(index: number) {
+    setDraftFlow((prev) =>
+      prev
+        ? insertEntry(prev, index, null, {
+            k: `n${draftKeyRef.current++}`,
+            block: { type: "collapse", title: "", default_open: false, blocks: [] },
+            children: [],
+          })
+        : prev
+    );
+  }
+  function deleteBlock(index: number, parentK?: string | null) {
     setDraftFlow((prev) => {
       if (!prev) return prev;
-      const entry = prev[index];
-      // 시각자료는 삭제가 아니라 보관 풀로 이동(작성한 설명까지, 재배치 시 복원).
-      if (entry && entry.block.type === "visual") {
-        const vblock = entry.block;
-        const getter = registryRef.current.get(`flow.${entry.k}.body_md`);
-        const body_md = getter ? getter() : vblock.body_md;
-        setHiddenViz((h) => [...h, { k: entry.k, block: { ...vblock, body_md } }]);
+      const { entries, removed } = removeEntry(prev, index, parentK);
+      if (removed) {
+        // 시각자료·코드는 삭제가 아니라 보관 풀로(작성한 설명까지, 재배치 시 복원).
+        stash(removed);
+        // 접기 영역을 지우면 안에 있던 시각자료·코드도 보관 풀로 내려보낸다.
+        for (const child of removed.children ?? []) stash(child);
       }
-      // 코드 셀도 동일 — 편집 중인 설명(explanation_md)까지 보관 풀로.
-      if (entry && entry.block.type === "code") {
-        const cblock = entry.block;
-        const getter = registryRef.current.get(`flow.${entry.k}.explanation_md`);
-        const explanation_md = getter ? getter() : cblock.explanation_md;
-        setHiddenCode((h) => [...h, { k: entry.k, block: { ...cblock, explanation_md } }]);
-      }
-      return prev.filter((_, i) => i !== index);
+      return entries;
     });
   }
   /** 시각자료 블록 삽입 — 보관 풀에 있으면(숨겼던 자료) 설명까지 복원, 아니면
    *  새 블록(body_md는 게이트 통과 위해 자료 제목으로 시드). viz 에셋은 index.json 상시 보존. */
-  function addVisualBlock(index: number, vizId: string) {
+  function addVisualBlock(index: number, vizId: string, parentK?: string | null) {
     const hidden = hiddenViz.find((h) => h.block.viz === vizId);
     const item = viz?.index.items.find((v) => v.id === vizId);
     const block: Extract<ConceptFlowBlock, { type: "visual" }> = hidden
@@ -466,37 +534,34 @@ export function SectionView({
           body_md: item?.title ?? "이 시각자료에 대한 설명을 작성하세요.",
         };
     if (hidden) setHiddenViz((h) => h.filter((x) => x.block.viz !== vizId));
-    setDraftFlow((prev) => {
-      if (!prev) return prev;
-      const next = [...prev];
-      next.splice(index, 0, { k: `n${draftKeyRef.current++}`, block });
-      return next;
-    });
+    addEntry(index, parentK, block);
   }
   /** 숨긴 코드 셀 재배치 — 보관 시의 안정 키(hiddenKey)로 식별, 편집한 설명까지 복원.
    *  (신규 코드 셀 작성은 미지원 — 코드 본문 잠금 정책 유지, 2026-07-16 사용자 확정) */
-  function addCodeBlock(index: number, hiddenKey: string) {
+  function addCodeBlock(index: number, hiddenKey: string, parentK?: string | null) {
     const hidden = hiddenCode.find((h) => h.k === hiddenKey);
     if (!hidden) return;
     const block = structuredClone(hidden.block);
     setHiddenCode((h) => h.filter((x) => x.k !== hiddenKey));
-    setDraftFlow((prev) => {
-      if (!prev) return prev;
-      const next = [...prev];
-      next.splice(index, 0, { k: `n${draftKeyRef.current++}`, block });
-      return next;
-    });
+    addEntry(index, parentK, block);
   }
   /** 블록을 위(-1)/아래(+1)로 이동 — 안정 키 유지라 registry 매핑 보존. */
-  function moveBlock(index: number, dir: -1 | 1) {
-    setDraftFlow((prev) => {
-      if (!prev) return prev;
-      const j = index + dir;
-      if (j < 0 || j >= prev.length) return prev;
-      const next = [...prev];
-      [next[index], next[j]] = [next[j], next[index]];
-      return next;
-    });
+  function moveBlock(index: number, dir: -1 | 1, parentK?: string | null) {
+    setDraftFlow((prev) => (prev ? moveEntry(prev, index, dir, parentK) : prev));
+  }
+  /** 접기 영역의 기본 상태(학습자가 처음 볼 때 접힘/펼침) 토글. */
+  function toggleCollapseDefault(k: string) {
+    setDraftFlow((prev) => (prev ? toggleDefaultOpen(prev, k) : prev));
+  }
+  /** 이동 전 편집 중이던 값을 블록에 심어 옮긴다(경로는 키 기준이라 값 자체는 유지). */
+  const withProse = (e: FlowDraftEntry) => ({ ...e, block: withEditedProse(e.block, e.k) });
+  /** 최상위 블록을 바로 위(없으면 바로 아래) 접기 영역 안으로 옮긴다. */
+  function moveInto(index: number) {
+    setDraftFlow((prev) => (prev ? moveIntoCollapse(prev, index, withProse) : prev));
+  }
+  /** 접기 영역 안의 블록을 바깥(접기 바로 뒤)으로 빼낸다. */
+  function moveOut(parentK: string, index: number) {
+    setDraftFlow((prev) => (prev ? moveOutOfCollapse(prev, parentK, index, withProse) : prev));
   }
 
   async function onSave() {
@@ -506,20 +571,14 @@ export function SectionView({
     const nextDoc: ConceptDoc = structuredClone(concept);
     const sec = nextDoc.sections[idx];
     if (draftFlow && sec.body?.flow) {
-      // 구조 편집 초안 → 최종 flow 조립: 블록 순서/추가/삭제는 초안을 따르고,
-      // 각 블록의 산문 필드는 registry(안정 키 경로 flow.{k}.{field})에서 수집.
-      const newFlow: ConceptFlowBlock[] = [];
-      for (const { k, block } of draftFlow) {
-        const b = structuredClone(block);
-        const prefix = `flow.${k}.`;
-        for (const [path, getValue] of registryRef.current) {
-          if (path.startsWith(prefix)) {
-            setByPath(b as unknown as Record<string, unknown>, path.slice(prefix.length), getValue());
-          }
-        }
-        // 내용 없는 텍스트 박스는 저장하지 않음(게이트: text.body_md 비어있지 않음)
-        if (b.type === "text" && !b.body_md.trim()) continue;
-        newFlow.push(b);
+      // 구조 편집 초안 → 최종 flow 조립(순수 함수, edit/flowDraft.ts): 블록 순서·추가·
+      // 삭제는 초안을 따르고, 산문 필드는 registry(경로 flow.{k}.{field})에서 수집한다.
+      const newFlow = buildFlowFromDraft(draftFlow, registryRef.current);
+      // 제목 없는 접기는 접힌 줄에 아무 단서가 없다 — 서버 422 전에 여기서 막는다.
+      if (newFlow.some((b) => b.type === "collapse" && !b.title)) {
+        setSaveError("접기 영역의 제목을 입력하세요(접힌 상태에서 보이는 유일한 단서입니다).");
+        setSaving(false);
+        return;
       }
       sec.body.flow = newFlow;
     } else {
@@ -603,18 +662,19 @@ export function SectionView({
   return (
     <CurriculumToc lessonId={lessonId} sectionNo={sectionNo}>
     <div className="min-h-screen bg-canvas">
-      {/* 실습 바인딩이 있거나 사이드 피크가 열려 있으면 전폭, 아니면 읽기 폭.
-          개념 전용 + 피크(lg): 드로어 폭만큼 우측 패딩을 넣어 개념 전체가 드로어에
+      {/* 실습이 보이거나 사이드 피크가 열려 있으면 전폭, 아니면 읽기 폭.
+          2단이 아닌데 피크(lg): 드로어 폭만큼 우측 패딩을 넣어 본문 전체가 드로어에
           가려지지 않고 자연스럽게 밀려난다(패딩 전환 애니메이션, RelatedConcepts의
-          드로어 폭 clamp와 짝) — 개념+노트북 챕터와 동일한 오버레이 UX(2026-07-21 통일). */}
+          드로어 폭 clamp와 짝) — 개념+노트북 챕터와 동일한 오버레이 UX(2026-07-21 통일).
+          한쪽만 보기(개념만·코드만)도 같은 규칙을 따른다(2026-07-27). */}
       <div
-        className={
-          hasPractice
-            ? "w-full px-5 pb-24 pt-6"
-            : peekId !== null
-              ? "w-full px-5 pb-24 pt-6 transition-[padding] duration-300 ease-out lg:pr-[calc(20px+clamp(400px,42vw,640px))]"
-              : "mx-auto max-w-[820px] px-6 pb-24 pt-6"
-        }
+        className={`${
+          showPractice || peekPadded ? "w-full px-5" : "mx-auto max-w-[820px] px-6"
+        } pb-24 pt-6${
+          peekPadded
+            ? " transition-[padding] duration-300 ease-out lg:pr-[calc(20px+clamp(400px,42vw,640px))]"
+            : ""
+        }`}
       >
         {/* breadcrumb 행 (시안 학습 상단 바의 내용) — 트랙 / 챕터 N · 챕터명 / 목차 N + 상태 */}
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
@@ -653,11 +713,16 @@ export function SectionView({
           </h1>
         </div>
 
-        {/* 스티키 바 — 편집 컨트롤(권한자) + 관련 개념 같이보기(모든 학습자) */}
-        {(canEdit || related.length > 0) && (
-          <div className="sticky top-0 z-[5] mt-5 flex items-center gap-3 border-b border-hairline bg-canvas pb-2.5 pt-2">
-            <span className="text-[13px] font-semibold text-ink">개념</span>
-            <div className="ml-auto flex items-center gap-2">
+        {/* 스티키 바 — 편집 컨트롤(권한자) + 보기 모드 + 관련 개념 같이보기(모든 학습자) */}
+        {(canEdit || related.length > 0 || hasPractice) && (
+          <div className="sticky top-0 z-[5] mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-hairline bg-canvas pb-2.5 pt-2">
+            <span className="text-[13px] font-semibold text-ink">
+              {effectiveMode === "code" ? "코드" : "개념"}
+            </span>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              {hasPractice && !editing && (
+                <ViewModeToggle mode={viewMode} onChange={changeViewMode} />
+              )}
               {!editing && (
                 <RelatedConceptsButton
                   related={related}
@@ -707,10 +772,11 @@ export function SectionView({
             </span>{" "}
             — 파란 영역을 클릭해 본문을 직접 수정합니다. 볼드 <b>Cmd/Ctrl+B</b>,
             기울임 <b>Cmd/Ctrl+I</b>, 강제 줄바꿈 <b>Shift+Enter</b>, 새 문단 <b>Enter</b>. 블록
-            사이에 마우스를 올리면 <b>+ 텍스트</b>·<b>+ 시각자료</b>(이 챕터의 자료를 골라 배치)로
-            추가하고, 블록 우상단에서 <b>↑ ↓</b>로 위아래 이동, <b>✕ 삭제</b>(텍스트)·
+            사이에 마우스를 올리면 <b>+ 텍스트</b>·<b>+ 시각자료</b>(이 챕터의 자료를 골라 배치)·
+            <b>+ 접기</b>(심화·보충을 접어 두는 영역)로 추가하고, 블록 우상단에서 <b>↑ ↓</b>로 위아래
+            이동, <b>⤵ ⤴</b>로 접기 영역 안팎 이동, <b>✕ 삭제</b>(텍스트)·
             <b>🙈 숨김</b>(시각자료 — 삭제가 아니라 보관되어 다시 배치 가능)을 할 수 있습니다(저장
-            전까지는 초안). 필드마다 <b>플랫폼 보기·마크다운 보기</b> 토글, 필드 클릭 시{" "}
+            전까지는 초안). 접기 영역은 제목을 반드시 채우고, 칩으로 <b>기본 접힘/기본 펼침</b>을 정합니다. 필드마다 <b>플랫폼 보기·마크다운 보기</b> 토글, 필드 클릭 시{" "}
             <b>서식 툴바</b>. 저장·취소는 위 고정 바에서 언제든. 수식·코드·시각자료 내용은
             잠금(배치만 편집).
             {hasPractice && (
@@ -750,8 +816,12 @@ export function SectionView({
                         onAdd: addTextBlock,
                         onAddVisual: addVisualBlock,
                         onAddCode: addCodeBlock,
+                        onAddCollapse: addCollapseBlock,
                         onDelete: deleteBlock,
                         onMove: moveBlock,
+                        onToggleDefaultOpen: toggleCollapseDefault,
+                        onMoveIntoCollapse: moveInto,
+                        onMoveOutOfCollapse: moveOut,
                       }
                     : undefined
                 }
@@ -784,20 +854,30 @@ export function SectionView({
         </ConceptEditProvider>
           );
           if (hasPractice && activeNotebook) {
-            /* 개념+노트북: 원래 2단 레이아웃 그대로 — 드로어는 고정 오버레이로
-               노트북 위에 얹힌다(개념 영역 불침범, 아래 peek 렌더 참조). */
+            /* 개념+노트북: 같이보기는 원래 2단 레이아웃 그대로(드로어는 고정 오버레이로
+               노트북 위에 얹힌다 — 개념 영역 불침범, 아래 peek 렌더 참조). 한쪽만 보기는
+               같은 트리를 유지한 채 반대쪽을 CSS로 숨겨 실습 진행 상태를 보존한다. */
             return (
               <ResizableSplit
+                hide={twoPane ? null : showConcept ? "right" : "left"}
                 leftClassName=""
-                rightClassName="ssb-scroll self-stretch lg:sticky lg:top-4 lg:max-h-[calc(100vh-32px)] lg:self-start lg:overflow-y-auto"
+                rightClassName={
+                  twoPane
+                    ? "ssb-scroll self-stretch lg:sticky lg:top-4 lg:max-h-[calc(100vh-32px)] lg:self-start lg:overflow-y-auto"
+                    : ""
+                }
                 left={
                   /* 페인이 넓어져도 산문 읽기 폭은 개념 전용과 같은 820px 캡 */
                   <div className="mx-auto w-full max-w-[820px]">{conceptArticle}</div>
                 }
                 right={
                   /* 회색 데스크 + 흰 노트북 시트 — 조립은 PracticePane(SectionPractice
-                     경유). ref는 드로어의 좌측 경계 측정용(개념 불침범 보장). */
-                  <div ref={practiceWrapRef}>
+                     경유). ref는 드로어의 좌측 경계 측정용(개념 불침범 보장).
+                     코드만 보기에서는 전폭이면 셀이 지나치게 길어지므로 폭을 캡한다. */
+                  <div
+                    ref={practiceWrapRef}
+                    className={twoPane ? "" : "mx-auto w-full max-w-[1080px]"}
+                  >
                     <SectionPractice
                       // 구조 편집 후 재마운트 — 인덱스 기반 registry 경로를 초기화한다
                       key={`practice:${draftVersion}`}
@@ -826,7 +906,7 @@ export function SectionView({
             고정 폭 + 본문 패딩 짝(위 컨테이너 주석). 우측은 SideRail 안쪽. */}
         {peekId !== null && !editing && (
           <RelatedPeekOverlay
-            leftPx={hasPractice ? peekLeft : null}
+            leftPx={twoPane ? peekLeft : null}
             onClose={() => setPeekId(null)}
           >
             {peekBody}
@@ -885,6 +965,53 @@ export function SectionView({
       </div>
     </div>
     </CurriculumToc>
+  );
+}
+
+/**
+ * 보기 모드 세그먼트 컨트롤 — [개념만 | 코드만 | 같이보기].
+ * 개념+실습이 함께 있는 절에서만 노출한다(실습 없는 절은 원래 단일 컬럼).
+ * 스타일은 FrameViewer의 상태 세그먼트와 동일 계열(연회색 트랙 + 흰 활성 칩).
+ */
+function ViewModeToggle({
+  mode,
+  onChange,
+}: {
+  mode: ViewMode;
+  onChange: (next: ViewMode) => void;
+}) {
+  // 좁은 화면에서는 "…보기"를 접어 한 줄에 들어가게 한다(라벨 의미는 동일).
+  const options: Array<{ id: ViewMode; label: string; tail?: string }> = [
+    { id: "concept", label: "개념만", tail: " 보기" },
+    { id: "code", label: "코드만", tail: " 보기" },
+    { id: "both", label: "같이보기" },
+  ];
+  return (
+    <div
+      role="group"
+      aria-label="보기 모드"
+      className="inline-flex gap-[3px] rounded-[4px] border border-hairline bg-surface-muted p-[3px]"
+    >
+      {options.map((o) => {
+        const active = o.id === mode;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            onClick={() => onChange(o.id)}
+            aria-pressed={active}
+            className={`whitespace-nowrap rounded-[3px] px-2.5 py-[5px] text-[12.5px] leading-none transition-colors ${
+              active
+                ? "bg-canvas font-bold text-ink shadow-card"
+                : "font-medium text-secondary hover:text-ink"
+            }`}
+          >
+            {o.label}
+            {o.tail && <span className="hidden sm:inline">{o.tail}</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

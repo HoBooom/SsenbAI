@@ -1,4 +1,140 @@
-# 실행 엔진 노트 — 골든 생성: `cv/image-classifier-cnn`
+# 실행 엔진 노트
+
+> 이 파일은 두 시대의 기록을 담는다. **§A는 현행 MVP(결정론 블록 검증 엔진)**,
+> **§B는 P-Gate AI 컴파일러 골든 생성 기록(보존, 현행 코드와 무관)**이다.
+
+---
+
+# §A. MVP — 노트북 셀 typed output 계약 반영 (2026-07-29)
+
+정본: `_workspace/contracts/notebook-cell-outputs.md` (tech-lead 확정). 담당 항목은 §7.3 engine.
+**실행 0 불변** — LLM·샌드박스·WSS 경로를 만들지 않았다. 결정론 슬롯 매칭 + 정적 출력 반환 구조 유지.
+
+## A.1 변경 요약
+
+| 파일 | 변경 |
+|---|---|
+| `engine/app/schemas.py` | `OutputType`에서 `chart` 제거·`image` 추가 · `LegacyOutputType` 신설 · `Stream/Table/Image/Error Output` 판별 유니온(`CellOutputItem`) · `CellVariant.outputs` additive · `VerifyOutput`은 별칭으로 보존 |
+| `engine/app/matcher.py` | `classify_output` 오탐 교정(§A.2) · `resolve_outputs` 신설(하위호환 seam 단일 지점) · `verify_placement`가 `resolve_outputs` 경유 |
+| `engine/tests/test_matcher.py` | chart/table 테스트를 "폐기 확인"으로 전환 · 오탐 3종 회귀 테스트 · `resolve_outputs` 왕복 테스트 |
+| `engine/tests/test_api.py` | typed outputs 왕복 · 미지원 type 거부(422) · null 키 미방출 단언 |
+| `engine/tests/test_fixture_variants.py` | `outputs[0]["text"] == static_output` 단언을 `variant.get("outputs")` 유무로 분기 |
+| `engine/tests/test_output_classification_corpus.py` | **신규** — 콘텐츠 전량 대상 분류 불변식 회귀 |
+
+## A.2 채택한 error 판정 규칙 (프론트와 동일해야 함)
+
+```python
+_TRACEBACK_HEADER = "Traceback (most recent call last)"
+_ERROR_LINE = re.compile(
+    r"^\s*[A-Za-z_][A-Za-z0-9_]*(?:Error|Exception|Warning):", re.MULTILINE
+)
+```
+
+TS 등가물(frontend/src/lib/verify.ts가 맞춰야 하는 정확한 형태):
+
+```ts
+const TRACEBACK_HEADER = "Traceback (most recent call last)";
+const ERROR_LINE = /^\s*[A-Za-z_][A-Za-z0-9_]*(?:Error|Exception|Warning):/m;
+```
+
+- **대소문자 구분**한다(기존 `toLowerCase()` 선처리 폐기). `relation max error:`의 소문자 `error`가
+  더 이상 매칭되지 않는 핵심.
+- 계약 §6.3 원문은 캡처 그룹 `(Error|Exception|Warning)`이지만 판정에 그룹을 쓰지 않으므로
+  비캡처 `(?:…)`로 두었다 — **매칭 semantics 동일**.
+- `chart`/`table` 휴리스틱은 삭제. `classify_output`의 반환은 `"stream" | "error"`뿐이다.
+
+### A.2.1 ⚠ 프론트와의 정규식 불일치 (frontend-engineer 조치 필요)
+
+병렬 구현 중인 `frontend/src/lib/verify.ts`는 **콜론 뒤 공백을 요구**하는 형태를 채택했다:
+
+```ts
+const EXC_HEADER = /^\s*[A-Za-z_][A-Za-z0-9_]*(Error|Exception|Warning): /m;  // ← 끝에 공백
+```
+
+같은 파일의 주석이 "엔진과 **문자 단위로 동일해야 한다**"고 선언하고 있으므로 실제로 어긋난다.
+
+- **오늘의 콘텐츠에서는 영향 0** — 코퍼스 1061변형 전체에서 두 판정 결과가 100% 일치함을 실측했다.
+- **그러나 규칙은 다르다.** 메시지 없는 예외 헤더에서 갈린다:
+
+  | 입력 | 엔진(계약 원문) | 프론트(공백 요구) |
+  |---|---|---|
+  | `"ValueError:"` | error | stream |
+  | `"ValueError:\n  detail"` | error | stream |
+
+  `raise ValueError` 처럼 메시지 없는 예외를 저작하면 엔진은 붉은 에러 프레임, 프론트는 평문으로
+  갈린다.
+- **조치**: 계약 §6.3 원문에 공백이 없으므로 **프론트가 후행 공백을 제거**하는 것이 정정 방향이다.
+  엔진은 계약 원문을 유지한다.
+
+## A.3 오탐 교정 건수 — 독립 확인 결과 **38건** (계약 §0의 47과 불일치)
+
+교정 전 로직(git HEAD)과 교정 후 실구현을 `_workspace/content/*/*/notebook.json` 전량에
+돌려 대조했다.
+
+| 집계 범위 | 변형 | before | after | 변경 |
+|---|---:|---|---|---|
+| `implementations`만 (tech-lead 기준, 1037) | 1037 | stream 913 · error 113 · chart 6 · table 5 | stream 962 · error **75** | 49건 (error→stream **38** · chart→stream 6 · table→stream 5) |
+| `archived_implementations` 포함 | 1061 | stream 931 · error 116 · chart 9 · table 5 | stream 983 · error 78 | 52건 (error→stream 38 · chart→stream 9 · table→stream 5) |
+
+**계약은 `error 113 → 66`(오탐 47 해소)이라 기술했으나, 계약이 명시한 규칙 그대로를 적용하면
+`113 → 75`(38건 해소)다.** 차이 9건의 정체를 특정했다 — `intentional_error=false`이지만
+`static_output` 첫 줄이 **진짜 예외 메시지**인 3개 셀 × 3난이도:
+
+| 셀 | static_output 첫 줄 |
+|---|---|
+| `programming/dev-env-and-git#nb-http-4` | `KeyError: 'data'` |
+| `programming/numpy-tensor-sense#nb-s4-error` | `ValueError: operands could not be broadcast together with shapes (4,3) (4,)` |
+| `programming/numpy-tensor-sense#nb-s4-msefn` | `AssertionError: elementwise mse requires equal shapes: (4,) vs (4, 1)` |
+
+이들은 계약 §6.3 3번째 절(`^\s*Ident(Error|Exception|Warning):`)에 **정당하게** 매칭된다.
+47은 아마 `113 − intentional_error(63) − 실제 traceback(3) = 47`로 셋째 절을 빼고 센 수치로 보인다.
+**규칙(계약 §6.3)과 예상 수치(계약 §0·§7.3.4)가 서로 어긋나므로 규칙을 정본으로 채택**했고,
+9건은 오탐이 아니라 정탐으로 남긴다. 이 9건을 stream으로 보내려면 규칙이 아니라
+`intentional_error` 플래그를 콘텐츠에서 정정하는 편이 옳다(엔진 범위 밖 — 저작 판단).
+
+> tech-lead 확인 필요: 계약 §7.3.4의 "error 113 → 66" 회귀 증거 문구를 **113 → 75**로 정정할 것.
+
+## A.4 `resolve_outputs` — 하위호환 seam
+
+```
+resolve_outputs(variant, intentional_error):
+  1) variant.outputs 가 비어있지 않으면        → 그대로 (렌더 정본)
+  2) static_output.strip() 이 비어있지 않으면  → [{type: classify(...), text: static_output}]
+  3) 그 외                                     → []
+```
+
+- 호출부(`verify_placement`)는 `static_output`을 직접 읽지 않는다. typed/레거시 분기가
+  이 함수 한 곳에만 존재하는 것이 계약의 요구다.
+- 빈 배열 `outputs: []`는 레거시 폴백으로 떨어진다(계약 §3 의사코드의 `length > 0` 조건).
+  빈 배열 자체의 반려는 backend `_validate_variant` V17의 몫이다 — 엔진은 렌더 정본 판정만 한다.
+- **동작 변화 1건**: `static_output`이 공백뿐인 39변형은 이전에 `[{"type":"stream","text":""}]`를
+  반환했으나 이제 `[]`다. 프론트 `OutputPanel`이 이미 `!staticOutput.trim()`에서 `null`을
+  반환하고 있어 화면 변화는 없고, 오히려 계약 §7.4.5의 `items.length > 0` 판정과 정합해진다.
+
+## A.5 직렬화 shape (frontend·qa 통지용)
+
+- `BlockVerifyResponse.outputs`의 원소가 `{type,text}`에서 판별 유니온으로 **확대**됐다.
+  `stream`/`error`는 shape 동형이라 기존 소비자 무영향.
+- 선택 필드(`ename`/`evalue`/`index`/`dtypes`/`caption`/`truncated`/`cols_total`)는
+  값이 없으면 **키 자체를 방출하지 않는다**(`null` 금지). 계약 §8이 TS에서 `ename?: string`로
+  선언했기 때문이다. `SlotResult.placed`는 `null`이 의미를 가지므로 그대로 `null`을 낸다
+  — 전역 `exclude_none`이 아니라 모델 단위 `_OmitNoneModel` 믹스인을 쓴 이유.
+- 미지원 `type`(예: 폐기된 `chart`)이 요청 변형에 들어오면 FastAPI 422로 거부된다.
+
+## A.6 검증 증거
+
+- `engine/.venv/bin/python -m pytest -q` → **51 passed**(교정 전 34 → 신규 17 추가, 실패 0).
+  기존 34개 중 손댄 것은 (a) chart/table 분류 테스트 2개(설계상 폐기 — "폐기 확인"으로 전환),
+  (b) 픽스처 `outputs[0]["text"]` 단언 1개(typed 분기 추가)뿐이고 나머지 31개는 무수정 통과.
+- 픽스처 전수(`cv/image-classifier-cnn` 72변형) 정답 배치 → `correct=true` 유지,
+  의도적 에러 셀 9변형 `type=="error"` 유지.
+- 결정론: `verify_placement` 100회 반복 동일 dict · API 20회 반복 동일 JSON(기존 테스트 유지).
+- 코퍼스 회귀(신규): 1061변형 전량에서 (a) 반환 타입 ∈ {stream, error}, (b) 계약 §6.3 규칙의
+  독립 재구현과 100% 일치, (c) `"error"` 부분문자열만 가진 정상 출력은 전부 `stream`.
+
+---
+
+# §B. [P-Gate 보존] 골든 생성 기록 — `cv/image-classifier-cnn`
 
 레퍼런스 레슨의 SIMULATE 셀 골든출력 생성 기록. 생성기: `scratchpad/gen_golden.py`(결정론적, 재실행 시 바이트 동일 확인됨).
 

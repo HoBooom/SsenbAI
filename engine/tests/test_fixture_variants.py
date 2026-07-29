@@ -73,8 +73,16 @@ def test_all_fixture_variants_pass_with_correct_placements():
         assert r.status_code == 200, f"{ctx}: {r.status_code} {r.text}"
         body = r.json()
         assert body["correct"] is True, f"{ctx}: {body['slot_results']}"
-        assert len(body["outputs"]) == 1, ctx
-        assert body["outputs"][0]["text"] == variant["static_output"], ctx
+        if variant.get("outputs"):
+            # typed 변형: outputs가 렌더 정본이며 static_output은 평문 폴백이다
+            # (contracts/notebook-cell-outputs.md §2.1) — text 동일성이 성립하지 않는다.
+            # 계약 §2.2가 다중 출력을 허용하므로 길이 1을 단언하지 않는다.
+            assert len(body["outputs"]) >= 1, ctx
+            assert body["outputs"] == variant["outputs"], ctx
+        else:
+            # 레거시 폴백은 항상 1원소다(공백뿐인 static_output은 이 픽스처에 없다).
+            assert len(body["outputs"]) == 1, ctx
+            assert body["outputs"][0]["text"] == variant["static_output"], ctx
         assert body["meta"] == {"deterministic": True, "llm_cost_usd": 0}, ctx
 
     # 8 code cells x 3 구현(numpy·pytorch + archived tensorflow) x 3 difficulties

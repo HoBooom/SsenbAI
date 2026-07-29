@@ -92,11 +92,14 @@ export interface VizSandbox {
 /** frames 타입 상태 하나 — 미리 렌더된 프레임(이미지) + 상태 버튼 라벨 (content-schema §6.1) */
 export interface VizFrameState {
   id: string;
-  /** 상태 버튼 텍스트 — states 2개 이상이면 필수 */
+  /** 상태 버튼 텍스트 — states 2개 이상이면 필수. 한국어(2026-07-28 전환) */
   label?: string;
   /** index.json 기준 상대 경로 (예: "frames/{viz_id}/{state_id}.webp") */
   frame: string;
   alt: string;
+  /** [additive 2026-07-28] 영어 원문 보존 — 글로벌 버전용. **렌더하지 않는다**(§6.1) */
+  label_en?: string;
+  alt_en?: string;
   /** [additive 2026-07-16] 상태 내부 세부 스텝 — 상태 버튼 **윗줄**에 작은 step
    *  버튼으로 렌더(예: CPU step 20→21→22 = 한 스텝에 정확히 한 칸).
    *  frame은 steps[0].frame과 동일(미지원 렌더러 폴백). */
@@ -110,6 +113,9 @@ export interface VizFrameStep {
   frame: string;
   /** 생략 시 상태의 alt 사용 */
   alt?: string;
+  /** 영어 원문 보존(미렌더) — VizFrameState와 동일 규약 */
+  label_en?: string;
+  alt_en?: string;
 }
 
 /** 상태쌍별 짧은 전환 클립(선택) — 없으면 즉시 교체 */
@@ -134,6 +140,8 @@ export interface VizFrames {
 export interface VizItem {
   id: string;
   title: string;
+  /** 영어 제목 보존(미렌더) — 글로벌 버전용(§6.1, 2026-07-28) */
+  title_en?: string;
   /** self-contained html 파일명 — html 계열 타입에서만 존재(frames는 미사용) */
   asset?: string;
   type: "interactive" | "animation" | "plot" | "frames";
@@ -174,7 +182,8 @@ export interface ConceptDepthBody {
  * [시각→설명] 교차 블록 흐름의 블록 1개 (content-schema §3.2, 2026-07-07 — math 신규 표준).
  * flow가 존재하는 섹션은 flow가 렌더 정본이며 레거시 필드(body_md·media·summary·code_illustration)를 렌더하지 않는다.
  */
-export type ConceptFlowBlock =
+/** collapse 안에 들어갈 수 있는 블록 — 접기 중첩은 금지(깊이 1, content-schema §3.2) */
+export type ConceptFlowLeafBlock =
   | { type: "text"; body_md: string }
   | { type: "visual"; viz: string; body_md: string; caption?: string }
   | ({ type: "formula" } & ConceptFormula)
@@ -185,6 +194,20 @@ export type ConceptFlowBlock =
       code: string;
       explanation_md: string;
       static_output?: string;
+    };
+
+export type ConceptFlowBlock =
+  | ConceptFlowLeafBlock
+  /**
+   * 접기 영역(2026-07-28) — 심화·보충·긴 유도처럼 매번 읽을 필요 없는 묶음을 접어 둔다.
+   * 접힌 내용을 읽지 않아도 절의 학습 목표에 도달할 수 있어야 한다(핵심 개념 접기 금지).
+   */
+  | {
+      type: "collapse";
+      title: string;
+      /** 기본 펼침 여부 — 생략 시 false(접힘) */
+      default_open?: boolean;
+      blocks: ConceptFlowLeafBlock[];
     };
 
 export interface ConceptBody {
@@ -341,7 +364,13 @@ export interface CellVariant {
   slots: Slot[];
   block_split: BlockSplit;
   distractors?: string[]; // medium only
+  /** 불변 — 항상 필수(평문 표현·폴백·alt 소스). contracts/notebook-cell-outputs.md D1 */
   static_output: string;
+  /**
+   * [additive 2026-07-29] 구조화 출력(content-schema §4.5).
+   * 존재하면 **렌더 정본**, 부재면 static_output 폴백 — 정규화는 `resolveOutputs` 한 곳에서만.
+   */
+  outputs?: CellOutputItem[];
   reveal_on_complete: boolean;
   hints?: string[];
 }
@@ -474,9 +503,67 @@ export interface NewsDoc {
   items: NewsItem[];
 }
 
-/* ---------- verify API (mirrors future POST /notebooks/{id}/cells/{cid}/verify) ---------- */
+/* ---------- 셀 출력(typed) — content-schema §4.5 / contracts/notebook-cell-outputs.md ---------- */
 
-export type OutputType = "stream" | "table" | "chart" | "error";
+/**
+ * FE/Engine 내부 타입(콘텐츠 스키마 필드가 아니다).
+ * `chart` 제거·`image` 추가 — 계약 §6.3.
+ */
+export type OutputType = "stream" | "table" | "image" | "error";
+
+/** 표 셀 값 — JSON 원시형만(중첩 객체 금지) */
+export type TableCellValue = string | number | boolean | null;
+
+export interface StreamOutput {
+  type: "stream";
+  text: string;
+}
+
+export interface ErrorOutput {
+  type: "error";
+  text: string;
+  /** 예: "ValueError" */
+  ename?: string;
+  evalue?: string;
+}
+
+export interface TableOutput {
+  type: "table";
+  columns: string[];
+  /** 각 행의 길이 == columns.length (게이트 V20) */
+  rows: TableCellValue[][];
+  /** pandas 인덱스 라벨 — 있으면 좌측 인덱스 열 렌더. 길이 == rows.length */
+  index?: string[];
+  /** 열별 dtype — 표 하단 메타 줄. 길이 == columns.length */
+  dtypes?: string[];
+  /** 표 아래 회색 메타 줄(예: "3 rows × 3 columns") */
+  caption?: string;
+  /** 생략된 행 표시(예: "… 995 rows") */
+  truncated?: { rows_total: number; cols_total?: number };
+}
+
+/**
+ * 저작 시점에 확정된 정적 그림(matplotlib 실제 렌더의 래스터).
+ * `src`·`source`는 레슨 `outputs/` 기준 상대 경로 — base는 lessonId에서 파생한다
+ * (`outputsBase(lessonId)`). 문서에 base URL을 싣지 않는다(시드 왕복 보존, D10).
+ */
+export interface ImageOutput {
+  type: "image";
+  /** 예: "cell-sample-plot/pytorch-1.webp" (.webp | .png) */
+  src: string;
+  /** 접근성 필수 — 빈 문자열 반려. 레거시 static_output 서술문이 여기로 승계된다. */
+  alt: string;
+  /** 내재 픽셀 — <img width height>로 레이아웃 박스 예약(CLS 0) */
+  width: number;
+  height: number;
+  /** 재현 소스 — 예: "src/cell-sample-plot.py" (커밋 필수) */
+  source: string;
+  caption?: string;
+}
+
+export type CellOutputItem = StreamOutput | TableOutput | ImageOutput | ErrorOutput;
+
+/* ---------- verify API (mirrors future POST /notebooks/{id}/cells/{cid}/verify) ---------- */
 
 export interface VerifyRequest {
   notebook_id: string;
@@ -493,10 +580,11 @@ export interface SlotResult {
   correct: boolean;
 }
 
-export interface VerifyOutput {
-  type: OutputType;
-  text: string;
-}
+/**
+ * @deprecated `StreamOutput | ErrorOutput`으로 흡수됨(계약 §8 — 구조 동형).
+ * 레거시 소비자 호환용 별칭. 신규 코드는 `CellOutputItem`을 쓴다.
+ */
+export type VerifyOutput = StreamOutput | ErrorOutput;
 
 export interface BlockVerifyResponse {
   cell_id: string;
@@ -504,7 +592,8 @@ export interface BlockVerifyResponse {
   stack: Stack;
   correct: boolean;
   slot_results: SlotResult[];
-  outputs: VerifyOutput[];
+  /** correct일 때만 비어있지 않음. 레거시 변형이면 [{type:"stream"|"error", text}] */
+  outputs: CellOutputItem[];
   reveal_on_complete: boolean;
   meta: {
     deterministic: true;

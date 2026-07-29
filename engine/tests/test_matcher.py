@@ -8,6 +8,7 @@ from app.matcher import (
     get_positions,
     is_whole_cell,
     normalize,
+    resolve_outputs,
     validate_content,
     verify_placement,
 )
@@ -85,30 +86,127 @@ def test_get_positions_whole_cell_uses_block_split_order():
 # --- classify_output ---------------------------------------------------------
 
 def test_classify_output_intentional_error_takes_priority():
-    # 내용상 chart여도 intentional_error가 우선
+    # 내용이 평범한 stdout이어도 intentional_error가 우선
     assert classify_output("[matplotlib figure]", True) == "error"
 
 
 def test_classify_output_error():
-    assert classify_output("Traceback (most recent call last): ...", False) == "error"
+    assert (
+        classify_output("Traceback (most recent call last):\n  File ...", False)
+        == "error"
+    )
     assert classify_output("RuntimeError: shape mismatch", False) == "error"
 
 
-def test_classify_output_chart():
-    assert classify_output("[matplotlib figure]", False) == "chart"
-    assert classify_output("학습 곡선 출력", False) == "chart"
+def test_classify_output_error_line_requires_line_anchor_and_case():
+    # 트레이스백 마지막 줄이 들여쓰기돼 있어도 인정
+    assert classify_output("some log\n    ValueError: nope", False) == "error"
+    assert classify_output("Warning line\nUserWarning: deprecated", False) == "error"
+    # 행 중간의 식별자는 인정하지 않는다
+    assert classify_output("raised ValueError: nope", False) == "stream"
+    # 소문자 error는 예외 이름이 아니다
+    assert classify_output("value error: nope", False) == "stream"
 
 
-def test_classify_output_table():
-    assert classify_output("a | b\n1 | 2", False) == "table"
-    # 파이프가 없는 줄이 하나라도 있으면 table 아님
-    assert classify_output("a | b\nplain line", False) == "stream"
-    # 한 줄이면 table 아님
-    assert classify_output("a | b", False) == "stream"
+def test_classify_output_no_false_positive_on_error_substring():
+    """계약 §0 오탐 47건 계열 — 실제 콘텐츠에서 뽑은 문자열 3종.
+
+    부분문자열 `"error"` 매칭으로 되돌아가면 이 테스트가 깨진다.
+    """
+    assert classify_output("relation max error: 0.000000", False) == "stream"
+    assert (
+        classify_output(
+            "Diagnostic Run torch.onnx.export version 2.1.0\n"
+            "verbose: False, log level: Level.ERROR",
+            False,
+        )
+        == "stream"
+    )
+    assert (
+        classify_output("credential=<API_KEY> error=timeout", False) == "stream"
+    )
+
+
+def test_classify_output_chart_and_table_heuristics_are_retired():
+    """계약 §6.3·§8 — chart/table 분기 폐기. 저작된 outputs[]로만 표현한다."""
+    assert classify_output("[matplotlib figure] 2×5 격자", False) == "stream"
+    assert classify_output("학습 곡선 출력", False) == "stream"
+    assert classify_output("a | b\n1 | 2", False) == "stream"
 
 
 def test_classify_output_stream_default():
     assert classify_output("epoch 0 loss=2.31", False) == "stream"
+
+
+# --- resolve_outputs (하위호환 seam) -----------------------------------------
+
+TYPED_TABLE = {
+    "type": "table",
+    "columns": ["passenger_count", "trip_distance", "total_amount"],
+    "rows": [[1, 2.4, 12.5], [2, 0.9, 7.8], [1, 11.2, 41.0]],
+    "index": ["0", "1", "2"],
+    "dtypes": ["int64", "float64", "float64"],
+    "caption": "3 rows × 3 columns",
+    "truncated": {"rows_total": 995},
+}
+TYPED_IMAGE = {
+    "type": "image",
+    "src": "cell-sample-plot/pytorch-1.webp",
+    "alt": "CIFAR-10 샘플 2×5 격자.",
+    "width": 2000,
+    "height": 800,
+    "source": "src/cell-sample-plot.py",
+}
+
+
+def test_resolve_outputs_legacy_stream():
+    v = make_variant(static_output="(3, 32, 32)")
+    assert [o.model_dump() for o in resolve_outputs(v, False)] == [
+        {"type": "stream", "text": "(3, 32, 32)"}
+    ]
+
+
+def test_resolve_outputs_legacy_error_omits_none_keys():
+    v = make_variant(static_output="ValueError: shapes not aligned")
+    dumped = [o.model_dump() for o in resolve_outputs(v, False)]
+    # ename/evalue는 None이면 키 자체를 방출하지 않는다(계약 §8 `ename?: string`)
+    assert dumped == [{"type": "error", "text": "ValueError: shapes not aligned"}]
+
+
+def test_resolve_outputs_blank_static_output_is_empty():
+    assert resolve_outputs(make_variant(static_output="   \n "), False) == []
+
+
+def test_resolve_outputs_typed_wins_and_round_trips():
+    v = make_variant(outputs=[TYPED_TABLE, TYPED_IMAGE])
+    items = resolve_outputs(v, False)
+    assert [i.type for i in items] == ["table", "image"]
+    # 왕복: 입력 dict == 직렬화 결과(선택 필드 손실·null 주입 없음)
+    assert [i.model_dump() for i in items] == [TYPED_TABLE, TYPED_IMAGE]
+
+
+def test_resolve_outputs_typed_preserves_cell_value_types():
+    v = make_variant(outputs=[TYPED_TABLE])
+    rows = resolve_outputs(v, False)[0].rows
+    assert isinstance(rows[0][0], int) and not isinstance(rows[0][0], bool)
+    assert isinstance(rows[0][1], float)
+
+
+def test_resolve_outputs_typed_ignores_intentional_error_and_static_output():
+    """typed가 있으면 static_output·intentional_error 휴리스틱을 타지 않는다."""
+    v = make_variant(static_output="Traceback (most recent call last):", outputs=[
+        {"type": "stream", "text": "ok"}
+    ])
+    assert [o.model_dump() for o in resolve_outputs(v, True)] == [
+        {"type": "stream", "text": "ok"}
+    ]
+
+
+def test_resolve_outputs_empty_typed_list_falls_back_to_legacy():
+    v = make_variant(outputs=[], static_output="(3, 32, 32)")
+    assert [o.model_dump() for o in resolve_outputs(v, False)] == [
+        {"type": "stream", "text": "(3, 32, 32)"}
+    ]
 
 
 # --- verify_placement --------------------------------------------------------
@@ -126,6 +224,23 @@ def test_correct_placement_returns_outputs():
     assert resp.reveal_on_complete is True
     assert resp.meta.deterministic is True
     assert resp.meta.llm_cost_usd == 0
+
+
+def test_correct_placement_returns_typed_outputs_verbatim():
+    v = make_variant(outputs=[TYPED_IMAGE])
+    resp = verify_placement(
+        "cell-x", "easy", "pytorch", v, False,
+        ["np.zeros((3, 32, 32))", "x.shape"],
+    )
+    assert resp.correct is True
+    assert [o.model_dump() for o in resp.outputs] == [TYPED_IMAGE]
+
+
+def test_typed_outputs_still_gated_on_correct():
+    v = make_variant(outputs=[TYPED_IMAGE])
+    resp = verify_placement("cell-x", "easy", "pytorch", v, False, ["wrong", "x.shape"])
+    assert resp.correct is False
+    assert resp.outputs == []
 
 
 def test_incorrect_placement_flags_per_slot_and_empty_outputs():

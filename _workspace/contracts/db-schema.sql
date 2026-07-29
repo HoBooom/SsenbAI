@@ -191,7 +191,12 @@ CREATE TABLE cell_variants (              -- (cell, framework, difficulty) 행 �
   slots              jsonb NOT NULL,              -- [{id, answer}]
   block_split        jsonb NOT NULL,              -- {blocks: [..]}
   distractors        jsonb,                       -- medium만(정답 블록 수와 동수)
-  static_output      text NOT NULL,
+  static_output      text NOT NULL,              -- 평문 표현(불변·항상 필수) — outputs가 있어도 폴백/alt 소스로 유지
+  -- [additive 2026-07-29] typed output — contracts/notebook-cell-outputs.md 정본.
+  -- nullable + 백필 없음. 직렬화는 NULL이면 키 자체를 방출하지 않는다(distractors/hints와 동일)
+  -- → 기존 1037 변형의 시드 왕복 deep_diff == 0 이 보존된다.
+  -- 원소: {type:"stream"|"table"|"image"|"error", ...} 판별 유니온
+  outputs            jsonb,
   reveal_on_complete boolean NOT NULL,
   hints              jsonb,
   created_at         timestamptz NOT NULL DEFAULT now(),

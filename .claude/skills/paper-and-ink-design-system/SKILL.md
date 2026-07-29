@@ -10,7 +10,7 @@ description: "SsenbAI UI의 Paper & Ink 디자인 시스템 표준. warm ink·�
 ## 적용 범위
 
 - 웹 화면, 컴포넌트, 내비게이션, 폼, 카드, 마케팅 섹션, 관리 콘솔에 적용한다.
-- 학습 시각자료(2D HTML·frames·3D plotly)는 `tools/viz/DESIGN.md` **v2 통합 표준**을 따른다. v2부터 시각자료 팔레트는 P&I 계열(ink #37352f·coral #EB5757)로 정렬되었으나, UI 컴포넌트 토큰과 시각자료 토큰(tokens.css)은 여전히 별개 체계다.
+- 학습 시각자료(2D 자체완결 HTML·3D plotly)는 `tools/viz/DESIGN.md` **v3 통합 표준**(2026-07-27)을 따른다. **v3부터 2D는 정적/조작 구분 없이 자체완결 HTML 하나이고, matplotlib webp `frames`는 동결 레거시다. [v3.1] 다만 수치 플롯은 matplotlib으로 그리되 `tools/viz/mplsvg.py`가 SVG로 뽑아 팔레트를 `--viz-*` 토큰으로 치환해 HTML에 심는다 — 출력 포맷은 여전히 HTML 하나다.** 시각자료 팔레트는 P&I 계열(ink #37352f·coral #EB5757)로 정렬되어 있으나, UI 컴포넌트 토큰과 시각자료 토큰(`tools/viz/tokens.css`의 `--viz-*`)은 여전히 별개 체계다.
 - `assets/design_v2/ref_html/`과 `frontend/design-ref/`는 시안 대조 자료이며, 현재 기능·계약을 삭제하는 근거로 사용하지 않는다.
 
 ## 필수 토큰

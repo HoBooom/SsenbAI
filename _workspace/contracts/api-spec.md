@@ -90,13 +90,35 @@ lesson_id 형식: `"{track}.{slug}"` (예: `cv.image-classifier-cnn`).
   "meta": {"deterministic": true, "llm_cost_usd": 0}
 }
 ```
+- **[additive 2026-07-29] typed output** — `outputs[]` 원소는 판별 유니온 `CellOutputItem`
+  (`stream|table|image|error`). 변형에 `outputs`가 저작돼 있으면 그대로 패스스루한다:
+```jsonc
+  "outputs": [
+    {"type": "image", "src": "cell-sample-plot/pytorch-1.webp",
+     "alt": "CIFAR-10 샘플 2×5 격자…", "width": 2000, "height": 800,
+     "source": "src/cell-sample-plot.py"}
+  ]
+```
+  `stream`/`error` 원소는 `{type,text}` 그대로라 기존 소비자가 깨지지 않는다.
+  전체 규격·검증 단언·재현성 규율 = **`contracts/notebook-cell-outputs.md` 정본**.
 - 404 `CELL_NOT_FOUND` / `VARIANT_NOT_FOUND`, 502 `ENGINE_UNAVAILABLE`(engine 다운/타임아웃 2s).
 - 슬롯 판정 시맨틱(정본 = frontend/src/lib/verify.ts·cell.ts):
   - `normalize(s) = s.replace(/\s+/g," ").trim()` 후 완전 일치.
   - whole-cell 모드: slots가 1개이고 그 answer가 full_solution 전체와 같으면, drop 위치는
     block_split.blocks 순서(키 `cell#i`). 아니면 slots 순서(키 slot.id).
-  - `outputs`는 correct일 때만 `[{type: classify(static_output, intentional_error), text: static_output}]`.
-  - `classifyOutput`: intentional_error→error; "traceback"/"error"→error; "[matplotlib figure]"/"chart"/"곡선"→chart; 전 줄에 `|` 포함(2줄+)→table; else stream.
+  - `outputs`는 correct일 때만 `resolveOutputs(variant, intentional_error)`:
+    `variant.outputs`가 비어있지 않으면 그대로, 아니면 `static_output`이 비었으면 `[]`,
+    아니면 `[{type: classifyOutput(...), text: static_output}]`.
+    ⚠ **단방향 규칙이다** — `correct == false` → 항상 `[]`이지만, `correct == true`가 비어있지 않음을
+    보장하지는 **않는다**. `static_output`이 공백뿐인 39변형(13셀)은 correct여도 `[]`다
+    (구 엔진은 `[{"type":"stream","text":""}]`를 실어 보내고 FE가 뒤늦게 걸렀다 — 판정을 응답
+    경계로 끌어올린 것. `contracts/notebook-cell-outputs.md` §3).
+  - `classifyOutput` **(교정 2026-07-29 — 반환 `stream|error`)**: intentional_error→error;
+    `"Traceback (most recent call last)"` 포함→error; 어떤 줄이
+    `^\s*[A-Za-z_][A-Za-z0-9_]*(Error|Exception|Warning): ` 매칭→error; else stream.
+    구 `"error"` 부분문자열 매칭(정상 출력 38변형 오탐)·`chart` 분기(6변형 placeholder 오라벨)·
+    파이프 `table` 판정(5변형, 렌더는 어차피 `<pre>`)은 전부 폐기 — 진짜 표·그림은 저작된
+    `outputs[]`로만 표현한다.
 
 ### Engine (내부, Core만 호출)
 `POST http://localhost:8100/validate`

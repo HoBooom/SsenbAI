@@ -12,13 +12,13 @@
 | `Lesson/LessonMetadata` | backend | GET /lessons/{id} — manifest는 API 경로 기준으로 재작성 가능하나 MVP는 픽스처 값 유지 |
 | `ConceptDoc/ConceptSection` | backend | lessons.concept JSONB 그대로 |
 | `Notebook/NotebookCell/CodeCell/MarkdownCell` | backend | notebooks+cells+cell_variants에서 재조립(cells.position 순) |
-| `CellVariant{full_solution,slots,block_split,distractors?,static_output,reveal_on_complete,hints?}` | backend·engine 공용 | slots.answer 포함(MVP 계약 — 리댁션은 후속) |
+| `CellVariant{full_solution,slots,block_split,distractors?,static_output,outputs?,reveal_on_complete,hints?}` | backend·engine 공용 | slots.answer 포함(MVP 계약 — 리댁션은 후속). `outputs?`는 additive typed output(2026-07-29, `contracts/notebook-cell-outputs.md` 정본) |
 | `AppliedDoc` | backend | lessons.applied JSONB 그대로 |
 | `NewsDoc/NewsItem` | backend | news_items 직렬화 |
 | `VerifyRequest{notebook_id,cell_id,framework,difficulty,placements[]}` | backend validate 요청 | notebook_id = lesson_id |
 | `BlockVerifyResponse{cell_id,difficulty,framework,correct,slot_results[],outputs[],reveal_on_complete,meta}` | engine 응답 = backend 패스스루 | `meta={deterministic:true, llm_cost_usd:0}` 고정 |
 | `SlotResult{slot_id,placed,correct}` | engine | whole-cell 모드 slot_id는 `cell#i` |
-| `VerifyOutput{type: stream\|table\|chart\|error, text}` | engine | correct일 때만 1건 |
+| `CellOutputItem` = `StreamOutput\|TableOutput\|ImageOutput\|ErrorOutput` | engine | correct일 때만 비어있지 않음. 구 `VerifyOutput{type,text}`는 `StreamOutput`/`ErrorOutput`으로 흡수(구조 동형). `chart` 폐기·`image` 신설 — `contracts/notebook-cell-outputs.md` §8 정본 |
 
 ## 판정 시맨틱 (engine이 포팅해야 할 정본: `frontend/src/lib/verify.ts` + `cell.ts`)
 
@@ -26,9 +26,21 @@
 - `isWholeCell(variant)`: `slots.length==1 && slots[0].answer.trim()==full_solution.trim()`.
 - `getPositions`: whole-cell이면 block_split.blocks 순서(키 `cell#{i}`), 아니면 slots(키 id).
 - `correct = positions.length>0 && 모든 슬롯 correct`.
-- `outputs`: correct일 때만 `[{type: classifyOutput(static_output, intentional_error), text: static_output}]`.
-- `classifyOutput`: intentional_error→`error`; lower에 "traceback"|"error"→`error`;
-  "[matplotlib figure]"|"chart"|"곡선"→`chart`; 비어있지 않은 줄 2+개가 전부 `|` 포함→`table`; else `stream`.
+- `outputs`: correct일 때만 `resolveOutputs(variant, intentional_error)`
+  (**갱신 2026-07-29 — `contracts/notebook-cell-outputs.md` §8 정본**):
+  - `variant.outputs`가 비어있지 않으면 그대로 반환(typed output — 렌더 정본).
+  - 아니면 `static_output`이 비었으면 `[]`, 아니면 `[{type: classifyOutput(...), text: static_output}]`.
+- `classifyOutput` **(교정 2026-07-29 — 반환 `"stream" | "error"`)**:
+  `intentional_error` → `error`; `"Traceback (most recent call last)"` 포함 → `error`;
+  어떤 줄이 `^\s*[A-Za-z_][A-Za-z0-9_]*(Error|Exception|Warning): ` 매칭 → `error`; else `stream`.
+  - 구 `"error"` **부분문자열** 매칭 폐기 — 정상 출력 38변형이 붉은 에러 프레임으로 오탐 렌더 중이었다
+    (예: `relation max error: 0.000000`). 셋째 절에 **정당하게** 걸리는 9변형(출력이 진짜 예외인데
+    `intentional_error=false`인 programming 트랙 3셀 × 3난이도)은 `error`로 남는다 — 정탐이며,
+    해소는 규칙이 아니라 콘텐츠 플래그 정정 소관(`contracts/notebook-cell-outputs.md` §0·§11).
+  - 구 `chart` 분기 폐기 — 저작 불가 타입이고, 유일한 효과가 placeholder 문장에 "출력 (차트)"
+    라벨을 잘못 붙이는 것이었다(6변형). 진짜 그림은 `outputs[].type=="image"`로만 표현한다.
+  - 구 파이프 `table` 판정 폐기 — 렌더가 어차피 `<pre>`라 라벨만 틀렸다(5변형). 진짜 표는
+    구조화 `outputs[].type=="table"`로만.
 - 팔레트(참고, FE 소관): 정답 블록 + medium만 distractors, `seededShuffle(hashString(...))`.
 
 ## 콘텐츠 정합 규칙 (engine 422 CONTENT_INVALID)
@@ -205,3 +217,76 @@ interface AdminDiagnosticItem {                 // GET /admin/diagnostics/items 
 ### 에러 코드 (관리 콘솔 진단 문항 — api-spec §8.6 정본)
 
 `ITEM_NOT_FOUND`(404) · `INVALID_STATUS_TRANSITION`(409, detail `{from, to}`) · `CONTENT_EXPORT_FAILED`(507 — dual-write 쓰기 실패, DB 롤백)
+
+## 셀 typed output 타입 (신규 — F-CONTENT-001 additive 슬라이스, 2026-07-29)
+
+> **정본**: `_workspace/contracts/notebook-cell-outputs.md`. 아래는 대응표·요약이며 전체 규격·
+> 검증 단언·재현성 규율은 그 문서를 본다.
+> **하위호환 하드 요구**: `outputs`는 optional. 기존 저작분 1037 변형은 한 글자도 바뀌지 않는다.
+
+```ts
+export type OutputType = "stream" | "table" | "image" | "error";   // chart 폐기, image 신설
+export type TableCellValue = string | number | boolean | null;
+
+export interface StreamOutput { type: "stream"; text: string; }
+export interface ErrorOutput  { type: "error"; text: string; ename?: string; evalue?: string; }
+
+export interface TableOutput {
+  type: "table";
+  columns: string[];                 // 1개 이상
+  rows: TableCellValue[][];          // 각 행 길이 == columns.length (직사각 — 게이트 V20)
+  index?: string[];                  // 길이 == rows.length
+  dtypes?: string[];                 // 길이 == columns.length
+  caption?: string;
+  truncated?: { rows_total: number; cols_total?: number };
+}
+
+export interface ImageOutput {
+  type: "image";
+  src: string;     // 레슨 outputs/ 기준 상대 경로 (.webp | .png)
+  alt: string;     // 필수 — 빈 문자열 반려(접근성)
+  width: number;   // 내재 픽셀 — <img width height>로 박스 예약(CLS 0)
+  height: number;
+  source: string;  // 재현 소스 "src/{cell_id}.py" — 커밋 필수
+  caption?: string;
+}
+
+export type CellOutputItem = StreamOutput | TableOutput | ImageOutput | ErrorOutput;
+```
+
+`CellVariant` **additive 확장**(기존 필드 전부 불변, 키 순서는 `static_output` 직후):
+
+```ts
+export interface CellVariant {
+  full_solution: string;
+  slots: Slot[];
+  block_split: BlockSplit;
+  distractors?: string[];
+  static_output: string;             // 불변 — 항상 필수(평문 표현·폴백·alt 소스·P-Gate 골든 기준)
+  outputs?: CellOutputItem[];        // [additive] 존재하면 렌더 정본, 부재면 static_output 폴백
+  reveal_on_complete: boolean;
+  hints?: string[];
+}
+```
+
+`BlockVerifyResponse.outputs`의 원소 타입이 `VerifyOutput{type,text}` → `CellOutputItem`으로
+**확대**된다. `stream`/`error` 원소는 `{type,text}` 그대로라 기존 소비자가 깨지지 않는다.
+
+### 자산 경로 해석 (문서에 base URL을 싣지 않는다)
+
+`ImageOutput.src`/`source`는 레슨 `outputs/` 기준 상대 경로다. base는 `lessonId`에서 파생한다 —
+`Notebook` 문서에 필드를 더하면 시드 왕복 `deep_diff == 0`이 깨지기 때문이다(`VizBundle.assetBaseUrl`이
+필드인 것은 viz가 조립된 번들이고 노트북은 원본 문서라서 생기는 차이).
+
+```ts
+outputsBase("ml.problem-design") === "/content/ml/problem-design/outputs"
+```
+
+MVP는 mock/api 모드 모두 Next `public/`에서 서빙한다(`scripts/sync-viz-assets.py`가 `outputs/`를
+복사, `src/*.py` 제외). 백엔드 `GET /lessons/{key}/outputs/{path}`는 P-Gate 유예 — 이미지는 git
+커밋 자산이고 `outputs`는 편집기 **잠금 필드**라 DB 경유 이유가 없다.
+
+### 잠금 필드 (인라인 편집)
+
+`_LOCKED_VARIANT_FIELDS`에 **`outputs` 추가 필수**. 빠뜨리면 인라인 편집기가 이미지 경로·표
+데이터를 무가드로 덮어쓸 수 있다.
