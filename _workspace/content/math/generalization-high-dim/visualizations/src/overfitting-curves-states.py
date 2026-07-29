@@ -1,133 +1,211 @@
-#!/usr/bin/env python3
-"""overfitting-curves-states — 훈련/검증 손실 곡선 상태 프레임 렌더 (content-schema §6.1).
+"""overfitting-curves-states — 모델 복잡도(다항식 차수)에 따른 훈련/검증 손실 곡선.
 
-단일 그림에 train/val 두 손실 곡선을 그리고, 버튼으로 강조 영역을 전환한다.
-상태: curves(두 곡선만) / sweet-spot(검증 최소점 강조) / overfit(과적합 영역 강조).
+v2(matplotlib → frames/*.webp) → v3.1 생성 경로 C(matplotlib → 토큰화 SVG → 자체완결 HTML).
+학습곡선은 축·눈금·라벨 레이아웃이 본질이므로 손좌표 SVG가 아니라 mplsvg로 그린다
+(visualization-standard §2 경로 C). v2 프레임 렌더러는
+overfitting-curves-states.v2-frames.py.bak 으로 보존(DESIGN v3.1 §9).
 
-x = 모델 복잡도(다항식 차수), y = 손실(MSE). 실제 다항식 fit 계산 기반(고정 시드).
-train 오차는 차수가 오를수록 단조 감소, val 오차는 U자형(어느 지점부터 다시 증가).
+데이터·상태 구성은 v2를 그대로 보존한다.
+  · 참 함수 sin(1.6x) + N(0, 0.30) 잡음, 훈련 18점 / 검증 18점, 고정 시드 rng(4)
+  · 차수 1~9 다항식 실적합 → 차수별 train/val MSE (검증 최소 = 차수 6)
+  · 상태 3개: curves(두 곡선) / sweet-spot(검증 최소점) / overfit(벌어지는 gap)
 
-렌더 도구: matplotlib (기하 Scene이 아닌 단순 플롯 — math-track.md §5 renderer 허용).
-실행: python3 overfitting-curves-states.py  → ../frames/overfitting-curves-states/{state}.webp
+v2 대비 표현상 변경 두 가지(둘 다 데이터 불변):
+  1) y축 로그 눈금 — 차수 9의 검증 손실 1.85가 선형 축에서는 나머지 구간(0.02~0.7)을
+     바닥에 뭉개 U자 저점을 읽을 수 없다. 로그 눈금에서 단조 감소·U자·gap이 모두 보인다.
+  2) 색 — v2의 train=회색/val=파랑을 DESIGN v3.1 §2 의미색으로 교체(train=primary).
+     검증 곡선은 train과 대등한 대비 계열이므로 orange(대비 범주)를 쓴다. yellow는
+     tokens.css에서 '보조'로 정의돼 주 계열 선에 부적합하다.
+
+    tools/viz/.venv/bin/python _workspace/content/math/generalization-high-dim/visualizations/src/overfitting-curves-states.py
+    python3 tools/viz/mathcheck.py _workspace/content/math/generalization-high-dim/visualizations/overfitting-curves-states.html
 """
-from pathlib import Path
+import os
+import sys
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 
-# SsenbAI math viz 팔레트 (design.md / apple-design-system 정합 — math-track.md §5)
-CANVAS = "#ffffff"
-INK = "#1d1d1f"
-PRIMARY = "#0066cc"
-MUTED = "#86868b"
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "..", "..", "..", "..", "..", "..", "tools", "viz"))
+from mplsvg import P, write2d_mpl                                    # noqa: E402
 
-OUT = Path(__file__).resolve().parent.parent / "frames" / "overfitting-curves-states"
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "overfitting-curves-states.html")
 
-DEGREES = np.arange(1, 10)
+DEGREES = list(range(1, 10))
+SEED = 4
 
 
 def fit_curves():
-    """실제 다항식 fit — 차수별 train/val MSE를 계산해 반환(고정 시드)."""
-    rng = np.random.default_rng(4)
-    # 참 함수: 완만한 곡선. 여기에 노이즈를 얹어 데이터를 만든다.
-    true_fn = lambda x: np.sin(1.6 * x)
+    """v2와 동일한 실적합 — 차수별 train/val MSE(고정 시드)."""
+    rng = np.random.default_rng(SEED)
+    true_fn = lambda x: np.sin(1.6 * x)                              # noqa: E731
     x_train = np.sort(rng.uniform(-3.0, 3.0, size=18))
     x_val = np.sort(rng.uniform(-3.0, 3.0, size=18))
     y_train = true_fn(x_train) + rng.normal(0, 0.30, size=x_train.size)
     y_val = true_fn(x_val) + rng.normal(0, 0.30, size=x_val.size)
 
-    train_mse, val_mse = [], []
+    tr, va = [], []
     for d in DEGREES:
-        coef = np.polyfit(x_train, y_train, d)
-        p = np.poly1d(coef)
-        train_mse.append(np.mean((p(x_train) - y_train) ** 2))
-        val_mse.append(np.mean((p(x_val) - y_val) ** 2))
-    return np.array(train_mse), np.array(val_mse)
+        p = np.poly1d(np.polyfit(x_train, y_train, d))
+        tr.append(round(float(np.mean((p(x_train) - y_train) ** 2)), 4))
+        va.append(round(float(np.mean((p(x_val) - y_val) ** 2)), 4))
+    return tr, va
 
 
-TRAIN, VAL = fit_curves()
-BEST = int(DEGREES[int(np.argmin(VAL))])  # 검증 손실이 최소가 되는 차수
+TRAIN, VAL = fit_curves()                # 화면·fixture·claims가 모두 이 반올림 값을 쓴다
+BEST = DEGREES[VAL.index(min(VAL))]      # 검증 손실이 최소가 되는 차수
+BEST_VAL = min(VAL)
+D_HI = DEGREES[-1]
+GAP_HI = VAL[-1] - TRAIN[-1]
+
+YLIM = (0.014, 3.2)
+XLIM = (0.5, 9.5)
+YTICKS = [0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0]
 
 
-def base_ax(title):
-    fig, ax = plt.subplots(figsize=(12.8, 7.2), dpi=100)
-    fig.patch.set_facecolor(CANVAS)
-    ax.set_facecolor(CANVAS)
-
-    ax.plot(DEGREES, TRAIN, color=MUTED, linewidth=2.6, marker="o",
-            markersize=7, label="train", zorder=3)
-    ax.plot(DEGREES, VAL, color=PRIMARY, linewidth=2.6, marker="o",
-            markersize=7, label="val", zorder=3)
-
-    ax.set_xlabel("model complexity (polynomial degree)", fontsize=14, color=INK)
-    ax.set_ylabel("loss (MSE)", fontsize=14, color=INK)
-    ax.set_xlim(0.5, 9.5)
-    ax.set_ylim(-0.03, float(VAL.max()) * 1.12)
+def _frame(ax):
+    """무대는 물러나고 데이터가 앞으로(DESIGN §3-3). 모든 상태가 동일한 limits."""
+    ax.set_xscale("linear")
+    ax.set_yscale("log")
+    ax.set_xlim(*XLIM)
+    ax.set_ylim(*YLIM)
     ax.set_xticks(DEGREES)
-    for spine in ["top", "right"]:
-        ax.spines[spine].set_visible(False)
-    for spine in ["left", "bottom"]:
-        ax.spines[spine].set_color(MUTED)
-    ax.tick_params(colors=MUTED, labelsize=11)
-    leg = ax.legend(fontsize=15, loc="upper left", frameon=False,
-                    bbox_to_anchor=(0.02, 0.98))
-    for text in leg.get_texts():
-        text.set_color(INK)
-    ax.set_title(title, fontsize=19, color=INK, fontweight="bold", pad=16)
-    return fig, ax
+    ax.set_yticks(YTICKS)
+    ax.set_yticklabels([f"{t:g}" for t in YTICKS])
+    ax.minorticks_off()
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(P.FAINT)
+        ax.spines[side].set_linewidth(1.2)
+    ax.tick_params(colors=P.MUTED, labelsize=9.5, length=3, width=1.1)
+    ax.grid(axis="y", color=P.HAIRLINE, linewidth=1, zorder=0)
+    ax.set_axisbelow(True)
+    ax.set_xlabel("model complexity (polynomial degree)", fontsize=10, color=P.MUTED)
+    ax.set_ylabel("loss (MSE, log scale)", fontsize=10, color=P.MUTED)
 
 
-def render_curves():
-    fig, ax = base_ax("train loss keeps dropping,  val loss is U-shaped")
-    save(fig, "curves")
+def _curves(ax):
+    ax.plot(DEGREES, TRAIN, color=P.PRIMARY, linewidth=2.4, marker="o",
+            markersize=5.2, zorder=4)
+    ax.plot(DEGREES, VAL, color=P.ORANGE, linewidth=2.4, marker="o",
+            markersize=5.2, zorder=4)
+    # 직접 라벨링 — 위치는 세 상태에서 동일(레이아웃 점프 방지)
+    ax.text(1.30, 1.05, "validation", fontsize=10.5, fontweight="bold",
+            color=P.ORANGE, va="center", zorder=6)
+    ax.text(1.30, 0.145, "train", fontsize=10.5, fontweight="bold",
+            color=P.PRIMARY, va="center", zorder=6)
 
 
-def render_sweet_spot():
-    fig, ax = base_ax("appropriate complexity — both train and val are low")
-    y_best = VAL[BEST - 1]
-    ax.axvspan(0.5, BEST + 0.0, color=PRIMARY, alpha=0.06, zorder=0)
-    ax.axvline(BEST, color=PRIMARY, linewidth=1.6, linestyle="--", alpha=0.7, zorder=2)
-    ax.plot(BEST, y_best, marker="o", markersize=15, markerfacecolor="none",
-            markeredgecolor=PRIMARY, markeredgewidth=2.6, zorder=5)
-    ax.annotate(f"sweet spot\ndegree = {BEST}",
-                xy=(BEST, y_best), xytext=(BEST + 1.6, y_best + 0.55),
-                fontsize=16, color=PRIMARY, fontweight="bold",
-                arrowprops=dict(arrowstyle="-|>", color=PRIMARY, lw=2.0))
-    save(fig, "sweet-spot")
+def draw_curves(ax, state):
+    _frame(ax)
+    _curves(ax)
 
 
-def render_overfit():
-    fig, ax = base_ax("overfitting — train keeps dropping but val turns back up")
-    ax.axvspan(BEST, 9.5, color=PRIMARY, alpha=0.06, zorder=0)
-    # 훈련은 계속 내려가고 검증은 다시 올라가는 벌어짐(gap)을 화살표로.
-    d_hi = 9
-    y_tr, y_va = TRAIN[d_hi - 1], VAL[d_hi - 1]
-    ax.annotate("", xy=(d_hi, y_va), xytext=(d_hi, y_tr),
-                arrowprops=dict(arrowstyle="<->", color=INK, lw=1.8), zorder=6)
-    ax.text(d_hi - 0.2, (y_tr + y_va) / 2, "gap\n(overfit)", ha="right",
-            va="center", fontsize=15, color=INK, fontweight="bold")
-    ax.annotate("val rises again",
-                xy=(8.05, VAL[7]), xytext=(5.2, float(VAL.max()) * 0.72),
-                fontsize=16, color=PRIMARY, fontweight="bold",
-                arrowprops=dict(arrowstyle="-|>", color=PRIMARY, lw=2.0))
-    save(fig, "overfit")
+def draw_sweet_spot(ax, state):
+    _frame(ax)
+    ax.axvspan(XLIM[0], BEST, color=P.PRIMARY_SOFT, zorder=0)
+    ax.axvline(BEST, color=P.FAINT, linewidth=1.4, linestyle=(0, (5, 4)), zorder=1)
+    _curves(ax)
+    ax.plot([BEST], [BEST_VAL], linestyle="none", color=P.ACCENT, marker="o",
+            markersize=13, markerfacecolor="none", markeredgecolor=P.ACCENT,
+            markeredgewidth=2.4, zorder=7)
+    ax.annotate(f"sweet spot\ndegree {BEST}, val loss = {BEST_VAL:.3f}",
+                xy=(BEST, BEST_VAL), xytext=(2.55, 2.95),
+                fontsize=10.5, fontweight="bold", color=P.ACCENT, va="top",
+                arrowprops=dict(arrowstyle="-|>", color=P.ACCENT, lw=1.8,
+                                shrinkA=6, shrinkB=10))
 
 
-def save(fig, state):
-    OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{state}.webp", format="webp", bbox_inches="tight",
-                facecolor=CANVAS, dpi=100)
-    plt.close(fig)
-    print(f"rendered {state}.webp")
+def draw_overfit(ax, state):
+    _frame(ax)
+    ax.axvspan(BEST, XLIM[1], color=P.ACCENT_SOFT, zorder=0)
+    ax.axvline(BEST, color=P.FAINT, linewidth=1.4, linestyle=(0, (5, 4)), zorder=1)
+    _curves(ax)
+    # train은 계속 내려가는데 val은 되올라간다 — 그 벌어짐을 세로 화살표 하나로.
+    ax.annotate("", xy=(D_HI, VAL[-1]), xytext=(D_HI, TRAIN[-1]),
+                arrowprops=dict(arrowstyle="<|-|>", color=P.ACCENT, lw=1.8,
+                                shrinkA=3, shrinkB=3), zorder=7)
+    ax.text(D_HI - 0.16, 0.062, f"gap = {GAP_HI:.2f}", ha="right", va="center",
+            fontsize=10.5, fontweight="bold", color=P.ACCENT, zorder=7)
+    ax.annotate("validation turns back up", xy=(8.75, 1.085), xytext=(4.55, 1.05),
+                fontsize=10.5, fontweight="bold", color=P.ACCENT, va="center",
+                arrowprops=dict(arrowstyle="-|>", color=P.ACCENT, lw=1.8,
+                                shrinkA=8, shrinkB=6))
 
 
-if __name__ == "__main__":
-    print(f"train MSE by degree: {np.round(TRAIN, 4)}")
-    print(f"val   MSE by degree: {np.round(VAL, 4)}")
-    print(f"best (min val) degree = {BEST}")
-    render_curves()
-    render_sweet_spot()
-    render_overfit()
+MATH_JS = """
+var VIZMATH=(function(){
+  function bestDegree(degrees,val){
+    var b=0; for(var i=1;i<val.length;i++){ if(val[i]<val[b]) b=i; } return degrees[b];
+  }
+  function bestVal(val){
+    var m=val[0]; for(var i=1;i<val.length;i++){ if(val[i]<m) m=val[i]; } return m;
+  }
+  function gapAt(degrees,train,val,d){
+    var i=degrees.indexOf(d); return val[i]-train[i];
+  }
+  return {bestDegree:bestDegree,bestVal:bestVal,gapAt:gapAt};
+})();
+"""
+
+MATH = {
+    "kind": "numeric",
+    "fixture": {"degrees": DEGREES, "train": TRAIN, "val": VAL},
+    "claims": [
+        # ref 는 JS 전사가 아니라 정의로부터 재유도: "검증 손실을 최소로 만드는 차수"를
+        # (val, degree) 오름차순 정렬의 첫 항으로 독립적으로 구한다.
+        {"id": "best-degree", "shown_as": "degree marked as the sweet spot",
+         "js": "VIZMATH.bestDegree(degrees, val)",
+         "ref": "sorted(zip(val, degrees))[0][1]",
+         "value": BEST, "tol": 1e-9, "in_asset": f"degree {BEST}"},
+        {"id": "best-val", "shown_as": "validation loss at the sweet spot",
+         "js": "VIZMATH.bestVal(val)",
+         "ref": "sorted(val)[0]",
+         "value": BEST_VAL, "tol": 5e-5, "in_asset": f"{BEST_VAL:.3f}"},
+        # gap 의 정의는 같은 차수에서의 (검증 손실 - 훈련 손실). 인덱싱이 아니라
+        # 두 수열을 짝지어 차를 만든 뒤 마지막(최고 차수) 항을 취해 재유도한다.
+        {"id": "gap-highest-degree",
+         "shown_as": "generalization gap at the highest degree",
+         "js": "VIZMATH.gapAt(degrees, train, val, 9)",
+         "ref": "[v - t for v, t in zip(val, train)][-1]",
+         "value": GAP_HI, "tol": 5e-5, "in_asset": f"{GAP_HI:.2f}"},
+    ],
+}
+
+NOTE = ('<math display="inline"><mrow><mi>gap</mi><mo>=</mo>'
+        '<msub><mi>L</mi><mi>val</mi></msub><mo>&#8722;</mo>'
+        '<msub><mi>L</mi><mi>train</mi></msub></mrow></math> &#8212; train loss falls '
+        'monotonically with complexity, so it alone never tells you when to stop. '
+        'The validation curve is U-shaped: the degree at its bottom is the model you keep, '
+        'and everything to the right buys a lower train loss with a wider gap.')
+
+write2d_mpl(
+    OUT,
+    title="Train and validation loss versus model complexity",
+    purpose="train loss falls forever while validation loss is U-shaped; the bottom of that "
+            "U is the model to keep, and past it the gap is overfitting",
+    kicker="overfitting and generalization",
+    h1="Train loss keeps falling - validation loss turns back up",
+    states=[
+        ("curves", "both curves",
+         "Two loss curves against polynomial degree 1 to 9 on a log loss axis. Train loss "
+         "falls from 0.346 to 0.024 without ever rising. Validation loss falls from 0.691 "
+         "to 0.147 at degree 6, then rises again to 1.853 at degree 9.", draw_curves),
+        ("sweet-spot", "sweet spot",
+         "Degrees 1 to 6 are shaded and the validation minimum at degree 6, loss 0.147, is "
+         "ringed: the last point where both train and validation loss are low.",
+         draw_sweet_spot),
+        ("overfit", "overfitting",
+         "Degrees 6 to 9 are shaded. A double arrow at degree 9 spans train loss 0.024 up to "
+         "validation loss 1.853, a gap of 1.83, while the validation curve visibly turns "
+         "back up.", draw_overfit),
+    ],
+    readout=[("best degree", f"{BEST}"),
+             ("lowest val loss", f"{BEST_VAL:.3f}"),
+             (f"gap at degree {D_HI}", f"{GAP_HI:.2f}")],
+    note=NOTE,
+    math=MATH, math_js=MATH_JS, seed=f"numpy default_rng({SEED})",
+    w=7.0, h=3.5,
+)

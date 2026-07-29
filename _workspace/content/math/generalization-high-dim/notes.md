@@ -84,3 +84,14 @@
 ## 2026-07-19 "스스로 확인하기" 섹션 폐지
 
 사용자 결정. 개선본 이관 때 md에서 따라온 `### 스스로 확인하기`(자가 점검 질문 목록)를 전 섹션에서 제거했다. 소제목 블록 + 질문 목록 블록 + 앞선 구분선을 함께 지워 구분선 중복 없이 [본문 → 흔한 오해 → 마무리] 리듬을 유지한다. 개념 본문은 읽기 흐름 중심으로 두고, 확인 문항은 별도 assessment(문항 뱅크) 소관으로 분리한다는 방침.
+
+## 2026-07-27 `overfitting-curves-states` v3.1 이관 (frames → 자체완결 HTML)
+
+레거시 `type:"frames"`(webp 3장) 1건을 v3.1 자체완결 HTML로 이관했다. 나머지 frames 자산은 이번 범위 밖.
+
+- **경로 선택 = C(matplotlib → 토큰화 SVG)** — visualization-standard §2. 학습곡선은 축·눈금·라벨 레이아웃이 본질이라 손좌표 SVG로 재발명하면 품질이 무너진다. `tools/viz/mplsvg.py`의 `write2d_mpl(states=[...])`로 3상태 버튼을 생성.
+- **데이터·상태 보존** — 참 함수 `sin(1.6x)` + N(0, 0.30), 훈련/검증 각 18점, `default_rng(4)`, 차수 1~9 실적합. 상태 3개(`curves` / `sweet-spot` / `overfit`)와 검증 최소 차수 6이 v2와 동일.
+- **표현상 변경 2건(데이터 불변)** — ① y축 로그 눈금: 차수 9의 검증 손실 1.85가 선형 축에서 나머지 구간(0.02~0.7)을 바닥에 뭉개 U자 저점(0.147 vs 이웃 0.207·0.202)이 화면 높이의 3%로 사라졌다. 로그 눈금에서 단조 감소·U자·gap이 모두 읽힌다. ② 색: v2의 train=회색/val=파랑 → DESIGN v3.1 §2 의미색 train=`--viz-primary`. 검증 곡선은 train과 대등한 대비 계열이라 `--viz-orange`(대비 범주)를 썼다 — `--viz-yellow`는 tokens.css가 '보조'로 정의해 주 계열 선에 부적합(백지 대비도 낮음). 강조(accent)는 sweet spot 링·gap 화살표 한 역할로만.
+- **관찰 뒤의 결정** — "훈련 손실만 보고 학습을 더 밀어붙일지"를 판단한다: 훈련 손실은 끝까지 내려가므로 정지 신호가 될 수 없고, 저장할 모델은 검증 곡선 저점(차수 6)이며 그 오른쪽은 gap을 사는 거래다.
+- **레이아웃 점프 방지** — 상태별 제목을 두지 않고(모든 라벨은 버튼·본문 몫) limits·직접 라벨 위치를 3상태 공통으로 고정 → 세 상태 `viewBox` 동일(`0 0 446.653125 238.440781`).
+- **검증** — `mathcheck` exit 0(claims 3: best-degree 6 / best-val 0.147 / gap-at-9 1.83, `ref`는 정렬·zip 차분으로 정의 재유도). 소스 2회 실행 결과 `.html` 바이트 동일. 레거시 렌더러는 `src/overfitting-curves-states.v2-frames.py.bak`으로 보존(DESIGN v3.1 §9), `frames/overfitting-curves-states/*.webp`는 미참조 상태로 잔존.

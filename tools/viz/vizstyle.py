@@ -1,12 +1,14 @@
 """SsenbAI 2D 정적 시각자료 공용 스타일 — DESIGN.md v2 구현(팔레트 2026-07-24 Paper&Ink 통일).
 팔레트·정사각 셀(sq)·저장(save) 헬퍼. 모든 matplotlib viz는 이 모듈을 import해 일관 렌더.
-프레임 안 한글 금지(ASCII·수식 mathtext $...$만) · 각진 형태 · 고대비 굵은 테두리.
+프레임 안 텍스트는 **한국어 기본**(2026-07-28 전환 — 영어 원문은 `L(ko, en)`으로 보존) ·
+각진 형태 · 고대비 굵은 테두리. 수식은 mathtext `$...$`.
 사용: sys.path에 tools/viz 추가 후 `from vizstyle import *`.
 """
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, FancyArrowPatch
 import numpy as np
-plt.rcParams["font.family"]="DejaVu Sans"     # 볼드 지원 · 프레임 내 한글 미사용
+from fonts import L, use_korean_font          # noqa: F401  (자산 소스가 L을 그대로 쓴다)
+use_korean_font()                             # 한글 글리프 폰트 등록(없으면 경고 후 DejaVu)
 plt.rcParams["axes.unicode_minus"]=False
 # Paper & Ink 통일 팔레트 (DESIGN.md v2 §2 — 2026-07-24, HTML·plotly3d와 공용 계열)
 CANVAS="#ffffff"; INK="#37352f"; PRIMARY="#2a6fdb"; PRIMARY_FILL="#e3ecfb"

@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>TITLE (English)</title>
+<!-- Purpose: one sentence — what misconception this corrects. Data: fixed fixture (no randomness). Seed: n/a. -->
+<!-- DESIGN.md v3 §4 자체완결 2D 템플릿. 이 파일을 복사해 저작한다.
+     · :root 토큰 블록은 tokens.css 복사본 — 값 수정 금지(프론트가 iframe 에 주입해 덮어씀)
+     · 자산 안 텍스트는 한국어(2026-07-28 전환) — 라벨은 짧게, 전문 용어는 "정밀도(precision)"처럼 영문 병기.
+       영어 원문은 data-en 속성에 숨겨 보존한다(<text data-en="w small">기울기 작음</text>). 긴 해설은 visual.body_md 몫.
+     · 수치가 하나라도 있으면 viz-math / viz-math-js 블록 필수 → tools/viz/mathcheck.py 통과 -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sw{width:9px;height:9px;display:inline-block;margin-right:4px;border-radius:50%}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+math{font-size:1em}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker">SECTION KICKER</p>
+<h1>Short English headline</h1>
+
+<!-- 다상태일 때만. 정적 도식이면 이 블록 통째로 삭제 -->
+<div class="steps" id="tabs" role="group" aria-label="what the buttons switch"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-primary)"></span>class 1</span>
+  <span><span class="sw" style="background:var(--viz-paper);border:2px solid var(--viz-ink)"></span>class 0</span>
+</div>
+
+<div class="stage">
+  <svg viewBox="0 0 700 360" role="img" aria-label="describe what is drawn, for screen readers">
+    <!-- 축·격자는 hairline/faint, 개념은 primary, 결과·주목은 accent 한 곳 -->
+  </svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">metric</div><div class="v" id="m1">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+
+<!-- ── DESIGN v3 §5 수학 정확도 선언 ─────────────────────────────────────────
+     kind: "numeric"(수치 있음) | "diagram"(순수 도식, claims: [])
+     js  : viz-math-js 만으로 평가 가능한 순수 식(fixture 키가 변수로 주입됨)
+     ref : sympy 로 정의에서 다시 세운 식 — JS 번역이 아니어야 함
+     value   : 자산이 보여 주는 값
+     in_asset: 값이 마크업에 구워져 있으면 true(또는 표시 문자열).
+               JS 가 런타임에 그려 넣는 값이면 false — 파일에는 없기 때문 -->
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": { "x": [1, 2, 3], "y": [2, 4, 6] },
+  "claims": [
+    { "id": "slope",
+      "shown_as": "fitted slope",
+      "js": "VIZMATH.slope(x, y)",
+      "ref": "(len(x)*sum(a*b for a,b in zip(x,y)) - sum(x)*sum(y)) / (len(x)*sum(a*a for a in x) - sum(x)**2)",
+      "value": 2, "tol": 1e-9, "in_asset": false }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 순수 함수만 — DOM 접근 금지(mathcheck 가 node 로 단독 실행한다) */
+var VIZMATH=(function(){
+  function mean(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s/a.length;}
+  function slope(x,y){var mx=mean(x),my=mean(y),n=0,d=0;
+    for(var i=0;i<x.length;i++){n+=(x[i]-mx)*(y[i]-my);d+=(x[i]-mx)*(x[i]-mx);}return n/d;}
+  return {mean:mean,slope:slope};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent);
+  var x=FIX.fixture.x, y=FIX.fixture.y;
+  function fmt(v){return v.toFixed(3);}
+  function render(state){
+    document.getElementById('m1').textContent=fmt(VIZMATH.slope(x,y));
+    document.getElementById('story').textContent='One English sentence about what changed.';
+  }
+  /* 다상태일 때만: step 버튼 생성 */
+  var tabs=document.getElementById('tabs');
+  if(tabs){['state A','state B'].forEach(function(label,i){
+    var b=document.createElement('button');b.textContent=label;b.dataset.i=i;
+    b.setAttribute('aria-pressed',i===0?'true':'false');
+    b.onclick=function(){render(i);
+      tabs.querySelectorAll('button').forEach(function(o){
+        o.setAttribute('aria-pressed',+o.dataset.i===i?'true':'false');});};
+    tabs.appendChild(b);});}
+  render(0);
+})();</script>
+</body></html>

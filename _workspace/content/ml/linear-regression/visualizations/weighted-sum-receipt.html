@@ -1,0 +1,170 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>One prediction as a receipt</title>
+<!-- Purpose: a prediction is a weighted sum of features plus an intercept that is added, not multiplied.
+     Data: fixed fixture x=[300,180,28], w=[0.10,-0.20,0.30], b=50. Seed: n/a.
+     Migrated from frames/weighted-sum-receipt (matplotlib) to DESIGN.md v3 self-contained HTML. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.row{transition:opacity .18s}
+.row-off{opacity:.28}
+.row-hidden{visibility:hidden}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+math{font-size:1em}
+@media (prefers-reduced-motion:reduce){.steps button,.row{transition:none}}
+</style></head><body>
+
+<p class="kicker">line and hyperplane</p>
+<h1>One prediction, read line by line</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="how many terms of the receipt are revealed"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>positive contribution</span>
+  <span><span class="sq" style="background:var(--viz-orange-soft);border:1px solid var(--viz-orange)"></span>negative contribution</span>
+  <span><span class="sq" style="background:var(--viz-paper);border:1px solid var(--viz-ink)"></span>intercept b</span>
+</div>
+
+<div class="stage">
+  <svg viewBox="0 0 700 306" role="img"
+       aria-label="A receipt: cement 300 times 0.10 gives plus 30.0, water 180 times minus 0.20 gives minus 36.0, age 28 times 0.30 gives plus 8.4, intercept b adds 50.0, total 52.4 MPa.">
+    <text x="24" y="16" font-size="13" font-weight="700" fill="var(--viz-ink-70)">feature &#215; coefficient</text>
+    <text x="676" y="16" font-size="13" font-weight="700" fill="var(--viz-ink-70)" text-anchor="end">contribution</text>
+
+    <g class="row" id="r0">
+      <rect x="20" y="26" width="420" height="38" rx="4" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)"/>
+      <rect x="456" y="26" width="220" height="38" rx="4" fill="var(--viz-paper)" stroke="var(--viz-primary)"/>
+      <text x="40" y="50" font-size="16" fill="var(--viz-ink)">cement 300 &#215; +0.10</text>
+      <text x="656" y="52" font-size="20" font-weight="800" text-anchor="end" fill="var(--viz-primary)">+30.0</text>
+    </g>
+    <g class="row" id="r1">
+      <rect x="20" y="72" width="420" height="38" rx="4" fill="var(--viz-orange-soft)" stroke="var(--viz-orange)"/>
+      <rect x="456" y="72" width="220" height="38" rx="4" fill="var(--viz-paper)" stroke="var(--viz-orange)"/>
+      <text x="40" y="96" font-size="16" fill="var(--viz-ink)">water 180 &#215; -0.20</text>
+      <text x="656" y="98" font-size="20" font-weight="800" text-anchor="end" fill="var(--viz-orange)">-36.0</text>
+    </g>
+    <g class="row" id="r2">
+      <rect x="20" y="118" width="420" height="38" rx="4" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)"/>
+      <rect x="456" y="118" width="220" height="38" rx="4" fill="var(--viz-paper)" stroke="var(--viz-primary)"/>
+      <text x="40" y="142" font-size="16" fill="var(--viz-ink)">age 28 &#215; +0.30</text>
+      <text x="656" y="144" font-size="20" font-weight="800" text-anchor="end" fill="var(--viz-primary)">+8.4</text>
+    </g>
+
+    <g id="rb">
+      <rect x="20" y="164" width="420" height="38" rx="4" fill="var(--viz-cream)" stroke="var(--viz-ink)"/>
+      <rect x="456" y="164" width="220" height="38" rx="4" fill="var(--viz-paper)" stroke="var(--viz-ink)"/>
+      <text x="40" y="188" font-size="15" fill="var(--viz-ink)">intercept b &#8212; added, never multiplied</text>
+      <text x="656" y="190" font-size="20" font-weight="800" text-anchor="end" fill="var(--viz-ink)">+50.0</text>
+    </g>
+
+    <g class="row" id="rtot">
+      <line x1="20" y1="214" x2="676" y2="214" stroke="var(--viz-faint)" stroke-dasharray="4 4"/>
+      <rect x="20" y="226" width="656" height="46" rx="4" fill="var(--viz-paper)" stroke="var(--viz-accent)" stroke-width="2.5"/>
+      <text x="44" y="255" font-size="17" font-weight="800" fill="var(--viz-ink)">predicted strength &#375;</text>
+      <text x="652" y="257" font-size="24" font-weight="900" text-anchor="end" fill="var(--viz-accent)">52.4 MPa</text>
+    </g>
+  </svg>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k">terms revealed</div><div class="v" id="m1">-</div></div>
+  <div class="cell"><div class="k">running sum (with b)</div><div class="v" id="m2">-</div></div>
+  <div class="cell"><div class="k">still missing</div><div class="v" id="m3">-</div></div>
+</div>
+
+<p class="note">
+  <math display="inline"><mrow><mover><mi>y</mi><mo>&#94;</mo></mover><mo>=</mo>
+  <munderover><mo>&#8721;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>p</mi></munderover>
+  <msub><mi>w</mi><mi>i</mi></msub><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi></mrow></math>
+  &#8212; <span id="story"></span>
+</p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": { "x": [300, 180, 28], "w": [0.10, -0.20, 0.30], "b": 50 },
+  "claims": [
+    { "id": "contrib-water",
+      "shown_as": "water row contribution",
+      "js": "VIZMATH.contribs(x, w)[1]",
+      "ref": "Matrix(x).multiply_elementwise(Matrix(w))[1]",
+      "value": -36.0, "tol": 1e-9, "in_asset": "-36.0" },
+    { "id": "running-2",
+      "shown_as": "running sum after two terms",
+      "js": "VIZMATH.running(x, w, b, 2)",
+      "ref": "b + sum(Matrix(x).multiply_elementwise(Matrix(w))[:2])",
+      "value": 44.0, "tol": 1e-9, "in_asset": false },
+    { "id": "prediction",
+      "shown_as": "predicted strength 52.4 MPa",
+      "js": "VIZMATH.predict(x, w, b)",
+      "ref": "(Matrix(x).T * Matrix(w))[0] + b",
+      "value": 52.4, "tol": 1e-9, "in_asset": "52.4" }
+  ]
+}</script>
+
+<script id="viz-math-js">/* pure functions only */
+var VIZMATH=(function(){
+  function contribs(x,w){var o=[];for(var i=0;i<x.length;i++)o.push(x[i]*w[i]);return o;}
+  function running(x,w,b,k){var c=contribs(x,w),s=b;for(var i=0;i<k;i++)s+=c[i];return s;}
+  function predict(x,w,b){return running(x,w,b,x.length);}
+  return {contribs:contribs,running:running,predict:predict};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var FIX=JSON.parse(document.getElementById('viz-math').textContent).fixture;
+  var x=FIX.x, w=FIX.w, b=FIX.b, n=x.length;
+  var STATES=[
+    {k:1,label:'1 term',story:'The first term alone already outweighs the intercept.'},
+    {k:2,label:'2 terms',story:'A negative coefficient subtracts — more water pulls the prediction down.'},
+    {k:3,label:'3 terms',story:'All feature contributions are in; only the intercept is left to add.'},
+    {k:3,label:'total',total:true,story:'b is added once, not multiplied by anything, and the receipt closes at 52.4 MPa.'}
+  ];
+  var rows=[document.getElementById('r0'),document.getElementById('r1'),document.getElementById('r2')];
+  function render(i){
+    var st=STATES[i];
+    for(var r=0;r<n;r++) rows[r].classList.toggle('row-off', r>=st.k);
+    document.getElementById('rtot').classList.toggle('row-hidden', !st.total);
+    document.getElementById('m1').textContent=st.k+' / '+n;
+    document.getElementById('m2').textContent=VIZMATH.running(x,w,b,st.k).toFixed(1);
+    document.getElementById('m3').textContent=st.total?'nothing':(n-st.k)+' feature term'+((n-st.k)===1?'':'s');
+    document.getElementById('story').textContent=st.story;
+  }
+  var tabs=document.getElementById('tabs');
+  STATES.forEach(function(s,i){
+    var btn=document.createElement('button');btn.textContent=s.label;btn.dataset.i=i;
+    btn.setAttribute('aria-pressed',i===0?'true':'false');
+    btn.onclick=function(){render(i);
+      tabs.querySelectorAll('button').forEach(function(o){
+        o.setAttribute('aria-pressed',+o.dataset.i===i?'true':'false');});};
+    tabs.appendChild(btn);});
+  render(0);
+})();</script>
+</body></html>
