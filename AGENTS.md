@@ -48,6 +48,20 @@ SsenbAI 기능 개발·기능 추가·버그 수정·부분 재구현에는 `sse
 
 MVP 흐름은 저작 → 스키마·블록 정합 검증 → 에이전트 사전 심사 → 사람 검수 → 발행입니다. 골든 생성·AI 컴파일러 검증은 P-Gate 전에는 수행하지 않습니다. 수학 콘텐츠 작업은 `curriculum-authoring/references/math-track.md`, 프로그래밍·데이터 트랙 작업은 `references/programming-data-track.md`, 문항 작업은 `references/assessment-authoring.md`, 과목별 실습은 대응 `references/subjects/` 가이드를 반드시 읽습니다.
 
+## 콘텐츠 개선 하네스
+
+**목표:** 이미 저작·검수를 통과한 콘텐츠를 개선↔검증 루프로 끌어올립니다. 전 트랙 공통입니다.
+
+**트리거:** 기존 레슨 개선, 분량 압축, 접기 도입, 품질 끌어올리기, 2차 개선, 검증 반려분 수정 요청 시 `ssenbai-refine` 스킬을 사용합니다. 신규 저작은 `ssenbai-content`입니다.
+
+절 단위로 `curriculum-author`(개선) ↔ `refinement-critic`(검증)을 통과할 때까지 반복하며, 두 에이전트는 직접 대화하지 않고 리더가 중계합니다. 검증은 수정 방법을 지시하지 않고 "왜 아쉬운가"의 인과만 진술합니다. 규율 정본은 `content-refinement` 스킬입니다.
+
+**변경 이력:**
+
+| 날짜 | 변경 내용 | 대상 | 사유 |
+|------|----------|------|------|
+| 2026-07-29 | 초기 구성 | `ssenbai-refine`·`content-refinement`·`refinement-critic` | ML 1장 개선에서 검증된 루프·규율을 전 과목 재사용 가능하게 하네스화 |
+
 ## Codex 하네스 관리
 
 - 저장소 스킬: `.agents/skills/`
