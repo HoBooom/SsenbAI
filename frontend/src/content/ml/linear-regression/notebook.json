@@ -2,6 +2,26 @@
   "schema_version": "notebook.v1",
   "cells": [
     {
+      "id": "nb-06-01-intro",
+      "type": "markdown",
+      "source": "## 6.1 실습 — 손으로 쓴 규칙을 가설의 모양으로 옮깁니다\n\n### 상황 — 반장의 종이 규칙을 다음 달까지 코드로 옮겨야 합니다\n\n레미콘 공장 품질팀입니다. 28일 압축강도는 시험체를 눌러 봐야 나오는 숫자인데, 배합을 짜는 자리에서는 그 값을 **미리** 알아야 합니다. 지금은 30년 경력의 반장이 종이에 적어 둔 규칙 하나로 버팁니다 — `강도 ≈ 0.12 × 시멘트 + 10`. 그 반장이 다음 달 퇴직합니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | UCI Concrete Compressive Strength (CC BY 4.0 · DOI `10.24432/C5PK67`) |\n| 실습 fixture | 원본에서 일정 간격으로 고정한 5행·8행. 손으로 따라갈 수 있는 크기입니다 |\n| 열 | `cement`·`water`(kg/m³) · `age`(day) · `strength`(MPa) |\n| 결측 | 없습니다. 이 절에서 다룰 문제가 아닙니다 |\n| 지금 규칙 | `0.12 × cement + 10` — 출처는 경험이고 문서가 없습니다 |\n| 마감 | 다음 배합 심의 전까지 |\n\n**요청** — \"반장 규칙을 일단 그대로 코드로 옮겨 주세요. 그다음에 **그 두 숫자를 데이터가 정하게** 바꾸면 무엇이 달라지는지 같은 화면에서 보여 주세요. 시멘트뿐 아니라 물과 재령도 같이 봤으면 합니다.\"\n\n아래 두 셀은 예측식의 **모양**은 그대로 두고 **숫자를 정하는 주체만** 바꿉니다."
+    },
+    {
+      "id": "nb-06-01-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"이왕 만드는 김에 제일 좋은 모델을 쓰자\"는 말이 먼저 나왔습니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 반장 규칙을 상수로 굳힙니다 | 오늘 당장 돌아가고 코드는 두 줄입니다. 대신 근거를 물으면 답이 \"경험\"뿐이라, 틀렸을 때 어디를 고칠지 알 수 없습니다 |\n| ② 시멘트 구간별 평균표(lookup table)를 만듭니다 | **부분적으로만 맞습니다.** 구간 안에서 물·재령을 구분하지 못하고, 관측이 없는 구간은 빈칸입니다. 칸을 잘게 쪼갤수록 칸마다의 근거 행 수가 줄어듭니다 |\n| ③ 처음부터 트리 앙상블을 씁니다 | 점수는 이 중 가장 잘 나올 가능성이 큽니다. 대신 \"이 배합을 이렇게 바꾸면 예측이 이만큼 움직인다\"를 심의 자리에서 말할 수 없고, 잘했는지 판정해 줄 기준선도 아직 없습니다 |\n| ④ 입력 × 계수의 합 + 절편 | 반장 규칙과 **같은 모양**이라 옮겨 담기 쉽고, 재료가 늘어도 항이 하나 늘 뿐입니다. 대신 휘어짐을 표현하지 못합니다 |\n\n**①을 기준선으로 등록해 두고 ④를 고릅니다.** ①은 버리는 것이 아니라 비교 대상으로 남기는 것입니다 — 6.2에서 `cement_rule`이라는 이름으로 실제로 다시 채점합니다. ③은 나쁜 선택지라서가 아니라 **순서가 아직 아니라서** 미룹니다. 지금 필요한 것은 최고 점수가 아니라 심의 자리에서 말할 수 있는 문장이고, 그 점수를 판정해 줄 기준선조차 없습니다.\n\n②를 완전히 버리지 않은 이유도 있습니다. 관계가 구간마다 완전히 다른 성격이라면 구간표가 더 정직할 때가 있습니다. 다만 그때도 **구간 경계를 누가 무슨 근거로 정했는지**가 남아야 하고, 그 기록은 계수 하나를 남기는 것보다 비쌉니다.\n\n④를 고르면서 치르는 값은 미리 적어 둡니다. 이 모양은 휘어짐을 표현하지 못합니다 — 재령과 강도의 관계가 실제로 그런 모양인지는 6.4에서 잔차로 확인합니다. 그리고 계수가 읽기 쉽다는 것이 곧 **인과로 읽어도 된다는 뜻은 아닙니다** — 그 경계는 6.5에서 다룹니다."
+    },
+    {
+      "id": "nb-06-01-structure",
+      "type": "markdown",
+      "source": "### 구조 — 계수보다 먼저 고정되는 것은 열 순서입니다\n\n이 절의 폴더에서 눈여겨볼 것은 `feature_order.yaml`이 **모델 파일보다 위에** 있다는 점입니다. 계수는 학습 때마다 바뀌지만, 계수가 어느 열의 것인지는 바뀌면 안 됩니다.\n\n```text\nproject/\n├─ contracts/feature_order.yaml\n│     order: [cement, water, age]      # 이 목록이 계수 순서의 정본입니다\n│     units: {cement: kg/m3, water: kg/m3, age: day}\n├─ src/\n│   ├─ hypothesis.py           # 예측식 한 줄. 계수를 여기서 정하지 않습니다\n│   └─ train.py                # 계수를 정하는 유일한 파일\n└─ artifacts/2026-07-31/\n    ├─ model.joblib\n    └─ coefficients.json        # feature 이름과 계수를 **짝으로** 저장합니다\n```\n\n`src/checks/`가 이 트리에 없는 것은 빠뜨린 것이 아닙니다. 이 절에서 검사를 만들지 않기로 한 판단이 다음 셀에 있고, 그 검사가 실제로 놓이는 자리는 6.7의 `checks/release_gate.py`입니다.\n\n값이 지나는 길입니다.\n\n```text\n배합 표 ──► [열 이름·순서 확인] ──► X (n, 3) ──► w·x + b ──► 예측 (n,)\n                    │\n                    └─ 지금 이 칸을 채우는 것은 사람의 눈입니다.\n                       shape만 맞으면 물 값이 시멘트 계수와 곱해진 채 통과합니다\n```\n\n`coefficients.json`에 배열이 아니라 **이름과 값의 짝**을 저장하는 이유는 하나입니다. 다음 분기에 재료가 하나 추가되는 순간, 저장된 배열의 2번이 어제와 다른 재료가 되기 때문입니다."
+    },
+    {
+      "id": "nb-06-01-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 열 순서·단위·출력 형태를 문면에 박습니다\n\n이 단계의 프롬프트가 반드시 실어야 하는 것은 모델 이름이 아니라 **열 순서·단위·출력 형태** 셋입니다. 이 셋이 없으면 도구는 `df.values`를 그대로 넘기고 계수를 이름 없는 배열로 찍습니다. 실행은 성공하고 숫자도 그럴듯합니다.\n\n```text\n콘크리트 배합 표에서 28일 압축강도를 예측하는 선형 회귀 코드를 작성해 주세요.\n\n- 입력 열과 순서: [cement, water, age] 로 고정합니다. 단위는 kg/m3, kg/m3, day 입니다.\n- 타깃: strength (MPa)\n- 이 단계에서는 분할·규제·튜닝을 하지 않습니다. 가설의 모양과 계약만 확인합니다.\n\n요구\n- 계수를 feature 이름과 짝지은 표로 먼저 출력합니다.\n- intercept 와 train RMSE 를 따로 출력합니다.\n- 첫 행의 예측값 하나를 출력해 손 계산과 대조할 수 있게 합니다.\n\n금지\n- 타깃 열을 입력에 포함하지 않습니다.\n- 계수를 이름 없는 배열로만 출력하지 않습니다.\n- intercept 를 '시멘트가 0일 때의 강도'라고 설명하지 않습니다.\n```\n\n### 이 단계는 작업 기록을 남기지 않습니다\n\n이 절이 정한 것은 하나입니다 — **계수가 어느 열의 것인가.** 그리고 그 결정은 이미 `contracts/feature_order.yaml`의 `order: [cement, water, age]` 한 줄이 통째로 들고 있습니다. 같은 말을 `docs/` 아래 `.md`로 한 번 더 적으면, 두 곳이 갈리는 날 어느 쪽이 정본인지 아무도 모릅니다. 위 구조 트리에 `docs/` 경로가 없는 것은 빠뜨린 것이 아닙니다.\n\n기록으로도 검사로도 남기지 않기로 한 것 하나만 적어 둡니다. 지금 이 답안에 걸 수 있는 대조는 \"학습 입력의 열 이름·순서가 계약과 같은가\" 하나인데, 아래 실습 ②의 `X`는 `rows[:, :3]`으로 잘라 낸 이름 없는 `ndarray`라 그 대조가 통과도 실패도 아닌 예외로 끝납니다.\n\n```text\nAttributeError: 'numpy.ndarray' object has no attribute 'columns'\n```\n\n여기서 검사를 무르게 고쳐 `shape`만 보게 만들면 더 나쁩니다. `assert X.shape == (n, 3)`은 **열이 섞여도 통과합니다** — 이 절이 경고하는 바로 그 상태입니다. 아무것도 막지 못하는 검사가 리포트에 초록불로 올라가면 다음 사람에게는 \"열 순서를 확인했다\"는 뜻으로 읽힙니다. 그 자리는 문서도 검사도 아닌 아래 실수 표의 둘째 줄이 맡습니다.\n\n이름 붙은 입력이 실제로 등장하는 곳은 6.7 실습 ②입니다. 요청을 `DataFrame`으로 받는 순간 대조할 대상이 생기므로, 이 결정이 문서로 남을 값을 갖는 것도 그때입니다. 다만 미리 밝혀 둘 것이 있습니다 — 6.7에서 확인하게 되듯 **이름 대조만으로도 충분하지 않습니다.**\n\n**아래 셀** — 반장의 손 규칙 `w = 0.12`·`b = 10.0`을 그대로 코드로 옮겨 시멘트 5행에 적용하고, 다섯 예측값과 입력·출력 shape를 두 줄로 찍습니다."
+    },
+    {
       "id": "ml-04-01-line-hypothesis",
       "type": "code",
       "intentional_error": false,
@@ -12,7 +32,7 @@
           "role": "scratch",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\n# UCI Concrete 원본 행 1, 45, 90, 135, 179의 cement 값입니다.\ncement = np.array([540.0, 427.5, 439.0, 362.6, 286.3])\nw = 0.12\nb = 10.0\nprediction = w * cement + b\n\nprint(\"pred\", np.round(prediction, 2).tolist())\nprint(\"shape\", (len(cement), 1), \"->\", prediction.shape)",
+              "full_solution": "import numpy as np\n\n# 현장 반장이 종이에 쓰던 규칙을 그대로 코드로 옮깁니다.\n# UCI Concrete 원본 행 1, 45, 90, 135, 179의 cement 값입니다.\ncement = np.array([540.0, 427.5, 439.0, 362.6, 286.3])\n\n# 이 두 숫자는 학습한 값이 아니라 사람이 정한 값입니다.\n# 이 절이 정하는 것은 숫자가 아니라 예측의 '모양'입니다.\nw = 0.12\nb = 10.0\n\n# 한 행의 예측 = 입력 x 계수 + 절편. 다섯 행을 넣으면 다섯 예측이 나옵니다.\nprediction = w * cement + b\n\n# shape는 계약입니다 — 5행을 넣었으니 5개가 나와야 합니다.\nprint(\"pred\", np.round(prediction, 2).tolist())\nprint(\"shape\", (len(cement), 1), \"->\", prediction.shape)",
               "slots": [
                 {
                   "id": "s1",
@@ -35,6 +55,12 @@
                 ]
               },
               "static_output": "pred [74.8, 61.3, 62.68, 53.51, 44.36]\nshape (5, 1) -> (5,)",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "pred [74.8, 61.3, 62.68, 53.51, 44.36]\nshape (5, 1) -> (5,)\n"
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "한 행의 예측은 w*x+b이며, 다섯 입력은 다섯 예측을 만듭니다."
@@ -43,6 +69,11 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-01-bridge",
+      "type": "markdown",
+      "source": "### 숫자를 정하는 주체만 바꿉니다\n\n위 셀에서 손 규칙은 제 일을 했습니다 — 다섯 행에 `[74.8, 61.3, 62.68, 53.51, 44.36]`을 냈고 shape도 `(5,)`로 맞았습니다. 그런데 이 다섯 숫자를 만든 것은 데이터가 아니라 `w = 0.12`와 `b = 10.0` 두 줄입니다. 왜 0.12냐고 물으면 답이 없습니다.\n\n이제 그 두 줄만 빼고 나머지는 그대로 둡니다. 재료도 셋으로 늘립니다 — 모양이 같으므로 항이 두 개 늘 뿐입니다.\n\n다음 셀에서 볼 것은 예측값이 아니라 **`coef` 세 개가 열 이름과 어떻게 짝지어 나오는가**입니다. `water`의 계수가 음수로 나오는데, 그 부호가 곧 \"물이 늘면 예측 강도가 내려간다\"는 업무 문장이 됩니다. 다만 그 문장을 어디까지 말해도 되는지는 6.5의 주제입니다.\n\n행이 5개에서 8개로, 특징이 1개에서 3개로 바뀌므로 위 셀의 숫자와 아래 셀의 숫자를 직접 견주지는 마십시오.\n\n**아래 셀** — 같은 예측식에 `cement`·`water`·`age` 세 열 8행을 넣고 `LinearRegression`이 두 숫자를 대신 정하게 한 뒤, 계수를 열 이름과 짝지은 표·절편·train RMSE·첫 행 예측을 차례로 찍습니다."
     },
     {
       "id": "ml-04-01-hyperplane-fit",
@@ -55,7 +86,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_squared_error\n\n# UCI 원본 행 1,45,90,135,179,224,269,314: cement, water, age, strength\nrows = np.array([\n    [540.0, 162.0, 28, 79.986111],\n    [427.5, 228.0, 90, 41.542997],\n    [439.0, 186.0, 3, 39.300132],\n    [362.6, 164.9, 28, 71.298713],\n    [286.3, 144.7, 91, 76.800732],\n    [166.09, 176.46, 100, 33.543007],\n    [212.0, 159.0, 100, 47.815161],\n    [295.71, 171.54, 100, 52.041648],\n])\nX, y = rows[:, :3], rows[:, 3]\nmodel = LinearRegression().fit(X, y)\nprediction = model.predict(X)\n\nprint(\"coef\", np.round(model.coef_, 4).tolist())\nprint(\"intercept\", f\"{model.intercept_:.4f}\")\nprint(\"train_rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.4f}\")\nprint(\"row1_pred\", f\"{prediction[0]:.4f}\")",
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_squared_error\n\nfeatures = [\"cement\", \"water\", \"age\"]\n# UCI 원본 행 1,45,90,135,179,224,269,314: cement, water, age, strength\nrows = np.array([\n    [540.0, 162.0, 28, 79.986111],\n    [427.5, 228.0, 90, 41.542997],\n    [439.0, 186.0, 3, 39.300132],\n    [362.6, 164.9, 28, 71.298713],\n    [286.3, 144.7, 91, 76.800732],\n    [166.09, 176.46, 100, 33.543007],\n    [212.0, 159.0, 100, 47.815161],\n    [295.71, 171.54, 100, 52.041648],\n])\n# 앞 세 열이 입력, 마지막 열이 타깃입니다.\n# 이 한 줄이 열 순서를 확정하고, 그 순서가 그대로 계수 순서가 됩니다.\nX, y = rows[:, :3], rows[:, 3]\n\n# 손 규칙과 달라진 것은 하나뿐입니다 — 숫자를 사람이 아니라 데이터가 고릅니다.\nmodel = LinearRegression().fit(X, y)\nprediction = model.predict(X)\n\n# 계수는 이름과 짝지어 찍습니다. 배열만 찍으면 순서를 기억에 의존하게 됩니다.\ncoef_table = pd.DataFrame({\"feature\": features, \"coef\": np.round(model.coef_, 4)})\nprint(coef_table.to_string(index=False))\nprint(\"intercept\", f\"{model.intercept_:.4f}\")\nprint(\"train_rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.4f}\")\nprint(\"row1_pred\", f\"{prediction[0]:.4f}\")",
               "slots": [
                 {
                   "id": "s1",
@@ -67,17 +98,49 @@
                 },
                 {
                   "id": "s3",
-                  "answer": "print(\"coef\", np.round(model.coef_, 4).tolist())\nprint(\"intercept\", f\"{model.intercept_:.4f}\")\nprint(\"train_rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.4f}\")\nprint(\"row1_pred\", f\"{prediction[0]:.4f}\")"
+                  "answer": "coef_table = pd.DataFrame({\"feature\": features, \"coef\": np.round(model.coef_, 4)})\nprint(coef_table.to_string(index=False))\nprint(\"intercept\", f\"{model.intercept_:.4f}\")\nprint(\"train_rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.4f}\")\nprint(\"row1_pred\", f\"{prediction[0]:.4f}\")"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "X, y = rows[:, :3], rows[:, 3]",
                   "model = LinearRegression().fit(X, y)\nprediction = model.predict(X)",
-                  "print(\"coef\", np.round(model.coef_, 4).tolist())\nprint(\"intercept\", f\"{model.intercept_:.4f}\")\nprint(\"train_rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.4f}\")\nprint(\"row1_pred\", f\"{prediction[0]:.4f}\")"
+                  "coef_table = pd.DataFrame({\"feature\": features, \"coef\": np.round(model.coef_, 4)})\nprint(coef_table.to_string(index=False))\nprint(\"intercept\", f\"{model.intercept_:.4f}\")\nprint(\"train_rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.4f}\")\nprint(\"row1_pred\", f\"{prediction[0]:.4f}\")"
                 ]
               },
-              "static_output": "coef [0.1435, -0.6594, 0.2016]\nintercept 107.5126\ntrain_rmse 7.3089\nrow1_pred 83.8235",
+              "static_output": "feature    coef\n cement  0.1435\n  water -0.6594\n    age  0.2016\nintercept 107.5126\ntrain_rmse 7.3089\nrow1_pred 83.8235",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "feature",
+                    "coef"
+                  ],
+                  "rows": [
+                    [
+                      "cement",
+                      0.1435
+                    ],
+                    [
+                      "water",
+                      -0.6594
+                    ],
+                    [
+                      "age",
+                      0.2016
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64"
+                  ],
+                  "caption": "계수는 열 이름과 짝으로만 읽을 수 있습니다 — water의 음수 부호가 곧 업무 문장입니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "intercept 107.5126\ntrain_rmse 7.3089\nrow1_pred 83.8235\n"
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "sklearn이 계수를 학습하며, 이 셀은 학습 메커니즘을 다시 구현하지 않습니다."
@@ -86,6 +149,36 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-01-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**실습 ②에서 위험을 지는 줄은 둘입니다.**\n\n- `X, y = rows[:, :3], rows[:, 3]` — 이 한 줄이 두 가지를 동시에 정합니다. 앞 세 열이 어떤 순서인지, 그리고 마지막 열이 입력에 남지 않았는지입니다. `:3`이 `:4`가 되면 타깃이 입력으로 들어가고, `rows` 배열의 열 순서가 바뀌면 위쪽의 `features` 목록과 소리 없이 어긋납니다.\n- `coef_table = pd.DataFrame({\"feature\": features, \"coef\": np.round(model.coef_, 4)})` — `features`는 따로 선언된 파이썬 리스트일 뿐 `X`에 붙어 있지 않습니다. 두 목록이 자리로만 맞춰져 있어서, 한쪽만 바뀌어도 표는 여전히 예쁘게 출력됩니다.\n\n**출력에서 판정을 내려 주는 것은 `train_rmse 7.3089`입니다.** 이 값이 0에 가깝게 나왔다면 타깃이 입력에 남은 것입니다 — 위 `:3`이 `:4`가 된 상태에서 실제로 그렇게 됩니다. `7.3089`는 \"강도를 평균 7 MPa쯤 틀린다\"는 뜻이고, 8행짜리 fixture에서 나올 만한 크기입니다.\n\n두 번째로 볼 것은 **`water`의 계수 `-0.6594`가 음수라는 점**입니다. 부호가 양수로 나왔다면 열이 섞였을 가능성을 먼저 의심합니다. 다만 부호가 맞다는 것이 열 순서가 맞다는 증명은 아닙니다 — `cement 0.1435`와 `age 0.2016`은 둘 다 양수라 서로 바뀌어도 표는 그대로 그럴듯합니다.\n\n세 번째는 손으로 대조할 수 있는 값입니다. `row1_pred 83.8235`는 첫 행 `[540, 162, 28]`에 표의 계수를 그대로 곱해 더한 값입니다.\n\n```text\n0.1435×540 + (-0.6594)×162 + 0.2016×28 + 107.5126 = 83.82\n```\n\n이 계산이 맞아떨어진다는 것은 **표에 찍힌 계수와 예측을 만든 계수가 같은 것**이라는 확인입니다. 표를 만들면서 다른 모델의 `coef_`를 가져오는 사고는 이 한 번의 곱셈으로 걸립니다.\n\n실습 ①에서 볼 것은 마지막 줄 `shape (5, 1) -> (5,)` 하나입니다. 5행을 넣어 5개가 나왔다는 확인이고, 이 줄이 있어야 예측 하나만 스칼라로 돌아온 경우를 눈으로 잡습니다. 다만 이 줄은 **개수만** 봅니다 — 어느 값이 어느 행의 것인지는 묻지 않습니다.\n\n이 절에는 `-tuning` 셀을 두지 않았습니다. 실습 ①의 `w`와 `b`는 절이 스스로 \"학습한 값이 아니라 사람이 정한 값\"이라고 적어 둔 자리라, 0.10·0.12·0.14로 옮기면 다섯 예측이 함께 움직이지만 **셋 중 어느 줄이 나은지 재 줄 `y`가 이 셀에 없습니다.** 실습 ②로 넘어가면 학습 인자가 `fit_intercept` 하나뿐인데, 이 값을 끄면 train_rmse가 7.3089에서 14.8650으로 두 배가 되고 `water` 계수가 -0.6594에서 -0.2694로 성격까지 바뀝니다. 크게·작게가 있는 눈금이 아니라 절편이 0인 데이터인지 아닌지가 정하는 값이고, 이 데이터의 절편은 107.5126입니다. 돌려서 고를 자리가 없는 절이라는 뜻이고, 여기서 정하는 것은 애초에 숫자가 아니라 예측의 모양입니다. (재현 `outputs/tuning/06-01.py`)\n"
+    },
+    {
+      "id": "nb-06-01-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 열 순서를 기억에 맡김 | `X = df[[\"water\", \"cement\", \"age\"]].values` 뒤 `model.coef_[0]`을 시멘트 계수로 보고 | **오류가 없습니다.** 부호가 뒤집힌 계수가 그대로 보고서에 실립니다 |\n| shape만 검사 | `assert X.shape == (n, 3)` | 열이 섞여도 통과합니다. 위 실습 ②의 `X`가 정확히 이 상태입니다 |\n| 계수를 이름 없이 저장 | `json.dump(model.coef_.tolist(), f)` | 재료가 하나 늘어난 날, 저장된 배열의 2번이 무엇인지 알 방법이 없습니다 |\n| 절편을 물리량으로 해석 | `print(f\"시멘트 0일 때 강도 {model.intercept_:.1f}\")` | 시멘트 0인 행이 데이터에 없습니다. 외삽값이 사실처럼 보고됩니다 |\n| 타깃 열이 입력에 남음 | `X = rows[:, :4]` — 마지막 열이 `strength` | train RMSE가 0에 가깝게 나옵니다. 이 실수는 **유일하게 숫자가 비명을 지릅니다** |\n\n두 번째가 이 절에서 가장 조용하고, 위 프롬프트 셀이 검사를 만들지 않기로 한 이유가 정확히 그 줄입니다.\n\n마지막으로, 검사를 만들든 만들지 않든 코드가 대신해 주지 않는 자리를 적어 둡니다. **어떤 재료를 입력에 넣을지는 코드가 판단하지 못합니다.** 배합 심의 자리에서 사람이 정하고, 기록이 나중에 할 수 있는 일은 그 결정이 그 뒤로 조용히 바뀌지 않았다는 사실을 지키는 것뿐입니다."
+    },
+    {
+      "id": "nb-06-02-intro",
+      "type": "markdown",
+      "source": "## 6.2 실습 — 틀린 정도를 숫자 하나로 모으고, 비교할 선을 세웁니다\n\n### 상황 — \"그래서 이 예측, 얼마나 맞습니까\"\n\n6.1에서 만든 예측을 다섯 건 뽑아 보고서에 붙였습니다. 실제 강도와 예측이 나란히 적힌 표를 보고 옆자리에서 묻습니다. \"그래서 이거 얼마나 맞는 겁니까?\" 화면에는 숫자 열 개가 있을 뿐입니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 앞 절과 같은 UCI Concrete |\n| 실습 ① fixture | 5행. 실제 강도와 **보고서에 실린 고정 예측** `[72, 45, 44, 68, 70]` |\n| 실습 ② fixture | 10행. 실제 강도와 `cement` 열 |\n| 예측 | 이 절에서는 모델을 학습하지 않습니다. 자를 만드는 것이 목적입니다 |\n| 업무 비용 | 강도를 **낮게** 예측하면 재시험, **높게** 예측하면 구조 위험입니다 |\n\n**요청** — \"숫자 하나로 정리해 주세요. 그런데 그 숫자가 좋은 건지 나쁜 건지도 같이 말해 주셔야 합니다. **무엇과 비교한 값입니까?**\"\n\n두 번째 문장이 이 절의 절반입니다. 아래 두 셀은 자를 만드는 일과 **비교할 선을 세우는 일**을 나눠서 합니다."
+    },
+    {
+      "id": "nb-06-02-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"틀린 걸 다 더하면 되지 않나\"에서 출발했습니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 잔차를 그대로 더합니다 | 가장 단순하고 부호도 살아 있습니다. 대신 $+8$과 $-8$이 0이 됩니다 — 두 건 다 8 MPa씩 틀렸는데 완벽하다고 보고하게 됩니다 |\n| ② 절댓값의 평균(MAE)만 씁니다 | **부분적으로만 맞습니다.** 실제로 **함께 보고합니다** — \"평균 몇 MPa 틀렸는가\"를 가장 정직하게 말해 주는 값입니다. 다만 강도 미달이 구조 위험인 이 업무에서는 큰 실패를 더 무겁게 세는 자가 학습 목표로 필요합니다 |\n| ③ 최대 오차(worst case)를 씁니다 | 안전 관점에서 가장 보수적이고 현장 감각과도 맞습니다. 대신 한 행이 전체 판단을 지배해 후보끼리 견주는 데 못 씁니다 |\n| ④ 학습은 MSE, 보고는 RMSE·MAE | 상쇄가 막히고 큰 오차가 더 크게 세어지며 보고 단위가 MPa로 돌아옵니다. 대신 제곱이라 극단값에 약합니다 |\n\n**②를 함께 보고하기로 하고 ④를 고릅니다.** ③은 버리는 대신 관심사를 옮깁니다 — \"최악이 얼마나 나쁜가\"는 6.7의 구간과 coverage가 답합니다. ①만 이 업무에서 쓸 수 없습니다.\n\n④를 고르면서 치르는 값이 분명히 있습니다. 제곱은 **극단값에 약합니다.** 잔차 20은 잔차 2보다 제곱오차가 100배입니다. 그래서 극단값이 보이면 순서를 지킵니다 — 먼저 원본 데이터 품질을 확인하고, 실제로 존재하는 희귀 사례로 확인되면 그때 MAE·Huber·분위수 손실을 검토합니다. **손실 함수를 먼저 바꾸는 것은 순서가 틀렸습니다.**\n\n용어 하나를 여기서 붙여 둡니다. **MSE는 자이고, 그 자의 값이 가장 작아지도록 계수를 고르는 규칙이 최소제곱(least squares)입니다.** 이 절은 자를 만들고 비교할 선을 세우는 데까지만 갑니다 — 그 자를 실제로 최소로 만드는 선을 찾는 일은 6.3의 경사하강과 `LinearRegression`이 맡습니다. 아래 두 셀이 모델을 학습하지 않고 고정 예측과 기준선만 채점하는 이유가 이것입니다.\n\n기준선을 함께 세우는 것도 이 자리의 결정입니다. \"RMSE 5.567\"은 그 자체로는 좋지도 나쁘지도 않습니다. 비교 대상 없이 보고된 점수는 판단 근거가 아니라 그냥 숫자입니다."
+    },
+    {
+      "id": "nb-06-02-structure",
+      "type": "markdown",
+      "source": "### 구조 — 손실과 지표는 서로 다른 레일에 놓습니다\n\n이 절의 폴더에서 특별한 것은 **baseline이 실험 결과가 아니라 등록된 자산**이라는 점입니다. 매번 노트북에서 즉석으로 만들면 프로젝트가 커질수록 \"그때 그 평균 기준선이 뭐였죠\"라는 질문에 답할 수 없게 됩니다.\n\n```text\nproject/\n├─ configs/metrics.yaml\n│     train_loss:  mse            # 최적화가 줄이는 것\n│     report:      [rmse, mae]    # 사람이 읽는 것\n│     rounding:    at_report_only # 반올림은 보고 직전에 한 번만\n├─ baselines/\n│   ├─ mean.json          # 입력을 보지 않는 기준선\n│   └─ cement_rule.json   # 6.1의 손 규칙. 근거와 함께 보관합니다\n├─ src/\n│   ├─ metrics.py         # 지표 함수는 여기 하나뿐입니다\n│   └─ checks/baseline_gate.py\n├─ docs/decisions/scorecard-baselines.md   # 점수를 무엇과 견줬는지가 여기 남습니다\n└─ reports/2026-07-31/scorecard.csv\n```\n\n두 레일이 어떻게 갈리는지가 이 절의 그림입니다.\n\n```text\n학습 레일:  train 행 ──► MSE ──► 계수 갱신          (줄이는 것이 목적)\n보고 레일:  평가 행  ──► RMSE·MAE ──► scorecard     (판단의 근거)\n                              ▲\n        같은 행 위에서 두 레일을 돌리면 ──┘  일반화를 낙관하게 됩니다\n```\n\n`rounding: at_report_only`가 정책 파일에 있는 이유가 있습니다. 반올림을 지표 계산 **앞**에서 하면 같은 모델이 사람마다 다른 점수를 받고, 그 차이는 diff에 남지 않습니다."
+    },
+    {
+      "id": "nb-06-02-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 비교 대상과 반올림 시점을 빠뜨리지 않습니다\n\n지표 프롬프트에서 빠지기 쉬운 것은 **비교 대상**과 **반올림 시점**입니다. 이 둘이 없으면 도구는 점수 하나만 예쁘게 찍고, 그 점수가 평균 예측보다 나쁘다는 사실은 화면에 나오지 않습니다.\n\n```text\n콘크리트 강도 예측의 오차 지표를 계산하는 코드를 작성해 주세요.\n\n- 잔차는 y - prediction 으로 정의하고 부호를 유지한 채 먼저 출력합니다.\n- 학습 손실은 MSE, 보고 지표는 RMSE 와 MAE 로 나눠 계산합니다.\n- 같은 y 위에서 baseline 두 개(평균 예측 / 상수 규칙)를 함께 계산합니다.\n- 반올림은 출력 직전에만 하고, 지표 계산 전에는 하지 않습니다.\n\n요구\n- 잔차 / 제곱오차 / MSE / RMSE 를 순서대로 출력합니다.\n- baseline 별 MAE·RMSE 를 한 표로 출력합니다.\n- 모델이 평균 baseline 보다 나쁘면 그 사실을 그대로 출력합니다.\n\n금지\n- 지표를 하나만 출력하지 않습니다.\n- MSE 를 MPa 단위로 설명하지 않습니다(단위는 MPa^2 입니다).\n- 서로 다른 행 수에서 잰 지표를 같은 표에 나란히 놓지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n이 절이 만든 것은 모델이 아니라 **판정 방법**입니다. 그리고 판정 방법은 코드에 흔적을 거의 남기지 않습니다 — 두 달 뒤 저장소를 여는 사람에게 보이는 것은 `metrics.py`의 함수 몇 개와 성적표에 적힌 점수 하나이고, 그 점수를 무엇과 견줬는지는 어디에도 없습니다. `docs/decisions/scorecard-baselines.md`가 그 자리를 채웁니다. 다섯 항목 중 무게는 **하지 말아야 할 것**에 실립니다 — 이 절에서 되돌리기 가장 쉬운 것이 \"졌다\"는 줄이기 때문입니다.\n\n```markdown\n# 강도 예측 성적표·기준선 — 2026-07-31\n\n## 상황\n- 실습 ① 5행: 실제 강도 + 보고서에 이미 실린 고정 예측. 실습 ② 10행: 실제 강도 + cement.\n- 이 단계에서는 모델을 학습하지 않습니다. 자를 만들고 비교할 선을 세우는 것이 전부입니다.\n- 업무 비용이 비대칭입니다 — 낮게 예측하면 재시험, 높게 예측하면 구조 위험.\n\n## 실험 과정\n1. 잔차를 부호째 먼저 출력 [7.986, -3.457, -4.7, 3.299, 6.801] -> MSE 30.990 -> RMSE 5.567\n2. 같은 10행 위에 기준선 둘(mean / cement_rule)을 세워 MAE·RMSE 를 한 표로\n3. mean RMSE 15.618 · cement_rule 17.847 — 6.1 에서 옮겨 적은 손 규칙이 평균 예측에 집니다\n4. 두 기준선을 한 루프 안에서 같은 y 에 넘겨 표를 만들었습니다. 따로 계산해 표에 옮겨 적는\n   방식이면 서로 다른 행에서 잰 값이 한 표에 놓여도 아무 표시가 나지 않습니다.\n5. 실습 ① 은 5행, 실습 ② 는 10행이라 두 셀의 점수는 같은 자가 아닙니다. 나란히 읽지 않도록\n   두 셀 사이 설명에 경고를 적었습니다.\n\n## 후보에 있던 것\n잔차를 그대로 합산 / MAE 단독 / 최대 오차(worst case) / 학습은 MSE·보고는 RMSE+MAE\n\n## 고른 것과 그 이유\n- 학습 손실은 MSE, 보고는 RMSE 와 MAE 병기. 상쇄가 막히고 보고 단위가 MPa 로 돌아옵니다.\n- 최대 오차는 버린 것이 아니라 관심사를 옮긴 것입니다. \"최악이 얼마나 나쁜가\"는 6.7 의\n  구간과 coverage 가 답합니다.\n- 기준선을 baselines/mean.json · baselines/cement_rule.json 으로 등록합니다. 노트북에서 매번\n  즉석으로 만들면 두 달 뒤 \"그때 기준선이 얼마였습니까\"에 답할 수 없습니다.\n- 치르는 값: 제곱이라 극단값에 약합니다. 극단값이 보이면 손실 함수보다 원본 데이터 품질을\n  먼저 보고, 실제로 존재하는 희귀 사례로 확인된 뒤에 MAE·Huber·분위수 손실을 검토합니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **cement_rule 이 mean 에 졌다는 줄을 성적표에서 지우지 않습니다.** 이 표가 존재하는 이유가\n  그 줄이고, 지우면 남는 것은 비교 대상 없는 점수 하나입니다.\n- 모델 점수와 기준선 점수를 따로 계산해 표에 옮겨 적지 않습니다. 한 호출에 같이 넘기면 행 수가\n  다른 순간 표가 그려지기 전에 멈추고, 옮겨 적는 방식에서는 아무 일도 일어나지 않습니다.\n- **아직 없음 / 만들 것** — 지표를 손으로 쓴 식(np.mean((y - p) ** 2) ** 0.5)으로 갈아 끼우면\n  길이가 어긋난 예측이 브로드캐스트로 조용히 통과합니다. sklearn 지표를 쓰는 지금은 호출이\n  막아 주지만, 그 방어는 코드에 적혀 있지 않습니다. src/metrics.py 안에 y 와 예측의 행 수를\n  먼저 비교하는 검사를 두자고 제안합니다. 이 단계에서는 아직 넣지 않았습니다.\n- 반올림을 지표 계산 앞에서 하지 않습니다. 같은 모델의 점수가 사람마다 달라지고, 그 차이는\n  코드 diff 에 남지 않습니다.\n- MSE 를 MPa 로 설명하지 않습니다. 단위는 MPa^2 입니다.\n```\n\n무게가 다섯째 항목에 실린 이유는 첫 줄에 있습니다. 나머지 넷은 다시 읽지 않아도 코드가 대체로 지켜 주지만, **진 결과를 지우는 일은 코드가 막지 못합니다.** 표에서 한 행을 빼는 수정은 diff 두 줄이고 리뷰에서도 통과합니다. 그때 이 문서가 저장소에 있는 것과 없는 것이 다릅니다.\n\n이 문서가 대신 정하지 못하는 것도 분명합니다. **RMSE 와 MAE 중 무엇을 계약 지표로 삼을지**는 업무 비용이 정합니다. 낮게 예측한 오차와 높게 예측한 오차의 값이 다른 이 업무에서, 대칭 지표 하나만으로 승인 결정을 내리지는 않습니다.\n\n**아래 셀** — 실제 강도 5행과 보고서에 실린 고정 예측 `[72, 45, 44, 68, 70]`으로 잔차·제곱오차·MSE·RMSE를 순서대로 찍고, 두 숫자로 접히기 전의 다섯 잔차를 막대로 그립니다."
     },
     {
       "id": "ml-04-02-mse-by-hand",
@@ -98,7 +191,7 @@
           "role": "scratch",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\n# UCI Concrete 원본 행 1,45,90,135,179의 strength입니다.\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713, 76.800732])\nprediction = np.array([72.0, 45.0, 44.0, 68.0, 70.0])\nresidual = y - prediction\nsquared = residual ** 2\nmse = np.mean(squared)\n\nprint(\"residual\", np.round(residual, 3).tolist())\nprint(\"squared\", np.round(squared, 3).tolist())\nprint(\"mse\", f\"{mse:.3f}\")\nprint(\"rmse\", f\"{np.sqrt(mse):.3f}\")",
+              "full_solution": "import numpy as np\nimport matplotlib.pyplot as plt\n\n# UCI Concrete 원본 행 1,45,90,135,179의 strength입니다.\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713, 76.800732])\n# 보고서에 실린 고정 예측입니다. 이 셀은 모델을 학습하지 않습니다.\nprediction = np.array([72.0, 45.0, 44.0, 68.0, 70.0])\n\n# 잔차는 부호를 갖습니다 — 양수면 낮게 예측한 것입니다. 먼저 보존해 둡니다.\nresidual = y - prediction\n\n# 제곱하면 부호가 사라지고 큰 잔차가 더 크게 벌어집니다.\nsquared = residual ** 2\nmse = np.mean(squared)\n\nprint(\"residual\", np.round(residual, 3).tolist())\nprint(\"squared\", np.round(squared, 3).tolist())\nprint(\"mse\", f\"{mse:.3f}\")\nprint(\"rmse\", f\"{np.sqrt(mse):.3f}\")\n\n# 숫자 두 개(mse, rmse)로 접기 전의 다섯 잔차를 그대로 그려 둡니다.\nfig, ax = plt.subplots(figsize=(6.4, 3.2))\nrows = np.arange(1, len(y) + 1)\nax.vlines(rows, prediction, y, color=\"gray\", linewidth=2)\nax.scatter(rows, y, label=\"actual\")\nax.scatter(rows, prediction, marker=\"s\", label=\"prediction\")\nfor r, yy, pp in zip(rows, y, prediction):\n    ax.annotate(f\"{yy - pp:+.1f}\", (r, (yy + pp) / 2), fontsize=8,\n                ha=\"left\", va=\"center\", xytext=(4, 0), textcoords=\"offset points\")\nax.set_xticks(rows)\nax.set_xlabel(\"row\")\nax.set_ylabel(\"strength (MPa)\")\nax.legend(loc=\"lower right\")\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
@@ -120,7 +213,22 @@
                   "print(\"residual\", np.round(residual, 3).tolist())\nprint(\"squared\", np.round(squared, 3).tolist())\nprint(\"mse\", f\"{mse:.3f}\")\nprint(\"rmse\", f\"{np.sqrt(mse):.3f}\")"
                 ]
               },
-              "static_output": "residual [7.986, -3.457, -4.7, 3.299, 6.801]\nsquared [63.778, 11.951, 22.089, 10.882, 46.25]\nmse 30.990\nrmse 5.567",
+              "static_output": "residual [7.986, -3.457, -4.7, 3.299, 6.801]\nsquared [63.778, 11.951, 22.089, 10.882, 46.25]\nmse 30.990\nrmse 5.567\n[matplotlib figure] 다섯 행을 가로축에 놓고 실제값(원)과 고정 예측(사각)을 세로로 잇는 회색 막대를 그린 그림입니다. 각 막대 옆에 부호 있는 잔차 +8.0·-3.5·-4.7·+3.3·+6.8이 적혀 있습니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "residual [7.986, -3.457, -4.7, 3.299, 6.801]\nsquared [63.778, 11.951, 22.089, 10.882, 46.25]\nmse 30.990\nrmse 5.567\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-04-02-mse-by-hand/sklearn-1.webp",
+                  "alt": "다섯 행의 실제 강도와 고정 예측을 세로 막대로 이어 잔차를 보여 주는 그림입니다. 막대마다 부호 있는 잔차 값이 적혀 있습니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-04-02-mse-by-hand.py",
+                  "caption": "mse 30.990과 rmse 5.567로 접히기 전의 다섯 잔차입니다 — 부호가 아직 살아 있습니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "잔차를 먼저 보존한 뒤 제곱하고 평균합니다."
@@ -129,6 +237,11 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-02-bridge",
+      "type": "markdown",
+      "source": "### 숫자 하나를 얻었으니, 이제 비교할 선을 세웁니다\n\n위 셀은 `mse 30.990`과 `rmse 5.567`을 냈습니다. 잔차 다섯 개가 두 숫자로 접혔고, 그림에서는 접히기 전 다섯 개가 `+8.0`부터 `-4.7`까지 흩어져 있습니다.\n\n그런데 5.567은 좋은 숫자입니까, 나쁜 숫자입니까? **비교 대상이 없으면 답할 수 없습니다.**\n\n다음 셀은 행을 10개로 늘리고 기준선을 둘 세웁니다 — 입력을 아예 보지 않는 `mean`과, 6.1에서 옮겨 적은 손 규칙 `cement_rule`입니다. 판정 기준은 어느 쪽 숫자가 작은가입니다.\n\n한 가지 주의가 필요합니다. **위 셀은 5행, 아래 셀은 10행입니다.** 행이 다르면 지표도 다른 자이므로 `5.567`과 아래의 `15.618`을 나란히 놓고 \"나빠졌다\"고 읽으면 안 됩니다. 아래 셀 안에서 두 기준선끼리만 비교가 성립합니다.\n\n**아래 셀** — 실제 강도 10행에 `mean`과 `cement_rule` 두 기준선의 예측을 만들어, 같은 `y` 위에서 잰 MAE와 RMSE를 한 표로 찍습니다."
     },
     {
       "id": "ml-04-02-baseline-metrics",
@@ -141,7 +254,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.metrics import mean_absolute_error, mean_squared_error\n\n# UCI Concrete 원본 행 1,45,90,135,179,224,269,314,358,403입니다.\ncement = np.array([540.0, 427.5, 439.0, 362.6, 286.3, 166.09, 212.0, 295.71, 277.19, 285.0])\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713, 76.800732,\n              33.543007, 47.815161, 52.041648, 66.824014, 53.579180])\npredictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}\n\nfor name, prediction in predictions.items():\n    mae = mean_absolute_error(y, prediction)\n    rmse = mean_squared_error(y, prediction) ** 0.5\n    print(name, \"MAE\", f\"{mae:.3f}\", \"RMSE\", f\"{rmse:.3f}\")",
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.metrics import mean_absolute_error, mean_squared_error\n\n# UCI Concrete 원본 행 1,45,90,135,179,224,269,314,358,403입니다.\ncement = np.array([540.0, 427.5, 439.0, 362.6, 286.3, 166.09, 212.0, 295.71, 277.19, 285.0])\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713, 76.800732,\n              33.543007, 47.815161, 52.041648, 66.824014, 53.579180])\n\n# 비교할 선을 먼저 세웁니다. mean은 입력을 보지 않는 가장 게으른 기준선이고,\n# cement_rule은 6.1에서 옮겨 적은 손 규칙입니다.\npredictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}\n\nreport = []\nfor name, prediction in predictions.items():\n    # 같은 y, 같은 지표 함수를 써야 비교가 성립합니다.\n    mae = mean_absolute_error(y, prediction)\n    rmse = mean_squared_error(y, prediction) ** 0.5\n    report.append({\"baseline\": name, \"MAE\": round(mae, 3), \"RMSE\": round(rmse, 3)})\n\nprint(pd.DataFrame(report).to_string(index=False))",
               "slots": [
                 {
                   "id": "s1",
@@ -153,17 +266,45 @@
                 },
                 {
                   "id": "s3",
-                  "answer": "    print(name, \"MAE\", f\"{mae:.3f}\", \"RMSE\", f\"{rmse:.3f}\")"
+                  "answer": "    report.append({\"baseline\": name, \"MAE\": round(mae, 3), \"RMSE\": round(rmse, 3)})"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "predictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}",
                   "    mae = mean_absolute_error(y, prediction)\n    rmse = mean_squared_error(y, prediction) ** 0.5",
-                  "    print(name, \"MAE\", f\"{mae:.3f}\", \"RMSE\", f\"{rmse:.3f}\")"
+                  "    report.append({\"baseline\": name, \"MAE\": round(mae, 3), \"RMSE\": round(rmse, 3)})"
                 ]
               },
-              "static_output": "mean MAE 13.963 RMSE 15.618\ncement_rule MAE 15.404 RMSE 17.847",
+              "static_output": "   baseline    MAE   RMSE\n       mean 13.963 15.618\ncement_rule 15.404 17.847",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "baseline",
+                    "MAE",
+                    "RMSE"
+                  ],
+                  "rows": [
+                    [
+                      "mean",
+                      13.963,
+                      15.618
+                    ],
+                    [
+                      "cement_rule",
+                      15.404,
+                      17.847
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "6.1의 손 규칙이 입력을 아예 보지 않는 평균 기준선에 두 지표 모두에서 집니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "같은 y에 같은 지표 함수를 적용해야 공정한 비교가 됩니다."
@@ -172,6 +313,36 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-02-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**실습 ①에서 위험을 지는 줄은 잔차의 정의 한 줄입니다.**\n\n- `residual = y - prediction` — 순서가 이것인지 봅니다. 뒤집으면 부호가 전부 반대가 되고 오류는 나지 않습니다. 이 절에서는 `mse`가 같으므로 아무 표시도 없다가, 6.4에서 구간 편향의 **방향**을 읽는 순간 결론이 통째로 뒤집힙니다. `+8.0`은 \"낮게 예측했다\"는 뜻이고, 이 업무에서 낮은 예측은 재시험입니다.\n- `mse = np.mean(squared)` — 이 줄 위쪽에 `np.round`가 없는지 봅니다. 반올림은 `print` 안에서만 일어나야 합니다. 계산 앞에서 반올림하면 같은 모델의 점수가 사람마다 달라지고, 그 차이는 코드 diff에 남지 않습니다.\n\n**출력에서 먼저 볼 것은 `residual [7.986, -3.457, -4.7, 3.299, 6.801]`의 부호 구성입니다.** 양수 셋·음수 둘이 섞여 있습니다. 다섯 개가 전부 같은 부호였다면 지표를 계산하기 전에 예측 자체를 의심해야 합니다.\n\n그다음은 `mse 30.990`과 `rmse 5.567`이 같은 값의 두 표기라는 확인입니다. `5.567² ≈ 30.99`가 맞는지 한 번 눈으로 대조하면 두 줄 중 하나만 잘못 계산되는 사고가 걸립니다. 단위도 여기서 갈립니다 — `30.990`은 MPa²이고 `5.567`이 MPa입니다.\n\n**실습 ②에서 볼 줄은 기준선을 만드는 한 줄과 지표를 부르는 두 줄입니다.**\n\n- `predictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}` — `np.full_like(y, ...)`가 길이를 `y`에서 가져온다는 점이 중요합니다. 여기에 길이를 직접 적으면(`np.full(5, ...)`) 위 셀의 5행 감각이 그대로 들어와 10행 `y`와 어긋나고, 그 사실은 지표 함수가 부를 때까지 드러나지 않습니다.\n- 루프 안의 `mean_absolute_error(y, prediction)`과 `mean_squared_error(y, prediction) ** 0.5` — 두 기준선이 **같은 `y`**를 보고 있는지 봅니다. 이 표가 성립하는 유일한 근거입니다.\n\n**출력에서 판정을 내려 주는 것은 두 줄의 대소입니다.** `mean`이 RMSE `15.618`, `cement_rule`이 `17.847`입니다. 6.1에서 옮겨 적은 반장 규칙이 **입력을 아예 보지 않는 평균 예측보다 나쁩니다.** 두 줄이 나란히 찍혀 있지 않았다면 `17.847`은 그냥 숫자였을 것입니다.\n\n한 가지 더 봅니다. 두 기준선 모두 MAE가 RMSE보다 작습니다 — `mean`은 `13.963`과 `15.618`, `cement_rule`은 `15.404`와 `17.847`입니다. 항상 그렇습니다. 그래서 실제로 읽을 것은 대소가 아니라 **격차**입니다 — `cement_rule`의 `2.443`이 `mean`의 `1.655`보다 큽니다. 손 규칙 쪽이 크게 틀린 몇 건을 더 안고 있다는 뜻입니다.\n\n기준선 절이라 조정할 인자가 없고, 그 사실 자체가 이 절의 규율입니다. 기준선을 `median`으로 바꿔 보면 MAE는 13.963에서 13.425로 좋아지지만 RMSE는 15.618에서 15.997로 나빠집니다 — 어느 쪽이 이겼는지가 아니라 **두 지표가 다른 답을 낸다는 사실**이 남고, 그것은 6.4에서 다시 다룹니다. 더 위험한 후보는 손 규칙의 `w`·`b`입니다. 이 열 행 위에서 격자로 고르면 w=0.05·b=40.0에서 RMSE 14.682가 나와 `mean`의 15.618을 이깁니다. 이겼다기보다 **채점하는 그 열 행에서 값을 고른 것**이고, 그 순간 넘어야 할 선 자체가 사라집니다. 기준선의 숫자는 조정해서 이기는 값이 아니라 받아 적는 값이라 비교표를 만들지 않았습니다. (재현 `outputs/tuning/06-02.py`)\n"
+    },
+    {
+      "id": "nb-06-02-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 부호를 먼저 접음 | `np.abs(y - pred).mean()`만 저장하고 잔차 배열은 버림 | 구간별 편향이 사라집니다. 6.4에서 볼 신호가 통째로 없어집니다 |\n| MSE를 MPa로 읽음 | `print(f\"평균 오차 {mse:.1f} MPa\")` | 단위는 MPa²입니다. `30.990`을 30 MPa로 읽고 안전 여유를 잘못 잡습니다 |\n| 자가 다른 두 값을 비교 | `rmse_a = rmse(y5, p5)` · `rmse_b = rmse(y10, p10)` 뒤 한 표에 나란히 | **오류가 없습니다.** 눈금만 같아 보이고 잰 대상이 다릅니다 |\n| 지표 계산 전에 반올림 | `mean_absolute_error(y.round(), pred.round())` | 같은 모델의 점수가 사람마다 달라지고, 그 차이가 코드 diff에 남지 않습니다 |\n| 기준선 없이 점수만 보고 | `print(mean_squared_error(y, pred) ** 0.5)` 한 줄 | 평균 예측보다 나쁜지 알 수 없습니다. 위 실습 ②가 바로 그 판정 장면입니다 |\n\n세 번째가 이 절에서 가장 자주 지나갑니다. 두 숫자 모두 `RMSE`라는 같은 이름을 달고 있어서, 표에 나란히 놓이는 순간 비교 가능해 보입니다."
+    },
+    {
+      "id": "nb-06-03-intro",
+      "type": "markdown",
+      "source": "## 6.3 실습 — loss 로그를 읽고, 실무는 검증된 solver에 맡깁니다\n\n### 상황 — 한 로그는 내려가고 다른 로그는 `nan`만 반복합니다\n\n야간에 돌려 둔 학습 잡 두 개의 로그가 아침에 이렇게 남아 있습니다.\n\n```text\njob-a  loss=1.0000  loss=0.9015  loss=0.8...\njob-b  loss=nan     loss=nan     loss=nan\n```\n\n`job-b`는 코드가 죽지 않았고 예외도 없습니다. 그냥 `nan`을 계속 찍었습니다. 어디부터 봐야 합니까?\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 실습 ① fixture | 8행. `cement` 한 열과 `strength`. 손으로 여섯 스텝을 따라갑니다 |\n| 실습 ② fixture | 16행 · 특징 5개(`cement`·`slag`·`fly_ash`·`water`·`age`) |\n| 스케일 | `cement` 수백 · `age` 수십 · `strength` 수십 — 축마다 자릿수가 다릅니다 |\n| 설정 차이 | 두 잡의 차이는 입력 표준화 여부 하나뿐이었습니다 |\n| 지금 코드 | 원단위 배열에 학습률 0.2를 그대로 씁니다 |\n\n**요청** — \"`nan`이 어디서 나오는지 코드로 보여 주세요. 그리고 **실무 코드는 어떤 모양이어야 하는지**도 같이 정리해 주세요. 매번 루프를 직접 짜는 건 아니지 않습니까?\"\n\n아래 두 셀은 그 두 요청을 나눠 답합니다. 실습 ①은 **원리** 한 스텝을, 실습 ②는 **실무** 파이프라인을 봅니다."
+    },
+    {
+      "id": "nb-06-03-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"바쁜데 미분까지 봐야 하나\"에서 시작했습니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 원리는 건너뛰고 `fit`만 씁니다 | **부분적으로만 맞습니다.** 대부분의 날에는 이것으로 충분하고, 실제로 실무 코드는 이 모양입니다. 문제는 오늘 같은 날입니다 — `loss=nan` 티켓을 받았을 때 볼 곳을 하나도 모릅니다 |\n| ② 경사하강을 직접 구현해 배포합니다 | 루프가 눈앞에 있어 이해는 가장 쉽습니다. 대신 `LinearRegression.fit`은 경사하강이 아니라 수치 선형대수로 최소제곱 해를 구하므로, 직접 구현하면 수렴과 수치 안정성까지 우리 책임이 됩니다 |\n| ③ 원단위 그대로 학습률만 튜닝합니다 | 코드를 한 줄도 안 고쳐도 됩니다. 대신 축마다 경사 크기가 자릿수로 달라, 한 축에 맞는 학습률이 다른 축에서는 발산합니다 — `job-b`가 그 상태입니다 |\n| ④ 원리는 표준화 6스텝, 실무는 Pipeline | 셀이 둘로 늘고 읽을 코드도 두 벌입니다. 대신 로그를 읽는 눈을 얻으면서 배포 코드는 검증된 solver에 맡깁니다 |\n\n**①을 실무 레일로 삼고 ④를 고릅니다.** ①이 틀려서가 아니라, ①만 있으면 오늘 받은 티켓에 답할 수 없기 때문입니다. ③은 `job-b`가 이미 답을 보여 줬습니다.\n\n④에서 갈리는 지점을 분명히 해 둡니다. 실습 ①은 **재구현이 아닙니다.** 목적은 `loss`가 무엇을 따라 내려가는지, 갱신식의 빼기 부호가 왜 빼기인지, 스케일이 왜 학습률을 지배하는지 세 가지를 눈으로 확인하는 것입니다. 실습 ①의 코드가 실무 코드가 되는 일은 없습니다.\n\n실습 ②에서 순서를 하나 더 정합니다. **나누는 일이 학습보다 먼저입니다.** 표준화를 `train_test_split` 위에서 하면 평가용으로 떼어 둘 행의 분포가 스케일 통계에 들어갑니다. 오류는 나지 않고 점수만 조금 좋아집니다. 그래서 scaler와 estimator를 `Pipeline` 하나로 묶어 **fit이 닿는 범위를 객체 경계로 고정**합니다."
+    },
+    {
+      "id": "nb-06-03-structure",
+      "type": "markdown",
+      "source": "### 구조 — 원리 레일과 실무 레일을 폴더에서 갈라 둡니다\n\n이 절의 폴더에서 특별한 것은 `notebooks/`와 `src/`가 **서로를 import하지 않는다**는 규칙입니다. 원리 코드가 실무 경로로 새어 들어가는 사고가 여기서 생깁니다.\n\n```text\nproject/\n├─ configs/train.yaml\n│     split: {test_size: 0.25, random_state: 42}   # 감으로 바꾸지 않습니다\n│     preprocess: standard_scaler                   # Pipeline 안에서만 fit 합니다\n│     estimator: linear_regression\n├─ notebooks/gd_one_step.ipynb   # 원리 레일. 배포 경로가 아닙니다\n├─ src/train.py                  # 실무 레일. split -> Pipeline.fit 순서 고정\n├─ docs/decisions/train-rails-and-logs.md   # b 가 0.0000 인 이유가 여기 적혀 있습니다\n└─ logs/2026-07-31/train.jsonl    # step, w, b, loss 를 한 줄씩 남깁니다\n```\n\n`src/checks/`가 여기에도 없습니다. 이 절이 남기는 것은 검사 파일이 아니라 `train.jsonl`의 한 줄 형식과 `docs/decisions/` 아래 문서 하나이고, 그 문서에 무엇을 적고 무엇을 적지 않았는지는 다음 셀에서 따집니다.\n\n두 레일이 하는 일이 다릅니다.\n\n```text\n원리 레일:  표준화 배열 ──► 손실 계산 ──► 경사 ──► w,b 갱신 ──► 로그 6줄\n                                              (빼기 부호가 방향을 정합니다)\n\n실무 레일:  전체 표 ──► split ──► Pipeline(StandardScaler, LinearRegression).fit(train)\n                          │                                    │\n                          │                                    └─ test 에는 predict 만\n                          └─ 이 순서가 뒤집히면 오류 없이 점수만 좋아집니다\n```\n\n`train.jsonl`에 `step`·`w`·`b`·`loss`를 **한 줄씩** 남기는 이유가 있습니다. 마지막 값 하나만 저장하면 \"수렴한 것\"과 \"처음부터 움직이지 않은 것\"을 구분할 수 없습니다."
+    },
+    {
+      "id": "nb-06-03-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 로그로 남길 것과 fit이 닿는 범위를 적습니다\n\n학습 관련 프롬프트가 반드시 실어야 하는 것은 **로그로 무엇을 남길지**와 **fit이 닿는 범위**입니다. 이 둘이 없으면 도구는 마지막 손실 하나만 찍고, 전처리를 전체 데이터에 먼저 적용합니다. 둘 다 오류를 내지 않습니다.\n\n```text\n선형 회귀 학습 코드를 원리용과 실무용으로 나눠 작성해 주세요.\n\n원리용\n- 입력과 타깃을 표준화한 뒤 경사하강 6스텝을 돌립니다. 학습률 0.2.\n- 각 스텝의 w, b, loss 를 '갱신 전' 상태로 로그에 남깁니다.\n\n실무용\n- train_test_split 을 먼저 부르고 그다음 학습합니다. test_size=0.25, random_state=42.\n- StandardScaler 와 LinearRegression 을 하나의 Pipeline 으로 묶습니다.\n- test 에는 predict 만 적용합니다.\n\n요구\n- 원리용은 loss 가 유한한지와 감소 추세인지 확인할 수 있게 여러 스텝을 출력합니다.\n- 실무용은 train/test 행 수, RMSE, R2 를 함께 출력합니다.\n\n금지\n- 전처리를 split 이전에 전체 데이터로 fit 하지 않습니다.\n- 경사하강 루프를 실무 코드로 제안하지 않습니다.\n- 마지막 loss 하나만 출력하지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n오늘 아침 티켓의 답은 결국 한 줄이었습니다 — 표준화. 그런데 이 절에서 다음 사람이 몇 시간을 잃을 자리는 그 줄이 아니라 **여섯 스텝 내내 `0.0000`으로 찍히는 `b`**입니다. 고장처럼 보이는데 고장이 아니고, 코드 어디에도 그 사실이 적혀 있지 않습니다. `docs/decisions/train-rails-and-logs.md`가 그것을 들고 있습니다. 다섯 항목 중 무게는 **실험 과정**에 실립니다 — 여기서는 무엇을 어떤 순서로 찍어 봤는가가 곧 판정의 근거이기 때문입니다.\n\n```markdown\n# 학습 레일 분리와 로그 형식 — 2026-07-31\n\n## 상황\n- 원리 레일 fixture 8행(cement 한 열), 실무 레일 fixture 16행 · 특징 5개.\n- 축마다 자릿수가 다릅니다 — cement 수백 · age 수십 · strength 수십.\n- 야간 잡 두 개 중 job-b 가 loss=nan 만 세 줄 남겼습니다. 예외도 비정상 종료도 없습니다.\n- 두 잡의 설정 차이는 입력 표준화 여부 하나뿐이었습니다.\n\n## 실험 과정\n1. 원단위 배열에 lr=0.2 를 그대로 -> 첫 스텝에서 발산. job-b 재현.\n2. 입력과 타깃을 각각 표준화한 뒤 같은 lr 로 6스텝 -> loss 1.0000 -> 0.9015 -> 0.8470.\n   첫 줄이 정확히 1.0000 인 것은 타깃 분산이 1이고 첫 예측이 전부 0이기 때문입니다.\n   표준화가 실제로 걸렸는지를 이 한 줄로 확인합니다.\n3. b 가 여섯 스텝 내내 0.0000 이라 고장을 의심 -> 절편의 경사를 스텝마다 찍어 봄\n     -6.384e-16  -3.192e-16  -1.388e-16  -6.939e-17  +2.776e-17  -5.551e-17\n   여섯 스텝 뒤 b = 2.386979502944087e-16. 표준화로 두 평균을 0으로 옮겼으므로 원래 0입니다.\n4. 실무 레일은 split 을 먼저 부르고 StandardScaler + LinearRegression 을 하나의 Pipeline 으로\n   묶어 학습 -> train/test 12/4, test rmse 6.729.\n\n## 후보에 있던 것\n원리는 건너뛰고 fit 만 / 경사하강을 직접 구현해 배포 / 원단위 그대로 학습률만 다시 고르기 /\n원리는 표준화 6스텝 · 실무는 Pipeline\n\n## 고른 것과 그 이유\n- 레일을 둘로 가릅니다. 배포 코드는 검증된 solver 에 맡기고, 손으로 도는 루프는 로그를 읽는\n  눈을 얻기 위해 notebooks/ 안에만 둡니다.\n- 원단위 + 학습률 재선택은 job-b 가 이미 답을 보여 줬습니다. 축마다 경사 크기가 자릿수로 달라\n  한 축에 맞춘 값이 다른 축에서 발산합니다.\n- 치르는 값: 읽을 코드가 두 벌이 되고, 두 벌의 숫자를 견주고 싶은 유혹이 생깁니다.\n  0.8470 은 표준화된 타깃의 손실이고 6.729 는 MPa 단위 test 지표입니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **b 가 0 인지로 학습 여부를 판정하지 않습니다.** b != 0.0 은 위 2.386979502944087e-16 때문에\n  거의 항상 참이고, abs(b) > 1e-6 으로 죄면 정상 답안이 실패합니다. 어느 쪽으로 써도 쓸모가\n  없습니다. 움직이지 않는 것이 곧 고장은 아닙니다.\n- 마지막 loss 하나만 남기지 않습니다. logs/2026-07-31/train.jsonl 에 step·w·b·loss 를 매 스텝\n  남깁니다. job-b 를 실제로 드러낸 것은 검사가 아니라 이 형식이었습니다.\n- 첫 값과 마지막 값을 견주어 \"감소했다\"고 선언하지 않습니다. 위험한 것은 진동이고, 두 끝점\n  비교로는 잡히지 않습니다. 판단은 값 하나가 아니라 곡선으로 합니다.\n- notebooks/ 와 src/ 는 서로를 import 하지 않습니다. 원리 루프가 배포 경로로 새는 사고가\n  여기서 생깁니다.\n- 전처리를 split 이전에 전체 데이터로 fit 하지 않습니다. 오류는 나지 않고 점수만 좋아집니다.\n```\n\n이 문서에 적지 않은 것이 하나 있습니다. **`fit`이 닿는 범위를 기계가 대조하는 일**입니다. 지금 실무 레일은 `make_pipeline(StandardScaler(), LinearRegression())` 한 줄이라 눈으로 보면 끝나고, 문서로 못 박을 만큼 되돌려질 결정도 아닙니다. 이 대조가 값을 하는 것은 step이 여럿이고 fold마다 다시 fit될 때이며, 그 자리는 6.6입니다. **6.6의 프롬프트 셀에서 이 유예를 회수합니다.**\n\n**아래 셀** — `cement` 8행과 강도를 각각 표준화한 뒤 학습률 0.2로 경사하강 여섯 스텝을 돌려 0·1·5 스텝의 `w`·`b`·`loss`를 갱신 전 상태로 찍고, 여섯 스텝의 손실을 꺾은선으로 그립니다."
     },
     {
       "id": "ml-04-03-gd-steps",
@@ -184,7 +355,7 @@
           "role": "scratch",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\n# UCI Concrete 원본 행 1,45,90,135,179,224,269,314의 cement와 strength입니다.\nx = np.array([540.0, 427.5, 439.0, 362.6, 286.3, 166.09, 212.0, 295.71])\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713,\n              76.800732, 33.543007, 47.815161, 52.041648])\nxs = (x - x.mean()) / x.std()\nys = (y - y.mean()) / y.std()\nw = b = 0.0\nlr = 0.2\n\nfor step in range(6):\n    prediction = w * xs + b\n    loss = np.mean((prediction - ys) ** 2)\n    error = prediction - ys\n    if step in (0, 1, 5):\n        print(step, f\"w={w:.4f}\", f\"b={b:.4f}\", f\"loss={loss:.4f}\")\n    w -= lr * 2 * np.mean(error * xs)\n    b -= lr * 2 * np.mean(error)",
+              "full_solution": "import numpy as np\nimport matplotlib.pyplot as plt\n\n# UCI Concrete 원본 행 1,45,90,135,179,224,269,314의 cement와 strength입니다.\nx = np.array([540.0, 427.5, 439.0, 362.6, 286.3, 166.09, 212.0, 295.71])\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713,\n              76.800732, 33.543007, 47.815161, 52.041648])\n\n# 원단위 그대로면 경사 크기가 특징마다 크게 달라 학습률 하나를 고르기 어렵습니다.\n# 표준화는 여기서 '보기 쉽게 만드는 장치'이며, 실무 표준화는 6.3 실습 2에서 다룹니다.\nxs = (x - x.mean()) / x.std()\nys = (y - y.mean()) / y.std()\nw = b = 0.0\nlr = 0.2\n\nhistory = []\nfor step in range(6):\n    prediction = w * xs + b\n    loss = np.mean((prediction - ys) ** 2)\n    error = prediction - ys\n    history.append(loss)\n    if step in (0, 1, 5):\n        # 출력은 '갱신 전' 상태입니다 — 아래 두 줄이 아직 실행되지 않았습니다.\n        print(step, f\"w={w:.4f}\", f\"b={b:.4f}\", f\"loss={loss:.4f}\")\n    # 경사는 오르막을 가리키므로 그 반대로 갑니다. 이 빼기가 방향을 정합니다.\n    w -= lr * 2 * np.mean(error * xs)\n    b -= lr * 2 * np.mean(error)\n\n# 세 줄만 찍었지만 판단은 추세로 합니다. 여섯 스텝을 전부 그려 둡니다.\nfig, ax = plt.subplots(figsize=(6.4, 3.2))\nax.plot(range(6), history, marker=\"o\")\nfor step in (0, 1, 5):\n    ax.annotate(f\"{history[step]:.4f}\", (step, history[step]), fontsize=8,\n                xytext=(0, 8), textcoords=\"offset points\", ha=\"center\")\nax.set_xlabel(\"step\")\nax.set_ylabel(\"MSE (standardized target)\")\nax.set_ylim(0.80, 1.05)\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
@@ -206,7 +377,22 @@
                   "    w -= lr * 2 * np.mean(error * xs)\n    b -= lr * 2 * np.mean(error)"
                 ]
               },
-              "static_output": "0 w=0.0000 b=0.0000 loss=1.0000\n1 w=0.1570 b=0.0000 loss=0.9015\n5 w=0.3619 b=0.0000 loss=0.8470",
+              "static_output": "0 w=0.0000 b=0.0000 loss=1.0000\n1 w=0.1570 b=0.0000 loss=0.9015\n5 w=0.3619 b=0.0000 loss=0.8470\n[matplotlib figure] 가로축 step 0~5, 세로축 표준화 타깃의 MSE인 꺾은선입니다. 0·1·5 스텝 위에 1.0000·0.9015·0.8470이 적혀 있고 곡선은 계속 내려가며 뒤로 갈수록 평평해집니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "0 w=0.0000 b=0.0000 loss=1.0000\n1 w=0.1570 b=0.0000 loss=0.9015\n5 w=0.3619 b=0.0000 loss=0.8470\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-04-03-gd-steps/sklearn-1.webp",
+                  "alt": "경사하강 여섯 스텝의 손실 곡선입니다. 1.0000에서 시작해 0.8470까지 내려가며 뒤로 갈수록 기울기가 완만해집니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-04-03-gd-steps.py",
+                  "caption": "세 줄만 찍었지만 판단은 여섯 점의 추세로 합니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "gradient를 더하지 않고 뺍니다. 출력은 갱신 전 현재 상태입니다."
@@ -215,6 +401,11 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-03-bridge",
+      "type": "markdown",
+      "source": "### 손으로 만든 여섯 스텝에서 배포 가능한 파이프라인으로 넘어갑니다\n\n위 셀에서 갱신은 제 일을 했습니다 — `loss`가 `1.0000 → 0.9015 → 0.8470`으로 내려갔고, 그림의 여섯 점도 계속 내려갑니다. `w`는 0에서 `0.3619`까지 움직였습니다.\n\n그런데 `b`는 여섯 스텝 내내 `0.0000`입니다. 고장이 아니고, 왜 아닌지는 위 프롬프트 셀에서 경사 여섯 개를 자릿수까지 따라가며 이미 확인했습니다.\n\n이제 조건을 바꿉니다. 이 루프는 배포 코드가 아닙니다. 다음 셀은 같은 표준화를 **손으로 하지 않고** `Pipeline` 안에 넣고, 그보다 먼저 train과 test를 가릅니다. 행도 16개, 특징도 다섯으로 늘어납니다.\n\n그러므로 위의 `0.8470`과 아래의 `rmse 6.729`는 **비교 대상이 아닙니다.** 하나는 표준화된 타깃의 손실이고 다른 하나는 MPa 단위의 test 지표입니다. 같은 화면에 있다고 같은 자가 아닙니다.\n\n**아래 셀** — 16행 5특징을 `train_test_split`으로 먼저 12/4로 가른 뒤 `StandardScaler`와 `LinearRegression`을 하나의 `Pipeline`으로 묶어 학습하고, train/test 행 수·test RMSE·R²·예측 네 개를 찍습니다."
     },
     {
       "id": "ml-04-03-sklearn-fit",
@@ -227,7 +418,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_squared_error, r2_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 원본 행 1,45,...,672: cement, slag, fly_ash, water, age, strength\nrows = np.array([\n    [540,0,0,162,28,79.986111], [427.5,47.5,0,228,90,41.542997],\n    [439,177,0,186,3,39.300132], [362.6,189,0,164.9,28,71.298713],\n    [286.3,200.9,0,144.7,91,76.800732], [166.09,0,163.27,176.46,100,33.543007],\n    [212,0,124.78,159,100,47.815161], [295.71,0,95.64,171.54,100,52.041648],\n    [277.19,97.82,24.46,160.7,56,66.824014], [285,190,0,163,28,53.579180],\n    [178.03,129.8,118.6,179.94,56,48.587374], [387,20,94,157,7,45.898417],\n    [393,0,0,192,28,39.604880], [181.9,272.8,0,185.7,7,12.372647],\n    [236,0,0,193,7,9.990507], [236,157,0,192,7,20.416074],\n], dtype=float)\nX, y = rows[:, :5], rows[:, 5]\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)\nmodel = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)\nprediction = model.predict(X_test)\nprint(\"train/test\", len(y_train), len(y_test))\nprint(\"rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"r2\", f\"{r2_score(y_test, prediction):.3f}\")\nprint(\"pred\", np.round(prediction, 2).tolist())",
+              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_squared_error, r2_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 원본 행 1,45,...,672: cement, slag, fly_ash, water, age, strength\nrows = np.array([\n    [540,0,0,162,28,79.986111], [427.5,47.5,0,228,90,41.542997],\n    [439,177,0,186,3,39.300132], [362.6,189,0,164.9,28,71.298713],\n    [286.3,200.9,0,144.7,91,76.800732], [166.09,0,163.27,176.46,100,33.543007],\n    [212,0,124.78,159,100,47.815161], [295.71,0,95.64,171.54,100,52.041648],\n    [277.19,97.82,24.46,160.7,56,66.824014], [285,190,0,163,28,53.579180],\n    [178.03,129.8,118.6,179.94,56,48.587374], [387,20,94,157,7,45.898417],\n    [393,0,0,192,28,39.604880], [181.9,272.8,0,185.7,7,12.372647],\n    [236,0,0,193,7,9.990507], [236,157,0,192,7,20.416074],\n], dtype=float)\nX, y = rows[:, :5], rows[:, 5]\n\n# 순서가 전부입니다 — 나누는 일이 학습보다 먼저입니다.\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)\n\n# scaler와 estimator를 한 객체로 묶으면 fit이 닿는 범위가 한 곳으로 고정됩니다.\nmodel = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)\n\n# test에는 predict만 부릅니다. 여기서 fit이 나오면 평가가 아니게 됩니다.\nprediction = model.predict(X_test)\nprint(\"train/test\", len(y_train), len(y_test))\nprint(\"rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"r2\", f\"{r2_score(y_test, prediction):.3f}\")\nprint(\"pred\", np.round(prediction, 2).tolist())",
               "slots": [
                 {
                   "id": "s1",
@@ -250,6 +441,12 @@
                 ]
               },
               "static_output": "train/test 12 4\nrmse 6.729\nr2 0.929\npred [70.25, 36.03, 39.89, 13.93]",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "train/test 12 4\nrmse 6.729\nr2 0.929\npred [70.25, 36.03, 39.89, 13.93]\n"
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "Pipeline의 scaler와 estimator는 X_train에만 fit합니다."
@@ -258,6 +455,36 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-03-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**실습 ①에서 위험을 지는 줄은 셋입니다.**\n\n- `xs = (x - x.mean()) / x.std()` — 이 줄이 있어야 `lr = 0.2`가 성립합니다. 지우면 `cement` 수백 단위의 경사가 그대로 곱해져 첫 스텝에서 발산합니다. `job-a`와 `job-b`의 차이가 이 한 줄입니다.\n- `history.append(loss)`가 `w -= ...`보다 **위**에 있는지 봅니다. 아래로 내려가면 로그의 첫 줄이 초기 손실이 아니게 되어, 다른 실행과 줄이 한 칸씩 어긋난 채 비교됩니다.\n- `w -= lr * 2 * np.mean(error * xs)` — 빼기인지 봅니다. `+=`로 바꾸면 오르막으로 올라가고, 첫 스텝이 `0.9015`가 아니라 `1.1478`이 됩니다.\n\n**출력에서 먼저 볼 것은 `0 w=0.0000 b=0.0000 loss=1.0000`입니다.** 이 `1.0000`이 정확히 1인 것은 우연이 아닙니다. 타깃을 표준화해 분산을 1로 만들었고 첫 예측이 전부 0이므로 초기 MSE가 1이 됩니다. **표준화가 실제로 걸렸는지를 첫 줄 하나로 확인할 수 있습니다** — 여기가 `1.0000`이 아니면 지표를 보러 가기 전에 `ys` 줄부터 봅니다.\n\n그다음은 세 줄의 방향입니다. `1.0000 → 0.9015 → 0.8470`으로 계속 내려가고 셋 다 유한합니다. `nan`이 하나라도 보이면 그 자리에서 멈추고 입력 유한성·스케일·학습률 순서로 되돌아갑니다.\n\n**`b=0.0000`이 여섯 스텝 내내 그대로인 것은 고장이 아닙니다** — 위 프롬프트 셀에서 경사를 자릿수까지 따라가 확인한 그대로입니다. 이 사실을 모르면 여기서 몇 시간을 잃습니다.\n\n**실습 ②에서 볼 것은 두 줄의 순서입니다.**\n\n- `X_train, X_test, y_train, y_test = train_test_split(...)`이 `make_pipeline(...).fit(...)`보다 **위**에 있는지. 이 순서가 뒤집히면 오류 없이 점수만 좋아집니다.\n- `prediction = model.predict(X_test)` — 이 줄에 `fit`이 없는지. `fit`이나 `fit_transform`이 test 쪽에 한 번이라도 나오면 평가가 아니게 됩니다.\n\n**출력에서 판정을 내려 주는 것은 첫 줄 `train/test 12 4`입니다.** 16행이 12와 4로 갈렸다는 확인이고, 이 줄이 없으면 `rmse 6.729`가 몇 행에서 나온 값인지 알 수 없습니다. 4행에서 잰 값이라는 사실은 `r2 0.929`를 읽는 방식도 바꿉니다 — 네 건 중 한 건만 달라져도 크게 움직이는 숫자입니다.\n\n마지막 줄 `pred [70.25, 36.03, 39.89, 13.93]`도 한 번 훑습니다. 네 값이 모두 강도로 있을 법한 범위 안에 있습니다. 여기에 음수나 세 자리가 섞여 있으면 지표를 읽기 전에 표준화가 test에 어떻게 적용됐는지부터 봅니다.\n\n이 절에는 `-tuning` 셀을 두지 않았습니다. `lr = 0.2`가 진짜 조정 대상인 것은 맞지만, 개념 쪽 「세 학습률의 경로」 자료가 이미 0.02·0.2·1.2 세 값으로 같은 교환을 보여 줍니다. 표를 하나 더 만들면 같은 비교를 두 번 하는 셈입니다.\n\n대신 화면에서 확인해 둘 것이 하나 있습니다. 이 8행에서 경사하강이 향하는 지점은 닫힌 해로 미리 계산할 수 있고, w=0.3924일 때 loss=0.8460입니다. 마지막 줄의 `loss=0.8470`은 거기서 0.1% 떨어져 있는데, 같은 줄의 `w=0.3619`는 7.8% 떨어져 있습니다. **곡선이 평평해진 것은 손실이 도착했다는 뜻이지 계수가 도착했다는 뜻이 아닙니다.** 학습률을 바꾸는 대신 스텝만 늘려 보면 같은 학습률에서 10번 갱신에 0.3910, 20번에 0.3924로 붙습니다. 그래서 이 셀이 낸 `w`는 계수로 보고하지 않고, 계수가 필요하면 고를 인자가 아예 없는 실습 ②의 `fit`으로 갑니다. 재현은 `outputs/tuning/06-03.py`입니다."
+    },
+    {
+      "id": "nb-06-03-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 경사를 더함 | `w += lr * 2 * np.mean(error * xs)` | 손실이 올라갑니다. 첫 스텝이 `0.9015`가 아니라 `1.1478`이 됩니다 |\n| 갱신 후 상태를 로그로 찍음 | `w -= ...` 다음 줄에 `print(loss)` | 로그의 첫 줄이 초기 손실이 아니게 되어 다른 실행과 줄이 어긋납니다 |\n| 원단위에 같은 학습률 | 표준화 없이 `lr = 0.2` | `loss=nan`. `job-b`가 이 줄 하나입니다 |\n| split보다 scaler를 먼저 fit | `X = StandardScaler().fit_transform(X)` 다음 줄에 `train_test_split(X, y)` | **오류가 없습니다.** 점수만 조금 좋아지고 배포 후 내려앉습니다 |\n| 마지막 loss 하나로 성공 선언 | `print(f\"final loss {loss:.4f}\")` 한 줄 | 감소 추세인지 진동인지 구분되지 않습니다 |\n\n세 번째와 네 번째가 정반대로 조용합니다. `nan`은 화면에서 바로 보이지만, split 순서 사고는 **아무 표시도 남기지 않고** 점수만 올려 줍니다.\n\n마지막으로, 로그가 통과했다고 끝나는 것이 아니라는 점을 적어 둡니다. **손실이 잘 내려갔다는 사실은 모델이 쓸모 있다는 뜻이 아닙니다.** 그 판단은 6.2의 기준선 비교와 6.4의 잔차 진단이 맡습니다."
+    },
+    {
+      "id": "nb-06-04-intro",
+      "type": "markdown",
+      "source": "## 6.4 실습 — 평균으로 접기 전의 잔차를 펼쳐 봅니다\n\n### 상황 — 두 모델의 RMSE가 같습니다. 어느 쪽을 내보냅니까\n\n성적표 두 장이 나란히 올라왔습니다. RMSE가 사실상 같습니다. 그런데 현장에서 걸리는 사고는 \"평균적으로 조금 틀리는 것\"이 아니라 **\"특정 조건에서만 크게 틀리는 것\"**입니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | UCI Concrete에서 일정 간격으로 고정한 24행 |\n| 열 | `age`(day) 한 개와 `strength`(MPa) — 이 절은 재령 하나만 씁니다 |\n| 재령 분포 | 3·7·28·56·90·91·100일. **28일에 아홉 행이 몰려 있습니다** |\n| 지금 모델 | `age` 한 열의 직선 |\n| 현장 조건 | 조기 강도(7일 이내) 판정과 장기 강도 판정의 업무 의미가 다릅니다 |\n\n**요청** — \"평균 말고 **어디서 틀리는지**를 보여 주세요. 그리고 재령이 휘어 있는 것 같다는 말이 계속 나오는데, 그 가설을 숫자로 확인할 방법을 같이 주세요.\"\n\n아래 두 셀은 그 두 요청을 나눠 답합니다. 실습 ①은 **증상**을, 실습 ②는 **처방의 검증**을 맡습니다."
+    },
+    {
+      "id": "nb-06-04-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"RMSE가 같으면 그냥 둘 중 아무거나 쓰면 되지 않나\"에서 시작했습니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 지표를 하나 더 붙입니다(R² 추가) | 한 줄이면 끝나고 성적표도 두꺼워 보입니다. 대신 전체를 요약한 숫자를 하나 더 만드는 일이라, 접는 방식이 달라질 뿐 **어디서 틀리는지는 여전히 안 보입니다** |\n| ② 잔차 산점도만 눈으로 봅니다 | **부분적으로만 맞습니다.** 곡선·깔때기는 그림이 가장 빨리 보여 줍니다. 다만 \"이 구간 평균이 −8.26\"은 그림에서 읽어 낼 수 없고, 승인 기록에 그림을 붙일 수는 있어도 **게이트로 쓸 수는 없습니다** |\n| ③ 전체 평균 잔차가 0인지 확인합니다 | 코드도 짧고 검사처럼 생겼습니다. 대신 절편이 있는 최소제곱에서 이 값은 **항상 0입니다** — 정보량이 0인 항등식입니다 |\n| ④ 구간별 평균·MAE·표본 수 + 그림 | 표가 세 줄로 늘고 구간 정의를 합의해야 합니다. 대신 방향(편향)과 크기(MAE)와 근거의 두께(n)를 함께 볼 수 있습니다 |\n\n**②를 그대로 곁들이면서 ④를 고릅니다.** 그림은 버리는 것이 아니라 판정에서 빼는 것입니다 — 사람이 먼저 보고, 게이트는 숫자가 겁니다. ③은 검사로 쓰지 않기로 명시해 두기까지 합니다. 왜 그렇게까지 하는지는 다음 셀에 적습니다.\n\n④에서 `n`을 반드시 함께 찍는 이유가 있습니다. 이 fixture는 28일에 아홉 행이 몰려 있고 7일 이하는 다섯 행뿐입니다. **표본이 얇은 구간의 평균은 그 자체가 흔들립니다.** 편향 −8.26을 보고 바로 모델을 고치기 전에, 그 숫자가 다섯 행에서 나왔다는 사실을 같이 봐야 합니다.\n\n처방을 검증하는 방식도 이 자리에서 정합니다. 곡률 가설은 `age²` 특징 하나로 표현할 수 있는데, **한 번의 비교로 승패를 선언하지 않습니다.** 같은 `KFold` 객체로 두 후보를 돌리고 fold별 값을 전부 봅니다. 평균만 보면 fold 하나에서 뒤집힌 사실이 지워집니다."
+    },
+    {
+      "id": "nb-06-04-structure",
+      "type": "markdown",
+      "source": "### 구조 — 진단 결과가 리포트 파일로 남습니다\n\n이 절의 산출물은 모델이 아니라 **증거**입니다. 그래서 폴더도 artifact가 아니라 리포트 쪽이 두껍습니다.\n\n```text\nproject/\n├─ configs/residual_policy.yaml\n│     buckets: [{name: \"<=7d\", max: 7}, {name: \"8-28d\", max: 28}, {name: \"29d+\"}]\n│     gates: {abs_mean_residual_max: 3.0, min_rows_per_bucket: 5}\n├─ src/\n│   ├─ diagnose.py                 # 실습 ①  구간별 편향·MAE·n\n│   ├─ compare_cv.py               # 실습 ②  같은 fold 로 후보 비교\n│   └─ checks/residual_gate.py\n├─ docs/decisions/residual-buckets.md      # 구간 경계의 출처와 상한을 느슨하게 하지 않을 이유\n└─ reports/2026-07-31/\n    ├─ residual_slices.csv          # bucket, n, mean_res, mae\n    ├─ residual_plot.png\n    └─ cv_folds.csv                 # 후보별 fold 값을 전부 남깁니다(평균만 남기지 않습니다)\n```\n\n진단이 파이프라인의 어디에 놓이는지입니다.\n\n```text\n학습 ──► 예측 ──► 잔차 ──┬─► 전체 RMSE          (성적표 한 줄)\n                          │\n                          └─► 구간 분할 ──► [편향 게이트] ──► 처방 후보\n                                    │                            │\n                    구간 정의는 업무가 정합니다 ────┘            └─► 같은 fold 로 비교\n```\n\n`cv_folds.csv`에 fold 값을 **전부** 남기는 이유가 있습니다. 평균만 저장하면 \"평균은 좋아졌는데 fold 하나에서는 나빠졌다\"는 사실이 다음 사람에게 전달되지 않고, 그 사실이 정확히 이 절의 결론을 결정합니다."
+    },
+    {
+      "id": "nb-06-04-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 구간 정의의 출처와 표본 수를 문면에 박습니다\n\n잔차 진단 프롬프트에서 빠지기 쉬운 것은 **구간 정의의 출처**와 **표본 수 출력**입니다. 이 둘이 없으면 도구는 분위수로 구간을 자동 생성하고 평균만 찍습니다.\n\n```text\nage 한 열로 학습한 선형 회귀의 잔차를 진단하는 코드를 작성해 주세요.\n\n- 잔차는 y - prediction 으로 정의합니다.\n- 구간은 업무가 정한 [<=7d, 8-28d, 29d+] 를 그대로 씁니다. 분위수로 만들지 않습니다.\n- 구간마다 표본 수 n, 평균 잔차, MAE 를 함께 출력합니다.\n- 곡률 가설은 age^2 특징으로 표현하고, 같은 KFold 객체로 두 후보를 비교합니다.\n\n요구\n- 전체 평균 잔차도 함께 출력하되, 그 값이 0이라는 사실만으로 결론짓지 않습니다.\n- 교차검증은 fold 별 값을 모두 출력한 뒤 평균을 출력합니다.\n- 잔차 산점도에 구간별 평균선을 함께 그립니다.\n\n금지\n- 구간을 데이터 분위수로 자동 생성하지 않습니다.\n- 두 후보에 서로 다른 cv 객체나 scoring 을 쓰지 않습니다.\n- 평균 RMSE 만 비교해 우열을 선언하지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n이 절의 산출물은 모델이 아니라 증거입니다. 그런데 증거는 다음 분기에 표 한 장만 남기고, 그 표를 어떤 두께의 데이터에서 잘랐는지는 남기지 않습니다. `docs/decisions/residual-buckets.md`가 그 두께를 들고 있습니다. 다섯 항목 중 무게가 **상황**에 실리는 절입니다 — 여기서는 표본이 어디에 몰려 있는가가 곧 이 표를 읽는 방법이기 때문입니다.\n\n```markdown\n# 잔차 구간 진단 정책 — 2026-07-31\n\n## 상황\n- UCI Concrete 24행. 열은 age 하나와 strength. 이 단계는 재령만 씁니다.\n- 재령 분포 3·7·28·56·90·91·100일. **28일에 아홉 행이 몰려 있고 7일 이하는 다섯 행뿐입니다.**\n- 그래서 구간마다 평균의 무게가 다릅니다. n 없이 읽으면 다섯 행에서 나온 -8.260 과\n  열 행에서 나온 -0.224 가 같은 크기로 읽힙니다.\n- 구간 경계 7·28 은 데이터가 아니라 시험 규격이 정했습니다. 품질팀 합의값입니다.\n\n## 실험 과정\n1. age 한 열로 직선 적합 -> 전체 평균 잔차 -0.000000\n2. 같은 잔차 배열을 세 구간으로 자름\n     <=7d  mean_res -8.260  n 5\n     8-28d mean_res +4.837  n 9\n     29d+  mean_res -0.224  n 10\n3. 구간 편향 상한 3.0 MPa 를 그대로 대 봄 -> <=7d FAIL · 8-28d FAIL · 29d+ PASS\n4. 곡률 가설을 age^2 로 표현해 같은 KFold(4, shuffle=True, random_state=42) 로 두 후보 비교\n   -> 평균 18.896 -> 18.322. 그런데 fold3 에서만 23.500 -> 25.059 로 뒤집힙니다.\n\n## 후보에 있던 것\n지표를 하나 더 붙이기(R2) / 잔차 산점도만 눈으로 / 전체 평균 잔차가 0인지 확인 /\n구간별 평균·MAE·표본 수 + 그림\n\n## 고른 것과 그 이유\n- 구간별 편향·MAE·n 을 표로 내고 그림을 곁들입니다. 방향(편향)·크기(MAE)·근거의 두께(n)가\n  한 줄에 같이 있어야 읽힙니다.\n- 그림은 버린 것이 아니라 판정에서 뺀 것입니다. 사람이 먼저 보고, 게이트는 숫자가 겁니다.\n  \"이 구간 평균이 -8.260\"은 그림에서 읽어 낼 수 없습니다.\n- 치르는 값: 구간 정의를 업무와 합의해야 하고, 그 합의가 바뀌면 지난 리포트와의 비교가 끊깁니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **전체 평균 잔차가 0인지를 게이트로 만들지 않습니다.** 절편이 있는 최소제곱에서 이 값은\n  항상 0이라 정상 모델에서도 구간 편향이 심한 모델에서도 똑같이 통과합니다. 위 1번의\n  -0.000000 이 그 값입니다. residual_policy.yaml 의 gates 에는 abs_mean_residual_max 와\n  min_rows_per_bucket 만 둡니다 — 전체 평균 잔차를 재는 항목은 처음부터 넣지 않았습니다.\n  왜 넣지 않았는지는 docs/decisions/residual-buckets.md 에 적어, 다음 사람이 이 검사를\n  다시 만들지 않게 합니다.\n- **FAIL 을 보고 상한 3.0 을 8.0 으로 고치지 않습니다.** 임계값은 결과를 본 뒤가 아니라\n  업무 허용 오차를 근거로 바꿉니다. 이 FAIL 은 검사가 과한 것이 아니라 모델이 실제로\n  구간 편향을 갖고 있다는 뜻입니다.\n- <=7d 의 -8.260 을 n 없이 \"조기 강도에서 8 MPa 과소예측\"이라고 보고하지 않습니다.\n  다섯 행의 평균이라 한 행만 달라져도 크게 움직입니다. 게이트는 차단하고, 리포트는 n 을\n  같이 적습니다.\n- 구간을 pd.qcut 으로 만들지 않습니다. 데이터가 바뀔 때마다 경계가 움직여 지난 리포트와\n  비교가 끊깁니다.\n- 구간마다 다시 fit 하지 않습니다. 같은 잔차 배열을 자르기만 합니다. 구간별로 재적합하면\n  어느 구간에서도 편향이 보이지 않습니다.\n- 두 후보에 서로 다른 cv 객체를 넘기지 않고, cv_folds.csv 에 평균이 아니라 fold 값을 전부\n  남깁니다. 위 4번의 fold3 한 줄이 이 절의 결론을 결정합니다.\n```\n\n이 문서가 정하지 못하는 것은 첫 항목의 마지막 줄에 있습니다. **7일과 28일이라는 선 자체**는 여기서 다시 열지 않습니다 — 시험 규격이 정했고, 그 선을 옮기는 결정에는 사람의 서명이 필요합니다. 문서가 하는 일은 그 선이 어느 날 조용히 분위수로 바뀌지 않게 하는 것입니다.\n\n**아래 셀** — `age` 한 열로 학습한 직선의 잔차를 업무가 정한 세 구간으로 잘라 구간별 `n`·평균 잔차·MAE를 표로 찍고 전체 평균 잔차도 함께 찍은 뒤, 잔차 산점도에 구간 평균선을 겹쳐 그립니다."
     },
     {
       "id": "ml-04-04-residual-slices",
@@ -270,7 +497,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\n\n# UCI 원본에서 일정 간격으로 고정한 24행의 age와 strength입니다.\nrows = np.array([\n    [28,79.986111], [90,41.542997], [3,39.300132], [28,71.298713],\n    [91,76.800732], [100,33.543007], [100,47.815161], [100,52.041648],\n    [56,66.824014], [28,53.579180], [56,48.587374], [7,45.898417],\n    [28,39.604880], [7,12.372647], [7,9.990507], [7,20.416074],\n    [90,39.662107], [56,29.978416], [90,48.794217], [28,37.362704],\n    [28,29.723310], [28,32.720463], [28,9.738159], [28,32.401235],\n], dtype=float)\nage, y = rows[:, :1], rows[:, 1]\nmodel = LinearRegression().fit(age, y)\nresidual = y - model.predict(age)\nlabels = np.where(age[:, 0] <= 7, \"<=7d\", np.where(age[:, 0] <= 28, \"8-28d\", \"29d+\"))\n\nfor label in (\"<=7d\", \"8-28d\", \"29d+\"):\n    values = residual[labels == label]\n    print(label, \"n\", len(values), \"mean_res\", f\"{values.mean():.3f}\", \"mae\", f\"{np.abs(values).mean():.3f}\")\nprint(\"overall_mean\", f\"{residual.mean():.6f}\")",
+              "full_solution": "import numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom sklearn.linear_model import LinearRegression\n\n# UCI 원본에서 일정 간격으로 고정한 24행의 age와 strength입니다.\nrows = np.array([\n    [28,79.986111], [90,41.542997], [3,39.300132], [28,71.298713],\n    [91,76.800732], [100,33.543007], [100,47.815161], [100,52.041648],\n    [56,66.824014], [28,53.579180], [56,48.587374], [7,45.898417],\n    [28,39.604880], [7,12.372647], [7,9.990507], [7,20.416074],\n    [90,39.662107], [56,29.978416], [90,48.794217], [28,37.362704],\n    [28,29.723310], [28,32.720463], [28,9.738159], [28,32.401235],\n], dtype=float)\nage, y = rows[:, :1], rows[:, 1]\nmodel = LinearRegression().fit(age, y)\n\n# 평균으로 접기 전의 잔차를 그대로 들고 있습니다. 구간 라벨을 여기서 붙입니다.\nresidual = y - model.predict(age)\nlabels = np.where(age[:, 0] <= 7, \"<=7d\", np.where(age[:, 0] <= 28, \"8-28d\", \"29d+\"))\n\nreport = []\nfor label in (\"<=7d\", \"8-28d\", \"29d+\"):\n    # 같은 residual 배열을 구간으로만 잘라 봅니다.\n    values = residual[labels == label]\n    report.append({\"bucket\": label, \"n\": len(values),\n                   \"mean_res\": round(float(values.mean()), 3),\n                   \"mae\": round(float(np.abs(values).mean()), 3)})\n\nprint(pd.DataFrame(report).to_string(index=False))\n# 전체 평균은 OLS 성질상 0입니다 — 그래서 이 줄만 보면 아무 문제가 없어 보입니다.\nprint(\"overall_mean\", f\"{residual.mean():.6f}\")\n\nfig, ax = plt.subplots(figsize=(6.4, 3.2))\nax.axhline(0, color=\"gray\", linewidth=1)\nax.scatter(age[:, 0], residual)\n# 구간 경계(0-7, 7-28, 28+)를 그대로 폭으로 씁니다 — 데이터 min/max로 그리면\n# 값이 한 점에 몰린 구간(28일)의 막대가 길이 0이 되어 화면에서 사라집니다.\nedges = [(0, 7), (7, 28), (28, 105)]\nfor row, (left, right) in zip(report, edges):\n    ax.hlines(row[\"mean_res\"], left, right, color=\"C1\", linewidth=3)\n    ax.annotate(f\"{row['mean_res']:+.3f}\", ((left + right) / 2, row[\"mean_res\"]),\n                fontsize=8, xytext=(0, 8), textcoords=\"offset points\", ha=\"center\", color=\"C1\")\nax.set_xlabel(\"age (day)\")\nax.set_ylabel(\"residual (MPa)\")\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
@@ -282,17 +509,68 @@
                 },
                 {
                   "id": "s3",
-                  "answer": "    print(label, \"n\", len(values), \"mean_res\", f\"{values.mean():.3f}\", \"mae\", f\"{np.abs(values).mean():.3f}\")"
+                  "answer": "    report.append({\"bucket\": label, \"n\": len(values),\n                   \"mean_res\": round(float(values.mean()), 3),\n                   \"mae\": round(float(np.abs(values).mean()), 3)})"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "residual = y - model.predict(age)\nlabels = np.where(age[:, 0] <= 7, \"<=7d\", np.where(age[:, 0] <= 28, \"8-28d\", \"29d+\"))",
                   "    values = residual[labels == label]",
-                  "    print(label, \"n\", len(values), \"mean_res\", f\"{values.mean():.3f}\", \"mae\", f\"{np.abs(values).mean():.3f}\")"
+                  "    report.append({\"bucket\": label, \"n\": len(values),\n                   \"mean_res\": round(float(values.mean()), 3),\n                   \"mae\": round(float(np.abs(values).mean()), 3)})"
                 ]
               },
-              "static_output": "<=7d n 5 mean_res -8.260 mae 15.442\n8-28d n 9 mean_res 4.837 mae 15.625\n29d+ n 10 mean_res -0.224 mae 11.175\noverall_mean -0.000000",
+              "static_output": "bucket  n  mean_res    mae\n  <=7d  5    -8.260 15.442\n 8-28d  9     4.837 15.625\n  29d+ 10    -0.224 11.175\noverall_mean -0.000000\n[matplotlib figure] 가로축 age(day), 세로축 잔차(MPa)인 산점도입니다. 0선 위아래로 24개 점이 흩어져 있고, 세 구간(0-7·7-28·28+)의 평균을 주황 가로선으로 그려 -8.260·+4.837·-0.224를 표시했습니다.",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "bucket",
+                    "n",
+                    "mean_res",
+                    "mae"
+                  ],
+                  "rows": [
+                    [
+                      "<=7d",
+                      5,
+                      "-8.260",
+                      "15.442"
+                    ],
+                    [
+                      "8-28d",
+                      9,
+                      "4.837",
+                      "15.625"
+                    ],
+                    [
+                      "29d+",
+                      10,
+                      "-0.224",
+                      "11.175"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "int64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "방향이 다른 세 덩어리입니다. 가장 큰 편향이 가장 얇은 구간(n=5)에서 나왔습니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "overall_mean -0.000000\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-04-04-residual-slices/sklearn-1.webp",
+                  "alt": "재령별 잔차 산점도입니다. 0선 주변에 24개 점이 흩어져 있고 세 구간의 평균 잔차가 주황 가로선으로 표시돼 있습니다. 앞 두 구간의 선이 0선 반대쪽에 놓입니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-04-04-residual-slices.py",
+                  "caption": "전체 평균은 0인데 구간 평균은 서로 반대쪽입니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "전체 평균과 구간별 평균을 같은 residual 배열에서 계산합니다."
@@ -301,6 +579,11 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-04-bridge",
+      "type": "markdown",
+      "source": "### 증상을 확인했으니 처방을 검증합니다\n\n위 셀에서 진단은 제 일을 했습니다. 전체 평균 잔차는 `-0.000000`입니다 — 이 줄만 보면 아무 문제가 없습니다. 그런데 같은 배열을 구간으로 자르면 `<=7d`가 `-8.260`, `8-28d`가 `+4.837`, `29d+`가 `-0.224`입니다. 방향이 다른 세 덩어리가 서로를 지워 평균만 0으로 만들고 있었습니다.\n\n그림에서 세 주황 막대가 0선 위아래로 갈리는 모습이 그 사실입니다. 그리고 `n`은 각각 5·9·10으로, **가장 큰 편향이 가장 얇은 구간에서 나왔습니다.**\n\n여기까지가 증상입니다. 이제 처방으로 넘어갑니다. 구간별로 방향이 뒤집힌다는 것은 직선이 관계의 휘어짐을 놓쳤을 때 나오는 대표적인 모양이므로, **곡률 가설**을 세워 볼 수 있습니다.\n\n판정 기준은 평균 한 줄이 아니라 **fold 네 개가 모두 같은 방향으로 움직였는가**입니다. 같은 24행을 쓰므로 위 셀과 데이터는 동일하지만, 잰 대상이 train 잔차에서 out-of-fold 오차로 바뀝니다.\n\n**아래 셀** — 같은 24행에 `age²` 특징을 더한 후보와 직선 후보를 같은 `KFold` 객체로 돌려, 두 후보의 fold 네 개 값과 평균을 한 표로 찍습니다."
     },
     {
       "id": "ml-04-04-curvature-check",
@@ -313,7 +596,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import PolynomialFeatures\n\n# UCI Concrete 실제 24행의 age와 strength입니다.\nrows = np.array([\n    [28,79.986111], [90,41.542997], [3,39.300132], [28,71.298713],\n    [91,76.800732], [100,33.543007], [100,47.815161], [100,52.041648],\n    [56,66.824014], [28,53.579180], [56,48.587374], [7,45.898417],\n    [28,39.604880], [7,12.372647], [7,9.990507], [7,20.416074],\n    [90,39.662107], [56,29.978416], [90,48.794217], [28,37.362704],\n    [28,29.723310], [28,32.720463], [28,9.738159], [28,32.401235],\n], dtype=float)\nX, y = rows[:, :1], rows[:, 1]\ncv = KFold(n_splits=4, shuffle=True, random_state=42)\nmodels = {\"linear_age\": LinearRegression(), \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression())}\n\nfor name, model in models.items():\n    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")\n    print(name, \"folds\", np.round(rmse, 3).tolist(), \"mean\", f\"{rmse.mean():.3f}\")",
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import PolynomialFeatures\n\n# UCI Concrete 실제 24행의 age와 strength입니다.\nrows = np.array([\n    [28,79.986111], [90,41.542997], [3,39.300132], [28,71.298713],\n    [91,76.800732], [100,33.543007], [100,47.815161], [100,52.041648],\n    [56,66.824014], [28,53.579180], [56,48.587374], [7,45.898417],\n    [28,39.604880], [7,12.372647], [7,9.990507], [7,20.416074],\n    [90,39.662107], [56,29.978416], [90,48.794217], [28,37.362704],\n    [28,29.723310], [28,32.720463], [28,9.738159], [28,32.401235],\n], dtype=float)\nX, y = rows[:, :1], rows[:, 1]\n\n# 두 모델이 같은 fold를 봐야 비교가 성립합니다. cv 객체를 먼저 하나로 고정합니다.\ncv = KFold(n_splits=4, shuffle=True, random_state=42)\n\n# 곡률 '가설'을 age^2라는 특징으로 표현합니다. 모델 계열은 여전히 선형입니다.\nmodels = {\"linear_age\": LinearRegression(), \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression())}\n\nreport = []\nfor name, model in models.items():\n    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")\n    report.append({\"model\": name, \"fold1\": round(rmse[0], 3), \"fold2\": round(rmse[1], 3),\n                   \"fold3\": round(rmse[2], 3), \"fold4\": round(rmse[3], 3),\n                   \"mean\": round(rmse.mean(), 3)})\n\nprint(pd.DataFrame(report).to_string(index=False))",
               "slots": [
                 {
                   "id": "s1",
@@ -325,17 +608,57 @@
                 },
                 {
                   "id": "s3",
-                  "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")\n    print(name, \"folds\", np.round(rmse, 3).tolist(), \"mean\", f\"{rmse.mean():.3f}\")"
+                  "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")\n    report.append({\"model\": name, \"fold1\": round(rmse[0], 3), \"fold2\": round(rmse[1], 3),\n                   \"fold3\": round(rmse[2], 3), \"fold4\": round(rmse[3], 3),\n                   \"mean\": round(rmse.mean(), 3)})"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "cv = KFold(n_splits=4, shuffle=True, random_state=42)",
                   "models = {\"linear_age\": LinearRegression(), \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression())}",
-                  "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")\n    print(name, \"folds\", np.round(rmse, 3).tolist(), \"mean\", f\"{rmse.mean():.3f}\")"
+                  "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")\n    report.append({\"model\": name, \"fold1\": round(rmse[0], 3), \"fold2\": round(rmse[1], 3),\n                   \"fold3\": round(rmse[2], 3), \"fold4\": round(rmse[3], 3),\n                   \"mean\": round(rmse.mean(), 3)})"
                 ]
               },
-              "static_output": "linear_age folds [25.58, 14.655, 23.5, 11.849] mean 18.896\nquadratic_age folds [24.319, 12.882, 25.059, 11.028] mean 18.322",
+              "static_output": "        model  fold1  fold2  fold3  fold4   mean\n   linear_age 25.580 14.655 23.500 11.849 18.896\nquadratic_age 24.319 12.882 25.059 11.028 18.322",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "model",
+                    "fold1",
+                    "fold2",
+                    "fold3",
+                    "fold4",
+                    "mean"
+                  ],
+                  "rows": [
+                    [
+                      "linear_age",
+                      "25.580",
+                      "14.655",
+                      "23.500",
+                      "11.849",
+                      "18.896"
+                    ],
+                    [
+                      "quadratic_age",
+                      "24.319",
+                      "12.882",
+                      "25.059",
+                      "11.028",
+                      "18.322"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "평균은 낮아졌지만 fold3에서는 2차가 더 나쁩니다 — 평균만 남기면 사라지는 사실입니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "두 모델은 같은 cv 객체와 같은 scoring을 사용해야 합니다."
@@ -344,6 +667,36 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-04-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**실습 ①에서 위험을 지는 줄은 구간 라벨을 만드는 한 줄입니다.**\n\n- `labels = np.where(age[:, 0] <= 7, \"<=7d\", np.where(age[:, 0] <= 28, \"8-28d\", \"29d+\"))` — 경계 `7`과 `28`이 **코드에 상수로 박혀** 있고 데이터에서 만들어지지 않았는지 봅니다. `pd.qcut(age, 3)`으로 바꾸면 데이터가 바뀔 때마다 경계가 움직여 지난 리포트와의 비교가 끊깁니다. 부등호 방향도 함께 봅니다 — 28일에 몰린 아홉 행이 `8-28d`로 들어갈지 `29d+`로 갈지가 이 `<=` 하나에 달려 있고, 그 아홉 행이 어디로 가느냐로 표의 결론이 바뀝니다.\n- `values = residual[labels == label]` — 같은 `residual` 배열을 **자르기만** 하는지 봅니다. 구간마다 다시 `fit`을 부르면 세 개의 다른 모델을 진단하게 되고, 그때는 어느 구간에서도 편향이 보이지 않습니다.\n\n**출력에서 아무것도 말해 주지 않는 줄이 하나 있습니다.** `overall_mean -0.000000`입니다. 이 줄은 모델이 좋을 때도 나쁠 때도 같은 값을 냅니다. 판정은 그 위의 세 줄에서 나옵니다.\n\n**판정을 내려 주는 것은 `mean_res` 세 값의 부호입니다.** `<=7d -8.260` · `8-28d +4.837` · `29d+ -0.224`로 방향이 갈립니다. 방향이 갈린다는 것이 잡음이 아니라 구조적 편향이라는 신호입니다 — 잡음이라면 세 구간 모두 0 근처에서 흔들립니다.\n\n`n`을 함께 보는 이유는 같은 표 안에 있습니다. `5`·`9`·`10`으로, **가장 큰 편향이 가장 얇은 구간에서 나왔습니다.** `-8.260`은 다섯 행의 평균이라 한 행만 달라져도 크게 움직입니다.\n\n`mae` 열도 같이 읽습니다. `8-28d`는 평균 잔차가 `+4.837`인데 MAE가 `15.625`입니다. 방향보다 산포가 훨씬 큰 구간이라는 뜻이고, 여기서는 \"평균적으로 4.8 높게 예측한다\"는 문장보다 \"이 구간은 예측이 크게 흩어진다\"가 먼저입니다. 방향과 크기 중 하나만 보면 오독하는 자리입니다.\n\n**실습 ②에서 볼 줄은 `cv` 객체를 만드는 줄과 그것을 넘기는 자리입니다.**\n\n- `cv = KFold(n_splits=4, shuffle=True, random_state=42)`를 루프 **밖에서 한 번** 만들고, `cross_val_score(model, X, y, cv=cv, scoring=...)`에 두 후보 모두 같은 객체를 넘기는지 봅니다. 한쪽에만 `cv=4`를 쓰면 두 후보가 다른 행에서 평가되고, 오류는 나지 않습니다.\n- `make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression())` — `include_bias=False`가 있는지 봅니다. 빠지면 상수열이 하나 더 들어가 절편과 겹칩니다.\n\n**출력에서 판정을 내려 주는 것은 `mean` 열이 아니라 fold 네 개입니다.** 평균만 보면 `18.896 → 18.322`으로 곡률 후보가 이겼습니다. 그런데 fold를 열어 보면 **fold3에서만 뒤집힙니다** — `23.500`이 `25.059`로 나빠졌습니다. 나머지 셋은 모두 좋아졌습니다.\n\n이 한 줄이 결론의 성격을 바꿉니다. 네 fold가 전부 같은 방향이었다면 \"곡률 가설이 맞다\"고 말할 수 있지만, 하나가 반대이고 fold별 값이 `11.028`부터 `25.580`까지 벌어져 있으면 24행에서 낸 `0.574`의 평균 개선은 **fold 배정에 따라 사라질 수 있는 크기**입니다. 그래서 `cv_folds.csv`에 평균이 아니라 네 값을 전부 남깁니다.\n\n이 절에는 `-tuning` 셀을 두지 않았습니다. 후보는 둘이었습니다. 먼저 `n_splits=4`를 3·5·6·8로 바꾸면 곡률 후보가 전부 집니다.\n\n```text\nn_splits  linear_age  quadratic_age  quadratic_wins\n       3      18.490         19.571           False\n       4      18.896         18.322            True\n       5      18.998         19.563           False\n       6      17.417         17.952           False\n       8      17.726         18.408           False\n```\n\n**이 절의 결론이 살아 있는 자리는 넷으로 쪼갠 그 배정 하나뿐이라는 뜻입니다.** 그래서 이 값은 바꿔 가며 더 좋은 답을 얻는 인자가 아니라, 두 후보를 같은 fold에 세우려고 먼저 못 박아 두는 프로토콜입니다. 이길 때까지 돌리는 순간 그 결론은 데이터가 아니라 fold 배정이 만든 것이 됩니다. 바로 위에서 \"fold 배정에 따라 사라질 수 있는 크기\"라고 적은 것이 여기서 실측으로 확인됩니다. 재현은 `outputs/tuning/06-04.py`입니다.\n\n둘째 후보는 차수였습니다. 유연도와 CV라는 정석 교환이 걸려 있는 자리라 `n_splits=4`를 고정하고 1·2·3·4까지 재 봤는데, cv 평균이 18.896 · 18.322 · 18.781 · 19.000으로 움직입니다. 움직이긴 하지만 그 폭이 같은 표의 fold 값 11.028~25.580 안에 통째로 들어갑니다. 판정을 준 것은 반대쪽 열입니다 — 유연도를 사면 적어도 train 적합은 좋아져야 하는데, train RMSE가 차수 2에서 16.852, 3에서 16.851, 4에서 16.933으로 **오히려 되돌아옵니다.** 얻는 칸도 잃는 칸도 없으면 적을 교환이 없습니다. 입력이 `age` 하나이고 24행 중 아홉 행이 같은 28일이라 차수를 올려도 곡선이 지나갈 새 점이 생기지 않기 때문이고, 이 실측은 같은 파일의 둘째 표에 있습니다."
+    },
+    {
+      "id": "nb-06-04-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 전체 평균으로 편향 판정 | `assert abs(residual.mean()) < 1e-6` | **항상 통과합니다.** 절편이 있는 최소제곱의 항등식이라 정보가 0입니다 |\n| 구간을 분위수로 자동 생성 | `pd.qcut(age, 3)` | 데이터가 바뀔 때마다 구간 경계가 움직여 지난 리포트와 비교가 안 됩니다 |\n| 표본 수를 안 찍음 | `print(values.mean())`만 | 다섯 행에서 나온 −8.260과 열 행에서 나온 −0.224가 같은 무게로 읽힙니다 |\n| 후보마다 다른 cv | `cross_val_score(a, X, y, cv=4)` · `cross_val_score(b, X, y, cv=KFold(4, shuffle=True))` | 두 후보가 다른 행에서 평가됩니다. 오류는 없습니다 |\n| 평균만 저장 | `results[name] = rmse.mean()` | fold 하나에서 뒤집힌 사실이 다음 사람에게 전달되지 않습니다 |\n\n첫 줄이 이 절에서 가장 아프게 낭비되는 검사입니다. 위 실습 ①의 `overall_mean -0.000000`이 바로 그 값이고, **정상 모델에서도 편향된 모델에서도 똑같이 0**입니다."
+    },
+    {
+      "id": "nb-06-05-intro",
+      "type": "markdown",
+      "source": "## 6.5 실습 — 계수를 어디까지 말해도 되는지 정합니다\n\n### 상황 — \"시멘트 100 더 넣으면 강도 12 오른다는 말이죠?\"\n\n회의에서 계수표를 띄웠습니다. `cement` 계수가 `+0.12`입니다. 배합 담당이 곧바로 계산합니다. \"그러면 시멘트를 100 kg/m³ 더 넣으면 12 MPa 오르는 거네요. 다음 배합에 반영하겠습니다.\"\n\n이 문장은 절반만 맞습니다. 그리고 나머지 절반을 빠뜨린 채 배합이 바뀌면, 예측은 전혀 따라오지 않습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 실습 ① fixture | 16행 · `cement`·`water`·`age` 세 열 |\n| 실습 ② fixture | 20행 · `cement`·`slag`·`fly_ash` 세 열 |\n| 단위 | `cement`·`water` kg/m³ · `age` day — **1 단위의 크기가 서로 다릅니다** |\n| 요청받은 새 열 | `binder` = `cement + slag + fly_ash` (총 결합재량) |\n| 데이터 성격 | 관측 기록입니다. 배합을 통제해 실험한 데이터가 아닙니다 |\n\n**요청** — \"계수표를 보고서에 실을 수 있는 형태로 만들어 주세요. 어느 재료가 제일 중요한지도 적어 주시고요. 그리고 현장에서 늘 쓰는 **총 결합재량** 열도 같이 넣어 주세요.\"\n\n마지막 문장이 이 절의 두 번째 셀을 만듭니다."
+    },
+    {
+      "id": "nb-06-05-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"계수 절댓값이 큰 순서로 적으면 되지 않나\"에서 출발했습니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 원단위 계수 절댓값으로 중요도를 매깁니다 | 표를 그대로 정렬하면 끝이고 업무 단위와도 맞습니다. 대신 `water`의 −0.6456과 `age`의 0.2276을 나란히 놓으면 물이 세 배 중요해 보이는데, 1 kg/m³와 1일은 **같은 크기의 변화가 아닙니다** |\n| ② 표준화 계수만 보고합니다 | **부분적으로만 맞습니다.** 비교에는 이쪽이 맞습니다. 다만 \"1 표준편차\"는 업무 문장이 아닙니다 — 배합 담당은 kg/m³로 일합니다 |\n| ③ `binder` 열을 그냥 뺍니다 | **부분적으로만 맞습니다.** 가장 안전하고 실제로 자주 옳은 답입니다. 다만 그 열을 요청한 쪽에는 **왜 뺐는지**를 숫자로 보여야 하고, 그 숫자가 실습 ②입니다 |\n| ④ 원단위·표준화 병기 + rank 검사 | 표가 두 배가 되고 검사가 하나 늘어납니다. 대신 업무 문장은 원단위로, 비교는 표준화로 하고, 계수가 흔들릴 구조인지는 숫자를 읽기 전에 먼저 봅니다 |\n\n**③을 결론 후보로 열어 둔 채 ④를 고릅니다.** ③을 지금 실행하지 않는 이유는 그것이 틀려서가 아니라 **근거 없이 하면 다음 분기에 같은 요청이 다시 오기 때문**입니다. 실습 ②의 숫자가 나온 뒤에야 ③이 답이 됩니다.\n\n④를 고르면서 함께 못박아야 하는 것이 있습니다. 어느 쪽 계수든 **인과가 아닙니다.** 이 데이터는 관측 기록이라 시멘트·물·재령이 배합 설계에서 함께 움직였고, 기록되지 않은 변수도 계수에 섞여 있습니다. 그래서 보고서 문장은 `모델의 조건부 연관`이고, `시멘트를 늘리면 강도가 오른다`가 아닙니다.\n\n`binder`가 위험한 이유도 미리 적어 둡니다. 이 열은 기존 세 열의 **정확한 합**이라 새 정보를 하나도 더하지 않습니다. 그런데 예측은 거의 그대로인데 계수는 배분을 정할 근거를 잃습니다. 실습 ②는 그 상태를 rank로 확인하고, 반올림 오차 수준의 교란을 줘서 계수가 얼마나 튀는지 잽니다."
+    },
+    {
+      "id": "nb-06-05-structure",
+      "type": "markdown",
+      "source": "### 구조 — 계수 보고서는 모델 파일이 아니라 문서 묶음입니다\n\n이 절의 폴더에서 특별한 것은 계수 옆에 **읽는 조건**이 같이 저장된다는 점입니다. 숫자만 넘기면 받는 사람이 인과로 읽습니다.\n\n```text\nproject/\n├─ configs/report_policy.yaml\n│     compare_scale: standardized     # 중요도 비교는 표준화 계수로만\n│     business_scale: raw             # 업무 문장은 원단위로\n│     causal_claims: forbidden        # 보고서 문구 검사 대상입니다\n├─ src/\n│   ├─ coef_report.py            # 두 계수를 한 표로 만듭니다\n│   ├─ checks/rank_audit.py      # rank·조건수·상관 구조를 먼저 봅니다\n│   └─ checks/stability.py       # 작은 교란에 계수가 얼마나 움직이는지\n├─ docs/decisions/coefficient-report.md   # binder 열을 만들지 않기로 한 이유\n└─ reports/2026-07-31/\n    ├─ coefficients.csv           # feature, raw_coef, std_coef, unit\n    └─ read_me.md                 # 데이터 기간·split·스케일링·신뢰 입력 범위\n```\n\n계수가 보고서로 나가는 길입니다.\n\n```text\n학습 ──► [rank 검사] ──► 계수 두 벌(raw / standardized) ──► [안정성 검사] ──► 보고서\n              │                                                    │\n              │                                                    └─ 작은 교란에\n              └─ rank 가 모자라면 여기서 멈춥니다.                     계수가 뒤집히면\n                 계수를 읽는 일 자체가 성립하지 않습니다               숫자를 싣지 않습니다\n```\n\n`read_me.md`에 **신뢰 입력 범위**를 적는 이유가 있습니다. 계수의 \"1단위 효과\"는 관측이 있던 구간 안에서만 의미가 있고, 그 밖으로 이어 붙이면 데이터가 뒷받침하지 않는 문장이 됩니다."
+    },
+    {
+      "id": "nb-06-05-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 비교 눈금과 인과 금지를 문면에 박습니다\n\n계수 프롬프트가 반드시 실어야 하는 것은 **비교 눈금**과 **인과 금지**입니다. 이 둘이 없으면 도구는 `coef_`를 크기순으로 정렬해 \"가장 중요한 특징\" 목록을 만들어 주고, 그 문장은 대개 인과처럼 읽힙니다.\n\n```text\n콘크리트 배합 모델의 계수 보고서를 만드는 코드를 작성해 주세요.\n\n- 같은 데이터로 원단위 OLS 와 StandardScaler+OLS 를 각각 학습합니다.\n- 표는 feature, raw_coef, std_coef 세 열로 만듭니다.\n- 중요도 비교는 표준화 계수로만 합니다. 원단위 절댓값을 정렬하지 않습니다.\n- binder = cement + slag + fly_ash 를 추가한 경우 rank 를 먼저 출력합니다.\n- 작은 결정론적 교란(+-0.01)을 준 뒤 계수와 예측이 각각 얼마나 변하는지 비교합니다.\n\n요구\n- 표준화 계수의 절댓값이 가장 큰 feature 이름을 출력합니다.\n- rank 와 열 수를 함께 출력하고 rank deficient 여부를 boolean 으로 남깁니다.\n- 계수 변화폭과 예측 변화폭을 같은 셀에서 나란히 출력합니다.\n\n금지\n- 계수를 '~를 늘리면 ~가 오른다' 는 인과 문장으로 설명하지 않습니다.\n- 단위가 다른 원단위 계수를 절댓값으로 정렬하지 않습니다.\n- 상관이 높다는 이유만으로 열을 자동 삭제하지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n계수표는 **밖으로 나가는 산출물**이고, 나간 뒤에는 회수할 수 없습니다. 그런데 이 절에서 다음 사람이 되돌리기 가장 쉬운 것은 표의 숫자가 아니라 **`binder` 열을 만들지 않기로 한 결정**입니다 — 현장이 늘 쓰는 열이고, 추가하는 코드는 두 줄이며, 추가해도 예측이 멀쩡하기 때문입니다. `docs/decisions/coefficient-report.md`가 그 두 줄을 막습니다. 다섯 항목 중 무게는 **고른 것과 그 이유**에 실립니다.\n\n```markdown\n# 계수 보고 정책 — 2026-07-31\n\n## 상황\n- 실습 ① 16행 · cement·water·age. 실습 ② 20행 · cement·slag·fly_ash 와 그 합 binder.\n- 단위가 서로 다릅니다 — kg/m3 와 day. 1 단위의 크기가 같지 않습니다.\n- 관측 기록입니다. 배합을 통제해 실험한 데이터가 아닙니다.\n- 현장이 요청한 binder 는 기존 세 열의 정확한 합이라 예측에 더할 정보가 0입니다.\n\n## 실험 과정\n1. 같은 16행에 원단위 OLS 와 StandardScaler+OLS\n     raw [0.1178, -0.6456, 0.2276] / std [12.3678, -12.5924, 8.4675]\n   원단위에서 5배 넘게 벌어져 보이던 water 와 cement 가 표준화하면 0.2246 으로 붙습니다.\n2. 20행에 binder 를 더해 적합 -> rank 3 of 4, coef [0.037, -0.006, 0.068, 0.098]\n3. 같은 열에 +-0.01 결정론적 교란 -> coef [1070.415, 1070.391, 1070.411, -1070.336],\n   prediction_shift_max 9.611. 계수는 만 배, 예측은 9.611 움직였습니다.\n4. 두 확인을 두 답안에 각각 대 봄 — 아래 \"하지 말아야 할 것\"의 둘째 줄이 그 결과입니다.\n\n## 후보에 있던 것\n원단위 절댓값으로 중요도 정렬 / 표준화 계수만 보고 / binder 열을 근거 없이 그냥 빼기 /\n원단위·표준화 병기 + rank 와 안정성 확인\n\n## 고른 것과 그 이유\n- **업무 문장은 원단위, 중요도 비교는 표준화.** 둘은 다른 질문에 답하므로 한 열로 합치지 않고\n  나란히 냅니다. 배합 담당은 kg/m3 로 일하고, 비교는 같은 눈금 위에서만 성립합니다.\n- **binder 열은 만들지 않습니다. 이것이 이 단계의 처방입니다.** 규제로 덮을 수 있다는 것은\n  확인했지만(alpha=1.0 에서 최대 계수 0.163, binder 계수 0.003), 덮은 뒤에도 새 정보가 0인\n  열은 파이프라인에 그대로 남습니다. 열을 요청한 쪽에 \"왜 뺐는지\"를 보이려면 위 3번의 숫자가\n  먼저 필요했습니다. 근거 없이 빼면 다음 분기에 같은 요청이 다시 옵니다.\n- rank 확인과 안정성 확인을 **둘 다** 겁니다. 하나만으로는 나머지 하나가 잡는 사례를 그대로\n  통과시킵니다.\n- 치르는 값: 표가 두 배가 되고, 보고 전에 지나야 하는 관문이 둘로 늘어납니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **예측 성능으로 계수 이상을 판정하지 않습니다.** 위 두 모델의 train RMSE 는 15.265 와\n  14.585 로 어느 쪽도 고장 나 있지 않습니다. 예측이 멀쩡하다는 사실은 계수가 멀쩡하다는\n  뜻이 아닙니다.\n- **rank 확인 하나만 켜거나 계수 크기 확인 하나만 켜지 않습니다.** 정확한 합인 쪽은 rank 가\n  3/4 로 걸리지만 계수는 0.098 이라 크기로는 통과하고, 교란된 쪽은 rank 가 4/4 로 가득 차\n  통과하지만 계수는 1070.415 입니다. 같은 사고의 두 얼굴입니다.\n- 계수 크기 임계와 예측 변화폭 임계를 한 항목으로 합치지 않습니다. 같은 0.01 교란에서\n  계수는 0.098 에서 1070.415 로, 예측은 9.611 움직였습니다. 자릿수가 다른 두 양이라\n  한 임계로 묶으면 어느 쪽에 맞춰도 나머지 하나가 무력해집니다.\n- **아직 없음 / 만들 것** — 두 임계의 구체적인 값은 이 단계에서 정하지 않았습니다.\n  report_policy.yaml 에 있는 것은 compare_scale·business_scale·causal_claims 뿐입니다.\n  임계는 업무 허용 오차를 근거로 따로 합의한 뒤 checks/ 아래에 넣습니다.\n- 계수를 \"~를 늘리면 ~가 오른다\"는 인과 문장으로 옮기지 않습니다. 관측 기록이고, 기록되지\n  않은 변수가 계수에 섞여 있습니다. 보고서 문장은 '모델의 조건부 연관'입니다.\n- 단위가 다른 원단위 계수를 절댓값으로 정렬하지 않습니다.\n- 상관이 높다는 이유만으로 열을 자동 삭제하지 않습니다. 예측 시점 가용성·측정 비용·규제상\n  설명 의무를 먼저 봅니다.\n- largest_std water 를 \"물이 가장 중요합니다\"로 옮기지 않습니다. 격차가 0.2246 입니다.\n```\n\n넷째 항목의 두 줄은 실제로 대 보고 적은 것입니다.\n\n| 답안 | rank 확인 | 계수 크기 확인 (max&#124;coef&#124;) |\n|---|---|---|\n| exact binder | **걸림** — rank 3 / 4 | 통과 — 0.098 |\n| jittered binder | 통과 — rank 4 / 4 | **걸림** — 1070.415 |\n\n한 칸씩 엇갈려 있는 이 표가 \"둘을 함께 걸어야 한다\"의 전부입니다. 하나만 켜 두면 나머지 하나가 잡는 사례를 통과시키고, 통과한 쪽에는 아무 표시도 남지 않습니다.\n\n이 문서가 대신할 수 없는 자리도 분명히 해 둡니다. **어느 열을 남기고 어느 열을 묶을지는 배합 설계의 업무 판단입니다.** 여기 적힌 것은 rank 가 모자란 상태로 계수표가 밖으로 나가지 않게 하는 규칙이지, 대표 특징을 골라 주는 규칙이 아닙니다.\n\n**아래 셀** — 같은 16행에 원단위 OLS와 `StandardScaler`+OLS를 각각 학습해 `raw_coef`와 `std_coef`를 한 표로 찍고, 표준화 계수의 절댓값이 가장 큰 feature 이름을 마지막 줄에 찍습니다."
     },
     {
       "id": "ml-04-05-coefficient-units",
@@ -356,7 +709,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 실제 16행: cement, water, age, strength\nrows = np.array([\n    [540,162,28,79.986111], [427.5,228,90,41.542997],\n    [439,186,3,39.300132], [362.6,164.9,28,71.298713],\n    [286.3,144.7,91,76.800732], [166.09,176.46,100,33.543007],\n    [212,159,100,47.815161], [295.71,171.54,100,52.041648],\n    [277.19,160.7,56,66.824014], [285,163,28,53.579180],\n    [178.03,179.94,56,48.587374], [387,157,7,45.898417],\n    [393,192,28,39.604880], [181.9,185.7,7,12.372647],\n    [236,193,7,9.990507], [236,192,7,20.416074],\n], dtype=float)\nX, y = rows[:, :3], rows[:, 3]\nraw = LinearRegression().fit(X, y)\nscaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)\n\nprint(\"features\", [\"cement\", \"water\", \"age\"])\nprint(\"raw_coef\", np.round(raw.coef_, 4).tolist())\nprint(\"std_coef\", np.round(scaled[-1].coef_, 4).tolist())\nprint(\"largest_std\", [\"cement\", \"water\", \"age\"][np.argmax(np.abs(scaled[-1].coef_))])",
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nfeatures = [\"cement\", \"water\", \"age\"]\n# UCI 실제 16행: cement, water, age, strength\nrows = np.array([\n    [540,162,28,79.986111], [427.5,228,90,41.542997],\n    [439,186,3,39.300132], [362.6,164.9,28,71.298713],\n    [286.3,144.7,91,76.800732], [166.09,176.46,100,33.543007],\n    [212,159,100,47.815161], [295.71,171.54,100,52.041648],\n    [277.19,160.7,56,66.824014], [285,163,28,53.579180],\n    [178.03,179.94,56,48.587374], [387,157,7,45.898417],\n    [393,192,28,39.604880], [181.9,185.7,7,12.372647],\n    [236,193,7,9.990507], [236,192,7,20.416074],\n], dtype=float)\nX, y = rows[:, :3], rows[:, 3]\n\n# 같은 데이터, 같은 OLS입니다. 다른 것은 입력의 눈금뿐입니다.\nraw = LinearRegression().fit(X, y)\nscaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)\n\n# 두 계수는 서로 다른 질문의 답입니다.\n# raw_coef  = \"1 kg/m^3(또는 1일) 늘면 몇 MPa\"\n# std_coef  = \"1 표준편차 늘면 몇 MPa\"  <- 서로 비교할 수 있는 쪽은 이쪽입니다\ntable = pd.DataFrame({\"feature\": features,\n                      \"raw_coef\": np.round(raw.coef_, 4),\n                      \"std_coef\": np.round(scaled[-1].coef_, 4)})\nprint(table.to_string(index=False))\nprint(\"largest_std\", features[int(np.argmax(np.abs(scaled[-1].coef_)))])",
               "slots": [
                 {
                   "id": "s1",
@@ -364,21 +717,58 @@
                 },
                 {
                   "id": "s2",
-                  "answer": "print(\"raw_coef\", np.round(raw.coef_, 4).tolist())\nprint(\"std_coef\", np.round(scaled[-1].coef_, 4).tolist())"
+                  "answer": "table = pd.DataFrame({\"feature\": features,\n                      \"raw_coef\": np.round(raw.coef_, 4),\n                      \"std_coef\": np.round(scaled[-1].coef_, 4)})\nprint(table.to_string(index=False))"
                 },
                 {
                   "id": "s3",
-                  "answer": "print(\"largest_std\", [\"cement\", \"water\", \"age\"][np.argmax(np.abs(scaled[-1].coef_))])"
+                  "answer": "print(\"largest_std\", features[int(np.argmax(np.abs(scaled[-1].coef_)))])"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "raw = LinearRegression().fit(X, y)\nscaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)",
-                  "print(\"raw_coef\", np.round(raw.coef_, 4).tolist())\nprint(\"std_coef\", np.round(scaled[-1].coef_, 4).tolist())",
-                  "print(\"largest_std\", [\"cement\", \"water\", \"age\"][np.argmax(np.abs(scaled[-1].coef_))])"
+                  "table = pd.DataFrame({\"feature\": features,\n                      \"raw_coef\": np.round(raw.coef_, 4),\n                      \"std_coef\": np.round(scaled[-1].coef_, 4)})\nprint(table.to_string(index=False))",
+                  "print(\"largest_std\", features[int(np.argmax(np.abs(scaled[-1].coef_)))])"
                 ]
               },
-              "static_output": "features ['cement', 'water', 'age']\nraw_coef [0.1178, -0.6456, 0.2276]\nstd_coef [12.3678, -12.5924, 8.4675]\nlargest_std water",
+              "static_output": "feature  raw_coef  std_coef\n cement    0.1178   12.3678\n  water   -0.6456  -12.5924\n    age    0.2276    8.4675\nlargest_std water",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "feature",
+                    "raw_coef",
+                    "std_coef"
+                  ],
+                  "rows": [
+                    [
+                      "cement",
+                      0.1178,
+                      12.3678
+                    ],
+                    [
+                      "water",
+                      -0.6456,
+                      -12.5924
+                    ],
+                    [
+                      "age",
+                      0.2276,
+                      8.4675
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "원단위로는 water가 cement의 다섯 배지만, 같은 눈금에서는 0.2 남짓 차이입니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "largest_std water\n"
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "Pipeline 마지막 estimator의 coef_는 표준화된 입력 기준입니다."
@@ -387,6 +777,11 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-05-bridge",
+      "type": "markdown",
+      "source": "### 읽는 규칙을 정했으니, 계수가 흔들릴 구조인지 봅니다\n\n위 셀에서 두 계수는 서로 다른 질문에 답했습니다. 원단위는 `cement 0.1178` · `water -0.6456` · `age 0.2276`이고, 표준화는 `12.3678` · `-12.5924` · `8.4675`입니다.\n\n순서가 뒤집힌 것이 핵심입니다. 원단위 절댓값으로는 `water`가 `cement`의 5배 넘게 커 보이는데, 같은 눈금에 올려놓으면 `water 12.5924`와 `cement 12.3678`로 **거의 붙어 있습니다.** `largest_std`가 `water`로 나오긴 하지만 그 격차는 0.2 남짓이라, \"물이 가장 중요하다\"를 단정할 근거로는 얇습니다.\n\n여기까지는 계수가 **안정적으로 존재한다는 가정** 위에서의 이야기입니다. 이제 그 가정을 흔들어 봅니다.\n\n다음 셀은 현장이 요청한 `binder` 열을 실제로 추가합니다. 세 열의 정확한 합이므로 예측에 새로 더할 정보가 없습니다. 판정 기준은 예측 성능이 아니라 **`rank`가 열 수보다 작은가**, 그리고 반올림 오차 수준(±0.01)의 교란에 계수가 얼마나 움직이는가입니다. fixture가 16행 3열에서 20행 4열로 바뀌므로 위 계수와 아래 계수를 직접 견주지는 마십시오.\n\n**아래 셀** — 20행 세 열에 그 합인 `binder`를 더한 모델과, 같은 열에 ±0.01 결정론적 교란을 준 모델을 각각 학습해 `rank`·두 계수 벡터·예측 변화폭을 찍고, 계수 절댓값(log 축)과 예측을 두 그림으로 나란히 그립니다."
     },
     {
       "id": "ml-04-05-collinearity-jitter",
@@ -399,11 +794,11 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 실제 20행: cement, slag, fly_ash, strength\nrows = np.array([\n    [540,0,0,79.986111], [427.5,47.5,0,41.542997], [439,177,0,39.300132],\n    [362.6,189,0,71.298713], [286.3,200.9,0,76.800732], [166.09,0,163.27,33.543007],\n    [212,0,124.78,47.815161], [295.71,0,95.64,52.041648], [277.19,97.82,24.46,66.824014],\n    [285,190,0,53.579180], [178.03,129.8,118.6,48.587374], [387,20,94,45.898417],\n    [393,0,0,39.604880], [181.9,272.8,0,12.372647], [236,0,0,9.990507],\n    [236,157,0,20.416074], [141.3,212,0,39.662107], [350,0,0,29.978416],\n    [393,0,0,48.794217], [156,243,0,37.362704],\n], dtype=float)\nbase, y = rows[:, :3], rows[:, 3]\nbinder = base.sum(axis=1, keepdims=True)\nX_exact = np.c_[base, binder]\nX_jitter = np.c_[base, binder + np.linspace(-0.01, 0.01, len(base))[:, None]]\nexact = LinearRegression().fit(X_exact, y)\njitter = LinearRegression().fit(X_jitter, y)\n\nrank = np.linalg.matrix_rank(X_exact)\nprint(\"rank\", rank, \"of\", X_exact.shape[1])\nprint(\"rank_deficient\", rank < X_exact.shape[1])\nprint(\"coef_exact\", np.round(exact.coef_, 3).tolist())\nprint(\"coef_jitter\", np.round(jitter.coef_, 3).tolist())\nprint(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")",
+              "full_solution": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.linear_model import LinearRegression\n\n# UCI 실제 20행: cement, slag, fly_ash, strength\nrows = np.array([\n    [540,0,0,79.986111], [427.5,47.5,0,41.542997], [439,177,0,39.300132],\n    [362.6,189,0,71.298713], [286.3,200.9,0,76.800732], [166.09,0,163.27,33.543007],\n    [212,0,124.78,47.815161], [295.71,0,95.64,52.041648], [277.19,97.82,24.46,66.824014],\n    [285,190,0,53.579180], [178.03,129.8,118.6,48.587374], [387,20,94,45.898417],\n    [393,0,0,39.604880], [181.9,272.8,0,12.372647], [236,0,0,9.990507],\n    [236,157,0,20.416074], [141.3,212,0,39.662107], [350,0,0,29.978416],\n    [393,0,0,48.794217], [156,243,0,37.362704],\n], dtype=float)\nbase, y = rows[:, :3], rows[:, 3]\n\n# 업무에서 흔히 요청되는 '총 결합재' 열입니다. 세 열의 정확한 합이라 새 정보가 0입니다.\nbinder = base.sum(axis=1, keepdims=True)\nX_exact = np.c_[base, binder]\n# 반올림 오차 정도의 아주 작은 교란입니다. 난수가 아니라 결정론적 값입니다.\nX_jitter = np.c_[base, binder + np.linspace(-0.01, 0.01, len(base))[:, None]]\n\nexact = LinearRegression().fit(X_exact, y)\njitter = LinearRegression().fit(X_jitter, y)\n\n# rank가 열 수보다 작으면 '독립 방향'이 모자란다는 뜻입니다.\nrank = np.linalg.matrix_rank(X_exact)\nprint(\"rank\", rank, \"of\", X_exact.shape[1])\nprint(\"rank_deficient\", rank < X_exact.shape[1])\nprint(\"coef_exact\", np.round(exact.coef_, 3).tolist())\nprint(\"coef_jitter\", np.round(jitter.coef_, 3).tolist())\nprint(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")\n\n# 계수와 예측이 같은 폭으로 흔들리지 않는다는 것이 이 절의 핵심입니다.\n# 왼쪽은 log 축이어야 둘이 한 화면에 들어옵니다 — 그 사실 자체가 격차의 크기입니다.\nfig, (ax_coef, ax_pred) = plt.subplots(1, 2, figsize=(8.0, 3.0))\nlabels = [\"cement\", \"slag\", \"fly_ash\", \"binder\"]\npos = np.arange(len(labels))\nax_coef.bar(pos - 0.2, np.abs(exact.coef_), width=0.4, label=\"exact binder\")\nax_coef.bar(pos + 0.2, np.abs(jitter.coef_), width=0.4, label=\"jittered binder\")\nax_coef.set_yscale(\"log\")\nax_coef.set_xticks(pos)\nax_coef.set_xticklabels(labels, fontsize=8)\nax_coef.set_ylabel(\"|coefficient| (log)\")\nax_coef.set_ylim(1e-3, 1e5)\nax_coef.legend(loc=\"upper left\", fontsize=8)\n\nax_pred.plot(exact.predict(X_exact), marker=\"o\", linestyle=\"none\", label=\"exact binder\")\nax_pred.plot(jitter.predict(X_jitter), marker=\"x\", linestyle=\"none\", label=\"jittered binder\")\nax_pred.set_xlabel(\"row\")\nax_pred.set_ylabel(\"prediction (MPa)\")\nax_pred.legend(loc=\"upper right\", fontsize=8)\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "binder = base.sum(axis=1, keepdims=True)\nX_exact = np.c_[base, binder]\nX_jitter = np.c_[base, binder + np.linspace(-0.01, 0.01, len(base))[:, None]]"
+                  "answer": "binder = base.sum(axis=1, keepdims=True)\nX_exact = np.c_[base, binder]"
                 },
                 {
                   "id": "s2",
@@ -416,12 +811,27 @@
               ],
               "block_split": {
                 "blocks": [
-                  "binder = base.sum(axis=1, keepdims=True)\nX_exact = np.c_[base, binder]\nX_jitter = np.c_[base, binder + np.linspace(-0.01, 0.01, len(base))[:, None]]",
+                  "binder = base.sum(axis=1, keepdims=True)\nX_exact = np.c_[base, binder]",
                   "exact = LinearRegression().fit(X_exact, y)\njitter = LinearRegression().fit(X_jitter, y)",
                   "rank = np.linalg.matrix_rank(X_exact)\nprint(\"rank\", rank, \"of\", X_exact.shape[1])\nprint(\"rank_deficient\", rank < X_exact.shape[1])\nprint(\"coef_exact\", np.round(exact.coef_, 3).tolist())\nprint(\"coef_jitter\", np.round(jitter.coef_, 3).tolist())\nprint(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")"
                 ]
               },
-              "static_output": "rank 3 of 4\nrank_deficient True\ncoef_exact [0.037, -0.006, 0.068, 0.098]\ncoef_jitter [1070.415, 1070.391, 1070.411, -1070.336]\nprediction_shift_max 9.611",
+              "static_output": "rank 3 of 4\nrank_deficient True\ncoef_exact [0.037, -0.006, 0.068, 0.098]\ncoef_jitter [1070.415, 1070.391, 1070.411, -1070.336]\nprediction_shift_max 9.611\n[matplotlib figure] 왼쪽은 네 계수의 절댓값을 log 축 막대로 그린 그림이고(exact는 0.1 아래, jitter는 10^3 근처), 오른쪽은 20행의 예측값을 두 모델별로 겹쳐 그린 산점도입니다. 오른쪽 두 계열은 거의 포개집니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "rank 3 of 4\nrank_deficient True\ncoef_exact [0.037, -0.006, 0.068, 0.098]\ncoef_jitter [1070.415, 1070.391, 1070.411, -1070.336]\nprediction_shift_max 9.611\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-04-05-collinearity-jitter/sklearn-1.webp",
+                  "alt": "왼쪽 패널은 exact binder와 jittered binder의 계수 절댓값을 로그 축 막대로 비교하고, 오른쪽 패널은 두 모델의 20행 예측을 겹쳐 그린 산점도입니다.",
+                  "width": 1600,
+                  "height": 600,
+                  "source": "src/ml-04-05-collinearity-jitter.py",
+                  "caption": "계수는 log 축이라야 한 화면에 들어오는데, 예측은 거의 포개집니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "binder는 세 입력의 정확한 합이며, jitter는 결정론적입니다."
@@ -430,6 +840,41 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-05-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**실습 ①에서 위험을 지는 줄은 계수를 꺼내는 자리입니다.**\n\n- `scaled[-1].coef_` — `Pipeline`의 **마지막 step**에서 꺼내는지 봅니다. `scaled.coef_`는 존재하지 않고, 중간 step에서 꺼내면 스케일러의 속성을 계수로 착각하게 됩니다. 여기서 나온 숫자가 곧 \"중요도 비교\"의 근거가 되므로 출처가 한 칸만 어긋나도 표 전체가 무의미해집니다.\n- `raw = LinearRegression().fit(X, y)`와 `scaled = make_pipeline(...).fit(X, y)` — 두 줄이 **같은 `X`, 같은 `y`**를 쓰는지 봅니다. 두 계수를 한 표에 나란히 놓는 유일한 근거가 이것입니다.\n\n**출력에서 판정을 내려 주는 것은 두 열의 순서 차이입니다.** 원단위에서는 `water -0.6456`이 `cement 0.1178`보다 5배 넘게 큽니다. 표준화에서는 `-12.5924`와 `12.3678`로 격차가 `0.2246`까지 좁혀집니다. 마지막 줄 `largest_std water`를 그대로 \"물이 가장 중요합니다\"로 옮기면 안 되는 이유가 그 `0.2246`입니다 — 순위는 나왔지만 그 순위를 뒷받침하는 간격이 없습니다.\n\n`age`도 함께 봅니다. 원단위 `0.2276`은 표에서 가장 작아 보이지만 표준화하면 `8.4675`로 `cement`의 3분의 2 수준입니다. **원단위 표만 보고 정렬하면 단위가 작은 열이 항상 뒤로 밀립니다.**\n\n**실습 ②에서 위험을 지는 줄은 열을 만드는 두 줄입니다.**\n\n- `binder = base.sum(axis=1, keepdims=True)` 다음 줄 `X_exact = np.c_[base, binder]` — 이 두 줄이 rank를 깨는 자리인데 오류도 경고도 없습니다. 코드 리뷰에서 이 두 줄은 \"요청받은 열을 추가함\"으로 읽히고 그대로 통과합니다.\n- `np.linspace(-0.01, 0.01, len(base))` — 난수가 아니라 결정론적 값인지 봅니다. `np.random`을 쓰면 아래 `1070.415`가 실행할 때마다 달라져, 이 절이 보여 주려는 사실이 \"가끔 크게 나오는 값\"으로 흐려집니다.\n\n**출력에서 판정을 내려 주는 것은 `rank 3 of 4`입니다.** 열은 넷인데 독립한 방향은 셋입니다. 그리고 그 바로 아래 `coef_exact [0.037, -0.006, 0.068, 0.098]`이 **아무 이상 없어 보인다**는 점을 같이 봐야 합니다. 계수 크기만 보는 사람에게 이 줄은 정상입니다.\n\n두 번째로 볼 것은 `coef_jitter [1070.415, 1070.391, 1070.411, -1070.336]`의 **부호 구성**입니다. 앞 셋이 양수, 마지막 `binder`가 거의 같은 크기의 음수입니다. 네 계수가 서로를 상쇄하도록 배분됐다는 뜻이고, 이 모양이 보이면 \"값이 크다\"가 아니라 \"배분이 정해지지 않았다\"로 읽습니다. 교란은 `0.01` 수준인데 계수는 `0.098`에서 `1070`대로 움직였습니다.\n\n마지막 줄 `prediction_shift_max 9.611`이 이 셀의 결론입니다. 계수는 만 배 튀었는데 예측은 9.611밖에 안 움직였습니다. **예측 감시만으로는 이 상태를 볼 수 없다**는 사실이 이 한 줄에 있습니다. 그림에서도 같은 것이 보입니다 — 왼쪽 계수 막대는 log 축이어야 두 모델이 한 화면에 들어가고, 오른쪽 예측 산점도의 두 계열은 거의 포개집니다."
+    },
+    {
+      "id": "nb-06-05-tuning",
+      "type": "markdown",
+      "source": "### 하이퍼파라미터 조정 — 없는 인자를 빌려 재 보고, 걸지 않기로 합니다\n\n**파라미터를 바꿔 가며 다시 재 보는 일에는 쓸모가 둘 있습니다.** 하나는 더 나은 값을 찾는 것이고, 다른 하나는 **값을 조정해서 고칠 수 있는 문제인지 가리는 것**입니다. 이 셀이 낸 숫자는 두 번째 쪽을 요구합니다. `coef_jitter [1070.415, 1070.391, 1070.411, -1070.336]`은 고장 난 값이 아니라 **정해지지 않은 값**입니다. `rank 3 of 4`인 설계에서는 네 계수를 어떻게 나눠 갖든 예측이 거의 같으므로 최소제곱은 그중 아무 배분이나 고를 수 있고, `0.01` 크기의 교란이 그 선택을 대신 결정합니다. 계수를 보고서에 싣기로 한 절에서 이 상태는 결과가 아니라 미결입니다. 그런데 이 셀에는 그 배분을 조정할 인자가 하나도 없습니다.\n\n**조정할 값이 앉을 자리는 이 두 줄인데, 괄호가 비어 있습니다.**\n\n```python\nexact = LinearRegression().fit(X_exact, y)\njitter = LinearRegression().fit(X_jitter, y)\n```\n\n최소제곱에는 배분을 정해 줄 인자가 없어서, 인자를 넣으려면 모델을 바꿔야 합니다 — `Ridge(alpha=)`가 그 자리입니다. 이 절이 Ridge를 채택하려는 것이 아니라, 없는 인자를 **자로 잠시 빌려** \"값을 조정해서 이 문제를 고칠 수 있는가\"를 재 보는 것입니다. Ridge 자체는 6.6에서 규제 세 종류와 함께 제대로 만납니다.\n\n| 설정 | 계수의 최대 절댓값 | `binder` 계수 | train RMSE |\n|---|---|---|---|\n| `LinearRegression()` — 지금 셀 | 1070.415 | -1070.336 | 14.585 |\n| `Ridge(alpha=0.01)` | 9.465 | -9.300 | 15.253 |\n| `Ridge(alpha=1.0)` | 0.163 | 0.003 | 15.265 |\n\n세 줄만 보면 계수 안정을 train 적합으로 사는 교과서적 교환입니다. 그런데 마지막 줄을 네 번째 값과 대 보면 이야기가 달라집니다. **`binder` 열을 아예 빼고 세 열로만 적합하면 계수가 `[0.135, 0.092, 0.166]`, train RMSE가 `15.265`입니다.** `alpha=1.0` 줄과 같은 자리입니다. 이 인자가 한 일은 새 답을 만든 것이 아니라 **처음부터 넣지 말았어야 할 열을 스스로 `0.003`으로 지운 것**이고, 치른 `0.680`은 맨 윗줄이 교란 `0.01`을 따라다니며 벌어 온 몫입니다. 더 올려도 계수는 그 자리에서 멈춥니다 — `alpha=100`에서 `[0.038, -0.005, 0.069, 0.097]`이고 train RMSE는 `15.265` 그대로입니다.\n\n**그래서 이 절이 고르는 것은 alpha 값이 아니라 \"alpha로 고치지 않는다\"입니다.** 치르는 것은 숫자 열에 없어서 더 중요합니다. `alpha=1.0`을 걸면 화면의 `coef_jitter` 줄이 얌전해지고, **이 절을 시작하게 만든 경보가 함께 사라집니다.** `rank 3 of 4`는 적합과 무관한 줄이라 그대로 남지만, 계수가 `0.163`으로 내려온 표를 받은 다음 사람이 그 줄을 다시 읽을 이유가 없어집니다. 규제는 이 증상을 덮을 수 있고, 그것이 규제를 쓰지 말라는 뜻은 아니지만, **덮은 뒤에도 새 정보가 0인 열은 여전히 파이프라인 안에 있습니다.** 이 절의 처방은 alpha가 아니라 `binder` 열을 만들지 않는 것이고, 설정 파일에 들어가는 것도 alpha 값이 아니라 그 한 줄입니다.\n\n위 표와 `binder`를 뺀 비교 기준은 `outputs/tuning/06-05.py`의 앞 두 블록입니다.\n"
+    },
+    {
+      "id": "nb-06-05-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 원단위 계수를 정렬 | `sorted(zip(features, model.coef_), key=lambda t: -abs(t[1]))` | 값의 범위가 큰 열이 뒤로 밀립니다. 원단위에서 가장 작아 보이는 `cement 0.1178`이 표준화하면 `water`와 사실상 동률입니다 |\n| 표준화 계수를 원단위로 설명 | `print(f\"cement 1kg 당 {scaled[-1].coef_[0]:.2f} MPa\")` | 12.37은 1 kg/m³가 아니라 1 표준편차 기준입니다. 100배 넘게 과장됩니다 |\n| scaler를 밖에서 따로 fit | `Xs = StandardScaler().fit_transform(X)` 뒤 `LinearRegression().fit(Xs, y)` | 값은 같아 보이지만 전처리 상태가 모델과 함께 저장되지 않아 서빙에서 재현이 안 됩니다 |\n| 합계 열을 그냥 추가 | `X = np.c_[base, base.sum(axis=1, keepdims=True)]` | **오류도 경고도 없습니다.** rank가 3인데 열은 4가 되고 계수 배분이 임의로 정해집니다 |\n| 상관 높은 열을 자동 삭제 | `X = X.drop(columns=corr[corr > 0.9].index)` | 예측 시점 가용성·측정 비용·규제상 설명 필요를 확인하지 않고 지웁니다 |\n\n네 번째가 이 절에서 가장 조용합니다. `binder`를 추가한 코드는 정상 실행되고 train 예측도 멀쩡합니다. 위 실습 ②의 `coef_exact`가 `[0.037, -0.006, 0.068, 0.098]`로 **아무 이상 없어 보인다**는 점이 정확히 그 함정입니다."
+    },
+    {
+      "id": "nb-06-06-intro",
+      "type": "markdown",
+      "source": "## 6.6 실습 — 손실에 계수 크기의 값을 매깁니다\n\n### 상황 — 계수표를 보고서에 실을 수가 없습니다\n\n특징 여덟 개짜리 모델을 학습했습니다. 예측은 그럭저럭 맞습니다. 그런데 계수표를 뽑아 보니 어떤 값은 `+900`, 어떤 값은 `-870`입니다. 데이터를 몇 행만 바꿔 다시 돌리면 그 숫자들이 또 크게 달라집니다.\n\n6.5에서 원인은 확인했습니다. 서로를 거의 복제하는 특징들이 있으면 여러 계수 조합이 거의 같은 예측을 만들고, 학습은 배분을 안정적으로 정하지 못합니다. 이 절은 그 상황을 **손실 자체를 바꿔서** 다룹니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | UCI Concrete 24행 · 입력 8개 전부 |\n| 열 | `cement`·`slag`·`fly_ash`·`water`·`superplasticizer`·`coarse`·`fine`·`age` |\n| 단위 | 재료는 kg/m³(수백 단위), `age`는 day(한 자리~세 자리) — **자릿수가 다릅니다** |\n| 행 수 | 24행에 특징 8개. 행 대비 특징이 많은 쪽입니다 |\n| 요청받은 제약 | 측정 비용이 큰 열이 있어 \"쓸 열을 줄일 수 있으면 좋겠다\"는 요구가 있습니다 |\n\n**요청** — \"계수를 안정시켜 주세요. 그리고 **열을 줄일 수 있으면 얼마나 줄일 수 있는지**, 줄이면 성능을 얼마나 잃는지 같이 보여 주세요.\"\n\n아래 두 셀은 그 두 질문을 나눠 답합니다. 실습 ①은 세 규제의 **성격 차이**를, 실습 ②는 하이퍼파라미터 하나(`alpha`)를 조정했을 때의 **교환**을 봅니다."
+    },
+    {
+      "id": "nb-06-06-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"계수가 이상하면 그 열을 빼면 되지 않나\"에서 시작했습니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 계수가 큰 열을 손으로 뺍니다 | 오늘 안에 계수표가 정리됩니다. 대신 계수가 큰 이유가 그 열이 중요해서가 아니라 **배분이 정해지지 않아서**라, 뺄 열을 계수 크기로 고르는 순간 같은 불안정에 의존하게 됩니다 |\n| ② 행을 더 모읍니다 | **부분적으로만 맞습니다.** 근본 처방이고 가능하면 먼저 합니다. 다만 강도 시험은 28일이 걸립니다 — 이번 심의 안에는 도착하지 않습니다 |\n| ③ Ridge 하나만 씁니다 | **부분적으로만 맞습니다.** 계수 안정에는 충분한 경우가 많고 고를 인자도 하나뿐입니다. 그런데 \"열을 줄이고 싶다\"는 요청에는 답하지 못합니다 — Ridge는 계수를 **작게** 만들지 **0으로** 만들지 않습니다 |\n| ④ 세 규제를 같은 자리에서 비교 + `alpha`는 CV로 | 후보가 넷이 되고 교차검증을 한 번 더 돌려야 합니다. 대신 요청이 둘(안정성·열 축소)이라 성격이 다른 후보를 나란히 놓고 각각의 비용을 값으로 볼 수 있습니다 |\n\n**②를 병행 과제로 올려 두고 ④를 고릅니다.** ②를 포기하는 것이 아니라 **이번 심의에 못 대는 것**이고, 그 사실을 심의록에 남기는 편이 정직합니다. ①은 이 절이 진단한 원인 위에 그대로 올라타는 방법이라 쓰지 않습니다.\n\n④에서 반드시 먼저 지나야 하는 관문이 하나 있습니다. **표준화 없이는 벌점이 단위에 끌립니다.** Ridge와 Lasso는 계수 숫자에 직접 값을 매기므로, 단위가 큰 열은 같은 기여를 더 작은 계수로 표현하고 그만큼 벌점을 덜 냅니다. 중요해서가 아니라 **단위가 커서** 살아남습니다. 그래서 `StandardScaler`를 `Pipeline` 안에 넣고, 교차검증에서는 fold마다 다시 fit되게 둡니다.\n\n`alpha`를 고르는 자리도 정합니다. **test에서 고르면 test가 선택 데이터가 됩니다.** train 내부 교차검증에서 고르고 최종 test는 한 번만 봅니다. 실습 ②가 그 절차입니다.\n\n마지막으로, 규제가 train 오차를 **높이는 것은 예상된 결과**입니다. 줄이려는 것이 train 오차가 아니라 계수의 흔들림이기 때문입니다."
+    },
+    {
+      "id": "nb-06-06-structure",
+      "type": "markdown",
+      "source": "### 구조 — 후보 목록과 선택 근거가 같은 파일에 남습니다\n\n이 절의 폴더에서 특별한 것은 `alpha` 하나를 위해 **선택 로그**가 따로 있다는 점입니다. 숫자만 코드에 박아 두면 두 달 뒤 \"왜 1.0입니까\"에 답할 수 없습니다.\n\n```text\nproject/\n├─ configs/model_candidates.yaml\n│     preprocess: standard_scaler        # Pipeline 안에서만 fit 합니다\n│     candidates:\n│       - {name: OLS,        estimator: LinearRegression}\n│       - {name: Ridge,      alpha_grid: [0.1, 1.0, 10.0]}\n│       - {name: Lasso,      alpha_grid: [0.1, 1.0, 2.0, 5.0]}\n│       - {name: ElasticNet, alpha_grid: [1.0], l1_ratio: [0.5]}\n│     selection: {cv: KFold(4, shuffle, seed=42), test_touched: false}\n├─ src/\n│   ├─ compare.py                # 실습 ①  같은 자리에서 네 후보\n│   ├─ select_alpha.py           # 실습 ②  CV 로 alpha 고르기\n│   └─ checks/regularization_gate.py\n└─ reports/2026-07-31/\n    ├─ selection_log.csv          # alpha, cv_rmse, nonzero, 선택 여부\n    └─ convergence.log            # 수렴 경고를 끄지 않고 남깁니다\n```\n\nPipeline이 fold 안에 통째로 들어가야 하는 이유가 이 그림입니다.\n\n```text\n        ┌───────────────── fold 반복 ─────────────────┐\n전체 표 ─┤ train fold ──► StandardScaler.fit ──► Lasso.fit ──► val fold 평가 │\n        └──────────────────────────────────────────────────────────────────┘\n                             ▲\n   scaler 를 fold 밖에서 먼저 fit 하면 ──┘  val fold 분포가 스케일 통계에 들어갑니다\n```\n\n`convergence.log`를 남기는 이유가 있습니다. 수렴 경고를 억제하면 **덜 수렴한 해의 계수표**가 그대로 보고서로 나갑니다. 경고는 반복 수·스케일·`alpha`·tolerance로 다루고 숨기지 않습니다."
+    },
+    {
+      "id": "nb-06-06-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 표준화 위치와 alpha를 고른 데이터를 적습니다\n\n규제 프롬프트가 반드시 실어야 하는 것은 **표준화 위치**와 **alpha를 고른 데이터**입니다. 이 둘이 없으면 도구는 스케일러를 밖에서 한 번 부르고 `alpha`를 test 점수로 고릅니다. 둘 다 오류를 내지 않습니다.\n\n```text\n콘크리트 8특징 회귀에서 규제 모델을 비교하는 코드를 작성해 주세요.\n\n- 전처리: StandardScaler 를 Pipeline 안에 넣고, 교차검증에서 fold 마다 다시 fit 되게 합니다.\n- 후보: OLS / Ridge(alpha=1.0) / Lasso(alpha=2.0) / ElasticNet(alpha=1.0, l1_ratio=0.5)\n- alpha 는 train 내부 KFold(4, shuffle=True, random_state=42) 에서만 고릅니다.\n- 수렴 경고를 억제하지 않습니다. max_iter 를 충분히 크게 둡니다.\n\n요구\n- 후보별 train RMSE, 0이 아닌 계수 수, 계수 norm 을 한 표로 출력합니다.\n- alpha 를 올릴 때 cv_rmse 와 nonzero 가 어떻게 함께 움직이는지 출력합니다.\n- 규제가 train 오차를 높인 경우 그 사실을 그대로 남깁니다.\n\n금지\n- StandardScaler 를 교차검증 밖에서 미리 fit 하지 않습니다.\n- test 점수로 alpha 를 고르지 않습니다.\n- warnings.filterwarnings(\"ignore\") 로 수렴 경고를 끄지 않습니다.\n```\n\n### 작업 기록은 이 단계에 만들지 않습니다\n\n이 절이 정하는 것은 셋입니다 — 후보를 무엇으로 둘지, `alpha`를 무엇으로 고를지, 고른 근거를 어디에 남길지. 셋 다 이미 파일이 들고 있습니다. 앞의 둘은 `configs/model_candidates.yaml`의 `candidates` 목록과 `selection: {cv: KFold(4, shuffle, seed=42), test_touched: false}`이고, 셋째는 `reports/2026-07-31/selection_log.csv` 그 자체입니다. 후보 전부와 무엇으로 채점했는지가 그 파일의 열이므로 **선택 로그가 곧 이 단계의 작업 기록입니다.** 같은 내용을 `.md`로 옮겨 적으면 두 문서가 갈리는 날 어느 쪽이 정본인지 모르게 됩니다. 위 구조 트리에 `docs/` 경로가 없는 것은 그래서입니다.\n\n`alpha = 2.0` 한 줄만 코드에 남으면 두 달 뒤 \"왜 2.0입니까\"에 답할 수 없다는 문제도 문서가 아니라 그 파일의 **행 수**가 답합니다. 아래 실습 ②가 찍는 네 줄(`0.1 / 1.0 / 2.0 / 5.0`)이 그대로 `selection_log.csv`가 되어야 하고, 고른 값 하나만 남으면 근거가 아니라 주장입니다.\n\n대신 6.3에서 미룬 것을 여기서 회수합니다. **`fit`이 닿는 범위 대조**입니다. 그때 미룬 이유는 대조할 대상이 `make_pipeline(...)` 한 줄이라 눈으로 보면 끝났기 때문인데, 이 절에서 조건이 바뀝니다 — 아래 실습 ②는 같은 Pipeline을 네 fold 안에서 `alpha` 값마다 다시 fit합니다. 스케일러가 Pipeline 밖으로 한 칸 나가는 순간 fold마다 다시 fit되지 않는데, 화면에 남는 것은 `cv_rmse`가 조금 좋아진 숫자 하나뿐입니다. 눈으로 볼 수 있는 크기를 넘었으므로 `src/checks/regularization_gate.py`가 스케일러와 estimator가 한 객체 안에 있는지를 대조합니다.\n\n수렴 경고를 함께 볼지는 마지막까지 망설였습니다. 아래 두 답안은 `max_iter=100000`이라 경고가 하나도 나지 않아, 그대로 켜면 **초록불만 켜지는 항목**이 하나 생깁니다. 그래서 일부러 깨뜨려 봤습니다.\n\n```text\nLasso(alpha=2.0, max_iter=100000)                 warnings=0\nElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=1e5) warnings=0\nLasso(alpha=2.0, max_iter=10)      warnings=1  ['ConvergenceWarning']\n```\n\n`max_iter`를 10으로 줄이니 실제로 하나 잡혔습니다. 작동하는 것이 확인됐으므로 켭니다. **깨뜨려 보지 않은 항목은 켜지 않습니다** — 그 확인을 건너뛰면 영원히 초록불만 켜지는 줄이 하나 늘고, 그 초록은 \"수렴을 확인했다\"는 뜻으로 읽힙니다.\n\n**아래 셀** — 24행 8특징에 OLS·Ridge·Lasso·ElasticNet 네 후보를 각각 `StandardScaler`와 묶어 학습하고, 후보별 train RMSE·0이 아닌 계수 수·계수 norm을 한 표로 찍습니다."
     },
     {
       "id": "ml-04-06-regularizer-comparison",
@@ -442,7 +887,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression, Ridge, Lasso, ElasticNet\nfrom sklearn.metrics import mean_squared_error\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 원본의 일정 간격 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\nmodels = [(\"OLS\", LinearRegression()), (\"Ridge\", Ridge(alpha=1.0)), (\"Lasso\", Lasso(alpha=2.0, max_iter=100000)), (\"ElasticNet\", ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=100000))]\n\nfor name, estimator in models:\n    model = make_pipeline(StandardScaler(), estimator).fit(X, y)\n    prediction = model.predict(X)\n    coef = model[-1].coef_\n    print(name, \"rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.3f}\", \"nonzero\", int(np.sum(np.abs(coef) > 1e-8)), \"norm\", f\"{np.linalg.norm(coef):.3f}\")",
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LinearRegression, Ridge, Lasso, ElasticNet\nfrom sklearn.metrics import mean_squared_error\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 원본의 일정 간격 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\n\n# 네 후보를 같은 자리에 세웁니다. 다른 것은 손실에 붙는 벌점뿐입니다.\nmodels = [(\"OLS\", LinearRegression()), (\"Ridge\", Ridge(alpha=1.0)), (\"Lasso\", Lasso(alpha=2.0, max_iter=100000)), (\"ElasticNet\", ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=100000))]\n\nreport = []\nfor name, estimator in models:\n    # StandardScaler가 Pipeline 안에 있어야 벌점이 단위에 끌리지 않습니다.\n    model = make_pipeline(StandardScaler(), estimator).fit(X, y)\n    prediction = model.predict(X)\n    coef = model[-1].coef_\n    report.append({\"model\": name,\n                   \"train_rmse\": round(mean_squared_error(y, prediction) ** 0.5, 3),\n                   \"nonzero\": int(np.sum(np.abs(coef) > 1e-8)),\n                   \"coef_norm\": round(float(np.linalg.norm(coef)), 3)})\n\nprint(pd.DataFrame(report).to_string(index=False))",
               "slots": [
                 {
                   "id": "s1",
@@ -454,17 +899,61 @@
                 },
                 {
                   "id": "s3",
-                  "answer": "    print(name, \"rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.3f}\", \"nonzero\", int(np.sum(np.abs(coef) > 1e-8)), \"norm\", f\"{np.linalg.norm(coef):.3f}\")"
+                  "answer": "    report.append({\"model\": name,\n                   \"train_rmse\": round(mean_squared_error(y, prediction) ** 0.5, 3),\n                   \"nonzero\": int(np.sum(np.abs(coef) > 1e-8)),\n                   \"coef_norm\": round(float(np.linalg.norm(coef)), 3)})"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "models = [(\"OLS\", LinearRegression()), (\"Ridge\", Ridge(alpha=1.0)), (\"Lasso\", Lasso(alpha=2.0, max_iter=100000)), (\"ElasticNet\", ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=100000))]",
                   "    model = make_pipeline(StandardScaler(), estimator).fit(X, y)\n    prediction = model.predict(X)\n    coef = model[-1].coef_",
-                  "    print(name, \"rmse\", f\"{mean_squared_error(y, prediction) ** 0.5:.3f}\", \"nonzero\", int(np.sum(np.abs(coef) > 1e-8)), \"norm\", f\"{np.linalg.norm(coef):.3f}\")"
+                  "    report.append({\"model\": name,\n                   \"train_rmse\": round(mean_squared_error(y, prediction) ** 0.5, 3),\n                   \"nonzero\": int(np.sum(np.abs(coef) > 1e-8)),\n                   \"coef_norm\": round(float(np.linalg.norm(coef)), 3)})"
                 ]
               },
-              "static_output": "OLS rmse 7.493 nonzero 8 norm 21.373\nRidge rmse 7.635 nonzero 8 norm 17.113\nLasso rmse 9.365 nonzero 6 norm 13.009\nElasticNet rmse 10.037 nonzero 8 norm 10.029",
+              "static_output": "     model  train_rmse  nonzero  coef_norm\n       OLS       7.493        8     21.373\n     Ridge       7.635        8     17.113\n     Lasso       9.365        6     13.009\nElasticNet      10.037        8     10.029",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "model",
+                    "train_rmse",
+                    "nonzero",
+                    "coef_norm"
+                  ],
+                  "rows": [
+                    [
+                      "OLS",
+                      7.493,
+                      8,
+                      21.373
+                    ],
+                    [
+                      "Ridge",
+                      7.635,
+                      8,
+                      17.113
+                    ],
+                    [
+                      "Lasso",
+                      9.365,
+                      6,
+                      13.009
+                    ],
+                    [
+                      "ElasticNet",
+                      10.037,
+                      8,
+                      10.029
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "int64",
+                    "float64"
+                  ],
+                  "caption": "train 오차가 올라가고 계수 norm이 내려갑니다. nonzero가 줄어든 것은 Lasso뿐입니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "모든 estimator 앞에 같은 StandardScaler를 둡니다."
@@ -473,6 +962,11 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-06-bridge",
+      "type": "markdown",
+      "source": "### 성격을 확인했으니, alpha를 조정해 그 교환에 값을 매깁니다\n\n위 셀에서 네 후보는 성격 차이를 그대로 보여 줬습니다. train RMSE는 `OLS 7.493` → `Ridge 7.635` → `Lasso 9.365` → `ElasticNet 10.037`로 올라가고, 계수 norm은 `21.373` → `17.113` → `13.009` → `10.029`로 내려갑니다. **train 오차가 나빠지는 것이 규제가 일하고 있다는 신호입니다.**\n\n한 열만 방향이 다릅니다. `nonzero`가 Lasso에서만 8에서 6으로 줄었습니다. Ridge와 ElasticNet은 계수를 작게 만들었을 뿐 0으로 보내지는 않았습니다. \"열을 줄이고 싶다\"는 요청에 답할 수 있는 후보는 이 표에서 Lasso 하나입니다.\n\n다만 위 표는 **train에서 잰 값**이라 후보 선택의 근거가 될 수 없습니다. 규제가 강할수록 train 오차는 항상 나빠지므로, 이 표만 보면 언제나 OLS가 이깁니다.\n\n다음 셀은 같은 24행에 같은 8열을 쓰되 자를 바꿉니다 — 4-fold 교차검증 RMSE입니다. `alpha`를 0.1부터 5.0까지 올리면서 **잃는 것(cv_rmse)과 얻는 것(열 축소)을 같은 표에 나란히** 놓습니다.\n\n**아래 셀** — `alpha`를 0.1·1.0·2.0·5.0으로 바꿔 가며 Lasso의 4-fold 교차검증 RMSE와 0이 아닌 계수 수를 표로 찍고, 두 값을 좌우 축에 나눠 한 그림에 겹쳐 그립니다."
     },
     {
       "id": "ml-04-06-lasso-path",
@@ -485,7 +979,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.linear_model import Lasso\nfrom sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\ncv = KFold(n_splits=4, shuffle=True, random_state=42)\n\nfor alpha in (0.1, 1.0, 2.0, 5.0):\n    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))\n    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()\n    model.fit(X, y)\n    nonzero = int(np.sum(np.abs(model[-1].coef_) > 1e-8))\n    print(\"alpha\", f\"{alpha:.1f}\", \"cv_rmse\", f\"{rmse:.3f}\", \"nonzero\", nonzero)",
+              "full_solution": "import numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom sklearn.linear_model import Lasso\nfrom sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\n\n# alpha는 test가 아니라 train 내부 교차검증에서 고릅니다.\ncv = KFold(n_splits=4, shuffle=True, random_state=42)\n\nreport = []\nfor alpha in (0.1, 1.0, 2.0, 5.0):\n    # scaler를 밖에서 미리 fit하지 않고 Pipeline 전체를 fold 안에 넣습니다.\n    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))\n    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()\n    model.fit(X, y)\n    nonzero = int(np.sum(np.abs(model[-1].coef_) > 1e-8))\n    report.append({\"alpha\": alpha, \"cv_rmse\": round(rmse, 3), \"nonzero\": nonzero})\n\npath = pd.DataFrame(report)\nprint(path.to_string(index=False))\n\n# 두 숫자가 반대로 움직인다는 사실이 이 절의 결론입니다.\nfig, ax = plt.subplots(figsize=(6.4, 3.2))\nax.plot(path[\"alpha\"], path[\"cv_rmse\"], marker=\"o\", color=\"C0\", label=\"cv_rmse\")\nax.set_xlabel(\"alpha\")\nax.set_ylabel(\"4-fold CV RMSE\")\ntwin = ax.twinx()\ntwin.plot(path[\"alpha\"], path[\"nonzero\"], marker=\"s\", linestyle=\"--\", color=\"C1\", label=\"nonzero\")\ntwin.set_ylabel(\"nonzero coefficients\")\ntwin.set_ylim(0, 9)\n# 축이 둘이면 legend도 둘로 갈립니다. 한 상자로 합쳐 두 선을 같이 읽게 합니다.\nhandles = ax.get_lines() + twin.get_lines()\nax.legend(handles, [h.get_label() for h in handles], loc=\"center left\", fontsize=8)\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
@@ -497,17 +991,64 @@
                 },
                 {
                   "id": "s3",
-                  "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()\n    model.fit(X, y)\n    nonzero = int(np.sum(np.abs(model[-1].coef_) > 1e-8))\n    print(\"alpha\", f\"{alpha:.1f}\", \"cv_rmse\", f\"{rmse:.3f}\", \"nonzero\", nonzero)"
+                  "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()\n    model.fit(X, y)\n    nonzero = int(np.sum(np.abs(model[-1].coef_) > 1e-8))\n    report.append({\"alpha\": alpha, \"cv_rmse\": round(rmse, 3), \"nonzero\": nonzero})"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "cv = KFold(n_splits=4, shuffle=True, random_state=42)",
                   "    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))",
-                  "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()\n    model.fit(X, y)\n    nonzero = int(np.sum(np.abs(model[-1].coef_) > 1e-8))\n    print(\"alpha\", f\"{alpha:.1f}\", \"cv_rmse\", f\"{rmse:.3f}\", \"nonzero\", nonzero)"
+                  "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()\n    model.fit(X, y)\n    nonzero = int(np.sum(np.abs(model[-1].coef_) > 1e-8))\n    report.append({\"alpha\": alpha, \"cv_rmse\": round(rmse, 3), \"nonzero\": nonzero})"
                 ]
               },
-              "static_output": "alpha 0.1 cv_rmse 10.963 nonzero 8\nalpha 1.0 cv_rmse 11.749 nonzero 7\nalpha 2.0 cv_rmse 12.820 nonzero 6\nalpha 5.0 cv_rmse 15.625 nonzero 3",
+              "static_output": " alpha  cv_rmse  nonzero\n   0.1   10.963        8\n   1.0   11.749        7\n   2.0   12.820        6\n   5.0   15.625        3\n[matplotlib figure] 가로축 alpha(0.1·1.0·2.0·5.0)에 왼쪽 축은 4-fold CV RMSE 실선(10.963→15.625, 상승), 오른쪽 축은 0이 아닌 계수 수 점선(8→3, 하강)을 함께 그린 그림입니다. 두 선이 가운데에서 교차합니다.",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "alpha",
+                    "cv_rmse",
+                    "nonzero"
+                  ],
+                  "rows": [
+                    [
+                      "0.1",
+                      "10.963",
+                      8
+                    ],
+                    [
+                      "1.0",
+                      "11.749",
+                      7
+                    ],
+                    [
+                      "2.0",
+                      "12.820",
+                      6
+                    ],
+                    [
+                      "5.0",
+                      "15.625",
+                      3
+                    ]
+                  ],
+                  "dtypes": [
+                    "float64",
+                    "float64",
+                    "int64"
+                  ],
+                  "caption": "열을 5개 지우는 대가가 CV RMSE 10.963 → 15.625입니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-04-06-lasso-path/sklearn-1.webp",
+                  "alt": "alpha에 따른 4-fold CV RMSE 상승 곡선과 0이 아닌 계수 수 하강 곡선을 두 축에 함께 그린 그림입니다. 두 선이 반대 방향으로 움직이며 교차합니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-04-06-lasso-path.py",
+                  "caption": "얻는 것과 잃는 것이 정확히 반대 방향으로 움직입니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "scaler를 밖에서 미리 fit하지 말고 Pipeline 전체를 교차검증합니다."
@@ -516,6 +1057,36 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-06-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**실습 ①에서 위험을 지는 줄은 하나입니다.**\n\n- `model = make_pipeline(StandardScaler(), estimator).fit(X, y)` — `StandardScaler()`가 이 줄에 **있는지** 봅니다. 지우고 다시 돌려 봤습니다: Ridge의 `train_rmse`가 OLS와 똑같은 `7.493`이 되고, Lasso는 `9.365`가 아니라 `7.511`, `coef_norm`은 넷 다 `0.9` 언저리로 내려앉습니다. 오류는 없고 train 오차는 오히려 전부 좋아 보입니다 — 벌점이 수백 단위 계수에 걸려 사실상 아무 일도 하지 않은 상태입니다.\n- 같은 줄에서 스케일러를 Pipeline **밖으로** 빼되 `fit_transform`한 배열을 넘기면, 이 셀의 표는 한 자리도 달라지지 않습니다(여기에는 fold가 없으니까요). **있는가**는 이 셀에서 값이 갈리고 **어디에 있는가**는 이 절에서 조용합니다. 뒤엣것은 다음 셀에서 갈립니다.\n\n**`nonzero = int(np.sum(np.abs(coef) > 1e-8))`는 이 셀에서 위험을 지지 않습니다.** `coef != 0`으로 바꿔 다시 돌렸더니 표가 한 글자도 달라지지 않았습니다 — Lasso는 좌표하강으로 계수를 **정확히 0**으로 보내므로 두 표현이 같은 답을 냅니다. 6.3에서 `b != 0.0`이 부동소수 잔여값 때문에 언제나 참이 되던 것과는 다른 상황입니다. `1e-8`은 예방적 습관으로는 옳지만 이 화면에서 무엇을 잡아 주지는 않고, **바꿔서 돌려 보기 전에는 그 둘을 구분할 방법이 없습니다.** 검사처럼 생긴 줄이 검사인지는 실행해 봐야 압니다.\n\n**출력에서 판정을 내려 주는 것은 두 열이 반대로 움직인다는 사실입니다.** `train_rmse`는 `7.493 → 7.635 → 9.365 → 10.037`로 올라가고 `coef_norm`은 `21.373 → 17.113 → 13.009 → 10.029`로 내려갑니다. 이 반대 방향이 규제가 실제로 걸렸다는 확인입니다. 표준화를 뺐을 때 무너지는 것은 방향이 아니라 **폭**입니다 — 위에서 확인한 대로 `train_rmse` 네 값이 `7.493·7.493·7.511·7.496`으로 거의 평평해집니다. 후보 넷의 차이가 셋째 자리에서만 보인다면 벌점이 걸리지 않은 것입니다.\n\n**`nonzero` 열은 따로 읽습니다.** Lasso만 `6`이고 나머지는 전부 `8`입니다. 특히 ElasticNet은 `coef_norm 10.029`로 넷 중 계수를 가장 작게 만들었는데도 `nonzero`는 `8` 그대로입니다. **크기를 가장 많이 줄인 후보가 열은 하나도 없애지 못했다**는 이 한 줄이 \"작게 만드는 것\"과 \"0으로 만드는 것\"이 다른 일임을 보여 줍니다.\n\n**실습 ②에서 볼 줄은 `cross_val_score`에 무엇이 들어가는가입니다.**\n\n- `cross_val_score(model, X, y, cv=cv, scoring=...)` — 인자로 들어가는 것이 `model`, 즉 스케일러까지 포함한 **Pipeline 통째**인지 봅니다. 여기에 미리 `fit_transform`한 배열을 넘기면 fold마다 다시 fit되지 않고, `cv_rmse`만 조금 좋아진 채 아무 표시도 남지 않습니다.\n- `model.fit(X, y)` — 이 줄이 `cross_val_score` **다음**에 있고, `nonzero`를 세기 위한 것임을 알고 봅니다. 즉 같은 행에 찍히는 두 값의 출처가 다릅니다. `cv_rmse`는 fold 평균이고 `nonzero`는 24행 전체로 다시 fit한 모델의 것입니다. 표를 읽는 사람에게 이 차이를 말해 주지 않으면 두 숫자가 같은 실행에서 나온 것으로 읽힙니다.\n\n**출력에서 판정을 내려 주는 것은 네 줄이 함께 움직이는 방향입니다.** `alpha`가 `0.1 → 5.0`으로 오르는 동안 `cv_rmse`는 `10.963 → 15.625`로 나빠지고 `nonzero`는 `8 → 3`으로 줄어듭니다. **하이퍼파라미터 하나가 두 가지를 반대 방향으로 움직입니다.**\n\n여기서 고를 값이 표 안에 있지 않다는 것이 중요합니다. `alpha 0.1`은 cv_rmse가 가장 좋지만 열을 하나도 줄이지 못했고(`nonzero 8`), `alpha 5.0`은 셋까지 줄였지만 cv_rmse가 `15.625`입니다. 실제 후보는 가운데 두 줄이고, 그중 `2.0`을 고르면 `nonzero 6`을 얻는 대가로 `10.963`에서 `12.820`으로 `1.857`을 지불합니다. **이 지불액이 받아들일 만한지는 표가 아니라 측정 비용이 정합니다.**\n\n이 절에는 `-tuning` 셀을 따로 두지 않았습니다. 조정할 인자가 없어서가 아니라 **실습 ②가 이미 그 셀**이기 때문입니다 — `alpha`를 네 값으로 바꿔 가며 `cv_rmse`와 `nonzero`가 반대로 움직이는 것을 본 뒤 값을 고르는 것이 곧 하이퍼파라미터 조정입니다. 남은 후보인 혼합 비율도 같은 fixture·같은 cv로 0.1·0.5·0.9까지 돌려 봤습니다. cv_rmse가 14.174 → 13.438 → 12.179로 한 방향으로만 좋아지고, 끝까지 밀면 11.749에 0이 아닌 계수 7개 — 실습 ② 표의 `alpha 1.0` 줄과 정확히 같은 값입니다. `l1_ratio`가 1이면 ElasticNet은 곧 Lasso이기 때문입니다. **안쪽에 고를 지점이 없으면 비교표를 하나 더 만들 이유도 없습니다.** 재현은 `outputs/tuning/06-06.py`입니다."
+    },
+    {
+      "id": "nb-06-06-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 표준화 없이 규제 | `Ridge(alpha=1.0).fit(X, y)` — `X`가 원단위 | 단위가 큰 열이 벌점을 거의 안 냅니다. 중요해서가 아니라 커서 살아남습니다 |\n| scaler를 CV 밖에서 fit | `Xs = StandardScaler().fit_transform(X)` 다음 줄에 `cross_val_score(model, Xs, y)` | **오류가 없습니다.** 검증 점수만 조금 좋아집니다 |\n| test로 alpha 선택 | 여러 `alpha`로 `mean_squared_error(y_test, ...)`를 비교 | test가 선택에 쓰였으므로 그 점수는 더 이상 평가가 아닙니다 |\n| 수렴 경고 억제 | `warnings.filterwarnings(\"ignore\")` 또는 기본 `max_iter` 유지 | 덜 수렴한 해의 계수표가 보고서로 나갑니다 |\n| train RMSE로 규제 강도 선택 | `report.sort_values(\"train_rmse\").head(1)` | 규제는 train 오차를 항상 높이므로 **언제나 OLS가 뽑힙니다** |\n\n마지막 줄이 위 실습 ①의 표를 잘못 쓰는 정확한 방식입니다. `OLS 7.493`이 표에서 가장 작다는 사실은 규제가 실패했다는 뜻이 아니라, **그 표가 선택용 표가 아니라는 뜻**입니다."
+    },
+    {
+      "id": "nb-06-07-intro",
+      "type": "markdown",
+      "source": "## 6.7 실습 — 점수표가 아니라 증거 묶음을 만듭니다\n\n### 상황 — RMSE는 좋은데 심의에서 나온 질문이 RMSE가 아닙니다\n\n앞 절들의 부품을 이어 파이프라인 하나를 만들었습니다. test RMSE도 괜찮습니다. 그런데 심의 자리에서 나온 질문은 셋입니다.\n\n- \"이 예측에 **오차 범위**는 붙습니까?\"\n- \"배포하고 나면 성능이 나빠지는 걸 **언제** 알 수 있습니까?\"\n- \"요청이 이상하게 들어오면 그건 어디서 걸립니까?\"\n\n**세 질문 모두 RMSE로는 답할 수 없습니다.**\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | UCI Concrete 24행 · 8특징 (CC BY 4.0 — 재배포 근거가 명확한 데이터입니다) |\n| 분할 | train 13 / calibration 5 / test 6 — 역할이 셋입니다 |\n| 라벨 지연 | 28일 강도 시험이 끝나야 실제 값이 도착합니다 |\n| 서빙 | JSON payload 1건 + 지연 라벨 batch 6행 |\n| 계약 | feature 8개의 **이름과 순서**가 학습·서빙 양쪽의 정본입니다 |\n| 한계 | 24행은 코드 경로 점검용입니다. 배포 성능으로 일반화하지 않습니다 |\n\n**요청** — \"점수 말고 **증거**를 주세요. 구간이 실제로 몇 건을 덮었는지, 요청이 계약을 지켰는지, 라벨이 늦게 오는 동안 무엇을 보고 있을지 — 심의 자료에 그대로 붙일 수 있게요.\"\n\n아래 두 셀은 그 요청을 둘로 나눕니다. 실습 ①은 **불확실성**을, 실습 ②는 **서빙 계약과 모니터링**을 맡습니다."
+    },
+    {
+      "id": "nb-06-07-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"오차 범위는 그냥 RMSE의 두 배 쓰면 되지 않나\"에서 출발했습니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 점 예측만 내보내고 오차는 별도 문서로 안내합니다 | 코드를 하나도 안 고쳐도 됩니다. 대신 예측을 받는 쪽은 숫자 하나만 보므로, 문서에 적힌 오차 범위는 실제 결정에 들어가지 않습니다 — 지금 상태가 그렇습니다 |\n| ② `test RMSE × 2`를 폭으로 씁니다 | 한 줄이면 되고 숫자도 그럴듯합니다. 대신 폭을 test에서 정하면 그 test는 더 이상 평가가 아니고, 오차 분포가 대칭·정규라는 가정이 몰래 들어갑니다 |\n| ③ 정규분포를 가정한 신뢰구간 공식을 씁니다 | **부분적으로만 맞습니다.** 가정이 맞으면 가장 짧은 구간을 줍니다. 다만 6.4에서 구간별 편향과 폭 차이를 이미 봤습니다 — 이 데이터에서 그 가정은 확인되지 않았습니다 |\n| ④ calibration 잔차 분위수로 폭을 정하고 test로 coverage 확인 | 방을 하나 더 떼어야 해서 각 방이 얇아집니다. 대신 분포 가정 없이 폭을 정하고, 그 폭이 실제로 몇 건을 덮었는지를 **건드리지 않은 test**에서 셀 수 있습니다 |\n\n**③을 나중 후보로 남기고 ④를 고릅니다.** 잔차가 대칭이라는 것이 확인되면 ③이 더 짧은 구간을 주므로 다시 볼 값이 있습니다. ②는 이 챕터가 6.6까지 지켜 온 규칙 하나(선택에 쓴 데이터로 평가하지 않는다)를 정면으로 어깁니다.\n\n④를 고르면 방이 셋 필요합니다. train은 계수를, calibration은 폭을, test는 마지막 확인을 맡습니다. 24행을 13/5/6으로 쪼개면 각 방이 매우 얇아지지만, 이 절의 목적은 성능 수치가 아니라 **역할 분리를 코드로 연습하는 것**입니다.\n\n여기서 정직하게 적어 둘 것이 있습니다. calibration 5행에서 정한 폭과 test 6행에서 잰 coverage는 **통계적으로 아무것도 보장하지 않습니다.** 0.833은 6건 중 5건이라는 뜻이고, 한 건만 달라져도 0.667이나 1.000이 됩니다. 그래서 이 숫자는 승인 근거가 아니라 **경로 점검값**으로 보고합니다.\n\n서빙 쪽 결정도 같은 자리에서 합니다. 요청은 이름 붙은 `DataFrame`으로 받습니다. 위치 배열로 받으면 6.1에서 본 열 순서 사고가 서빙 경로에서 그대로 재현됩니다."
+    },
+    {
+      "id": "nb-06-07-structure",
+      "type": "markdown",
+      "source": "### 구조 — 배포 단위는 모델 파일보다 큽니다\n\n이 절의 폴더에서 특별한 것은 `model.joblib`이 **여러 파일 중 하나일 뿐**이라는 점입니다. pickle 하나만 넘기면 받는 쪽은 어떤 열을 어떤 단위로 넣어야 하는지 알 수 없습니다.\n\n```text\nproject/\n├─ contracts/request_v1.json\n│     features: [cement, slag, fly_ash, water, superplasticizer, coarse, fine, age]\n│     units:    {cement: kg/m3, ..., age: day}\n│     ranges:   {cement: [100, 600], age: [1, 365]}   # 벗어나면 OOD 경고\n├─ src/\n│   ├─ split_three_ways.py     # 실습 ①  train / calibration / test\n│   ├─ interval.py             # 폭은 calibration 에서만 정합니다\n│   ├─ serve.py                # 실습 ②  이름 붙은 DataFrame 으로만 받습니다\n│   └─ checks/release_gate.py\n└─ artifacts/2026-07-31/\n    ├─ model.joblib  feature_names.json  env.lock\n    ├─ interval.json            # half_width 와 그것을 정한 fold·분위수\n    ├─ manifest.json            # 데이터 버전·라이선스·metric·승인자\n    └─ decisions.md             # 하지 말아야 할 것. 매니페스트 옆에 함께 섭니다\n```\n\n요청과 라벨이 지나는 두 시각이 이 절의 그림입니다.\n\n```text\n지금 볼 수 있는 것:  요청 ──► [schema gate] ──► 예측 ──► schema 오류율·범위 초과율·예측 분포\n                                  │\n                                  └─ 실패는 값으로 바꾸지 않고 실패로 남깁니다\n\n나중에야 알 수 있는 것:  28일 뒤 강도 시험 ──► 라벨 도착 ──► 실제 MAE·RMSE·coverage\n```\n\n두 시각을 갈라 두는 이유가 있습니다. 라벨이 28일 뒤에 오는 문제에서 \"성능이 나빠졌다\"는 판정은 **한 달 늦게** 도착합니다. 그동안 볼 수 있는 것은 입력 쪽 신호뿐이고, 그 신호가 무엇인지 배포 전에 정해 두지 않으면 한 달 동안 아무것도 보지 않게 됩니다."
+    },
+    {
+      "id": "nb-06-07-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 폭을 정한 데이터와 실패 처리를 문면에 박습니다\n\nE2E 프롬프트에서 가장 자주 빠지는 것은 **폭을 정한 데이터**와 **실패를 값으로 바꾸지 말라는 금지**입니다. 이 둘이 없으면 도구는 test에서 폭을 정하고, 이상한 요청은 조용히 기본값으로 채워 통과시킵니다.\n\n```text\n콘크리트 강도 회귀의 배포 후보 심의용 코드를 작성해 주세요.\n\n- 분할은 train / calibration / test 세 역할로 나눕니다.\n- 구간 폭은 calibration 잔차의 절댓값 0.8 분위수로 정합니다. test 를 보지 않습니다.\n- coverage 는 폭을 고정한 채 test 에서 몇 건이 구간 안에 들어왔는지로 셉니다.\n- 서빙 요청은 feature 이름과 순서가 고정된 DataFrame 으로만 받습니다.\n- 지연 라벨 batch 의 MAE 를 계산하고 임계값 초과 여부를 boolean 으로 남깁니다.\n\n요구\n- train/calibration/test 행 수를 먼저 출력합니다.\n- test RMSE, MAE, half_width, coverage 를 함께 출력합니다.\n- 예측 결과와 구간을 실제값과 함께 그려, 구간 밖으로 나간 행이 보이게 합니다.\n- coverage 를 몇 건 기준으로 계산했는지 함께 적습니다.\n\n금지\n- 구간 폭을 test 지표로 정하지 않습니다.\n- 요청을 위치 배열([[...]])로 모델에 넘기지 않습니다.\n- 파싱 실패나 결측을 0 이나 기본값으로 채워 통과시키지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n6.1에서 열 이름·순서 대조를 미뤘습니다. 그때 입력이 이름 없는 `ndarray`라 대조할 대상 자체가 없었기 때문입니다. **아래 실습 ②에서 그 대상이 생깁니다** — 요청을 이름 붙은 `DataFrame`으로 받으므로 `frame.columns.tolist() == features`가 실제로 돌아갑니다. 여기가 6.1에서 미룬 것을 회수하는 자리입니다.\n\n그런데 회수하려고 돌려 보다가 알게 된 것이 이 절의 결론을 바꿨습니다. 이름·shape·유한성 세 대조를 그대로 둔 채 **열 순서만 섞은 payload**를 넣어 봤습니다.\n\n```text\n이름 검사 통과 True | shape 검사 통과 True | 유한성 검사 통과 True\n예측 52.437  ->  146.751\n```\n\n셋이 전부 통과하고 예측만 세 배 가까이 바뀝니다. `DataFrame`에 올바른 열 **이름**을 붙였지만 그 이름 아래에 다른 재료의 **값**이 들어갔기 때문입니다. 이 사실은 코드에 남지 않습니다 — 남는 것은 통과한 세 줄뿐입니다. 그래서 승인 폴더 안에 `artifacts/2026-07-31/decisions.md`가 매니페스트 옆에 함께 섭니다. 다섯 항목 중 무게는 **하지 말아야 할 것**에, 그중에서도 첫 줄에 실립니다.\n\n```markdown\n# concrete-reg-v1 배포 후보 — 2026-07-31\n\n## 상황\n- UCI Concrete 24행 · 8특징. CC BY 4.0 · DOI 10.24432/C5PK67.\n- 분할은 역할 셋 — train 13 / calibration 5 / test 6.\n- **24행은 코드 경로 점검용 추출입니다. 배포 성능 근거가 아닙니다.**\n- 라벨이 28일 뒤에 도착합니다. 그동안 볼 수 있는 것은 입력 쪽 신호뿐입니다.\n\n## 실험 과정\n1. train 13행으로 계수, calibration 5행 잔차의 절댓값 0.8 분위수로 폭 24.210\n2. 폭을 고정한 채 test 6행에서 coverage 0.833(6건 중 5건). test_rmse 12.668.\n3. 요청을 이름 붙은 DataFrame 으로 받아 이름·shape·유한성 세 대조를 통과시킴\n4. **열 순서만 섞은 payload 로 같은 세 대조를 다시 통과시켜 봄** -> 전부 True,\n   예측 52.437 -> 146.751\n5. 지연 라벨 6행으로 monitor_mae 8.364. 임계 12.0 대비 alert False.\n\n## 후보에 있던 것\n점 예측만 내보내고 오차는 별도 문서로 안내 / test RMSE x 2 를 폭으로 /\n정규분포를 가정한 신뢰구간 공식 / calibration 잔차 분위수 + test coverage 확인\n\n## 고른 것과 그 이유\n- 폭은 calibration 에서만 정하고 test 는 확인에만 씁니다. 분포 가정을 두지 않아도 되고,\n  6.4 에서 구간별 편향과 폭 차이를 이미 봤으므로 대칭·정규 가정은 이 데이터에서\n  확인되지 않았습니다.\n- 정규분포 공식은 폐기가 아니라 보류입니다. 잔차 대칭이 확인되면 더 짧은 구간을 줍니다.\n- 요청은 위치 배열이 아니라 이름 붙은 DataFrame 으로만 받습니다.\n- 치르는 값: 방을 셋으로 쪼개 각 방이 매우 얇아집니다. coverage 0.833 은 한 건이 달라지면\n  0.667 이나 1.000 이 됩니다. 승인 근거가 아니라 경로 점검값으로 보고합니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **release 판정을 \"검사를 통과했는가\"로 내리지 않습니다.** 위 4번이 이유입니다 — 세 대조가\n  전부 통과하는데 예측이 52.437 에서 146.751 로 바뀝니다. 게이트가 묻는 것은\n  **고정 fixture 가 승인본과 같은 값을 냈는가**입니다. 이름 대조는 \"열 이름 목록이 맞는가\"만\n  묻고 \"그 이름 아래 값이 그 재료의 값인가\"는 묻지 않습니다.\n- **아직 없음 / 만들 것** — 고정 fixture 묶음을 아직 만들지 않았습니다. 만들 때 정상 행만\n  모으면 이 챕터에서 배운 사고를 하나도 재현하지 못합니다. 위 4번에서 실제로 사고를 드러낸\n  것은 열 순서를 섞은 한 행뿐이었으므로, 그 행을 반드시 넣기로 합니다.\n- coverage_test 0.833 을 분모 없이 남기지 않습니다. 6건 중 5건이라는 사실을 같은 줄에\n  적습니다. 분모가 없으면 다음 사람이 이 값을 승인 근거로 씁니다. (매니페스트에 분모를\n  담을 항목은 아직 없습니다 — 만들 것.)\n- 파싱 실패나 결측을 0 이나 기본값으로 채워 통과시키지 않습니다. 실패한 요청은 값으로\n  바꾸지 않고 실패로 남깁니다. 실패를 값으로 바꾸면 대시보드가 전부 초록이 되고, 그 초록은 실패가 없다는 뜻이 아니라\n  **실패를 세지 않았다는 뜻**입니다.\n- 구간 폭을 test 지표로 정하지 않습니다. 그때 coverage 는 목표치에 거의 붙어 나오고,\n  숫자가 좋아지는 방향으로 틀리기 때문에 화면만 보고는 잡히지 않습니다.\n- alert False 를 \"지금 잘 돌고 있다\"로 읽지 않습니다. 라벨이 28일 뒤에 오므로 이 줄은 오늘의\n  성능이 아니라 한 달 전 요청들의 성능입니다.\n```\n\n첫 줄이 이 문서에서 가장 비쌉니다. 나머지는 다시 읽지 않아도 코드가 형태로 지켜 주지만, **\"검사가 전부 통과했으니 내보내도 된다\"는 판단은 아무 코드도 막지 못합니다.** 통과한 세 줄이 화면에 그대로 찍혀 있고, 그 화면이 근거처럼 보이기 때문입니다.\n\n이 문서가 채우지 못하는 칸도 하나 있습니다. **승인 서명은 코드가 채우지 않습니다.** 데이터 재배포 권리, 24행 추출을 근거로 삼아도 되는 범위, 강도 미달 예측이 현장에 미치는 영향 — 셋 다 사람이 판단하고 서명합니다. 문서가 지키는 것은 서명이 있었다는 사실과, 서명 이후 계약·구간·모니터링 설정이 조용히 바뀌지 않았다는 사실뿐입니다.\n\n**아래 셀** — 24행을 train 13 / calibration 5 / test 6으로 나눠 계수는 train에서, 구간 폭은 calibration 잔차의 0.8 분위수에서 정한 뒤 test에서 RMSE·MAE·폭·coverage를 찍고, 예측과 오차막대에 실제값을 겹쳐 그립니다."
     },
     {
       "id": "ml-04-07-e2e-uncertainty",
@@ -528,7 +1099,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.linear_model import Ridge\nfrom sklearn.metrics import mean_absolute_error, mean_squared_error\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\nX_dev, X_test, y_dev, y_test = train_test_split(X, y, test_size=6, random_state=42)\nX_train, X_cal, y_train, y_cal = train_test_split(X_dev, y_dev, test_size=5, random_state=42)\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)\ncal_abs = np.abs(y_cal - model.predict(X_cal))\nhalf_width = float(np.quantile(cal_abs, 0.8, method=\"higher\"))\nprediction = model.predict(X_test)\ncoverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))\nprint(\"rows\", len(y_train), len(y_cal), len(y_test))\nprint(\"test_rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"test_mae\", f\"{mean_absolute_error(y_test, prediction):.3f}\")\nprint(\"interval_half_width\", f\"{half_width:.3f}\")\nprint(\"test_coverage\", f\"{coverage:.3f}\")",
+              "full_solution": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.linear_model import Ridge\nfrom sklearn.metrics import mean_absolute_error, mean_squared_error\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\n\n# 방이 셋입니다 — train은 계수를, calibration은 오차 폭을, test는 마지막 확인을 맡습니다.\nX_dev, X_test, y_dev, y_test = train_test_split(X, y, test_size=6, random_state=42)\nX_train, X_cal, y_train, y_cal = train_test_split(X_dev, y_dev, test_size=5, random_state=42)\n\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)\n# 폭은 calibration 잔차에서만 정합니다. test를 보고 정하면 평가가 아니게 됩니다.\ncal_abs = np.abs(y_cal - model.predict(X_cal))\nhalf_width = float(np.quantile(cal_abs, 0.8, method=\"higher\"))\n\nprediction = model.predict(X_test)\n# 정해진 폭을 test에서 바꾸지 않고, 그 폭이 실제로 몇 건을 덮었는지만 셉니다.\ncoverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))\nprint(\"rows\", len(y_train), len(y_cal), len(y_test))\nprint(\"test_rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"test_mae\", f\"{mean_absolute_error(y_test, prediction):.3f}\")\nprint(\"interval_half_width\", f\"{half_width:.3f}\")\nprint(\"test_coverage\", f\"{coverage:.3f}\")\n\nfig, ax = plt.subplots(figsize=(6.4, 3.2))\nidx = np.arange(1, len(y_test) + 1)\nax.errorbar(idx, prediction, yerr=half_width, fmt=\"o\", capsize=4, label=\"prediction +/- half width\")\nax.scatter(idx, y_test, marker=\"x\", color=\"C3\", zorder=3, label=\"actual\")\nax.set_xticks(idx)\nax.set_xlabel(\"test row\")\nax.set_ylabel(\"strength (MPa)\")\nax.set_ylim(10, 100)\nax.legend(loc=\"upper right\", fontsize=8)\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
@@ -536,21 +1107,36 @@
                 },
                 {
                   "id": "s2",
-                  "answer": "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)\ncal_abs = np.abs(y_cal - model.predict(X_cal))\nhalf_width = float(np.quantile(cal_abs, 0.8, method=\"higher\"))"
+                  "answer": "cal_abs = np.abs(y_cal - model.predict(X_cal))\nhalf_width = float(np.quantile(cal_abs, 0.8, method=\"higher\"))"
                 },
                 {
                   "id": "s3",
-                  "answer": "prediction = model.predict(X_test)\ncoverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))\nprint(\"rows\", len(y_train), len(y_cal), len(y_test))\nprint(\"test_rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"test_mae\", f\"{mean_absolute_error(y_test, prediction):.3f}\")\nprint(\"interval_half_width\", f\"{half_width:.3f}\")\nprint(\"test_coverage\", f\"{coverage:.3f}\")"
+                  "answer": "coverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))\nprint(\"rows\", len(y_train), len(y_cal), len(y_test))\nprint(\"test_rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"test_mae\", f\"{mean_absolute_error(y_test, prediction):.3f}\")\nprint(\"interval_half_width\", f\"{half_width:.3f}\")\nprint(\"test_coverage\", f\"{coverage:.3f}\")"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "X_dev, X_test, y_dev, y_test = train_test_split(X, y, test_size=6, random_state=42)\nX_train, X_cal, y_train, y_cal = train_test_split(X_dev, y_dev, test_size=5, random_state=42)",
-                  "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)\ncal_abs = np.abs(y_cal - model.predict(X_cal))\nhalf_width = float(np.quantile(cal_abs, 0.8, method=\"higher\"))",
-                  "prediction = model.predict(X_test)\ncoverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))\nprint(\"rows\", len(y_train), len(y_cal), len(y_test))\nprint(\"test_rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"test_mae\", f\"{mean_absolute_error(y_test, prediction):.3f}\")\nprint(\"interval_half_width\", f\"{half_width:.3f}\")\nprint(\"test_coverage\", f\"{coverage:.3f}\")"
+                  "cal_abs = np.abs(y_cal - model.predict(X_cal))\nhalf_width = float(np.quantile(cal_abs, 0.8, method=\"higher\"))",
+                  "coverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))\nprint(\"rows\", len(y_train), len(y_cal), len(y_test))\nprint(\"test_rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")\nprint(\"test_mae\", f\"{mean_absolute_error(y_test, prediction):.3f}\")\nprint(\"interval_half_width\", f\"{half_width:.3f}\")\nprint(\"test_coverage\", f\"{coverage:.3f}\")"
                 ]
               },
-              "static_output": "rows 13 5 6\ntest_rmse 12.668\ntest_mae 8.326\ninterval_half_width 24.210\ntest_coverage 0.833",
+              "static_output": "rows 13 5 6\ntest_rmse 12.668\ntest_mae 8.326\ninterval_half_width 24.210\ntest_coverage 0.833\n[matplotlib figure] test 6행의 예측을 점과 ±24.210 오차막대로 그리고 실제값을 붉은 x로 겹쳐 놓은 그림입니다. 3번 행에서만 붉은 x가 오차막대 위쪽 밖에 있습니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "rows 13 5 6\ntest_rmse 12.668\ntest_mae 8.326\ninterval_half_width 24.210\ntest_coverage 0.833\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-04-07-e2e-uncertainty/sklearn-1.webp",
+                  "alt": "test 여섯 행의 예측과 폭 24.210의 구간을 오차막대로 그리고 실제값을 붉은 x로 겹친 그림입니다. 세 번째 행의 실제값만 구간 밖에 있습니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-04-07-e2e-uncertainty.py",
+                  "caption": "6건 중 5건이 구간 안입니다 — coverage 0.833의 분모가 6이라는 사실을 함께 읽습니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "calibration으로 폭을 정한 뒤 test에서는 폭을 바꾸지 않습니다."
@@ -559,6 +1145,11 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-07-bridge",
+      "type": "markdown",
+      "source": "### 구간을 붙였으니, 요청이 들어오는 문을 만듭니다\n\n위 셀에서 세 방은 제 일을 했습니다. train 13행이 계수를 맞췄고, calibration 5행의 잔차가 폭 `24.210`을 정했고, test 6행에서 그 폭이 5건을 덮어 `coverage 0.833`이 나왔습니다. 그림의 3번 행에서 실제값 하나가 구간 위로 삐져나온 것이 덮지 못한 그 한 건입니다.\n\n두 숫자를 나란히 읽어야 합니다. `test_rmse 12.668`인데 구간 폭이 `24.210`입니다. **점 예측 하나만 보고 받은 사람은 이 폭을 짐작할 수 없습니다.** 심의 자리의 첫 질문이 여기서 답을 얻습니다.\n\n다만 6건 중 5건이라는 사실도 같이 적습니다. 한 건만 달라지면 0.667이 되므로, 이 값은 승인 근거가 아니라 코드 경로가 살아 있다는 확인입니다.\n\n이제 반대편 문으로 갑니다. 지금까지는 우리가 데이터를 골라 넣었지만, 배포 후에는 **요청이 밖에서 들어옵니다.** 분할 방식도 달라지므로 위의 `12.668`과 아래의 `monitor_mae 8.364`는 **다른 행에서 잰 다른 값**입니다.\n\n**아래 셀** — 같은 24행을 학습 18행과 지연 라벨 6행으로 다시 나눠 이름 붙은 `DataFrame`으로 학습하고, 온라인 요청 1건의 예측과 지연 라벨 batch의 MAE·경보 여부를 네 줄로 찍습니다."
     },
     {
       "id": "ml-04-07-serving-monitor-harness",
@@ -571,7 +1162,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import Ridge\nfrom sklearn.metrics import mean_absolute_error\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nfeatures = [\"cement\", \"slag\", \"fly_ash\", \"water\", \"superplasticizer\", \"coarse\", \"fine\", \"age\"]\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\ntrain, holdout = rows[:18], rows[18:]\ntrain_frame = pd.DataFrame(train[:, :8], columns=features)\nholdout_frame = pd.DataFrame(holdout[:, :8], columns=features)\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(train_frame, train[:, 8])\npayload = dict(zip(features, holdout[0, :8]))\nframe = pd.DataFrame([payload], columns=features)\nprediction = float(model.predict(frame)[0])\nbatch_prediction = model.predict(holdout_frame)\nmonitor_mae = mean_absolute_error(holdout[:, 8], batch_prediction)\nassert frame.columns.tolist() == features\nassert frame.shape == (1, 8) and np.isfinite(prediction)\n\nprint(\"contract\", \"concrete-reg-v1\")\nprint(\"prediction_mpa\", f\"{prediction:.3f}\")\nprint(\"monitor_mae\", f\"{monitor_mae:.3f}\")\nprint(\"alert\", monitor_mae > 12.0)",
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import Ridge\nfrom sklearn.metrics import mean_absolute_error\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# 이름과 순서가 곧 계약입니다. 이 목록이 학습·서빙 양쪽의 유일한 정본입니다.\nfeatures = [\"cement\", \"slag\", \"fly_ash\", \"water\", \"superplasticizer\", \"coarse\", \"fine\", \"age\"]\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\ntrain, holdout = rows[:18], rows[18:]\n\n# 위치 배열 대신 이름이 붙은 DataFrame으로 학습합니다 — 열이 섞여도 자리가 지켜집니다.\ntrain_frame = pd.DataFrame(train[:, :8], columns=features)\nholdout_frame = pd.DataFrame(holdout[:, :8], columns=features)\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(train_frame, train[:, 8])\n\n# 온라인 요청 1건. dict의 키 순서가 아니라 features 목록이 순서를 정합니다.\npayload = dict(zip(features, holdout[0, :8]))\nframe = pd.DataFrame([payload], columns=features)\nprediction = float(model.predict(frame)[0])\n\n# 라벨은 강도 시험이 끝나야 도착합니다. 그래서 지연 라벨 batch로 따로 잽니다.\nbatch_prediction = model.predict(holdout_frame)\nmonitor_mae = mean_absolute_error(holdout[:, 8], batch_prediction)\nassert frame.columns.tolist() == features\nassert frame.shape == (1, 8) and np.isfinite(prediction)\n\nprint(\"contract\", \"concrete-reg-v1\")\nprint(\"prediction_mpa\", f\"{prediction:.3f}\")\nprint(\"monitor_mae\", f\"{monitor_mae:.3f}\")\nprint(\"alert\", monitor_mae > 12.0)",
               "slots": [
                 {
                   "id": "s1",
@@ -594,6 +1185,12 @@
                 ]
               },
               "static_output": "contract concrete-reg-v1\nprediction_mpa 52.437\nmonitor_mae 8.364\nalert False",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "contract concrete-reg-v1\nprediction_mpa 52.437\nmonitor_mae 8.364\nalert False\n"
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
                 "DataFrame columns를 고정해 shape뿐 아니라 feature 의미도 검증합니다."
@@ -602,6 +1199,21 @@
           }
         }
       ]
+    },
+    {
+      "id": "nb-06-07-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**실습 ①에서 위험을 지는 줄은 폭을 정하는 두 줄입니다.**\n\n- `cal_abs = np.abs(y_cal - model.predict(X_cal))` — 인자가 `y_cal`·`X_cal`인지 봅니다. 여기에 `y_test`가 들어가면 폭이 test에서 정해지고, 그때 `coverage`는 목표치에 거의 붙어 나옵니다. **숫자가 좋아지는 방향으로 틀리기 때문에** 화면만 보고는 잡히지 않습니다.\n- `coverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))` — `half_width`가 이 줄에서 **다시 계산되지 않고 그대로 쓰이는지** 봅니다. 폭을 고정한 채 세는 것이 이 셀의 전부입니다.\n\n분할 두 줄의 순서도 함께 봅니다. `train_test_split(X, y, test_size=6, ...)`으로 test를 먼저 떼고, **그 나머지에서만** `train_test_split(X_dev, y_dev, test_size=5, ...)`로 calibration을 뗍니다. 순서가 바뀌면 test 행이 calibration에 섞일 수 있고, 그러면 폭과 coverage가 같은 행을 보게 됩니다.\n\n**출력에서 판정을 내려 주는 것은 첫 줄 `rows 13 5 6`입니다.** 세 방의 크기가 다른 무엇보다 먼저 찍힙니다. 이 줄이 없으면 아래 네 숫자가 각각 몇 행에서 나온 값인지 알 수 없습니다.\n\n그다음은 두 숫자의 크기 비교입니다. `test_rmse 12.668`인데 `interval_half_width 24.210`입니다. **폭이 RMSE의 두 배 가까이 됩니다.** 점 예측만 받은 사람이 머릿속으로 그리는 오차 범위와 실제 폭이 이만큼 다르다는 것이 이 절의 첫 질문에 대한 답입니다.\n\n마지막 줄 `test_coverage 0.833`은 **분모와 함께** 읽습니다. 6건 중 5건입니다. 그림에서 3번 행의 붉은 x가 오차막대 위로 나간 것이 덮지 못한 그 한 건이고, 그 한 건이 다르게 나오면 이 값은 `0.667` 또는 `1.000`이 됩니다. `0.833`이라는 세 자리 표기가 정밀해 보이는 것이 이 줄의 함정입니다.\n\n**실습 ②에서 위험을 지는 줄은 요청을 만드는 두 줄입니다.**\n\n- `payload = dict(zip(features, holdout[0, :8]))` — `zip`이 `features` 목록과 값 배열을 **자리로** 묶습니다. 값 배열의 순서가 `features`와 다르면 여기서 이미 잘못된 짝이 만들어지고, 그 뒤의 어떤 검사도 이것을 되돌리지 못합니다.\n- `frame = pd.DataFrame([payload], columns=features)` 다음의 `assert frame.columns.tolist() == features` — 이 assert가 무엇을 보장하고 무엇을 보장하지 않는지 알고 봅니다. **열 이름 목록이 맞다는 것만** 보장합니다. 위 프롬프트 셀에서 확인한 그대로, 이름이 맞아도 그 아래 값이 다른 재료의 값이면 예측만 `52.437`에서 `146.751`로 바뀝니다.\n\n**출력에서 판정을 내려 주는 것은 `prediction_mpa 52.437`을 실제값과 견주는 일입니다.** 이 요청은 holdout 첫 행이고 그 행의 실제 강도는 `48.794`입니다. 3.6 MPa 차이는 위 셀의 폭 `24.210` 안쪽이라 이상하지 않습니다. 만약 이 값이 `146.751`처럼 세 자리로 나왔다면 계약을 통과했더라도 요청 자체를 의심해야 합니다 — 이 fixture의 강도는 `9.7`에서 `79.9` 사이입니다.\n\n`monitor_mae 8.364`와 `alert False`는 붙여서 읽습니다. 임계값이 `12.0`이므로 아직 경보가 아니지만, 이 MAE는 **6행에서 잰 값**입니다. 그리고 라벨이 28일 뒤에 오는 문제이므로 이 줄은 오늘의 성능이 아니라 **한 달 전 요청들의 성능**입니다. `alert False`를 \"지금 잘 돌고 있다\"로 읽으면 한 달치 사고를 놓칩니다."
+    },
+    {
+      "id": "nb-06-07-tuning",
+      "type": "markdown",
+      "source": "### 하이퍼파라미터 조정 — 세 값을 재 봤고, 13행이 셋을 가르지 못합니다\n\n읽는 법에서 `interval_half_width 24.210`이 `test_rmse 12.668`의 두 배 가까이라는 데까지 봤습니다. 첫 실행이 낸 이 폭은 확정값이 아니라 **아직 어떤 설정과도 견주지 않은 값**입니다. 심의에 그대로 들고 나가기 전에 하나 더 묻습니다 — **줄일 수 있습니까.** 폭을 양쪽으로 펴면 48.420이고, 이 fixture의 강도는 9.738에서 79.986 사이라 범위가 70.248입니다. 구간 하나가 **타깃 범위의 68.9%**를 덮고 있습니다.\n\n**조정할 자리는 이 줄이고, 이 절에서 한 번도 고른 적이 없는 값입니다.**\n\n```python\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)\n```\n\n`alpha=1.0`은 6.6에서 24행 전체로 후보 넷을 세울 때 쓰던 값을 그대로 옮겨 온 것입니다. 그런데 이 절의 train은 13행이고 방도 셋으로 갈렸습니다. 분할·분위수·fixture를 그대로 두고 이 값만 바꿔 세 번 다시 재 봤습니다.\n\n| `alpha` | train 13행 4-fold `cv_rmse` | `interval_half_width` | `test_rmse` / `coverage` | 한 줄 읽기 |\n|---|---|---|---|---|\n| `0.1` | 11.787 | 26.381 | 12.412 / 1.000 | 예측이 가장 좋고 구간이 가장 넓습니다 |\n| `1.0` — 지금 셀 | 12.631 | 24.210 | 12.668 / 0.833 | 지금 화면의 네 줄입니다 |\n| `10.0` | 13.758 | 21.129 | 15.217 / 0.833 | 구간이 가장 좁고 예측이 가장 나쁩니다 |\n\n가로로 읽으면 두 열이 반대로 움직입니다. 규제를 세게 걸수록 구간은 26.381에서 21.129로 좁아지는데 `test_rmse`는 12.412에서 15.217로 나빠집니다. **좁아진 구간이 더 나쁜 예측을 감싸고 있습니다.**\n\n그리고 이 표에서 고를 자격이 있는 열은 `cv_rmse` 하나뿐입니다. 나머지는 calibration과 test가 낸 값이라 그것으로 고르면 이 절의 금지 목록 첫 줄을 그대로 어깁니다. 자격 있는 열만 보면 `0.1`이 이깁니다. 그래서 6.4가 시킨 대로 평균을 열어 봤습니다.\n\n```text\nalpha  0.1  folds [12.989, 8.394, 15.952, 9.813]  mean 11.787\nalpha  1.0  folds [14.735, 13.662, 15.144, 6.982]  mean 12.631\nalpha 10.0  folds [20.144, 21.038, 10.205, 3.646]  mean 13.758\n```\n\n`0.1`이 `1.0`을 앞선 폭은 0.844인데 fold 값은 3.646에서 21.038까지 벌어져 있습니다. fold4만 보면 순서가 정반대이고, 평균이 가장 나쁜 `10.0`이 fold3·fold4에서는 셋 중 가장 좋습니다. **train 13행을 넷으로 쪼갠 자는 이 세 값을 가르지 못합니다.**\n\n`interval_half_width` 열은 사정이 한 겹 더 나쁩니다. 세 값이 아니라 세 **행**입니다.\n\n```text\nalpha  0.1  |잔차| 오름차순 [4.039, 7.242, 9.28, 11.052, 26.381]  ->  26.381\nalpha  1.0  |잔차| 오름차순 [5.256, 5.74, 6.637, 10.253, 24.21]   ->  24.210\nalpha 10.0  |잔차| 오름차순 [5.142, 9.272, 9.476, 12.599, 21.129]  ->  21.129\n```\n\ncalibration이 5행이라 0.8 분위수의 자리는 3.2번이고, `method=\"higher\"`가 그것을 마지막 자리로 올립니다. 세 폭은 전부 **calibration 다섯 행 중 최악의 한 행**이고, 폭이 20% 줄어든 것은 그 한 행이 바뀐 것입니다.\n\n**`1.0`을 그대로 둡니다 — 이번 결정은 \"바꾸지 않는다\"입니다.** 치르는 것은 심의 자료에 쓸 수 있었던 한 줄입니다. `10.0`을 골랐다면 \"구간이 타깃 범위의 68.9%에서 60.2%로 좁아졌습니다\"라고 적을 수 있었고, 그 문장은 이 표에서 가장 좋아 보이는 문장입니다. 포기하는 이유는 같은 행의 `test_rmse 15.217`이고, `coverage`가 그 사실을 알려 주지 못한다는 점입니다 — 두 설정 모두 0.833이고 구간을 벗어난 행도 똑같이 3번 한 행입니다.\n\n`0.1` 쪽 유혹도 같은 자리에서 처리합니다. `coverage 1.000`은 6건을 전부 덮었다는 뜻이지만, 그 폭 26.381은 타깃 범위의 75.1%입니다. **여섯 건을 전부 덮는 가장 확실한 방법은 구간을 넓히는 것**이므로 `1.000`은 좋은 소식이 아니라 폭이 커졌다는 신호입니다.\n\n그래서 이 표가 남길 것은 고른 값이 아니라 **고를 수 없었다는 기록**입니다. 6.6에서 후보 전부를 `selection_log.csv`에 남기기로 한 이유가 여기서 한 번 더 쓰입니다. 두 달 뒤 누군가 \"왜 1.0입니까\"라고 물으면 답은 \"그게 이겼습니다\"가 아니라 \"13행에서는 셋을 가를 수 없어 6.6의 값을 유지했습니다\"이고, 이 답을 바꾸려면 하이퍼파라미터가 아니라 **행 수**를 바꿔야 합니다.\n\n`outputs/tuning/06-07.py` 한 파일이 위 표와 두 블록을 함께 냅니다."
+    },
+    {
+      "id": "nb-06-07-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 폭을 test에서 정함 | `half_width = np.quantile(np.abs(y_test - model.predict(X_test)), 0.8)` | coverage가 거의 항상 목표치에 붙습니다. test가 선택에 쓰였기 때문입니다 |\n| 요청을 위치 배열로 전달 | `model.predict([[162, 540, 0, ...]])` | dtype·shape·범위 검사를 모두 통과하고 예측만 조용히 바뀝니다 |\n| 결측을 0으로 채워 통과 | `pd.to_numeric(v, errors=\"coerce\").fillna(0)` | 성공률 100%, invalid 0건. 모델에는 `cement = 0`이 들어갑니다 |\n| coverage만 보고 건수 생략 | `print(f\"coverage {coverage:.3f}\")` | 6건 중 5건인 0.833이 6,000건에서 잰 0.833과 같은 무게로 읽힙니다 |\n| 지연 라벨 MAE를 즉시 지표로 사용 | 배포 당일 `mean_absolute_error(y_true, y_pred)` | 라벨이 아직 도착하지 않은 구간이 조용히 빠진 채 계산됩니다 |\n\n두 번째가 이 챕터에서 가장 조용한 사고입니다. 위 실습 ②의 `assert frame.columns.tolist() == features`가 통과했다는 사실은 **그 이름 아래 값이 제 자리에 있다는 뜻이 아닙니다.** 프롬프트 셀에서 확인한 `52.437 → 146.751`이 그 증거이고, 이름 검사가 무의미하다는 뜻이 아니라 **이름 검사 다음에 값 대조가 있어야 한다**는 뜻입니다."
     }
   ]
 }

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: investigate extreme values (error vs rare-but-real vs process change) before deciding keep/fix/hold | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Outlier investigation board</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -27,47 +27,75 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12px;line-height:1.5}
 .evidence b{font-size:11px;color:var(--viz-ink-70)}
 </style></head><body>
-<div class="steps" role="group" aria-label="Extreme value cases">
-  <button data-k="high" aria-pressed="true">Commute peak</button>
-  <button data-k="dup" aria-pressed="false">Duplicate join</button>
-  <button data-k="neg" aria-pressed="false">Negative count</button>
-  <button data-k="event" aria-pressed="false">Event spike</button>
+<div class="steps" role="group" aria-label="극단값 사례 선택">
+  <button data-k="high" aria-pressed="true" data-en="Commute peak">정상 고수요</button>
+  <button data-k="dup" aria-pressed="false" data-en="Duplicate join">중복 집계</button>
+  <button data-k="neg" aria-pressed="false" data-en="Negative count">음수 수요</button>
+  <button data-k="event" aria-pressed="false" data-en="Event spike">행사 수요</button>
 </div>
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>Passes contract</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>Contract violation</span>
-  <span><span class="sw" style="background:var(--viz-paper);border:2px solid var(--viz-ink)"></span>Selected case</span>
+  <span data-en="Passes contract"><span class="sw" style="background:var(--viz-primary)"></span>계약 통과</span>
+  <span data-en="Contract violation"><span class="sw" style="background:var(--viz-accent)"></span>계약 위반</span>
+  <span data-en="Selected case"><span class="sw" style="background:var(--viz-paper);border:2px solid var(--viz-ink)"></span>선택한 사례</span>
 </div>
 <div class="stage">
-  <svg id="box" viewBox="0 0 700 170" role="img" aria-label="Box plot of hourly demand with four extreme points; one point is selected for investigation"></svg>
+  <svg id="box" viewBox="0 0 700 170" role="img" aria-label="시간별 수요의 box plot. 극단점 네 개가 찍혀 있고 그중 하나가 조사 대상으로 선택되어 있습니다"></svg>
   <div class="evidence" id="ev"></div>
 </div>
 <div class="readout">
-  <div class="cell"><div class="k">VALUE</div><div class="v" id="rVal">78</div></div>
-  <div class="cell"><div class="k">CONTRACT CHECK</div><div class="v" id="rContract">PASS</div></div>
-  <div class="cell"><div class="k">DECISION</div><div class="v" id="rDec">KEEP</div></div>
+  <div class="cell"><div class="k" data-en="VALUE">값</div><div class="v" id="rVal">78</div></div>
+  <div class="cell"><div class="k" data-en="CONTRACT CHECK">계약 검사</div><div class="v" id="rContract" data-en="PASS">통과</div></div>
+  <div class="cell"><div class="k" data-en="DECISION">권고</div><div class="v" id="rDec" data-en="KEEP">보존</div></div>
 </div>
 <p class="note" id="note"></p>
 <script>
 var NS='http://www.w3.org/2000/svg';
 var BOX={min:0,q1:6,med:14,q3:33,whisker:60};
 var CASES={
- high:{val:78,viol:false,dec:'KEEP',decColor:'var(--viz-teal)',
-  raw:'Reproduced in raw events (no join artifact).',nb:'Matches same-weekday 08:00 neighbors.',
-  lin:'Totals preserved through clean_v1 aggregation.',memo:'Commute peak: genuinely high demand.',
-  note:'78 is far from the median (14) but every check passes: raw rows reproduce it, neighbors agree, lineage sums match. Statistically far is not an error. Decision: keep, and never delete on distance alone.'},
- dup:{val:132,viol:true,dec:'FIX',decColor:'var(--viz-accent)',
-  raw:'3 raw events became 6 rows after a join.',nb:'Roughly 2x the adjacent hours.',
-  lin:'Row explosion at a many-to-many join.',memo:'Double counting: canonicalize before aggregating.',
-  note:'132 fails the lineage check: 3 raw events turned into 6 rows through a many-to-many join. This extreme value is a pipeline defect, not real demand. Decision: fix upstream, then re-aggregate.'},
- neg:{val:-4,viol:true,dec:'FIX',decColor:'var(--viz-accent)',
-  raw:'count = -4 stored in the aggregate.',nb:'Schema range [0, +inf) is violated.',
-  lin:'Suspected parsing or sign-flip error.',memo:'A contract violation, not a distribution question.',
-  note:'-4 is not an outlier debate at all: a count can never be negative, so the schema contract is violated. No neighbor or lineage evidence is needed. Decision: fix the parsing bug and backfill.'},
- event:{val:96,viol:false,dec:'HOLD',decColor:'var(--viz-yellow)',
-  raw:'Reproduced in raw events (no join artifact).',nb:'Neighbors are low: an isolated spike.',
-  lin:'Needs cross-check against the event calendar.',memo:'Keep if explained by an event, otherwise hold.',
-  note:'96 reproduces in raw data but neighbors are quiet, so it may be a one-off external event. Decision: hold until the event calendar confirms it; keep if explained, escalate if not.'}
+ high:{val:78,viol:false,dec:'보존',dec_en:'KEEP',decColor:'var(--viz-teal)',
+  raw:'원시 이벤트에서 그대로 재현됩니다(조인 부작용 아님).',
+  raw_en:'Reproduced in raw events (no join artifact).',
+  nb:'같은 요일 08:00 이웃 값과 일치합니다.',
+  nb_en:'Matches same-weekday 08:00 neighbors.',
+  lin:'clean_v1 집계를 지나도 합계가 보존됩니다.',
+  lin_en:'Totals preserved through clean_v1 aggregation.',
+  memo:'정상 고수요: 실제로 수요가 많았습니다.',
+  memo_en:'Commute peak: genuinely high demand.',
+  note:'78은 중앙값(14)에서 멀지만 검사는 모두 통과합니다. 원시 행이 그 값을 재현하고, 이웃 값도 맞고, lineage 합계도 일치합니다. 통계적으로 멀다는 것이 곧 오류는 아닙니다. 권고는 보존이며, 거리만 보고 삭제하지 않습니다.',
+  note_en:'78 is far from the median (14) but every check passes: raw rows reproduce it, neighbors agree, lineage sums match. Statistically far is not an error. Decision: keep, and never delete on distance alone.'},
+ dup:{val:132,viol:true,dec:'수정',dec_en:'FIX',decColor:'var(--viz-accent)',
+  raw:'원시 이벤트 3건이 조인 뒤 6행이 되었습니다.',
+  raw_en:'3 raw events became 6 rows after a join.',
+  nb:'인접 시간대의 약 2배입니다.',
+  nb_en:'Roughly 2x the adjacent hours.',
+  lin:'다대다(many-to-many) 조인에서 행이 폭발했습니다.',
+  lin_en:'Row explosion at a many-to-many join.',
+  memo:'중복 집계: 집계 전에 정본 행을 정해야 합니다.',
+  memo_en:'Double counting: canonicalize before aggregating.',
+  note:'132는 lineage 검사에서 걸립니다. 원시 이벤트 3건이 다대다 조인을 지나며 6행이 되었습니다. 이 극단값은 실제 수요가 아니라 파이프라인 결함입니다. 권고는 상류를 수정한 뒤 다시 집계하는 것입니다.',
+  note_en:'132 fails the lineage check: 3 raw events turned into 6 rows through a many-to-many join. This extreme value is a pipeline defect, not real demand. Decision: fix upstream, then re-aggregate.'},
+ neg:{val:-4,viol:true,dec:'수정',dec_en:'FIX',decColor:'var(--viz-accent)',
+  raw:'집계 결과에 count = -4가 저장되어 있습니다.',
+  raw_en:'count = -4 stored in the aggregate.',
+  nb:'schema 범위 [0, +inf)를 위반합니다.',
+  nb_en:'Schema range [0, +inf) is violated.',
+  lin:'파싱 오류 또는 부호 반전이 의심됩니다.',
+  lin_en:'Suspected parsing or sign-flip error.',
+  memo:'분포 논쟁이 아니라 계약 위반입니다.',
+  memo_en:'A contract violation, not a distribution question.',
+  note:'-4는 애초에 극단값 논쟁 대상이 아닙니다. 건수는 음수가 될 수 없으므로 schema 계약이 깨진 것입니다. 이웃 값이나 lineage 증거를 볼 필요도 없습니다. 권고는 파싱 버그를 수정하고 다시 채우는 것입니다.',
+  note_en:'-4 is not an outlier debate at all: a count can never be negative, so the schema contract is violated. No neighbor or lineage evidence is needed. Decision: fix the parsing bug and backfill.'},
+ event:{val:96,viol:false,dec:'보류',dec_en:'HOLD',decColor:'var(--viz-yellow)',
+  raw:'원시 이벤트에서 그대로 재현됩니다(조인 부작용 아님).',
+  raw_en:'Reproduced in raw events (no join artifact).',
+  nb:'이웃 값은 낮습니다. 고립된 스파이크입니다.',
+  nb_en:'Neighbors are low: an isolated spike.',
+  lin:'행사 일정과 교차 확인이 필요합니다.',
+  lin_en:'Needs cross-check against the event calendar.',
+  memo:'행사로 설명되면 보존하고, 아니면 보류합니다.',
+  memo_en:'Keep if explained by an event, otherwise hold.',
+  note:'96은 원시 데이터에서 재현되지만 이웃 시간대는 조용합니다. 일회성 외부 행사일 수 있습니다. 권고는 행사 일정이 확인될 때까지 보류하는 것입니다. 설명되면 보존하고, 설명되지 않으면 상위로 올립니다.',
+  note_en:'96 reproduces in raw data but neighbors are quiet, so it may be a one-off external event. Decision: hold until the event calendar confirms it; keep if explained, escalate if not.'}
 };
 var boxSvg=document.getElementById('box');
 function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
@@ -84,8 +112,8 @@ function draw(sel){
  boxSvg.appendChild(el('line',{x1:sx(BOX.whisker),y1:cy-8,x2:sx(BOX.whisker),y2:cy+8,stroke:'var(--viz-faint)','stroke-width':1.4}));
  boxSvg.appendChild(el('rect',{x:sx(BOX.q1),y:cy-18,width:sx(BOX.q3)-sx(BOX.q1),height:36,fill:'var(--viz-primary-soft)',stroke:'var(--viz-primary)','stroke-width':1.4,rx:3}));
  boxSvg.appendChild(el('line',{x1:sx(BOX.med),y1:cy-18,x2:sx(BOX.med),y2:cy+18,stroke:'var(--viz-primary)','stroke-width':2.2}));
- boxSvg.appendChild(el('text',{x:sx(BOX.med),y:cy-26,'text-anchor':'middle','font-size':10,fill:'var(--viz-muted)'},'median 14'));
- boxSvg.appendChild(el('text',{x:sx(140),y:cy-26,'text-anchor':'end','font-size':10.5,fill:'var(--viz-muted)'},'hourly demand (box: q1 to q3, whisker to 60)'));
+ boxSvg.appendChild(el('text',{x:sx(BOX.med),y:cy-26,'text-anchor':'middle','font-size':10,fill:'var(--viz-muted)','data-en':'median 14'},'중앙값 14'));
+ boxSvg.appendChild(el('text',{x:sx(140),y:cy-26,'text-anchor':'end','font-size':10.5,fill:'var(--viz-muted)','data-en':'hourly demand (box: q1 to q3, whisker to 60)'},'시간별 수요 (상자: q1~q3, 수염 60까지)'));
  Object.keys(CASES).forEach(function(k){
   var c=CASES[k],isSel=k===sel;
   boxSvg.appendChild(el('circle',{cx:sx(c.val),cy:cy,r:isSel?8:6,
@@ -98,18 +126,22 @@ function draw(sel){
 function render(k){
  var c=CASES[k];
  draw(k);
+ // en: '1 · RAW ROWS' / '2 · TIME NEIGHBORS' / '3 · AGGREGATION LINEAGE' / '4 · INCIDENT MEMO'
  document.getElementById('ev').innerHTML=
-  '<div><b>1 &middot; RAW ROWS</b><br>'+c.raw+'</div>'+
-  '<div><b>2 &middot; TIME NEIGHBORS</b><br>'+c.nb+'</div>'+
-  '<div><b>3 &middot; AGGREGATION LINEAGE</b><br>'+c.lin+'</div>'+
-  '<div><b>4 &middot; INCIDENT MEMO</b><br>'+c.memo+'</div>';
+  '<div data-en="'+c.raw_en+'"><b>1 &middot; 원시 행</b><br>'+c.raw+'</div>'+
+  '<div data-en="'+c.nb_en+'"><b>2 &middot; 시간 이웃</b><br>'+c.nb+'</div>'+
+  '<div data-en="'+c.lin_en+'"><b>3 &middot; 집계 lineage</b><br>'+c.lin+'</div>'+
+  '<div data-en="'+c.memo_en+'"><b>4 &middot; 사건 메모</b><br>'+c.memo+'</div>';
  document.getElementById('rVal').textContent=c.val;
  var rc=document.getElementById('rContract');
- rc.textContent=c.viol?'VIOLATION':'PASS';
+ // en: 'VIOLATION' / 'PASS'
+ rc.textContent=c.viol?'위반':'통과';
  rc.style.color=c.viol?'var(--viz-accent)':'var(--viz-teal)';
+ rc.setAttribute('data-en',c.viol?'VIOLATION':'PASS');
  var rd=document.getElementById('rDec');
- rd.textContent=c.dec;rd.style.color=c.decColor;
- document.getElementById('note').textContent=c.note;
+ rd.textContent=c.dec;rd.setAttribute('data-en',c.dec_en);rd.style.color=c.decColor;
+ var nt=document.getElementById('note');
+ nt.textContent=c.note;nt.setAttribute('data-en',c.note_en);
  document.querySelectorAll('.steps button').forEach(function(b){
   b.setAttribute('aria-pressed',b.getAttribute('data-k')===k?'true':'false');
  });

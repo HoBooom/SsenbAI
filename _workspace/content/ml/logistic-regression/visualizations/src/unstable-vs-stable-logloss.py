@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from matplotlib.patches import Rectangle, FancyArrowPatch
 from PIL import Image
@@ -30,11 +30,13 @@ def render(state):
     LX, RX = 3.0, 9.6
     w, h = 4.2, 0.78
 
-    ax.text(6.4, 6.95, "Same math, different numerical safety",
+    ax.text(6.4, 6.95, L("같은 수식, 다른 수치 안정성",
+                         "Same math, different numerical safety"),
             ha="center", va="center", fontsize=20, color=INK, fontweight="bold")
 
     # ---- LEFT: naive sigmoid then log ----
-    ax.text(LX, 6.35, "naive:  sigmoid, then log", ha="center", va="center",
+    ax.text(LX, 6.35, L("소박한 방식:  sigmoid 먼저, 그다음 log",
+                        "naive:  sigmoid, then log"), ha="center", va="center",
             fontsize=16, color=INK, fontweight="bold")
     node(ax, LX, 5.75, w, h, r"$z = 1000$", INK, CANVAS)
     down_arrow(ax, LX, 5.36, 4.94, MUTED, r"$\sigma$")
@@ -42,18 +44,21 @@ def render(state):
     down_arrow(ax, LX, 4.16, 3.74, MUTED, r"$-\ln(1-p)$")
     node(ax, LX, 3.35, w, h, r"$-\ln(1 - 1.0) = -\ln 0$", ORANGE, ORANGE_FILL, tcol=INK)
     down_arrow(ax, LX, 2.96, 2.54, ORANGE)
-    node(ax, LX, 2.15, w, h, "OVERFLOW  ->  inf", ORANGE, ORANGE_FILL, tcol=ORANGE)
+    node(ax, LX, 2.15, w, h, L("오버플로  →  inf", "OVERFLOW  ->  inf"),
+         ORANGE, ORANGE_FILL, tcol=ORANGE)
 
     # ---- RIGHT: stable logaddexp ----
-    ax.text(RX, 6.35, "stable:  logaddexp$(0,z) - y\\,z$", ha="center", va="center",
+    ax.text(RX, 6.35, L("안정 방식:  logaddexp$(0,z) - y\\,z$",
+                        "stable:  logaddexp$(0,z) - y\\,z$"), ha="center", va="center",
             fontsize=16, color=INK, fontweight="bold")
     node(ax, RX, 5.75, w, h, r"$z = 1000$", INK, CANVAS)
     down_arrow(ax, RX, 5.36, 4.94, PRIMARY)
     node(ax, RX, 4.55, w, h, r"$\mathrm{logaddexp}(0,z) - y\,z$", PRIMARY, PRIMARY_FILL)
     down_arrow(ax, RX, 4.16, 3.74, PRIMARY)
-    node(ax, RX, 3.35, w, h, "never forms  $\\ln 0$", PRIMARY, PRIMARY_FILL)
+    node(ax, RX, 3.35, w, h, L("$\\ln 0$을 만들지 않음", "never forms  $\\ln 0$"),
+         PRIMARY, PRIMARY_FILL)
     down_arrow(ax, RX, 2.96, 2.54, PRIMARY)
-    node(ax, RX, 2.15, w, h, "FINITE loss", PRIMARY, PRIMARY_FILL, tcol=PRIMARY)
+    node(ax, RX, 2.15, w, h, L("유한한 손실", "FINITE loss"), PRIMARY, PRIMARY_FILL, tcol=PRIMARY)
 
     # ---- table ----
     rows = [
@@ -62,7 +67,7 @@ def render(state):
         (r"$1000$",  "0", "-ln 0 = inf", "1000.000"),
     ]
     cols_x = [1.55, 3.6, 6.6, 10.2]
-    headers = ["z", "y", "naive", "stable"]
+    headers = ["z", "y", L("소박한 방식", "naive"), L("안정 방식", "stable")]
     top = 1.55
     rh = 0.34
     # header row
@@ -80,7 +85,8 @@ def render(state):
         ax.text(cols_x[3], yy, sc, ha="center", va="center", fontsize=15,
                 color=PRIMARY, fontweight="bold")
 
-    ax.text(6.4, 0.16, "The stable path returns finite loss even for extreme logits.",
+    ax.text(6.4, 0.16, L("안정 경로는 극단적인 logit에서도 유한한 손실을 돌려줍니다.",
+                         "The stable path returns finite loss even for extreme logits."),
             ha="center", va="center", fontsize=14, color=MUTED, fontstyle="italic")
 
     p_out = OUT / "frames" / VID / f"{state}.webp"

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: trace an approved label back through a lineage DAG where rule, annotator and AI proposals merge into validation, human adjudication and approval, with extra records required for AI | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Label lineage DAG</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -30,49 +30,53 @@ border-radius:3px;padding:3px 7px;color:var(--viz-muted);transition:all .2s}
 .chip.ai-req{border-color:var(--viz-accent);color:var(--viz-accent);background:var(--viz-accent-soft)}
 .fields .lbl{font-size:10.5px;font-weight:700;color:var(--viz-ink-70);align-self:center}
 </style></head><body>
-<div class="steps" role="group" aria-label="Proposal source">
-  <button data-k="rule" aria-pressed="true">Source: rule</button>
-  <button data-k="anno" aria-pressed="false">Source: annotator</button>
-  <button data-k="ai" aria-pressed="false">Source: AI suggestion</button>
+<div class="steps" role="group" aria-label="제안 출처">
+  <button data-k="rule" aria-pressed="true" data-en="Source: rule">출처: 규칙</button>
+  <button data-k="anno" aria-pressed="false" data-en="Source: annotator">출처: annotator</button>
+  <button data-k="ai" aria-pressed="false" data-en="Source: AI suggestion">출처: AI 제안</button>
 </div>
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-orange)"></span>Rule engine</span>
-  <span><span class="sw" style="background:var(--viz-green)"></span>Human</span>
-  <span><span class="sw" style="background:var(--viz-purple)"></span>AI model</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>Extra records required</span>
+  <span data-en="Rule engine"><span class="sw" style="background:var(--viz-orange)"></span>규칙 엔진</span>
+  <span data-en="Human"><span class="sw" style="background:var(--viz-green)"></span>사람</span>
+  <span data-en="AI model"><span class="sw" style="background:var(--viz-purple)"></span>AI 모델</span>
+  <span data-en="Extra records required"><span class="sw" style="background:var(--viz-accent)"></span>추가 기록 필요</span>
 </div>
 <div class="stage">
   <svg id="viz" viewBox="0 0 700 232" role="img"
-    aria-label="Directed acyclic graph: rule, annotator and AI proposal nodes merge into validation, then human adjudication, then the approved label"></svg>
+    aria-label="방향 비순환 그래프(DAG): 규칙·annotator·AI 제안 노드가 validation으로 합쳐진 뒤 사람 adjudication을 거쳐 approved label로 이어집니다"></svg>
   <div class="fields" id="fields"></div>
 </div>
 <div class="readout">
-  <div class="cell"><div class="k">PROPOSAL SOURCE</div><div class="v" id="rSrc" style="font-size:16px">rule</div></div>
-  <div class="cell"><div class="k">REQUIRED LINEAGE FIELDS</div><div class="v" id="rFields">3</div></div>
-  <div class="cell"><div class="k">INDEPENDENT AUDIT</div><div class="v" id="rAudit">NOT REQ.</div></div>
+  <div class="cell"><div class="k" data-en="PROPOSAL SOURCE">제안 출처</div><div class="v" id="rSrc" style="font-size:16px">규칙</div></div>
+  <div class="cell"><div class="k" data-en="REQUIRED LINEAGE FIELDS">필요 lineage 필드</div><div class="v" id="rFields">3</div></div>
+  <div class="cell"><div class="k" data-en="INDEPENDENT AUDIT">독립 감사</div><div class="v" id="rAudit">불필요</div></div>
 </div>
 <p class="note" id="note"></p>
 <script>
 var NS='http://www.w3.org/2000/svg';
+// label 'validation' / 'adjudication' / 'approved' 는 개념 본문이 영어로 인용하므로 그대로 둡니다.
 var N={
- rule:{x:30,y:24,w:150,h:42,label:'propose: rule',sub:'rule engine',color:'var(--viz-orange)'},
- anno:{x:30,y:94,w:150,h:42,label:'propose: annotator',sub:'human',color:'var(--viz-green)'},
- ai:{x:30,y:164,w:150,h:42,label:'propose: AI',sub:'model suggestion',color:'var(--viz-purple)'},
- valid:{x:260,y:94,w:140,h:42,label:'validation',sub:'schema + rules',color:'var(--viz-ink)'},
- adj:{x:440,y:94,w:140,h:42,label:'adjudication',sub:'human review',color:'var(--viz-green)'},
- appr:{x:610,y:94,w:84,h:42,label:'approved',sub:'label v3',color:'var(--viz-ink)'}
+ rule:{x:30,y:24,w:150,h:42,label:'제안: 규칙',label_en:'propose: rule',sub:'규칙 엔진',sub_en:'rule engine',color:'var(--viz-orange)'},
+ anno:{x:30,y:94,w:150,h:42,label:'제안: annotator',label_en:'propose: annotator',sub:'사람',sub_en:'human',color:'var(--viz-green)'},
+ ai:{x:30,y:164,w:150,h:42,label:'제안: AI',label_en:'propose: AI',sub:'모델 제안',sub_en:'model suggestion',color:'var(--viz-purple)'},
+ valid:{x:260,y:94,w:140,h:42,label:'validation',label_en:'validation',sub:'schema + 규칙',sub_en:'schema + rules',color:'var(--viz-ink)'},
+ adj:{x:440,y:94,w:140,h:42,label:'adjudication',label_en:'adjudication',sub:'사람 검수',sub_en:'human review',color:'var(--viz-green)'},
+ appr:{x:610,y:94,w:84,h:42,label:'approved',label_en:'approved',sub:'label v3',sub_en:'label v3',color:'var(--viz-ink)'}
 };
 var EDGES=[['rule','valid'],['anno','valid'],['ai','valid'],['valid','adj'],['adj','appr']];
 var PATH={rule:['rule','valid','adj','appr'],anno:['anno','valid','adj','appr'],ai:['ai','valid','adj','appr']};
 var COMMON=['item_id','guideline_ver','reviewer_role'];
 var AI_ONLY=['prompt_hash','model_version','independent_audit'];
 var STATES={
- rule:{src:'rule',fields:3,audit:'NOT REQ.',auditColor:'var(--viz-ink)',
-  note:'A rule-engine proposal still passes validation and a human adjudication before approval. From the approved label you can trace back to rule_id plus the three common lineage fields.'},
- anno:{src:'annotator',fields:3,audit:'NOT REQ.',auditColor:'var(--viz-ink)',
-  note:'A human proposal follows the same merge path: validation, then a second human adjudicates. Recording proposed_by and guideline_ver makes every approved label reproducible.'},
- ai:{src:'AI',fields:6,audit:'REQUIRED',auditColor:'var(--viz-accent)',
-  note:'An AI suggestion is never approved just because it passes schema validation. Three extra records become mandatory: prompt_hash, model_version and an independent audit, plus the human adjudication step.'}
+ rule:{src:'규칙',src_en:'rule',fields:3,audit:'불필요',audit_en:'NOT REQ.',auditColor:'var(--viz-ink)',
+  note:'규칙 엔진의 제안도 승인 전에 validation과 사람 adjudication을 지납니다. approved label에서 rule_id와 공통 lineage 필드 세 개까지 역추적할 수 있습니다.',
+  note_en:'A rule-engine proposal still passes validation and a human adjudication before approval. From the approved label you can trace back to rule_id plus the three common lineage fields.'},
+ anno:{src:'annotator',src_en:'annotator',fields:3,audit:'불필요',audit_en:'NOT REQ.',auditColor:'var(--viz-ink)',
+  note:'사람의 제안도 같은 합류 경로를 따릅니다 — validation을 지난 뒤 다른 사람이 adjudication합니다. proposed_by와 guideline_ver를 기록해 두면 모든 approved label을 재현할 수 있습니다.',
+  note_en:'A human proposal follows the same merge path: validation, then a second human adjudicates. Recording proposed_by and guideline_ver makes every approved label reproducible.'},
+ ai:{src:'AI',src_en:'AI',fields:6,audit:'필요',audit_en:'REQUIRED',auditColor:'var(--viz-accent)',
+  note:'AI 제안은 schema validation을 통과했다는 이유만으로 승인되지 않습니다. 사람 adjudication 단계에 더해 추가 기록 세 개가 의무가 됩니다 — prompt_hash, model_version, 그리고 독립 감사입니다.',
+  note_en:'An AI suggestion is never approved just because it passes schema validation. Three extra records become mandatory: prompt_hash, model_version and an independent audit, plus the human adjudication step.'}
 };
 var cur='rule';
 var svg=document.getElementById('viz');
@@ -102,15 +106,17 @@ function draw(){
    stroke:on?'var(--viz-primary)':'var(--viz-faint)','stroke-width':on?1.8:1.1}));
   svg.appendChild(el('circle',{cx:n.x+13,cy:n.y+n.h/2,r:4,fill:n.color,stroke:'var(--viz-paper)','stroke-width':1.2}));
   svg.appendChild(el('text',{x:n.x+24,y:n.y+18,'font-size':11.5,'font-weight':700,
-   fill:on?'var(--viz-ink)':'var(--viz-muted)'},n.label));
-  svg.appendChild(el('text',{x:n.x+24,y:n.y+33,'font-size':9.5,fill:'var(--viz-muted)'},n.sub));
+   fill:on?'var(--viz-ink)':'var(--viz-muted)','data-en':n.label_en},n.label));
+  svg.appendChild(el('text',{x:n.x+24,y:n.y+33,'font-size':9.5,fill:'var(--viz-muted)','data-en':n.sub_en},n.sub));
  });
  if(cur==='ai'){
-  svg.appendChild(el('text',{x:330,y:196,'font-size':10.5,'font-weight':700,fill:'var(--viz-accent)'},
-   'schema pass alone is NOT approval: human adjudication + audit records required'));
+  svg.appendChild(el('text',{x:330,y:196,'font-size':10.5,'font-weight':700,fill:'var(--viz-accent)',
+   'data-en':'schema pass alone is NOT approval: human adjudication + audit records required'},
+   'schema 통과만으로는 승인이 아닙니다 — 사람 adjudication + 감사 기록 필요'));
  }else{
-  svg.appendChild(el('text',{x:330,y:196,'font-size':10.5,fill:'var(--viz-muted)'},
-   'every approved label can be traced back along the highlighted path'));
+  svg.appendChild(el('text',{x:330,y:196,'font-size':10.5,fill:'var(--viz-muted)',
+   'data-en':'every approved label can be traced back along the highlighted path'},
+   '모든 approved label은 강조된 경로를 따라 역추적할 수 있습니다'));
  }
 }
 function render(){
@@ -120,9 +126,10 @@ function render(){
  document.getElementById('rFields').textContent=st.fields;
  var ra=document.getElementById('rAudit');
  ra.textContent=st.audit;ra.style.color=st.auditColor;
- var s='<span class="lbl">LINEAGE RECORD:</span>';
+ var s='<span class="lbl" data-en="LINEAGE RECORD:">lineage 기록:</span>';
  COMMON.forEach(function(f){s+='<span class="chip on">'+f+'</span>';});
- AI_ONLY.forEach(function(f){s+='<span class="chip'+(cur==='ai'?' ai-req':'')+'">'+f+(cur==='ai'?'':' (AI only)')+'</span>';});
+ // en: f+(cur==='ai'?'':' (AI only)')
+ AI_ONLY.forEach(function(f){s+='<span class="chip'+(cur==='ai'?' ai-req':'')+'" data-en="'+f+(cur==='ai'?'':' (AI only)')+'">'+f+(cur==='ai'?'':' (AI 전용)')+'</span>';});
  document.getElementById('fields').innerHTML=s;
  document.getElementById('note').textContent=st.note;
  document.querySelectorAll('.steps button').forEach(function(b){

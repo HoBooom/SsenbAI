@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Threshold gate on probabilities</title>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>확률축 위 threshold 문</title>
 <!-- Purpose: a classifier outputs probabilities; the yes/no verdict comes from a movable gate (p >= t), and moving it re-routes cases between pass and review.
      Data: fixed 8-card fixture (probs/labels inlined). Deterministic, no network, no Math.random/Date. -->
 <style>
@@ -23,34 +23,35 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
 .legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend>span{white-space:nowrap;flex:0 0 auto}
 .legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
 .ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 2px}
 .ctl label{font-size:12px;font-weight:700;min-width:90px}
 .ctl input[type=range]{flex:1 1 200px;min-width:160px;accent-color:var(--viz-primary);height:20px}
 .ctl .val{font-variant-numeric:tabular-nums;font-weight:900;color:var(--viz-primary-deep);min-width:48px;text-align:right;font-size:13px}
 </style></head><body>
-<div class="steps" id="tabs" role="group" aria-label="threshold presets"></div>
+<div class="steps" id="tabs" role="group" aria-label="threshold 프리셋"></div>
 <div class="legend">
- <span><span class="sw" style="background:var(--viz-magenta)"></span>true fraud (y=1)</span>
- <span><span class="sw" style="background:var(--viz-paper);border:2px solid var(--viz-ink)"></span>true normal (y=0)</span>
- <span><span class="sw" style="background:var(--viz-primary-soft);border-radius:2px"></span>review zone (p &#8805; t)</span>
+ <span data-en="true fraud (y=1)"><span class="sw" style="background:var(--viz-magenta)"></span>실제 사기 (y=1)</span>
+ <span data-en="true normal (y=0)"><span class="sw" style="background:var(--viz-paper);border:2px solid var(--viz-ink)"></span>실제 정상 (y=0)</span>
+ <span data-en="review zone (p &#8805; t)"><span class="sw" style="background:var(--viz-primary-soft);border-radius:2px"></span>검토 구역 (p &#8805; t)</span>
 </div>
 <div class="stage">
- <svg viewBox="0 0 760 225" role="img" aria-label="eight probability cards on a 0 to 1 axis with a movable threshold gate; the shaded right side is sent to review">
+ <svg viewBox="0 0 760 225" role="img" aria-label="0에서 1까지의 확률축 위에 놓인 사례 8건과 움직이는 threshold 문. 음영이 칠해진 오른쪽이 검토로 보내집니다">
   <rect id="zone" x="370" y="58" width="330" height="122" fill="var(--viz-primary-soft)" opacity="0.55" rx="3"></rect>
   <line x1="60" y1="150" x2="700" y2="150" stroke="var(--viz-faint)" stroke-width="2"></line>
-  <text x="60" y="44" font-size="13" font-weight="700" fill="var(--viz-muted)">pass (predicted 0)</text>
-  <text x="700" y="44" text-anchor="end" font-size="13" font-weight="700" fill="var(--viz-primary-deep)">review (predicted 1)</text>
+  <text x="60" y="44" font-size="13" font-weight="700" fill="var(--viz-muted)" data-en="pass (predicted 0)">통과 (예측 0)</text>
+  <text x="700" y="44" text-anchor="end" font-size="13" font-weight="700" fill="var(--viz-primary-deep)" data-en="review (predicted 1)">검토 (예측 1)</text>
   <g id="cards"></g>
   <line id="gate" x1="370" y1="52" x2="370" y2="186" stroke="var(--viz-ink)" stroke-width="3"></line>
   <text id="gatelab" x="370" y="212" text-anchor="middle" font-size="13" font-weight="800" fill="var(--viz-ink)">t = 0.50</text>
  </svg>
- <div class="ctl"><label for="th">threshold t</label><input id="th" type="range" min="0.05" max="0.95" step="0.05" value="0.5" aria-label="threshold"><span class="val" id="thv">0.50</span></div>
+ <div class="ctl"><label for="th" data-en="threshold t">threshold t</label><input id="th" type="range" min="0.05" max="0.95" step="0.05" value="0.5" aria-label="threshold"><span class="val" id="thv">0.50</span></div>
 </div>
 <div class="readout">
- <div class="cell"><div class="k">sent to review (pred +)</div><div class="v" id="pp">-</div></div>
- <div class="cell"><div class="k">false alarms (FP)</div><div class="v" id="fp">-</div></div>
- <div class="cell"><div class="k">missed frauds (FN)</div><div class="v" id="fn">-</div></div>
+ <div class="cell"><div class="k" data-en="sent to review (pred +)">검토로 보냄 (예측 +)</div><div class="v" id="pp">-</div></div>
+ <div class="cell"><div class="k" data-en="false alarms (FP)">거짓 경고 (FP)</div><div class="v" id="fp">-</div></div>
+ <div class="cell"><div class="k" data-en="missed frauds (FN)">놓친 사기 (FN)</div><div class="v" id="fn">-</div></div>
 </div>
 <p class="note" id="story"></p>
 <script>(function(){
@@ -68,9 +69,13 @@ for(var i=0;i<probs.length;i++){
  cards.appendChild(t);}
 var gate=document.getElementById('gate'),gatelab=document.getElementById('gatelab'),zone=document.getElementById('zone');
 var th=document.getElementById('th'),thv=document.getElementById('thv');
-var SCN=[["catch more t=0.30",0.30,"Low gate: the review zone swallows nearly every card. The p=0.20 fraud is still missed - only a lower gate or a better model reaches it."],
- ["default t=0.50",0.50,"Default gate: two normals (0.60, 0.80) still land in review while the p=0.20 fraud slips past. The probabilities did not change - only the cut did."],
- ["fewer alarms t=0.75",0.75,"High gate: review shrinks to the most confident cards. False alarms drop, but every fraud below the gate is now waved through."]];
+// [라벨(ko), t, 해설(ko), 라벨(en), 해설(en)] — 인덱스 0/1/2만 렌더에 쓰이고 3/4는 영어 원문 보존용입니다.
+var SCN=[["더 많이 잡기 t=0.30",0.30,"낮은 문: 검토 구역이 거의 모든 사례를 삼킵니다. p=0.20인 사기는 여전히 놓칩니다 — 문을 더 내리거나 모델 자체가 좋아져야 닿습니다.",
+  "catch more t=0.30","Low gate: the review zone swallows nearly every card. The p=0.20 fraud is still missed - only a lower gate or a better model reaches it."],
+ ["기본 t=0.50",0.50,"기본 문: 정상 2건(0.60, 0.80)이 여전히 검토로 들어오고 p=0.20인 사기는 빠져나갑니다. 확률은 하나도 바뀌지 않았습니다 — 자른 위치만 바뀌었습니다.",
+  "default t=0.50","Default gate: two normals (0.60, 0.80) still land in review while the p=0.20 fraud slips past. The probabilities did not change - only the cut did."],
+ ["경고 줄이기 t=0.75",0.75,"높은 문: 검토가 가장 확신이 큰 사례로 좁혀집니다. 거짓 경고는 줄지만, 문 아래의 사기는 전부 통과합니다.",
+  "fewer alarms t=0.75","High gate: review shrinks to the most confident cards. False alarms drop, but every fraud below the gate is now waved through."]];
 var tabs=document.getElementById('tabs');
 SCN.forEach(function(sc,i){var b=document.createElement('button');b.textContent=sc[0];
  b.onclick=function(){th.value=sc[1];
@@ -94,7 +99,8 @@ function render(msg){
  document.getElementById('pp').textContent=pp;
  document.getElementById('fp').textContent=fp;
  document.getElementById('fn').textContent=fn;
- document.getElementById('story').textContent=msg||'The model hands you eight fixed probabilities; the gate turns them into verdicts. Moving t never improves the model - it only chooses which error you prefer.';
+ document.getElementById('story').textContent=msg||'모델이 건네주는 것은 고정된 확률 8개입니다. 그것을 판정으로 바꾸는 것은 문입니다. t를 옮겨도 모델이 좋아지지는 않습니다 — 어느 오류를 감수할지 고르는 것뿐입니다.';
+ // en: 'The model hands you eight fixed probabilities; the gate turns them into verdicts. Moving t never improves the model - it only chooses which error you prefer.'
 }
 th.addEventListener('input',function(){clearTabs();render();});
 render(SCN[1][2]);

@@ -1,5 +1,5 @@
 <!DOCTYPE html><!-- purpose: show how a minimum-cell-size rule suppresses small intersectional slices, and how widening the aggregation window unlocks cells but averages away time variation | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Intersectional suppression — small cells stay hidden</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -25,26 +25,26 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .readout{grid-template-columns:repeat(4,1fr)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Select aggregation window">
-  <button id="p-month" aria-pressed="true">Monthly window</button>
-  <button id="p-quarter" aria-pressed="false">Quarterly window</button>
+<div class="steps" role="group" aria-label="집계 기간 선택">
+  <button id="p-month" aria-pressed="true" data-en="Monthly window">월 단위</button>
+  <button id="p-quarter" aria-pressed="false" data-en="Quarterly window">분기 단위</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>published (n &#8805; 10)</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>suppressed (n &lt; 10)</span>
-  <span>publish rule: denominator n &#8805; 10</span>
+  <span data-en="published (n ≥ 10)"><span class="sw" style="background:var(--viz-primary)"></span>공개 (n &#8805; 10)</span>
+  <span data-en="suppressed (n &lt; 10)"><span class="sw" style="background:var(--viz-accent)"></span>제한 (n &lt; 10)</span>
+  <span data-en="publish rule: denominator n ≥ 10">공개 규칙: 분모 n &#8805; 10</span>
 </div>
 
 <div class="stage">
-  <svg id="viz" viewBox="0 0 700 208" role="img" aria-label="Two by three grid of sex by age-band slices showing approval rates; slices under the minimum cell size are suppressed"></svg>
+  <svg id="viz" viewBox="0 0 700 208" role="img" aria-label="성별과 연령대를 교차한 2×3 격자에서 승인 비율을 보여 줍니다. 최소 셀 크기에 못 미치는 교차 slice는 공개가 제한됩니다."></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">PUBLISHED CELLS</div><div class="v" id="r-open">–</div></div>
-  <div class="cell"><div class="k">SUPPRESSED CELLS</div><div class="v" id="r-sup">–</div></div>
-  <div class="cell"><div class="k">SMALLEST n</div><div class="v" id="r-min">–</div></div>
-  <div class="cell"><div class="k">M &#183; 30s RATE</div><div class="v" id="r-m30">–</div></div>
+  <div class="cell"><div class="k" data-en="PUBLISHED CELLS">공개 셀</div><div class="v" id="r-open">–</div></div>
+  <div class="cell"><div class="k" data-en="SUPPRESSED CELLS">제한 셀</div><div class="v" id="r-sup">–</div></div>
+  <div class="cell"><div class="k" data-en="SMALLEST n">최소 n</div><div class="v" id="r-min">–</div></div>
+  <div class="cell"><div class="k" data-en="M &#183; 30s RATE">M &#183; 30s 비율</div><div class="v" id="r-m30">–</div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -101,11 +101,12 @@ function render(){
       if(shown){
         svg.appendChild(el('text',{x:x+CW/2,y:y+44,'text-anchor':'middle','font-size':21,'font-weight':900,
           fill:'var(--viz-primary-deep)'},fmt(d.num/d.den)));
+        // en: 'approval = ' + d.num + '/' + d.den
         svg.appendChild(el('text',{x:x+CW/2,y:y+64,'text-anchor':'middle','font-family':'ui-monospace,Menlo,monospace',
-          'font-size':9.5,fill:'var(--viz-muted)'},'approval = '+d.num+'/'+d.den));
+          'font-size':9.5,'data-en':'approval = '+d.num+'/'+d.den,fill:'var(--viz-muted)'},'승인 = '+d.num+'/'+d.den));
       }else{
         svg.appendChild(el('text',{x:x+CW/2,y:y+42,'text-anchor':'middle','font-size':12.5,'font-weight':700,
-          fill:'var(--viz-accent)'},'SUPPRESSED'));
+          'data-en':'SUPPRESSED',fill:'var(--viz-accent)'},'근거 부족/제한'));
         svg.appendChild(el('text',{x:x+CW/2,y:y+62,'text-anchor':'middle','font-family':'ui-monospace,Menlo,monospace',
           'font-size':9.5,fill:'var(--viz-muted)'},'n = '+d.den+' < '+THRESH));
       }
@@ -118,9 +119,11 @@ function render(){
   var m30=DATA['M-30s'][period];
   document.getElementById('r-m30').textContent=fmt(m30.num/m30.den);
 
+  // en: Monthly window: 3 of 6 intersectional slices fall below n = 10 and are suppressed — publishing a rate from 6 or 8 people risks re-identification and wild statistical noise. Note M-30s sits just under the bar at n = 9.
+  // en: Quarterly window: pooling three months lifts every slice past n = 10, so all 6 cells publish. The price is time resolution — M-30s moves from 0.33 (monthly) to 0.44 (quarterly average), so any within-quarter shift is smoothed away.
   document.getElementById('note').textContent = period==='month'
-    ? 'Monthly window: 3 of 6 intersectional slices fall below n = 10 and are suppressed — publishing a rate from 6 or 8 people risks re-identification and wild statistical noise. Note M-30s sits just under the bar at n = 9.'
-    : 'Quarterly window: pooling three months lifts every slice past n = 10, so all 6 cells publish. The price is time resolution — M-30s moves from 0.33 (monthly) to 0.44 (quarterly average), so any within-quarter shift is smoothed away.';
+    ? '월 단위에서는 교차 slice 6개 중 3개가 n = 10에 못 미쳐 공개가 제한됩니다. 6명이나 8명에서 나온 비율을 공개하면 재식별 위험이 생기고 통계 잡음도 심합니다. M-30s는 n = 9로 기준선 바로 아래에 걸려 있습니다.'
+    : '분기 단위에서는 세 달을 합치면서 모든 slice가 n = 10을 넘어 6개 셀이 전부 공개됩니다. 대가는 시간 해상도입니다. M-30s가 0.33(월)에서 0.44(분기 평균)로 옮겨 가면서 분기 안의 변동은 평탄해집니다.';
 }
 
 function select(p){

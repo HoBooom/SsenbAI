@@ -6,10 +6,14 @@
 변하는 것: 후보 수 k. 관찰: k 가 커질수록 "운 좋은 max" 가 선택된다.
 결정론: numpy default_rng(SEED). k in {1,10,100}, max over k draws 를 400회 반복.
 측정 median: k=1 ~ 0.800, k=10 ~ 0.829, k=100 ~ 0.849 (SEED=36).
-활성 k 박스는 PRIMARY 강조, 나머지는 FAINT 참조. 프레임 안 한글 없음. 1280x720.
+활성 k 박스는 PRIMARY 강조, 나머지는 FAINT 참조. 1280x720.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
 실행: .venv/bin/python selection-max-boxplot.py -> ../frames/selection-max-boxplot/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -18,7 +22,10 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 import numpy as np
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -79,7 +86,8 @@ def draw_box(ax, k, active):
     # x 라벨
     ax.text(cx, YB - 0.50, "k = %d" % k, ha="center", va="top",
             fontsize=17, color=(INK if active else MUTED), fontweight="bold")
-    ax.text(cx, YB - 1.02, "%d candidate%s" % (k, "" if k == 1 else "s"),
+    ax.text(cx, YB - 1.02,
+            L("후보 %d개" % k, "%d candidate%s" % (k, "" if k == 1 else "s")),
             ha="center", va="top", fontsize=12, color=MUTED, fontweight="bold")
     return med, hi
 
@@ -98,8 +106,9 @@ def render(state):
         ax.plot([2.0, 13.4], [sy(s), sy(s)], color=FAINT, linewidth=0.9, zorder=0)
         ax.text(1.78, sy(s), "%.2f" % s, ha="right", va="center",
                 fontsize=12, color=MUTED, fontweight="bold")
-    ax.text(1.2, (YB + YT) / 2, "max test score", ha="center", va="center",
-            fontsize=15, color=INK, fontweight="bold", rotation=90)
+    # 한글 라벨은 세로쓰기 폭이 더 커서 눈금 숫자와 겹침 → x 만 왼쪽으로 미세 조정
+    ax.text(0.85, (YB + YT) / 2, L("최대 테스트 점수", "max test score"), ha="center",
+            va="center", fontsize=15, color=INK, fontweight="bold", rotation=90)
 
     # 비활성 박스 먼저, 활성 박스 나중(위)
     for k in KS:
@@ -111,14 +120,18 @@ def render(state):
     cx = SLOT_X[k_active]
     ax.plot([2.6, 13.4], [sy(med), sy(med)], color=PRIMARY,
             linewidth=1.4, linestyle=(0, (4, 3)), zorder=2)
-    ax.text(cx, sy(hi) + 0.35, "median of max = %.3f" % med, ha="center", va="bottom",
+    ax.text(cx, sy(hi) + 0.35,
+            L("최대값의 중앙값 = %.3f", "median of max = %.3f") % med,
+            ha="center", va="bottom",
             fontsize=15, color=PRIMARY, fontweight="bold", zorder=6)
 
     ax.text(8.0, 8.35,
-            "more equal-mean candidates  ->  luckier selected max",
+            L("평균이 같은 후보가 많을수록  ->  더 운 좋은 최대값이 선택됩니다",
+              "more equal-mean candidates  ->  luckier selected max"),
             ha="center", va="center", fontsize=19, color=INK, fontweight="bold")
     ax.text(8.0, 7.75,
-            "pool ~ Normal(0.80, 0.02)   max over k draws   400 reps",
+            L("후보 풀 ~ Normal(0.80, 0.02)   k회 추출의 최대값   400회 반복",
+              "pool ~ Normal(0.80, 0.02)   max over k draws   400 reps"),
             ha="center", va="center", fontsize=13, color=MUTED, fontweight="bold")
 
     ax.set_xlim(0, 16)

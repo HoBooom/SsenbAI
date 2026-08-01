@@ -6,6 +6,7 @@
 표현: 왼쪽 두 소스 카드(job=무순서, education grade=합의된 순서)가 오른쪽 두 인코딩 경로
       (one-hot 독립 스위치 / ordinal 오름 계단)로 갈라지고, 선택된 경로만 PRIMARY로 켠다.
 출처: feature-engineering-pipeline / categorical-encoding 섹션.
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 from pathlib import Path
 import sys
@@ -15,6 +16,9 @@ import matplotlib
 matplotlib.use("Agg")
 from matplotlib.patches import Rectangle, FancyBboxPatch  # noqa: E402
 import tableframe as T  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 VIZ_ID = "categorical-nominal-ordinal-fork"
 OUT = Path(__file__).resolve().parent.parent / "frames" / VIZ_ID
@@ -39,7 +43,8 @@ def draw_onehot(ax, active):
     x, y, w, h = 40, 51, 56, 33
     ax.add_patch(Rectangle((x, y), w, h, facecolor=T.CANVAS, edgecolor=edge,
                            linewidth=3.0 if active else 1.8, zorder=2, joinstyle="miter"))
-    ax.text(x + w / 2, y + h - 4.5, "one-hot : independent switches",
+    ax.text(x + w / 2, y + h - 4.5, L("one-hot : 독립 스위치",
+                                      "one-hot : independent switches"),
             ha="center", va="center", fontsize=14.5, color=hcol,
             fontfamily=T.SANS, fontweight="bold", zorder=4)
     # three switches admin/service/tech; representative admin=1
@@ -63,7 +68,8 @@ def draw_onehot(ax, active):
             ax.text(cx + 3, y + 12, cval, ha="center", va="center", fontsize=13,
                     color=ctxt, fontfamily=T.MONO, fontweight="bold", zorder=4)
     if active:
-        ax.text(x + w / 2, y + 3.0, "no order between switches",
+        ax.text(x + w / 2, y + 3.0, L("스위치 사이에 순서가 없습니다",
+                                      "no order between switches"),
                 ha="center", va="center", fontsize=11.5, color=T.MUTED,
                 fontfamily=T.MONO, zorder=4)
 
@@ -74,7 +80,8 @@ def draw_ordinal(ax, active):
     x, y, w, h = 40, 12, 56, 33
     ax.add_patch(Rectangle((x, y), w, h, facecolor=T.CANVAS, edgecolor=edge,
                            linewidth=3.0 if active else 1.8, zorder=2, joinstyle="miter"))
-    ax.text(x + w / 2, y + h - 4.5, "ordinal : ascending stairs",
+    ax.text(x + w / 2, y + h - 4.5, L("ordinal : 오름 계단",
+                                      "ordinal : ascending stairs"),
             ha="center", va="center", fontsize=14.5, color=hcol,
             fontfamily=T.SANS, fontweight="bold", zorder=4)
     steps = [("low", 0, 7.5), ("med", 1, 13.0), ("high", 2, 18.5)]
@@ -95,10 +102,12 @@ def draw_ordinal(ax, active):
 
 def render(state):
     fig, ax = T.canvas()
-    T.title(ax, "Nominal vs ordinal : pick the encoding path")
+    T.title(ax, L("명목(nominal) vs ordinal : 인코딩 경로를 고릅니다",
+                  "Nominal vs ordinal : pick the encoding path"))
     nominal = state == "nominal"
-    source_card(ax, 5, 55, 24, 16, "job", "(no order)", nominal)
-    source_card(ax, 5, 26, 24, 16, "education grade", "(agreed order)", not nominal)
+    source_card(ax, 5, 55, 24, 16, "job", L("(순서 없음)", "(no order)"), nominal)
+    source_card(ax, 5, 26, 24, 16, "education grade",
+                L("(합의된 순서)", "(agreed order)"), not nominal)
     draw_onehot(ax, nominal)
     draw_ordinal(ax, not nominal)
     # fork arrows from active card to active path

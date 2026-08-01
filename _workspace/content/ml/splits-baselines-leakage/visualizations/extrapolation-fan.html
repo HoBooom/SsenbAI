@@ -1,6 +1,7 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
 <!-- purpose: show that extrapolating a learning curve to the next data size (n=900) yields a fan of possible accuracies, so more data is an experiment candidate, not a promise | data: inline fixture | deterministic -->
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Extrapolation fan</title><style>
+<!-- lang: 자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 data-en 속성과 JS의 *_en 키로 보존한다 -->
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>외삽 부채꼴</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -11,7 +12,7 @@
 font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
 .steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s;white-space:nowrap}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
 .stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
@@ -29,21 +30,21 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 #fan,#fan-hi,#fan-lo,#fan-mid,#mid-dot{transition:all .3s}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Extrapolation assumption">
-  <button data-i="0" aria-pressed="false">Cautious</button>
-  <button data-i="1" aria-pressed="true">Neutral</button>
-  <button data-i="2" aria-pressed="false">Optimistic</button>
+<div class="steps" role="group" aria-label="외삽 가정">
+  <button data-i="0" data-en="Cautious" aria-pressed="false">보수적</button>
+  <button data-i="1" data-en="Neutral" aria-pressed="true">중립적</button>
+  <button data-i="2" data-en="Optimistic" aria-pressed="false">낙관적</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>observed (3 sizes)</span>
-  <span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>fan of possibilities</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>center estimate at n=900</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="observed (3 sizes)">관측값(3개 크기)</span></span>
+  <span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span><span data-en="fan of possibilities">가능성의 부채꼴</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="center estimate at n=900">n=900 중심 추정</span></span>
 </div>
 
 <div class="stage">
   <svg viewBox="0 0 700 202" role="img"
-       aria-label="Validation accuracy versus train size: three observed points as a solid line, then a dashed uncertainty fan from n=455 out to n=900">
+       aria-label="학습 데이터 크기에 대한 검증 정확도: 관측 3점을 실선으로 잇고, n=455부터 n=900까지 점선 불확실성 부채꼴이 퍼집니다">
     <g stroke="var(--viz-hairline)" stroke-width="1">
       <line x1="55" y1="20" x2="680" y2="20"/>
       <line x1="55" y1="52" x2="680" y2="52"/>
@@ -67,11 +68,11 @@ svg{width:100%;height:auto;display:block;overflow:visible}
       <text x="336" y="196">455</text>
       <text x="680" y="196">900</text>
     </g>
-    <text class="axt" x="620" y="196" text-anchor="end">train size (n)</text>
-    <text class="axt" x="16" y="100" text-anchor="middle" transform="rotate(-90 16 100)">val accuracy</text>
+    <text class="axt" x="626" y="196" text-anchor="end" data-en="train size (n)">학습 데이터 크기(n)</text>
+    <text class="axt" x="16" y="100" text-anchor="middle" transform="rotate(-90 16 100)" data-en="val accuracy">검증 정확도</text>
 
     <line x1="336" y1="20" x2="336" y2="180" stroke="var(--viz-faint)" stroke-width="1" stroke-dasharray="3 3"/>
-    <text class="tick" x="342" y="32" text-anchor="start">observed | extrapolated</text>
+    <text class="tick" x="342" y="32" text-anchor="start" data-en="observed | extrapolated">관측 | 외삽</text>
 
     <polygon id="fan" points="336,80.8 680,20 680,106.4" fill="var(--viz-primary-soft)" fill-opacity="0.7"/>
     <line id="fan-hi" x1="336" y1="80.8" x2="680" y2="20" stroke="var(--viz-primary)" stroke-width="2" stroke-dasharray="6 4"/>
@@ -84,30 +85,33 @@ svg{width:100%;height:auto;display:block;overflow:visible}
       <circle cx="160" cy="103.2" r="4.5"/>
       <circle cx="336" cy="80.8" r="4.5"/>
     </g>
-    <text class="tick" x="150" y="124" fill="var(--viz-primary)" font-weight="700">observed</text>
+    <text class="tick" x="150" y="124" fill="var(--viz-primary)" font-weight="700" data-en="observed">관측값</text>
     <circle id="mid-dot" cx="680" cy="61.6" r="5" fill="var(--viz-accent)"/>
   </svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">CENTER @ n=900</div><div class="v" id="r-c">0.987</div></div>
-  <div class="cell"><div class="k">FAN LOW</div><div class="v" id="r-lo">0.973</div></div>
-  <div class="cell"><div class="k">FAN HIGH</div><div class="v" id="r-hi">1.000</div></div>
-  <div class="cell"><div class="k">FAN WIDTH</div><div class="v" id="r-w">0.027</div></div>
+  <div class="cell"><div class="k" data-en="CENTER @ n=900">n=900 중심값</div><div class="v" id="r-c">0.987</div></div>
+  <div class="cell"><div class="k" data-en="FAN LOW">부채꼴 하단</div><div class="v" id="r-lo">0.973</div></div>
+  <div class="cell"><div class="k" data-en="FAN HIGH">부채꼴 상단</div><div class="v" id="r-hi">1.000</div></div>
+  <div class="cell"><div class="k" data-en="FAN WIDTH">부채꼴 폭</div><div class="v" id="r-w">0.027</div></div>
 </div>
 
-<p class="note" id="note">A neutral read of the curve slope centers n=900 at 0.987, but the fan still spans 0.027 of accuracy. A wide fan means: collect the data and measure &mdash; do not promise the midpoint.</p>
+<p class="note" id="note">곡선 기울기를 중립적으로 읽으면 n=900의 중심은 0.987이지만, 부채꼴은 여전히 정확도 0.027 폭을 덮습니다. 부채꼴이 넓다는 것은 이런 뜻입니다: 데이터를 모아 직접 측정하십시오 &mdash; 중간값을 약속하지 마십시오.</p>
 
 <script>
 (function(){
   // fixture: observed (n, val accuracy) = (91, 0.972), (227, 0.974), (455, 0.981); next size n=900
   var S=[
     {c:0.981, lo:0.970, hi:0.992,
-     note:"Under a cautious assumption the center stays at today's 0.981 and the fan spans 0.970–0.992 — from “nothing gained” to a real gain. Three points cannot distinguish these futures."},
+     note:"보수적으로 가정하면 중심은 오늘의 0.981에 머물고 부채꼴은 0.970–0.992를 덮습니다 — “얻는 것이 없음”부터 실제 개선까지 전부입니다. 점 세 개로는 이 미래들을 구분할 수 없습니다.",
+     note_en:"Under a cautious assumption the center stays at today's 0.981 and the fan spans 0.970–0.992 — from “nothing gained” to a real gain. Three points cannot distinguish these futures."},
     {c:0.987, lo:0.973, hi:1.000,
-     note:"A neutral read of the curve slope centers n=900 at 0.987, but the fan still spans 0.027 of accuracy. A wide fan means: collect the data and measure — do not promise the midpoint."},
+     note:"곡선 기울기를 중립적으로 읽으면 n=900의 중심은 0.987이지만, 부채꼴은 여전히 정확도 0.027 폭을 덮습니다. 부채꼴이 넓다는 것은 이런 뜻입니다: 데이터를 모아 직접 측정하십시오 — 중간값을 약속하지 마십시오.",
+     note_en:"A neutral read of the curve slope centers n=900 at 0.987, but the fan still spans 0.027 of accuracy. A wide fan means: collect the data and measure — do not promise the midpoint."},
     {c:0.993, lo:0.976, hi:1.000,
-     note:"Even the optimistic assumption is capped at 1.000 and keeps its lower edge down at 0.976. Extrapolation ranks “get more data” as a promising experiment — it never guarantees the outcome."}
+     note:"낙관적으로 가정해도 상단은 1.000에서 막히고 하단은 0.976까지 내려앉습니다. 외삽은 “데이터를 더 모으기”를 유망한 실험으로 올려 줄 뿐, 결과를 보장하지는 않습니다.",
+     note_en:"Even the optimistic assumption is capped at 1.000 and keeps its lower edge down at 0.976. Extrapolation ranks “get more data” as a promising experiment — it never guarantees the outcome."}
   ];
   var P3X=336, P3Y=80.8, NX=680;
   function ym(a){ return 180-(a-0.95)/0.05*160; }

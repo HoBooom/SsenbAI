@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 import numpy as np
@@ -53,13 +53,13 @@ def render(state):
     fig.patch.set_facecolor(CANVAS); ax.set_facecolor(CANVAS)
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
 
-    ax.text(0.5, 0.955, "Probability, Odds, and Log-odds",
+    ax.text(0.5, 0.955, L("확률, odds, log-odds", "Probability, Odds, and Log-odds"),
             ha="center", va="center", fontsize=22, color=INK, fontweight="bold")
-    ax.text(0.5, 0.905, "one point on three connected scales",
+    ax.text(0.5, 0.905, L("서로 연결된 세 눈금 위의 한 점", "one point on three connected scales"),
             ha="center", va="center", fontsize=15, color=MUTED)
 
     # scales
-    draw_scale(ax, Y_PROB, "probability",
+    draw_scale(ax, Y_PROB, L("확률", "probability"),
                [0.0, 0.25, 0.5, 0.75, 1.0],
                lambda t: f"{t:.2f}", prob_x, "0..1")
     draw_scale(ax, Y_ODDS, "odds",
@@ -97,7 +97,8 @@ def render(state):
             fontsize=22, color=PRIMARY, fontweight="bold")
 
     ax.text(0.5, 0.055,
-            "Probability crowds near 0.5; log-odds spread out symmetrically.",
+            L("확률은 0.5 근처에 몰리고, log-odds는 좌우로 고르게 퍼집니다.",
+              "Probability crowds near 0.5; log-odds spread out symmetrically."),
             ha="center", va="center", fontsize=15, color=INK)
 
     p_out = OUT / "frames" / VID / f"{state}.webp"

@@ -10,11 +10,15 @@ x = train size 91,227,455 (linear). y = accuracy.
 - train-view : train 곡선 파랑 볼드, valid 옅게.
 - valid-view : valid 곡선 주황 볼드, train 옅게.
 - gap-view   : 두 곡선 사이 리본 채움 + per-size gap 주석.
-축/스케일은 세 상태 공통 고정. 프레임 안 한글 없음(ASCII·숫자·수식만).
+축/스케일은 세 상태 공통 고정.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
 1280x720 고정, bbox_inches 미사용.
 실행: .venv/bin/python learning-gap-ribbon.py  → ../frames/learning-gap-ribbon/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -22,7 +26,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Polygon
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -61,13 +68,17 @@ def render(state):
 
     # 제목
     titles = {
-        "train-view": "Train accuracy vs train size",
-        "valid-view": "Validation accuracy vs train size",
-        "gap-view":   "Train - Valid gap shrinks as data grows",
+        "train-view": L("학습 정확도 vs 학습 데이터 크기",
+                        "Train accuracy vs train size"),
+        "valid-view": L("검증 정확도 vs 학습 데이터 크기",
+                        "Validation accuracy vs train size"),
+        "gap-view":   L("데이터가 늘면 학습-검증 격차가 줄어듭니다",
+                        "Train - Valid gap shrinks as data grows"),
     }
     ax.text(8.0, 8.45, titles[state], ha="center", va="center",
             fontsize=22, color=INK, fontweight="bold")
-    ax.text(8.0, 7.82, "fixed: WDBC 3-size scores (seed 42)",
+    ax.text(8.0, 7.82, L("고정: WDBC 3개 크기 점수 (seed 42)",
+                         "fixed: WDBC 3-size scores (seed 42)"),
             ha="center", va="center", fontsize=13.5, color=MUTED, fontweight="bold")
 
     # y gridlines + labels
@@ -82,9 +93,11 @@ def render(state):
     # axes
     ax.plot([PX0, PX0], [PY0, PY1], color=INK, lw=2.2, zorder=3)
     ax.plot([PX0, PX1], [PY0, PY0], color=INK, lw=2.2, zorder=3)
-    ax.text((PX0 + PX1) / 2, PY0 - 0.85, "train size (n)", ha="center", va="center",
+    ax.text((PX0 + PX1) / 2, PY0 - 0.85, L("학습 데이터 크기 (n)", "train size (n)"),
+            ha="center", va="center",
             fontsize=13.5, color=INK, fontweight="bold")
-    ax.text(PX0 - 1.05, (PY0 + PY1) / 2, "accuracy", ha="center", va="center",
+    ax.text(PX0 - 1.05, (PY0 + PY1) / 2, L("정확도(accuracy)", "accuracy"),
+            ha="center", va="center",
             fontsize=13.5, color=INK, fontweight="bold", rotation=90)
     for n in SIZES:
         ax.plot([mx(n), mx(n)], [PY0, PY0 - 0.12], color=INK, lw=2.2, zorder=3)
@@ -127,9 +140,9 @@ def render(state):
     # curve labels — near first point (left), clear of right-edge gap number
     lab_tr_col = PRIMARY if state != "valid-view" else MUTED
     lab_va_col = ORANGE if state != "train-view" else MUTED
-    ax.text(txp[0] + 0.2, typ[0] + 0.28, "train", ha="left", va="bottom",
+    ax.text(txp[0] + 0.2, typ[0] + 0.28, L("학습", "train"), ha="left", va="bottom",
             fontsize=15, color=lab_tr_col, fontweight="bold")
-    ax.text(txp[0] + 0.2, vyp[0] - 0.28, "valid", ha="left", va="top",
+    ax.text(txp[0] + 0.2, vyp[0] - 0.28, L("검증", "valid"), ha="left", va="top",
             fontsize=15, color=lab_va_col, fontweight="bold")
 
     # gap annotations
@@ -139,7 +152,8 @@ def render(state):
             ax.plot([x, x], [vy, ty], color=INK, lw=1.6, zorder=4)
             ax.text(x + 0.18, midy, f"{g:.3f}", ha="left", va="center",
                     fontsize=13.5, color=ORANGE, fontweight="bold", zorder=6)
-        ax.text(8.0, 7.15, "gap  0.022  ->  0.014  ->  0.009",
+        ax.text(8.0, 7.15, L("격차(gap)  0.022  ->  0.014  ->  0.009",
+                             "gap  0.022  ->  0.014  ->  0.009"),
                 ha="center", va="center", fontsize=17, color=ORANGE, fontweight="bold")
 
     OUT.mkdir(parents=True, exist_ok=True)

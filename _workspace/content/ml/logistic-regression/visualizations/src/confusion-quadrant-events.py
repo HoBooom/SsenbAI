@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 from matplotlib.patches import Rectangle
@@ -14,10 +14,10 @@ VID = "confusion-quadrant-events"
 # when we change which class we call "positive".
 #   cell key: (row, col)  row in {needs, not_needed}  col in {review, pass}
 PHRASE = {
-    ("needs",     "review"): "process the needed case",
-    ("needs",     "pass"):   "miss a needed case",
-    ("not_needed","review"): "unnecessary extra work",
-    ("not_needed","pass"):   "avoid unneeded work",
+    ("needs",     "review"): L("필요한 건을 제대로 처리", "process the needed case"),
+    ("needs",     "pass"):   L("필요한 건을 그냥 통과", "miss a needed case"),
+    ("not_needed","review"): L("불필요한 추가 검토 작업", "unnecessary extra work"),
+    ("not_needed","pass"):   L("불필요한 작업을 하지 않음", "avoid unneeded work"),
 }
 # Off-diagonal cells are the errors in BOTH framings.
 IS_ERROR = {
@@ -36,14 +36,17 @@ LABEL = {
     },
 }
 POS_TEXT = {
-    "pos-review":  'positive = "needs review"   (predict positive = REVIEW)',
-    "pos-flipped": 'positive = "not-needed"   (predict positive = PASS)',
+    "pos-review":  L('양성 = "검토 필요"   (양성으로 예측 = 검토)',
+                     'positive = "needs review"   (predict positive = REVIEW)'),
+    "pos-flipped": L('양성 = "검토 불필요"   (양성으로 예측 = 통과)',
+                     'positive = "not-needed"   (predict positive = PASS)'),
 }
 
 COLS = ["review", "pass"]
 ROWS = ["needs", "not_needed"]          # top row = needs
-ROW_LABEL = {"needs": "actual:\nNEEDS", "not_needed": "actual:\nNOT needed"}
-COL_LABEL = {"review": "REVIEW", "pass": "PASS"}
+ROW_LABEL = {"needs": L("실제:\n검토 필요", "actual:\nNEEDS"),
+             "not_needed": L("실제:\n검토 불필요", "actual:\nNOT needed")}
+COL_LABEL = {"review": L("검토", "REVIEW"), "pass": L("통과", "PASS")}
 
 def wrap(phrase):
     # split into two balanced lines so text stays inside the cell
@@ -85,7 +88,8 @@ def render(state):
 
     # column headers (above top row)
     ax.text((x0["review"] + x0["pass"] + s) / 2, y0["needs"] + s + 0.62,
-            "predicted action", ha="center", va="bottom", fontsize=15, color=MUTED)
+            L("예측된 행동", "predicted action"), ha="center", va="bottom",
+            fontsize=15, color=MUTED)
     for col in COLS:
         ax.text(x0[col] + s / 2, y0["needs"] + s + 0.16, COL_LABEL[col],
                 ha="center", va="bottom", fontsize=17, fontweight="bold", color=INK)
@@ -95,9 +99,11 @@ def render(state):
                 ha="right", va="center", fontsize=16, fontweight="bold",
                 color=INK, linespacing=1.2)
 
-    ax.set_title(POS_TEXT[state], fontsize=20, fontweight="bold", color=INK, pad=18)
+    # 한글 제목·부제가 세로로 더 두꺼워 겹치므로 제목 여백만 넓힙니다(내용 불변).
+    ax.set_title(POS_TEXT[state], fontsize=20, fontweight="bold", color=INK, pad=40)
     ax.text((x0["review"] + x0["pass"] + s) / 2, -1.5,
-            "Same four cells, same events -- flipping the positive label swaps every TP/FP/FN/TN.",
+            L("네 칸도 사건도 그대로 — 양성 라벨을 뒤집으면 TP/FP/FN/TN이 전부 바뀝니다.",
+              "Same four cells, same events -- flipping the positive label swaps every TP/FP/FN/TN."),
             ha="center", va="center", fontsize=15, color=MUTED)
 
     p = OUT / "frames" / VID / f"{state}.webp"

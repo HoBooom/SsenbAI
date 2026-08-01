@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 from matplotlib.colors import LinearSegmentedColormap
@@ -40,7 +40,8 @@ def render(state):
     axL.clabel(cs, inline=True, fontsize=11, fmt="%d")
     # z = 0 line (bold)
     axL.contour(X1, X2, Z, levels=[0], colors=[INK], linewidths=3.0)
-    axL.set_title("score  $z = x_1 - x_2 + b$", fontsize=19, color=INK, fontweight="bold", pad=10)
+    axL.set_title(L("점수  $z = x_1 - x_2 + b$", "score  $z = x_1 - x_2 + b$"),
+                  fontsize=19, color=INK, fontweight="bold", pad=10)
     cb = fig.colorbar(imL, ax=axL, fraction=0.046, pad=0.03)
     cb.set_label("$z$", fontsize=15, color=INK)
     cb.ax.tick_params(labelsize=11)
@@ -55,7 +56,8 @@ def render(state):
     axR.clabel(csR, inline=True, fontsize=11, fmt="%.2f")
     # 0.5 boundary == z=0 line, bold PRIMARY
     axR.contour(X1, X2, P, levels=[0.5], colors=[PRIMARY], linewidths=3.2)
-    axR.set_title("probability  $\\sigma(z)$", fontsize=19, color=INK, fontweight="bold", pad=10)
+    axR.set_title(L("확률  $\\sigma(z)$", "probability  $\\sigma(z)$"),
+                  fontsize=19, color=INK, fontweight="bold", pad=10)
     cb2 = fig.colorbar(imR, ax=axR, fraction=0.046, pad=0.03)
     cb2.set_label("$p$", fontsize=15, color=INK)
     cb2.ax.tick_params(labelsize=11)
@@ -68,7 +70,8 @@ def render(state):
         for sp in ax.spines.values():
             sp.set_color(MUTED)
 
-    fig.suptitle(f"bias  b = {b:+.0f}   -  the 0.5 boundary shifts parallel",
+    fig.suptitle(L("bias  b = %+.0f   —  0.5 경계가 평행하게 이동합니다",
+                   "bias  b = %+.0f   -  the 0.5 boundary shifts parallel") % b,
                  fontsize=20, color=INK, fontweight="bold", y=0.99)
     fig.tight_layout(rect=[0, 0, 1, 0.94])
 

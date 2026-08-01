@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: unfold three metric definitions over the same invoice lines like a receipt, showing how included/excluded rows change the total | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Aggregation receipt — one invoice, three totals</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -31,26 +31,26 @@ margin:0 0 10px;color:var(--viz-ink)}
 .cell .v.excl{color:var(--viz-accent)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Choose metric definition">
-  <button id="b-gross" aria-pressed="true" onclick="setMode('gross')">Gross sales</button>
-  <button id="b-net" aria-pressed="false" onclick="setMode('net')">Net revenue</button>
-  <button id="b-cust" aria-pressed="false" onclick="setMode('cust')">Customer-attributed</button>
+<div class="steps" role="group" aria-label="지표 정의 선택">
+  <button id="b-gross" aria-pressed="true" onclick="setMode('gross')" data-en="Gross sales">총판매</button>
+  <button id="b-net" aria-pressed="false" onclick="setMode('net')" data-en="Net revenue">순매출</button>
+  <button id="b-cust" aria-pressed="false" onclick="setMode('cust')" data-en="Customer-attributed">고객 귀속 매출</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>included in total</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>excluded (struck through)</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="included in total">합계에 포함</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="excluded (struck through)">합계에서 제외(취소선)</span></span>
 </div>
 
 <div class="stage">
   <div class="formula" id="formula" aria-live="polite"></div>
-  <svg id="svg" viewBox="0 0 700 252" role="img" aria-label="Receipt of invoice 1003 line items; included lines are ticked, excluded lines are struck through, total at the bottom"></svg>
+  <svg id="svg" viewBox="0 0 700 252" role="img" aria-label="Invoice 1003의 거래선 5줄을 영수증처럼 늘어놓았습니다. 합계에 포함된 줄은 왼쪽에 표시가 붙고 제외된 줄은 취소선이 그어지며, 맨 아래에 합계가 있습니다"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">METRIC TOTAL</div><div class="v" id="r-total"></div></div>
-  <div class="cell"><div class="k">ROWS INCLUDED</div><div class="v" id="r-incl"></div></div>
-  <div class="cell"><div class="k">ROWS EXCLUDED</div><div class="v excl" id="r-excl"></div></div>
+  <div class="cell"><div class="k" data-en="METRIC TOTAL">지표 합계</div><div class="v" id="r-total"></div></div>
+  <div class="cell"><div class="k" data-en="ROWS INCLUDED">포함된 행</div><div class="v" id="r-incl"></div></div>
+  <div class="cell"><div class="k" data-en="ROWS EXCLUDED">제외된 행</div><div class="v excl" id="r-excl"></div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -59,22 +59,28 @@ margin:0 0 10px;color:var(--viz-ink)}
 var NS='http://www.w3.org/2000/svg';
 // invoice #1003 line items: 3 normal + 1 cancellation + 1 missing CustomerID
 var ITEMS=[
-  {id:'L1',code:'A',qty:6, value:15.30, cust:'C1',kind:'normal'},
-  {id:'L2',code:'B',qty:2, value:6.78,  cust:'C1',kind:'normal'},
-  {id:'L3',code:'C',qty:4, value:10.20, cust:'C2',kind:'normal'},
-  {id:'L4',code:'A',qty:-6,value:-15.30,cust:'C1',kind:'cancellation'},
-  {id:'L5',code:'D',qty:3, value:7.65,  cust:'null',kind:'no CustomerID'}
+  {id:'L1',code:'A',qty:6, value:15.30, cust:'C1',kind:'정상',kind_en:'normal'},
+  {id:'L2',code:'B',qty:2, value:6.78,  cust:'C1',kind:'정상',kind_en:'normal'},
+  {id:'L3',code:'C',qty:4, value:10.20, cust:'C2',kind:'정상',kind_en:'normal'},
+  {id:'L4',code:'A',qty:-6,value:-15.30,cust:'C1',kind:'취소',kind_en:'cancellation'},
+  {id:'L5',code:'D',qty:3, value:7.65,  cust:'null',kind:'CustomerID 없음',kind_en:'no CustomerID'}
 ];
 var MODES={
-  gross:{label:'gross',formula:'gross = SUM(value WHERE value > 0)',
+  gross:{label:'총판매',label_en:'gross',formula:'gross = SUM(value WHERE value > 0)',
     incl:['L1','L2','L3','L5'],total:39.93,
-    note:'Gross counts every positive line, so the cancellation L4 is dropped — but the sale it offsets (L1, +15.30) stays in. Same receipt, total 39.93. The exclusion is part of the metric definition, not a data bug.'},
-  net:{label:'net',formula:'net = SUM(value)  — cancellations offset as negatives',
+    note:'총판매는 양수 거래선만 세므로 취소 줄 L4가 빠집니다 — 그런데 그 취소가 상계하려던 원래 판매(L1, +15.30)는 그대로 남습니다. 같은 영수증인데 합계는 39.93입니다. 이 제외는 데이터 버그가 아니라 지표 정의의 일부입니다.',
+    note_en:'Gross counts every positive line, so the cancellation L4 is dropped — but the sale it offsets (L1, +15.30) stays in. Same receipt, total 39.93. The exclusion is part of the metric definition, not a data bug.'},
+  net:{label:'순매출',label_en:'net',
+    formula:'net = SUM(value)  — 취소는 음수로 상계',
+    formula_en:'net = SUM(value)  — cancellations offset as negatives',
     incl:['L1','L2','L3','L4','L5'],total:24.63,
-    note:'Net keeps all 5 lines and lets the cancellation offset its original sale: 39.93 − 15.30 = 24.63. Nothing is excluded, but the contract must state that negative lines are netted, not filtered.'},
-  cust:{label:'customer_rev',formula:'customer_rev = SUM(value WHERE CustomerID IS NOT NULL)',
+    note:'순매출은 5줄을 모두 남기고 취소가 원래 판매를 상계하게 합니다: 39.93 − 15.30 = 24.63. 제외되는 줄은 없지만, 음수 줄을 걸러내는 것이 아니라 상계한다는 사실을 계약에 적어야 합니다.',
+    note_en:'Net keeps all 5 lines and lets the cancellation offset its original sale: 39.93 − 15.30 = 24.63. Nothing is excluded, but the contract must state that negative lines are netted, not filtered.'},
+  cust:{label:'고객 귀속 매출',label_en:'customer_rev',
+    formula:'customer_rev = SUM(value WHERE CustomerID IS NOT NULL)',
     incl:['L1','L2','L3','L4'],total:16.98,
-    note:'Customer-attributed revenue drops L5 because it has no CustomerID: 7.65 silently disappears from customer-level reports. A good contract reports the exclusion count (1 row) alongside the total.'}
+    note:'고객 귀속 매출은 CustomerID가 없는 L5를 버립니다: 7.65가 고객 단위 보고서에서 조용히 사라집니다. 좋은 계약은 합계와 함께 제외 건수(1행)를 같이 보고합니다.',
+    note_en:'Customer-attributed revenue drops L5 because it has no CustomerID: 7.65 silently disappears from customer-level reports. A good contract reports the exclusion count (1 row) alongside the total.'}
 };
 var ORDER=['gross','net','cust'];
 var current='gross';
@@ -92,16 +98,17 @@ function drawReceipt(){
   // receipt paper
   svg.appendChild(el('rect',{x:RX,y:6,width:RW,height:240,rx:3,
     fill:'var(--viz-paper)',stroke:'var(--viz-faint)','stroke-width':1}));
-  svg.appendChild(el('text',{x:RX+18,y:30,'font-size':12.5,'font-weight':700},
-    'Invoice #1003 — line items'));
+  // en: 'Invoice #1003 — line items'
+  svg.appendChild(el('text',{x:RX+18,y:30,'font-size':12.5,'font-weight':700,
+    'data-en':'Invoice #1003 — line items'},'Invoice #1003 — 거래선 목록'));
   svg.appendChild(el('line',{x1:RX+18,y1:40,x2:RX+RW-18,y2:40,
     stroke:'var(--viz-hairline)','stroke-width':1}));
-  // column headers
+  // column headers (4th element = original English header)
   var hy=56;
-  [['id',RX+18,'start'],['item',RX+70,'start'],['qty',RX+180,'end'],
-   ['value',RX+300,'end'],['status',RX+330,'start']].forEach(function(h){
+  [['id',RX+18,'start','id'],['품목',RX+70,'start','item'],['수량',RX+180,'end','qty'],
+   ['금액',RX+300,'end','value'],['상태',RX+330,'start','status']].forEach(function(h){
     svg.appendChild(el('text',{x:h[1],y:hy,'font-size':10,fill:'var(--viz-muted)',
-      'text-anchor':h[2]},h[0]));});
+      'data-en':h[3],'text-anchor':h[2]},h[0]));});
   // rows
   ITEMS.forEach(function(it,i){
     var y=80+i*27;
@@ -116,7 +123,7 @@ function drawReceipt(){
       'font-family':'ui-monospace,Menlo,monospace','text-anchor':'end',fill:col},String(it.qty)));
     svg.appendChild(el('text',{x:RX+300,y:y,'font-size':11,
       'font-family':'ui-monospace,Menlo,monospace','text-anchor':'end',fill:col},money(it.value)));
-    svg.appendChild(el('text',{x:RX+330,y:y,'font-size':10,
+    svg.appendChild(el('text',{x:RX+330,y:y,'font-size':10,'data-en':it.kind_en,
       fill:inc?'var(--viz-muted)':'var(--viz-accent)'},it.kind));
     if(!inc)svg.appendChild(el('line',{x1:RX+14,y1:y-4,x2:RX+310,y2:y-4,
       stroke:'var(--viz-accent)','stroke-width':1.2}));
@@ -125,15 +132,18 @@ function drawReceipt(){
   var ty=80+ITEMS.length*27+4;
   svg.appendChild(el('line',{x1:RX+18,y1:ty-14,x2:RX+RW-18,y2:ty-14,
     stroke:'var(--viz-ink)','stroke-width':1}));
-  svg.appendChild(el('text',{x:RX+18,y:ty+8,'font-size':12,'font-weight':700},
-    M.label+' total'));
+  // en: M.label_en+' total'
+  svg.appendChild(el('text',{x:RX+18,y:ty+8,'font-size':12,'font-weight':700,
+    'data-en':M.label_en+' total'},M.label+' 합계'));
   svg.appendChild(el('text',{x:RX+300,y:ty+8,'font-size':15,'font-weight':900,
     'font-family':'ui-monospace,Menlo,monospace','text-anchor':'end',
     fill:'var(--viz-primary-deep)'},money(M.total)));
   var exclN=ITEMS.length-M.incl.length;
+  // en: exclN?exclN+' row(s) excluded':'no rows excluded'
   svg.appendChild(el('text',{x:RX+330,y:ty+8,'font-size':10.5,
+    'data-en':exclN?exclN+' row(s) excluded':'no rows excluded',
     fill:exclN?'var(--viz-accent)':'var(--viz-muted)'},
-    exclN?exclN+' row(s) excluded':'no rows excluded'));
+    exclN?exclN+'행 제외':'제외 없음'));
 }
 
 function render(){

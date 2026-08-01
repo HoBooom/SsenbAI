@@ -6,6 +6,7 @@
 표현: 고정 cohort(100건·양성 20건) 10x10 격자에 top-k 선택 박스를 겹쳐 포착 TP를 표시하고,
       precision=TP/k, gain=TP/P, lift=rate/baseline 세 산식을 분자·분모·값 표로 연결.
 출처: 일반적인 cumulative gains·lift 정의와 precision 정의.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 고정: total=100, positives=20, baseline=0.20. (실습 ml-11-03-lift와 동일 계열)
 상태: top-2(captured 1, rate 0.500, lift 2.50) / top-5(captured 2, rate 0.400,
@@ -13,12 +14,11 @@
 실행: tools/viz/.venv/bin/python lift-gain-precision-anatomy.py
 """
 from tableframe import (CANVAS, FAINT, INK, MONO, MUTED, ORANGE, ORANGE_FILL,
-                        PRIMARY, PRIMARY_FILL, Path, Rectangle, canvas, note,
-                        save, table, title)
+                        PRIMARY, PRIMARY_FILL, SANS, L, Path, Rectangle, canvas,
+                        note, save, table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "lift-gain-precision-anatomy"
 
-SANS = "DejaVu Sans"
 
 # 상위 10칸(row 0) 중 양성 위치: col 0,3,7 -> 누적 포착 1(top2)/2(top5)/3(top10)
 TOP_POS = {0, 3, 7}
@@ -66,23 +66,27 @@ def grid(ax, k):
     ax.add_patch(Rectangle((GX0 - 0.7, GY0 - 0.7), k * CW + 0.4, CH * 0.86 + 1.4,
                            facecolor="none", edgecolor=ORANGE, linewidth=3.0,
                            zorder=5, joinstyle="miter"))
-    ax.text(GX0 + k * CW / 2, GY0 + 4.2, f"top-{k} selected", ha="center",
+    ax.text(GX0 + k * CW / 2, GY0 + 6.8, L("top-%d 선택", "top-%d selected") % k,
+            ha="center",
             va="center", fontsize=12, color=ORANGE, fontfamily=SANS,
             fontweight="bold", zorder=6)
     # 범례
     ly = GY0 - 10 * CH - 2.0
     ax.add_patch(Rectangle((GX0, ly), CW * 0.86, CH * 0.86, facecolor=ORANGE,
                            edgecolor=ORANGE, linewidth=1.6, zorder=3))
-    ax.text(GX0 + CW + 0.5, ly + CH * 0.4, "captured positive (TP in top-k)",
+    ax.text(GX0 + CW + 0.5, ly + CH * 0.4,
+            L("포착한 양성 (top-k 안의 TP)", "captured positive (TP in top-k)"),
             ha="left", va="center", fontsize=11, color=INK, fontfamily=MONO,
             zorder=4)
     ax.add_patch(Rectangle((GX0, ly - 5.0), CW * 0.86, CH * 0.86,
                            facecolor=PRIMARY_FILL, edgecolor=PRIMARY,
                            linewidth=1.6, zorder=3))
     ax.text(GX0 + CW + 0.5, ly - 5.0 + CH * 0.4,
-            "positive outside top-k  (total positives = 20)", ha="left",
+            L("top-k 밖의 양성  (전체 양성 = 20)",
+              "positive outside top-k  (total positives = 20)"), ha="left",
             va="center", fontsize=11, color=INK, fontfamily=MONO, zorder=4)
-    ax.text(GX0, ly - 11.0, "cohort = 100   positives = 20   baseline = 0.20",
+    ax.text(GX0, ly - 11.0, L("cohort = 100   양성 = 20   기준선 = 0.20",
+                              "cohort = 100   positives = 20   baseline = 0.20"),
             ha="left", va="center", fontsize=12, color=MUTED, fontfamily=MONO,
             fontweight="bold", zorder=4)
 
@@ -102,22 +106,24 @@ def formula_card(ax, x, y, w, name, expr, val, color):
 def draw(state):
     st = STATES[state]
     fig, ax = canvas()
-    title(ax, "same counts, three denominators -- three different values")
+    title(ax, L("같은 건수, 세 개의 분모 -- 세 개의 다른 값",
+                "same counts, three denominators -- three different values"))
 
     grid(ax, st["k"])
 
     cap, k = st["cap"], st["k"]
     xC, wC = 52.0, 44.0
-    formula_card(ax, xC, 70.0, wC, "top-k precision = TP / k",
+    formula_card(ax, xC, 70.0, wC, L("top-k 정밀도 = TP / k", "top-k precision = TP / k"),
                  f"{cap} / {k}", st["prec"], PRIMARY)
-    formula_card(ax, xC, 57.5, wC, "gain = TP / total positives",
+    formula_card(ax, xC, 57.5, wC, L("gain = TP / 전체 양성", "gain = TP / total positives"),
                  f"{cap} / 20", st["gain"], ORANGE)
-    formula_card(ax, xC, 45.0, wC, "lift = rate / baseline",
+    formula_card(ax, xC, 45.0, wC, L("lift = 비율 / 기준선", "lift = rate / baseline"),
                  f"{st['rate']} / 0.20", st["lift"], INK)
 
-    header = ["metric", "numerator", "denominator", "value"]
+    header = [L("지표", "metric"), L("분자", "numerator"), L("분모", "denominator"),
+              L("값", "value")]
     rows = [
-        ["precision", str(cap), str(k), st["prec"]],
+        [L("정밀도", "precision"), str(cap), str(k), st["prec"]],
         ["gain", str(cap), "20", st["gain"]],
         ["lift", st["rate"], "0.20", st["lift"]],
     ]
@@ -126,11 +132,12 @@ def draw(state):
         (1, 3): (ORANGE_FILL, ORANGE, INK, "bold"),
         (2, 3): ("#eef0f3", INK, INK, "bold"),
     }
-    table(ax, 52.0, 34.0, header, rows, [13.0, 12.0, 14.0, 11.0], row_h=5.0,
+    table(ax, 52.0, 34.0, header, rows, [12.0, 11.0, 13.0, 10.0], row_h=5.0,
           fs=12, cell_style=cell_style)
 
     note(ax, 52.0, 9.0,
-         "same TP and k -- but /k, /20, /baseline give different values",
+         L("TP와 k는 같지만 /k, /20, /기준선이 서로 다른 값을 만듭니다",
+           "same TP and k -- but /k, /20, /baseline give different values"),
          INK, 12.5)
 
     save(fig, OUT, state)

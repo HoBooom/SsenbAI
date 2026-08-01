@@ -5,6 +5,7 @@
 표현: 2D parameter 공간(0..100)에 grid 격자/random 점/sequential 경로를 그리고,
       fit-count = candidates x folds x seeds 상자를 함께 보여준다.
 출처: scikit-learn grid / randomized search guide. 후보 좌표 하드코딩.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 실행: /Users/hobongs/Desktop/SsenbAI/tools/viz/.venv/bin/python search-space-budget.py
 """
@@ -13,7 +14,8 @@ from pathlib import Path
 from matplotlib.patches import Rectangle
 
 from tableframe import (FAINT, INK, MUTED, ORANGE, ORANGE_FILL, PRIMARY,
-                        PRIMARY_FILL, box, canvas, note, save, table, title)
+                        PRIMARY_FILL, SANS, L, box, canvas, note, save, table,
+                        title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "search-space-budget"
 
@@ -33,10 +35,15 @@ SEQ_PTS = [
 ]
 
 STATE_INFO = {
-    "grid": ("grid", 25, 100, "regular lattice covers every combination"),
-    "random": ("random", 25, 100, "scatter hits more distinct per-axis values"),
+    "grid": ("grid", 25, 100,
+             L("규칙 격자가 모든 조합을 덮습니다",
+               "regular lattice covers every combination")),
+    "random": ("random", 25, 100,
+               L("흩뿌린 점이 축마다 더 다양한 값을 찍습니다",
+                 "scatter hits more distinct per-axis values")),
     "sequential": ("sequential", 10, 40,
-                   "short adaptive path spends fewer fits"),
+                   L("짧은 적응 경로가 fit을 더 적게 씁니다",
+                     "short adaptive path spends fewer fits")),
 }
 
 
@@ -58,20 +65,22 @@ def marker(ax, v1, v2, face, edge, s=1.6, lw=2.0):
 def render(state):
     strat, cand, fits, sub = STATE_INFO[state]
     fig, ax = canvas()
-    title(ax, "same candidate budget, different coverage and cost", y=93.0,
+    title(ax, L("같은 후보 예산, 다른 공간 커버와 비용",
+                "same candidate budget, different coverage and cost"), y=93.0,
           size=17)
-    note(ax, 36, 85.8, f"strategy = {strat}: {sub}", color=MUTED, size=12.5,
-         ha="center")
+    note(ax, 36, 85.8, L("전략 = %s: %s", "strategy = %s: %s") % (strat, sub),
+         color=MUTED, size=12.5, ha="center")
 
     # 2D 축 프레임
     ax.add_patch(Rectangle((PX0, PY0), PW, PH, facecolor="#ffffff",
                            edgecolor=INK, linewidth=2.2, zorder=2,
                            joinstyle="miter"))
-    note(ax, PX0 + PW / 2, PY0 - 4.0, "param x  (0..100)", color=INK, size=12,
+    note(ax, PX0 + PW / 2, PY0 - 4.0,
+         L("파라미터 x  (0..100)", "param x  (0..100)"), color=INK, size=12,
          ha="center")
-    ax.text(PX0 - 3.5, PY0 + PH / 2, "param y  (0..100)", ha="center",
-            va="center", fontsize=12, color=INK, rotation=90,
-            fontfamily="DejaVu Sans", fontweight="bold")
+    ax.text(PX0 - 3.5, PY0 + PH / 2, L("파라미터 y  (0..100)", "param y  (0..100)"),
+            ha="center", va="center", fontsize=12, color=INK, rotation=90,
+            fontfamily=SANS, fontweight="bold")
 
     if state == "grid":
         for gx in GRID_VALS:
@@ -96,17 +105,19 @@ def render(state):
                    ORANGE if last else PRIMARY, s=1.9 if last else 1.6,
                    lw=2.6 if last else 2.0)
         note(ax, mx(SEQ_PTS[-1][0]) + 4.5, my(SEQ_PTS[-1][1]) + 3.0,
-             "adapts", color=ORANGE, size=11, ha="left")
+             L("적응", "adapts"), color=ORANGE, size=11, ha="left")
 
     # fit-count 상자
     box(ax, 70.0, 60.0, 26.0, 18.0,
-        f"fit count\n{cand} x 4 x 1\n= {fits}",
+        L("fit 횟수\n%d x 4 x 1\n= %d", "fit count\n%d x 4 x 1\n= %d")
+        % (cand, fits),
         face=ORANGE_FILL, edge=ORANGE, tcol=ORANGE, fs=15)
-    note(ax, 83.0, 56.0, "candidates x folds x seeds", color=MUTED, size=11,
-         ha="center")
+    note(ax, 83.0, 56.0, L("후보 x fold x seed", "candidates x folds x seeds"),
+         color=MUTED, size=11, ha="center")
 
     # 표(하단 전체 폭)
-    header = ["strategy", "candidates", "folds", "seeds", "total fits"]
+    header = [L("전략", "strategy"), L("후보", "candidates"), "fold", "seed",
+              L("총 fit", "total fits")]
     rows = [
         ["grid", "25", "4", "1", "100"],
         ["random", "25", "4", "1", "100"],
@@ -121,7 +132,8 @@ def render(state):
           fs=11, cell_style=style)
 
     note(ax, 50, 3.6,
-         "same candidate budget can differ in coverage and cost",
+         L("후보 예산이 같아도 공간 커버와 비용은 달라질 수 있습니다",
+           "same candidate budget can differ in coverage and cost"),
          color=INK, size=13, ha="center")
     save(fig, OUT, state)
 

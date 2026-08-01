@@ -14,7 +14,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 from tableframe import (  # noqa: E402
     canvas, title, note, table, box, arrow, save,
     INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, FAINT, CANVAS,
+    MONO,
 )
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 VIZ_ID = "schema-timezone-parity"
 OUT = Path(__file__).parent.parent / "frames" / VIZ_ID
@@ -22,7 +26,8 @@ OUT = Path(__file__).parent.parent / "frames" / VIZ_ID
 
 def render_aware():
     fig, ax = canvas()
-    title(ax, "Timezone parity: UTC -> Asia/Seoul (UTC+9)")
+    title(ax, L("시간대 정합: UTC -> Asia/Seoul (UTC+9)",
+                "Timezone parity: UTC -> Asia/Seoul (UTC+9)"))
     header = ["utc", "+9h", "seoul (KST)"]
     rows = [["00:00", "->", "09:00"],
             ["03:00", "->", "12:00"],
@@ -32,34 +37,38 @@ def render_aware():
         style[(i, 2)] = (PRIMARY_FILL, PRIMARY, PRIMARY, "bold")
     table(ax, 24, 74, header, rows, col_w=[16, 10, 20], row_h=6.2, fs=14,
           cell_style=style, header_fill=PRIMARY_FILL,
-          label="aware UTC input", label_color=PRIMARY)
+          label=L("aware UTC 입력", "aware UTC input"), label_color=PRIMARY)
     box(ax, 70, 42, 20, 8, "PASS", face=PRIMARY_FILL, edge=PRIMARY,
         tcol=PRIMARY, fs=17, lw=2.6)
     note(ax, 24, 12,
-         "aware UTC is deterministic -> same Seoul hours everywhere",
+         L("aware UTC는 결정론적입니다 -> 어디서나 같은 Seoul 시각",
+           "aware UTC is deterministic -> same Seoul hours everywhere"),
          color=PRIMARY, size=14)
     save(fig, OUT, "aware")
 
 
 def render_naive():
     fig, ax = canvas()
-    title(ax, "Timezone parity: naive input blocked")
+    title(ax, L("시간대 정합: naive 입력 차단",
+                "Timezone parity: naive input blocked"))
     box(ax, 6, 48, 30, 12, "naive:\n'2024-03-01 00:00'", face=CANVAS,
-        edge=INK, tcol=INK, fs=13, lw=2.4, family="DejaVu Sans Mono")
-    note(ax, 6, 63, "no tz offset", color=MUTED, size=13)
+        edge=INK, tcol=INK, fs=13, lw=2.4, family=MONO)
+    note(ax, 6, 63, L("tz 오프셋 없음", "no tz offset"), color=MUTED, size=13)
     arrow(ax, (36, 54), (46, 54), color=ORANGE, lw=2.8)
-    box(ax, 46, 47, 22, 14, "tz-aware\nrequired", face=ORANGE_FILL,
-        edge=ORANGE, tcol=INK, fs=14, lw=2.8)
-    note(ax, 57, 43, "BLOCKED", color=ORANGE, size=15, ha="center")
+    box(ax, 46, 47, 22, 14, L("tz-aware\n필요", "tz-aware\nrequired"),
+        face=ORANGE_FILL, edge=ORANGE, tcol=INK, fs=14, lw=2.8)
+    note(ax, 57, 43, L("차단", "BLOCKED"), color=ORANGE, size=15, ha="center")
     # downstream server-tz guess is never reached
     arrow(ax, (68, 54), (78, 54), color=FAINT, lw=2.4)
-    box(ax, 78, 47, 18, 14, "server tz\nguess", face=CANVAS, edge=FAINT,
-        tcol=MUTED, fs=13, lw=1.6)
-    note(ax, 87, 43, "not reached", color=MUTED, size=12, ha="center")
-    box(ax, 6, 24, 34, 8, "verdict: schema error", face=ORANGE_FILL,
-        edge=ORANGE, tcol=INK, fs=15, lw=2.6)
+    box(ax, 78, 47, 18, 14, L("서버 tz\n추측", "server tz\nguess"), face=CANVAS,
+        edge=FAINT, tcol=MUTED, fs=13, lw=1.6)
+    note(ax, 87, 43, L("도달 안 함", "not reached"), color=MUTED, size=12,
+         ha="center")
+    box(ax, 6, 24, 34, 8, L("판정: schema error", "verdict: schema error"),
+        face=ORANGE_FILL, edge=ORANGE, tcol=INK, fs=15, lw=2.6)
     note(ax, 6, 12,
-         "naive string blocked BEFORE server-timezone guessing",
+         L("naive 문자열은 서버 시간대 추측 전에 차단됩니다",
+           "naive string blocked BEFORE server-timezone guessing"),
          color=ORANGE, size=14)
     save(fig, OUT, "naive")
 

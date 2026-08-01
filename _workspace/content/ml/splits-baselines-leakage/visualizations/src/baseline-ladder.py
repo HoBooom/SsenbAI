@@ -7,11 +7,15 @@ Rung1 DUMMY(label dist only) / Rung2 RULE(1 known feature) / Rung3 BUSINESS(curr
 활성 단은 PRIMARY로 강조하고 input·cost 캡션을 보인다. "candidate model" 마커는
 각 단을 넘어서야 한다. 공통 캔버스, 강조 단만 변한다.
 
-디자인: tools/viz/DESIGN.md — 각진·고대비·정사각·볼드·중앙정렬. 프레임 안 한글 없음.
+디자인: tools/viz/DESIGN.md — 각진·고대비·정사각·볼드·중앙정렬.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
 16x9 데이터좌표 = 1280x720 고정.
 실행: .venv/bin/python baseline-ladder.py → ../frames/baseline-ladder/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -19,7 +23,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, FancyArrow
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -32,12 +39,17 @@ OUT = Path(__file__).resolve().parent.parent / "frames" / "baseline-ladder"
 
 # 사다리 3단 (아래->위): index 0=dummy, 1=rule, 2=business
 RUNGS = [
-    dict(key="dummy",    title="DUMMY",    sub="label dist only",
-         inp="input: none", cost="cost: ~0"),
-    dict(key="rule",     title="RULE",     sub="1 known feature",
-         inp="input: 1 feature", cost="cost: low"),
-    dict(key="business", title="BUSINESS", sub="current ops",
-         inp="input: full pipeline", cost="cost: high"),
+    dict(key="dummy",    title=L("Dummy", "DUMMY"),
+         sub=L("라벨 분포만", "label dist only"),
+         inp=L("입력: 없음", "input: none"), cost=L("비용: ~0", "cost: ~0")),
+    dict(key="rule",     title=L("규칙", "RULE"),
+         sub=L("알려진 특징 1개", "1 known feature"),
+         inp=L("입력: 특징 1개", "input: 1 feature"),
+         cost=L("비용: 낮음", "cost: low")),
+    dict(key="business", title=L("현업 운영", "BUSINESS"),
+         sub=L("현재 운영", "current ops"),
+         inp=L("입력: 전체 파이프라인", "input: full pipeline"),
+         cost=L("비용: 높음", "cost: high")),
 ]
 
 # 사다리 기하
@@ -55,9 +67,10 @@ def render(state):
     ax.set_xlim(0, 16); ax.set_ylim(0, 9); ax.axis("off")
 
     # 제목
-    ax.text(8, 8.35, "baseline ladder", ha="center", va="center",
+    ax.text(8, 8.35, L("베이스라인 사다리", "baseline ladder"), ha="center", va="center",
             fontsize=25, color=INK, fontweight="bold")
-    ax.text(8, 7.7, "how far up did the candidate model climb?", ha="center",
+    ax.text(8, 7.7, L("후보 모델은 어디까지 올라갔습니까?",
+                      "how far up did the candidate model climb?"), ha="center",
             va="center", fontsize=14, color=MUTED, fontweight="bold")
 
     # 사다리 레일 두 개
@@ -97,14 +110,14 @@ def render(state):
     ax.add_patch(Rectangle((mx - 1.55, my - 0.42), 1.75, 0.84, facecolor=ORANGE_FILL,
                            edgecolor=ORANGE, linewidth=2.6, zorder=3,
                            joinstyle="miter"))
-    ax.text(mx - 0.67, my, "candidate", ha="center", va="center", fontsize=12.5,
-            color=ORANGE, fontweight="bold")
+    ax.text(mx - 0.67, my, L("후보 모델", "candidate"), ha="center", va="center",
+            fontsize=12.5, color=ORANGE, fontweight="bold")
     # "must clear" 화살표: 마커 -> 활성 단 위로
     ax.add_patch(FancyArrow(mx + 0.25, my, 1.05, RUNG_Y[active] + RUNG_H + 0.35 - my,
                             width=0.02, head_width=0.24, head_length=0.28,
                             length_includes_head=True, color=ORANGE, zorder=3))
-    ax.text(mx - 0.67, my + 0.72, "must clear", ha="center", va="bottom",
-            fontsize=11.5, color=MUTED, fontweight="bold")
+    ax.text(mx - 0.67, my + 0.72, L("반드시 넘어야 함", "must clear"), ha="center",
+            va="bottom", fontsize=11.5, color=MUTED, fontweight="bold")
 
     OUT.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT / f"{state}.webp", format="webp", dpi=100, facecolor=CANVAS)

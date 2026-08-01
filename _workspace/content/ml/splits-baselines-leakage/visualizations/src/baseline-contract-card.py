@@ -8,11 +8,15 @@
 - leaky-rule: APPLIED PERIOD 필드 비어있음 -> ORANGE "! cannot audit leakage" 경고박스.
 적용시점 없는 규칙은 leakage 판정 불가.
 
-디자인: tools/viz/DESIGN.md — 각진·고대비·정사각·볼드·중앙정렬. 프레임 안 한글 없음.
+디자인: tools/viz/DESIGN.md — 각진·고대비·정사각·볼드·중앙정렬.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
 16x9 데이터좌표 = 1280x720 고정.
 실행: .venv/bin/python baseline-contract-card.py → ../frames/baseline-contract-card/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -20,7 +24,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -33,31 +40,40 @@ OUT = Path(__file__).resolve().parent.parent / "frames" / "baseline-contract-car
 
 FIELDS = ["NAME", "INPUT", "RULE", "APPLIED PERIOD", "EXAMPLE", "METRIC"]
 
+FIELD_LABEL = {
+    "NAME": L("이름", "NAME"),
+    "INPUT": L("입력", "INPUT"),
+    "RULE": L("규칙", "RULE"),
+    "APPLIED PERIOD": L("적용 기간", "APPLIED PERIOD"),
+    "EXAMPLE": L("예시", "EXAMPLE"),
+    "METRIC": L("지표", "METRIC"),
+}
+
 CARDS = {
     "distance-rule": {
         "NAME": "distance>=20km",
         "INPUT": "distance_km",
         "RULE": ">=20 -> late",
         "APPLIED PERIOD": "2024 Q1",
-        "EXAMPLE": "predict: late",
+        "EXAMPLE": L("예측: late", "predict: late"),
         "METRIC": "acc 0.875, F1 0.857",
         "pass": True,
     },
     "business-topk": {
-        "NAME": "last-week top-100",
-        "INPUT": "prior sales",
+        "NAME": L("지난주 top-100", "last-week top-100"),
+        "INPUT": L("직전 판매량", "prior sales"),
         "RULE": "top-100 -> restock",
         "APPLIED PERIOD": "2024 Q1",
-        "EXAMPLE": "predict: restock",
+        "EXAMPLE": L("예측: restock", "predict: restock"),
         "METRIC": "acc 0.810, F1 0.790",
         "pass": True,
     },
     "leaky-rule": {
-        "NAME": "same-day avg rule",
-        "INPUT": "day mean target",
-        "RULE": ">= mean -> pos",
+        "NAME": L("같은 날 평균 규칙", "same-day avg rule"),
+        "INPUT": L("당일 타깃 평균", "day mean target"),
+        "RULE": L(">= 평균 -> pos", ">= mean -> pos"),
         "APPLIED PERIOD": "",          # 비어있음 -> 감사 불가
-        "EXAMPLE": "predict: pos",
+        "EXAMPLE": L("예측: pos", "predict: pos"),
         "METRIC": "acc 0.990 (?)",
         "pass": False,
     },
@@ -77,9 +93,10 @@ def render(state):
     fig.patch.set_facecolor(CANVAS); ax.set_facecolor(CANVAS)
     ax.set_xlim(0, 16); ax.set_ylim(0, 9); ax.axis("off")
 
-    ax.text(8, 8.4, "baseline contract card", ha="center", va="center",
-            fontsize=25, color=INK, fontweight="bold")
-    ax.text(8, 7.75, "a baseline is an experiment artifact", ha="center",
+    ax.text(8, 8.4, L("베이스라인 계약 카드", "baseline contract card"), ha="center",
+            va="center", fontsize=25, color=INK, fontweight="bold")
+    ax.text(8, 7.75, L("베이스라인은 실험 산출물입니다",
+                       "a baseline is an experiment artifact"), ha="center",
             va="center", fontsize=14, color=MUTED, fontweight="bold")
 
     n = len(FIELDS)
@@ -98,7 +115,7 @@ def render(state):
         ax.add_patch(Rectangle((CARD_X, y), LABEL_W, ROW_H, facecolor="#F7F6F3",
                                edgecolor=INK, linewidth=1.6, zorder=3,
                                joinstyle="miter"))
-        ax.text(CARD_X + 0.3, y + ROW_H / 2, f, ha="left", va="center",
+        ax.text(CARD_X + 0.3, y + ROW_H / 2, FIELD_LABEL[f], ha="left", va="center",
                 fontsize=14, color=MUTED, fontweight="bold")
         # 값 칸 경계
         ax.add_patch(Rectangle((CARD_X + LABEL_W, y), CARD_W - LABEL_W, ROW_H,
@@ -107,7 +124,8 @@ def render(state):
                                linewidth=2.8 if is_empty else 1.6, zorder=3,
                                joinstyle="miter"))
         if is_empty:
-            ax.text(CARD_X + LABEL_W + 0.35, y + ROW_H / 2, "( empty )", ha="left",
+            ax.text(CARD_X + LABEL_W + 0.35, y + ROW_H / 2,
+                    L("( 비어 있음 )", "( empty )"), ha="left",
                     va="center", fontsize=16, color=ORANGE, fontweight="bold",
                     style="italic")
             leaky_empty = y
@@ -120,9 +138,10 @@ def render(state):
         ax.add_patch(Rectangle((10.6, 1.05), 2.8, 1.0, facecolor=PRIMARY_FILL,
                                edgecolor=PRIMARY, linewidth=2.8, zorder=3,
                                joinstyle="miter"))
-        ax.text(12.0, 1.55, "PASS", ha="center", va="center", fontsize=22,
+        ax.text(12.0, 1.55, L("통과", "PASS"), ha="center", va="center", fontsize=22,
                 color=PRIMARY, fontweight="bold")
-        ax.text(8, 0.55, "all required fields filled -> auditable", ha="center",
+        ax.text(8, 0.55, L("필수 필드가 모두 채워짐 -> 점검 가능",
+                           "all required fields filled -> auditable"), ha="center",
                 va="center", fontsize=13, color=MUTED, fontweight="bold")
     else:
         ax.add_patch(Rectangle((CARD_X, 0.5), CARD_W, 1.55, facecolor=ORANGE_FILL,
@@ -130,9 +149,11 @@ def render(state):
                                joinstyle="miter"))
         ax.text(CARD_X + 0.5, 1.5, "!", ha="center", va="center", fontsize=30,
                 color=ORANGE, fontweight="bold")
-        ax.text(CARD_X + 1.3, 1.55, "cannot audit leakage", ha="left", va="center",
+        ax.text(CARD_X + 1.3, 1.55, L("누수를 점검할 수 없음", "cannot audit leakage"),
+                ha="left", va="center",
                 fontsize=20, color=ORANGE, fontweight="bold")
-        ax.text(CARD_X + 1.3, 0.95, "no applied period -> leakage undecidable",
+        ax.text(CARD_X + 1.3, 0.95, L("적용 기간이 없으면 누수를 판정할 수 없습니다",
+                                      "no applied period -> leakage undecidable"),
                 ha="left", va="center", fontsize=13.5, color=INK, fontweight="bold")
 
     OUT.mkdir(parents=True, exist_ok=True)

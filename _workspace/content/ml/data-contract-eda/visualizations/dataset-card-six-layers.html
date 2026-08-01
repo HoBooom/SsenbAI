@@ -1,5 +1,5 @@
 <!DOCTYPE html><!-- purpose: Show that a dataset card is six layers of documentation and that each empty layer blocks a specific pipeline stage. | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Dataset card — six layers</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -39,23 +39,23 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .note b{color:var(--viz-ink)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Card layer">
-  <button data-k="purpose" aria-pressed="true">Purpose</button>
-  <button data-k="compose" aria-pressed="false">Composition</button>
-  <button data-k="quality" aria-pressed="false">Quality</button>
-  <button data-k="rights" aria-pressed="false">People &amp; rights</button>
-  <button data-k="lineage" aria-pressed="false">Lineage</button>
-  <button data-k="ops" aria-pressed="false">Operations</button>
+<div class="steps" role="group" aria-label="카드 겹">
+  <button data-k="purpose" aria-pressed="true" data-en="Purpose">목적</button>
+  <button data-k="compose" aria-pressed="false" data-en="Composition">구성</button>
+  <button data-k="quality" aria-pressed="false" data-en="Quality">품질</button>
+  <button data-k="rights" aria-pressed="false" data-en="People &amp; rights">사람·권리</button>
+  <button data-k="lineage" aria-pressed="false" data-en="Lineage">lineage</button>
+  <button data-k="ops" aria-pressed="false" data-en="Operations">운영</button>
 </div>
 
 <div class="stage">
-  <svg id="viz" viewBox="0 0 700 264" role="img" aria-label="Six dataset-card layers arranged around the dataset ID retail_ii_v1; the selected layer shows which pipeline stage it blocks when empty"></svg>
+  <svg id="viz" viewBox="0 0 700 264" role="img" aria-label="dataset ID retail_ii_v1를 둘러싼 dataset card 여섯 겹. 선택한 겹은 그 겹이 비었을 때 막히는 파이프라인 단계를 함께 보여 줍니다"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">SELECTED LAYER</div><div class="v t" id="rLayer"></div></div>
-  <div class="cell"><div class="k">OWNER ROLE</div><div class="v t" id="rRole"></div></div>
-  <div class="cell"><div class="k">BLOCKED STAGE IF EMPTY</div><div class="v t blk" id="rBlock"></div></div>
+  <div class="cell"><div class="k" data-en="SELECTED LAYER">선택한 겹</div><div class="v t" id="rLayer"></div></div>
+  <div class="cell"><div class="k" data-en="OWNER ROLE">책임 역할</div><div class="v t" id="rRole"></div></div>
+  <div class="cell"><div class="k" data-en="BLOCKED STAGE IF EMPTY">비면 막히는 단계</div><div class="v t blk" id="rBlock"></div></div>
 </div>
 
 <p class="note" id="note" aria-live="polite"></p>
@@ -63,18 +63,30 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 <script>
 var NS='http://www.w3.org/2000/svg';
 var SECTIONS=[
- {k:'purpose',label:'Purpose',pos:[350,40],role:'product owner',block:'Problem-framing sign-off',
-  fields:'intended use (demand-forecast teaching), fit-for-use notes, prohibited uses (no re-identification)'},
- {k:'compose',label:'Composition',pos:[552,88],role:'data owner',block:'Schema validation',
-  fields:'schema — InvoiceNo, StockCode, Quantity, Price, CustomerID; coverage 2009–2011'},
- {k:'quality',label:'Quality',pos:[552,192],role:'data steward',block:'EDA & quality gate',
-  fields:'missing-CustomerID rate, returns (negative Quantity), duplicate rule'},
- {k:'rights',label:'People & rights',pos:[350,228],role:'legal / DPO',block:'Rights approval',
-  fields:'PII flag, license, erasure path (right to erasure)'},
- {k:'lineage',label:'Lineage',pos:[148,192],role:'data engineer',block:'Reproduction & audit',
-  fields:'source URL, checksum, transform history'},
- {k:'ops',label:'Operations',pos:[148,88],role:'platform owner',block:'Release & monitoring',
-  fields:'version, refresh cadence, contact owner'}
+ {k:'purpose',label:'목적',label_en:'Purpose',pos:[350,40],role:'제품 책임자',role_en:'product owner',
+  block:'문제 정의 승인',block_en:'Problem-framing sign-off',
+  fields:'의도된 사용(수요 예측 교육), 적합성 메모, 금지 사용(재식별 금지)',
+  fields_en:'intended use (demand-forecast teaching), fit-for-use notes, prohibited uses (no re-identification)'},
+ {k:'compose',label:'구성',label_en:'Composition',pos:[552,88],role:'데이터 소유자',role_en:'data owner',
+  block:'schema 검증',block_en:'Schema validation',
+  fields:'schema — InvoiceNo, StockCode, Quantity, Price, CustomerID · 포함 기간 2009–2011',
+  fields_en:'schema — InvoiceNo, StockCode, Quantity, Price, CustomerID; coverage 2009–2011'},
+ {k:'quality',label:'품질',label_en:'Quality',pos:[552,192],role:'데이터 스튜어드',role_en:'data steward',
+  block:'EDA·품질 게이트',block_en:'EDA & quality gate',
+  fields:'CustomerID 결측률, 반품(음수 Quantity), 중복 규칙',
+  fields_en:'missing-CustomerID rate, returns (negative Quantity), duplicate rule'},
+ {k:'rights',label:'사람·권리',label_en:'People & rights',pos:[350,228],role:'법무 / DPO',role_en:'legal / DPO',
+  block:'권리 승인',block_en:'Rights approval',
+  fields:'PII 표시, license, 삭제 경로(삭제권)',
+  fields_en:'PII flag, license, erasure path (right to erasure)'},
+ {k:'lineage',label:'lineage',label_en:'Lineage',pos:[148,192],role:'데이터 엔지니어',role_en:'data engineer',
+  block:'재현·감사',block_en:'Reproduction & audit',
+  fields:'원천 URL, checksum, 변환 이력',
+  fields_en:'source URL, checksum, transform history'},
+ {k:'ops',label:'운영',label_en:'Operations',pos:[148,88],role:'플랫폼 책임자',role_en:'platform owner',
+  block:'배포·모니터링',block_en:'Release & monitoring',
+  fields:'version, 갱신 주기, 담당자 연락처',
+  fields_en:'version, refresh cadence, contact owner'}
 ];
 var current='purpose';
 function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
@@ -91,8 +103,9 @@ function draw(){
  SECTIONS.forEach(function(s){
   var on=s.k===current,x=s.pos[0],y=s.pos[1];
   svg.appendChild(el('rect',{x:x-W/2,y:y-H/2,width:W,height:H,rx:3,'class':'lyr'+(on?' on':'')}));
-  svg.appendChild(el('text',{x:x,y:y-2,'class':'cl'},s.label));
-  svg.appendChild(el('text',{x:x,y:y+13,'class':'cm'+(on?' blk':'')},on?'blocks: '+s.block:s.role));
+  svg.appendChild(el('text',{x:x,y:y-2,'class':'cl','data-en':s.label_en},s.label));
+  // en: on ? 'blocks: '+s.block_en : s.role_en
+  svg.appendChild(el('text',{x:x,y:y+13,'class':'cm'+(on?' blk':''),'data-en':on?'blocks: '+s.block_en:s.role_en},on?'막힘: '+s.block:s.role));
  });
 }
 function refresh(){
@@ -101,8 +114,9 @@ function refresh(){
  document.getElementById('rLayer').textContent=s.label;
  document.getElementById('rRole').textContent=s.role;
  document.getElementById('rBlock').textContent=s.block;
- document.getElementById('note').innerHTML='If the <b>'+s.label+'</b> layer is empty, the pipeline halts at <b>'+
-  s.block+'</b>. Key fields: '+s.fields+'. A license line alone is not approval readiness — all six layers must be filled.';
+ // en: 'If the <b>'+s.label_en+'</b> layer is empty, the pipeline halts at <b>'+s.block_en+'</b>. Key fields: '+s.fields_en+'. A license line alone is not approval readiness — all six layers must be filled.'
+ document.getElementById('note').innerHTML='<b>'+s.label+'</b> 겹이 비어 있으면 파이프라인은 <b>'+
+  s.block+'</b>에서 멈춥니다. 핵심 필드: '+s.fields+'. license 한 줄만으로는 승인 준비가 끝나지 않습니다 — 여섯 겹이 모두 채워져야 합니다.';
  var btns=document.querySelectorAll('.steps button');
  for(var i=0;i<btns.length;i++)btns[i].setAttribute('aria-pressed',btns[i].getAttribute('data-k')===current?'true':'false');
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html><!-- purpose: unfold one overall metric into per-group confusion-matrix numerators and denominators to show that groups can differ on one metric, match on another, and that small denominators make rates unstable | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Group metric unfold — same rate, different meaning</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -25,26 +25,26 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .readout{grid-template-columns:repeat(4,1fr)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Select metric to unfold">
-  <button id="m-sel" aria-pressed="true">Selection rate</button>
-  <button id="m-tpr" aria-pressed="false">TPR (recall)</button>
+<div class="steps" role="group" aria-label="펼쳐 볼 지표 선택">
+  <button id="m-sel" aria-pressed="true" data-en="Selection rate">선택률(selection)</button>
+  <button id="m-tpr" aria-pressed="false" data-en="TPR (recall)">TPR(재현율)</button>
   <button id="m-fpr" aria-pressed="false">FPR</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>cells in this metric</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>small cell / wide uncertainty</span>
+  <span data-en="cells in this metric"><span class="sw" style="background:var(--viz-primary)"></span>이 지표가 쓰는 칸</span>
+  <span data-en="small cell / wide uncertainty"><span class="sw" style="background:var(--viz-accent)"></span>작은 칸 / 큰 불확실성</span>
 </div>
 
 <div class="stage">
-  <svg id="viz" viewBox="0 0 700 244" role="img" aria-label="Confusion matrices for Group A and Group B with the selected metric's cells highlighted and an uncertainty bar under each rate"></svg>
+  <svg id="viz" viewBox="0 0 700 244" role="img" aria-label="집단 A와 집단 B의 confusion matrix입니다. 선택한 지표가 쓰는 칸이 강조되고, 각 비율 아래에 불확실성 막대가 놓입니다."></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">GROUP A</div><div class="v" id="r-a">–</div></div>
-  <div class="cell"><div class="k">GROUP B</div><div class="v" id="r-b">–</div></div>
-  <div class="cell"><div class="k">GAP</div><div class="v" id="r-gap">–</div></div>
-  <div class="cell"><div class="k">SMALLEST DENOMINATOR</div><div class="v" id="r-den">–</div></div>
+  <div class="cell"><div class="k" data-en="GROUP A">집단 A</div><div class="v" id="r-a">–</div></div>
+  <div class="cell"><div class="k" data-en="GROUP B">집단 B</div><div class="v" id="r-b">–</div></div>
+  <div class="cell"><div class="k" data-en="GAP">차이</div><div class="v" id="r-gap">–</div></div>
+  <div class="cell"><div class="k" data-en="SMALLEST DENOMINATOR">최소 분모</div><div class="v" id="r-den">–</div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -53,19 +53,22 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 var NS='http://www.w3.org/2000/svg';
 // fixture matches the lesson: A sel=0.50 tpr=0.50 fpr=0.50 ; B sel=0.25 tpr=0.50 fpr=0.17
 var GROUPS=[
-  {name:'Group A',TP:10,FN:10,FP:10,TN:10,n:40,ox:120},
-  {name:'Group B',TP:2, FN:2, FP:2, TN:10,n:16,ox:470}
+  {name:'집단 A',name_en:'Group A',TP:10,FN:10,FP:10,TN:10,n:40,ox:120},
+  {name:'집단 B',name_en:'Group B',TP:2, FN:2, FP:2, TN:10,n:16,ox:470}
 ];
 var METRICS={
   sel:{cells:['TP','FP'],numName:'TP+FP',denName:'n',
     num:function(g){return g.TP+g.FP;},den:function(g){return g.n;},
-    note:'Selection rate differs a lot: 0.50 vs 0.25. But whether TPR shows the same direction is a separate question — switch metrics to check before concluding anything.'},
+    note:'선택률은 0.50과 0.25로 크게 벌어집니다. 그런데 TPR도 같은 방향으로 벌어지는지는 별개의 질문입니다. 결론을 내리기 전에 지표를 바꿔 확인해 보세요.',
+    note_en:'Selection rate differs a lot: 0.50 vs 0.25. But whether TPR shows the same direction is a separate question — switch metrics to check before concluding anything.'},
   tpr:{cells:['TP','FN'],numName:'TP',denName:'TP+FN',
     num:function(g){return g.TP;},den:function(g){return g.TP+g.FN;},
-    note:'TPR is identical at 0.50 for both groups even though selection rates differed — metrics do not move together. And Group B computes it from a denominator of only 4, so its rate is highly unstable (wide bar).'},
+    note:'선택률은 달랐지만 TPR은 두 집단 모두 0.50으로 똑같습니다. 지표는 함께 움직이지 않습니다. 게다가 집단 B는 분모가 4밖에 되지 않아 그 비율이 매우 불안정합니다(막대가 넓습니다).',
+    note_en:'TPR is identical at 0.50 for both groups even though selection rates differed — metrics do not move together. And Group B computes it from a denominator of only 4, so its rate is highly unstable (wide bar).'},
   fpr:{cells:['FP','TN'],numName:'FP',denName:'FP+TN',
     num:function(g){return g.FP;},den:function(g){return g.FP+g.TN;},
-    note:'FPR is 0.50 vs 0.17: each metric highlights a different error and a different denominator, so the "fairness gap" changes with the metric. Cells flagged small carry too few counts to trust the rate.'}
+    note:'FPR은 0.50과 0.17입니다. 지표마다 강조하는 오류와 분모가 달라서 "공정성 격차"도 지표에 따라 바뀝니다. 적음으로 표시된 칸은 건수가 너무 적어 비율을 신뢰할 수 없습니다.',
+    note_en:'FPR is 0.50 vs 0.17: each metric highlights a different error and a different denominator, so the "fairness gap" changes with the metric. Cells flagged small carry too few counts to trust the rate.'}
 };
 var CELLPOS={TP:[0,0],FN:[0,1],FP:[1,0],TN:[1,1]};
 var CS=46,GY=54;
@@ -77,12 +80,13 @@ function se(p,den){return Math.sqrt(p*(1-p)/den);}
 
 function drawMatrix(svg,g,m){
   var ox=g.ox;
+  // en: g.name_en + ' (n=' + g.n + ')'
   svg.appendChild(el('text',{x:ox+CS,y:20,'text-anchor':'middle','font-size':12.5,'font-weight':700,
-    fill:'var(--viz-ink)'},g.name+' (n='+g.n+')'));
-  svg.appendChild(el('text',{x:ox+CS/2,y:GY-6,'text-anchor':'middle','font-size':9,fill:'var(--viz-muted)'},'pred +'));
-  svg.appendChild(el('text',{x:ox+CS+CS/2,y:GY-6,'text-anchor':'middle','font-size':9,fill:'var(--viz-muted)'},'pred −'));
-  svg.appendChild(el('text',{x:ox-8,y:GY+CS/2,'text-anchor':'end','font-size':9,fill:'var(--viz-muted)','dominant-baseline':'central'},'actual +'));
-  svg.appendChild(el('text',{x:ox-8,y:GY+CS+CS/2,'text-anchor':'end','font-size':9,fill:'var(--viz-muted)','dominant-baseline':'central'},'actual −'));
+    'data-en':g.name_en+' (n='+g.n+')',fill:'var(--viz-ink)'},g.name+' (n='+g.n+')'));
+  svg.appendChild(el('text',{x:ox+CS/2,y:GY-6,'text-anchor':'middle','font-size':9,'data-en':'pred +',fill:'var(--viz-muted)'},'예측 +'));
+  svg.appendChild(el('text',{x:ox+CS+CS/2,y:GY-6,'text-anchor':'middle','font-size':9,'data-en':'pred −',fill:'var(--viz-muted)'},'예측 −'));
+  svg.appendChild(el('text',{x:ox-8,y:GY+CS/2,'text-anchor':'end','font-size':9,'data-en':'actual +',fill:'var(--viz-muted)','dominant-baseline':'central'},'실제 +'));
+  svg.appendChild(el('text',{x:ox-8,y:GY+CS+CS/2,'text-anchor':'end','font-size':9,'data-en':'actual −',fill:'var(--viz-muted)','dominant-baseline':'central'},'실제 −'));
 
   var keys=['TP','FN','FP','TN'];
   for(var i=0;i<keys.length;i++){
@@ -96,8 +100,10 @@ function drawMatrix(svg,g,m){
     svg.appendChild(el('text',{x:x+CS/2,y:y+CS/2-4,'text-anchor':'middle','dominant-baseline':'central',
       'font-family':'ui-monospace,Menlo,monospace','font-size':14,'font-weight':hot?700:400,
       fill:hot?'var(--viz-primary-deep)':'var(--viz-ink)'},String(val)));
+    // en: k + (small ? ' small' : '')
     svg.appendChild(el('text',{x:x+CS/2,y:y+CS-7,'text-anchor':'middle','font-size':8,'font-weight':small&&hot?700:400,
-      fill:small&&hot?'var(--viz-accent)':'var(--viz-muted)'},k+(small?' small':'')));
+      'data-en':k+(small?' small':''),
+      fill:small&&hot?'var(--viz-accent)':'var(--viz-muted)'},k+(small?' 적음':'')));
   }
 
   var num=m.num(g),den=m.den(g),v=num/den;
@@ -112,8 +118,9 @@ function drawMatrix(svg,g,m){
   svg.appendChild(el('rect',{x:barCx-half,y:barY-5,width:half*2,height:10,rx:2,
     fill:'var(--viz-accent-soft)',stroke:'var(--viz-accent)','stroke-width':1}));
   svg.appendChild(el('line',{x1:barCx,y1:barY-8,x2:barCx,y2:barY+8,stroke:'var(--viz-primary)','stroke-width':1.6}));
+  // en: 'uncertainty ±' + fmt(s)
   svg.appendChild(el('text',{x:barCx,y:barY+22,'text-anchor':'middle','font-size':9.5,
-    fill:'var(--viz-muted)'},'uncertainty ±'+fmt(s)));
+    'data-en':'uncertainty ±'+fmt(s),fill:'var(--viz-muted)'},'불확실성 ±'+fmt(s)));
   return {v:v,den:den};
 }
 

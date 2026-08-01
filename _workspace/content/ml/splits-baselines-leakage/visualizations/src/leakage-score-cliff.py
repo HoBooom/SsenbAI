@@ -7,10 +7,14 @@
 결정론 측정(numpy default_rng(42), LogisticRegression, test_size 0.25, random_state 0):
   honest features -> acc 0.567,   + post_outcome (= y + tiny noise) -> acc 1.000.
 두 막대: honest(blue) / +post_outcome(orange, 매우 큼). cliff 점프 강조. 동일 캔버스.
-프레임 안 한글 없음. 1280x720, bbox_inches 미사용.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
+1280x720, bbox_inches 미사용.
 실행: .venv/bin/python leakage-score-cliff.py -> ../frames/leakage-score-cliff/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -21,7 +25,10 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -90,24 +97,27 @@ def render(state):
         ax.plot([2.6, 13.4], [yy, yy], color=FAINT, linewidth=0.9, zorder=0)
         ax.text(2.4, yy, "%.2f" % a, ha="right", va="center", fontsize=12,
                 color=MUTED, fontweight="bold")
-    ax.text(1.75, (YB + YT) / 2, "test accuracy", ha="center", va="center",
+    ax.text(1.75, (YB + YT) / 2, L("테스트 정확도", "test accuracy"), ha="center", va="center",
             fontsize=15, color=INK, fontweight="bold", rotation=90)
 
     honest_active = state == "honest"
 
     # honest 막대는 두 상태 모두 활성(blue). post 막대는 with-post-outcome 에서만 활성.
-    draw_bar(ax, BX_H, ACC_H, "honest features", "%.3f" % ACC_H,
+    draw_bar(ax, BX_H, ACC_H, L("정직한 특징", "honest features"), "%.3f" % ACC_H,
              active=True, color=PRIMARY, fill=PRIMARY_FILL)
     draw_bar(ax, BX_P, ACC_P, "+ post_outcome", "%.3f" % ACC_P,
              active=(not honest_active), color=ORANGE, fill=ORANGE_FILL)
 
     if honest_active:
-        ax.text(8.0, 8.35, "honest evaluation:  a weak but real model",
+        ax.text(8.0, 8.35, L("정직한 평가:  약하지만 실제인 모델",
+                             "honest evaluation:  a weak but real model"),
                 ha="center", va="center", fontsize=20, color=PRIMARY, fontweight="bold")
-        ax.text(BX_P, bar_top(ACC_P) + 0.9, "(add a target-copy feature ...)",
+        ax.text(BX_P, bar_top(ACC_P) + 0.9, L("(타깃 복사 특징을 넣으면 ...)",
+                                              "(add a target-copy feature ...)"),
                 ha="center", va="bottom", fontsize=14, color=MUTED, fontweight="bold")
     else:
-        ax.text(8.0, 8.35, "add post_outcome  ->  fake 'perfect' score",
+        ax.text(8.0, 8.35, L("post_outcome 추가  ->  가짜 '완벽' 점수",
+                             "add post_outcome  ->  fake 'perfect' score"),
                 ha="center", va="center", fontsize=20, color=ORANGE, fontweight="bold")
         # cliff 점프 화살표
         ax.add_patch(FancyArrowPatch((BX_H + BW / 2 + 0.15, bar_top(ACC_H)),
@@ -115,12 +125,14 @@ def render(state):
                                      arrowstyle="-|>", mutation_scale=24,
                                      color=ORANGE, linewidth=3.2,
                                      connectionstyle="arc3,rad=-0.25", zorder=5))
-        ax.text(8.0, bar_top(0.78), "cliff:  0.567  ->  1.000",
+        ax.text(8.0, bar_top(0.78), L("절벽:  0.567  ->  1.000",
+                                      "cliff:  0.567  ->  1.000"),
                 ha="center", va="center", fontsize=17, color=ORANGE, fontweight="bold")
 
     # 하단 주석: 생성 시점 화살표
     ax.text(8.0, 0.55,
-            "post_outcome = y + tiny noise   (generated AFTER the outcome)",
+            L("post_outcome = y + 작은 잡음   (결과가 나온 뒤에 생성됨)",
+              "post_outcome = y + tiny noise   (generated AFTER the outcome)"),
             ha="center", va="center", fontsize=15, color=INK, fontweight="bold")
 
     ax.set_xlim(0, 16)

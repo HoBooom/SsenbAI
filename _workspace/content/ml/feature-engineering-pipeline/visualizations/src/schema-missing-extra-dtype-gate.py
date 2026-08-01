@@ -15,12 +15,18 @@ sys.path.insert(0, str(Path(__file__).parent))
 from tableframe import (  # noqa: E402
     canvas, title, note, box, arrow, save,
     INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, FAINT, CANVAS,
+    MONO,
 )
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 VIZ_ID = "schema-missing-extra-dtype-gate"
 OUT = Path(__file__).parent.parent / "frames" / VIZ_ID
 
-GATES = [("name gate", 20.0), ("dtype / coercion", 42.0), ("range gate", 64.0)]
+GATES = [(L("이름 게이트", "name gate"), 20.0),
+         (L("dtype / 형변환", "dtype / coercion"), 42.0),
+         (L("범위 게이트", "range gate"), 64.0)]
 GW, GH, GY = 18.0, 15.0, 40.0
 
 
@@ -40,16 +46,16 @@ def gate(ax, x, label, status):
 
 
 def req_card(ax, cols, missing=None):
-    note(ax, 3, GY + GH + 3, "request cols", color=MUTED, size=13)
+    note(ax, 3, GY + GH + 3, L("요청 열", "request cols"), color=MUTED, size=13)
     y = GY + GH - 1
     for c in cols:
         col = INK
         box(ax, 2.5, y - 4.6, 15, 4.4, c, face=CANVAS, edge=INK, tcol=col,
-            fs=12, lw=2.0, family="DejaVu Sans Mono")
+            fs=12, lw=2.0, family=MONO)
         y -= 5.0
     if missing:
         box(ax, 2.5, y - 4.6, 15, 4.4, missing + " ?", face=ORANGE_FILL,
-            edge=ORANGE, tcol=INK, fs=12, lw=2.2, family="DejaVu Sans Mono")
+            edge=ORANGE, tcol=INK, fs=12, lw=2.2, family=MONO)
 
 
 def flow_arrows(ax, upto):
@@ -62,7 +68,8 @@ def flow_arrows(ax, upto):
 
 def render(state):
     fig, ax = canvas()
-    title(ax, "Schema gates: name -> dtype/coercion -> range")
+    title(ax, L("schema 게이트: 이름 -> dtype/형변환 -> 범위",
+                "Schema gates: name -> dtype/coercion -> range"))
 
     if state == "missing":
         req_card(ax, ["age", "job"], missing="event_time")
@@ -74,9 +81,10 @@ def render(state):
         arrow(ax, (GATES[0][1] + GW / 2, GY), (GATES[0][1] + GW / 2, GY - 12),
               color=ORANGE, lw=2.6)
         box(ax, GATES[0][1] - 2, GY - 20, 22, 6,
-            "verdict: recover", face=ORANGE_FILL, edge=ORANGE, tcol=INK,
-            fs=13, lw=2.4)
-        note(ax, 6, 9, "required column 'event_time' missing -> name gate FAIL",
+            L("판정: 복구 대상", "verdict: recover"), face=ORANGE_FILL,
+            edge=ORANGE, tcol=INK, fs=13, lw=2.4)
+        note(ax, 6, 9, L("필수 열 'event_time' 없음 -> 이름 게이트 FAIL",
+                         "required column 'event_time' missing -> name gate FAIL"),
              color=ORANGE, size=14)
 
     elif state == "extra":
@@ -89,12 +97,13 @@ def render(state):
         arrow(ax, (GATES[0][1] + GW / 2, GY), (GATES[0][1] + GW / 2, GY - 12),
               color=MUTED, lw=2.4)
         box(ax, GATES[0][1] - 6, GY - 20, 30, 6,
-            "metadata (not model input)", face=CANVAS, edge=MUTED, tcol=MUTED,
-            fs=12, lw=2.2)
-        box(ax, 86, GY + 1, 12, 13, "model\ninput", face=PRIMARY_FILL,
-            edge=PRIMARY, tcol=PRIMARY, fs=12, lw=2.4)
+            L("metadata (모델 입력 아님)", "metadata (not model input)"),
+            face=CANVAS, edge=MUTED, tcol=MUTED, fs=12, lw=2.2)
+        box(ax, 86, GY + 1, 12, 13, L("모델\n입력", "model\ninput"),
+            face=PRIMARY_FILL, edge=PRIMARY, tcol=PRIMARY, fs=12, lw=2.4)
         note(ax, 6, 9,
-             "extra 'campaign_id' split to metadata; required cols all PASS",
+             L("extra 'campaign_id'는 metadata로 분리, 필수 열은 모두 PASS",
+               "extra 'campaign_id' split to metadata; required cols all PASS"),
              color=PRIMARY, size=14)
 
     else:  # wrong-dtype
@@ -109,7 +118,8 @@ def render(state):
             "coerce('31'->int64) FAIL", face=ORANGE_FILL, edge=ORANGE,
             tcol=INK, fs=12, lw=2.4)
         note(ax, 6, 9,
-             "names ok, but age is string '31' -> dtype/coercion gate FAIL",
+             L("이름은 맞지만 age가 문자열 '31' -> dtype/형변환 게이트 FAIL",
+               "names ok, but age is string '31' -> dtype/coercion gate FAIL"),
              color=ORANGE, size=14)
 
     save(fig, OUT, state)

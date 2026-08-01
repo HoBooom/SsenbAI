@@ -2,7 +2,7 @@
 between the parts and the sum column while the total prediction contribution stays fixed.
 Three states show different coefficient allocations with the same total. Schematic /
 illustrative of the multicollinearity mechanism (not a fitted number)."""
-from _lrviz import new_fig, blank, save1280, out_dir_for, box, txt, title, \
+from _lrviz import new_fig, blank, save1280, out_dir_for, box, txt, title, L, \
     INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, FAINT, GREEN
 
 OUT = out_dir_for("same-prediction-coef-swap")
@@ -19,7 +19,8 @@ NAMES = ["cement", "slag", "fly_ash", "binder"]
 def render(sid):
     vals = STATES[sid]
     fig, ax = new_fig(); blank(ax)
-    title(ax, "correlated features : contributions swap, the total holds")
+    title(ax, L("상관된 특성 : 기여분은 서로 교환되고, 합계는 그대로입니다",
+                "correlated features : contributions swap, the total holds"))
     # contribution bars
     base = 22
     xs = [22, 44, 66, 88]
@@ -35,13 +36,16 @@ def render(sid):
     ax.plot([12, 98], [base, base], color=INK, linewidth=1.4)
     # total plate (balance) - stays level
     box(ax, 104, base - 2, 18, TOTAL * scale, face="#eef2f7", edge=INK, lw=2.6)
-    txt(ax, 113, base + TOTAL * scale / 2, "TOTAL", fs=14, color=INK, weight="bold")
+    txt(ax, 113, base + TOTAL * scale / 2, L("합계", "TOTAL"), fs=14, color=INK, weight="bold")
     txt(ax, 113, base - 5, "%.0f MPa" % TOTAL, fs=15, color=GREEN, weight="bold")
-    txt(ax, 64, 58, "sum of the four contributions = %.1f MPa  (identical in every allocation)" % TOTAL,
+    txt(ax, 64, 58, L("네 기여분의 합 = %.1f MPa  (어떤 배분에서도 동일합니다)",
+                      "sum of the four contributions = %.1f MPa  (identical in every allocation)") % TOTAL,
         fs=16, color=INK, weight="bold")
-    txt(ax, 64, 8, "individual coefficients moved a lot ; the prediction barely changed - schematic of collinearity",
+    txt(ax, 64, 8, L("개별 계수는 크게 움직였지만 예측은 거의 그대로입니다 — 공선성의 개념도입니다",
+                     "individual coefficients moved a lot ; the prediction barely changed - schematic of collinearity"),
         fs=13, color=MUTED)
-    txt(ax, 64, 4, "allocation : %s" % sid.split("-")[1].upper(), fs=14, color=PRIMARY, weight="bold")
+    txt(ax, 64, 4, L("배분 : %s", "allocation : %s") % sid.split("-")[1].upper(),
+        fs=14, color=PRIMARY, weight="bold")
     save1280(fig, OUT, sid)
 
 

@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Reliability diagram and binning choices</title>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>reliability diagram과 bin 속 사례</title>
 <!-- Purpose: a reliability diagram compares mean predicted probability to the observed positive rate per bin - and the binning method itself changes the curve.
      Data: fixed 20-case fixture (probs/labels inlined). Deterministic, no network, no Math.random/Date. -->
 <style>
@@ -28,34 +28,35 @@ padding:9px 11px;min-height:150px;font-size:12px;line-height:1.6;font-variant-nu
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
 .legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend>span{white-space:nowrap;flex:0 0 auto}
 .legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
 </style></head><body>
-<div class="steps" id="tabs" role="group" aria-label="binning method"></div>
+<div class="steps" id="tabs" role="group" aria-label="bin 나누는 방식"></div>
 <div class="legend">
- <span><span class="sw" style="background:var(--viz-primary)"></span>bin (mean p vs observed rate)</span>
- <span><span class="sw" style="background:var(--viz-paper);border:2px dashed var(--viz-faint);border-radius:0"></span>perfect calibration diagonal</span>
- <span><span class="sw" style="background:var(--viz-accent)"></span>selected bin</span>
+ <span data-en="bin (mean p vs observed rate)"><span class="sw" style="background:var(--viz-primary)"></span>bin (평균 p 대 관측 양성 비율)</span>
+ <span data-en="perfect calibration diagonal"><span class="sw" style="background:var(--viz-paper);border:2px dashed var(--viz-faint);border-radius:0"></span>완전 보정 대각선</span>
+ <span data-en="selected bin"><span class="sw" style="background:var(--viz-accent)"></span>선택된 bin</span>
 </div>
 <div class="stage">
- <svg viewBox="0 0 420 380" role="img" aria-label="reliability diagram: mean predicted probability on x, observed positive rate on y, one dot per bin; click a dot to inspect its cases">
+ <svg viewBox="0 0 420 380" role="img" aria-label="reliability diagram. 가로축은 평균 예측 확률, 세로축은 관측 양성 비율이며 bin마다 점 하나입니다. 점을 누르면 그 안의 사례가 보입니다">
   <line x1="70" y1="340" x2="370" y2="40" stroke="var(--viz-faint)" stroke-width="2" stroke-dasharray="6 5"></line>
   <line x1="70" y1="40" x2="70" y2="340" stroke="var(--viz-ink)" stroke-width="1.6"></line>
   <line x1="70" y1="340" x2="370" y2="340" stroke="var(--viz-ink)" stroke-width="1.6"></line>
   <text x="66" y="45" text-anchor="end" font-size="11" fill="var(--viz-muted)">1</text>
   <text x="66" y="344" text-anchor="end" font-size="11" fill="var(--viz-muted)">0</text>
   <text x="370" y="358" text-anchor="middle" font-size="11" fill="var(--viz-muted)">1</text>
-  <text x="220" y="372" text-anchor="middle" font-size="12" fill="var(--viz-muted)">mean predicted probability</text>
-  <text x="24" y="190" text-anchor="middle" font-size="12" fill="var(--viz-muted)" transform="rotate(-90 24 190)">observed positive rate</text>
+  <text x="220" y="372" text-anchor="middle" font-size="12" fill="var(--viz-muted)" data-en="mean predicted probability">평균 예측 확률</text>
+  <text x="24" y="190" text-anchor="middle" font-size="12" fill="var(--viz-muted)" transform="rotate(-90 24 190)" data-en="observed positive rate">관측 양성 비율</text>
   <g id="pts"></g>
  </svg>
  <div class="panel">
-  <div class="detail" id="detail">Click a bin dot to list the cases inside it.</div>
+  <div class="detail" id="detail" data-en="Click a bin dot to list the cases inside it.">bin 점을 누르면 그 안에 든 사례가 나열됩니다.</div>
  </div>
 </div>
 <div class="readout">
- <div class="cell"><div class="k">bins</div><div class="v" id="nbins">-</div></div>
- <div class="cell"><div class="k">smallest bin n</div><div class="v" id="minn">-</div></div>
- <div class="cell"><div class="k">max |gap|</div><div class="v" id="gap">-</div></div>
+ <div class="cell"><div class="k" data-en="bins">bin 수</div><div class="v" id="nbins">-</div></div>
+ <div class="cell"><div class="k" data-en="smallest bin n">가장 작은 bin의 n</div><div class="v" id="minn">-</div></div>
+ <div class="cell"><div class="k" data-en="max |gap|">최대 |격차|</div><div class="v" id="gap">-</div></div>
 </div>
 <p class="note" id="story"></p>
 <script>(function(){
@@ -73,13 +74,16 @@ function pts(groups){var out=[];
   mp/=g.length;ob/=g.length;out.push({mp:mp,ob:ob,n:g.length,g:g});}
  return out;}
 var mode='ew',cur=pts(ew()),selected=-1;
-var MODES=[["equal-width bins","ew","Equal-width bins split [0,1] into four fixed ranges: edges are easy to explain, but the counts follow wherever the scores happen to fall (5/5/4/6 here) - a sparse range means a noisy observed rate."],
- ["equal-count bins","ec","Equal-count bins put exactly 5 cases in each: every rate rests on the same support, but bin edges now depend on the data and drift when scores shift. Same 20 cases, different curve - the diagram is partly a binning choice."]];
+// [라벨(ko), 모드 키, 해설(ko), 라벨(en), 해설(en)] — 조회는 모드 키(m[1])로 하므로 라벨을 바꿔도 안전합니다.
+var MODES=[["같은 폭 bin","ew","같은 폭 bin은 [0,1]을 고정된 네 구간으로 자릅니다. 경계는 설명하기 쉽지만 건수는 점수가 놓인 대로 따라갑니다(여기서는 5/5/4/6). 사례가 성긴 구간의 관측 비율은 그만큼 흔들립니다.",
+  "equal-width bins","Equal-width bins split [0,1] into four fixed ranges: edges are easy to explain, but the counts follow wherever the scores happen to fall (5/5/4/6 here) - a sparse range means a noisy observed rate."],
+ ["같은 건수 bin","ec","같은 건수 bin은 각 칸에 정확히 5건씩 담습니다. 모든 비율이 같은 표본 수 위에 서지만, 이제 bin 경계가 데이터에 의존해 점수가 움직이면 함께 움직입니다. 같은 20건인데 곡선이 다릅니다 — 이 그림의 일부는 bin을 어떻게 나눴느냐의 결과입니다.",
+  "equal-count bins","Equal-count bins put exactly 5 cases in each: every rate rests on the same support, but bin edges now depend on the data and drift when scores shift. Same 20 cases, different curve - the diagram is partly a binning choice."]];
 var tabs=document.getElementById('tabs');
 MODES.forEach(function(m,i){var b=document.createElement('button');b.textContent=m[0];
  b.onclick=function(){mode=m[1];cur=pts(mode==='ew'?ew():ec());selected=-1;
   tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});
-  document.getElementById('detail').textContent='Click a bin dot to list the cases inside it.';
+  document.getElementById('detail').textContent='bin 점을 누르면 그 안에 든 사례가 나열됩니다.'; // en: 'Click a bin dot to list the cases inside it.'
   draw();document.getElementById('story').textContent=m[2];};
  tabs.appendChild(b);});
 tabs.querySelectorAll('button')[0].setAttribute('aria-pressed','true');
@@ -105,13 +109,14 @@ function detail(k){
  var p=cur[k];
  var rows=p.g.slice().sort(function(a,b){return rp[a]-rp[b];})
   .map(function(i){return 'p='+rp[i].toFixed(2)+' &nbsp; y='+rl[i];}).join('<br>');
- document.getElementById('detail').innerHTML='<b>bin '+(k+1)+' &#183; n='+p.n+'</b><br>mean p = '+p.mp.toFixed(2)+
-  '<br>observed rate = '+p.ob.toFixed(2)+'<br>gap = '+(p.ob-p.mp>=0?'+':'')+(p.ob-p.mp).toFixed(2)+'<br><br>'+rows;
+ document.getElementById('detail').innerHTML='<b>bin '+(k+1)+' &#183; n='+p.n+'</b><br>평균 p = '+p.mp.toFixed(2)+
+  '<br>관측 양성 비율 = '+p.ob.toFixed(2)+'<br>격차 = '+(p.ob-p.mp>=0?'+':'')+(p.ob-p.mp).toFixed(2)+'<br><br>'+rows;
 }
 document.getElementById('pts').addEventListener('click',function(e){
  var t=e.target;
  if(t&&t.getAttribute&&t.getAttribute('data-bin')!==null)detail(parseInt(t.getAttribute('data-bin'),10));
 });
 draw();
-document.getElementById('story').textContent=MODES[0][2]+' Dots below the diagonal are overconfident: the model promised more positives than reality delivered.';
+document.getElementById('story').textContent=MODES[0][2]+' 대각선 아래의 점은 과신입니다 — 모델이 약속한 양성이 현실이 내놓은 것보다 많았다는 뜻입니다.';
+ // en: ' Dots below the diagonal are overconfident: the model promised more positives than reality delivered.'
 })();</script></body></html>

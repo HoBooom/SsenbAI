@@ -12,7 +12,7 @@
 """
 from pathlib import Path
 
-from tableframe import (CANVAS, INK, MUTED, ORANGE, ORANGE_FILL, PRIMARY,
+from tableframe import (CANVAS, INK, L, MUTED, ORANGE, ORANGE_FILL, PRIMARY,
                         PRIMARY_FILL, box, canvas, note, save, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "confusion-to-action"
@@ -37,10 +37,14 @@ STATE = {
 }
 
 CAPTION = {
-    "tp": "TP  actual churn & contacted  ->  retention save : revenue kept   (owner: retention team)",
-    "fp": "FP  loyal & contacted  ->  wasted contact cost   (owner: marketing team)",
-    "fn": "FN  actual churn & missed  ->  lost revenue   (owner: none alerted)",
-    "tn": "TN  loyal & skipped  ->  correct no-action   (ok)",
+    "tp": L("TP  실제 이탈 & 연락함  ->  이탈 방지 성공 : 매출 유지   (담당: 리텐션 팀)",
+            "TP  actual churn & contacted  ->  retention save : revenue kept   (owner: retention team)"),
+    "fp": L("FP  유지 고객 & 연락함  ->  연락 비용 낭비   (담당: 마케팅 팀)",
+            "FP  loyal & contacted  ->  wasted contact cost   (owner: marketing team)"),
+    "fn": L("FN  실제 이탈 & 놓침  ->  매출 손실   (담당: 아무도 경보받지 못함)",
+            "FN  actual churn & missed  ->  lost revenue   (owner: none alerted)"),
+    "tn": L("TN  유지 고객 & 건너뜀  ->  올바른 무대응   (정상)",
+            "TN  loyal & skipped  ->  correct no-action   (ok)"),
 }
 
 
@@ -51,16 +55,23 @@ def render(state):
     hi_edge = PRIMARY if good else ORANGE
     hi_txt = PRIMARY if good else ORANGE
 
-    title(ax, "Confusion matrix -> business action", y=93.0, size=18)
-    note(ax, 50, 85.5, "positive = 30-day churn   (fixed counts, 30-day horizon)",
+    title(ax, L("혼동행렬 -> 업무 action", "Confusion matrix -> business action"),
+          y=93.0, size=18)
+    note(ax, 50, 85.5,
+         L("양성 = 30일 이탈   (개수 고정, 30일 지평)",
+           "positive = 30-day churn   (fixed counts, 30-day horizon)"),
          color=MUTED, size=13, ha="center")
 
     # 열 헤더
-    note(ax, 44.5, 68.0, "pred 0 : skip", color=INK, size=13, ha="center")
-    note(ax, 69.5, 68.0, "pred 1 : contact", color=INK, size=13, ha="center")
+    note(ax, 44.5, 68.0, L("예측 0 : 건너뜀", "pred 0 : skip"), color=INK,
+         size=13, ha="center")
+    note(ax, 69.5, 68.0, L("예측 1 : 연락", "pred 1 : contact"), color=INK,
+         size=13, ha="center")
     # 행 라벨
-    note(ax, 30.0, 55.0, "actual 0 : loyal", color=INK, size=13, ha="right")
-    note(ax, 30.0, 37.0, "actual 1 : churn", color=INK, size=13, ha="right")
+    note(ax, 30.0, 55.0, L("실제 0 : 유지", "actual 0 : loyal"), color=INK,
+         size=13, ha="right")
+    note(ax, 30.0, 37.0, L("실제 1 : 이탈", "actual 1 : churn"), color=INK,
+         size=13, ha="right")
 
     # 네 칸
     for name, (x, y, w, h) in CELL.items():
@@ -77,7 +88,8 @@ def render(state):
         face=hi_face, edge=hi_edge, tcol=INK, fs=12.5, lw=2.6)
 
     note(ax, 50, 5.5,
-         "Same misclassification, but FP and FN hit different teams and costs.",
+         L("같은 오분류라도 FP와 FN은 서로 다른 팀과 비용을 때립니다.",
+           "Same misclassification, but FP and FN hit different teams and costs."),
          color=INK, size=13, ha="center")
     save(fig, OUT, state)
 

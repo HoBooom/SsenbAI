@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: contrast a customer-week training row with event-grain versus matching-grain serving requests to show why grain must be part of the serving contract | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Train vs serve grain — same feature names, different meaning</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -29,45 +29,47 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .v.good{color:var(--viz-teal)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Choose serving request type">
-  <button id="b-click" aria-pressed="true" onclick="setMode('click')">Serve on click events</button>
-  <button id="b-weekly" aria-pressed="false" onclick="setMode('weekly')">Serve on weekly snapshot</button>
+<div class="steps" role="group" aria-label="서빙 요청 종류 선택">
+  <button id="b-click" aria-pressed="true" onclick="setMode('click')" data-en="Serve on click events">클릭 이벤트</button>
+  <button id="b-weekly" aria-pressed="false" onclick="setMode('weekly')" data-en="Serve on weekly snapshot">고객 주간 스냅샷</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>training row (customer &times; week)</span>
-  <span><span class="sw" style="background:var(--viz-teal)"></span>request matches grain 1:1</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>grain mismatch</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="training row (customer &times; week)">학습 행(고객 &times; 주)</span></span>
+  <span><span class="sw" style="background:var(--viz-teal)"></span><span data-en="request matches grain 1:1">요청이 grain과 1대1로 맞음</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="grain mismatch">grain 불일치</span></span>
 </div>
 
 <div class="stage">
-  <svg id="svg" viewBox="0 0 700 212" role="img" aria-label="Training row at customer-week grain on the left, serving requests on the right; mismatched event-grain requests connect with broken lines"></svg>
+  <svg id="svg" viewBox="0 0 700 212" role="img" aria-label="왼쪽은 고객 × 주 grain의 학습 행 하나, 오른쪽은 서빙 요청입니다. grain이 어긋난 이벤트 단위 요청은 끊어진 선으로 이어집니다"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">TRAIN GRAIN</div><div class="v sm" id="r-train"></div></div>
-  <div class="cell"><div class="k">REQUEST GRAIN</div><div class="v sm" id="r-req"></div></div>
-  <div class="cell"><div class="k">GRAIN MATCH</div><div class="v sm" id="r-match"></div></div>
-  <div class="cell"><div class="k">SCORES FOR C1 / WEEK</div><div class="v" id="r-scores"></div></div>
+  <div class="cell"><div class="k" data-en="TRAIN GRAIN">학습 grain</div><div class="v sm" id="r-train"></div></div>
+  <div class="cell"><div class="k" data-en="REQUEST GRAIN">요청 grain</div><div class="v sm" id="r-req"></div></div>
+  <div class="cell"><div class="k" data-en="GRAIN MATCH">grain 일치</div><div class="v sm" id="r-match"></div></div>
+  <div class="cell"><div class="k" data-en="SCORES FOR C1 / WEEK">C1 주간 점수 개수</div><div class="v" id="r-scores"></div></div>
 </div>
 
 <p class="note" id="note"></p>
 
 <script>
 var NS='http://www.w3.org/2000/svg';
-var TRAIN={key:'C1 · W12',grain:'customer × week',
+var TRAIN={key:'C1 · W12',grain:'고객 × 주',grain_en:'customer × week',
   features:[['sessions_7d','14'],['revenue_7d','42.5'],['clicks_7d','37']],
   label:['churn','0']};
 var STATES={
-  click:{match:false,reqGrain:'event',scores:'3',
+  click:{match:false,reqGrain:'이벤트',reqGrain_en:'event',scores:'3',
     reqs:[
-      {title:'click',key:'C1 · ts 03-21 10:04'},
-      {title:'click',key:'C1 · ts 03-21 10:07'},
-      {title:'click',key:'C1 · ts 03-22 09:15'}],
-    note:'Three click events all land on the same training row C1 · W12: the weekly features are simply repeated and C1 is scored 3 times in one week. Feature names match but the request means something different — fix the serving contract, not the model.'},
-  weekly:{match:true,reqGrain:'customer × week',scores:'1',
-    reqs:[{title:'weekly snapshot',key:'C1 · W12'}],
-    note:'The request key C1 · W12 matches the training grain exactly, so features join 1:1 and each customer gets one score per week. Write this grain into the serving contract so event-level callers are rejected at the boundary.'}};
+      {title:'클릭',title_en:'click',key:'C1 · ts 03-21 10:04'},
+      {title:'클릭',title_en:'click',key:'C1 · ts 03-21 10:07'},
+      {title:'클릭',title_en:'click',key:'C1 · ts 03-22 09:15'}],
+    note:'클릭 이벤트 3건이 모두 같은 학습 행 C1 · W12에 떨어집니다: 주간 특징이 그대로 반복되고 C1은 한 주에 3번 점수가 매겨집니다. 특징 이름은 같은데 요청이 뜻하는 바가 다릅니다 — 고칠 곳은 모델이 아니라 서빙 계약입니다.',
+    note_en:'Three click events all land on the same training row C1 · W12: the weekly features are simply repeated and C1 is scored 3 times in one week. Feature names match but the request means something different — fix the serving contract, not the model.'},
+  weekly:{match:true,reqGrain:'고객 × 주',reqGrain_en:'customer × week',scores:'1',
+    reqs:[{title:'주간 스냅샷',title_en:'weekly snapshot',key:'C1 · W12'}],
+    note:'요청 키 C1 · W12가 학습 grain과 정확히 맞으므로 특징이 1대1로 결합되고 고객마다 한 주에 한 번 점수를 받습니다. 이 grain을 서빙 계약에 적어 두면 이벤트 단위 호출자를 경계에서 거절할 수 있습니다.',
+    note_en:'The request key C1 · W12 matches the training grain exactly, so features join 1:1 and each customer gets one score per week. Write this grain into the serving contract so event-level callers are rejected at the boundary.'}};
 var current='click';
 
 function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);
@@ -80,15 +82,17 @@ function draw(){
   var TX=15,TY=28,TW=230,TH=168;
   // header labels
   svg.appendChild(el('text',{x:TX,y:18,'font-size':12,'font-weight':700,
-    fill:'var(--viz-primary-deep)'},'training row'));
-  svg.appendChild(el('text',{x:465,y:18,'font-size':12,'font-weight':700},
-    'serving requests'));
+    'data-en':'training row',
+    fill:'var(--viz-primary-deep)'},'학습 행'));
+  svg.appendChild(el('text',{x:465,y:18,'font-size':12,'font-weight':700,
+    'data-en':'serving requests'},'서빙 요청'));
   // training card
   svg.appendChild(el('rect',{x:TX,y:TY,width:TW,height:TH,rx:3,
     fill:'var(--viz-primary-soft)',stroke:'var(--viz-primary)','stroke-width':1.4}));
   svg.appendChild(el('text',{x:TX+12,y:TY+20,'font-size':11,
-    'font-family':'ui-monospace,Menlo,monospace',fill:'var(--viz-primary-deep)'},
-    'grain: customer × week'));
+    'font-family':'ui-monospace,Menlo,monospace','data-en':'grain: '+TRAIN.grain_en,
+    fill:'var(--viz-primary-deep)'},
+    'grain: '+TRAIN.grain));  // en: 'grain: customer × week'
   svg.appendChild(el('text',{x:TX+12,y:TY+38,'font-size':11,'font-weight':700,
     'font-family':'ui-monospace,Menlo,monospace'},'key: '+TRAIN.key));
   svg.appendChild(el('line',{x1:TX+12,y1:TY+48,x2:TX+TW-12,y2:TY+48,
@@ -120,7 +124,9 @@ function draw(){
     svg.appendChild(el('rect',{x:RX,y:y,width:RW,height:RH,rx:3,
       fill:S.match?'var(--viz-paper)':'var(--viz-accent-soft)',
       stroke:lineCol,'stroke-width':1.2}));
-    svg.appendChild(el('text',{x:RX+10,y:y+17,'font-size':11,'font-weight':700},
+    // en: r.title_en+' ('+S.reqGrain_en+' grain)'
+    svg.appendChild(el('text',{x:RX+10,y:y+17,'font-size':11,'font-weight':700,
+      'data-en':r.title_en+' ('+S.reqGrain_en+' grain)'},
       r.title+' ('+S.reqGrain+' grain)'));
     svg.appendChild(el('text',{x:RX+10,y:y+33,'font-size':10.5,
       'font-family':'ui-monospace,Menlo,monospace',fill:'var(--viz-muted)'},r.key));
@@ -130,10 +136,14 @@ function draw(){
 function render(){
   draw();
   var S=STATES[current];
-  document.getElementById('r-train').textContent=TRAIN.grain;
-  document.getElementById('r-req').textContent=S.reqGrain;
+  var rt=document.getElementById('r-train');
+  rt.textContent=TRAIN.grain;rt.setAttribute('data-en',TRAIN.grain_en);
+  var rq=document.getElementById('r-req');
+  rq.textContent=S.reqGrain;rq.setAttribute('data-en',S.reqGrain_en);
   var m=document.getElementById('r-match');
-  m.textContent=S.match?'1:1 match':'mismatch';
+  // en: S.match?'1:1 match':'mismatch'
+  m.textContent=S.match?'1대1 일치':'불일치';
+  m.setAttribute('data-en',S.match?'1:1 match':'mismatch');
   m.className='v sm '+(S.match?'good':'bad');
   var sc=document.getElementById('r-scores');
   sc.textContent=S.scores;

@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 import numpy as np
@@ -63,7 +63,8 @@ def render(state):
     ax.spines["left"].set_color(MUTED)
     ax.tick_params(axis="y", length=0)
 
-    ax.set_title("Sigmoid  $\\sigma(z)=1/(1+e^{-z})$   -  steep in the middle, flat at the extremes",
+    ax.set_title(L("Sigmoid  $\\sigma(z)=1/(1+e^{-z})$   —  가운데는 가파르고 양 끝은 평평합니다",
+                   "Sigmoid  $\\sigma(z)=1/(1+e^{-z})$   -  steep in the middle, flat at the extremes"),
                  fontsize=20, color=INK, fontweight="bold", pad=14)
 
     p_out = OUT / "frames" / VID / f"{state}.webp"

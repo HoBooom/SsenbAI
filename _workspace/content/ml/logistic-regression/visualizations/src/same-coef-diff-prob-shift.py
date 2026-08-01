@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 from matplotlib.patches import FancyArrowPatch
@@ -51,15 +51,17 @@ def render(state):
                 fontsize=13, color=MUTED)
 
     ax.text(0.0, 1.10,
-            "same $+1$ log-odds step everywhere  (odds $\\times e^{1}=2.718$)",
+            L("어디서나 같은 $+1$ log-odds 이동  (odds $\\times e^{1}=2.718$)",
+              "same $+1$ log-odds step everywhere  (odds $\\times e^{1}=2.718$)"),
             ha="center", va="center", fontsize=17, color=INK, fontweight="bold")
     ax.text(0.0, -0.10,
-            "Same log-odds step -> biggest probability jump in the middle.",
+            L("같은 log-odds 이동이라도 확률 변화는 가운데에서 가장 큽니다.",
+              "Same log-odds step -> biggest probability jump in the middle."),
             ha="center", va="center", fontsize=15, color=INK)
 
     ax.set_yticks([0, 0.5, 1.0]); ax.set_yticklabels(["0", "0.5", "1"], fontsize=14, color=INK)
     ax.set_xticks([-6, -3, 0, 3, 6]); ax.tick_params(labelsize=12, colors=INK)
-    ax.set_xlabel("score  $z$", fontsize=16, color=INK)
+    ax.set_xlabel(L("점수  $z$", "score  $z$"), fontsize=16, color=INK)
     ax.set_ylabel("$p=\\sigma(z)$", fontsize=16, color=INK)
     for sp in ["top", "right"]:
         ax.spines[sp].set_visible(False)

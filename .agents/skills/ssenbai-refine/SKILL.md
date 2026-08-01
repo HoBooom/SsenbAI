@@ -1,167 +1,83 @@
 ---
 name: ssenbai-refine
-description: "이미 저작된 SsenbAI 학습 콘텐츠를 [개선 에이전트] ↔ [검증 에이전트] 루프로 통과할 때까지 반복해 품질을 끌어올리는 오케스트레이터. 절 단위로 개선하고 검증이 PASS할 때까지 라운드를 돌린다. 분량 압축(섹션당 10~15분)·접기 도입·시각자료 개선·노트북 셀 개선을 포함. 기존 레슨 개선·품질 끌어올리기·2차 개선·분량 조정·접기 활용·챕터 개선 요청 시 반드시 이 스킬을 사용. 후속 작업(다시 개선, 재실행, 특정 절만 다시, 이전 결과 보완, 검증 반려분 수정)에도 이 스킬을 사용. 신규 레슨을 처음 저작하는 것은 ssenbai-content 스킬이다."
+description: "Orchestrator that raises already-authored SsenbAI lesson content through an [improver] ↔ [critic] loop, section by section, repeating rounds until PASS. Covers 분량 압축 (10–15 min/section), 접기 도입, visual improvements, notebook-cell improvements. MUST use for: 기존 레슨 개선, 품질 끌어올리기, 2차 개선, 분량 조정, 접기 활용, 챕터 개선, and follow-ups (다시 개선, 재실행, 특정 절만 다시, 검증 반려분 수정). First-time authoring is ssenbai-content; platform features are ssenbai-dev."
 ---
 
-# SsenbAI 콘텐츠 개선 오케스트레이터
+# SsenbAI Content Refinement Orchestrator
 
-이미 저작·검수를 통과한 레슨을 **절 단위로 개선↔검증 루프**를 돌려 끌어올린다.
-전 트랙 공통(math·programming·ml·nlp·cv).
+Raises lessons that already passed authoring + review via a **per-section improve↔verify loop**. All tracks.
 
-**경계**: 레슨을 *처음 저작*하는 것은 `ssenbai-content`다. 이 스킬은 그 산출물을 *다시 손볼 때* 쓴다.
-플랫폼 기능 구현은 `ssenbai-dev`다.
+## Execution mode: subagents + leader relay
 
-## 실행 모드: 서브 에이전트 + 리더 중계
+The two agents **never talk directly** — the leader relays, because (1) a critic speaking to the improver drifts into fix prescriptions, breaking the "causality only" discipline; (2) the leader owns out-of-scope decisions (practice-cell edits, section boundaries, licenses, standard-interpretation conflicts, accepting volume shortfalls); (3) the leader watches cross-section consistency (downstream citations, color conventions, terminology) invisible inside one section.
 
-두 에이전트는 **직접 대화하지 않는다.** 리더가 중계한다. 이유가 셋이다.
+| Member | Type | Skills |
+|---|---|---|
+| Improver | `curriculum-author` | `content-refinement` + `curriculum-authoring` (+track refs) |
+| Critic | `refinement-critic` | `content-refinement` + `references/critique-protocol.md` |
 
-1. 검증이 개선에게 직접 말하면 **수정 지시로 흐른다.** 중계가 "인과만 진술" 규율을 강제한다.
-2. 리더가 **권한 밖 결정**을 판단한다 — 실습 셀 수정, 절 경계, 라이선스, 표준 해석 충돌, 분량 목표 미달 수용.
-3. 리더가 **절 간 일관성**을 본다 — 하류 인용, 색 규약, 용어 충돌은 한 절 안에서 안 보인다.
+Every Agent call passes `model: "opus"`.
 
-| 팀원 | 타입 | 스킬 | 역할 |
-|---|---|---|---|
-| 개선 | `curriculum-author` | `content-refinement` + `curriculum-authoring`(+트랙 references) | 원고를 고친다 |
-| 검증 | `refinement-critic` | `content-refinement` + `references/critique-protocol.md` | 왜 아쉬운지만 진술한다 |
+## Phase 0: Context
 
-모든 Agent 호출에 `model: "opus"`를 명시한다.
+1. `_workspace/refine/{lesson}/BRIEF.md` exists → follow-up run; absent → initial run.
+2. Read lesson state: `concept.json`, `notebook.json` (if any), `visualizations/index.json`, and `notes.md` review history (the "do not revert" lists live there).
+3. Branch: initial → Phase 1 · partial rerun → resume only that section, inheriting accumulated brief rules · new goal → add rules to the brief and re-walk all sections.
 
-## Phase 0: 컨텍스트 확인
+## Phase 1: Baseline + brief + staging
 
-1. **작업 브리프 확인** — `_workspace/refine/{lesson}/BRIEF.md`가 있으면 후속 작업, 없으면 초기 실행.
-2. **레슨 상태 파악**:
-   - `_workspace/content/{track}/{slug}/`의 `concept.json`·`notebook.json`·`visualizations/index.json`·`notes.md`
-   - `notes.md`의 **검수 이력** — 각 절의 "되돌리지 말 것" 목록이 여기 있다
-3. **실행 모드 분기**:
-   - 초기 → Phase 1
-   - 후속(부분 재실행) → 해당 절만 루프 재개, 브리프의 누적 규율은 그대로 승계
-   - 후속(새 목표) → 브리프에 새 규율을 추가하고 전 절 재순회
+1. **Measure**: `min = main chars/600 + visuals×1.0 + cells×2.5` per section (collapse chars counted separately).
+2. **Write the brief** — `_workspace/refine/{lesson}/BRIEF.md`, the single doc both agents share. Must contain: target learner · this round's user-confirmed goal · volume budget/formula · section list with what each establishes/hands downstream · fixed conventions (color grammar, terms, shared fixtures) · defect-type self-check list · unresolved cross-section items. **The brief is a living document** — add each round's newly learned rules; that's what kept later sections from repeating earlier accidents.
+3. **Stage**: split each section to `_workspace/refine/{lesson}/sections/{NN}-{id}.json` (+ a read-only `.baseline.json` copy). Concurrent edits to `concept.json` collide — **merging is leader-only**.
 
-## Phase 1: 기준선 측정과 브리프 작성
-
-### 1-1. 현재 분량 측정
-
-```python
-분 = 주 흐름 본문자수 / 600 + visual 수 × 1.0 + 실습 셀 수 × 2.5
-```
-절별로 재서 표로 만든다. **접기 안 글자수는 주 흐름에서 제외하되 따로 센다.**
-
-### 1-2. 브리프 작성 — `_workspace/refine/{lesson}/BRIEF.md`
-
-두 에이전트가 공유하는 단일 문서다. **누적된 규율이 여기 모인다.**
-
-필수 항목:
-- **대상 학습자** — 누구에게 쓰는가(수준·배경지식·동기)
-- **이번 개선의 목표** — 사용자가 확정한 것(분량·접기·이미지·셀 등)
-- **분량 예산과 추정식**
-- **절 목록과 앞뒤 연결** — 각 절이 무엇을 세우고 무엇을 넘기는가
-- **확정된 규약** — 색 문법, 용어, 사례(공유 fixture)
-- **결함 유형 자가 점검 목록** (`content-refinement` §8)
-- **절 사이로 넘어온 미해결 항목**
-
-> 브리프는 **살아 있는 문서**다. 매 라운드에서 새로 배운 규율을 여기 추가한다.
-> 실제로 사고가 날 때마다 한 절씩 늘었고, 뒤 절들이 같은 사고를 반복하지 않았다.
-
-### 1-3. 스테이징 준비
-
-각 절을 개별 파일로 분리한다 — `_workspace/refine/{lesson}/sections/{NN}-{id}.json`.
-`concept.json`을 여러 에이전트가 동시에 고치면 충돌한다. **병합은 리더가 단독으로 한다.**
-
-## Phase 2: 절 단위 루프
-
-절마다 다음을 **PASS까지** 반복한다. 절은 **순차**로 처리한다 — 앞 절 확정본이 뒤 절의 전제이기 때문이다.
+## Phase 2: Per-section loop (sequential — earlier confirmed sections are later sections' premises)
 
 ```
-[리더] 개선 브리핑 작성 ──→ [개선 에이전트] 원고 수정
-                                    │
-[리더] 자기 보고 수신 ←─────────────┘
-   │
-   ├─ 권한 밖 요청이 있으면 판단 (셀 수정·절 경계·라이선스)
-   │
-   └─→ [검증 에이전트] 확정본과 diff → 결함 10유형 → 판정
-              │
-   ┌──────────┘
-   │
-  FAIL → [리더] 지적을 개선 에이전트에게 중계 (수정 지시 없이 그대로)
-   │        └─→ 다시 개선 라운드
-   │
-  PASS → [리더] 병합 + 게이트 검증 → 다음 절
+[leader] improve briefing → [improver] edits → self-report to leader
+   ├─ out-of-scope requests → leader decides
+   └→ [critic] diff vs confirmed → 10 defect types → verdict
+ FAIL → leader relays findings verbatim (no summarizing, no fixes) → next improve round
+ PASS → leader merges + gates → next section
 ```
 
-### 리더의 개선 브리핑에 반드시 넣을 것
+Improve briefing must include: brief path + clauses to watch this round · staging file path · what previous confirmed sections established/handed over (no re-lecturing) · the notes.md "do not revert" list verbatim · forbidden actions (other sections' files, `concept.json`, `notebook.json`, `id`/`title` changes).
 
-- 브리프 경로와 **이번에 특히 볼 조항**
-- 작업 대상 스테이징 파일 경로
-- **직전 절들의 확정본** — 무엇을 세웠고 무엇을 넘겼는지(중복 강의 금지)
-- **1차 검수가 "되돌리지 말 것"으로 지목한 목록**(`notes.md`에서 뽑아 그대로)
-- 절대 하지 말 것 — 다른 절 파일·`concept.json`·`notebook.json` 수정, `id`/`title` 변경
+Verify briefing must include: improved path + previous confirmed path (control) · the author's self-report **in full, labeled as claims not facts** · items to specifically check · instruction to judge every self-flagged item · if a prior round exists, "write the resolution table first."
 
-### 리더의 검증 브리핑에 반드시 넣을 것
+When relaying FAIL, pass findings unchanged; the leader adds only: interpretation calls on ambiguous standards, out-of-scope authorizations, or corrections when the critic itself is wrong (with evidence, told to both sides).
 
-- 개선본 경로 + **직전 확정본 경로(대조군)**
-- 저자의 자기 보고 **전문**(검증 대상이지 사실이 아님을 명시)
-- 이번 라운드에서 특히 확인할 항목
-- 저자의 **자가신고 목록** — 각각 진짜 문제인지 판정하라고 지시
-- 이전 라운드 지적이 있으면 **해소 확인 표를 먼저 쓰라**고 지시
+## Phase 3: Merge + gates (leader only, per PASS)
 
-### FAIL을 중계할 때
+1. Staging → `concept.json` merge (keep original section `id`·`title`·`binds_cells`).
+2. `backend/.venv/bin/python` `validate_concept`/`validate_notebook` → 0 violations; `python3 tools/viz/mathcheck.py <visualizations>` → exit 0.
+3. Shared-index invariants: `index.json` type distribution + item count match expectations.
+4. Mirror sync + reseed happen **once, after the whole chapter**.
 
-검증 리포트의 지적을 **그대로** 전달한다. 리더가 요약하거나 수정안을 덧붙이지 않는다.
-단, 다음은 리더가 판단해 함께 전달한다:
-- 지적 중 **표준 해석이 갈리는 것**(예: 규칙의 표적이 무엇인가)
-- **권한 밖 조치**가 필요한 것(허가 또는 별건 분리)
-- 검증 자체가 틀린 경우 — 근거를 대서 정정하고 그 사실을 양쪽에 알린다
+## Phase 4: Chapter close
 
-## Phase 3: 병합과 게이트
+1. All sections gated + final before/after volume table.
+2. `python3 scripts/sync-viz-assets.py` → frontend mirror → backend reseed (`cd backend && .venv/bin/python scripts/seed.py`) — screens don't update without this.
+3. Verify via API (roundtrip deep-diff=0, block counts/bindings).
+4. Sweep cross-section leftovers: term conflicts, color-convention mismatches, downstream debts.
+5. Append the refinement record to `notes.md`.
+6. **Ask the user before committing.** `_workspace/content/**` is mostly uncommitted — recommend a recovery point before long runs (`git checkout` accidents are unrecoverable).
 
-**병합은 리더가 단독으로 한다.** 절 하나가 PASS할 때마다:
+## Phase 5: Harness evolution
 
-1. 스테이징 → `concept.json` 병합(섹션 `id`·`title`·`binds_cells`는 원본 유지)
-2. 게이트 검증
-   ```bash
-   backend/.venv/bin/python -c "... validate_concept / validate_notebook ..."   # 위반 0건
-   python3 tools/viz/mathcheck.py <visualizations>                              # exit 0
-   ```
-3. **공유 인덱스 불변식 확인** — `index.json`의 타입 분포·항목 수가 기대값과 같은가
-4. 미러 동기화 + 재시드는 **장 전체가 끝난 뒤** 한 번에
+Add each round's new rules to the brief; promote recurring ones into `content-refinement`. Ask the user: "루프 구조나 규율에서 바꾸고 싶은 점이 있나요?"
 
-## Phase 4: 장 마감
+## Error handling
 
-1. 전 절 게이트 통과 확인 + 최종 분량표(before/after)
-2. `python3 scripts/sync-viz-assets.py` → 프론트 미러 복사 → backend 재시드
-3. API로 반영 확인(`roundtrip deep-diff=0`, 블록 수·바인딩)
-4. **절 경계를 넘는 잔여 항목 정리** — 용어 충돌, 색 규약 불일치, 하류 부채
-5. `notes.md`에 개선 기록 append
-6. **커밋 여부는 사용자에게 확인**한다. 다만 `_workspace/content/**`가 대부분 미커밋 상태라
-   `git checkout` 사고 시 복구 불가이므로, **긴 작업 전에 복구 지점을 만들 것을 권한다.**
-
-## Phase 5: 하네스 진화
-
-라운드마다 새로 배운 규율을 **브리프에 추가**하고, 반복되면 **`content-refinement` 스킬로 승격**한다.
-사용자에게 피드백을 요청한다 — "루프 구조나 규율에서 바꾸고 싶은 점이 있나요?"
-
-## 에러 핸들링
-
-| 상황 | 전략 |
+| Situation | Strategy |
 |---|---|
-| 개선 에이전트가 목표(분량 등) 미달 | 근거·레버·대가를 받아 **검증이 그 주장을 독립 재현**하게 한다. 구조적 필연이면 수용하고 기록 |
-| 검증이 3라운드 이상 FAIL | 판정 기준을 "학습을 실제로 망가뜨리는 것만"으로 재확인. 남은 것이 미세하면 `남은 관찰`로 내린다 |
-| 검증 지적이 틀림 | 리더가 근거를 대서 정정하고 양쪽에 알린다. 검증도 틀릴 수 있다 |
-| 에이전트 중단·프로세스 종료 | 스테이징 파일이 남아 있으면 체크포인트로 재개. 저장소는 커밋돼 있어야 안전 |
-| 공유 파일 되돌림 의심 | 즉시 중단. 불변식을 세고 프론트 미러 등 정상본과 대조해 복구 |
-| 권한 밖 수정 요청 | 리더가 근거를 검산한 뒤 범위를 엄격히 한정해 허가. **셀 수정은 앞 절 확정본과의 정합까지 검산** |
+| Improver misses target (volume etc.) | Demand arithmetic/levers/costs; have the critic independently reproduce the claim. Accept structural necessity and record it |
+| 3+ consecutive FAILs | Re-anchor the verdict to "only what actually breaks learning"; demote residue to 남은 관찰 |
+| Critic is wrong | Leader corrects with evidence, informs both sides |
+| Agent dies mid-run | Staging files are checkpoints; resume from them |
+| Suspected shared-file revert | Stop immediately; count invariants; restore against the frontend mirror or other known-good copy |
+| Out-of-scope edit request | Leader verifies the rationale, grants narrowly; cell edits get re-checked against earlier confirmed sections |
 
-## 테스트 시나리오
+## Test scenarios
 
-**정상 흐름** — "3장 분량이 너무 길다, 접기 활용해서 줄여줘"
-1. Phase 0: `_workspace/refine/` 없음 → 초기 실행
-2. Phase 1: 절별 분량 측정(예: 24~58분) → 브리프 작성 → 스테이징 분리
-3. Phase 2: 1절 개선 → 검증 FAIL(하류 인용 손실) → 중계 → 재개선 → PASS
-4. Phase 3: 병합 + 게이트 통과 → 2절로
-5. Phase 4: 전 절 완료 후 미러·재시드, 최종 분량표 보고
-
-**에러 흐름** — 검증이 게이트 도구를 반려
-1. 개선 에이전트가 하류 인용 게이트를 만들고 "작동한다"고 보고
-2. 검증이 **이미 반려된 판본을 그 게이트에 넣어** exit 0을 확인 → 도구가 자기 표적을 통과시킴
-3. 리더가 원고(결함 0)와 도구(결함 1)를 분리해 도구만 수정 지시 + 회귀 케이스 3개 요구
-4. 재검증에서 반려 판본 exit 1 확인 후 PASS
+Normal: "3장 분량 줄여줘, 접기 활용" → Phase 0 (no brief → initial) → measure/brief/stage → §2 loop (FAIL on lost downstream citation → relay → PASS) → merge/gates → … → chapter close with final table.
+Error: improver builds an anchor gate and reports "it works" → critic feeds a previously rejected version, gets exit 0 → leader splits manuscript (0 defects) from tool (1 defect), orders tool fix + 3 regression cases → re-verify shows rejected version exits 1 → PASS.

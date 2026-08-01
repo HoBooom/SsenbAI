@@ -1,0 +1,215 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>맡길 것과 쥘 것, 그리고 둘을 잇는 왕복</title>
+<!-- Purpose: 역할 경계를 가르는 것은 "쉬움/어려움"이 아니라 **판단의 근거가 코드 안에 있는가 밖에 있는가**이고,
+     그 분담은 한 번의 요청이 아니라 다섯 단계 왕복으로 굴러간다.
+     Data: 교육용 고정 항목(왼쪽 3 · 오른쪽 4 · 루프 5단계). 난수 없음. Seed: n/a.
+     경로 A — 자유 배치 도식(2열 대비 + 박스-화살표 루프). 플롯이 아니므로 경로 C 아님.
+
+     [v3.1 이관 2026-07-30] 레거시 type:"frames"(matplotlib webp 3장,
+     src/role-split-loop-states.v2-frames.py.bak)에서 자체완결 HTML로 옮겼다.
+     보존: 항목 문면·개수(왼 3 / 오른 4 / 루프 5) · 상태 3개와 그 뜻 · 하단 두 문구 · 되돌아가는 화살표.
+     다시 본 것(visualization-standard §9 "다시 본다" 열):
+       ① 라벨을 한국어로(2026-07-28 전환). 영어 원문은 data-en 에 보존.
+       ② **근거가 있는 곳**을 화면 상단 제목에서 **열 머리로 옮겼다.**
+          [정정 2026-07-30 — 1차 이관 기록이 틀렸다] 1차에는 "레거시는 색만 바꿀 뿐 판정 변수가
+          화면 어디에도 없었다"고 적었으나, `.py.bak` 41~45·79~84행과 frames/*.webp 3장을 실제로
+          대조하면 **거짓이다.** 레거시도 판정 변수를 진술했다 —
+            ai   제목 "AI is good at rules that are already **decided**" + 힌트 "decided rules -> code and tests"
+            human 제목 "You keep the judgments that **live outside the code**" + 힌트 "goal, meaning, permission, approval"
+          실제 약점은 그 진술이 **(가) 열 옆이 아니라 화면 상단 제목에 있어 항목과 결속되지 않았고,
+          (나) 두 열이 함께 켜지는 `loop` 상태에서 제목이
+          "One loop: you decide, it drafts, you approve"로 바뀌며 **사라졌다**는 것이다(힌트 줄도 loop
+          에는 없다). 정작 두 열을 나란히 놓고 "왜 이쪽인가"를 읽어야 하는 상태에서 기준이 없었다.
+          새 자산은 그것을 열 머리로 옮겨 **세 상태 모두에서 상시** 읽히게 했다. 레거시 제목 3종의
+          뜻은 story·readout 이 전부 받으므로 잃은 것은 없다.
+       ③ 캔버스 16:9 고정 → 폭 반응형. 레거시는 1280×720 이미지라 좁은 폭에서 글자가 함께 줄었다.
+          590px 이하에서는 글자·여백만 줄이고 2열은 유지한다 — 1열로 접었더니 250px 문서 높이가
+          1,009px 까지 자라 넓은 폭(628px)과 381px 벌어졌다(고정 높이라 그 최대치가 모든 폭에 적용된다).
+       ④ 루프 띠는 loop 상태에서만 visibility 로 완전히 감춘다(§5 — 다음 상태의 답 미노출).
+          두 열은 반대 상태에서 faint 로 남긴다 — 대비 자체가 레거시의 학습 의도라 감추지 않았다. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.col .hd{font-size:13px;font-weight:900;margin:0 0 2px}
+.col .why{font-size:11px;font-weight:700;line-height:1.35;margin:0 0 7px;min-height:30px}
+.item{border:2px solid var(--viz-faint);border-radius:var(--viz-radius-panel);
+padding:8px 10px;margin-bottom:6px;font-size:12.5px;font-weight:800;line-height:1.3}
+.col.on .item{border-color:var(--c);background:var(--bg);color:var(--c)}
+.col.off .hd,.col.off .why,.col.off .item{color:var(--viz-faint)}
+.col.off .item{border-color:var(--viz-faint);background:var(--viz-paper)}
+.col.ai{--c:var(--viz-primary);--bg:var(--viz-primary-soft)}
+.col.hu{--c:var(--viz-orange);--bg:var(--viz-orange-soft)}
+.mid{margin:10px 0 0;font-size:12px;font-weight:700;color:var(--viz-muted);text-align:center}
+.loop{margin-top:10px;visibility:hidden}
+.loop.on{visibility:visible}
+.chips{display:flex;align-items:stretch;gap:4px}
+.chip{flex:1 1 0;border:1.6px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:7px 6px;
+font-size:11.5px;font-weight:800;line-height:1.25;text-align:center}
+.chip .n{display:block;font-size:10px;font-weight:800;color:var(--viz-muted);margin-bottom:2px}
+.arw{flex:0 0 auto;align-self:center;font-size:13px;font-weight:900;color:var(--viz-ink)}
+.back{margin-top:6px;border-left:3px solid var(--viz-orange);padding:6px 0 6px 9px}
+.back .t{font-size:11.5px;font-weight:900;color:var(--viz-orange);line-height:1.3}
+.back .s{font-size:11.5px;font-weight:700;color:var(--viz-orange);line-height:1.35;margin-top:2px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13.5px;font-weight:900;line-height:1.3}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+/* 좁은 폭에서만 압축 — max_height_px 는 고정 높이라 좁은 폭의 최대치가 모든 폭의 높이가 된다.
+   2열을 1열로 접으면 250px 에서 문서가 1,009px 까지 자라 넓은 폭(628px)과 381px 이 벌어졌다.
+   두 열의 라벨이 짧아 250px 에서도 2열이 읽히므로 열은 유지하고 글자·여백만 줄인다. */
+@media (max-width:590px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .steps button{font-size:11.5px;padding:6px 10px}
+  .legend{font-size:11px;gap:9px;margin-bottom:7px}
+  .stage{padding:8px}
+  .cols{gap:8px}
+  .col .hd{font-size:12px}
+  .col .why{font-size:10px;min-height:42px;margin-bottom:6px}
+  .item{padding:6px 7px;margin-bottom:5px;font-size:11px;border-width:1.6px}
+  .mid{font-size:11px;margin-top:8px}
+  .loop{margin-top:8px}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .arw{display:none}
+  .chip{padding:5px 4px;font-size:10px}
+  .chip .n{font-size:9px;margin-bottom:1px}
+  .back{margin-top:5px;padding:5px 0 5px 8px}
+  .back .t,.back .s{font-size:10.5px}
+  .readout{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .cell{padding:6px 8px}
+  .cell .k{font-size:10.5px}
+  .cell .v{font-size:12px}
+  .note{font-size:11.5px;margin-top:8px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · coding in the AI era">1장 · AI 시대의 코딩 방식</p>
+<h1 data-en="What you give, what you keep, and the loop between them">맡길 것과 쥘 것, 그리고 둘을 잇는 왕복</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="역할 분담을 보는 세 가지 상태"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-primary)"></span><span data-en="give to AI">AI에게 맡기는 일</span></span>
+  <span><span class="sq" style="background:var(--viz-orange)"></span><span data-en="keep as human">사람이 쥐는 판단</span></span>
+</div>
+
+<div class="stage">
+  <div class="cols">
+    <div class="col ai" id="col-ai">
+      <p class="hd" data-en="Give to AI">AI에게 맡길 것</p>
+      <p class="why" data-en="the evidence sits inside code and tests">근거가 있는 곳 — 코드와 테스트 안</p>
+      <div class="item" data-en="rules into code">규칙을 코드로 옮기기</div>
+      <div class="item" data-en="repeated edits">반복 수정</div>
+      <div class="item" data-en="test draft">테스트 초안</div>
+    </div>
+    <div class="col hu" id="col-hu">
+      <p class="hd" data-en="Keep as human">사람이 쥘 것</p>
+      <p class="why" data-en="the evidence sits outside the code">근거가 있는 곳 — 코드 밖(고객 약속·업무 정책·보안)</p>
+      <div class="item" data-en="purpose">목적</div>
+      <div class="item" data-en="data meaning">데이터 의미</div>
+      <div class="item" data-en="permission">권한</div>
+      <div class="item" data-en="approval">승인</div>
+    </div>
+  </div>
+
+  <p class="mid" data-en="speed from the left, direction from the right">왼쪽에서 속도가, 오른쪽에서 방향이 나옵니다</p>
+
+  <div class="loop" id="loop">
+    <div class="chips" id="chips"></div>
+    <div class="back">
+      <div class="t" data-en="5 next request goes back to 1 requirements">⑤ 다음 요청 → ① 요구사항</div>
+      <div class="s" data-en="not one shot — repeat until the checks pass">한 번으로 끝나지 않습니다 — 검증을 통과할 때까지 돕니다</div>
+    </div>
+  </div>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="where does the evidence sit">이 상태에서 판단의 근거는</div>
+    <div class="v" id="where">-</div></div>
+  <div class="cell"><div class="k" data-en="who decides">정하는 쪽</div>
+    <div class="v" id="who">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "diagram",
+  "fixture": {},
+  "claims": []
+}</script>
+
+<script id="viz-math-js">/* 순수 도식 — 계산으로 얻는 값이 화면에 없다. */
+var VIZMATH={};
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  var LOOP=[['①','요구사항','requirements'],['②','AI 초안','AI draft'],
+            ['③','diff·출력','diff / output'],['④','사람 검토','human review'],
+            ['⑤','다음 요청','next request']];
+  /* 박스-화살표 — 넓은 폭에서는 칩 사이에 화살표를 두고, 590px 이하에서는 칩이 3열 격자로
+     접히면서 화살표를 감춘다(줄바꿈된 자리의 화살표는 방향을 거짓으로 읽히게 한다).
+     그 폭에서는 ①~⑤ 번호와 아래 '⑤ → ①' 띠가 순서를 나른다. */
+  document.getElementById('chips').innerHTML=LOOP.map(function(s){
+    return '<div class="chip" data-en="'+s[2]+'"><span class="n">'+s[0]+'</span>'+s[1]+'</div>';
+  }).join('<span class="arw" aria-hidden="true">&#8594;</span>');
+
+  var STATES=[
+    {label:'AI에게 맡길 것', en:'Give to AI', ai:true, hu:false, loop:false,
+     where:'코드와 테스트 안', who:'AI가 씁니다',
+     story:'이미 정해진 규칙을 코드로 옮기는 일에 강합니다. 왼쪽 세 항목은 무엇이 맞는지 이미 정해져 있고, 맞았는지를 테스트로 기계가 확인할 수 있습니다.'},
+    {label:'사람이 쥘 것', en:'Keep as human', ai:false, hu:true, loop:false,
+     where:'코드 밖', who:'사람이 정합니다',
+     story:'코드 밖에 근거가 있는 판단은 사람이 쥡니다. 목적·데이터 의미·권한·승인은 코드를 아무리 읽어도 답이 나오지 않습니다.'},
+    {label:'한 바퀴', en:'One loop', ai:true, hu:true, loop:true,
+     where:'양쪽을 오갑니다', who:'사람이 정하고 승인합니다',
+     story:'한 바퀴 — 사람이 정하고, AI가 쓰고, 사람이 승인합니다. ⑤에서 ①로 돌아오는 화살표가 이 분담을 왕복으로 만듭니다.'}
+  ];
+
+  function render(si){
+    var st=STATES[si];
+    document.getElementById('col-ai').className='col ai '+(st.ai?'on':'off');
+    document.getElementById('col-hu').className='col hu '+(st.hu?'on':'off');
+    document.getElementById('loop').className='loop'+(st.loop?' on':'');
+    document.getElementById('where').textContent=st.where;
+    document.getElementById('who').textContent=st.who;
+    document.getElementById('story').textContent=st.story;
+    var btns=document.querySelectorAll('#tabs button');
+    for(var b=0;b<btns.length;b++) btns[b].setAttribute('aria-pressed', b===si?'true':'false');
+  }
+
+  var tabs=document.getElementById('tabs');
+  STATES.forEach(function(s,i){
+    var b=document.createElement('button');
+    b.textContent=s.label; b.setAttribute('data-en',s.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

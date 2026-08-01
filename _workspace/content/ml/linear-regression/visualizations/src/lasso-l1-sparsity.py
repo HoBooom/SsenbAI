@@ -2,7 +2,7 @@
 grows the diamond shrinks and the tangent slides onto an axis so one coefficient becomes
 exactly 0. States alpha 1 / 4 / 8 (the last is sparse: w2 = 0)."""
 import numpy as np
-from _lrviz import new_fig, save1280, out_dir_for, INK, PRIMARY, ORANGE, MUTED, FAINT, GREEN
+from _lrviz import new_fig, save1280, out_dir_for, L, INK, PRIMARY, ORANGE, MUTED, FAINT, GREEN
 
 A = np.array([[1.0, 0.75], [0.75, 1.0]])
 wstar = np.array([3.0, 2.2])
@@ -39,24 +39,27 @@ def render(sid, a):
     ax.axhline(0, color=INK, linewidth=1.2); ax.axvline(0, color=INK, linewidth=1.2)
     # L1 diamond |w1|+|w2| = t
     dia = np.array([[t, 0], [0, t], [-t, 0], [0, -t], [t, 0]])
-    ax.plot(dia[:, 0], dia[:, 1], color=ORANGE, linewidth=2.8, zorder=3, label="L1 budget (diamond)")
+    ax.plot(dia[:, 0], dia[:, 1], color=ORANGE, linewidth=2.8, zorder=3,
+            label=L("L1 예산 (마름모)", "L1 budget (diamond)"))
     ax.scatter([wstar[0]], [wstar[1]], marker="*", s=420, color=MUTED,
                edgecolor=INK, linewidth=1.0, zorder=5)
-    ax.annotate("OLS solution", wstar, textcoords="offset points", xytext=(8, 6),
+    ax.annotate(L("OLS 해", "OLS solution"), wstar, textcoords="offset points", xytext=(8, 6),
                 fontsize=13, color=MUTED)
     ax.scatter([sol[0]], [sol[1]], s=240, color=ORANGE, edgecolor=INK, linewidth=1.6, zorder=6)
     tag = "lasso (%.2f, %.2f)" % (sol[0], sol[1])
     if sparse:
-        tag += "  <- w2 = 0 (selected out)"
+        tag += L("  ← w2 = 0 (탈락)", "  <- w2 = 0 (selected out)")
     ax.annotate(tag, sol, textcoords="offset points", xytext=(10, -20),
                 fontsize=14, color=ORANGE, fontweight="bold")
-    head = "alpha = %s : tangent lands on the w1 axis, w2 = 0" % a if sparse \
-        else "alpha = %s : corner not yet reached, both coefficients nonzero" % a
+    head = L("alpha = %s : 접점이 w1 축에 닿아 w2 = 0 이 됩니다",
+             "alpha = %s : tangent lands on the w1 axis, w2 = 0") % a if sparse \
+        else L("alpha = %s : 아직 꼭짓점에 닿지 않아 두 계수 모두 0이 아닙니다",
+               "alpha = %s : corner not yet reached, both coefficients nonzero") % a
     ax.text(0.5, 0.955, head, transform=ax.transAxes, ha="center",
             fontsize=18, color=INK, fontweight="bold")
     ax.set_xlim(-0.8, 4.6); ax.set_ylim(-0.8, 3.8)
-    ax.set_xlabel("coefficient w1", fontsize=16, color=INK)
-    ax.set_ylabel("coefficient w2", fontsize=16, color=INK)
+    ax.set_xlabel(L("계수 w1", "coefficient w1"), fontsize=16, color=INK)
+    ax.set_ylabel(L("계수 w2", "coefficient w2"), fontsize=16, color=INK)
     ax.tick_params(labelsize=12, colors=INK)
     ax.legend(loc="lower right", fontsize=13, frameon=True)
     for sp in ax.spines.values():

@@ -7,21 +7,23 @@
       PRIMARY 사각 마커로 표시. equal-width vs equal-frequency를 전환한다.
 출처: scikit-learn calibration curve documentation. 경계 포함·동률 규칙 고정.
 결정론: count·mean score·event rate 하드코딩, 합 100. RNG 없음.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 실행: /Users/hobongs/Desktop/SsenbAI/tools/viz/.venv/bin/python reliability-bins-support.py
 """
 from pathlib import Path
 
-from tableframe import (CANVAS, FAINT, INK, MUTED, ORANGE, PRIMARY,
-                        PRIMARY_FILL, Rectangle, canvas, note, save, table,
-                        title)
+from tableframe import (CANVAS, FAINT, INK, MONO, MUTED, ORANGE, PRIMARY,
+                        PRIMARY_FILL, SANS, L, Rectangle, canvas, note, save,
+                        table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "reliability-bins-support"
 
 # 각 상태: bin (lower, upper, count, mean_score, event_rate)
 STATES = {
     "equal-width": dict(
-        title="equal-width: fixed 0.2 bins, extremes nearly empty",
+        title=L("등폭 bin: 폭 0.2 고정 · 양 끝 bin은 거의 비어 있습니다",
+                "equal-width: fixed 0.2 bins, extremes nearly empty"),
         bins=[
             (0.00, 0.20, 2, 0.14, 0.50),
             (0.20, 0.40, 30, 0.31, 0.30),
@@ -31,7 +33,8 @@ STATES = {
         ],
     ),
     "equal-frequency": dict(
-        title="equal-frequency: ~20 per bin, unequal widths",
+        title=L("등빈도 bin: bin마다 약 20건 · 폭은 서로 다릅니다",
+                "equal-frequency: ~20 per bin, unequal widths"),
         bins=[
             (0.00, 0.28, 20, 0.21, 0.25),
             (0.28, 0.40, 20, 0.34, 0.35),
@@ -55,7 +58,8 @@ def render(state, cfg):
     fig, ax = canvas()
     title(ax, cfg["title"], y=93.0, size=17)
     note(ax, 50, 85.5,
-         "bar = count (left) ; square = observed rate (right, 0..1)",
+         L("막대 = 건수(왼쪽 축) · 사각 표식 = 관측률(오른쪽 축, 0..1)",
+           "bar = count (left) ; square = observed rate (right, 0..1)"),
          color=MUTED, size=12.5, ha="center")
 
     bins = cfg["bins"]
@@ -65,11 +69,11 @@ def render(state, cfg):
     ax.plot([PX0, PX1], [BY0, BY0], color=INK, lw=2.0, zorder=3)
     for t in [0.0, 0.5, 1.0]:
         ax.text(PX(t), BY0 - 3.0, "%.1f" % t, ha="center", va="center",
-                fontsize=11.5, color=INK, fontfamily="DejaVu Sans Mono", zorder=3)
-    note(ax, (PX0 + PX1) / 2, BY0 - 6.5, "predicted probability", color=MUTED,
+                fontsize=11.5, color=INK, fontfamily=MONO, zorder=3)
+    note(ax, (PX0 + PX1) / 2, BY0 - 6.5, L("예측 확률", "predicted probability"), color=MUTED,
          size=12, ha="center")
-    ax.text(PX0 - 3.4, (BY0 + BY1) / 2, "count", ha="center", va="center",
-            fontsize=12, color=MUTED, fontfamily="DejaVu Sans", rotation=90, zorder=3)
+    ax.text(PX0 - 3.4, (BY0 + BY1) / 2, L("건수", "count"), ha="center", va="center",
+            fontsize=12, color=MUTED, fontfamily=SANS, rotation=90, zorder=3)
 
     # bin 경계 세로선 (FAINT)
     for (lo, hi, c, ms, er) in bins:
@@ -89,7 +93,7 @@ def render(state, cfg):
         cx = (PX(lo) + PX(hi)) / 2
         ax.text(cx, BY0 + h + 2.2, "n=%d" % c, ha="center", va="center",
                 fontsize=11, color=ORANGE if small else INK,
-                fontfamily="DejaVu Sans Mono", fontweight="bold", zorder=4)
+                fontfamily=MONO, fontweight="bold", zorder=4)
         # observed rate 마커 (오른쪽 0..1 스케일에 매핑)
         ry = BY0 + (BY1 - BY0) * er
         ax.scatter([cx], [ry], marker="s", s=80, facecolor=PRIMARY_FILL,
@@ -99,13 +103,13 @@ def render(state, cfg):
     for t in [0.0, 0.5, 1.0]:
         ry = BY0 + (BY1 - BY0) * t
         ax.text(PX1 + 2.6, ry, "%.1f" % t, ha="center", va="center",
-                fontsize=11, color=PRIMARY, fontfamily="DejaVu Sans Mono", zorder=3)
-    ax.text(PX1 + 6.5, (BY0 + BY1) / 2, "obs rate", ha="center", va="center",
-            fontsize=12, color=PRIMARY, fontfamily="DejaVu Sans", rotation=90,
+                fontsize=11, color=PRIMARY, fontfamily=MONO, zorder=3)
+    ax.text(PX1 + 6.5, (BY0 + BY1) / 2, L("관측률", "obs rate"), ha="center", va="center",
+            fontsize=12, color=PRIMARY, fontfamily=SANS, rotation=90,
             zorder=3)
 
     # 표
-    header = ["bin", "lo", "up", "n", "mean", "rate"]
+    header = ["bin", "lo", "up", "n", L("평균", "mean"), L("관측률", "rate")]
     rows = []
     style = {}
     for i, (lo, hi, c, ms, er) in enumerate(bins):
@@ -115,10 +119,12 @@ def render(state, cfg):
             for cc in range(6):
                 style[(i, cc)] = (ORANGE_FILL_local(True), ORANGE, ORANGE, "bold")
     table(ax, 61.0, 74.0, header, rows, col_w=[6, 6.5, 6.5, 5, 7, 7], row_h=6.0,
-          fs=11, cell_style=style, label="small support (n<=5) in orange")
+          fs=11, cell_style=style,
+          label=L("표본 수가 적은 bin(n<=5)은 주황", "small support (n<=5) in orange"))
 
     note(ax, 50, 5.0,
-         "bin scheme changes the reliability shape; watch small support",
+         L("bin을 어떻게 나누느냐가 신뢰도 곡선의 모양을 바꿉니다 · 적은 표본을 주의하십시오",
+           "bin scheme changes the reliability shape; watch small support"),
          color=INK, size=14, ha="center")
     save(fig, OUT, state)
 

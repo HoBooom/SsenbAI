@@ -6,6 +6,7 @@
 표현: 가운데 NaN 상자에서 3개 원인 갈래로 분기하고, 각 원인마다 대응 처리 상자와
       담당/주의 노트를 붙인다. 상태마다 한 갈래만 PRIMARY로 켜고 나머지는 FAINT.
 출처: feature-engineering-pipeline 레슨 numeric-transforms-missing 섹션 고정 예시.
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 import os
 import sys
@@ -15,20 +16,30 @@ sys.path.insert(0, os.path.dirname(__file__))
 from tableframe import (CANVAS, FAINT, INK, MUTED, PRIMARY, PRIMARY_FILL, arrow,
                         box, canvas, note, save, title)
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
+
 VIZ_ID = "numeric-missing-cause-branches"
 OUT = Path(__file__).resolve().parent.parent / "frames" / VIZ_ID
 
 # (branch_id, cause, treatment, note, row_yc)
 BRANCHES = [
-    ("not-collected", "not collected", "impute + missing_indicator", "owner: data owner", 76.0),
-    ("not-applicable", "not applicable", "own category", "do NOT impute", 50.0),
-    ("collection-failed", "collection failed", "recover source", "check channel missing-rate", 24.0),
+    ("not-collected", L("수집되지 않음", "not collected"),
+     L("대치 + missing_indicator", "impute + missing_indicator"),
+     L("담당: 데이터 오너", "owner: data owner"), 76.0),
+    ("not-applicable", L("해당 없음", "not applicable"),
+     L("별도 범주", "own category"),
+     L("대치하지 않습니다", "do NOT impute"), 50.0),
+    ("collection-failed", L("수집 실패", "collection failed"),
+     L("원천 복구", "recover source"),
+     L("채널별 결측률 점검", "check channel missing-rate"), 24.0),
 ]
 
 
 def draw(active):
     fig, ax = canvas()
-    title(ax, "Same NaN, different cause  ->  different fix")
+    title(ax, L("같은 NaN, 다른 원인  ->  다른 처리",
+                "Same NaN, different cause  ->  different fix"))
 
     # center NaN box (always prominent)
     box(ax, 6, 42, 15, 16, "NaN", face=CANVAS, edge=INK, tcol=INK, fs=22, lw=3.0)

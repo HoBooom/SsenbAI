@@ -1,155 +1,72 @@
-# 프로그래밍·데이터 트랙 저작 표준 (programming-data-track)
+# Programming·Data Track Standard (programming-data-track)
 
-"프로그래밍·데이터 for 인공지능" 트랙의 **개념 본문(concept.json) 저작 전용 표준**. 이 트랙의 레슨·개념·시각자료를 저작·수정·검수할 때 반드시 이 문서를 로드한다. 실습 셀(notebook.json 블록 배치형) 표준은 [subjects/01-programming-data.md](subjects/01-programming-data.md)가 정본이며 이 문서는 그것을 대체하지 않는다. flow 블록 스키마 정본은 [docs/content-schema.md](../../../../docs/content-schema.md) §3.2, 공통 가독성 골격은 [math-track.md](math-track.md) §2·§2b를 **상속**한다(차이만 이 문서에 적는다).
+Concept-body standard for the "프로그래밍·데이터 for AI" track. Practice-cell specs live in `subjects/01-programming-data.md`; flow schema in `docs/content-schema.md` §3.2; this doc **inherits math-track §2/§2b** (hook, subheadings, recap callouts, metaphor rules, `### 흔한 오해` → `### 마무리` closing, no 학습목표/스스로 확인하기 blocks) and records only the deltas.
 
-## 목차
-1. 트랙 정체성·깊이 기준
-2. 커리큘럼 정렬 — 확정 목차와 레슨 슬러그
-3. 본문 구성 — math-track 상속 + 트랙 차이
-4. 코드·출력 저작 규칙 (실행 검증·에러 재현·환경 의존 출력)
-5. AI 협업 대화 예시 표현 표준
-6. 시각자료 — 표현 매핑 (터미널·diff·표·파이프라인)
-7. 실습 셀 배치 가이드
-8. 검수 체크(반려 사유)
+## 1. Track identity & depth
 
----
+- Target competency = **a data practitioner working with AI coding agents**: the request-design → read-results → verify → next-request loop. Every chapter is a piece of that loop.
+- "Depth" here is edge-case sense, not formulas: silently-wrong code (SettingWithCopy, shallow copies, LEFT/INNER swaps), environment-made errors, leakage.
+- Readers are coding novices (persona D included) — gloss tool terms (shell, interpreter, commit) on first use.
+- Keep the stance "AI-reliant, human-verified" everywhere; both "AI does it so you needn't know" and "write everything yourself" violate track identity.
 
-## 1. 트랙 정체성·깊이 기준
+## 2. Curriculum alignment
 
-- 목표 역량 = **AI 코딩 에이전트와 함께 일하는 데이터 실무자.** 문법 완성도가 아니라 **요청 설계 → 결과 읽기 → 검증 → 다음 요청**의 루프를 기른다. 모든 장이 이 루프의 한 조각이다.
-- 깊이 기준은 전 트랙 공통(실무 충분·리서치 배제 — math-track §1)을 상속하되, 이 트랙의 "깊이"는 수식이 아니라 **엣지케이스 감각**이다: 조용히 틀리는 코드(SettingWithCopy, 얕은 복사, LEFT/INNER 뒤바꿈), 환경이 만드는 에러, 누수(leakage)가 그 축이다.
-- 독자는 코딩 경험이 얕은 입문자(페르소나 D 포함)다. 도구 명령·용어(shell, 인터프리터, 커밋 등)는 첫 등장 시 한 줄 풀이를 붙인다.
-- **AI 의존을 전제하되 검증 주체는 사람**이라는 관점을 전 장에서 유지한다. "AI가 해 주니 몰라도 된다"로 읽히는 서술과, 반대로 AI 없이 다 짜야 한다는 서술 모두 트랙 정체성 위반이다.
+TOC canon: `_workspace/content/00_input/2026-07-19-programming-data-track-toc-v1.md` (10 chapters × 6 sections; order is dependency-designed — no reshuffling). Slugs under `_workspace/content/programming/`: 1 `ai-era-coding` · 2 `python-bridge` · 3 `dev-env-and-git` · 4 `error-to-verification` · 5 `numpy-tensor-sense` · 6 `pandas-explore` · 7 `pandas-features` · 8 `sql-for-ai` · 9 `data-validation-eda` · 10 `ai-data-pipeline`.
 
-## 2. 커리큘럼 정렬 — 확정 목차와 레슨 슬러그
+- **Math-track division (no duplication)**: the "why" of shape/broadcasting/float/vectorization belongs to math ch.1–2; this track (esp. ch.5) uses only the manipulation/mistake/debug lens with `prerequisites` links. Re-explaining = rejection.
+- The leakage spiral (7.6→8.6→9.3) and AI-output-recheck spiral (6.6→9.6→10.6) are intentional repetition — each recap is 1 sentence + a new context. Don't delete as "duplicate."
 
-목차 정본: [`_workspace/content/00_input/2026-07-19-programming-data-track-toc-v1.md`](../../../../_workspace/content/00_input/2026-07-19-programming-data-track-toc-v1.md) (10장 × 6절). 장 순서(1 마인드셋 → 2 파이썬 → 3 환경·git → 4 에러·검증 → …)는 코드 의존 내용이 파이썬·환경 뒤에 오도록 설계된 것이므로 임의 재배치 금지.
+## 3. Body structure — deltas from math-track
 
-저장 축: `_workspace/content/programming/{slug}/`. 레슨 슬러그:
+- **Base rhythm is [code → output → explanation]** (vs math's [visual → explanation]). One code block = one concept, ~15 lines; split long code into steps.
+- `formula` blocks default to 0 — the "headline formula" slot is a code idiom in an inline-code callout.
+- 0-visual sections are more acceptable than in math (code+output serves as the visual) — but still run the difficulty scan (visualization-standard §1); don't default to "code exists, so no figure."
+- **Left/right role split for concept+practice lessons**: with a right-side notebook, minimize left-side code blocks — left = "why" (principles, judgment, one-line idioms), right = the actual flowing pipeline. Same code appearing both sides = rejection. Full [code→output→explanation] on the left is for concept-only lessons (1·3·10).
+- Recap callouts: up to 3 in sections with 4+ subheadings (tool-procedure sections fragment finely); 0–1 in synthesis sections.
 
-| 장 | slug | 유형 |
-|---|---|---|
-| 1 AI 시대의 코딩 방식 | `ai-era-coding` | 개념 전용 |
-| 2 파이썬 브리지 | `python-bridge` | 개념+실습 |
-| 3 개발 환경과 버전 관리 | `dev-env-and-git` | 개념 전용(4·5절 실습 후보) |
-| 4 에러에서 검증까지 | `error-to-verification` | 개념+실습 |
-| 5 numpy와 텐서 감각 | `numpy-tensor-sense` | 개념+실습 |
-| 6 pandas I — 학습 가능한 표 | `pandas-explore` | 개념+실습 |
-| 7 pandas II — 정제와 피처 | `pandas-features` | 개념+실습 |
-| 8 SQL for AI | `sql-for-ai` | 개념+실습 |
-| 9 데이터 검증과 EDA 리포트 | `data-validation-eda` | 개념+실습 |
-| 10 통합: AI-assisted 파이프라인 | `ai-data-pipeline` | 개념 전용(리뷰형) |
+## 4. Code & output rules
 
-- **수학 트랙 역할 분담(중복 금지)**: shape·broadcasting·부동소수점·벡터화의 "왜"는 수학 1~2장 소유다. 이 트랙(특히 5장)은 규칙 재설명 없이 `prerequisites`로 수학 레슨을 걸고 **조작·실수 패턴·디버깅** 렌즈로만 쓴다. 같은 규칙을 두 트랙이 각자 설명하면 검수 반려.
-- 누수 나선(7.6→8.6→9.3)과 AI 산출물 재확인 나선(6.6→9.6→10.6)은 의도된 반복이다 — 각 절은 앞 등장을 1문장으로 회수하고 새 맥락(pandas→SQL→평가 설계)을 더한다. 반복을 이유로 삭제하지 말 것.
+`static_output` must byte-match a real run (all tracks). Extras for this track, where environment and errors ARE the content:
 
-## 3. 본문 구성 — math-track 상속 + 트랙 차이
+- **Only executable-verifiable things become code blocks.** python/numpy/pandas via `tools/viz/.venv/bin/python`; SQL via stdlib `sqlite3` (dialect-neutral; schema-presentation rule per subjects/01 §3). Record verification commands in notes.md.
+- **Reproduce errors/tracebacks for real** — never hand-write them; run minimal code that triggers the error and capture it. Error-ending blocks carry the traceback in `static_output`.
+- **Traceback path generalization (the one sanctioned edit)**: replace file paths only — `/home/user/project/{name}.py`, stdlib `/usr/lib/python3.13/...`. Line numbers, anchors (`~~~^^^`), messages, frame order stay measured. Note the substitution in notes.md. Version-dependent output (anchors are 3.11+; anchors legitimately vanish when the expression spans the whole line — not a defect) → record the interpreter version.
+- **pandas version note**: verification env is pandas 3.x (`str` dtype, `datetime64[us]`). Don't compare dtypes as strings in body code (`== "object"`) — use `pd.api.types.is_string_dtype()`; where dtype prints, gloss the version difference in explanation_md.
+- **When measurement contradicts expectation, fix the thesis, not the data.** Manufacturing contrast = invented output.
+- **`framework` = the learning target** of the block (`python`/`numpy`/`pandas`/`matplotlib`/`sql` — sqlite-executed Python still counts as `sql` if the query is what's taught). `language` is always `"python"`.
+- **Environment-dependent output never goes in code blocks** — `pip install`, `git`, shell sessions, API calls become text-block fenced code (visibly illustrative; generalize versions/hashes as `x.y.z`, `abc1234`) or visuals (§6).
+- Seeds fixed; data = small in-code examples (~10 rows); no external files/network — even "reading a file" demos create the file in-code first.
+- **Flow comments + type annotations (2026-07-23)**: `full_solution` is never bare code — 2–5 short Korean comments per cell explaining *why this step / what judgment* (`# 취소 행을 빼고 순매출만 남긴다` ○ / `# 변수에 0을 대입` ✕); annotate `def` signatures, plus key variables whose types aren't contextually obvious. Runtime output must not change; re-verify block contracts (slot answers must not re-match inside comments).
+- **Cross-section code continuity**: blocks are self-contained by default (readers jump in mid-chapter). Two exceptions, both requiring concatenated-run verification of `static_output` + a notes.md record: (a) *state continuity* between adjacent sections only, first-line comment citing the source (`# 앞 절에서 만든 events를 이어서 씁니다.`); (b) *shared scaffolding* (ch.8 SQL: first section builds `con`·tables·`show()`; whole chapter shares) — requires explicit schema presentation and blocks that read as pure queries. Cross-lesson continuity is always banned.
 
-math-track §2(교차 flow)·§2b(훅 TL;DR → 왜 배우나요 → AI 어디에, 소제목 독립 블록, 한 줄 정리 2개 내외, 구분선 리듬, 비유 원칙, `### 흔한 오해` → `### 마무리` 닫기, 학습목표·스스로 확인하기 금지)를 그대로 따른다. 트랙 차이:
+## 5. AI-collaboration dialogue format
 
-- **formula 블록은 드물다(0개 기본).** 이 트랙에서 "대표 공식" 자리는 대개 **코드 관용구**다 — 훅이나 정리 콜아웃의 인라인 코드로 충분하며, 수식 없는 섹션에 formula를 억지로 만들지 않는다.
-- **visual 0개 섹션 허용 폭이 수학보다 넓다.** 코드+출력 자체가 시각 자료 역할을 하는 절(파이썬 문법, SQL 문법)은 code 블록 리듬으로 충분할 수 있다. 단 §6의 표현 매핑에 해당하는 난점(구조·흐름·비교)이 있으면 시각자료를 만든다 — "코드가 있으니 그림 불요"를 기본값으로 삼지 말고 난점 스캔(visualization-standard §1)은 동일하게 수행한다.
-- **[코드 → 출력 → 해설] 교차가 이 트랙의 기본 리듬이다** — 수학의 [시각 → 설명]에 대응. 코드 블록 하나가 보여주는 것은 한 가지 개념으로 제한하고(15줄 내외), 긴 코드는 단계로 쪼갠다.
-- **개념+실습 레슨의 좌우 역할 분리(2026-07-19)**: 우측에 노트북형 실습(§7)이 있는 레슨은 좌측 개념 본문의 code 블록을 **최소화**한다 — 좌측은 "왜 이렇게 하나"(원리·판단 기준·한 줄 관용구), 우측 노트북은 "실제 파이프라인이 어떻게 흘러가나"(연속 실행 코드). 같은 코드가 좌·우에 중복 등장하면 반려. [코드→출력→해설] 리듬을 좌측에서 온전히 쓰는 것은 **개념 전용 레슨(1·3·10장)**이다.
-- 어체·비유·스팬 규칙은 공통(§2b). 도구 서술에서 명령어·식별자는 백틱, 개념어 첫 등장은 볼드+한 줄 풀이.
-- **한 줄 정리 개수**: 공통 기준은 섹션당 2개 내외이나, 이 트랙은 소제목이 4개 이상인 절에 한해 **3개까지 허용**한다(도구 절차 절은 단위가 잘게 나뉘어 후반 소제목이 맨몸으로 남기 쉽다). 종합·연결 절은 0~1개.
+Chapters 1·2·4·6·9·10 use "request AI, verify result" scenes:
 
-## 4. 코드·출력 저작 규칙
+- Label + quote-callout inside text blocks: `**[요청]**` then `> …`; AI replies as `**[AI 응답(예시)]**`, **summarized/excerpted only** — never pose as full model output; if the full reply seems needed, the example is over-designed.
+- **Block separation**: request example, AI-reply example, and commentary are each standalone text blocks (no prose inside quote callouts). Dialogue-heavy sections legitimately have more blocks.
+- Bad-request → good-request comparisons come **as pairs**, with commentary naming what was added (목표/현재 상태/제약/검증 기준).
+- Deliberate errors planted in AI replies (verification training) must be unmasked in the commentary — a learner leaving with wrong code memorized = rejection.
+- Generalize to "AI 코딩 도구/에이전트"; no product-UI screenshots.
 
-`code` 블록의 `static_output`은 **실제 실행 출력과 문자 단위 일치**(전 트랙 공통)가 원칙이다. 이 트랙은 환경·에러가 콘텐츠 그 자체라서 추가 규칙이 필요하다:
+## 6. Visuals — track mapping
 
-- **실행 검증 가능한 것만 code 블록으로.** python·numpy·pandas는 `tools/viz/.venv/bin/python`으로, SQL은 파이썬 내장 `sqlite3`로 재현해 검증한다(방언 중립 표준 SQL — subjects/01 §3의 스키마 제시 규칙 준수). 실행·검증한 커맨드를 notes.md에 기록한다.
-- **에러·traceback도 재현해서 쓴다.** 4장(에러 구조)처럼 에러 메시지가 본문 소재일 때, traceback을 손으로 지어내지 않는다 — 실제로 그 에러를 일으키는 최소 코드를 실행해 출력을 받아온다. 에러로 끝나는 code 블록은 `static_output`에 traceback을 그대로 담는다.
-- **traceback 경로 일반화(2026-07-19 — 실측 일치의 유일한 예외)**: Python 3.11+는 `__main__`을 절대경로로 찍어 실행 머신 경로가 노출되므로, **파일 경로만** `/home/user/project/{name}.py`(표준 라이브러리는 `/usr/lib/python3.13/...`)로 치환한다. 행 번호·앵커(`~~~^^^`)·메시지 본문·프레임 순서는 실측 그대로 두며, 경로 외 임의 편집은 지어낸 traceback과 같이 반려한다. 치환 사실을 notes.md에 기록한다.
-- **파이썬 버전 의존 출력 표기**: 앵커(`~~~^^^`)는 3.11+, 일부 문법 오류 문구는 3.12+에서만 나온다. 또 **문제 표현식이 줄 전체를 덮으면 앵커가 아예 생략되는 것이 정상 동작**이다(누락이 아님 — 검수 시 결함으로 오판 금지). 버전 의존 출력은 notes.md에 실행 버전을 기록한다.
-- **pandas 버전 의존 표기(2026-07-19)**: 검증 환경은 pandas 3.x이며 문자열 dtype이 `object`가 아닌 `str`, 시간이 `datetime64[us]`로 찍힌다. 따라서 **dtype을 문자열로 비교하는 검사 코드(`df[c].dtype == "object"`)를 본문에 쓰지 말고** `pd.api.types.is_string_dtype()` 같은 판별 함수를 쓴다(버전 내성 + 실무적으로도 정석). 출력에 dtype 표기가 남는 자리는 explanation_md에서 버전 차이를 한 줄로 짚는다.
-- **실측이 기대와 다르게 나오면 데이터를 손대지 말고 논지를 고친다.** 대비를 만들려고 예제를 조작하는 것은 지어낸 출력과 같다 — 실측이 말하는 바(예: "시간 분할로도 유저 누수는 남는다")를 그대로 본문의 논지로 승격한다.
-- **`framework` 값**: `language`는 전 블록 `"python"`으로 고정하고, `framework`는 **그 블록의 학습 대상**을 가리킨다 — 표준 라이브러리·순수 파이썬 뼈대는 `"python"`, 배열은 `"numpy"`, 표는 `"pandas"`, 차트는 `"matplotlib"`, **질의문이 학습 대상이면 `"sql"`**(sqlite3로 실행하는 파이썬 코드라도 배우는 것이 SQL이면 `sql`). 같은 절 안에서 배관 블록(`python`)과 질의 블록(`sql`)이 섞이는 것은 정상이다.
-- **환경 의존 출력은 code 블록 금지.** `pip install`, `git` 명령, 셸 세션, API 호출처럼 실행 시점·환경에 따라 출력이 달라지는 것은 code 블록이 아니라 **text 블록의 fenced code(예시 표기) 또는 §6 frames**로 다룬다. 예시 출력임이 문맥상 드러나야 하며(예: "대략 이런 모양으로 나옵니다"), 버전 번호·해시·타임스탬프는 일반화한다(`abc1234`, `x.y.z`).
-- 난수는 시드 고정, 데이터는 본문 안에서 만든 소형 예제(행 10개 내외)를 쓴다. 외부 파일·네트워크 의존 금지 — "파일을 읽는" 개념을 보여줄 때도 코드 안에서 먼저 파일을 만들어 자기완결로 구성한다.
-- **흐름 주석·타입 어노테이션(2026-07-23)**: 실습 code 셀의 `full_solution`은 주석 없는 맨 코드로 두지 않는다 — 학습자가 흐름을 눈으로 따라갈 수 있어야 한다.
-  - **주석**: 논리 단계마다 짧은 한국어 주석(셀당 대략 2~5개). "무엇을 하는가"의 줄 번역이 아니라 **왜 이 단계인가·어떤 판단인가**를 적는다(`# 취소 행을 빼고 순매출만 남긴다` ○ / `# 변수에 0을 대입` ✕). 줄마다 다는 것은 소음이다.
-  - **타입 어노테이션**: `def` 시그니처(매개변수·반환)는 어노테이션을 단다. 변수 어노테이션은 타입이 문맥에서 안 보이는 핵심 변수에만. 실행 출력이 바뀌지 않아야 한다(어노테이션은 런타임 무영향 — static_output 재검증으로 확인).
-  - 주석·어노테이션은 **세 변형이 공유하는 `full_solution`에 반영**하고 블록 정합(§: 인라인 blocks==슬롯 answers·hard concat==full·앵커 유일성)을 재검증한다. 슬롯 answer 문자열이 주석에 재등장해 앵커가 다중 매치되지 않게 주의.
-  - markdown 셀의 fenced python 예시(정적 코드)도 흐름이 불투명하면 같은 원칙으로 주석을 더한다(정적 로그·트리·diff는 제외).
-- **개념 본문 code 블록의 절 간 연속(2026-07-19 확정)**: 블록은 **자기완결이 기본**이다(학습자가 목차에서 특정 절로 바로 진입하기 때문). 예외는 두 가지이며, 둘 다 ① `static_output`을 **이어붙여 실행한 결과**로 검증하고 ② notes.md에 연속 구간을 기록해야 한다.
-  - **상태 연속**(앞 절의 계산 결과 변수를 이어받음, 예: 10장 파이프라인 장부) — 단계가 이어지는 것 자체가 학습 내용이고 자기완결이 데이터 생성 코드 중복을 유발할 때만. **인접 절 사이에서만** 허용하고, 코드 첫 줄 주석으로 출처를 명시한다(`# 앞 절에서 만든 events를 이어서 씁니다.`).
-  - **공유 스캐폴딩 연속**(첫 절에서 만든 테이블·연결·헬퍼를 장 전체가 공유, 예: 8장 SQL의 `con`·`show()`) — **장 전체에 허용**한다. 조건은 첫 절에서 스키마와 헬퍼를 명시적으로 제시할 것(subjects/01 §3 스키마 제시 규칙), 그리고 각 블록이 **학습 대상(질의문 자체)만으로 읽히게** 할 것. 배관 코드가 블록마다 반복되면 오히려 리듬이 깨진다.
-  - 레슨을 넘는 연속은 어느 경우든 금지.
+Mostly path A (text-diagram track); distributions/quality signals are path C. Mapping: terminal/log/traceback → monospace frame + reading-order emphasis states · diff → 2-column/inline diff frame with checkpoints · DataFrame/SQL/JOIN → number grids (JOIN = two tables → result state transition) · pipelines/environments (venv, dataflow, train/valid/test) → box-arrow diagrams · shape/broadcasting errors → array-block contrast (reuse math assets after opening them to confirm) · distribution/quality (ch.9) → histogram/scatter, **path C**, fixture bound to the body's data.
 
-## 5. AI 협업 대화 예시 표현 표준
+- No geometric metaphors (vector arrows, surfaces) — link to math lessons instead. git concepts = commit-graph SVG diagrams, not shell captures.
+- **One viz = one visual block** (later subheadings recall states in prose via `**[label]**`).
+- **0-code sections are legitimate** where environment-dependence is the essence (git, venv): visuals + fenced examples (per §4). Not a review defect.
 
-1·2·4·6·9·10장은 "AI에게 요청하고 결과를 검증하는 장면"이 본문 소재다. 대화 예시 규약:
+## 7. Practice-cell placement — notebook-flow composition
 
-- text 블록 안에서 라벨 볼드 + 인용 콜아웃으로 표기한다:
-  ```
-  **[요청]**
-  > 이 pandas 코드에서 결측치 처리 뒤 행 수가 왜 줄었는지 설명해줘. …
-  ```
-  AI 응답은 `**[AI 응답(예시)]**` 라벨로 **요약·발췌**만 싣는다 — 실제 모델 출력을 통째로 재현하는 척 하지 않으며, 응답 전문이 필요할 만큼 긴 예시는 설계가 잘못된 것이다(핵심 판단 지점만 남기고 줄여라).
-- **블록 분리(2026-07-19 확정 — math-track §2b 콜아웃 독립 블록 규칙과의 정합)**: 요청 예시와 AI 응답 예시는 **각각 독립 text 블록**으로 두고, 해설은 또 다른 블록으로 분리한다(인용 콜아웃에 산문을 섞지 않는다). 대화가 3~4개 등장하는 절은 블록 수가 늘어나는 것이 정상이다.
-- 나쁜 요청 → 좋은 요청 **비교는 반드시 짝으로** 제시하고, 무엇이 달라졌는지(목표·현재 상태·제약·검증 기준 중 무엇이 추가됐는지)를 해설 문장으로 짚는다.
-- AI 응답 예시에 **일부러 넣은 오류**(검증 훈련용)는 해설에서 반드시 정체를 밝힌다 — 학습자가 틀린 코드를 정답으로 기억한 채 떠나면 반려 사유다.
-- 특정 상용 제품명 의존을 피하고 "AI 코딩 도구/에이전트"로 일반화한다(도구 UI 스크린샷 금지 — 금방 낡는다).
+Cell authoring spec = subjects/01. The right-side practice reads **like one Jupyter notebook flowing top to bottom**.
 
-## 6. 시각자료 — 공통 표준 + 이 트랙의 표현 매핑
+- **Continuity (hard rule for flow-type lessons)**: concatenating the lesson's `full_solution`s in order runs as one script; cell N inherits prior state; imports/data-gen in cell 1. Each `static_output` is the measured output of that cell **within the concatenated run** (record the command in notes.md — this enables one-run whole-lesson verification).
+- **markdown cells are the glue**: at each scene change, 1–2 sentences of "what's next and why" (no re-explaining left-side concepts). The intro markdown cell states the notebook's data and goal.
+- **Intentional-exit cells**: when a cell deliberately ends in error (e.g. validation catching a defect via `AssertionError`), run concatenated up to that cell to fix its output, then continue concatenation excluding the exiting statement; record the split-run method. `intentional_error: true` iff `static_output` deliberately ends in an error (the renderer styles it as a traceback) — includes bug demos AND successful-validation failures.
+- Chapter composition (v2 material: **all 10 chapters/60 sections have cells**): flow-type (6·7·9·10 — one dataset, single narrative) · shared-scaffolding (8 SQL) · per-section self-contained (1–5; don't force one narrative).
+- Non-runnable snippets (`git`, shell, `__file__`, undefined names) become markdown fenced code, never code cells. Missing input files → prepend a self-contained `tempfile` generation cell (don't touch the original code; record data source). Output-less cells: `static_output: ""` (no forced prints).
 
-**저작 표준 전체는 [visualization-standard.md](visualization-standard.md)가 정본이다**(전 트랙 공통 —
-설계-우선 · 경로 A/B/C 선택 · 디자인 스펙 · 상태 설계 · **상태 해설 문단 분리** · 워크플로 · 검수 체크).
-먼저 그 문서를 읽고, 아래 트랙 표현 매핑을 적용한다. 이 트랙은 **텍스트 도식(터미널·diff·표)이 주력**이라
-대부분 경로 A이고, 분포·품질 신호만 경로 C다.
+## 8. Review checklist (rejection causes)
 
-| 개념 유형 | 적절한 표현 |
-|---|---|
-| 터미널·로그·traceback 읽기 | 고정폭 텍스트 프레임 + 읽기 순서 강조(위치→원인→흐름을 상태로 분해) |
-| diff 읽기 | 2열/인라인 diff 프레임 — 삭제·추가 행 대비, 확인 포인트 마커 |
-| DataFrame·SQL 결과·JOIN | 숫자 격자(공통 매핑의 계산 구조와 동일 계보) — JOIN은 두 표→결과 표 상태 전환 |
-| 파이프라인·환경 구조(가상환경, 데이터 흐름, train/valid/test 분리) | 박스-화살표 다이어그램 |
-| shape·브로드캐스팅 에러 | 배열 블록 대비(수학 트랙 기존 자산이 맞으면 재사용 — 실물 확인 후) |
-| 분포·품질 신호(9장) | 히스토그램·산점도 — **경로 C**(본문 코드와 동일 데이터를 fixture로 결속) |
-
-- 기하 은유(벡터 화살표·곡면)는 이 트랙 소재가 아니다 — 필요하면 수학 트랙 레슨을 참조로 연결한다.
-- git 개념(스냅샷·브랜치·되돌리기)은 커밋 그래프 다이어그램으로 — 실제 셸 출력 캡처가 아니라 SVG로 그린다.
-- **한 viz는 visual 블록 하나로만 배치한다(2026-07-19)**. 상태가 여러 개여도 뷰어를 두 번 띄우지 않고, 뒤 소제목에서는 산문으로 `**[상태 라벨]**`을 인용해 회수한다. 상태별로 배치를 나누고 싶다면 그것은 viz를 쪼갤 신호다.
-- **code 0개 절은 정당하다** — 환경 의존이 본질인 절(git·가상환경 등)은 §4에 따라 code 블록을 쓸 수 없으므로 시각자료 + text fenced 예시로 구성한다(검수에서 결함으로 보지 말 것).
-
-## 7. 실습 셀 배치 가이드 — 노트북형 흐름 구성 (2026-07-19 확정)
-
-블록 배치형 셀 저작 규격(스택 프로파일·벡터화 탭 셀·distractor 소재·출력 규격)은 [subjects/01-programming-data.md](subjects/01-programming-data.md)가 정본. 이 트랙의 우측 실습은 학습 페이지의 노트북 뷰(코드 학습 → 문제 풀기)에서 **하나의 주피터 노트북처럼 위에서 아래로 읽히는 흐름**으로 구성한다 — 셀을 독립 문제로 쪼개면 정제·분석처럼 "단계가 이어지는 것 자체가 학습 내용"인 장에서 정작 배워야 할 흐름이 사라지기 때문이다.
-
-**노트북 연속성 규칙(흐름형 레슨 하드 규칙):**
-- 한 레슨의 code 셀 `full_solution`을 **순서대로 이어붙이면 그대로 실행되는 하나의 스크립트**여야 한다. 셀 N은 앞 셀이 만든 상태(변수·`df`·연결)를 이어받고, import·데이터 생성은 첫 셀에 몬다.
-- 각 셀의 `static_output`은 그 연속 실행에서 해당 셀이 낸 **실측 출력**이다(셀 단독 실행이 아니라). 이어붙여 실행한 검증 커맨드를 notes.md에 기록한다 — 이 규칙 덕에 "이어붙여 한 번 실행"으로 레슨 전체 static_output을 자동 검증할 수 있다.
-- **markdown 셀이 흐름의 접착제다**: 장면이 바뀌는 지점(데이터 준비→정제→집계 등)마다 "지금 무엇을 할 차례이고 왜인지" 1~2문장의 markdown 셀을 넣는다. 좌측 개념의 재설명 금지 — 노트북 안의 진행 안내만 담는다. 도입 markdown 셀에는 이 노트북이 다루는 데이터·목표를 밝힌다.
-- 난이도 변형(easy/medium/hard)은 셀 단위 규격 그대로 — 연속성은 `full_solution` 기준으로 유지되므로 변형과 충돌하지 않는다.
-- **의도적 종료 셀이 있을 때의 연속 검증(2026-07-19)**: 실패가 학습 목표인 셀(검증이 결함을 잡아 `AssertionError`로 끝나는 등)은 그 지점에서 스크립트가 멈춘다. 이때는 **그 셀까지 이어붙여 실행해 해당 셀의 출력을 확정하고, 다음 셀부터는 종료를 유발한 문장만 제외하고 이어붙여** 실행한다. 각 셀의 `static_output`은 여전히 연속 실행 실측이며, 이 분할 실행 방식을 notes.md에 기록한다.
-- **`intentional_error` 판단 기준**: 렌더러(`classifyOutput`)는 이 값이 `true`면 출력 패널을 **에러 트레이스백 스타일**로 그린다. 따라서 기준은 "버그를 심었는가"가 아니라 **"이 셀의 `static_output`이 의도적으로 에러로 끝나는가"**다 — 버그 시연 셀도, 검증이 결함을 잡아 실패하는 셀도 모두 `true`다.
-
-**장별 구성 유형(2026-07-20 v2 자료로 전면 개정):**
-
-**전 10개 장·60개 절이 모두 실습 셀을 갖는다.** 개선 학습자료가 절마다 `## 코드로 이해하기`를 두면서, 이전의 "개념 전용(1·10장)"·"부분 실습(3·4장)" 분류는 폐기됐다. 절↔셀은 `binds_cells`로 1:N 연결되고 절 간 중복은 없다.
-
-| 유형 | 장 | 구성 |
-|---|---|---|
-| 흐름형(연속성 규칙 적용) | 6 pandas I · 7 pandas II · 9 EDA · 10 파이프라인 | 한 데이터셋으로 준비→탐색/정제→요약이 이어지는 단일 서사 노트북 |
-| 공유 스캐폴딩형 | 8 SQL | 첫 절 첫 셀에서 연결·테이블·출력 헬퍼(`show()`)를 만들고 **장 전체가 공유**한다. 이후 셀의 코드는 질의문뿐이라 배치 대상이 학습 대상과 일치한다 |
-| 절 단위 자기완결형 | 1 마인드셋 · 2 파이썬 · 3 환경·git · 4 에러/검증 · 5 numpy | 절 안에서는 셀이 이어지되 절 간 상태 의존은 최소. 억지로 한 서사로 묶지 않는다 |
-
-- **실행 불가 코드는 code 셀로 만들지 않는다** — `git`·셸 세션·`__file__`·미정의 이름을 쓰는 설명용 단편은 markdown 셀의 fenced code로 옮긴다(트랙 표준 §4). 3·4장에서 실제로 여러 건 발생했다.
-- **소스 파일 생성 셀 신설 허용** — 자료의 코드가 `pd.read_csv("x.csv")`처럼 없는 파일을 읽으면, `tempfile`로 자기완결·재현 가능한 생성 셀을 앞에 신설한다(원 코드는 한 글자도 고치지 않는다). 데이터 출처는 notes.md에 기록한다.
-- **출력 없는 셀**은 `static_output: ""`로 둔다(억지 print 금지). 렌더러가 출력 영역을 그리지 않는다.
-
-## 8. 검수 체크(반려 사유)
-
-subjects/01 §9(억지 원리 셀·스키마 없는 SQL·미등록 스택·재현 소스 없는 이미지·탭 남용)에 더해, 트랙 표준 위반:
-
-- 수학 트랙과의 중복 설명(§2 역할 분담 위반 — 특히 broadcasting 규칙 재강의)
-- 지어낸 traceback·실행 검증 안 된 static_output(§4)
-- 환경 의존 출력을 code 블록으로 저작(§4)
-- AI 응답 예시의 의도적 오류를 해설에서 미해소(§5), 특정 제품 UI 의존(§5)
-- "AI가 해 주니 몰라도 된다" 톤 또는 AI 배제 톤(§1)
-- 훅 TL;DR 부재, 학습목표/스스로 확인하기 블록 재도입(math-track §2b 공통)
-- 다중 상태 viz의 해설이 한 문단에 뭉쳐 있음(visualization-standard §6 — 상태별 문단 분리 위반)
-- 코드 15줄 초과 단일 블록의 남발, 코드-출력-해설 리듬 붕괴(§3)
-- 흐름형 레슨의 연속성 위반 — 셀을 이어붙여 실행이 안 되거나, static_output이 연속 실행 실측이 아님(§7)
-- 좌측 개념과 우측 노트북의 코드 중복, 흐름형 레슨에 markdown 접착 셀 부재(§3·§7)
+subjects/01 §9 (forced principle cells, schema-less SQL, unregistered stacks, sourceless images, tab overuse) plus: duplicated math-track explanations (§2) · invented tracebacks / unverified static_output (§4) · environment-dependent output in code blocks (§4) · unresolved deliberate errors in AI replies, product-UI dependence (§5) · "AI does it, skip learning" or AI-exclusion tone (§1) · missing hook TL;DR, reintroduced 학습목표/스스로 확인하기 (math-track §2b) · multi-state viz commentary lumped in one paragraph (visualization-standard §6) · 15+ line code walls, broken code-output-explanation rhythm (§3) · flow-lesson continuity violations — concatenation doesn't run or static_output isn't the concatenated measurement (§7) · left/right code duplication, missing markdown glue cells (§3·§7).

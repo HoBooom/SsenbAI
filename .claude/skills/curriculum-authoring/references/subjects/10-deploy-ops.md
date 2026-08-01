@@ -1,55 +1,39 @@
-# 과목 가이드 ⑩: 배포·운영 (subject.v1 — 2026-07-12 확정)
+# Subject Guide ⑩: Deploy·Ops (subject.v1)
 
-> 이 과목 레슨 저작 시 필독. 공통 규격은 curriculum-authoring SKILL.md §2a·`docs/content-schema.md` 정본. **실습 형태 배합이 타 과목과 다른 과목.**
+Read before authoring. Common specs: SKILL.md §5 + `docs/content-schema.md`. **Different practice-form mix from every other subject.**
 
-## 1. 과목 목표·독자
+## Goal & reader
+Turning models into services — serving, containerization, optimization, monitoring. The convergence point of every other subject's Production Lens. Especially attractive to persona C (career-switching developers).
 
-모델을 "서비스"로 만드는 엔지니어링 — 서빙·컨테이너화·최적화·모니터링. 타 과목 Production Lens들이 수렴하는 실무 종착점. 페르소나 C(직무 전환 개발자)에게 특히 매력적인 구간.
+## Stack profile
+- Practice: `dockerfile` · `yaml` · `cli` · `python` (FastAPI) · `onnx` (+`cpp` advanced).
+- Principle cells: **none** — "why this architecture" belongs to concept prose + architecture diagrams (reusing applied.json nodes/edges).
+- Tabs banned. Execution fully STATIC.
 
-## 2. 스택 프로파일
+## Cells — the form mix is the point
+Code cells + **config-file block placement** + architecture diagrams + **the highest judgment-item share of any subject**.
 
-| 항목 | 값 |
-|------|-----|
-| 실무 스택 | `dockerfile` · `yaml` · `cli` · `python`(FastAPI) · `onnx` (+`cpp` 심화) |
-| 원리 셀 | **없음** — "왜 이 구조인가"는 개념 본문 + 아키텍처 다이어그램(applied.json nodes/edges 재사용)이 담당 |
-| 탭 병기 | 금지 |
-| 실행 계층 | 전면 STATIC |
+- FastAPI inference endpoint assembly: model load (at app start) → request schema → preprocess → infer → respond.
+- **Dockerfile layer-order assembly**: base → deps COPY+install → source COPY → run — cache-efficiency ordering IS the problem (works as deterministic text matching).
+- YAML config assembly (service definition, resource limits) · CLI ordering (build → tag → push → deploy) · ONNX export → inference session.
 
-## 3. 셀 구성 표준 + 대표 셀 — 형태 배합이 핵심
+## Outputs
+CLI output = stream · response JSON = stream · **before/after latency·throughput comparison = table** (measured; record the measurement environment in notes) · architecture = applied.json graph (mermaid derived).
 
-코드 셀 + **구성 파일 블록 배치** + 아키텍처 다이어그램 + **판단 문제 비중 과목 중 최대**.
+## Distractor veins (medium)
+Frequently-changing source COPY near the top of the Dockerfile (cache busting) · model load inside the request handler (cold start) · deploys without health checks · containers without resource limits.
 
-- FastAPI 추론 엔드포인트 조립: 모델 로드(앱 시작 시) → 요청 스키마 → 전처리 → 추론 → 응답.
-- **Dockerfile 레이어 순서 조립**: 베이스 → 의존성 COPY+설치 → 소스 COPY → 실행 — 캐시 효율 순서가 곧 문제(결정론 텍스트 매칭으로 그대로 가능).
-- YAML 구성 조립(서비스 정의·리소스 제한), CLI 순서 조립(빌드 → 태그 → 푸시 → 배포).
-- ONNX export → 추론 세션 로드.
+## Assessment points — `pipeline_judgment` home turf
+Bottleneck diagnosis (preprocess/model/network, given measurements) · rollback strategy choice · monitoring-metric choice (latency vs accuracy drift) · **batch vs realtime inference** (links ⑨'s PL) · `ai_code_verification`: concurrency/memory issues in GPT serving code.
 
-## 4. 출력 규격
+## Production Lens
+**This subject effectively IS the PL — no separate PL section** (avoid duplication). Other subjects' PLs (③ XGBoost pipeline, ④⑥ ONNX/TensorRT, ⑤ RAG serving, ⑨ batch inference) converge here; use multi-view in reverse (reference each PL case while studying ⑩).
 
-CLI 출력 = stream, 응답 JSON = stream, **최적화 전후 지연시간·처리량 비교표 = table**(실측 재현 규칙 — 측정 환경 notes 기록), 아키텍처 = applied.json 그래프(mermaid 파생).
+## Graph links
+ONNX → ④ · RAG serving → ⑤ · batch inference → ⑨ · C++ inference only in ④'s PL and here.
 
-## 5. 오답 블록 소재
+## Rejection causes
+Cold-start pattern in an answer (critical) · cloud-vendor-specific narration (stay neutral) · performance tables without measurement environment · chapters with assembly cells but no judgment items (mandatory here).
 
-자주 바뀌는 소스 COPY를 Dockerfile 상단에(캐시 파괴), 모델 로드를 요청 핸들러 안에(콜드스타트), 헬스체크 없는 배포, 리소스 제한 없는 컨테이너.
-
-## 6. 판단 문제 포인트 — `pipeline_judgment` 본진
-
-- 병목 진단: 지연의 원인이 전처리/모델/네트워크 중 어디인가(측정치 제시 → 판단).
-- 롤백 전략 선택, 모니터링 지표 선택(지연시간 vs 정확도 드리프트), **배치 vs 실시간 추론 선택**(⑨ PL과 연결).
-- `ai_code_verification`: GPT가 쓴 서빙 코드의 동시성/메모리 문제 발견.
-
-## 7. Production Lens과의 관계
-
-**이 과목 전체가 사실상 PL이므로 과목 내 별도 PL 섹션 없음(중복 방지).** 타 과목 PL(③XGBoost 파이프라인, ④⑥ ONNX/TensorRT, ⑤RAG 서빙, ⑨배치 추론)이 이 과목으로 수렴 — 멀티뷰의 역방향 활용처(⑩을 배우며 각 과목 PL 사례를 참조).
-
-## 8. 개념 그래프 연결
-
-ONNX 변환 → ④ 참조. RAG 서빙 → ⑤ 참조. 배치 추론 → ⑨ 참조. C++ 추론은 ④ PL과 이 과목에서만.
-
-## 9. 검수 체크(반려 사유)
-
-콜드스타트 패턴이 정답에(치명) · 특정 클라우드 벤더 종속 서술(중립 유지) · 측정 환경 없는 성능 비교표 · 판단 문제 없이 조립 셀만 있는 챕터(이 과목은 판단 문제 필수).
-
-## 10. 시점
-
-v1 이후. 진단 태그 커버리지 제약 적용.
+## Timing
+Post-v1. Diagnostic-tag coverage constraint applies.

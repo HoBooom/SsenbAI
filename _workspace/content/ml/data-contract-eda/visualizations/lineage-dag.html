@@ -1,5 +1,5 @@
 <!DOCTYPE html><!-- purpose: Trace a fixed lineage DAG from any artifact upstream (provenance) or downstream (impact) to show where every column and row of the final training set came from. | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Lineage DAG</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -43,32 +43,32 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 </style></head><body>
 
 <div class="ctl">
-  <div class="grp"><span class="lab">Start artifact</span>
-    <div class="steps" id="nodeBtns" role="group" aria-label="Start artifact"></div>
+  <div class="grp"><span class="lab" data-en="Start artifact">시작 artifact</span>
+    <div class="steps" id="nodeBtns" role="group" aria-label="시작 artifact"></div>
   </div>
-  <div class="grp dir"><span class="lab">Direction</span>
-    <div class="steps" role="group" aria-label="Trace direction">
-      <button data-d="up" aria-pressed="true">Upstream (provenance)</button>
-      <button data-d="down" aria-pressed="false">Downstream (impact)</button>
+  <div class="grp dir"><span class="lab" data-en="Direction">방향</span>
+    <div class="steps" role="group" aria-label="추적 방향">
+      <button data-d="up" aria-pressed="true" data-en="Upstream (provenance)">상류(provenance)</button>
+      <button data-d="down" aria-pressed="false" data-en="Downstream (impact)">하류(impact)</button>
     </div>
   </div>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-ink)"></span>Selected</span>
-  <span><span class="sw" style="background:var(--viz-primary)"></span>Upstream provenance</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>Downstream impact</span>
+  <span><span class="sw" style="background:var(--viz-ink)"></span><span data-en="Selected">선택</span></span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="Upstream provenance">상류 provenance</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="Downstream impact">하류 impact</span></span>
 </div>
 
 <div class="stage">
-  <svg id="viz" viewBox="0 0 700 200" role="img" aria-label="Lineage graph from raw_v1 through clean_v1, features_v1 and labels_v2 to dataset_v3; the traced upstream or downstream set is highlighted"></svg>
+  <svg id="viz" viewBox="0 0 700 200" role="img" aria-label="raw_v1에서 clean_v1·features_v1·labels_v2를 지나 dataset_v3로 이어지는 lineage 그래프. 추적한 상류 또는 하류 집합이 강조됩니다"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">SELECTED</div><div class="v t" id="rSel"></div></div>
-  <div class="cell"><div class="k" id="rReachK">REACH</div><div class="v" id="rReach"></div></div>
-  <div class="cell"><div class="k">CHECKSUM</div><div class="v t" id="rCs"></div></div>
-  <div class="cell"><div class="k">ROWS</div><div class="v" id="rRows"></div></div>
+  <div class="cell"><div class="k" data-en="SELECTED">선택</div><div class="v t" id="rSel"></div></div>
+  <div class="cell"><div class="k" id="rReachK" data-en="REACH">도달 범위</div><div class="v" id="rReach"></div></div>
+  <div class="cell"><div class="k" data-en="CHECKSUM">checksum</div><div class="v t" id="rCs"></div></div>
+  <div class="cell"><div class="k" data-en="ROWS">행 수</div><div class="v" id="rRows"></div></div>
 </div>
 
 <p class="note" id="note" aria-live="polite"></p>
@@ -78,11 +78,11 @@ var NS='http://www.w3.org/2000/svg';
 var parents={raw_v1:[],clean_v1:['raw_v1'],features_v1:['clean_v1'],labels_v2:['raw_v1'],dataset_v3:['features_v1','labels_v2']};
 var order=['raw_v1','clean_v1','features_v1','labels_v2','dataset_v3'];
 var META={
- raw_v1:{pos:[16,77],cs:'a8fe…eab5',rows:'541,909',sv:'schema v1',desc:'source acquisition snapshot'},
- clean_v1:{pos:[214,14],cs:'3c91…77d0',rows:'392,732',sv:'schema v1',desc:'missing-value and returns cleanup'},
- features_v1:{pos:[404,14],cs:'7b0a…19ac',rows:'4,338',sv:'schema v2',desc:'per-customer features'},
- labels_v2:{pos:[214,140],cs:'e5d2…4410',rows:'4,338',sv:'label v2',desc:'repurchase labels (revised)'},
- dataset_v3:{pos:[566,77],cs:'c2ff…0912',rows:'4,338',sv:'schema v3',desc:'joined feature+label training set'}
+ raw_v1:{pos:[16,77],cs:'a8fe…eab5',rows:'541,909',sv:'schema v1',desc:'원천 수집 snapshot',desc_en:'source acquisition snapshot'},
+ clean_v1:{pos:[214,14],cs:'3c91…77d0',rows:'392,732',sv:'schema v1',desc:'결측·반품 정리',desc_en:'missing-value and returns cleanup'},
+ features_v1:{pos:[404,14],cs:'7b0a…19ac',rows:'4,338',sv:'schema v2',desc:'고객별 특징',desc_en:'per-customer features'},
+ labels_v2:{pos:[214,140],cs:'e5d2…4410',rows:'4,338',sv:'label v2',desc:'재구매 label(개정)',desc_en:'repurchase labels (revised)'},
+ dataset_v3:{pos:[566,77],cs:'c2ff…0912',rows:'4,338',sv:'schema v3',desc:'특징+label 결합 학습 세트',desc_en:'joined feature+label training set'}
 };
 var children={};order.forEach(function(n){children[n]=[];});
 order.forEach(function(n){parents[n].forEach(function(p){children[p].push(n);});});
@@ -112,7 +112,8 @@ function draw(){
   if(n===sel)cls+=' sel';else if(hl[n])cls+=(dir==='up'?' up':' dn');
   svg.appendChild(el('rect',{x:p[0],y:p[1],width:W,height:H,rx:3,'class':cls}));
   svg.appendChild(el('text',{x:p[0]+W/2,y:p[1]+19,'class':'nl'},n));
-  svg.appendChild(el('text',{x:p[0]+W/2,y:p[1]+34,'class':'ns'},META[n].rows+' rows · '+META[n].sv));
+  // en: META[n].rows+' rows · '+META[n].sv
+  svg.appendChild(el('text',{x:p[0]+W/2,y:p[1]+34,'class':'ns','data-en':META[n].rows+' rows · '+META[n].sv},META[n].rows+'행 · '+META[n].sv));
  });
 }
 function refresh(){
@@ -121,17 +122,23 @@ function refresh(){
  var hl=reach(sel,dir==='up'?parents:children);
  var list=order.filter(function(n){return hl[n];});
  document.getElementById('rSel').textContent=sel;
- document.getElementById('rReachK').textContent=dir==='up'?'UPSTREAM ARTIFACTS':'DOWNSTREAM ARTIFACTS';
+ var rk=document.getElementById('rReachK');
+ // en: dir==='up' ? 'UPSTREAM ARTIFACTS' : 'DOWNSTREAM ARTIFACTS'
+ rk.textContent=dir==='up'?'상류 artifact':'하류 artifact';
+ rk.setAttribute('data-en',dir==='up'?'UPSTREAM ARTIFACTS':'DOWNSTREAM ARTIFACTS');
  document.getElementById('rReach').textContent=String(list.length);
  document.getElementById('rCs').textContent=m.cs;
  document.getElementById('rRows').textContent=m.rows;
- var names=list.length?list.join(', '):'none';
+ var names=list.length?list.join(', '):'없음';
  var msg;
  if(dir==='up'){
-  msg='Upstream provenance of <b>'+sel+'</b> ('+m.desc+'): '+names+'. To audit or reproduce it you need the checksum of every artifact in this chain.';
+  // en: 'Upstream provenance of <b>'+sel+'</b> ('+m.desc_en+'): '+names+'. To audit or reproduce it you need the checksum of every artifact in this chain.'
+  msg='<b>'+sel+'</b>('+m.desc+')의 상류 provenance: '+names+'. 이것을 감사하거나 재현하려면 이 사슬에 있는 모든 artifact의 checksum이 필요합니다.';
  }else{
-  msg='Downstream impact of <b>'+sel+'</b> ('+m.desc+'): '+names+'. A change here invalidates each highlighted artifact until it is regenerated and re-validated.';
-  if(sel==='labels_v2')msg+=' Note that features_v1 is untouched — yet the joined dataset and its splits still need re-validation.';
+  // en: 'Downstream impact of <b>'+sel+'</b> ('+m.desc_en+'): '+names+'. A change here invalidates each highlighted artifact until it is regenerated and re-validated.'
+  msg='<b>'+sel+'</b>('+m.desc+')의 하류 영향: '+names+'. 여기서 생긴 변경은 강조된 artifact를 다시 만들고 재검증할 때까지 각각을 무효로 만듭니다.';
+  // en: ' Note that features_v1 is untouched — yet the joined dataset and its splits still need re-validation.'
+  if(sel==='labels_v2')msg+=' features_v1은 그대로라는 점에 주의하십시오 — 그래도 결합 dataset과 그 split은 재검증이 필요합니다.';
  }
  document.getElementById('note').innerHTML=msg;
  setPressed('data-n',sel);setPressed('data-d',dir);

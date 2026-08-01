@@ -5,16 +5,24 @@ pandas 표(행/열 격자)·merge 결과·집계 결과처럼 "표의 모양이 
 학습 포인트인 소재를 vizstyle 팔레트로 그린다.
 
 규칙(math-track §4.2 상속):
-- 프레임 안 한글 금지(ASCII만) · 각진 형태 · 고대비 · 다중 상태 고정 캔버스 1280x720.
+- 자산 텍스트는 한국어 기본(DESIGN §3-1) · 각진 형태 · 고대비 · 다중 상태 고정 캔버스 1280x720.
+- 폰트는 tools/viz/fonts.py의 한글 폰트를 쓰고, MONO는 고정폭 우선 + 한글 폴백 목록으로 둔다.
 - 팔레트는 tools/viz/DESIGN.md 상수를 그대로 쓴다.
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, Rectangle
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, korean_font_family, use_korean_font  # noqa: E402,F401
+
+use_korean_font()
 
 # tools/viz/DESIGN.md 팔레트
 CANVAS = "#ffffff"
@@ -26,8 +34,10 @@ ORANGE_FILL = "#fce4cf"
 MUTED = "#6b7280"
 FAINT = "#d3d8e0"
 
-MONO = "DejaVu Sans Mono"
-SANS = "DejaVu Sans"
+# 고정폭 우선 + 한글 폴백 / 한글 우선 + 라틴 폴백 (matplotlib 폰트 폴백 목록)
+_KO = korean_font_family()
+MONO = ["DejaVu Sans Mono", _KO]
+SANS = [_KO, "DejaVu Sans"]
 
 plt.rcParams["axes.unicode_minus"] = False
 

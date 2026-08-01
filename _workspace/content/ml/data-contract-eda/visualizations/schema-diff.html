@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: diff yesterday's contract schema against today's observed schema and show how the compatibility policy flips each change between pass and block | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Schema diff: yesterday vs today</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -26,26 +26,26 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .readout{grid-template-columns:repeat(3,1fr)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Compatibility policy">
-  <button id="p-strict" aria-pressed="true" onclick="pick('strict')">strict (no drift)</button>
+<div class="steps" role="group" aria-label="호환 정책">
+  <button id="p-strict" aria-pressed="true" onclick="pick('strict')" data-en="strict (no drift)">strict(변경 불허)</button>
   <button id="p-fwd" aria-pressed="false" onclick="pick('fwd')">forward-compatible</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-teal)"></span>+ added</span>
-  <span><span class="sw" style="background:var(--viz-orange)"></span>&#8722; removed</span>
-  <span><span class="sw" style="background:var(--viz-primary)"></span>~ changed</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>BLOCK</span>
+  <span><span class="sw" style="background:var(--viz-teal)"></span><span data-en="+ added">+ 추가</span></span>
+  <span><span class="sw" style="background:var(--viz-orange)"></span><span data-en="&#8722; removed">&#8722; 삭제</span></span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="~ changed">~ 변경</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="BLOCK">중단</span></span>
 </div>
 
 <div class="stage">
-  <svg id="diff" viewBox="0 0 700 226" role="img" aria-label="Diff between yesterday's contract schema and today's observed schema, with a pass or block verdict per change under the selected policy"></svg>
+  <svg id="diff" viewBox="0 0 700 226" role="img" aria-label="어제의 계약 schema와 오늘 관측한 schema의 diff. 선택한 정책에서 변경마다 통과 또는 중단 판정이 붙습니다"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">PASS</div><div class="v" id="ro-pass" style="color:var(--viz-teal)"></div></div>
-  <div class="cell"><div class="k">BLOCK</div><div class="v" id="ro-block" style="color:var(--viz-accent)"></div></div>
-  <div class="cell"><div class="k">DEPLOY VERDICT</div><div class="v" id="ro-verdict"></div></div>
+  <div class="cell"><div class="k" data-en="PASS">통과</div><div class="v" id="ro-pass" style="color:var(--viz-teal)"></div></div>
+  <div class="cell"><div class="k" data-en="BLOCK">중단</div><div class="v" id="ro-block" style="color:var(--viz-accent)"></div></div>
+  <div class="cell"><div class="k" data-en="DEPLOY VERDICT">배포 판정</div><div class="v" id="ro-verdict"></div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -53,14 +53,14 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 <script>
 var NS='http://www.w3.org/2000/svg';
 var DIFFS=[
-  {sym:'+',y:'—',t:'congestion_surcharge : float, nullable',desc:'new optional (nullable) column',
-   strict:false,fwd:true},
-  {sym:'~',y:'PULocationID : int64',t:'PULocationID : object (str)',desc:'key dtype changed, int to str',
-   strict:false,fwd:false},
-  {sym:'+',y:'payment_type in {1..5}',t:'payment_type in {1..6}',desc:'category set extended (new code 6)',
-   strict:false,fwd:true},
-  {sym:'−',y:'trip_id : int64, required',t:'— (column dropped)',desc:'required key removed',
-   strict:false,fwd:false}
+  {sym:'+',y:'—',t:'congestion_surcharge : float, nullable',desc:'새 선택 열(nullable)',
+   desc_en:'new optional (nullable) column',strict:false,fwd:true},
+  {sym:'~',y:'PULocationID : int64',t:'PULocationID : object (str)',desc:'키 dtype 변경, int → str',
+   desc_en:'key dtype changed, int to str',strict:false,fwd:false},
+  {sym:'+',y:'payment_type in {1..5}',t:'payment_type in {1..6}',desc:'범주 집합 확장(새 코드 6)',
+   desc_en:'category set extended (new code 6)',strict:false,fwd:true},
+  {sym:'−',y:'trip_id : int64, required',t:'— (열 삭제됨)',t_en:'— (column dropped)',desc:'필수 키 삭제',
+   desc_en:'required key removed',strict:false,fwd:false}
 ];
 var SYMC={'+':'var(--viz-teal)','−':'var(--viz-orange)','~':'var(--viz-primary)'};
 
@@ -70,9 +70,9 @@ function passOf(d,pol){return pol==='strict'?d.strict:d.fwd;}
 function render(pol){
   var svg=document.getElementById('diff');
   while(svg.firstChild)svg.removeChild(svg.firstChild);
-  svg.appendChild(el('text',{x:58,y:14,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)'},'yesterday (contract v1)'));
-  svg.appendChild(el('text',{x:336,y:14,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)'},'today (observed v2)'));
-  svg.appendChild(el('text',{x:644,y:14,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle'},'verdict'));
+  svg.appendChild(el('text',{x:58,y:14,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)','data-en':'yesterday (contract v1)'},'어제(계약 v1)'));
+  svg.appendChild(el('text',{x:336,y:14,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)','data-en':'today (observed v2)'},'오늘(관측 v2)'));
+  svg.appendChild(el('text',{x:644,y:14,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle','data-en':'verdict'},'판정'));
 
   var passN=0,blockN=0;
   var y0=26,rh=50;
@@ -82,25 +82,31 @@ function render(pol){
     svg.appendChild(el('rect',{x:16,y:y+8,width:24,height:24,rx:3,fill:sc,'fill-opacity':.12,stroke:sc,'stroke-width':1.2}));
     svg.appendChild(el('text',{x:28,y:y+25,'font-family':'ui-monospace,Menlo,monospace','font-size':14,'font-weight':700,fill:sc,'text-anchor':'middle'},d.sym));
     svg.appendChild(el('text',{x:58,y:y+18,'font-family':'ui-monospace,Menlo,monospace','font-size':11,fill:'var(--viz-ink)'},d.y));
-    svg.appendChild(el('text',{x:336,y:y+18,'font-family':'ui-monospace,Menlo,monospace','font-size':11,fill:'var(--viz-ink)'},d.t));
-    svg.appendChild(el('text',{x:58,y:y+34,'font-size':11,fill:'var(--viz-muted)'},d.desc));
+    svg.appendChild(el('text',{x:336,y:y+18,'font-family':'ui-monospace,Menlo,monospace','font-size':11,fill:'var(--viz-ink)','data-en':d.t_en||d.t},d.t));
+    svg.appendChild(el('text',{x:58,y:y+34,'font-size':11,fill:'var(--viz-muted)','data-en':d.desc_en},d.desc));
     var pc=pass?'var(--viz-teal)':'var(--viz-accent)';
     svg.appendChild(el('rect',{x:596,y:y+8,width:96,height:25,rx:3,fill:pc,'fill-opacity':.1,stroke:pc,'stroke-width':1.3}));
-    svg.appendChild(el('text',{x:644,y:y+25,'font-size':12,'font-weight':700,fill:pc,'text-anchor':'middle'},pass?'PASS':'BLOCK'));
+    svg.appendChild(el('text',{x:644,y:y+25,'font-size':12,'font-weight':700,fill:pc,'text-anchor':'middle','data-en':pass?'PASS':'BLOCK'},pass?'통과':'중단'));
     if(i<DIFFS.length-1)svg.appendChild(el('line',{x1:16,y1:y+rh-6,x2:692,y2:y+rh-6,stroke:'var(--viz-hairline)','stroke-width':1}));
   }
 
   document.getElementById('ro-pass').textContent=passN;
   document.getElementById('ro-block').textContent=blockN;
   var vd=document.getElementById('ro-verdict');
-  vd.textContent=blockN>0?'BLOCK':'PASS';
+  vd.textContent=blockN>0?'중단':'통과';
+  vd.setAttribute('data-en',blockN>0?'BLOCK':'PASS');
   vd.style.color=blockN>0?'var(--viz-accent)':'var(--viz-teal)';
 
   var notes={
+    strict:'strict 정책에서는 어떤 변경이든 파이프라인을 멈춥니다 — 무해한 nullable 열과 새 결제 코드까지도요. 안전하지만, 일상적인 추가 변경마저 배포 중단으로 바꾸어 사람들이 알림을 무시하도록 길들입니다.',
+    fwd:'forward-compatible은 추가 성격의 변경을 통과시킵니다. nullable 열과 새 범주 코드는 통과합니다. 하지만 키 dtype 변경과 필수 키 삭제는 여전히 중단됩니다 — 조인과 식별을 깨는 변경은 어떤 정책으로도 넘길 수 없습니다. 중단 하나만 있어도 배포는 멈춥니다.'
+  };
+  var notes_en={
     strict:'Under strict policy every drift blocks the pipeline — even the harmless nullable column and the new payment code. Safe, but it turns routine additive changes into deploy stoppages and trains people to ignore alerts.',
     fwd:'Forward-compatible lets additive changes through: the nullable column and the new category code pass. But the key dtype change and the dropped required key still block — no policy can wave through changes that break joins and identity. One BLOCK is enough to stop the deploy.'
   };
-  document.getElementById('note').textContent=notes[pol];
+  var noteEl=document.getElementById('note');
+  noteEl.textContent=notes[pol];noteEl.setAttribute('data-en',notes_en[pol]);
 }
 
 function pick(pol){

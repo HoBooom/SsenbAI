@@ -6,6 +6,7 @@
 표현: 100칸 격자(1% = 100칸 중 1칸, 모든 상태 동일) + 음성 pool FAINT 막대와 그 1%인
       ORANGE FP 막대(log 폭·정확 라벨), 하단에 모집단·FPR·FP·비용(@2) 표.
 출처: scikit-learn roc_curve / roc_auc_score 정의.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 상태: n-1k(neg 1,000, 기본) / n-100k(100,000) / n-1m(1,000,000).
   FP = 1% -> 10 / 1,000 / 10,000.  cost @2/FP -> 20 / 2,000 / 20,000.
@@ -14,12 +15,11 @@
 import math
 
 from tableframe import (CANVAS, FAINT, INK, MONO, MUTED, ORANGE, ORANGE_FILL,
-                        PRIMARY, PRIMARY_FILL, Path, Rectangle, canvas, note,
-                        save, table, title)
+                        PRIMARY, PRIMARY_FILL, SANS, L, Path, Rectangle, canvas,
+                        note, save, table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "fpr-one-percent"
 
-SANS = "DejaVu Sans"
 
 STATES = {
     "n-1k": dict(pop=1000, fp=10, cost=20, pop_s="1,000", fp_s="10",
@@ -43,10 +43,12 @@ def grid_10x10(ax, x0, y0):
                                    edgecolor=ORANGE if flagged else FAINT,
                                    linewidth=1.8 if flagged else 1.0, zorder=3,
                                    joinstyle="miter"))
-    ax.text(x0, y0 + 6.0, "FPR = 1%  =  1 of 100 negatives", ha="left",
+    ax.text(x0, y0 + 6.0, L("FPR = 1%  =  음성 100건 중 1건",
+                            "FPR = 1%  =  1 of 100 negatives"), ha="left",
             va="center", fontsize=13, color=INK, fontfamily=SANS,
             fontweight="bold", zorder=4)
-    ax.text(x0, y0 - 10 * ch + 0.5, "same ROC coordinate in every state",
+    ax.text(x0, y0 - 10 * ch + 0.5, L("어느 상태에서도 ROC 좌표는 같습니다",
+                                       "same ROC coordinate in every state"),
             ha="left", va="center", fontsize=11.5, color=MUTED,
             fontfamily=MONO, zorder=4)
 
@@ -66,36 +68,47 @@ def pool_bar(ax, y, st, active):
                            linewidth=2.6 if active else 1.2, zorder=3,
                            joinstyle="miter"))
     lc = INK if active else MUTED
-    ax.text(x0 - 2.0, y + 3.0, "neg", ha="right", va="center", fontsize=11,
+    ax.text(x0 - 2.0, y + 3.0, L("음성", "neg"), ha="right", va="center", fontsize=11,
             color=lc, fontfamily=MONO, fontweight="bold", zorder=4)
     if active:
         ax.text(x0, y + 9.2,
-                f"pool = {st['pop_s']}    FP = {st['fp_s']} (1%)    cost = {st['cost_s']}",
+                L("모집단 = %s    FP = %s (1%%)    비용 = %s",
+                  "pool = %s    FP = %s (1%%)    cost = %s")
+                % (st["pop_s"], st["fp_s"], st["cost_s"]),
                 ha="left", va="center", fontsize=13, color=ORANGE,
                 fontfamily=MONO, fontweight="bold", zorder=4)
     else:
-        ax.text(x0 + pool_w + 2.5, y + 3.0, st["pop_s"], ha="left", va="center",
-                fontsize=10.5, color=MUTED, fontfamily=MONO, zorder=4)
+        # 가장 긴 pool 막대(1m)는 오른쪽 라벨이 캔버스를 넘으므로 막대 안쪽에 붙인다
+        if x0 + pool_w > 85.0:
+            ax.text(x0 + pool_w - 2.0, y + 3.0, st["pop_s"], ha="right", va="center",
+                    fontsize=10.5, color=MUTED, fontfamily=MONO, zorder=4)
+        else:
+            ax.text(x0 + pool_w + 2.5, y + 3.0, st["pop_s"], ha="left", va="center",
+                    fontsize=10.5, color=MUTED, fontfamily=MONO, zorder=4)
 
 
 def draw(state):
     st = STATES[state]
     fig, ax = canvas()
-    title(ax, "FPR 1% is a RATE -- the FP COUNT and cost scale with the pool")
+    title(ax, L("FPR 1%는 비율입니다 -- FP 건수와 비용은 모집단에 비례해 커집니다",
+                "FPR 1% is a RATE -- the FP COUNT and cost scale with the pool"))
 
     grid_10x10(ax, 8.0, 78.0)
 
-    note(ax, 46.0, 74.0, "negative pool (log width) with its 1% FP block",
+    note(ax, 46.0, 74.0, L("음성 모집단(log 폭)과 그 1%에 해당하는 FP 덩어리",
+                           "negative pool (log width) with its 1% FP block"),
          MUTED, 12)
     ys = {"n-1k": 62.0, "n-100k": 52.0, "n-1m": 42.0}
     for s in ORDER:
         pool_bar(ax, ys[s], STATES[s], active=(s == state))
 
     note(ax, 46.0, 33.0,
-         "same coordinate, FP count and cost grow linearly with pool",
+         L("좌표는 같아도 FP 건수와 비용은 모집단에 비례해 커집니다",
+           "same coordinate, FP count and cost grow linearly with pool"),
          INK, 12.5)
 
-    header = ["neg population", "FPR", "FP count", "cost @2/FP"]
+    header = [L("음성 모집단", "neg population"), "FPR", L("FP 건수", "FP count"),
+              L("비용 @2/FP", "cost @2/FP")]
     rows = [[STATES[s]["pop_s"], "1%", STATES[s]["fp_s"], STATES[s]["cost_s"]]
             for s in ORDER]
     cell_style = {}

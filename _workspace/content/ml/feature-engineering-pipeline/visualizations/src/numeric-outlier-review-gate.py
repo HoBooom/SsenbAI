@@ -6,6 +6,7 @@
 표현: error? -> realistic? -> cost 세 게이트를 가로로 두고, 예시 하나를 한 판정으로
       라우팅하는 경로만 PRIMARY로 켜고 나머지는 FAINT.
 출처: numeric-transforms-missing 이상치 검수 게이트 고정 예시 3종.
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 import os
 import sys
@@ -15,22 +16,29 @@ sys.path.insert(0, os.path.dirname(__file__))
 from tableframe import (CANVAS, FAINT, INK, MUTED, PRIMARY, PRIMARY_FILL, arrow,
                         box, canvas, note, save, title)
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
+
 VIZ_ID = "numeric-outlier-review-gate"
 OUT = Path(__file__).resolve().parent.parent / "frames" / VIZ_ID
 
 # gate geometry: (x, label)  gate width 20, height 12, y=58
-GATES = [(8, "error?"), (40, "realistic?"), (72, "cost")]
+GATES = [(8, L("오류인가?", "error?")), (40, L("현실적인가?", "realistic?")),
+         (72, L("비용", "cost"))]
 GW, GH, GY = 20, 12, 58
 # verdicts: (x, label)  width 28, height 12, y=14
-VERD = [(3, "block + recover source"), (36, "keep baseline + clip"), (69, "review queue")]
+VERD = [(3, L("차단 + 원천 복구", "block + recover source")),
+        (36, L("baseline 유지 + clip", "keep baseline + clip")),
+        (69, L("검토 큐", "review queue"))]
 VW, VH, VY = 28, 12, 14
 
 # state -> (example, active_gates, active_verdict_idx, active_edges)
 # active_edges: set of edge keys among {"g0v0","g0g1","g1v1","g1g2","g2v2"}
 STATES = {
-    "sensor-error": ("sensor: -9999", {0}, 0, {"g0v0"}),
-    "rare-real": ("income: 2.5M", {0, 1}, 1, {"g0g1", "g1v1"}),
-    "unconfirmed": ("spike: 5x value", {0, 1, 2}, 2, {"g0g1", "g1g2", "g2v2"}),
+    "sensor-error": (L("센서: -9999", "sensor: -9999"), {0}, 0, {"g0v0"}),
+    "rare-real": (L("소득: 2.5M", "income: 2.5M"), {0, 1}, 1, {"g0g1", "g1v1"}),
+    "unconfirmed": (L("급증: 값의 5배", "spike: 5x value"), {0, 1, 2}, 2,
+                    {"g0g1", "g1g2", "g2v2"}),
 }
 
 
@@ -45,7 +53,8 @@ def vcx(i):
 def draw(sid):
     example, agates, averd, aedges = STATES[sid]
     fig, ax = canvas()
-    title(ax, "Outlier review gates: one example -> one verdict")
+    title(ax, L("극단값 검토 게이트: 예시 하나 -> 판정 하나",
+                "Outlier review gates: one example -> one verdict"))
 
     # example input box (subject, always PRIMARY)
     box(ax, 6, 78, 30, 11, example, face=PRIMARY_FILL, edge=PRIMARY, tcol=INK, fs=14, lw=2.8)
@@ -76,12 +85,14 @@ def draw(sid):
              size=12, ha="center", weight="bold" if on else "normal")
 
     # gate -> gate (horizontal, "no")
-    edge("g0g1", (GATES[0][0] + GW, GY + GH / 2), (GATES[1][0], GY + GH / 2), "no", 34, GY + GH / 2 + 3)
-    edge("g1g2", (GATES[1][0] + GW, GY + GH / 2), (GATES[2][0], GY + GH / 2), "no", 66, GY + GH / 2 + 3)
+    edge("g0g1", (GATES[0][0] + GW, GY + GH / 2), (GATES[1][0], GY + GH / 2),
+         L("아니오", "no"), 34, GY + GH / 2 + 3)
+    edge("g1g2", (GATES[1][0] + GW, GY + GH / 2), (GATES[2][0], GY + GH / 2),
+         L("아니오", "no"), 66, GY + GH / 2 + 3)
     # gate -> verdict (down, "yes"/route)
-    edge("g0v0", (gcx(0), GY), (vcx(0), VY + VH), "yes", gcx(0) - 6, 40)
-    edge("g1v1", (gcx(1), GY), (vcx(1), VY + VH), "yes", gcx(1) - 6, 40)
-    edge("g2v2", (gcx(2), GY), (vcx(2), VY + VH), "route", gcx(2) + 6, 40)
+    edge("g0v0", (gcx(0), GY), (vcx(0), VY + VH), L("예", "yes"), gcx(0) - 6, 40)
+    edge("g1v1", (gcx(1), GY), (vcx(1), VY + VH), L("예", "yes"), gcx(1) - 6, 40)
+    edge("g2v2", (gcx(2), GY), (vcx(2), VY + VH), L("이관", "route"), gcx(2) + 6, 40)
 
     save(fig, OUT, sid)
 

@@ -9,10 +9,14 @@ TRAIN 구간 -> VALIDATION 구간의 타임라인. 학습 후반부 예측시점
 - with-gap: train과 validation 사이에 빈 GAP 밴드(>=30d) 삽입 -> 막대가 validation 전에 끝남
            "gap >= 30d, no overlap".
 디자인: tools/viz/DESIGN.md — 각진·고대비 굵은 잉크 테두리·강조 위계·가운데 정렬.
-프레임 안 한글 없음. 1280x720 고정, bbox_inches 미사용.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
+1280x720 고정, bbox_inches 미사용.
 실행: python3 label-horizon-gap.py  → ../frames/label-horizon-gap/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -20,7 +24,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, FancyArrow
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -69,19 +76,23 @@ def render(state):
     bar_gap = 0.14
 
     # 제목
-    ax.text(8.0, 8.35, f"LABEL HORIZON = {HORIZON}d      ({state})", ha="center",
+    ax.text(8.0, 8.35,
+            L("라벨 지평(label horizon) = %dd      (%s)",
+              "LABEL HORIZON = %dd      (%s)") % (HORIZON, state), ha="center",
             va="center", fontsize=22, color=INK, fontweight="bold")
 
     # region 밴드
     band(ax, *TRAIN, y_region, hR, PRIMARY_FILL, PRIMARY, 2.8)
-    ax.text((dx(TRAIN[0]) + dx(TRAIN[1])) / 2, y_region, "TRAIN", ha="center",
-            va="center", fontsize=17, color=PRIMARY, fontweight="bold")
+    ax.text((dx(TRAIN[0]) + dx(TRAIN[1])) / 2, y_region, L("학습(train)", "TRAIN"),
+            ha="center", va="center", fontsize=17, color=PRIMARY, fontweight="bold")
     if gap:
         band(ax, *gap, y_region, hR, CANVAS, FAINT, 2.2)
-        ax.text((dx(gap[0]) + dx(gap[1])) / 2, y_region, "GAP\n>= 30d", ha="center",
+        ax.text((dx(gap[0]) + dx(gap[1])) / 2, y_region,
+                L("간격\n>= 30d", "GAP\n>= 30d"), ha="center",
                 va="center", fontsize=13.5, color=MUTED, fontweight="bold")
     band(ax, *valid, y_region, hR, ORANGE_FILL, ORANGE, 2.8)
-    ax.text((dx(valid[0]) + dx(valid[1])) / 2, y_region, "VALIDATION", ha="center",
+    ax.text((dx(valid[0]) + dx(valid[1])) / 2, y_region,
+            L("검증(validation)", "VALIDATION"), ha="center",
             va="center", fontsize=17, color=ORANGE, fontweight="bold")
 
     # validation 시작 경계선
@@ -111,15 +122,18 @@ def render(state):
             ax.add_patch(Rectangle((dx(pd), yb - bar_h / 2), dx(end) - dx(pd), bar_h,
                                    facecolor=PRIMARY_FILL, edgecolor=PRIMARY,
                                    linewidth=2.0, zorder=3, joinstyle="miter"))
-    ax.text(dx(PRED_DAYS[0]) - 0.15, y_bar0 + 0.55, f"label window = {HORIZON}d  ->",
+    ax.text(dx(PRED_DAYS[0]) - 0.15, y_bar0 + 0.55,
+            L("라벨 구간 = %dd  ->", "label window = %dd  ->") % HORIZON,
             ha="left", va="center", fontsize=12.5, color=MUTED, fontweight="bold")
 
     # 하단 주석
     if overlap_seen:
-        ax.text(8.0, 1.05, "OVERLAP: future label leaks", ha="center", va="center",
+        ax.text(8.0, 1.05, L("겹침: 미래 라벨이 새어 들어옵니다",
+                             "OVERLAP: future label leaks"), ha="center", va="center",
                 fontsize=20, color=ORANGE, fontweight="bold")
     else:
-        ax.text(8.0, 1.05, "gap >= 30d, no overlap", ha="center", va="center",
+        ax.text(8.0, 1.05, L("간격 >= 30d, 겹침 없음", "gap >= 30d, no overlap"),
+                ha="center", va="center",
                 fontsize=20, color=PRIMARY, fontweight="bold")
 
     ax.set_xlim(0, 16)

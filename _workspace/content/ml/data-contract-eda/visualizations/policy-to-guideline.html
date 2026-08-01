@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: expand a vague labeling policy sentence into executable guideline cards and show how a boundary case verdict depends on context | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Policy sentence to guideline</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -37,64 +37,78 @@ display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 border:1px solid var(--viz-hairline);border-radius:4px;padding:7px 10px;flex:1 1 260px}
 .verdict{font-size:15px;font-weight:900;border:2px solid;border-radius:3px;padding:6px 14px}
 </style></head><body>
-<div class="steps" role="group" aria-label="Context for the boundary message">
-  <button data-k="nn" aria-pressed="true">No consent + unknown sender</button>
-  <button data-k="yn" aria-pressed="false">Consent, sender unknown</button>
-  <button data-k="ny" aria-pressed="false">No consent, sender verified</button>
-  <button data-k="yy" aria-pressed="false">Consent + verified sender</button>
+<div class="steps" role="group" aria-label="경계 사례 메시지의 문맥 선택">
+  <button data-k="nn" aria-pressed="true" data-en="No consent + unknown sender">동의 없음 + 발신자 미확인</button>
+  <button data-k="yn" aria-pressed="false" data-en="Consent, sender unknown">동의 있음 + 발신자 미확인</button>
+  <button data-k="ny" aria-pressed="false" data-en="No consent, sender verified">동의 없음 + 발신자 확인</button>
+  <button data-k="yy" aria-pressed="false" data-en="Consent + verified sender">동의 있음 + 발신자 확인</button>
 </div>
 <div class="stage">
-  <div class="policy">Policy v2 &mdash; <b>&ldquo;Unwanted messages = spam&rdquo;</b> <span style="color:var(--viz-muted)">(one sentence: not executable yet)</span></div>
+  <div class="policy" data-en="Policy v2 — “Unwanted messages = spam” (one sentence: not executable yet)">정책 v2 &mdash; <b>&ldquo;원치 않는 메시지 = spam&rdquo;</b> <span style="color:var(--viz-muted)">(한 문장: 아직 실행 불가)</span></div>
   <div class="cards" id="cards"></div>
   <div class="boundary">
     <div>
-      <div style="font-size:11px;font-weight:800;color:var(--viz-ink-70)">BOUNDARY CASE</div>
-      <div style="font-size:10.5px;color:var(--viz-muted)">needs context to decide</div>
+      <div style="font-size:11px;font-weight:800;color:var(--viz-ink-70)" data-en="BOUNDARY CASE">경계 사례</div>
+      <div style="font-size:10.5px;color:var(--viz-muted)" data-en="needs context to decide">판단에 문맥이 필요합니다</div>
     </div>
-    <div class="msg">"Prize winner notice &mdash; confirm via link"</div>
-    <div class="verdict" id="verdict">SPAM</div>
+    <div class="msg" data-en="&quot;Prize winner notice — confirm via link&quot;">"당첨 안내 &mdash; 링크로 확인하세요"</div>
+    <div class="verdict" id="verdict">spam</div>
   </div>
 </div>
 <div class="readout">
-  <div class="cell"><div class="k">VERDICT</div><div class="v" id="rV">SPAM</div></div>
-  <div class="cell"><div class="k">PRIOR CONSENT</div><div class="v" id="rC">NO</div></div>
-  <div class="cell"><div class="k">SENDER VERIFIED</div><div class="v" id="rS">UNKNOWN</div></div>
+  <div class="cell"><div class="k" data-en="VERDICT">권고 label</div><div class="v" id="rV">spam</div></div>
+  <div class="cell"><div class="k" data-en="PRIOR CONSENT">사용자 사전 동의</div><div class="v" id="rC" data-en="NO">없음</div></div>
+  <div class="cell"><div class="k" data-en="SENDER VERIFIED">발신자 검증</div><div class="v" id="rS" data-en="UNKNOWN">미확인</div></div>
 </div>
 <p class="note" id="note"></p>
 <script>
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 var GCARDS=[
- {cat:'INCLUDE',msg:'"Free coupon, click now, limited stock"',tag:'spam',color:'var(--viz-accent)'},
- {cat:'EXCLUDE',msg:'"Your package arrived at the door"',tag:'ham',color:'var(--viz-teal)'},
- {cat:'HOLD',msg:'"Member-tier benefits update"',tag:'hold',color:'var(--viz-yellow)'},
- {cat:'EXAMPLE',msg:'"Lowest-rate loan, free consultation"',tag:'spam',color:'var(--viz-accent)'},
- {cat:'COUNTER',msg:'"Link about your recent order"',tag:'ham?',color:'var(--viz-muted)'}
+ {cat:'포함',cat_en:'INCLUDE',msg:'"무료 쿠폰, 지금 클릭, 재고 한정"',
+  msg_en:'"Free coupon, click now, limited stock"',tag:'spam',color:'var(--viz-accent)'},
+ {cat:'제외',cat_en:'EXCLUDE',msg:'"택배가 문 앞에 도착했습니다"',
+  msg_en:'"Your package arrived at the door"',tag:'ham',color:'var(--viz-teal)'},
+ {cat:'보류',cat_en:'HOLD',msg:'"회원 등급 혜택 안내"',
+  msg_en:'"Member-tier benefits update"',tag:'보류',tag_en:'hold',color:'var(--viz-yellow)'},
+ {cat:'예시',cat_en:'EXAMPLE',msg:'"최저 금리 대출, 무료 상담"',
+  msg_en:'"Lowest-rate loan, free consultation"',tag:'spam',color:'var(--viz-accent)'},
+ {cat:'반례',cat_en:'COUNTER',msg:'"최근 주문 관련 링크"',
+  msg_en:'"Link about your recent order"',tag:'ham?',color:'var(--viz-muted)'}
 ];
 var STATES={
- nn:{v:'SPAM',color:'var(--viz-accent)',c:'NO',s:'UNKNOWN',
-  note:'No prior consent and an unknown sender: the INCLUDE rule fires, so the prize message is labeled spam. The same text as below, but the context makes it decidable.'},
- yn:{v:'HOLD',color:'var(--viz-yellow)',c:'YES',s:'UNKNOWN',
-  note:'The user consented, but the sender cannot be verified, so the message could be phishing that mimics a legitimate notice. The guideline says HOLD: do not force annotators to guess.'},
- ny:{v:'HOLD',color:'var(--viz-yellow)',c:'NO',s:'VERIFIED',
-  note:'The sender is verified but there is no prior consent, so it may still be unsolicited marketing. Verified identity alone does not settle "unwanted": the guideline says HOLD.'},
- yy:{v:'HAM',color:'var(--viz-teal)',c:'YES',s:'VERIFIED',
-  note:'Consent plus a verified sender satisfies the EXCLUDE rule: this is a requested notification, not spam. Only with both context fields recorded can the label be reproduced by any annotator.'}
+ nn:{v:'spam',v_en:'SPAM',color:'var(--viz-accent)',c:'없음',c_en:'NO',s:'미확인',s_en:'UNKNOWN',
+  note:'사전 동의가 없고 발신자도 확인되지 않습니다. 포함 규칙이 걸리므로 당첨 안내 메시지는 spam으로 label합니다. 아래와 텍스트는 같지만 문맥이 있어서 판단이 가능해집니다.',
+  note_en:'No prior consent and an unknown sender: the INCLUDE rule fires, so the prize message is labeled spam. The same text as below, but the context makes it decidable.'},
+ yn:{v:'보류',v_en:'HOLD',color:'var(--viz-yellow)',c:'있음',c_en:'YES',s:'미확인',s_en:'UNKNOWN',
+  note:'사용자는 동의했지만 발신자를 검증할 수 없습니다. 정상 안내를 모방한 피싱일 수 있습니다. guideline은 보류를 지시합니다. annotator에게 추측을 강요하지 않습니다.',
+  note_en:'The user consented, but the sender cannot be verified, so the message could be phishing that mimics a legitimate notice. The guideline says HOLD: do not force annotators to guess.'},
+ ny:{v:'보류',v_en:'HOLD',color:'var(--viz-yellow)',c:'없음',c_en:'NO',s:'확인',s_en:'VERIFIED',
+  note:'발신자는 검증되었지만 사전 동의가 없습니다. 그래도 원치 않는 광고일 수 있습니다. 신원 확인만으로 "원치 않음"이 정리되지 않으므로 guideline은 보류를 지시합니다.',
+  note_en:'The sender is verified but there is no prior consent, so it may still be unsolicited marketing. Verified identity alone does not settle "unwanted": the guideline says HOLD.'},
+ yy:{v:'ham',v_en:'HAM',color:'var(--viz-teal)',c:'있음',c_en:'YES',s:'확인',s_en:'VERIFIED',
+  note:'동의와 발신자 검증이 함께 있으면 제외 규칙을 만족합니다. 사용자가 요청한 알림이므로 spam이 아닙니다. 두 문맥 필드가 모두 기록되어 있을 때에만 어느 annotator든 같은 label을 재현할 수 있습니다.',
+  note_en:'Consent plus a verified sender satisfies the EXCLUDE rule: this is a requested notification, not spam. Only with both context fields recorded can the label be reproduced by any annotator.'}
 };
 (function(){
  var s='';
  GCARDS.forEach(function(c){
-  s+='<div class="gcard"><div class="cat">'+c.cat+'</div><div class="msg">'+c.msg+'</div>'+
-     '<span class="tag" style="color:'+c.color+';border-color:'+c.color+'">'+c.tag+'</span></div>';
+  s+='<div class="gcard"><div class="cat" data-en="'+esc(c.cat_en)+'">'+c.cat+'</div>'+
+     '<div class="msg" data-en="'+esc(c.msg_en)+'">'+c.msg+'</div>'+
+     '<span class="tag" style="color:'+c.color+';border-color:'+c.color+'"'+
+     (c.tag_en?' data-en="'+esc(c.tag_en)+'"':'')+'>'+c.tag+'</span></div>';
  });
  document.getElementById('cards').innerHTML=s;
 })();
 function render(k){
  var st=STATES[k];
  var vd=document.getElementById('verdict');
- vd.textContent=st.v;vd.style.color=st.color;vd.style.borderColor=st.color;
- var rv=document.getElementById('rV');rv.textContent=st.v;rv.style.color=st.color;
- document.getElementById('rC').textContent=st.c;
- document.getElementById('rS').textContent=st.s;
- document.getElementById('note').textContent=st.note;
+ vd.textContent=st.v;vd.setAttribute('data-en',st.v_en);
+ vd.style.color=st.color;vd.style.borderColor=st.color;
+ var rv=document.getElementById('rV');rv.textContent=st.v;
+ rv.setAttribute('data-en',st.v_en);rv.style.color=st.color;
+ var rc=document.getElementById('rC');rc.textContent=st.c;rc.setAttribute('data-en',st.c_en);
+ var rs=document.getElementById('rS');rs.textContent=st.s;rs.setAttribute('data-en',st.s_en);
+ var nt=document.getElementById('note');nt.textContent=st.note;nt.setAttribute('data-en',st.note_en);
  document.querySelectorAll('.steps button').forEach(function(b){
   b.setAttribute('aria-pressed',b.getAttribute('data-k')===k?'true':'false');
  });

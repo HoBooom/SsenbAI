@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from matplotlib.patches import Rectangle, FancyArrowPatch
 from PIL import Image
@@ -23,7 +23,8 @@ def render(state):
         return bar_top0 + (l / max_loss) * (bar_top1 - bar_top0)
 
     # header
-    ax.text(6, 6.25, "True class $y=1$  -  all three predicted \"negative\" ($p<0.5$)",
+    ax.text(6, 6.25, L("실제 클래스 $y=1$  —  셋 다 \"음성\"으로 예측 ($p<0.5$)",
+                       "True class $y=1$  -  all three predicted \"negative\" ($p<0.5$)"),
             ha="center", va="center", fontsize=19, color=INK, fontweight="bold")
 
     # baseline
@@ -38,7 +39,7 @@ def render(state):
         ax.add_patch(card)
         ax.text(cx, -0.85, f"$p = {pv:.2f}$", ha="center", va="center",
                 fontsize=23, color=INK, fontweight="bold", zorder=4)
-        ax.text(cx, -1.65, "predicted: negative", ha="center", va="center",
+        ax.text(cx, -1.65, L("예측: 음성", "predicted: negative"), ha="center", va="center",
                 fontsize=15, color=MUTED, zorder=4)
 
         # connector card -> baseline
@@ -58,11 +59,12 @@ def render(state):
                 ha="right", va="center", fontsize=14, color=col, rotation=90, zorder=5)
 
     # left axis hint for loss band
-    ax.text(0.5, 5.15, "loss", ha="left", va="center", fontsize=15, color=MUTED,
+    ax.text(0.5, 5.15, L("손실", "loss"), ha="left", va="center", fontsize=15, color=MUTED,
             fontstyle="italic")
 
     ax.text(6, -2.35,
-            "Same wrong call, but confidence in the wrong answer multiplies the penalty.",
+            L("같은 오답이지만, 틀린 답에 대한 확신이 벌점을 몇 배로 키웁니다.",
+              "Same wrong call, but confidence in the wrong answer multiplies the penalty."),
             ha="center", va="top", fontsize=15, color=MUTED)
 
     p_out = OUT / "frames" / VID / f"{state}.webp"

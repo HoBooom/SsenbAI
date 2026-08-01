@@ -1,5 +1,5 @@
 <!DOCTYPE html><!-- purpose: show that dropping the sensitive column removes only the direct edge while proxy paths (region, job, education) keep leaking group information into the prediction | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Proxy paths — deletion does not stop the leak</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -25,28 +25,28 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .readout{grid-template-columns:repeat(4,1fr)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Select column-removal scenario">
-  <button id="s0" aria-pressed="true">1 · Keep all</button>
-  <button id="s1" aria-pressed="false">2 · Drop sensitive col</button>
-  <button id="s2" aria-pressed="false">3 · Drop region + job</button>
-  <button id="s3" aria-pressed="false">4 · Drop everything</button>
+<div class="steps" role="group" aria-label="열 삭제 시나리오 선택">
+  <button id="s0" aria-pressed="true" data-en="1 · Keep all">1 · 전부 유지</button>
+  <button id="s1" aria-pressed="false" data-en="2 · Drop sensitive col">2 · 민감 열 삭제</button>
+  <button id="s2" aria-pressed="false" data-en="3 · Drop region + job">3 · 지역+직업 삭제</button>
+  <button id="s3" aria-pressed="false" data-en="4 · Drop everything">4 · 전부 삭제</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-accent)"></span>leak path</span>
-  <span><span class="sw" style="background:var(--viz-orange)"></span>ambiguous path (also legit signal)</span>
-  <span><span class="sw" style="background:var(--viz-faint)"></span>removed</span>
+  <span data-en="leak path"><span class="sw" style="background:var(--viz-accent)"></span>누수 경로</span>
+  <span data-en="ambiguous path (also legit signal)"><span class="sw" style="background:var(--viz-orange)"></span>모호한 경로(정당한 신호도 있음)</span>
+  <span data-en="removed"><span class="sw" style="background:var(--viz-faint)"></span>삭제됨</span>
 </div>
 
 <div class="stage">
-  <svg id="viz" viewBox="0 0 700 268" role="img" aria-label="Graph from sensitive attribute through region, job and education proxies to the prediction; edges disappear as columns are dropped"></svg>
+  <svg id="viz" viewBox="0 0 700 268" role="img" aria-label="민감 속성에서 지역·직업·교육 proxy를 거쳐 예측으로 이어지는 그래프입니다. 열을 삭제할수록 경로의 선이 사라집니다."></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">PATHS TO PREDICTION</div><div class="v" id="r-paths">–</div></div>
-  <div class="cell"><div class="k">DIRECT PATH</div><div class="v" id="r-direct">–</div></div>
-  <div class="cell"><div class="k">PROXY PATHS LEFT</div><div class="v" id="r-proxy">–</div></div>
-  <div class="cell"><div class="k">INFO LOSS</div><div class="v" id="r-loss">–</div></div>
+  <div class="cell"><div class="k" data-en="PATHS TO PREDICTION">예측까지 경로</div><div class="v" id="r-paths">–</div></div>
+  <div class="cell"><div class="k" data-en="DIRECT PATH">직접 경로</div><div class="v" id="r-direct">–</div></div>
+  <div class="cell"><div class="k" data-en="PROXY PATHS LEFT">남은 proxy 경로</div><div class="v" id="r-proxy">–</div></div>
+  <div class="cell"><div class="k" data-en="INFO LOSS">정보 손실</div><div class="v" id="r-loss">–</div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -57,19 +57,23 @@ var W={strong:4,med:2.4,weak:1.3};
 var SENS={x:8,y:110,w:104,h:48};
 var PRED={x:576,y:110,w:116,h:48};
 var PROX=[
-  {key:'region',label:'Region',vars:'zip_code',x:296,y:16, w:116,h:44,sIn:'strong',sOut:'med', amb:false},
-  {key:'job',   label:'Job',   vars:'occupation',x:296,y:112,w:116,h:44,sIn:'med',  sOut:'strong',amb:false},
-  {key:'edu',   label:'Education',vars:'education',x:296,y:208,w:116,h:44,sIn:'weak',sOut:'med', amb:true}
+  {key:'region',label:'지역',label_en:'Region',vars:'zip_code',x:296,y:16, w:116,h:44,sIn:'strong',sOut:'med', amb:false},
+  {key:'job',   label:'직업',label_en:'Job',   vars:'occupation',x:296,y:112,w:116,h:44,sIn:'med',  sOut:'strong',amb:false},
+  {key:'edu',   label:'교육',label_en:'Education',vars:'education',x:296,y:208,w:116,h:44,sIn:'weak',sOut:'med', amb:true}
 ];
 var STATES=[
-  {id:'s0',direct:true, region:true, job:true, edu:true, loss:'None',
-   note:'4 paths reach the prediction. The direct edge from race/sex is the obvious one, but three indirect routes run through region, job, and education — line width shows correlation strength.'},
-  {id:'s1',direct:false,region:true, job:true, edu:true, loss:'Low',
-   note:'The sensitive column is gone, yet 3 proxy paths still carry group information into the prediction. Deleting the column removed the label, not the correlation structure — the leak continues.'},
-  {id:'s2',direct:false,region:false,job:false,edu:true, loss:'High',
-   note:'Region and job are dropped too, but education remains: its link back to the sensitive attribute is weak and unclear, while it carries legitimate predictive signal. Whether to keep it is a judgment call, not a delete rule.'},
-  {id:'s3',direct:false,region:false,job:false,edu:false,loss:'Severe',
-   note:'0 paths remain — and most legitimate predictive signal is gone with them. Blanket deletion trades leak risk for severe information loss; measure group impact and manage it instead of deleting blindly.'}
+  {id:'s0',direct:true, region:true, job:true, edu:true, loss:'없음',loss_en:'None',
+   note:'예측에 닿는 경로가 4개입니다. race/sex에서 곧바로 이어지는 직접 경로가 눈에 잘 띄지만, 지역·직업·교육을 거치는 간접 경로가 세 개 더 있습니다. 선 굵기가 상관 강도입니다.',
+   note_en:'4 paths reach the prediction. The direct edge from race/sex is the obvious one, but three indirect routes run through region, job, and education — line width shows correlation strength.'},
+  {id:'s1',direct:false,region:true, job:true, edu:true, loss:'낮음',loss_en:'Low',
+   note:'민감 열은 사라졌지만 proxy 경로 3개가 여전히 집단 정보를 예측으로 실어 보냅니다. 열을 지운 것은 이름을 지운 것이고 상관 구조를 지운 것이 아니어서, 누수는 계속됩니다.',
+   note_en:'The sensitive column is gone, yet 3 proxy paths still carry group information into the prediction. Deleting the column removed the label, not the correlation structure — the leak continues.'},
+  {id:'s2',direct:false,region:false,job:false,edu:true, loss:'높음',loss_en:'High',
+   note:'지역과 직업까지 지웠지만 교육은 남습니다. 민감 속성과의 연결은 약하고 불분명한데, 정당한 예측 신호는 담고 있습니다. 이것을 남길지는 삭제 규칙이 아니라 판단의 문제입니다.',
+   note_en:'Region and job are dropped too, but education remains: its link back to the sensitive attribute is weak and unclear, while it carries legitimate predictive signal. Whether to keep it is a judgment call, not a delete rule.'},
+  {id:'s3',direct:false,region:false,job:false,edu:false,loss:'심각',loss_en:'Severe',
+   note:'경로가 0개로 남았지만, 정당한 예측 신호도 대부분 함께 사라졌습니다. 일괄 삭제는 누수 위험을 심각한 정보 손실과 맞바꿉니다. 무턱대고 지우는 대신 집단별 영향을 측정하고 관리하십시오.',
+   note_en:'0 paths remain — and most legitimate predictive signal is gone with them. Blanket deletion trades leak risk for severe information loss; measure group impact and manage it instead of deleting blindly.'}
 ];
 var cur=0;
 
@@ -87,7 +91,8 @@ function render(){
     stroke:dOn?'var(--viz-accent)':'var(--viz-faint)','stroke-width':dOn?W.strong:1,
     'stroke-dasharray':dOn?'none':'4 4','stroke-opacity':dOn?.85:.6}));
   svg.appendChild(el('text',{x:344,y:126,'text-anchor':'middle','font-size':9.5,'font-weight':700,
-    fill:dOn?'var(--viz-accent)':'var(--viz-muted)'},dOn?'direct (strong)':'direct removed'));
+    'data-en':dOn?'direct (strong)':'direct removed',
+    fill:dOn?'var(--viz-accent)':'var(--viz-muted)'},dOn?'직접 경로(강함)':'직접 경로 삭제'));
 
   // proxy paths
   var proxyLeft=0;
@@ -104,9 +109,9 @@ function render(){
       fill:on?'var(--viz-paper)':'var(--viz-cream)',
       stroke:on?(p.amb?'var(--viz-orange)':'var(--viz-ink)'):'var(--viz-hairline)','stroke-width':1.3}));
     svg.appendChild(el('text',{x:p.x+p.w/2,y:p.y+18,'text-anchor':'middle','font-size':11.5,'font-weight':700,
-      fill:on?'var(--viz-ink)':'var(--viz-muted)'},p.label));
+      'data-en':p.label_en,fill:on?'var(--viz-ink)':'var(--viz-muted)'},p.label));
     svg.appendChild(el('text',{x:p.x+p.w/2,y:p.y+33,'text-anchor':'middle','font-family':'ui-monospace,Menlo,monospace',
-      'font-size':9,fill:'var(--viz-muted)'},on?p.vars:'dropped'));
+      'font-size':9,'data-en':on?p.vars:'dropped',fill:'var(--viz-muted)'},on?p.vars:'삭제됨'));
   }
 
   // sensitive node
@@ -115,7 +120,8 @@ function render(){
     fill:sOn?'var(--viz-paper)':'var(--viz-cream)',stroke:'var(--viz-magenta)','stroke-width':1.4,
     'stroke-dasharray':sOn?'none':'4 3'}));
   svg.appendChild(el('text',{x:SENS.x+SENS.w/2,y:SENS.y+19,'text-anchor':'middle','font-size':10.5,'font-weight':700,
-    fill:'var(--viz-magenta)'},sOn?'Sensitive attr':'Sensitive (hidden)'));
+    'data-en':sOn?'Sensitive attr':'Sensitive (hidden)',
+    fill:'var(--viz-magenta)'},sOn?'민감 속성':'민감 속성(제거)'));
   svg.appendChild(el('text',{x:SENS.x+SENS.w/2,y:SENS.y+34,'text-anchor':'middle','font-family':'ui-monospace,Menlo,monospace',
     'font-size':9,fill:'var(--viz-muted)'},'race / sex'));
 
@@ -123,13 +129,14 @@ function render(){
   svg.appendChild(el('rect',{x:PRED.x,y:PRED.y,width:PRED.w,height:PRED.h,rx:3,
     fill:'var(--viz-primary-soft)',stroke:'var(--viz-primary)','stroke-width':1.4}));
   svg.appendChild(el('text',{x:PRED.x+PRED.w/2,y:PRED.y+19,'text-anchor':'middle','font-size':11.5,'font-weight':700,
-    fill:'var(--viz-primary-deep)'},'Prediction'));
+    'data-en':'Prediction',fill:'var(--viz-primary-deep)'},'예측'));
   svg.appendChild(el('text',{x:PRED.x+PRED.w/2,y:PRED.y+34,'text-anchor':'middle','font-size':9,
     fill:'var(--viz-muted)'},'income > 50K'));
 
   var total=(st.direct?1:0)+proxyLeft;
   document.getElementById('r-paths').textContent=total;
-  document.getElementById('r-direct').textContent=st.direct?'kept':'dropped';
+  // en: st.direct ? 'kept' : 'dropped'
+  document.getElementById('r-direct').textContent=st.direct?'유지':'삭제';
   document.getElementById('r-proxy').textContent=proxyLeft;
   document.getElementById('r-loss').textContent=st.loss;
   document.getElementById('note').textContent=st.note;

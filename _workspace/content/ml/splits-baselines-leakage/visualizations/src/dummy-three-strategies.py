@@ -7,10 +7,14 @@
 most_frequent 예측 리본은 전부 majority(1)로 불변임을 보인다.
 
 디자인: tools/viz/DESIGN.md — 각진(miter)·고대비 굵은 테두리·정사각 셀·볼드·중앙정렬.
-프레임 안 한글 없음(ASCII·숫자·수식만). 16x9 데이터좌표 = 1280x720 고정.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
+16x9 데이터좌표 = 1280x720 고정.
 실행: .venv/bin/python dummy-three-strategies.py  → ../frames/dummy-three-strategies/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -18,7 +22,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, FancyArrow
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -40,9 +47,9 @@ PRED = {
     "uniform":       [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
 }
 LABEL = {
-    "most-frequent": "always predicts majority (1)",
-    "stratified":    "random by train ratio",
-    "uniform":       "uniform random",
+    "most-frequent": L("항상 다수 클래스(1)만 예측", "always predicts majority (1)"),
+    "stratified":    L("학습 데이터 비율에 따른 무작위", "random by train ratio"),
+    "uniform":       L("균등 무작위", "uniform random"),
 }
 
 # 12셀을 x=2..14 중앙배치(셀 폭 1.0)
@@ -70,18 +77,20 @@ def render(state):
     preds = PRED[state]
 
     # 제목
-    ax.text(8, 8.35, "Dummy ignores features", ha="center", va="center",
+    ax.text(8, 8.35, L("Dummy는 특징을 무시합니다", "Dummy ignores features"),
+            ha="center", va="center",
             fontsize=25, color=INK, fontweight="bold")
 
     # "feature values change ->" 화살표 (입력행 위)
-    ax.text(X0 + 0.1, INPUT_Y + CH + 0.55, "feature values change", ha="left",
+    ax.text(X0 + 0.1, INPUT_Y + CH + 0.55, L("특징 값이 바뀝니다",
+                                             "feature values change"), ha="left",
             va="center", fontsize=15, color=ORANGE, fontweight="bold")
     ax.add_patch(FancyArrow(X0 + 4.9, INPUT_Y + CH + 0.55, 2.0, 0.0, width=0.02,
                             head_width=0.22, head_length=0.35, length_includes_head=True,
                             color=ORANGE, zorder=3))
 
     # 입력행 라벨
-    ax.text(X0 - 0.25, INPUT_Y + CH / 2, "input", ha="right", va="center",
+    ax.text(X0 - 0.25, INPUT_Y + CH / 2, L("입력", "input"), ha="right", va="center",
             fontsize=14, color=MUTED, fontweight="bold")
     # 입력 12셀
     for i in range(N):
@@ -89,7 +98,7 @@ def render(state):
         cell(ax, x, INPUT_Y, CW, CH, FEATS[i], CANVAS, INK, INK, 2.4, fs=17)
 
     # 리본 라벨
-    ax.text(X0 - 0.25, RIBBON_Y + CH / 2, "pred", ha="right", va="center",
+    ax.text(X0 - 0.25, RIBBON_Y + CH / 2, L("예측", "pred"), ha="right", va="center",
             fontsize=14, color=MUTED, fontweight="bold")
     # 예측 리본 12셀
     for i in range(N):
@@ -107,7 +116,8 @@ def render(state):
 
     # most-frequent 강조: 불변 노트
     if state == "most-frequent":
-        ax.text(8, 1.15, "ribbon unaffected by feature values",
+        ax.text(8, 1.15, L("특징 값이 바뀌어도 리본은 그대로입니다",
+                           "ribbon unaffected by feature values"),
                 ha="center", va="center", fontsize=15, color=ORANGE,
                 fontweight="bold")
 

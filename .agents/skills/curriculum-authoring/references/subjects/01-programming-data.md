@@ -1,60 +1,38 @@
-# 과목 가이드 ①: 프로그래밍·데이터 for AI (subject.v1 — 2026-07-12 확정)
+# Subject Guide ①: Programming·Data for AI (subject.v1)
 
-> 이 과목 레슨 저작 시 필독. 공통 규격(구현 배열·탭 기준·변형 정책·출력 규격)은 curriculum-authoring SKILL.md §2a와 `docs/content-schema.md`가 정본이며, 본 문서는 과목별 적용 표준이다.
+Read before authoring this subject's lessons. Common specs: SKILL.md §5 + `docs/content-schema.md`. Concept-body standard: `programming-data-track.md`.
 
-## 1. 과목 목표·독자
+## Goal & reader
+Tool foundations for AI — "hands that manipulate data in code." Roadmap stage 1; persona D's first practice contact; prerequisite for every later subject.
 
-AI 학습·실무의 도구 기초 — "데이터를 코드로 다루는 손"을 만든다. 로드맵 1단계(기초). 페르소나 D(진입 탐색형)의 첫 실습 접점이자, 이후 전 과목의 전제.
+## Stack profile
+- Practice: `python` → `numpy` → `pandas` → `sql` → `matplotlib` (staged within the subject).
+- Principle cell (owned): **vectorization/broadcasting — the subject's ONLY principle cell.** View-vs-copy and indexing live inside practice cells.
+- Tabs: **only the vectorization cell** (python loop ↔ numpy array — genuine cell-level 1:1; the comparison IS the goal). Anything else = rejection.
+- Execution fully STATIC.
 
-## 2. 스택 프로파일
+## Cells
+Sequential default. Tools subject → thin principle/practice boundary — **don't manufacture principle cells**. Notebook-flow lesson types + continuity rules: `programming-data-track.md` §7.
 
-| 항목 | 값 |
-|------|-----|
-| 실무 스택 | `python` → `numpy` → `pandas` → `sql` → `matplotlib` (과목 내 단계 진행) |
-| 원리 셀(소유) | **벡터화·브로드캐스팅(① 소유)** — 이 과목의 유일한 원리 셀. 뷰 vs 복사·인덱싱은 실무 셀 안에서 다룬다 |
-| 탭 병기 | **벡터화 셀 1건만 허용** — python 루프 구현 ↔ numpy 배열 구현(셀 단위 1:1 성립: 같은 학습 목표, "루프가 배열 연산이 되는" 비교가 곧 목표). 그 외 탭 금지 |
-| 실행 계층 | 전면 STATIC (전 과목 공통 — REAL 없음) |
+Representative: pandas cleaning-chain assembly (missing → dtype → aggregate order) · SQL assembly (**schema presented as stimulus — schema-less SQL rejected**; JOIN+GROUP BY → result table output) · chart assembly → `image` output (rendered locally, committed) · vectorization tab cell (each tab an independent block problem). SQL dialect-neutral; charts matplotlib only.
 
-## 3. 셀 구성 표준 + 대표 셀
+## Outputs
+table (pandas/SQL) · image (charts — committed .webp/.png + reproduction source) · stream. Reproducibility rules (seed/data fixed, command in notes).
 
-순차 배치 기본. 도구 과목이라 원리/실무 경계가 얇음 — **원리 셀을 억지로 만들지 말 것**(벡터화 하나면 충분, 초과 시 검수 반려).
+## Distractor veins (medium)
+`inplace=True` confusion · SettingWithCopy · LEFT/INNER JOIN swap · pointless pre-aggregation sort · shallow copy corrupting the original.
 
-> **노트북형 흐름 구성(2026-07-19)**: 이 과목의 레슨별 셀 구성 유형(흐름형·공유 스키마형·독립형)과 **노트북 연속성 규칙**(셀 이어붙이면 실행되는 단일 스크립트 + 연속 실행 실측 static_output + markdown 접착 셀)은 [programming-data-track.md](../programming-data-track.md) §7을 따른다.
+## Assessment points
+`code_reading`: chain-result / JOIN-row-count / broadcast-shape prediction. `data_eval_judgment`: drop-vs-impute distorting distributions. `ai_code_verification`: GPT pandas code whose mutation silently doesn't apply.
 
-대표 셀 예시:
-- pandas 정제 체이닝 조립: 결측 처리 → 타입 변환 → 집계 순서 재구성.
-- SQL 쿼리 조립: **stimulus로 테이블 스키마 제시 필수**(스키마 없는 SQL 셀·문항은 반려). JOIN + GROUP BY 블록 배치 → `static_output` = 결과 테이블(table).
-- 시각화 코드 조립 → `static_output` = `image`(차트 결과, 저작자 로컬 렌더 커밋).
-- 벡터화 탭 셀: 루프 버전(python) / 배열 버전(numpy) 각각 독립 블록 문제.
+## Production Lens
+Optional single chapter (pipeline structure reading); fine to omit.
 
-SQL은 방언 중립(표준 SQL). 시각화는 matplotlib만(스택 enum).
+## Graph links
+numpy tensor sense ↔ math (data representation); subject ⑨ references this subject's behavior-log handling.
 
-## 4. 출력 규격
+## Rejection causes
+Forced principle cells · schema-less SQL · unregistered stacks · sourceless image outputs · tab overuse.
 
-table(pandas/SQL 결과), `image`(차트 — .webp/.png 커밋+재현 소스), stream(일반 출력). 전 출력 재현성 규칙 적용(시드·데이터 고정, 재현 커맨드 notes 기록).
-
-## 5. 오답 블록 소재 (medium distractors)
-
-`inplace=True` 혼동, SettingWithCopy 패턴, LEFT/INNER JOIN 뒤바꿈, 집계 전 무의미 정렬, 얕은 복사로 원본 오염.
-
-## 6. 판단 문제(assessment) 포인트
-
-- `code_reading`: 체이닝 결과 예측, JOIN 결과 행 수 예측, 브로드캐스팅 shape 예측.
-- `data_eval_judgment`: 결측 처리 방식(삭제 vs 평균 대치)이 분포를 왜곡하는 경우.
-- `ai_code_verification`: GPT pandas 코드의 조용한 버그(경고 무시하면 값이 안 바뀌는 패턴).
-
-## 7. Production Lens
-
-선택 1챕터: 데이터 파이프라인(수집→정제→저장 구조 읽기). 없어도 됨.
-
-## 8. 개념 그래프 연결
-
-numpy 텐서 감각 → 수학(데이터의 수학적 표현)과 상호 참조. pandas 행동 로그 처리 → ⑨추천 과목이 이 과목을 참조.
-
-## 9. 검수 체크(반려 사유)
-
-억지 원리 셀(벡터화 외 스크래치) · 스키마 없는 SQL · 미등록 스택 · 재현 소스 없는 이미지 출력 · 탭 남용(벡터화 외).
-
-## 10. 시점
-
-**MVP Beta(2026.08) 범위** — MVP 15개 중 ⑧(NumPy와 텐서 감각)·⑨(pandas와 데이터 정제)가 이 과목. SQL·시각화 챕터는 v1 확장.
+## Timing
+MVP Beta (2026.08): ⑧ NumPy·tensor sense, ⑨ pandas·cleaning. SQL/chart chapters are v1.

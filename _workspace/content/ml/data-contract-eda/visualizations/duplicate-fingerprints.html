@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: compare three duplicate fingerprints (all columns, primary key, business event) on the same row pairs to show each lens catches a different kind of duplicate and demands a different action | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Three duplicate fingerprints</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -26,27 +26,27 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .readout{grid-template-columns:repeat(4,1fr)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Fingerprint lens">
-  <button id="l-all" aria-pressed="true" onclick="pick('all')">All-columns hash</button>
-  <button id="l-pk" aria-pressed="false" onclick="pick('pk')">Primary key (trip_id)</button>
-  <button id="l-event" aria-pressed="false" onclick="pick('event')">Event fingerprint (pickup + amount)</button>
+<div class="steps" role="group" aria-label="지문 렌즈">
+  <button id="l-all" aria-pressed="true" onclick="pick('all')" data-en="All-columns hash">모든 열 지문</button>
+  <button id="l-pk" aria-pressed="false" onclick="pick('pk')" data-en="Primary key (trip_id)">기본 키(trip_id)</button>
+  <button id="l-event" aria-pressed="false" onclick="pick('event')" data-en="Event fingerprint (pickup + amount)">업무 사건 지문(pickup+amount)</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-teal)"></span>safe to remove</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>canonical pick needed</span>
-  <span><span class="sw" style="background:var(--viz-muted)"></span>kept as distinct</span>
+  <span><span class="sw" style="background:var(--viz-teal)"></span><span data-en="safe to remove">삭제 가능</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="canonical pick needed">정본 선택 필요</span></span>
+  <span><span class="sw" style="background:var(--viz-muted)"></span><span data-en="kept as distinct">다른 행으로 유지</span></span>
 </div>
 
 <div class="stage">
-  <svg id="tbl" viewBox="0 0 700 232" role="img" aria-label="Three row pairs compared under the selected duplicate fingerprint, with a verdict badge per pair"></svg>
+  <svg id="tbl" viewBox="0 0 700 232" role="img" aria-label="선택한 중복 지문으로 비교한 세 쌍의 행과 쌍별 판정 배지"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">FLAGGED SAME</div><div class="v" id="ro-flag"></div></div>
-  <div class="cell"><div class="k">SAFE REMOVE</div><div class="v" id="ro-rm" style="color:var(--viz-teal)"></div></div>
-  <div class="cell"><div class="k">CANONICAL PICK</div><div class="v" id="ro-conf" style="color:var(--viz-accent)"></div></div>
-  <div class="cell"><div class="k">KEPT DISTINCT</div><div class="v" id="ro-keep"></div></div>
+  <div class="cell"><div class="k" data-en="FLAGGED SAME">같음 판정</div><div class="v" id="ro-flag"></div></div>
+  <div class="cell"><div class="k" data-en="SAFE REMOVE">삭제 가능</div><div class="v" id="ro-rm" style="color:var(--viz-teal)"></div></div>
+  <div class="cell"><div class="k" data-en="CANONICAL PICK">정본 선택</div><div class="v" id="ro-conf" style="color:var(--viz-accent)"></div></div>
+  <div class="cell"><div class="k" data-en="KEPT DISTINCT">다르게 유지</div><div class="v" id="ro-keep"></div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -55,13 +55,13 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 var NS='http://www.w3.org/2000/svg';
 var COLS=['trip_id','pickup','amount','status'];
 var PAIRS=[
-  {id:'P1',label:'exact duplicate',rows:[
+  {id:'P1',label:'정확 중복',label_en:'exact duplicate',rows:[
     {trip_id:'T100',pickup:'08:00',amount:'12.50',status:'paid'},
     {trip_id:'T100',pickup:'08:00',amount:'12.50',status:'paid'}]},
-  {id:'P2',label:'key collision',rows:[
+  {id:'P2',label:'키 충돌',label_en:'key collision',rows:[
     {trip_id:'T200',pickup:'09:00',amount:'20.00',status:'paid'},
     {trip_id:'T200',pickup:'09:00',amount:'20.00',status:'voided'}]},
-  {id:'P3',label:'near duplicate',rows:[
+  {id:'P3',label:'유사 중복',label_en:'near duplicate',rows:[
     {trip_id:'T300',pickup:'10:00',amount:'15.00',status:'paid'},
     {trip_id:'T301',pickup:'10:00',amount:'15.00',status:'paid'}]}
 ];
@@ -70,18 +70,18 @@ function verdict(pair,lens){
   var a=pair.rows[0],b=pair.rows[1];
   var allEq=COLS.every(function(c){return a[c]===b[c];});
   if(lens==='all'){
-    if(allEq)return{same:true,kind:'rm',action:'remove one (byte-identical)'};
-    return{same:false,kind:'keep',action:'kept — hash sees two different rows'};
+    if(allEq)return{same:true,kind:'rm',action:'한 행 삭제(바이트 동일)',action_en:'remove one (byte-identical)'};
+    return{same:false,kind:'keep',action:'유지 — 해시는 다른 두 행으로 봄',action_en:'kept — hash sees two different rows'};
   }
   if(lens==='pk'){
-    if(a.trip_id!==b.trip_id)return{same:false,kind:'keep',action:'kept — different keys'};
-    if(allEq)return{same:true,kind:'rm',action:'remove one (same key, same values)'};
-    return{same:true,kind:'conf',action:'same key, conflicting status — pick canonical'};
+    if(a.trip_id!==b.trip_id)return{same:false,kind:'keep',action:'유지 — 키가 다름',action_en:'kept — different keys'};
+    if(allEq)return{same:true,kind:'rm',action:'한 행 삭제(같은 키, 같은 값)',action_en:'remove one (same key, same values)'};
+    return{same:true,kind:'conf',action:'같은 키, status 충돌 — 정본 선택',action_en:'same key, conflicting status — pick canonical'};
   }
   var sameEvent=(a.pickup===b.pickup&&a.amount===b.amount);
-  if(!sameEvent)return{same:false,kind:'keep',action:'kept — different real-world events'};
-  if(a.status===b.status)return{same:true,kind:'rm',action:'same event re-ingested — remove one'};
-  return{same:true,kind:'conf',action:'same event, conflicting status — pick canonical'};
+  if(!sameEvent)return{same:false,kind:'keep',action:'유지 — 실제로 다른 사건',action_en:'kept — different real-world events'};
+  if(a.status===b.status)return{same:true,kind:'rm',action:'같은 사건 재적재 — 한 행 삭제',action_en:'same event re-ingested — remove one'};
+  return{same:true,kind:'conf',action:'같은 사건, status 충돌 — 정본 선택',action_en:'same event, conflicting status — pick canonical'};
 }
 
 function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
@@ -93,7 +93,7 @@ function render(lens){
   while(svg.firstChild)svg.removeChild(svg.firstChild);
   for(var c=0;c<COLS.length;c++)
     svg.appendChild(el('text',{x:COLX[c],y:14,'font-size':11,'font-weight':700,fill:'var(--viz-muted)','font-family':'ui-monospace,Menlo,monospace'},COLS[c]));
-  svg.appendChild(el('text',{x:412,y:14,'font-size':11,'font-weight':700,fill:'var(--viz-muted)'},'verdict under this lens'));
+  svg.appendChild(el('text',{x:412,y:14,'font-size':11,'font-weight':700,fill:'var(--viz-muted)','data-en':'verdict under this lens'},'이 렌즈에서의 판정'));
 
   var counts={rm:0,conf:0,keep:0},flagged=0;
   var y=24,rowH=26,pairGap=14;
@@ -115,8 +115,10 @@ function render(lens){
     }
     svg.appendChild(el('line',{x1:36,y1:yTop+2,x2:36,y2:yTop+2*rowH-5,stroke:col,'stroke-width':2.5}));
     svg.appendChild(el('rect',{x:406,y:yTop+3,width:284,height:2*rowH-11,rx:3,fill:col,'fill-opacity':.08,stroke:col,'stroke-width':1.2}));
-    svg.appendChild(el('text',{x:416,y:yTop+20,'font-size':11.5,'font-weight':700,fill:col},pr.id+' '+pr.label+' — '+(v.same?'SAME':'DIFFERENT')));
-    svg.appendChild(el('text',{x:416,y:yTop+36,'font-size':11,fill:'var(--viz-ink)'},v.action));
+    // en: pr.id+' '+pr.label_en+' — '+(v.same?'SAME':'DIFFERENT')
+    svg.appendChild(el('text',{x:416,y:yTop+20,'font-size':11.5,'font-weight':700,fill:col,
+      'data-en':pr.id+' '+pr.label_en+' — '+(v.same?'SAME':'DIFFERENT')},pr.id+' '+pr.label+' — '+(v.same?'같음':'다름')));
+    svg.appendChild(el('text',{x:416,y:yTop+36,'font-size':11,fill:'var(--viz-ink)','data-en':v.action_en},v.action));
     y+=2*rowH+pairGap;
   }
 
@@ -126,11 +128,17 @@ function render(lens){
   document.getElementById('ro-keep').textContent=counts.keep;
 
   var notes={
+    all:'모든 열 지문은 바이트까지 같은 P1만 잡아냅니다. P2(같은 운행, status 충돌)와 P3(같은 사건이 새 대체 키로 다시 적재된 경우)는 서로 다른 행처럼 보이므로, 두 중복은 조용히 살아남습니다.',
+    pk:'trip_id를 키로 삼으면 P2도 잡힙니다 — 하지만 표시만으로는 부족합니다. paid와 voided가 충돌하므로 한쪽을 버리기 전에 어느 버전이 정본인지 누군가 결정해야 합니다. P3는 대체 키가 서로 달라 여전히 빠져나갑니다.',
+    event:'업무 사건 지문(pickup + amount)은 셋 다 잡습니다. P1은 삭제 가능, P2는 status 정본 규칙이 필요하고, P3는 같은 실제 운행이 두 번 적재된 것이므로 trip_id가 달라도 삭제해도 됩니다. 더 강한 렌즈지만, 정의하려면 업무 지식이 필요합니다.'
+  };
+  var notes_en={
     all:'The all-columns hash only catches P1, the byte-identical pair. P2 (same trip, conflicting status) and P3 (same event re-ingested under a new surrogate key) look like different rows, so both duplicates silently survive.',
     pk:'Keying on trip_id also catches P2 — but flagging it is not enough: paid and voided conflict, so someone must decide which version is canonical before dropping the other. P3 still escapes because its surrogate keys differ.',
     event:'The business-event fingerprint (pickup + amount) catches all three: P1 removable, P2 needs a canonical status rule, and P3 is the same real trip ingested twice — safe to remove despite different trip_ids. Stronger lens, but it needs domain knowledge to define.'
   };
-  document.getElementById('note').textContent=notes[lens];
+  var noteEl=document.getElementById('note');
+  noteEl.textContent=notes[lens];noteEl.setAttribute('data-en',notes_en[lens]);
 }
 
 function pick(lens){

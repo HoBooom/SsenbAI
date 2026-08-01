@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 import numpy as np
@@ -22,9 +22,9 @@ def render_flat():
 
     c1 = LAB == 1; c0 = LAB == 0
     ax.scatter(PTS[c1, 0], PTS[c1, 1], s=560, facecolor=PRIMARY, edgecolors=INK,
-               linewidths=2, zorder=5, label="class 1")
+               linewidths=2, zorder=5, label=L("클래스 1", "class 1"))
     ax.scatter(PTS[c0, 0], PTS[c0, 1], s=560, facecolor="white", edgecolors=INK,
-               linewidths=2, zorder=5, label="class 0")
+               linewidths=2, zorder=5, label=L("클래스 0", "class 0"))
 
     ax.set_xlim(-0.6, 1.6); ax.set_ylim(-0.6, 1.6); ax.set_aspect("equal")
     ax.set_xlabel("$x_1$", fontsize=18, color=INK)
@@ -33,9 +33,10 @@ def render_flat():
     ax.tick_params(labelsize=15, colors=INK)
     ax.grid(True, color=FAINT, lw=0.9, zorder=0)
     ax.legend(fontsize=15, loc="upper right", framealpha=0.95)
-    ax.set_title("Flat $(x_1,x_2)$ plane: no straight line separates XOR",
+    ax.set_title(L("평평한 $(x_1,x_2)$ 평면: 직선으로는 XOR를 나눌 수 없습니다",
+                   "Flat $(x_1,x_2)$ plane: no straight line separates XOR"),
                  fontsize=20, color=INK, fontweight="bold", pad=12)
-    ax.text(-0.5, 1.42, "in 2D:  not linearly separable",
+    ax.text(-0.5, 1.42, L("2D에서:  선형 분리 불가능", "in 2D:  not linearly separable"),
             fontsize=22, fontweight="bold", color=INK,
             bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=INK, lw=1.6), zorder=8)
 
@@ -69,13 +70,16 @@ def render_lifted():
 
     c1 = LAB == 1; c0 = LAB == 0
     ax.scatter(PTS[c1, 0], PTS[c1, 1], INTER[c1], s=340, facecolor=PRIMARY,
-               edgecolors=INK, linewidths=2, depthshade=False, zorder=6, label="class 1")
+               edgecolors=INK, linewidths=2, depthshade=False, zorder=6,
+               label=L("클래스 1", "class 1"))
     ax.scatter(PTS[c0, 0], PTS[c0, 1], INTER[c0], s=340, facecolor="white",
-               edgecolors=INK, linewidths=2, depthshade=False, zorder=6, label="class 0")
+               edgecolors=INK, linewidths=2, depthshade=False, zorder=6,
+               label=L("클래스 0", "class 0"))
 
     ax.set_xlabel("$x_1$", fontsize=17, color=INK, labelpad=10)
     ax.set_ylabel("$x_2$", fontsize=17, color=INK, labelpad=10)
-    ax.set_zlabel("$x_1 x_2$ (interaction)", fontsize=16, color=INK, labelpad=10)
+    ax.set_zlabel(L("$x_1 x_2$ (상호작용)", "$x_1 x_2$ (interaction)"),
+                  fontsize=16, color=INK, labelpad=10)
     ax.set_xticks([0, 1]); ax.set_yticks([0, 1]); ax.set_zticks([0, 0.5, 1])
     ax.tick_params(labelsize=13, colors=INK)
     ax.set_zlim(0, 1.05)
@@ -83,10 +87,12 @@ def render_lifted():
     ax.legend(fontsize=15, loc="upper left", bbox_to_anchor=(0.02, 0.82),
               framealpha=0.95)
 
-    fig.text(0.5, 0.95, "Lift to $x_1 x_2$: now a plane separates the two classes",
+    fig.text(0.5, 0.95, L("$x_1 x_2$로 올리면: 이제 평면 하나가 두 클래스를 나눕니다",
+                          "Lift to $x_1 x_2$: now a plane separates the two classes"),
              ha="center", va="top", fontsize=20, color=INK, fontweight="bold")
     fig.text(0.04, 0.12,
-             "class 1 below the sheet, class 0 above\n$\\Rightarrow$ linearly separable",
+             L("클래스 1은 면 아래, 클래스 0은 면 위\n$\\Rightarrow$ 선형 분리 가능",
+               "class 1 below the sheet, class 0 above\n$\\Rightarrow$ linearly separable"),
              ha="left", va="bottom", fontsize=15, fontweight="bold", color=INK,
              bbox=dict(boxstyle="round,pad=0.35", fc="white", ec=INK, lw=1.4))
 

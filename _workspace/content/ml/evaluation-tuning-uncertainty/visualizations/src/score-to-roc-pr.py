@@ -6,6 +6,7 @@
 표현: score 내림차순 10건 스트립 + 세로 threshold 선(왼쪽=양성 예측), ROC(FPR,TPR)와
       PR(recall,precision) 미니 패널에 현재 점을 강조, 하단에 세 상태 count·좌표 표.
 출처: scikit-learn ROC·precision-recall guides.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 고정 fixture(score desc, label): .95+ .88+ .80- .72+ .65- .55+ .44- .33- .22- .10-
   (양성 4, 음성 6). 임계값별 counts는 fixture에서 직접 세어 검증·하드코딩.
@@ -14,8 +15,8 @@
 실행: tools/viz/.venv/bin/python score-to-roc-pr.py
 """
 from tableframe import (CANVAS, FAINT, INK, MONO, MUTED, ORANGE, ORANGE_FILL,
-                        PRIMARY, PRIMARY_FILL, Path, Rectangle, canvas, note,
-                        save, table, title)
+                        PRIMARY, PRIMARY_FILL, SANS, L, Path, Rectangle, canvas,
+                        note, save, table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "score-to-roc-pr"
 
@@ -70,7 +71,7 @@ def strip(ax, k):
                                linewidth=lw, zorder=3, joinstyle="miter"))
         ax.text(x + SW / 2, SY0 + SH * 0.62, mark, ha="center", va="center",
                 fontsize=17, color=edge if pred_pos else MUTED,
-                fontfamily=SANS_BOLD, fontweight="bold", zorder=4)
+                fontfamily=SANS, fontweight="bold", zorder=4)
         ax.text(x + SW / 2, SY0 + SH * 0.22, f"{sc:.2f}", ha="center",
                 va="center", fontsize=10.5, color=INK if pred_pos else MUTED,
                 fontfamily=MONO, zorder=4)
@@ -78,11 +79,13 @@ def strip(ax, k):
     ax.plot([tx, tx], [SY0 - 6.5, SY0 + SH + 2.0], color=ORANGE, linewidth=3.0,
             zorder=5)
     ax.text(tx, SY0 - 8.6, "threshold", ha="center", va="center",
-            fontsize=11.5, color=ORANGE, fontfamily=SANS_BOLD, fontweight="bold",
+            fontsize=11.5, color=ORANGE, fontfamily=SANS, fontweight="bold",
             zorder=5)
-    ax.text(cell_x(0), SY0 - 4.6, "predict +  (score >= t)", ha="left",
+    ax.text(cell_x(0), SY0 - 4.6, L("양성 예측 +  (score >= t)", "predict +  (score >= t)"),
+            ha="left",
             va="center", fontsize=11, color=PRIMARY, fontfamily=MONO, zorder=4)
-    ax.text(cell_x(9) + SW, SY0 - 4.6, "predict -", ha="right", va="center",
+    ax.text(cell_x(9) + SW, SY0 - 4.6, L("음성 예측 -", "predict -"), ha="right",
+            va="center",
             fontsize=11, color=MUTED, fontfamily=MONO, zorder=4)
 
 
@@ -102,7 +105,7 @@ def panel(ax, x0, y0, wx, hy, xlabel, ylabel, name, curve, cur, chance):
     ax.text(x0 - 6.6, y0 + hy / 2, ylabel, ha="center", va="center",
             fontsize=11.5, color=INK, fontfamily=MONO, rotation=90, zorder=3)
     ax.text(x0 + wx / 2, y0 + hy + 3.2, name, ha="center", va="center",
-            fontsize=13, color=INK, fontfamily=SANS_BOLD, fontweight="bold",
+            fontsize=13, color=INK, fontfamily=SANS, fontweight="bold",
             zorder=3)
     if chance:
         ax.plot([x0, x0 + wx], [y0, y0 + hy], color=FAINT, linewidth=1.6,
@@ -119,36 +122,37 @@ def panel(ax, x0, y0, wx, hy, xlabel, ylabel, name, curve, cur, chance):
             fontweight="bold", zorder=6)
 
 
-SANS_BOLD = "DejaVu Sans"
-
 
 def draw(state):
     st = STATES[state]
     fig, ax = canvas()
-    title(ax, f"one threshold (t={st['t']}) -> one ROC point AND one PR point")
+    title(ax, L("threshold 하나(t=%s)가 ROC 점 하나와 PR 점 하나를 동시에 만듭니다",
+                "one threshold (t=%s) -> one ROC point AND one PR point") % st["t"])
 
     strip(ax, st["k"])
 
     panel(ax, 9.0, 26.0, 24.0, 37.0, "FPR", "TPR", "ROC", ROC_CURVE,
           st["roc"], chance=True)
-    panel(ax, 45.0, 26.0, 24.0, 37.0, "recall", "precision", "PR", PR_CURVE,
+    panel(ax, 45.0, 26.0, 24.0, 37.0, L("재현율", "recall"), L("정밀도", "precision"),
+          "PR", PR_CURVE,
           st["pr"], chance=False)
 
     # 우측 메시지
-    note(ax, 74.0, 58.0, "reading", MUTED, 13)
+    note(ax, 74.0, 58.0, L("읽는 법", "reading"), MUTED, 13)
     msg = [
-        "move the threshold by",
-        "one score at a time:",
+        L("threshold를 score 하나씩", "move the threshold by"),
+        L("옮겨 봅니다:", "one score at a time:"),
         "",
-        "TPR, FPR, precision",
-        "each move DIFFERENTLY",
-        "on the same step.",
+        L("TPR, FPR, 정밀도가", "TPR, FPR, precision"),
+        L("같은 한 칸에서 각각", "each move DIFFERENTLY"),
+        L("다르게 움직입니다.", "on the same step."),
         "",
-        "ROC and PR are two",
-        "views of ONE cut.",
+        L("ROC와 PR은 하나의 절단을", "ROC and PR are two"),
+        L("바라보는 두 시선입니다.", "views of ONE cut."),
     ]
+    STRONG = {4, 8}   # 강조 줄(언어와 무관하게 같은 줄을 굵게)
     for i, line in enumerate(msg):
-        col = INK if "DIFFERENTLY" in line or "ONE cut" in line else MUTED
+        col = INK if i in STRONG else MUTED
         w = "bold" if col == INK else "normal"
         ax.text(74.0, 52.0 - i * 4.4, line, ha="left", va="center",
                 fontsize=12, color=col, fontfamily=MONO, fontweight=w, zorder=4)

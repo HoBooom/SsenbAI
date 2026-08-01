@@ -7,10 +7,14 @@
 - recent-3: 마지막 3개 fold를 음영, "recent-3 mean = 0.160 (rising)" (ORANGE) + 상승 화살표.
 전체 평균은 괜찮아 보여도 최근 fold가 악화될 수 있음을 대비.
 디자인: tools/viz/DESIGN.md — 각진·고대비 굵은 잉크 테두리·강조 위계·가운데 정렬.
-프레임 안 한글 없음. 1280x720 고정, bbox_inches 미사용.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
+1280x720 고정, bbox_inches 미사용.
 실행: python3 backtest-score-calendar.py  → ../frames/backtest-score-calendar/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -18,7 +22,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -61,8 +68,8 @@ def render(state):
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_facecolor(CANVAS)
 
-    ax.text(8.0, 8.4, "BACKTEST FOLD ERROR", ha="center", va="center",
-            fontsize=23, color=INK, fontweight="bold")
+    ax.text(8.0, 8.4, L("백테스트 fold 오차", "BACKTEST FOLD ERROR"), ha="center",
+            va="center", fontsize=23, color=INK, fontweight="bold")
 
     # 캘린더 셀 + 값
     for i, e in enumerate(SCORES):
@@ -105,15 +112,17 @@ def render(state):
         # 상승 화살표 (F4 -> F6)
         ax.annotate("", xy=(xs[5], ys[5] + 0.25), xytext=(xs[3], ys[3] + 0.25),
                     arrowprops=dict(arrowstyle="-|>", color=ORANGE, lw=3.2), zorder=5)
-        ax.text(8.0, 1.05, "recent-3 mean = 0.160  (rising)", ha="center", va="center",
+        ax.text(8.0, 1.05, L("최근 3개 fold 평균 = 0.160  (상승)",
+                             "recent-3 mean = 0.160  (rising)"),
+                ha="center", va="center",
                 fontsize=20, color=ORANGE, fontweight="bold")
     else:
         # overall 평균선
         ax.plot([X0 - 0.3, cell_x(5) + CW + 0.3], [ey(OVERALL_MEAN), ey(OVERALL_MEAN)],
                 color=PRIMARY, lw=2.4, ls=(0, (5, 3)), zorder=2)
-        ax.text(cell_x(5) + CW + 0.35, ey(OVERALL_MEAN), "mean", ha="left",
+        ax.text(cell_x(5) + CW + 0.35, ey(OVERALL_MEAN), L("평균", "mean"), ha="left",
                 va="center", fontsize=12.5, color=PRIMARY, fontweight="bold")
-        ax.text(8.0, 1.05, "mean = 0.132", ha="center", va="center",
+        ax.text(8.0, 1.05, L("평균 = 0.132", "mean = 0.132"), ha="center", va="center",
                 fontsize=20, color=PRIMARY, fontweight="bold")
 
     ax.set_xlim(0, 16)

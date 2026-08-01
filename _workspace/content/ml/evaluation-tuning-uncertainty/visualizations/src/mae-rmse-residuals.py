@@ -6,14 +6,15 @@
       MAE·RMSE. one-large 상태에서 큰 잔차 배합을 ORANGE로 강조.
 출처: UCI Concrete Compressive Strength (archive.ics.uci.edu/dataset/165).
 결정론: actual·residual만 하드코딩, MAE/RMSE는 파이썬 산식으로 계산(RNG 없음).
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 실행: /Users/hobongs/Desktop/SsenbAI/tools/viz/.venv/bin/python mae-rmse-residuals.py
 """
 import math
 from pathlib import Path
 
-from tableframe import (CANVAS, FAINT, INK, MUTED, ORANGE, ORANGE_FILL,
-                        PRIMARY, PRIMARY_FILL, Rectangle, canvas, note, save,
+from tableframe import (CANVAS, FAINT, INK, MONO, MUTED, ORANGE, ORANGE_FILL,
+                        PRIMARY, PRIMARY_FILL, L, Rectangle, canvas, note, save,
                         table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "mae-rmse-residuals"
@@ -22,9 +23,11 @@ ACTUAL = [40, 55, 30, 48]  # MPa (고정)
 
 STATES = {
     "small-residuals": dict(res=[2, -3, 1, -2], big=None,
-                            title="small-residuals: four small errors, MAE and RMSE close"),
+                            title=L("작은 잔차: 작은 오차 네 개 · MAE와 RMSE가 가깝습니다",
+                                    "small-residuals: four small errors, MAE and RMSE close")),
     "one-large": dict(res=[2, -3, 1, -20], big=3,
-                      title="one-large: one big residual, RMSE jumps far past MAE"),
+                      title=L("큰 잔차 하나: RMSE가 MAE를 훌쩍 넘어 뛰어오릅니다",
+                              "one-large: one big residual, RMSE jumps far past MAE")),
 }
 
 
@@ -39,7 +42,8 @@ def render(state, cfg):
     rmse = math.sqrt(sum(sq) / len(sq))
 
     title(ax, cfg["title"], y=93.0, size=17)
-    note(ax, 50, 85.5, "fixed: actual MPa = [40, 55, 30, 48]; residual = pred - actual",
+    note(ax, 50, 85.5, L("고정: 실측 MPa = [40, 55, 30, 48] · 잔차 = pred - actual",
+                          "fixed: actual MPa = [40, 55, 30, 48]; residual = pred - actual"),
          color=MUTED, size=12.5, ha="center")
 
     # 막대: 배합별 actual / predicted 사각 막대 (왼쪽 영역 x 8..50)
@@ -69,14 +73,16 @@ def render(state, cfg):
                                zorder=3, joinstyle="miter"))
         ax.text(cx + bw + 0.4, base_y - 3.2, "m%d" % (i + 1), ha="center", va="center",
                 fontsize=12.5, color=ORANGE if big_here else INK,
-                fontfamily="DejaVu Sans Mono", fontweight="bold", zorder=4)
+                fontfamily=MONO, fontweight="bold", zorder=4)
     # 범례
-    note(ax, gx0, top_y + 2.5, "left = actual", color=INK, size=11, ha="left")
-    note(ax, gx0 + 18, top_y + 2.5, "right = predicted", color=PRIMARY, size=11,
+    note(ax, gx0, top_y + 2.5, L("왼쪽 = 실측", "left = actual"), color=INK, size=11,
+         ha="left")
+    note(ax, gx0 + 18, top_y + 2.5, L("오른쪽 = 예측", "right = predicted"),
+         color=PRIMARY, size=11,
          ha="left")
 
     # 표 (오른쪽 영역 x 54..98)
-    header = ["mix", "actual", "pred", "|res|", "res^2"]
+    header = [L("배합", "mix"), "actual", "pred", "|res|", "res^2"]
     rows = [["m%d" % (i + 1), str(ACTUAL[i]), str(pred[i]), str(absr[i]), str(sq[i])]
             for i in range(4)]
     style = {}
@@ -84,11 +90,12 @@ def render(state, cfg):
         for c in range(5):
             style[(big, c)] = (ORANGE_FILL, ORANGE, ORANGE, "bold")
     table(ax, 54.0, 74.0, header, rows, col_w=[7, 11, 9, 8, 9], row_h=5.6, fs=12.5,
-          cell_style=style, label="per-mix residual contributions")
+          cell_style=style, label=L("배합별 잔차 기여", "per-mix residual contributions"))
     note(ax, 54, 32.0, "MAE  = %.3f" % mae, color=INK, size=15, ha="left")
     note(ax, 54, 26.0, "RMSE = %.3f" % rmse, color=PRIMARY, size=15, ha="left")
 
-    note(ax, 50, 5.0, "one big residual moves RMSE far more than MAE",
+    note(ax, 50, 5.0, L("큰 잔차 하나는 MAE보다 RMSE를 훨씬 크게 움직입니다",
+                        "one big residual moves RMSE far more than MAE"),
          color=INK, size=14, ha="center")
     save(fig, OUT, state)
 

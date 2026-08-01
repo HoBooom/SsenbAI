@@ -13,8 +13,8 @@ from pathlib import Path
 
 from matplotlib.patches import Rectangle
 
-from tableframe import (FAINT, INK, MUTED, ORANGE, ORANGE_FILL, PRIMARY,
-                        PRIMARY_FILL, canvas, note, save, table, title)
+from tableframe import (FAINT, INK, L, MONO, MUTED, ORANGE, ORANGE_FILL,
+                        PRIMARY, PRIMARY_FILL, canvas, note, save, table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "candidate-count-optimism"
 
@@ -38,7 +38,7 @@ STATES = {
         "scores": [0.812, 0.828, 0.836, 0.845, 0.851, 0.858,
                    0.866, 0.874, 0.883, 0.895, 0.904, 0.915],
         "sel": 0.915,
-        "cloud": "50 candidates (12 shown)",
+        "cloud": L("후보 50개 (12개 표시)", "50 candidates (12 shown)"),
     },
     "n-500": {
         "n": "500",
@@ -46,7 +46,8 @@ STATES = {
                    0.856, 0.862, 0.868, 0.875, 0.882, 0.889, 0.897, 0.905,
                    0.913, 0.922, 0.930, 0.938],
         "sel": 0.938,
-        "cloud": "500 candidates (thinned to 20 shown)",
+        "cloud": L("후보 500개 (20개만 추려 표시)",
+                   "500 candidates (thinned to 20 shown)"),
     },
 }
 
@@ -61,9 +62,12 @@ def sx(score):
 def render(state):
     d = STATES[state]
     fig, ax = canvas()
-    title(ax, "selected max rises with candidate count; true mean is fixed",
+    title(ax, L("후보 수가 늘면 선택된 최고점이 올라갑니다 — 참 평균은 고정입니다",
+                "selected max rises with candidate count; true mean is fixed"),
           y=93.0, size=17)
-    note(ax, 50, 85.8, "fixed: true score = 0.850, noise fixed, seed list fixed",
+    note(ax, 50, 85.8,
+         L("고정: 참 score = 0.850, 노이즈 고정, seed 목록 고정",
+           "fixed: true score = 0.850, noise fixed, seed list fixed"),
          color=MUTED, size=13, ha="center")
 
     # 축선
@@ -72,15 +76,16 @@ def render(state):
         tx = sx(tick)
         ax.plot([tx, tx], [AXIS_Y, AXIS_Y - 1.6], color=INK, lw=1.8, zorder=2)
         note(ax, tx, AXIS_Y - 4.2, f"{tick:.2f}", color=INK, size=12,
-             ha="center", family="DejaVu Sans Mono")
-    note(ax, 50, AXIS_Y - 8.4, "validation score", color=MUTED, size=13,
-         ha="center")
+             ha="center", family=MONO)
+    note(ax, 50, AXIS_Y - 8.4, L("val score", "validation score"), color=MUTED,
+         size=13, ha="center")
 
     # true score 세로선(MUTED)
     tx = sx(TRUE_SCORE)
     ax.plot([tx, tx], [AXIS_Y + 1.0, 74.0], color=MUTED, lw=2.2,
             linestyle=(0, (5, 4)), zorder=3)
-    note(ax, tx, 76.4, "true score 0.850", color=MUTED, size=12.5, ha="center")
+    note(ax, tx, 76.4, L("참 score 0.850", "true score 0.850"), color=MUTED,
+         size=12.5, ha="center")
 
     # 후보 점
     scores = d["scores"]
@@ -102,7 +107,8 @@ def render(state):
     ax.add_patch(Rectangle((selx - 1.7, sely - 1.7), 3.4, 3.4, facecolor=ORANGE_FILL,
                            edgecolor=ORANGE, linewidth=2.6, zorder=6,
                            joinstyle="miter"))
-    note(ax, selx, sely + 4.6, f"selected max {sel:.3f}", color=ORANGE,
+    note(ax, selx, sely + 4.6,
+         L("선택된 최고점 %.3f", "selected max %.3f") % sel, color=ORANGE,
          size=13, ha="center")
 
     if d["cloud"]:
@@ -110,7 +116,9 @@ def render(state):
              weight="normal")
 
     # 표
-    header = ["n candidates", "selected max val", "independent-eval mean"]
+    header = [L("후보 수 n", "n candidates"),
+              L("선택된 최고 val", "selected max val"),
+              L("독립 평가 평균", "independent-eval mean")]
     rows = [
         ["5", "0.882", "0.851"],
         ["50", "0.915", "0.851"],
@@ -125,7 +133,8 @@ def render(state):
           cell_style=style)
 
     note(ax, 50, 4.0,
-         "more candidates -> higher selected peak, same true mean (optimism)",
+         L("후보가 많아질수록 선택된 최고점만 올라갑니다 — 참 평균은 그대로(낙관 편향)",
+           "more candidates -> higher selected peak, same true mean (optimism)"),
          color=INK, size=13, ha="center")
     save(fig, OUT, state)
 

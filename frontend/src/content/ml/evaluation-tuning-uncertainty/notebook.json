@@ -2,25 +2,45 @@
   "schema_version": "notebook.v1",
   "cells": [
     {
+      "id": "nb-metrics-and-business-cost-situation",
+      "type": "markdown",
+      "source": "## 5.1 실습 — 정확도 95% 뒤에 가려진 네 칸을 셉니다\n\n### 상황 — \"그 95%는 몇 명을 붙잡은 숫자입니까\"\n\n통신사 이탈 예측 모델을 맡았습니다. 지난주 보고에서 정확도 **0.95**를 적어 냈고, 담당자가 되물었습니다. \"그래서 이번 달에 몇 명을 붙잡았습니까?\" 답을 못 했습니다. 이번 회의에는 명단 30명을 실제로 돌려 본 결과를 들고 갑니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | Iranian Churn 스타일 단일 스냅샷(교육용 재구성) |\n| 평가 cohort | 100명 — 이번 달 연락 대상 심의 대상자 |\n| 양성 정의 | `1 = 향후 30일 이탈`, 실제 20명 |\n| 모델이 낸 명단 | 30명 |\n| 명단 안의 실제 이탈 | 12명 |\n| 결측 | 없음 |\n| 반복 개체 | 없음(한 행 = 한 고객, 이번 달 스냅샷) |\n\n**요청** — \"정확도 말고, 이 명단이 실제로 무엇을 맞히고 무엇을 놓쳤는지 한 화면에 보여 주세요.\"\n\n숫자는 이미 다 나와 있습니다. 부족한 것은 모델이 아니라 **세는 방법**입니다. 100명은 네 칸으로 빈틈없이 갈라지고, 정확도·정밀도·재현율은 그 네 칸에서 **분모만 바꿔 가며** 계산됩니다. 이 절이 할 일은 그 분모 세 개를 눈으로 갈라 놓는 것입니다.\n\n> 이 실습은 지표 계산 절차를 익히기 위한 교육용 재구성이며 특정 통신사의 실제 성과가 아닙니다.\n"
+    },
+    {
+      "id": "nb-metrics-and-business-cost-approach",
+      "type": "markdown",
+      "source": "### 왜 네 칸부터입니까 — 검토하고 버린 대안\n\n\"정확도 하나면 보고가 끝나는데 왜 네 개를 세느냐\"는 반론이 먼저 나옵니다. 보고 방식 후보를 셋 놓고 견주었습니다.\n\n| 후보 | 하는 일 | 판단 |\n|---|---|---|\n| ① 정확도 한 줄 | `accuracy_score` 하나를 보고 | **버렸습니다.** 20명을 전부 놓친 모델도 0.80이 나옵니다. 이 cohort에서는 \"아무도 이탈 안 함\"이라고만 답해도 0.80입니다 |\n| ② F1 한 줄 | 정밀도·재현율을 하나로 합쳐 보고 | **단독으로는 버렸습니다.** 한쪽 쏠림은 막아 주지만 FP와 FN의 **업무 비용이 같다고 가정**합니다. 헛걸음 한 건과 놓친 고객 한 명이 같은 값일 리 없습니다 |\n| ③ **네 칸 + 분모가 다른 지표 셋**(택함) | count를 먼저 찍고 지표를 그 위에서 계산 | 담당자가 \"몇 명\"을 물으면 count로, \"효율\"을 물으면 정밀도로 답할 수 있습니다 |\n\n②를 버렸다는 말은 F1을 쓰지 말라는 뜻이 아닙니다. F1은 **비용이 대칭일 때의 요약값**이고, 이 문제에서 비용은 대칭이 아닙니다. 그 비대칭에 값을 붙이는 일이 5.2의 주제이고, 이 셀은 그 앞 단계 — **값을 붙일 대상인 count를 확정하는 일** — 을 합니다.\n\n`labels=[0, 1]`을 넘기는 것도 선택입니다. 어떤 달에는 명단이 비거나 양성이 0인 cohort가 들어옵니다. 그때 `confusion_matrix`는 1×1이나 2×2가 아닌 표를 돌려주고, `.ravel()`의 언패킹이 조용히 어긋납니다.\n"
+    },
+    {
+      "id": "nb-metrics-and-business-cost-structure",
+      "type": "markdown",
+      "source": "### 구조 — 지표는 노트북이 아니라 지표 사전에 삽니다\n\n지표 계산을 노트북 셀 안에만 두면, 다음 달 보고서의 '재현율'이 이번 달과 같은 산식인지 아무도 보증하지 못합니다. 실무에서는 **산식과 cohort 정의를 파일로 고정**합니다.\n\n```text\nproject/\n├─ data/snapshots/2026-07.parquet     # 평가 cohort 스냅샷(해시 고정)\n├─ config/\n│   └─ metric_registry.yaml           # 산식·방향·cohort·평균 방식·최소 support·owner\n├─ src/\n│   ├─ cohort.py     # ① label 정의와 horizon 성숙 필터\n│   ├─ metrics.py    # ② 네 칸 → 지표 (이 실습)\n│   └─ report.py     # ③ 표 렌더링\n└─ reports/\n    └─ 2026-07_metrics.csv            # split·support·지표를 한 줄씩\n```\n\n계산 순서도 한 방향입니다.\n\n```text\nsnapshot ──► cohort(label 성숙 확인) ──► score ──► threshold ──► confusion 4칸 ──► 지표\n                                                                      ▲\n                                              지표 이름은 여기서 처음 등장합니다 ─┘\n```\n\n지표 이름이 파이프라인의 **끝**에 있다는 것이 이 절의 그림입니다. 이 실습이 `metrics.py`에 해당하며, 입력은 이미 확정된 `y_true`·`y_pred` 두 배열뿐입니다.\n"
+    },
+    {
+      "id": "nb-metrics-and-business-cost-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 지표 이름보다 데이터 쪽 사실을 먼저 싣습니다\n\n지표 이름은 프롬프트의 마지막에 와도 됩니다. 첫 자리는 **데이터 쪽 사실**이 차지해야 합니다. 유병률과 group·time key가 빠지면 도구는 언제나 행 단위·micro 평균을 가정합니다.\n\n```text\n이탈 예측 평가 cohort 100명(양성 = 향후 30일 이탈, 실제 20명)에 대해\n혼동행렬과 정확도·정밀도·재현율·F1을 계산하는 함수를 작성해 주세요.\n\n데이터 쪽 사실\n- 유병률 0.20, 한 행 = 한 고객(반복 개체 없음), 시간 열 없음\n- group key: customer_id, time key: snapshot_month (이번 cohort는 단일 월)\n\n지켜야 할 것\n- confusion_matrix에 labels=[0, 1]을 명시하고 tn, fp, fn, tp 순으로 언패킹합니다.\n- 분모가 0인 경우의 처리를 명시합니다(zero_division 인자를 그대로 노출).\n- 다중 클래스로 확장할 때 macro/weighted 중 무엇을 쓰는지 인자로 받습니다.\n\n출력\n- 네 count와 각 지표를 별도 필드로 반환합니다(하나의 dict에 뭉치지 않습니다).\n\n하지 말 것\n- 유병률이나 support를 임의로 가정하지 않습니다.\n- 지표 이름만 보고 label 방향(1이 이탈)을 추측하지 않습니다.\n```\n\n마지막 두 줄이 핵심입니다. 이 문장이 없으면 도구는 대개 **양성 label을 0으로 잡은** 코드를 자연스럽게 내놓고, 재현율이 0.6이어야 할 자리에 0.775가 찍힙니다.\n\n### 작업 기록은 이 단계에 만들지 않습니다\n\n이 절이 정한 것은 절차가 아니라 **선언**입니다 — 양성이 1이라는 방향, 지표 넷의 산식, cohort가 100명이라는 범위, 그리고 평균 방식과 최소 support. 선언은 코드가 읽어야 하는 값이라 산문으로 옮겨 적으면 곧 코드와 갈립니다. 그래서 이 단계가 남기는 것은 문서가 아니라 위 구조의 `config/metric_registry.yaml` 한 파일이고, 거기에 심의 서명과 비용 가정이 붙어 정식 계약이 되는 것은 바로 다음 절의 `config/metric_contract.yaml`입니다. 한 절 뒤에 계약 파일이 받을 내용을 지금 문서로 미리 적으면, 이 장은 시작하자마자 같은 선언을 든 파일을 둘 들고 갑니다. 구조 트리에 `docs/` 줄이 없는 것은 그래서입니다.\n\n대신 이 절이 남기는 방어는 아래 실수 표 끝의 `grep` 한 줄입니다. 양성 방향은 문장으로 부탁할 것이 아니라 파일에서 세는 편이 확실합니다.\n\n**아래 셀** — 합의된 네 칸(TP 12 · FP 18 · FN 8 · TN 62)으로 100명을 재구성해 `confusion_matrix(..., labels=[0, 1]).ravel()`로 다시 세고, 그 위에서 정확도·정밀도·재현율·F1을 **분모를 바꿔 가며** 계산해 다섯 줄로 찍습니다."
+    },
+    {
       "id": "ml-11-01-classification-metrics",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "혼동행렬 네 count에서 precision·recall·F1을 계산합니다",
+      "learning_objective": "혼동행렬 네 칸에서 분모가 다른 지표 셋을 계산합니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score\n\ny_true = np.array([1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1])\ny_pred = np.array([1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0])\ntn, fp, fn, tp = confusion_matrix(\n    y_true, y_pred, labels=[0, 1]\n).ravel()\nprint(f\"tn={tn} fp={fp} fn={fn} tp={tp}\")\nprint(f\"precision={precision_score(y_true, y_pred):.3f}\")\nprint(f\"recall={recall_score(y_true, y_pred):.3f}\")\nprint(f\"f1={f1_score(y_true, y_pred):.3f}\")",
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score\n\n# 회의에서 합의한 평가 cohort 100명을 네 칸 count 그대로 재구성합니다.\n# TP 12 · FP 18 · FN 8 · TN 62 — 명단 30명 중 실제 이탈이 12명이었습니다.\ny_true = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])\ny_pred = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])\n\n# labels=[0, 1]을 고정합니다. 생략하면 한쪽 클래스가 비었을 때 표 모양이 바뀌어\n# ravel() 결과의 순서가 조용히 달라집니다.\ntn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()\nprint(f\"tn={tn} fp={fp} fn={fn} tp={tp}\")\n\n# 정확도의 분모는 100명 전체입니다. 다수 클래스만 맞혀도 값이 높게 나옵니다.\nprint(f\"accuracy={(tp + tn) / len(y_true):.3f}\")\n# 정밀도의 분모는 '내가 고른 명단 30명', 재현율의 분모는 '실제 이탈 20명'입니다.\nprint(f\"precision={precision_score(y_true, y_pred):.3f}\")\nprint(f\"recall={recall_score(y_true, y_pred):.3f}\")\n# F1은 둘의 조화평균이라 한쪽이 낮으면 그쪽으로 끌려갑니다.\nprint(f\"f1={f1_score(y_true, y_pred):.3f}\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "labels=[0, 1]"
+                  "answer": "np.repeat([1, 0, 1, 0], [12, 18, 8, 62])"
                 },
                 {
                   "id": "s2",
-                  "answer": ".ravel()"
+                  "answer": "confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()"
                 },
                 {
                   "id": "s3",
@@ -33,268 +53,701 @@
               ],
               "block_split": {
                 "blocks": [
-                  "labels=[0, 1]",
-                  ".ravel()",
+                  "np.repeat([1, 0, 1, 0], [12, 18, 8, 62])",
+                  "confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()",
                   "precision_score(y_true, y_pred)",
                   "recall_score(y_true, y_pred)"
                 ]
               },
-              "static_output": "tn=4 fp=2 fn=2 tp=4\nprecision=0.667\nrecall=0.667\nf1=0.667",
-              "reveal_on_complete": true
+              "static_output": "tn=62 fp=18 fn=8 tp=12\naccuracy=0.740\nprecision=0.400\nrecall=0.600\nf1=0.480",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "실제 \\ 예측",
+                    "예측 양성",
+                    "예측 음성"
+                  ],
+                  "rows": [
+                    [
+                      "실제 양성(20)",
+                      12,
+                      8
+                    ],
+                    [
+                      "실제 음성(80)",
+                      18,
+                      62
+                    ]
+                  ],
+                  "caption": "평가 cohort 100명의 혼동행렬 — 네 칸의 합은 항상 평가 대상 전체입니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "accuracy=0.740\nprecision=0.400\nrecall=0.600\nf1=0.480\n"
+                }
+              ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-metrics-and-business-cost-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 네 칸이 무엇을 세고 있는가\n\n혼동행렬을 읽기 전에, 그 네 칸을 만든 두 줄부터 봅니다.\n\n- `y_true = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])`\n- `y_pred = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])`\n\n두 번째 인자는 두 줄이 **같아야** 하고 첫 번째 인자는 **달라야** 합니다. 같은 100명을 같은 순서로 세워 놓고 정답과 예측만 갈라 붙이는 자리이기 때문입니다. 여기서 두 번째 리스트가 어긋나면 두 배열의 길이는 그대로인데 짝이 어긋나고, 그다음 네 칸은 전부 그럴듯한 값으로 찍힙니다.\n\n**두 번째 위험은 `tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()` 한 줄에 두 개 있습니다.** 하나는 `labels=[0, 1]`이 적혀 있는지 — 이 인자가 없으면 양성이 0인 달에 표가 1×1이 되어 언패킹이 터집니다. 다른 하나는 왼쪽 이름의 **순서**입니다. `ravel()`은 `tn, fp, fn, tp` 순으로 펴지므로, 이 네 이름의 자리가 한 칸이라도 밀리면 정밀도와 재현율이 서로 바뀐 채 계산됩니다. 오류는 나지 않습니다.\n\n**출력에서 잘 끝났음을 말해 주는 것은 첫 줄 `tn=62 fp=18 fn=8 tp=12`를 상황 표와 대조한 세 개의 덧셈입니다.**\n\n- `tp + fp = 12 + 18 = 30` — 상황 표의 **모델이 낸 명단 30명**\n- `tp + fn = 12 + 8 = 20` — 상황 표의 **실제 이탈 20명**\n- 네 칸 합 `= 100` — 평가 cohort 100명\n\n셋이 다 맞으면 세는 방법이 cohort를 빈틈없이 갈랐다는 뜻이고, 하나라도 어긋나면 지표를 계산하기 **전에** 이미 틀린 것입니다.\n\n그다음 볼 값은 `accuracy=0.740`과 `precision=0.400`이 **크게 벌어져 있다**는 사실입니다. 같은 12명을 두고 분모만 100명에서 30명으로 바꿨을 뿐인데 값이 절반 아래로 내려갑니다. 담당자의 질문에 답하는 숫자는 아래쪽 `recall=0.600`입니다 — 실제 이탈 20명 중 12명이고, 이것이 \"몇 명을 붙잡았습니까\"에 대한 답입니다. `f1=0.480`은 여기서 판정에 쓰지 않습니다. 두 값의 조화평균이라 어느 쪽이 낮아서 내려간 값인지 이 줄만 봐서는 알 수 없습니다.\n\n이 절에는 조정할 인자가 없어 `-tuning` 자리를 두지 않았습니다. 셀에 학습되는 모델이 한 줄도 없고, 네 칸을 만드는 `np.repeat([1, 0, 1, 0], [12, 18, 8, 62])`의 숫자는 회의가 확정한 이번 달 집계입니다. 이 숫자를 움직이는 것은 조정이 아니라 다른 달의 표를 세는 일입니다."
+    },
+    {
+      "id": "nb-metrics-and-business-cost-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| label 방향이 뒤집힘 | `pos_label`을 지정하지 않고 문자열 label(`\"churn\"`/`\"stay\"`)을 그대로 사용 | 오류가 나지 않습니다. 재현율만 이상하게 높고, 네 칸의 tp와 tn이 서로 바뀌어 있습니다 |\n| `labels=[0, 1]` 생략 | `confusion_matrix(y_true, y_pred).ravel()` | 양성이 없는 cohort에서 `ValueError: not enough values to unpack (expected 4, got 1)` — 다행히 즉시 터집니다 |\n| 분모 0을 0.0으로 덮기 | `precision_score(..., zero_division=0)`을 기본값처럼 사용 | 명단이 빈 달의 정밀도가 0.0으로 기록되어, \"성능이 나빠졌다\"는 잘못된 추세선이 그려집니다 |\n| 고객당 여러 행을 그대로 셈 | `y_true = df[\"churn\"]` — `df`에 고객당 5행이 그대로 있고 `drop_duplicates(\"customer_id\")`가 없음 | 조용합니다. support가 실제보다 부풀려져 작은 slice의 순위를 단정하게 됩니다 |\n\n첫 줄이 가장 자주 일어나고, 코드로 잡을 수 있는 유일한 줄이기도 합니다.\n\n```bash\ngrep -n \"pos_label\\|labels=\\[\" src/metrics.py   # 양성 방향을 어딘가에서 한 번은 고정했어야 합니다\n```\n\n이 검사는 위 셀의 모범 답안에서 **2건**이 걸립니다 — 주석 한 줄과 실제 호출 한 줄입니다. 걸리는 것이 정상이고, **0건일 때 멈추는** 검사입니다. 반대로 \"`y_true`가 몇 번 나오나\"를 세는 식으로 만들면 정답이 걸려 학습자가 검사를 버리게 됩니다."
+    },
+    {
+      "id": "nb-error-cost-and-metric-contract-situation",
+      "type": "markdown",
+      "source": "## 5.2 실습 — 오류 한 건에 값을 붙이고 넘어갈 수 없는 선을 긋습니다\n\n### 상황 — 담당자의 질문 하나가 남았습니다\n\n5.1에서 네 칸을 세어 갔더니 회의가 한 걸음 더 나갔습니다. \"헛걸음한 연락 한 건과 놓친 고객 한 명 중 무엇이 더 아픕니까?\" 재무팀에서 두 숫자를 받아 왔습니다 — 이탈 한 명의 잔여 계약 가치 **12만 원**, 연락했을 때 마음을 돌리는 비율 **0.25**. 연락 한 건의 발송·상담 원가는 **3천 원**입니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | validation 스냅샷(교육용 재구성) |\n| 행 | 500명 |\n| 양성 | `1 = 향후 30일 이탈`, 유병률 0.186 |\n| 모델 | 이미 학습·잠금 완료. 이 셀에서 재학습하지 않습니다 |\n| 고를 것 | threshold 하나 |\n| 용량 | 연락팀 하루 **100명** |\n| 안전선 | 재현율 **0.75** 이상 |\n\n**요청** — \"비용이 가장 낮은 threshold를 골라 주세요. 다만 우리가 감당할 수 있는 답으로요.\"\n\n두 요구가 한 문장에 들어 있습니다. **최소화할 값 하나**와 **넘어갈 수 없는 선 둘**입니다. 이 셋을 한 점수로 더하면 편해 보이지만, 나중에 \"누가 무엇을 양보했는지\"를 추적할 수 없습니다. 이 절은 셋을 끝까지 갈라 놓은 채로 판정합니다.\n"
+    },
+    {
+      "id": "nb-error-cost-and-metric-contract-approach",
+      "type": "markdown",
+      "source": "### 왜 primary 하나 + guardrail 둘입니까 — 검토하고 버린 대안\n\n| 후보 | 하는 일 | 판단 |\n|---|---|---|\n| ① 가중합 점수 | `0.6×비용 + 0.2×재현율 + 0.2×용량`으로 총점 1등을 고름 | **버렸습니다.** 총점은 **상쇄를 허용**합니다. 비용이 아주 낮으면 재현율이 무너져도 1등이 됩니다. 안전선은 점수가 아니라 조건입니다 |\n| ② 재현율만 최대화 | 놓침이 제일 아프니 재현율을 primary로 | **버렸습니다.** 재현율은 threshold를 0까지 내리면 1.0이 됩니다. 최대화 대상으로 두면 전원 연락이 정답이 됩니다 |\n| ③ **비용을 primary, 재현율·용량을 guardrail**(택함) | 순서는 비용이 정하고, 채택 불가는 따로 선언 | 최소 비용 후보가 막혔을 때 **무엇이 막았는지**가 로그에 남습니다 |\n\n②를 버린 이유가 이 절의 감각입니다. **최대화할 값과 지켜야 할 선은 다른 종류의 문장**입니다. 재현율 0.75는 \"높을수록 좋다\"가 아니라 \"이 아래로는 못 간다\"입니다.\n\nFN 단가를 12만 원이 아니라 **3만 원**으로 잡은 것도 판단입니다. 연락했더라도 네 명 중 세 명은 어차피 떠났습니다. 그 몫은 모델이 놓쳐서 생긴 손실이 아니므로 모델의 계산서에 올리면 과대 계상이 되고, threshold가 필요 이상으로 내려가 연락팀이 감당하지 못할 명단이 나옵니다.\n"
+    },
+    {
+      "id": "nb-error-cost-and-metric-contract-structure",
+      "type": "markdown",
+      "source": "### 구조 — 계약은 코드가 아니라 파일입니다\n\n비용과 guardrail이 코드 안 상수로만 있으면, 석 달 뒤 \"이 0.75는 누가 정했나\"에 답할 수 없습니다. 계약을 파일로 올리고 코드는 그 파일을 읽기만 합니다.\n\n```text\nproject/\n├─ config/\n│   ├─ metric_contract.yaml     # primary·guardrail·비용·용량·owner·승인일\n│   └─ cost_scenarios.yaml      # 비용이 불확실할 때의 범위와 시나리오\n├─ src/\n│   ├─ cost.py            # ① 비용식 (이 실습)\n│   └─ select_policy.py   # ② threshold 후보 판정 (5.3에서 이어집니다)\n└─ artifacts/\n    └─ policy_2026-07.json      # 확정된 threshold + 그때의 비용 가정 + 데이터 해시\n```\n\n계약 파일의 최소 형태는 이렇습니다.\n\n```yaml\nprimary: expected_cost          # 방향: 낮을수록 좋음\nguardrails:\n  - {name: recall, min: 0.75}\n  - {name: contacts, max: 100}\n  - {name: slice_recall, min: 0.65, slices: [urban, new_customer]}\ncost:\n  fp: 3000                      # 발송 + 상담\n  fn: {value_lost: 120000, p_save: 0.25}   # 곱한 값 30000을 씁니다\nselected_on: validation         # threshold를 고른 데이터\ntest_access: {count: 0, allowed_for: [final_report]}\n```\n\n`fn`을 곱셈 결과가 아니라 **두 항으로 적어 둔 것**이 요점입니다. 나중에 개입 성공률이 0.25에서 0.15로 바뀌면 어느 항이 흔들렸는지 바로 보입니다. 이 실습이 `cost.py`에 해당합니다.\n"
+    },
+    {
+      "id": "nb-error-cost-and-metric-contract-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 업무 입력과 제약 입력을 갈라서 싣습니다\n\n이 프롬프트는 입력을 두 덩어리로 나눠 싣습니다 — 업무 쪽과 제약 쪽입니다. 출력 스키마도 같은 선을 따라 갈라서 받습니다. 한 덩어리로 받으면 threshold를 어디서 골랐는지가 사라집니다.\n\n```text\n이탈 연락 정책의 threshold 후보를 판정하는 코드를 작성해 주세요.\n\n업무 쪽 입력\n- 사용 목적: 이번 달 연락 명단 확정 / action: 리텐션 아웃바운드 콜\n- 예측 시점: 매월 1일 스냅샷, label horizon 30일\n\n제약 쪽 입력\n- FP 단가 3,000원(범위 2,000~5,000), FN 단가 = 120,000 x p_save(0.15~0.35)\n- 연락 용량 100건/일, 최소 재현율 0.75\n\n출력 스키마 (각각 별도 필드로)\n- primary_metric: 이름과 값\n- guardrails: 항목별 통과 여부와 실제 값\n- selected_on: threshold 선택에 쓴 데이터 이름\n- test_access: 접근 횟수와 허용 용도\n\n하지 말 것\n- 비용 값을 임의로 만들어 내지 않습니다. 주어진 범위 밖 숫자가 필요하면 질문으로 되돌립니다.\n- test 점수를 선택 입력으로 받지 않습니다.\n```\n\n마지막 줄이 이 프롬프트의 안전장치입니다. 비용을 모른 채 생성된 \"합리적으로 보이는 단가\"는 검토를 통과하기 가장 쉬운 오류입니다. **AI가 업무 비용을 스스로 지어냈다면 그 산출물은 검토 단계에서 차단**합니다.\n\n### 기록은 `.md`가 아니라 계약 파일이 집니다\n\n이 단계의 결정은 문장으로 옮길 필요가 없습니다. 결정 자체가 이미 **파일 한 장의 모양**을 하고 있기 때문입니다. FN 단가를 곱셈 결과 `30000`이 아니라 `{value_lost: 120000, p_save: 0.25}` 두 항으로 적어 두면 \"왜 3만 원인가\"가 설명이 아니라 **읽히는 값**이 되고, 개입 성공률 추정이 0.25에서 0.15로 바뀐 날 어느 항이 흔들렸는지도 같은 줄에서 보입니다. 그래서 이 절은 `docs/*.md`를 따로 만들지 않습니다. 대신 정하는 것은 threshold 하나를 확정할 때 **무엇이 그 값과 같은 파일에 실려야 하는가**입니다.\n\n```yaml\n# artifacts/policy_2026-07.json 이 반드시 함께 실어야 하는 것\npolicy:\n  threshold: 0.55\n  rule: \">=\"                     # 동률 규칙 — 서빙 코드와 같은 함수를 씁니다\ndata:\n  snapshot: data/snapshots/2026-07.parquet\n  sha256: 9f2c...                # 데이터가 바뀌면 정책도 재심의 대상입니다\nmetric_contract:\n  version: 3                     # config/metric_contract.yaml의 버전\n  cost: {fp: 3000, fn: {value_lost: 120000, p_save: 0.25}}\nselection:\n  selected_on: validation\n  candidate_grid: [0.40, 0.50, 0.55, 0.60, 0.70]   # 사후 확장 금지\ntest_access:\n  count: 0\napproved_by: [모델 담당, 리텐션 담당]\n```\n\n정책 값·데이터 해시·계약 버전·선택 이력이 **같은 파일 안에** 있다는 것이 요점입니다. 데이터 해시와 지표 계약 버전이 정책과 따로 놀면, 반년 뒤 \"그때 그 0.55는 무엇을 전제한 값이었나\"에 답할 수 없습니다.\n\n이 파일이 있어도 사람이 반드시 봐야 하는 것은 둘 남습니다 — **비용 가정이 바뀌었는데 `version`이 그대로인 경우**, 그리고 **AI 도구가 산출한 비용 값에 출처가 없는 경우**. 둘 다 형식이 아니라 값의 타당성이라 서명이 필요하고, 서명 전까지는 승인하지 않습니다.\n\n**아래 셀** — 잠긴 모델의 validation 500명 확률에 threshold 다섯 개(0.40~0.70)를 걸어 연락량·재현율·비용을 한 줄씩 찍고, 재현율 0.75와 용량 100명을 비용에 더하지 않고 따로 판정해 `blocked` 목록으로 남깁니다."
     },
     {
       "id": "ml-11-01-cost-metric",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "threshold 후보를 FP·FN 단위 비용으로 비교합니다",
+      "learning_objective": "primary 비용과 guardrail 둘을 갈라 놓은 채로 threshold 후보를 판정합니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 0, 1, 0, 1])\nprobability = np.array([0.92, 0.83, 0.76, 0.68, 0.61,\n                        0.55, 0.44, 0.31, 0.20, 0.10])\nfor threshold in (0.3, 0.5, 0.7):\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(\n        y_true, prediction, labels=[0, 1]\n    ).ravel()\n    cost = fp * 2 + fn * 7\n    print(\n        f\"threshold={threshold:.1f} fp={fp} fn={fn} cost={cost}\"\n    )",
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix, recall_score\n\n# validation 500명의 이탈 확률입니다. 모델은 이미 잠겨 있고 여기서 고르는 것은 정책뿐입니다.\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\n\n# FN 단가는 잃는 값 전액이 아닙니다. '연락했다면 붙잡았을 확률'까지 곱한 값입니다.\n# 전액을 쓰면 FN이 실제보다 비싸 보여 threshold가 필요 이상으로 내려갑니다.\nvalue_lost, save_rate = 120_000, 0.25\ncost_fn = int(value_lost * save_rate)\ncost_fp = 3_000\nprint(f\"prevalence={y_true.mean():.3f} cost_fn={cost_fn:,} cost_fp={cost_fp:,}\")\n\nfor threshold in (0.40, 0.50, 0.55, 0.60, 0.70):\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    # primary는 비용 하나, guardrail은 재현율 0.75와 연락량 100명입니다.\n    # 셋을 한 점수로 더하지 않고 따로 판정해야 '무엇이 막았는지'가 기록에 남습니다.\n    cost = fp * cost_fp + fn * cost_fn\n    recall = recall_score(y_true, prediction)\n    blocked = [\n        name\n        for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))\n        if not ok\n    ]\n    print(\n        f\"t={threshold:.2f} contacts={prediction.sum():3d} recall={recall:.3f} \"\n        f\"cost={cost:>9,} blocked={blocked}\"\n    )",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "(0.3, 0.5, 0.7)"
+                  "answer": "cost_fn = int(value_lost * save_rate)"
                 },
                 {
                   "id": "s2",
-                  "answer": "probability >= threshold"
+                  "answer": "(probability >= threshold).astype(int)"
                 },
                 {
                   "id": "s3",
-                  "answer": "fp * 2"
+                  "answer": "cost = fp * cost_fp + fn * cost_fn"
                 },
                 {
                   "id": "s4",
-                  "answer": "fn * 7"
+                  "answer": "(\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100)"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "(0.3, 0.5, 0.7)",
-                  "probability >= threshold",
-                  "fp * 2",
-                  "fn * 7"
+                  "cost_fn = int(value_lost * save_rate)",
+                  "(probability >= threshold).astype(int)",
+                  "cost = fp * cost_fp + fn * cost_fn",
+                  "(\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100)"
                 ]
               },
-              "static_output": "threshold=0.3 fp=4 fn=1 cost=15\nthreshold=0.5 fp=3 fn=2 cost=20\nthreshold=0.7 fp=1 fn=3 cost=23",
-              "reveal_on_complete": true
+              "static_output": "prevalence=0.186 cost_fn=30,000 cost_fp=3,000\nt=0.40 contacts=190 recall=1.000 cost=  291,000 blocked=['capacity']\nt=0.50 contacts=112 recall=1.000 cost=   57,000 blocked=['capacity']\nt=0.55 contacts= 99 recall=0.946 cost=  183,000 blocked=[]\nt=0.60 contacts= 80 recall=0.849 cost=  423,000 blocked=[]\nt=0.70 contacts= 50 recall=0.538 cost=1,290,000 blocked=['recall']",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "name": "stdout",
+                  "text": "prevalence=0.186 cost_fn=30,000 cost_fp=3,000"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "t",
+                    "contacts",
+                    "recall",
+                    "cost(원)",
+                    "blocked"
+                  ],
+                  "rows": [
+                    [
+                      0.4,
+                      190,
+                      1.0,
+                      291000,
+                      "capacity"
+                    ],
+                    [
+                      0.5,
+                      112,
+                      1.0,
+                      57000,
+                      "capacity"
+                    ],
+                    [
+                      0.55,
+                      99,
+                      0.946,
+                      183000,
+                      "-"
+                    ],
+                    [
+                      0.6,
+                      80,
+                      0.849,
+                      423000,
+                      "-"
+                    ],
+                    [
+                      0.7,
+                      50,
+                      0.538,
+                      1290000,
+                      "recall"
+                    ]
+                  ],
+                  "dtypes": [
+                    "float64",
+                    "int64",
+                    "float64",
+                    "int64",
+                    "object"
+                  ],
+                  "caption": "비용이 가장 낮은 t=0.50은 용량에서 막힙니다. 통과한 후보 중 최소는 t=0.55입니다."
+                }
+              ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-error-cost-and-metric-contract-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 곱셈 기호 하나와, blocked 목록\n\n이 셀의 사고는 기호 하나에서 시작합니다 — `cost_fn = int(value_lost * save_rate)`의 곱셈입니다. 여기가 `cost_fn = value_lost`가 되면 FN이 실제보다 네 배 비싸지고 최적 threshold가 아래로 끌려 내려갑니다. 그 사고는 오류를 내지 않고 **더 촘촘한 명단**이라는 그럴듯한 결과로 나타납니다. 출력 첫 줄의 `cost_fn=30,000`이 그 곱셈이 실제로 일어났다는 증거이고, `120,000`이 찍혀 있다면 이 셀은 이미 다른 문제를 풀고 있는 것입니다.\n\n**두 번째 위험은 비용과 guardrail을 만드는 세 줄이 서로 섞이지 않는가입니다.**\n\n- `cost = fp * cost_fp + fn * cost_fn`\n- `blocked = [name for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100)) if not ok]`\n\n`cost` 줄에는 재현율도 용량도 등장하지 않아야 합니다. 여기에 `+ 100_000 * max(0, 0.75 - recall)` 같은 벌점 항이 한 번 붙으면 코드는 짧아지고 결과는 여전히 예쁘게 정렬되지만, 차단 사유가 사라져 나중에 \"그때 무엇이 막았나\"에 답할 수 없습니다. 그리고 `prediction.sum() <= 100`의 왼쪽이 `.sum()`인지 `.mean()`인지 봅니다 — 용량은 비율이 아니라 건수이고, `.mean()`으로 쓰면 모집단이 커진 달에 명단이 조용히 두 배가 됩니다.\n\n**출력에서 계약이 실제로 작동했음을 말해 주는 것은 `t=0.50` 줄과 `t=0.55` 줄의 대비입니다.**\n\n- `t=0.50 contacts=112 recall=1.000 cost=   57,000 blocked=['capacity']`\n- `t=0.55 contacts= 99 recall=0.946 cost=  183,000 blocked=[]`\n\n비용이 가장 낮은 행이 채택되지 **못한** 행입니다. 57,000원짜리 후보가 용량 100명을 12명 넘겨 막혔고, 실제로 고를 수 있는 것은 세 배 비싼 183,000원짜리입니다. 이 두 줄이 갈라져 있다는 사실이 primary와 guardrail을 따로 둔 이유 전부입니다. 한 점수로 합쳤다면 화면에는 `0.50`만 남았을 것입니다.\n\n`blocked` 열이 **끝까지 비지 않는다**는 것도 함께 봅니다. 맨 위 `t=0.40`은 `['capacity']`로, 맨 아래 `t=0.70`은 `['recall']`로 서로 다른 이유에 막혔습니다. 두 안전선이 각각 한 번씩 실제로 걸렸다는 뜻이고, 아무도 걸리지 않는 guardrail은 선언만 있고 집행이 없는 상태입니다. 반대로 `t=0.40 recall=1.000`은 재현율을 최대화 대상으로 뒀다면 이 행이 1등이 됐으리라는 것을 보여 줍니다 — 190명에게 연락해서 얻은 1.000입니다.\n\n이 절에도 `-tuning` 자리를 두지 않았습니다. 조정할 수 있어 보이는 값이 셋인데 셋 다 탐색할 대상이 아닙니다. `for threshold in (0.40, 0.50, 0.55, 0.60, 0.70)`은 이 셀이 **이미** 다섯 설정을 나란히 찍고 있는 자리라 같은 비교를 아래에 한 번 더 만들 이유가 없고, `value_lost, save_rate = 120_000, 0.25`와 `cost_fp = 3_000`은 비용표에서 내려온 서명값이며, guardrail의 `0.75`와 `100`은 팀이 약속한 한도입니다. 계약을 조정하는 것은 튜닝이 아니라 재협상입니다."
+    },
+    {
+      "id": "nb-error-cost-and-metric-contract-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| FN 단가에 손실 전액 | `cost_fn = 120_000` (곱셈이 없음) | 최적 threshold가 0.3 아래로 내려가고 연락 명단이 용량의 두세 배가 됩니다 |\n| guardrail을 비용에 합침 | `cost + 100_000 * max(0, 0.75 - recall)` 같은 벌점 항 | 재현율 0.60짜리 후보가 \"비용이 아주 낮아서\" 1등이 됩니다. 차단 사유가 로그에 남지 않습니다 |\n| 용량을 비율로 씀 | `prediction.mean() <= 0.2` | 모집단이 커진 달에 조용히 명단이 두 배가 됩니다. 용량은 비율이 아니라 **건수**입니다 |\n| 비용 상수를 셀 안에 둠 | `3_000`, `0.25`가 노트북에만 존재 | 오류는 안 납니다. 다음 달 재현이 안 되고, 가정이 바뀐 시점을 아무도 지목하지 못합니다 |\n\n두 번째 줄이 가장 유혹적입니다. 벌점 항 하나면 코드가 짧아지기 때문입니다. 그래서 검사도 **차단 사유가 기록되는지**를 봅니다.\n\n```python\nassert set(result[\"guardrails\"]) == {\"recall\", \"contacts\"}   # 항목이 통째로 사라지지 않았는가\nassert all(k in result for k in (\"primary_metric\", \"selected_on\", \"test_access\"))\n```\n\n두 줄은 `src/cost.py`가 dict를 돌려줄 때의 형태입니다. 위 셀은 같은 계약을 `print`로 보여 주는 노트북 버전이고, 확인하는 성질은 같습니다 — **`blocked`가 빈 행에서도 판정 항목 자체는 사라지지 않습니다.** 통과한 후보의 근거가 남지 않으면 나중에 \"그때 재현율은 얼마였나\"에 답할 수 없습니다."
+    },
+    {
+      "id": "nb-threshold-cost-curves-situation",
+      "type": "markdown",
+      "source": "## 5.3 실습 — threshold 격자를 끝까지 훑어 보고 실행 가능한 자리를 고릅니다\n\n### 상황 — 계약은 섰는데 값이 아직 없습니다\n\n5.2에서 계약을 확정했습니다 — primary는 비용, guardrail은 재현율 0.75와 연락량 100명. 이제 **그 계약을 만족하는 threshold 값 하나**를 실제로 집어야 합니다. 그런데 팀에서 두 가지 보고가 올라왔습니다. 첫째, 서빙 코드는 `>` 를 쓰고 오프라인 스크립트는 `>=` 를 씁니다. 둘째, 모델이 트리 계열이라 **같은 점수를 받은 고객이 무더기로** 있습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 5.2와 같은 validation 스냅샷 500명 |\n| 양성 | 유병률 0.186 (93명) |\n| score | 모델 출력 확률. 서빙 로그에는 소수 둘째 자리로 반올림되어 적립니다 |\n| 후보 격자 | 0.35 ~ 0.80, 0.05 간격 (사전 등록) |\n| 비용 | FP 3,000원 · FN 30,000원 |\n| 용량 | 100명 |\n\n**요청** — \"threshold 하나를 정해 주세요. 그리고 그 값이 왜 최저점이 아닌지도 같이 적어 주세요.\"\n\n아래 두 셀이 이 요청을 반씩 나눠 답합니다 — **첫 셀**이 값 하나를 집는 쪽, **둘째 셀**이 왜 그 값이 최저점이 아닌지 쪽입니다.\n"
+    },
+    {
+      "id": "nb-threshold-cost-curves-approach",
+      "type": "markdown",
+      "source": "### 왜 격자를 훑습니까 — 검토하고 버린 대안\n\nthreshold 하나를 정하는 방법은 여럿입니다.\n\n| 후보 | 하는 일 | 판단 |\n|---|---|---|\n| ① 0.5 고정 | 확률이니 절반에서 자름 | **버렸습니다.** 0.5는 손실이 대칭이고 유병률이 0.5일 때의 값입니다. 여기서는 둘 다 아닙니다 |\n| ② 비용 함수를 미분해 해석적으로 | 최적 threshold를 식으로 유도 | **버렸습니다.** 유도된 값은 **확률이 잘 보정돼 있을 때만** 맞습니다. 보정 검사는 5.8에서야 합니다. 그 전에 식을 믿으면 순서가 뒤집힙니다 |\n| ③ **사전 등록한 격자를 전수 훑기**(택함) | 후보마다 count·비용·실행 가능성을 표로 남김 | 곡선의 모양과 **막힌 이유**가 함께 남습니다. 재현도 쉽습니다 |\n\n③에서 \"사전 등록\"이 조건입니다. 결과를 보고 격자를 넓히면 같은 validation을 여러 번 훑는 셈이 되어, 그 표본에 맞춰진 threshold가 나옵니다.\n\n그래서 격자가 5.2의 `policy_2026-07.json`에 적힌 `[0.40, 0.50, 0.55, 0.60, 0.70]`과 다르다는 점을 먼저 밝혀 둡니다. 그 파일은 **지난 정책이 확정될 때 등록됐던 격자의 기록**이고, 이번 절은 정책을 다시 여는 자리라 격자를 **다시 등록했습니다** — 양끝을 0.35와 0.80까지 넓혀 0.05 간격으로 훑습니다. 두 셀이 함께 금지한 것은 *결과를 본 뒤에* 넓히는 일이지, 재심의 때 넓힌 격자를 새로 등록하는 일이 아닙니다. 넓힌 격자는 실습 전에 위 표에 적혀 있고, 넓힌 뒤에도 답은 0.55로 같습니다 — 새로 붙인 0.35·0.75·0.80 어디에도 최저점이 없다는 것이 그 증거입니다.\n\n동률을 일부러 만들어 보는 것도 선택입니다. 원본 확률에는 소수점이 길게 붙어 있어 `>=` 와 `>` 의 차이가 거의 보이지 않습니다. 그런데 **운영 로그는 대개 반올림된 값을 적립니다.** 첫 셀은 그 반올림된 세계에서 규칙 한 글자가 명단 몇 명을 옮기는지 셉니다.\n"
+    },
+    {
+      "id": "nb-threshold-cost-curves-structure",
+      "type": "markdown",
+      "source": "### 구조 — 동률 규칙은 한 곳에만 존재해야 합니다\n\n이 절에서 가장 비싼 사고는 곡선이 아니라 **같은 논리를 두 곳에 쓴 것**에서 납니다. 그래서 구조의 목표는 하나입니다 — 오프라인 평가와 서빙이 **같은 함수**를 호출하게 만드는 것.\n\n```text\nproject/\n├─ src/\n│   ├─ policy.py          # ★ apply_threshold(score, t) — 오프라인·서빙이 공유\n│   ├─ sweep.py           # ① 격자 훑기 + 비용 곡선 (이 실습)\n│   └─ serve.py           # ② 실시간 채점 — policy.apply_threshold만 부릅니다\n├─ artifacts/\n│   └─ policy_2026-07.json\n├─ reports/\n│   ├─ cost_curve.csv          # t, contacts, fp, fn, cost, feasible\n│   └─ tie_audit.txt           # 경계에 동률이 몇 건 걸렸는가\n└─ docs/decisions/\n    └─ threshold-policy.md     # 이 절이 남기는 작업 기록\n```\n\n```text\nscore ──► policy.apply_threshold(>=) ──┬──► sweep.py  (오프라인 곡선)\n                                       └──► serve.py  (실제 명단)\n                    같은 함수 하나 ─────┘\n```\n\n이 화살표가 갈라지는 지점이 딱 한 곳이라는 것이 요점입니다. `serve.py` 안에 `score > t`를 다시 쓰는 순간, 보고서의 재현율과 실제 명단이 조용히 어긋나고 원인을 찾는 데 며칠이 걸립니다.\n"
+    },
+    {
+      "id": "nb-threshold-cost-curves-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 값 하나가 아니라 구조화된 표로 받습니다\n\n여기서 바꿔야 할 것은 요구가 아니라 **받는 형식**입니다. 출력을 구조화해서 받습니다. \"최적값은 0.55입니다\" 한 줄로 받으면 무엇이 막혔는지가 사라집니다.\n\n```text\n확률 score와 label이 있는 validation 500행에서 threshold 정책을 고르는 코드를 작성해 주세요.\n\n정의\n- label 방향: 1 = 향후 30일 이탈 / horizon 30일 / action: 아웃바운드 콜\n- 동률 규칙: score >= t (서빙과 동일한 함수를 재사용)\n\n제약\n- FP 3,000원 / FN 30,000원(= 120,000 x 0.25), 연락 용량 100건\n- 성숙 label cutoff: horizon 30일이 지난 cohort만 채점 대상\n- 보호 대상 slice: urban, new_customer (각 재현율 0.65 이상)\n\n출력 (구조화)\n- threshold 격자 / 각 후보의 혼동 count / 비용 / 실행 가능 여부 / 선택 근거\n- 재검토 trigger: 유병률·용량·개입 성공률이 얼마나 움직이면 다시 고르는지\n\n하지 말 것\n- test score를 입력으로 받지 않습니다.\n- 격자를 결과를 보고 넓히지 않습니다.\n```\n\n`재검토 trigger`를 **출력에 포함시키라고 적은 것**이 이 프롬프트의 특징입니다. threshold는 한 번 정하고 끝나는 값이 아니라 버전 관리되는 정책이고, 언제 다시 볼지를 정하지 않으면 석 달 뒤 명단이 두 배로 늘어난 이유를 아무도 설명하지 못합니다.\n\n### 이 단계가 남기는 작업 기록\n\n정책 artifact는 **이번 달의 값**을 적습니다 — `threshold`, `rule`, 격자. 그런데 다음 사람이 이 저장소에서 되돌리기 쉬운 것은 값이 아니라 **값을 고른 방식**입니다. 지난 정책의 격자가 다섯 개였는데 이번 표에는 열 개가 적혀 있으면, 결과를 보고 넓힌 것으로 읽기 딱 좋습니다. `docs/decisions/threshold-policy.md`가 그 오해를 막습니다. 다섯 항목 중 무게는 **고르지 않은 것과 하지 말아야 할 것**에 실립니다 — 이 절의 사고는 전부 글자 한 개와 줄 하나에서 나기 때문입니다.\n\n```markdown\n# 이탈 연락 threshold 정책 — 2026-07-31\n\n## 상황\n- validation 스냅샷 500명. 유병률 0.186(양성 93명). 모델은 잠겨 있고 이 단계에서 재학습하지 않습니다.\n- 서빙 로그의 score 는 소수 둘째 자리로 반올림되어 적립니다. 동률 규칙은 그 반올림된\n  세계에서 확인했고, 비용 곡선은 원본 확률로 훑었습니다 — 두 세계가 갈린 채로 남아 있습니다.\n- 서빙 코드는 `>`, 오프라인 스크립트는 `>=` 를 쓰고 있었습니다. 이것이 이 단계를 연 이유입니다.\n\n## 실험 과정\n1. 격자를 훑기 **전에** 등록 — 0.35~0.80, 0.05 간격. 이 순서를 지켰다는 사실만이\n   뒤의 전수 훑기를 정당하게 만듭니다.\n2. 반올림된 score 로 t=0.45·0.55·0.65 의 네 칸과 합(sum=500) 확인\n3. t=0.55 의 동률 행 수를 세고 `>=` 와 `>` 의 연락량을 나란히 출력 → 차이가 동률 수와 같음\n4. 격자 전체를 훑어 전역 최소와 실행 가능 최소를 분리해 각각 기록\n5. 간격을 0.001 까지 줄여 후보를 461개로 늘려 재확인 → 배포되는 값은 그대로\n\n## 후보에 있던 것\n0.5 고정 / 비용식을 미분해 해석적으로 유도 / 사전 등록 격자 전수 훑기\n\n## 고른 것과 그 이유\n- 사전 등록 격자 전수 훑기. 곡선의 모양과 **막힌 이유**가 한 표에 함께 남습니다.\n- 해석적 유도를 접은 것은 식이 틀려서가 아니라 순서 때문입니다. 그 값은 확률이 잘 보정돼\n  있을 때만 맞는데, 보정 검사는 5.8 에서야 합니다. 보정을 먼저 끝내는 프로젝트라면 다시 엽니다.\n- 치르는 값: 채택한 값은 전역 최소보다 세 배 비쌉니다. 그 차액을 심의에 그대로 들고 갑니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **부등호를 src/policy.py 밖에서 다시 쓰지 않습니다.** sweep.py 와 serve.py 가 각각 부등호를\n  가진 순간 보고서 재현율과 실제 운영 재현율이 갈리고, 모델은 멀쩡하므로 원인을 찾는 데 며칠이\n  걸립니다. 두 파일은 apply_threshold(score, t) 하나만 부릅니다.\n- **골든 fixture 에는 경계에 정확히 걸린 동률 행을 반드시 넣습니다.** 동률이 없는 fixture 는\n  >= 와 > 를 구분하지 못해, 정작 잡아야 할 사고를 통과시킵니다.\n- **비용 최소를 그대로 배포하지 않습니다.** 실행 가능한 후보 안에서만 최소를 고르고, 실행\n  가능한 후보가 하나도 없으면 값을 고르지 말고 용량·비용 가정을 재심의로 되돌립니다.\n- **결과를 본 뒤 격자를 넓히지 않습니다.** 재심의 때 새 격자를 등록하는 것과 다릅니다.\n  구분은 \"실습 전에 적혀 있었는가\" 하나뿐입니다.\n- 정책을 다시 여는 조건도 여기 적습니다 — 유병률이 상대 20% 이상 움직였을 때, 개입 성공률\n  추정이 바뀌었을 때, 용량이 바뀌었을 때. 최소 관찰 기간 2주·승인 owner·되돌릴 값을 함께\n  적어 두어야 하루 튄 숫자에 정책이 끌려가지 않습니다.\n```\n\n이 문서가 정하지 못하는 것도 분명합니다. **반올림된 세계와 원본 확률 중 무엇이 정본인가**는 여기서 답이 나오지 않습니다. 서빙 로그의 적재 형식을 바꿀 수 있는지는 데이터 플랫폼 쪽 사정이고, 그 답이 나오면 이 문서의 상황 항목이 먼저 바뀝니다.\n\n**아래 셀** — 같은 500명 점수를 소수 둘째 자리로 반올림해 동률을 만든 뒤 t=0.45·0.55·0.65에서 네 칸과 합을 찍고, 마지막 세 줄에서 0.55에 걸린 동률 행 수와 `>=`·`>` 두 규칙의 연락량, 그리고 반올림 전 원본 점수의 연락량을 나란히 출력합니다."
     },
     {
       "id": "ml-11-02-threshold-confusion",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "threshold별 혼동행렬 count 변화를 관찰합니다",
+      "learning_objective": "threshold와 동률 규칙이 네 칸과 명단 크기를 어떻게 옮기는지 셉니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0])\nprobability = np.array([0.95, 0.88, 0.82, 0.74, 0.66, 0.59,\n                        0.52, 0.43, 0.35, 0.28, 0.16, 0.07])\nfor threshold in (0.25, 0.50, 0.75):\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(\n        y_true, prediction, labels=[0, 1]\n    ).ravel()\n    print(\n        f\"t={threshold:.2f} tn={tn} fp={fp} fn={fn} \"\n        f\"tp={tp} positive={prediction.sum()}\"\n    )",
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\n# 5.2와 같은 validation 500명입니다. 모델도 점수도 그대로 두고 threshold만 옮깁니다.\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\n\n# 트리 계열 모델은 같은 점수를 여러 행에 그대로 줍니다.\n# 소수 둘째 자리에서 끊어 그 상황을 만들어 두고 동률 규칙까지 함께 봅니다.\nscore = np.round(probability, 2)\n\nfor threshold in (0.45, 0.55, 0.65):\n    prediction = (score >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    # 네 칸은 평가 대상 전체를 빈틈없이 나눕니다 — 합이 500이 아니면 cohort가 샌 것입니다.\n    print(\n        f\"t={threshold:.2f} tn={tn:3d} fp={fp:3d} fn={fn:3d} tp={tp:3d} \"\n        f\"sum={tn + fp + fn + tp} contacts={int(prediction.sum())}\"\n    )\n\n# 오프라인 평가는 >=, 서빙은 > 로 쓰면 보고서와 실제 명단이 조용히 어긋납니다.\ntied = int((score == 0.55).sum())\nprint(f\"tie at 0.55: {tied} rows\")\nprint(f\">= rule: {int((score >= 0.55).sum())} contacts | > rule: {int((score > 0.55).sum())} contacts\")\n# 반올림 전 원본 점수에는 동률이 거의 없어 이 차이가 보이지 않습니다(다음 셀은 원본을 씁니다).\nprint(f\"raw score at 0.55: {int((probability >= 0.55).sum())} contacts\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "(0.25, 0.50, 0.75)"
+                  "answer": "score = np.round(probability, 2)"
                 },
                 {
                   "id": "s2",
-                  "answer": "probability >= threshold"
+                  "answer": "(score >= threshold).astype(int)"
                 },
                 {
                   "id": "s3",
-                  "answer": "labels=[0, 1]"
+                  "answer": "confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()"
                 },
                 {
                   "id": "s4",
-                  "answer": "prediction.sum()"
+                  "answer": "tied = int((score == 0.55).sum())"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "(0.25, 0.50, 0.75)",
-                  "probability >= threshold",
-                  "labels=[0, 1]",
-                  "prediction.sum()"
+                  "score = np.round(probability, 2)",
+                  "(score >= threshold).astype(int)",
+                  "confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()",
+                  "tied = int((score == 0.55).sum())"
                 ]
               },
-              "static_output": "t=0.25 tn=2 fp=5 fn=0 tp=5 positive=10\nt=0.50 tn=3 fp=4 fn=2 tp=3 positive=7\nt=0.75 tn=6 fp=1 fn=3 tp=2 positive=3",
-              "reveal_on_complete": true
+              "static_output": "t=0.45 tn=358 fp= 49 fn=  0 tp= 93 sum=500 contacts=142\nt=0.55 tn=395 fp= 12 fn=  2 tp= 91 sum=500 contacts=103\nt=0.65 tn=407 fp=  0 fn= 23 tp= 70 sum=500 contacts=70\ntie at 0.55: 7 rows\n>= rule: 103 contacts | > rule: 96 contacts\nraw score at 0.55: 99 contacts",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "t",
+                    "tn",
+                    "fp",
+                    "fn",
+                    "tp",
+                    "sum",
+                    "contacts"
+                  ],
+                  "rows": [
+                    [
+                      0.45,
+                      358,
+                      49,
+                      0,
+                      93,
+                      500,
+                      142
+                    ],
+                    [
+                      0.55,
+                      395,
+                      12,
+                      2,
+                      91,
+                      500,
+                      103
+                    ],
+                    [
+                      0.65,
+                      407,
+                      0,
+                      23,
+                      70,
+                      500,
+                      70
+                    ]
+                  ],
+                  "dtypes": [
+                    "float64",
+                    "int64",
+                    "int64",
+                    "int64",
+                    "int64",
+                    "int64",
+                    "int64"
+                  ],
+                  "caption": "threshold를 올리면 FP는 줄고 FN은 늡니다. 네 칸의 합은 언제나 500입니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "tie at 0.55: 7 rows\n>= rule: 103 contacts | > rule: 96 contacts\nraw score at 0.55: 99 contacts\n"
+                }
+              ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-threshold-cost-curves-md-tie-to-curve",
+      "type": "markdown",
+      "source": "### 세 자리에서 격자 전체로 넘어갑니다\n\n위 셀에서 네 칸은 제 일을 했습니다 — t를 0.45에서 0.65로 올리는 동안 FP는 49건에서 0건으로 줄고 FN은 0건에서 23건으로 늘었습니다. 동률에도 값이 붙었습니다. 0.55에 걸린 7행 때문에 `>=`는 103명, `>`는 96명이었습니다.\n\n그런데 세 자리로는 요청에 답할 수 없습니다. 이 셋 중 용량 100명을 지키는 것은 t=0.65(70명) 하나이고, 0.55는 세 명 차이로 넘습니다. 그러면서도 **비용이 어디서 가장 낮은지**는 아직 한 번도 계산하지 않았습니다.\n\n다음 셀은 같은 500명 fixture를 그대로 쓰되 반올림을 걷어 냅니다 — 위 셀 마지막 줄의 `raw score at 0.55: 99 contacts`가 다음 셀 t=0.55 행의 연락량입니다. 격자 0.35~0.80을 전수로 훑어 비용 곡선을 그리고, 전역 최소와 **실행 가능한 최소**를 갈라 표시합니다.\n\n**아래 셀** — 격자 0.35~0.80을 0.05 간격으로 전수 훑어 후보마다 연락량과 비용을 한 줄씩 찍고, 마지막 두 줄에서 전역 최소와 실행 가능한 최소를 갈라 출력합니다. 곡선 그림에는 용량 초과 구간을 색으로 칠하고 두 최소점을 따로 표시합니다."
     },
     {
       "id": "ml-11-02-cost-curve",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "비용 곡선에서 최소점을 찾습니다",
+      "learning_objective": "비용 곡선에서 전역 최소와 실행 가능한 최소를 갈라 놓습니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0])\nprobability = np.array([0.95, 0.88, 0.82, 0.74, 0.66, 0.59,\n                        0.52, 0.43, 0.35, 0.28, 0.16, 0.07])\nrows = []\nfor threshold in np.arange(0.1, 1.0, 0.1):\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(\n        y_true, prediction, labels=[0, 1]\n    ).ravel()\n    cost = 3 * fp + 8 * fn\n    rows.append((round(float(threshold), 1), int(cost), int(fp), int(fn)))\nfor threshold, cost, fp, fn in rows:\n    print(f\"t={threshold:.1f} cost={cost} fp={fp} fn={fn}\")\nprint(\"best:\", min(rows, key=lambda row: (row[1], row[0])))",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom sklearn.metrics import confusion_matrix\n\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\ncost_fn, cost_fp, capacity = 30_000, 3_000, 100\n\n# threshold 후보 격자는 실험 '전에' 등록합니다. 결과를 보고 격자를 넓히면\n# 같은 validation을 여러 번 훑는 셈이 되어 그 표본에 맞춰집니다.\ngrid = np.round(np.arange(0.35, 0.81, 0.05), 2)\nrows = []\nfor threshold in grid:\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    rows.append((float(threshold), int(prediction.sum()), int(fp * cost_fp + fn * cost_fn)))\n\nthresholds = np.array([row[0] for row in rows])\ncontacts = np.array([row[1] for row in rows])\ncosts = np.array([row[2] for row in rows])\n\n# 전역 최소와 '실행 가능한 최소'는 다른 자리에 있고, 배포하는 것은 뒤쪽입니다.\nfeasible = contacts <= capacity\nglobal_best = int(np.argmin(costs))\nfeasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])\nfor threshold, contact, cost in rows:\n    print(f\"t={threshold:.2f} contacts={contact:3d} cost={cost:>9,}\")\nprint(f\"global min : t={thresholds[global_best]:.2f} cost={costs[global_best]:,} contacts={contacts[global_best]}\")\nprint(f\"feasible   : t={thresholds[feasible_best]:.2f} cost={costs[feasible_best]:,} contacts={contacts[feasible_best]}\")\n\nfig, ax = plt.subplots(figsize=(6.4, 3.6))\nax.axvspan(thresholds.min(), thresholds[feasible].min(), color=\"tab:red\", alpha=0.10,\n           label=f\"contacts > {capacity} (infeasible)\")\nax.plot(thresholds, costs, marker=\"o\", color=\"tab:blue\")\nax.scatter([thresholds[global_best]], [costs[global_best]], s=110, facecolors=\"none\",\n           edgecolors=\"tab:red\", linewidths=2, zorder=3, label=\"global min\")\nax.scatter([thresholds[feasible_best]], [costs[feasible_best]], s=110, color=\"tab:green\",\n           zorder=3, label=\"feasible min\")\nax.set_xlabel(\"threshold\")\nax.set_ylabel(\"total cost (KRW)\")\nax.legend(fontsize=8)\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "np.arange(0.1, 1.0, 0.1)"
+                  "answer": "grid = np.round(np.arange(0.35, 0.81, 0.05), 2)"
                 },
                 {
                   "id": "s2",
-                  "answer": "cost = 3 * fp + 8 * fn"
+                  "answer": "rows.append((float(threshold), int(prediction.sum()), int(fp * cost_fp + fn * cost_fn)))"
                 },
                 {
                   "id": "s3",
-                  "answer": "rows.append((round(float(threshold), 1), int(cost), int(fp), int(fn)))"
+                  "answer": "feasible = contacts <= capacity"
                 },
                 {
                   "id": "s4",
-                  "answer": "min(rows, key=lambda row: (row[1], row[0]))"
+                  "answer": "feasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "np.arange(0.1, 1.0, 0.1)",
-                  "cost = 3 * fp + 8 * fn",
-                  "rows.append((round(float(threshold), 1), int(cost), int(fp), int(fn)))",
-                  "min(rows, key=lambda row: (row[1], row[0]))"
+                  "grid = np.round(np.arange(0.35, 0.81, 0.05), 2)",
+                  "rows.append((float(threshold), int(prediction.sum()), int(fp * cost_fp + fn * cost_fn)))",
+                  "feasible = contacts <= capacity",
+                  "feasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])"
                 ]
               },
-              "static_output": "t=0.1 cost=18 fp=6 fn=0\nt=0.2 cost=15 fp=5 fn=0\nt=0.3 cost=23 fp=5 fn=1\nt=0.4 cost=20 fp=4 fn=1\nt=0.5 cost=28 fp=4 fn=2\nt=0.6 cost=22 fp=2 fn=2\nt=0.7 cost=30 fp=2 fn=3\nt=0.8 cost=27 fp=1 fn=3\nt=0.9 cost=32 fp=0 fn=4\nbest: (0.2, 15, 5, 0)",
-              "reveal_on_complete": true
+              "static_output": "t=0.35 contacts=239 cost=  438,000\nt=0.40 contacts=190 cost=  291,000\nt=0.45 contacts=140 cost=  141,000\nt=0.50 contacts=112 cost=   57,000\nt=0.55 contacts= 99 cost=  183,000\nt=0.60 contacts= 80 cost=  423,000\nt=0.65 contacts= 68 cost=  750,000\nt=0.70 contacts= 50 cost=1,290,000\nt=0.75 contacts= 32 cost=1,830,000\nt=0.80 contacts= 24 cost=2,070,000\nglobal min : t=0.50 cost=57,000 contacts=112\nfeasible   : t=0.55 cost=183,000 contacts=99\n[matplotlib figure] threshold 0.35~0.80의 비용 곡선. 왼쪽 0.35~0.55 구간이 연분홍으로 칠해져 연락량 100명 초과(실행 불가)임을 표시하고, 곡선의 전역 최소인 t=0.50(57,000원)은 그 안쪽에 빨간 테두리 원으로, 실행 가능한 최소인 t=0.55(183,000원)는 경계 바로 오른쪽에 초록 점으로 찍혀 있습니다.",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "t",
+                    "contacts",
+                    "cost(원)",
+                    "feasible"
+                  ],
+                  "rows": [
+                    [
+                      0.35,
+                      239,
+                      438000,
+                      false
+                    ],
+                    [
+                      0.4,
+                      190,
+                      291000,
+                      false
+                    ],
+                    [
+                      0.45,
+                      140,
+                      141000,
+                      false
+                    ],
+                    [
+                      0.5,
+                      112,
+                      57000,
+                      false
+                    ],
+                    [
+                      0.55,
+                      99,
+                      183000,
+                      true
+                    ],
+                    [
+                      0.6,
+                      80,
+                      423000,
+                      true
+                    ],
+                    [
+                      0.65,
+                      68,
+                      750000,
+                      true
+                    ],
+                    [
+                      0.7,
+                      50,
+                      1290000,
+                      true
+                    ],
+                    [
+                      0.75,
+                      32,
+                      1830000,
+                      true
+                    ],
+                    [
+                      0.8,
+                      24,
+                      2070000,
+                      true
+                    ]
+                  ],
+                  "dtypes": [
+                    "float64",
+                    "int64",
+                    "int64",
+                    "bool"
+                  ],
+                  "caption": "사전 등록한 격자 10개. feasible 열이 False인 구간은 연락량이 100명을 넘습니다."
+                },
+                {
+                  "type": "stream",
+                  "name": "stdout",
+                  "text": "global min : t=0.50 cost=57,000 contacts=112\nfeasible   : t=0.55 cost=183,000 contacts=99"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-11-02-cost-curve/sklearn-1.webp",
+                  "alt": "threshold별 총비용 꺾은선 그래프입니다. 가로축은 threshold 0.35에서 0.80, 세로축은 총비용(원)입니다. 비용은 t=0.35에서 438,000원으로 시작해 t=0.50에서 57,000원까지 내려갔다가 t=0.80의 2,070,000원까지 가파르게 올라갑니다. t=0.35부터 0.55 직전까지는 연락량이 100명을 넘어 실행 불가 영역으로 연분홍 음영이 칠해져 있고, 전역 최소점 t=0.50은 그 음영 안에 빨간 테두리 원으로, 실행 가능한 최소점 t=0.55는 음영 바깥에 초록 점으로 표시돼 있습니다.",
+                  "width": 1280,
+                  "height": 720,
+                  "source": "src/ml-11-02-cost-curve.py",
+                  "caption": "곡선의 바닥(t=0.50)은 연락량 112명이라 쓸 수 없고, 배포하는 것은 경계 오른쪽의 t=0.55입니다."
+                }
+              ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-threshold-cost-curves-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 반올림된 세계에서 세고 있는가\n\n실습 ①의 첫 확인은 `score = np.round(probability, 2)`가 **어디에 있는가**입니다. threshold 비교보다 위여야 합니다. 아래로 내려가면 비교는 원본 확률로 이뤄지고 동률은 거의 사라져, 이 셀이 보여 주려던 사고가 화면에서 지워집니다. 반대로 운영 로그가 반올림된 값을 적립하는데 평가만 원본으로 하면 보고서와 실제 명단이 갈립니다 — 어느 세계에서 세는지를 정하는 줄입니다.\n\n그다음은 `prediction = (score >= threshold).astype(int)`의 부등호 자체입니다. 이 셀은 교육용이라 `>=`와 `>`를 한 화면에서 대놓고 비교하지만, 저장소 코드에서 이 글자가 두 파일에 각각 존재하면 그것이 곧 사고입니다.\n\n**출력에서 잘 끝났음을 말해 주는 첫 값은 세 줄 모두에 찍힌 `sum=500`입니다.** threshold를 어디로 옮겨도 네 칸의 합은 평가 대상 전체여야 합니다. 이 값이 500보다 작으면 결측이나 필터가 cohort를 갉아먹은 것이고, 그 상태의 재현율은 어느 모집단의 값인지 알 수 없습니다.\n\n**판정을 내려 주는 것은 마지막 세 줄의 뺄셈입니다.**\n\n- `tie at 0.55: 7 rows`\n- `>= rule: 103 contacts | > rule: 96 contacts`\n\n`103 - 96 = 7`이고, 이 7이 바로 윗줄의 동률 행 수와 **정확히 같습니다.** 부등호 한 글자가 옮기는 사람 수가 딱 이만큼이라는 뜻입니다. 두 숫자가 어긋난다면 동률을 센 배열과 명단을 만든 배열이 다른 것입니다. 마지막 `raw score at 0.55: 99 contacts`는 반올림 전 세계의 값이라 위 두 값과 견주지 않습니다 — 다음 셀의 t=0.55 행으로 이어지는 숫자입니다.\n\n**실습 ②에서 위험을 지는 줄은 `feasible_best`를 뽑는 한 줄입니다.**\n\n- `feasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])`\n\n인덱싱이 두 번 겹쳐 있는 것이 이 줄의 전부입니다. `costs[feasible]`로 먼저 실행 가능한 후보만 남기고, `np.flatnonzero(feasible)`로 그 안의 위치를 원래 격자 위치로 되돌립니다. 여기서 `np.argmin(costs)`로 줄여 쓰면 코드는 한 줄 짧아지고 결과는 전역 최소가 되어, 배포 첫날 용량을 넘긴 명단이 나옵니다. 바로 윗줄 `feasible = contacts <= capacity`의 부등호 방향도 함께 봅니다.\n\n**출력에서 판정을 내려 주는 것은 마지막 두 줄이 서로 다르다는 사실입니다.**\n\n- `global min : t=0.50 cost=57,000 contacts=112`\n- `feasible   : t=0.55 cost=183,000 contacts=99`\n\n두 줄이 같은 값이면 필터가 아무 일도 하지 않은 것이라 검사 자체가 성립하지 않습니다. 여기서는 `contacts=112`가 용량 100을 넘겨 전역 최소가 잘렸고, 실제로 배포되는 것은 세 배 비싼 아래쪽입니다. 요청의 뒷부분 — \"그 값이 왜 최저점이 아닌지\" — 에 대한 답이 이 두 줄의 차이 그 자체입니다.\n\n그림에서는 빨간 테두리 원(전역 최소)이 **연분홍 구간 안쪽**에, 초록 점(실행 가능한 최소)이 그 경계 바로 **오른쪽**에 있는지만 봅니다. 초록 점이 분홍 안으로 들어가 있으면 용량 마스크가 뒤집힌 것입니다.\n\n이 절에는 `-tuning` 자리를 두지 않았고, 후보를 실제로 돌려 본 뒤에 그렇게 정했습니다. 유일한 후보는 격자 간격 — `grid = np.round(np.arange(0.35, 0.81, 0.05), 2)`의 `0.05` — 이었는데, 같은 데이터에서 간격을 `0.001`까지 줄여 후보를 10개에서 461개로 늘려도 실제로 배포되는 값은 `feasible   : t=0.55 cost=183,000 contacts=99` 그대로였습니다. 움직인 것은 용량에 막혀 쓸 수 없는 전역 최소뿐입니다(0.50 → 0.504). 게다가 결과를 본 뒤 격자를 다시 짜는 것은 바로 이 셀의 주석이 하지 말라고 적어 둔 행동입니다. threshold 자체는 이 절이 절차를 갖춰 **고르는 대상**이지 탐색으로 최적값을 찾는 인자가 아니고, `cost_fn, cost_fp, capacity = 30_000, 3_000, 100`은 업무가 서명한 값입니다."
+    },
+    {
+      "id": "nb-threshold-cost-curves-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 오프라인과 서빙의 부등호가 다름 | `sweep.py`에 `>=`, `serve.py`에 `>` | 보고서 재현율 0.80, 실제 운영 0.74. 모델은 멀쩡한데 숫자가 안 맞습니다 |\n| 곡선의 최저점을 그대로 배포 | `best = min(rows, key=lambda r: r.cost)` — 용량 필터 없음 | 첫날 명단이 112명. 12명은 아무도 연락하지 않고 다음 날로 밀립니다 |\n| 격자를 결과 보고 확장 | `np.arange(0.35, 0.81, 0.05)` 뒤에 `+ [0.53, 0.54]`가 붙어 있음 | 점수가 조금 좋아집니다. 그 이득은 배포 후 사라집니다 |\n| 미성숙 label을 음성으로 셈 | `sweep(snapshot)` — `snapshot = df[df.snapshot_month <= cutoff]` 필터가 없음 | 유병률이 낮게, 정밀도가 낮게 나오고 그 값을 보고 threshold를 잘못 올립니다 |\n\n첫 줄은 코드로 잡을 수 있습니다.\n\n```bash\ngrep -rn \"score *[><]=\\? *\" src/ --include=*.py | grep -v \"src/policy.py\"\n```\n\n**0건이어야 통과**입니다. 위 두 셀의 모범 답안은 노트북 한 칸 안에서 비교를 직접 보여 주는 교육용이라 부등호가 그대로 보이지만, 저장소 코드에서는 그 부등호가 `policy.py` 한 파일 밖으로 나가면 안 됩니다. 검사 대상이 노트북이 아니라 `src/`라는 점이 이 명령의 요점입니다."
+    },
+    {
+      "id": "nb-roc-pr-lift-situation",
+      "type": "markdown",
+      "source": "## 5.5 실습 — threshold를 정하기 전에 후보의 순위 능력을 견줍니다\n\n### 상황 — 후보가 셋인데 정책은 아직 없습니다\n\n다음 분기 모델을 다시 고르게 되었습니다. 후보가 셋이고, 이번에는 **threshold를 아직 정하지 않은 상태**에서 \"어느 모델이 위험한 고객을 더 앞줄에 세우는가\"만 먼저 답해야 합니다. 담당자가 조건을 하나 더 붙였습니다 — 이번 캠페인은 예산이 줄어 **상위 5%에만** 연락합니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 불균형 cohort(교육용 재구성) 2,000행 → test 800행 |\n| 양성 | 유병률 **0.055** (44명), 음성 756명 |\n| 특징 | 수치형 8개(정보성 4 + 중복 1) |\n| 모델 | 표준화 + 로지스틱 회귀 파이프라인 |\n| 운영 구간 | 상위 5% — 실제로 쓰이는 것은 이 구간의 순위뿐입니다 |\n| 동률 | score 동률 시 고객 ID 오름차순(사전 확정) |\n\n**요청** — \"AUC 말고, 우리가 실제로 연락할 구간에서 이 모델이 무엇을 해 주는지 알려 주세요.\"\n\n아래 두 셀이 나눠 답합니다 — 먼저 곡선으로 전 구간을 견주고, 그다음 우리가 실제로 쓰는 상위 5%만 확대합니다.\n"
+    },
+    {
+      "id": "nb-roc-pr-lift-approach",
+      "type": "markdown",
+      "source": "### 왜 곡선 두 개와 top-k입니까 — 검토하고 버린 대안\n\n| 후보 | 하는 일 | 판단 |\n|---|---|---|\n| ① ROC-AUC 하나로 후보 선정 | 면적이 큰 모델 채택 | **버렸습니다.** ROC-AUC는 전체 양성-음성 쌍의 순서를 봅니다. 우리가 쓰는 것은 상위 5% 한 구간뿐이고, 나머지 95%의 순위 품질은 명단에 들어오지 않습니다 |\n| ② 특정 threshold에서의 정밀도·재현율 | t=0.5의 두 값을 비교 | **버렸습니다.** t를 아직 못 정한 단계입니다. t 하나를 임의로 세우면 **그 t에 유리한 모델**을 고르게 됩니다 |\n| ③ **곡선 전 구간 + 운영 구간 확대**(택함) | 곡선으로 후보를 견주고, top-k로 실제 구간을 따로 봄 | 곡선은 \"가능한 정책 전부\", top-k는 \"우리가 쓸 정책\"입니다 |\n\n②를 버린 이유가 순서 감각입니다. **곡선으로 후보를 좁히고, threshold는 비용·용량이 있는 validation에서 고릅니다.** test 곡선을 보고 threshold를 바꾸면 test가 선택 과정에 들어갑니다.\n\nPR을 함께 보는 이유는 분모에 있습니다. 정밀도의 분모에는 FP가 직접 들어 있어, 양성이 5%뿐인 이 cohort에서는 헛걸음 한 건이 값을 곧바로 끌어내립니다. 대신 PR에는 ROC에 없는 성질이 하나 붙습니다 — **무정보 기준선이 유병률과 함께 움직입니다.** 그래서 average precision을 적을 때는 기준선 0.055를 반드시 옆에 적습니다.\n"
+    },
+    {
+      "id": "nb-roc-pr-lift-structure",
+      "type": "markdown",
+      "source": "### 구조 — 곡선은 산출물이고, 정렬 규칙이 자산입니다\n\n곡선 그림 자체는 보고서용 이미지입니다. 프로젝트 간에 옮겨 다니는 자산은 그림이 아니라 **정렬·동률 규칙과 점수 장부**입니다.\n\n```text\nproject/\n├─ src/\n│   ├─ ranking.py     # ★ rank(score, tie_key) — 오프라인·서빙 공유\n│   ├─ curves.py      # ① ROC·PR + 운영 구간 요약 (이 실습 ①)\n│   └─ topk.py        # ② top-k 정밀도·gain·lift (이 실습 ②)\n├─ artifacts/\n│   └─ oof_predictions.parquet   # row_id, fold_id, y_true, score, model_id\n├─ reports/\n│   ├─ curves_2026Q3.png\n│   └─ topk_table.csv             # k, captured, precision, gain, lift, support\n└─ docs/decisions/\n    └─ ranking-report.md          # 이 절이 남기는 작업 기록\n```\n\n```text\noof_predictions ──► ranking.rank ──┬──► curves.py  (전 구간 비교)\n                                   ├──► topk.py    (운영 구간)\n                                   └──► serve.py   (실제 명단)\n```\n\n세 갈래가 **같은 `rank` 함수**에서 갈라집니다. 정렬 규칙이 두 곳에 따로 있으면 보고서의 lift와 실제 명단이 어긋나고, 그 어긋남은 오류 메시지 없이 나타납니다.\n"
+    },
+    {
+      "id": "nb-roc-pr-lift-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 분자와 분모를 따로 적게 합니다\n\n이 프롬프트의 입력에는 모델 이야기가 들어가지 않습니다. **cohort의 성질과 운영 조건**이 그 자리를 쓰고, 출력에는 분자와 분모를 함께 적게 합니다.\n\n```text\nscore와 label이 있는 test 800행에서 순위 성능 보고서를 만드는 코드를 작성해 주세요.\n\n입력 사실\n- 유병률 0.055(양성 44 / 음성 756), 연락 용량은 상위 5%\n- FP 예산: 하루 20건 이하, 최소 재현율 0.75(운영 정책은 validation에서 이미 고정)\n- group 단위: customer_id / time 단위: snapshot_month\n- 동률 정책: score 동률은 customer_id 오름차순 (무작위 추첨 금지)\n\n출력에 모두 포함\n- ROC-AUC와 average precision, 그리고 PR 기준선(= 유병률)\n- top-k 정밀도·gain·lift 각각의 분자와 분모를 별도 필드로\n- FPR 1% 지점의 TPR과 FP '건수'\n\n하지 말 것\n- test 곡선을 보고 운영 threshold를 바꾸지 않습니다(이미 validation artifact에 고정돼 있습니다).\n- 곡선을 부드럽게 보간해 표시하지 않습니다. 계단과 원래 threshold 점을 그대로 둡니다.\n```\n\n`분자와 분모를 별도 필드로`가 이 프롬프트의 핵심입니다. 회의에서 \"lift가 2입니다\"만 나오면 상대는 무엇의 두 배인지 알 수 없습니다. 세 값은 같은 상위 k명을 보면서 **분모만 다릅니다.**\n\n### 이 단계가 남기는 작업 기록\n\n이 절이 내놓는 것은 그림 두 장과 표 한 장입니다. 그림은 분기가 지나면 아무도 열지 않고, 표에는 숫자만 남습니다. 그런데 **그 숫자를 읽을 수 있게 만드는 사실들**은 전부 데이터 쪽에 있고 산출물 어디에도 적히지 않습니다 — 유병률이 0.055라는 것, 실제로 쓰는 구간이 상위 5%뿐이라는 것, 동률을 고객 ID로 끊기로 미리 정했다는 것. `docs/decisions/ranking-report.md`가 그 셋을 붙잡습니다. 다섯 항목 중 무게가 **상황**에 실리는 것이 이 절의 특징입니다 — 여기서는 데이터의 성질이 곧 보고 규칙이기 때문입니다.\n\n```markdown\n# 순위 성능 보고 규칙 — 2026-07-31\n\n## 상황\n- test 800행. 양성 44 / 음성 756 → **유병률 0.055**. 이 한 숫자가 아래 규칙 대부분의 근거입니다.\n- 예산이 줄어 이번 캠페인의 연락 구간은 **상위 5%** 뿐입니다. 나머지 95% 의 순위 품질은\n  명단에 들어오지 않으므로 전 구간 요약 하나로는 요청에 답할 수 없습니다.\n- threshold 는 이 단계에 없습니다. 운영 정책은 validation 에서 이미 고정돼 있고 여기는 test 입니다.\n- 동률 정책은 사전 확정 — score 동률은 customer_id 오름차순. 무작위 추첨은 쓰지 않습니다.\n- group 단위 customer_id / time 단위 snapshot_month.\n\n## 실험 과정\n1. 표준화+로지스틱 파이프라인으로 test 800행 채점, ROC-AUC 기록\n2. average precision 을 **기준선(=유병률) 과 같은 줄에** 기록\n3. FPR 1% 지점을 비율이 아니라 헛걸음 '건수' 로 환산\n4. argsort(-probability, kind=\"stable\") 로 순위를 만들고 top-k 정밀도·gain·lift 를\n   각각 분자·분모까지 따로 남김\n\n## 후보에 있던 것\nROC-AUC 하나로 후보 선정 / 임의의 t 에서의 정밀도·재현율 / 곡선 전 구간 + 운영 구간 확대\n\n## 고른 것과 그 이유\n- 곡선으로 후보를 좁히고, 운영 구간은 top-k 표로 따로 봅니다. 곡선은 \"가능한 정책 전부\",\n  top-k 는 \"우리가 쓸 정책\"이라 둘은 서로를 대신하지 못합니다.\n- 임의의 t 를 세워 비교하는 방법을 접은 이유는 그 t 에 유리한 모델을 고르게 되기 때문입니다.\n- 치르는 값: 표가 늘어납니다. 회의 자료를 한 장으로 접으라는 요구가 오면 접는 쪽은 곡선입니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **average precision 을 기준선 없이 적지 않습니다.** 유병률이 다른 달의 값과 나란히 놓이는\n  순간 성능 하락으로 오독됩니다.\n- **lift 만 보고하지 않습니다.** lift 는 밀도의 배수이고, 실제로 잡은 수는 gain 에 있습니다.\n  둘을 같은 줄에 두지 않으면 회의에서 하나로 뭉개집니다.\n- **과거 cohort 의 lift 기준선을 다음 분기에 재사용하지 않습니다.** 상품·채널·지역·유병률이\n  다르면 재현되지 않습니다. 새 구간을 약속하기 전에 최근 시간 holdout 에서 다시 잽니다.\n- **test 곡선을 보고 운영 threshold 를 바꾸지 않습니다.** 그림은 똑같이 생기는데 그 숫자가\n  더 이상 독립 추정이 아니게 됩니다.\n- 곡선을 부드럽게 보간하지 않습니다. 계단과 원래 threshold 점을 그대로 둡니다.\n```\n\n문서가 막을 수 있는 것과 없는 것도 갈라 둡니다. 마지막에서 둘째 줄의 순서는 문서만으로는 지켜지지 않아서, 실제로 그 순서를 집행하는 검사는 **5.10 `gate` 단계**에 붙습니다. 반면 **같은 점수를 받은 고객의 순서가 오프라인과 서빙에서 같은가**는 이 장 안에서 끝내 확인되지 않습니다. 대조하려면 두 실행의 명단을 같은 형식으로 적은 장부가 **양쪽 모두** 있어야 하는데, 이 장이 만드는 것은 오프라인 쪽 `oof/*.parquet` 하나뿐입니다. 서빙 쪽 장부가 생기기 전까지 이 구멍은 그대로 남고, 5.10에서도 닫히지 않습니다. 닫힐 것처럼 적어 두지 않는 이유는 다음 사람이 그 줄을 읽고 이미 돌아가는 검사로 세기 때문입니다.\n\n**아래 셀** — 양성 5%짜리 test 800행에 표준화+로지스틱 파이프라인을 태워 ROC-AUC와 average precision을 **기준선 0.055와 함께** 찍고, FPR 1% 지점의 TPR과 헛걸음 '건수'를 낸 뒤 ROC·PR 두 곡선을 나란히 그립니다."
     },
     {
       "id": "ml-11-03-roc-pr",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "불균형 fixture에서 ROC-AUC와 average precision을 비교합니다",
+      "learning_objective": "같은 예측을 ROC와 PR 두 평면에서 읽고 FPR을 절대 건수로 바꿉니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import average_precision_score, precision_score, recall_score, roc_auc_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=500, n_features=8, n_informative=4,\n    n_redundant=1, weights=[0.9, 0.1], random_state=7\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=2\n)\nmodel = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n)\nmodel.fit(X_train, y_train)\nprobability = model.predict_proba(X_test)[:, 1]\nprint(\"prevalence:\", f\"{y_test.mean():.3f}\")\nprint(\"roc_auc:\", f\"{roc_auc_score(y_test, probability):.3f}\")\nprint(\"average_precision:\", f\"{average_precision_score(y_test, probability):.3f}\")\nfor threshold in (0.2, 0.5):\n    prediction = probability >= threshold\n    print(\n        f\"t={threshold:.1f} \"\n        f\"precision={precision_score(y_test, prediction, zero_division=0):.3f} \"\n        f\"recall={recall_score(y_test, prediction):.3f}\"\n    )",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import (\n    average_precision_score,\n    precision_recall_curve,\n    roc_auc_score,\n    roc_curve,\n)\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# 양성 5%짜리 불균형 cohort입니다. 곡선 두 개가 갈리는 것은 이 희귀함 때문입니다.\nX, y = make_classification(\n    n_samples=2000, n_features=8, n_informative=4,\n    n_redundant=1, weights=[0.95, 0.05], random_state=7,\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=2\n)\n# 스케일러는 Pipeline 안에 둡니다. 밖에서 fit하면 test 분포가 train으로 샙니다.\nmodel = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))\nmodel.fit(X_train, y_train)\nprobability = model.predict_proba(X_test)[:, 1]\n\nfpr, tpr, _ = roc_curve(y_test, probability)\nprecision, recall, _ = precision_recall_curve(y_test, probability)\nprevalence = y_test.mean()\nprint(f\"prevalence={prevalence:.3f} positives={int(y_test.sum())} negatives={int((1 - y_test).sum())}\")\nprint(f\"roc_auc={roc_auc_score(y_test, probability):.3f}\")\n# PR의 무정보 기준선은 유병률입니다. 이 값을 함께 적지 않으면 AP는 읽을 수 없습니다.\nprint(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")\n\n# 비율만 보면 안 되는 이유 — FPR 1%도 음성 모집단이 크면 큰 절대 건수가 됩니다.\nindex = int(np.searchsorted(fpr, 0.01, side=\"right\") - 1)\nprint(f\"at fpr={fpr[index]:.3f}: tpr={tpr[index]:.3f} false_positives={round(fpr[index] * (1 - y_test).sum())}\")\n\nfig, axes = plt.subplots(1, 2, figsize=(8.4, 3.6))\naxes[0].plot(fpr, tpr, color=\"tab:blue\")\naxes[0].plot([0, 1], [0, 1], linestyle=\"--\", color=\"gray\", linewidth=1)\naxes[0].set_xlabel(\"FPR\")\naxes[0].set_ylabel(\"TPR\")\naxes[0].set_title(\"ROC\")\naxes[1].plot(recall, precision, color=\"tab:orange\")\naxes[1].axhline(prevalence, linestyle=\"--\", color=\"gray\", linewidth=1)\naxes[1].set_xlabel(\"recall\")\naxes[1].set_ylabel(\"precision\")\naxes[1].set_title(\"PR (dashed = prevalence)\")\naxes[1].set_ylim(0, 1)\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "weights=[0.9, 0.1]"
+                  "answer": "weights=[0.95, 0.05]"
                 },
                 {
                   "id": "s2",
-                  "answer": "model.predict_proba(X_test)[:, 1]"
+                  "answer": "fpr, tpr, _ = roc_curve(y_test, probability)"
                 },
                 {
                   "id": "s3",
-                  "answer": "roc_auc_score(y_test, probability)"
+                  "answer": "precision, recall, _ = precision_recall_curve(y_test, probability)"
                 },
                 {
                   "id": "s4",
-                  "answer": "average_precision_score(y_test, probability)"
+                  "answer": "index = int(np.searchsorted(fpr, 0.01, side=\"right\") - 1)"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "weights=[0.9, 0.1]",
-                  "model.predict_proba(X_test)[:, 1]",
-                  "roc_auc_score(y_test, probability)",
-                  "average_precision_score(y_test, probability)"
+                  "weights=[0.95, 0.05]",
+                  "fpr, tpr, _ = roc_curve(y_test, probability)",
+                  "precision, recall, _ = precision_recall_curve(y_test, probability)",
+                  "index = int(np.searchsorted(fpr, 0.01, side=\"right\") - 1)"
                 ]
               },
-              "static_output": "prevalence: 0.100\nroc_auc: 0.949\naverage_precision: 0.578\nt=0.2 precision=0.586 recall=0.850\nt=0.5 precision=0.667 recall=0.500",
-              "reveal_on_complete": true
+              "static_output": "prevalence=0.055 positives=44 negatives=756\nroc_auc=0.879\naverage_precision=0.638 (baseline=0.055)\nat fpr=0.009: tpr=0.568 false_positives=7\n[matplotlib figure] 왼쪽 ROC 곡선과 오른쪽 PR 곡선을 나란히 그린 2패널 그림. ROC는 FPR 0 근처에서 TPR 0.57까지 수직으로 솟아 대각선 위쪽에 크게 부풀어 있고, PR은 재현율 0.35 부근까지 정밀도 1.0을 유지하다가 재현율 0.6을 넘으면서 급격히 떨어져 오른쪽 끝에서 회색 점선(유병률 0.055)에 닿습니다.",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "prevalence=0.055 positives=44 negatives=756\nroc_auc=0.879\naverage_precision=0.638 (baseline=0.055)\nat fpr=0.009: tpr=0.568 false_positives=7\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-11-03-roc-pr/sklearn-1.webp",
+                  "alt": "왼쪽 패널은 ROC 곡선입니다. 가로축 FPR, 세로축 TPR이며 회색 점선 대각선이 무정보 기준선입니다. 곡선은 FPR 0.01 부근에서 이미 TPR 0.57까지 올라가고 FPR 0.2에서 TPR 0.85 부근을 지나 오른쪽 위 모서리로 향합니다. 오른쪽 패널은 PR 곡선입니다. 가로축 재현율, 세로축 정밀도이며 회색 점선이 유병률 0.055에 그어져 있습니다. 정밀도는 재현율 0.35까지 1.0을 유지하다가 계단 모양으로 내려와 재현율 0.6 부근에서 0.55, 재현율 1.0에서 점선과 만납니다.",
+                  "width": 1680,
+                  "height": 720,
+                  "source": "src/ml-11-03-roc-pr.py",
+                  "caption": "같은 예측을 두 평면에 그린 그림입니다. ROC는 대각선(0.5) 기준, PR은 유병률 0.055 기준으로 읽습니다."
+                }
+              ]
             }
           }
         }
       ]
     },
     {
+      "id": "nb-roc-pr-lift-md-curve-to-topk",
+      "type": "markdown",
+      "source": "### 곡선 전체에서 우리가 쓰는 5%로 넘어갑니다\n\n위 셀에서 곡선 두 개는 제 일을 했습니다 — ROC-AUC 0.879는 이 모델이 순서를 잘 매긴다는 것을, average precision 0.638은 그 값이 기준선 0.055 위에서 나왔다는 것을 함께 말합니다. FPR 1%가 헛걸음 7건이라는 절대 건수까지 나왔습니다.\n\n그런데 담당자가 물은 것은 곡선이 아니었습니다. 이번 캠페인은 **상위 5%에만** 연락합니다. 그 한 구간에서 몇 명을 잡는지, 그것이 아무나 부르는 것보다 몇 배인지는 면적 안에 들어 있지 않습니다.\n\n다음 셀은 데이터를 바꿉니다. test 800행이 아니라 **고객 100명·실제 이탈 20명**을 점수 내림차순으로 세운 순위 장부입니다. 정밀도·gain·lift가 같은 상위 k명을 보면서 **분모만 다른 세 값**이라는 것을 손으로 셀 수 있게 줄인 fixture이므로, 거기 찍히는 기준선 0.20을 위 셀의 0.055와 이어 읽지 마십시오.\n\n**아래 셀** — 고객 100명·이탈 20명을 점수 내림차순으로 세운 순위 장부에서 상위 5·10·20명을 잘라, 같은 포착 수를 두고 정밀도·gain·lift를 **분모만 바꿔** 계산해 줄마다 찍고 마지막에 기준 유병률 0.20을 출력합니다."
+    },
+    {
       "id": "ml-11-03-lift",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "top-k lift의 분모가 전체 유병률임을 확인합니다",
+      "learning_objective": "같은 상위 k명에서 정밀도·gain·lift의 분모가 각각 무엇인지 갈라 봅니다",
       "implementations": [
         {
           "stack": "numpy",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\ny_true = np.array([1, 0, 0, 1, 0, 0, 0, 1, 0, 0,\n                   0, 0, 1, 0, 0, 0, 0, 0, 0, 0])\nprobability = np.array([0.95, 0.90, 0.82, 0.78, 0.73,\n                        0.67, 0.61, 0.58, 0.51, 0.48,\n                        0.42, 0.37, 0.31, 0.28, 0.22,\n                        0.18, 0.13, 0.09, 0.05, 0.02])\norder = np.argsort(-probability)\ny_sorted = y_true[order]\nbaseline = y_true.mean()\nfor k in (2, 5, 10):\n    rate = y_sorted[:k].mean()\n    lift = rate / baseline\n    print(\n        f\"top={k:02d} captured={int(y_sorted[:k].sum())} \"\n        f\"rate={rate:.3f} lift={lift:.2f}\"\n    )\nprint(\"baseline:\", f\"{baseline:.3f}\")",
+              "full_solution": "import numpy as np\n\n# 고객 100명, 실제 이탈 20명입니다. 아래 rank는 점수 내림차순에서 이탈 고객이 앉은 자리입니다.\npositive_rank = np.array([2, 5, 8, 11, 14, 17, 21, 25, 29, 33,\n                          38, 44, 50, 57, 63, 70, 76, 83, 90, 97])\ny_true = np.zeros(100, dtype=int)\ny_true[positive_rank - 1] = 1\nprobability = np.linspace(0.99, 0.01, 100)\n\n# 정렬 규칙은 오프라인과 서빙이 같은 함수를 쓰게 만듭니다. 여기서는 이미 내림차순입니다.\norder = np.argsort(-probability, kind=\"stable\")\ny_sorted = y_true[order]\nbaseline = y_true.mean()\n\n# 세 지표는 같은 상위 k명을 보면서 분모만 다릅니다.\nfor k in (5, 10, 20):\n    captured = int(y_sorted[:k].sum())\n    precision_at_k = captured / k          # 분모 = 내가 고른 k명\n    gain = captured / y_true.sum()         # 분모 = 실제 양성 전체\n    lift = precision_at_k / baseline       # 분모 = 전체 유병률\n    print(\n        f\"top={k:2d} captured={captured} precision={precision_at_k:.2f} \"\n        f\"gain={gain:.2f} lift={lift:.2f}\"\n    )\nprint(f\"baseline prevalence={baseline:.2f}\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "np.argsort(-probability)"
+                  "answer": "y_true[positive_rank - 1] = 1"
                 },
                 {
                   "id": "s2",
-                  "answer": "baseline = y_true.mean()"
+                  "answer": "precision_at_k = captured / k"
                 },
                 {
                   "id": "s3",
-                  "answer": "rate = y_sorted[:k].mean()"
+                  "answer": "gain = captured / y_true.sum()"
                 },
                 {
                   "id": "s4",
-                  "answer": "lift = rate / baseline"
+                  "answer": "lift = precision_at_k / baseline"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "np.argsort(-probability)",
-                  "baseline = y_true.mean()",
-                  "rate = y_sorted[:k].mean()",
-                  "lift = rate / baseline"
+                  "y_true[positive_rank - 1] = 1",
+                  "precision_at_k = captured / k",
+                  "gain = captured / y_true.sum()",
+                  "lift = precision_at_k / baseline"
                 ]
               },
-              "static_output": "top=02 captured=1 rate=0.500 lift=2.50\ntop=05 captured=2 rate=0.400 lift=2.00\ntop=10 captured=3 rate=0.300 lift=1.50\nbaseline: 0.200",
-              "reveal_on_complete": true
+              "static_output": "top= 5 captured=2 precision=0.40 gain=0.10 lift=2.00\ntop=10 captured=3 precision=0.30 gain=0.15 lift=1.50\ntop=20 captured=6 precision=0.30 gain=0.30 lift=1.50\nbaseline prevalence=0.20",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "top-k",
+                    "captured",
+                    "precision(분모 k)",
+                    "gain(분모 20)",
+                    "lift(분모 0.20)"
+                  ],
+                  "rows": [
+                    [
+                      5,
+                      2,
+                      0.4,
+                      0.1,
+                      2.0
+                    ],
+                    [
+                      10,
+                      3,
+                      0.3,
+                      0.15,
+                      1.5
+                    ],
+                    [
+                      20,
+                      6,
+                      0.3,
+                      0.3,
+                      1.5
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "int64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "같은 2명·같은 5명에서 0.40 · 0.10 · 2.00이 나옵니다. 다른 것은 분모뿐입니다."
+                },
+                {
+                  "type": "stream",
+                  "name": "stdout",
+                  "text": "baseline prevalence=0.20"
+                }
+              ]
             }
           }
         }
       ]
     },
     {
+      "id": "nb-roc-pr-lift-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 비율에서 건수로 내려오는 자리\n\n실습 ①은 글자 하나에 전부를 걸고 있습니다 — `probability = model.predict_proba(X_test)[:, 1]`의 대괄호 안 `1`입니다. `[:, 0]`은 음성 확률이라 순서가 통째로 뒤집히고, 그 뒤의 모든 계산은 예외 없이 끝까지 돕니다. 바로 위 `model = make_pipeline(StandardScaler(), LogisticRegression(...))`도 함께 봅니다 — 스케일러가 `make_pipeline` 괄호 **안**에 있어야 `X_test`의 평균이 학습 쪽으로 새지 않습니다.\n\n**출력에서 방향이 옳다고 말해 주는 값은 `roc_auc=0.879`입니다.** 이 값이 0.5보다 확연히 낮으면 모델이 나쁜 것이 아니라 label 방향이나 확률 열이 뒤집힌 것입니다. 성능이 아니라 **부호**를 보는 자리입니다.\n\n**AP를 읽을 수 있게 만들어 주는 것은 괄호 안입니다** — `average_precision=0.638 (baseline=0.055)`. 0.638이라는 값 자체는 다른 달의 0.58과 견줄 수 없고, 옆의 0.055가 있어야 \"무정보 기준선의 열한 배 위\"라는 문장이 됩니다. 이 괄호가 사라진 보고서는 다음 달 유병률이 0.038로 내려갔을 때 성능 하락으로 오독됩니다.\n\n**절대 건수로 내려오는 줄은 `at fpr=0.009: tpr=0.568 false_positives=7`입니다.** 0.9%라는 비율은 작아 보이지만 음성 756명 위에서는 헛걸음 7건이고, 이 7이 연락팀의 하루 일입니다. 비율만 적힌 보고서에서는 이 숫자가 나오지 않습니다.\n\n**실습 ②에서 위험을 지는 줄은 `order = np.argsort(-probability, kind=\"stable\")`입니다.** 두 군데를 봅니다. 앞의 마이너스 부호 — 내림차순을 만드는 자리이고, 빠지면 가장 안전한 고객부터 연락하게 됩니다. 그리고 `kind=\"stable\"` — 동률일 때 원래 순서를 유지한다는 선언입니다. 이것이 없으면 같은 점수를 받은 고객의 순서가 실행마다 달라지고, 어제 명단과 오늘 명단이 다른 이유를 설명할 수 없습니다.\n\n세 지표를 만드는 세 줄은 **분모만 다릅니다.** `precision_at_k = captured / k`, `gain = captured / y_true.sum()`, `lift = precision_at_k / baseline`. 분자 `captured`는 셋이 공유합니다. 이 셋 중 `gain` 줄이 빠지는 것이 가장 흔한 사고입니다.\n\n**출력에서 판정을 내려 주는 것은 `top= 5 captured=2 precision=0.40 gain=0.10 lift=2.00` 한 줄입니다.** `lift=2.00`과 `gain=0.10`이 같은 줄에 있습니다. lift 2는 밀도가 두 배라는 뜻이지 두 배를 찾았다는 뜻이 아니고, 실제로 잡은 것은 20명 중 2명 — 10%입니다. 회의에서 lift만 말하면 이 두 숫자가 하나로 뭉개집니다.\n\n마지막 줄 `baseline prevalence=0.20`은 이 장부의 유병률이고, 위 셀의 `baseline=0.055`와 **다른 표의 값**입니다. 두 숫자를 이어 읽으면 유병률이 내려간 것처럼 보이지만 표가 바뀐 것뿐입니다.\n\n이 절에도 `-tuning` 자리를 두지 않았습니다. 후보는 `LogisticRegression(max_iter=500, random_state=0)` 괄호에 `class_weight`가 **없다는** 점이었고, 같은 분할에서 `class_weight=\"balanced\"`로 재 보니 roc_auc는 0.879에서 0.888로 오르고 average_precision은 0.638에서 0.584로 내려갔습니다. 방향이 갈리니 진짜 교환처럼 보이지만, 같은 설정을 5-fold로 재면 average precision이 fold에 따라 0.505에서 0.741까지 흔들립니다. 폭 0.237짜리 흔들림 위에서 0.054 차이를 두고 고르는 셈이라, 이 표만으로는 무엇이 나은지 말할 수 없습니다. 그 판정을 가능하게 만드는 도구가 바로 다음 절입니다."
+    },
+    {
+      "id": "nb-roc-pr-lift-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 유병률이 다른 두 cohort의 AP 비교 | 두 달치 `average_precision_score`를 같은 표에 나란히 | 7월 0.58, 8월 0.41을 성능 하락으로 읽습니다. 실제로는 유병률이 0.055에서 0.038로 내려간 것입니다 |\n| `predict_proba`의 열을 잘못 집음 | `predict_proba(X)[:, 0]` | AUC가 0.12처럼 0.5보다 확연히 낮게 나옵니다. 순서가 통째로 뒤집힌 신호입니다 |\n| lift를 \"두 배 찾았다\"로 보고 | `lift = precision_at_k / baseline`만 계산하고 `gain = captured / y_true.sum()`은 어디에도 없음 | count 주장이 됩니다. lift 2는 **밀도**가 두 배라는 뜻이고, 실제 포착 수는 gain에 있습니다 |\n| 동률을 표 순서대로 자름 | `df.sort_values(\"score\").head(k)` (보조 key 없음) | 어제 명단과 오늘 명단이 다른데 이유를 설명할 수 없습니다. 표가 지역 코드순이었다면 특정 지역만 계속 유리해집니다 |\n\n두 번째 줄은 코드로 잡을 수 있습니다.\n\n```python\nassert roc_auc_score(y, score) >= 0.5, \"AUC가 0.5 미만 — label 방향이나 확률 열을 확인하십시오\"\n```\n\n위 셀의 모범 답안에서 이 검사는 **통과합니다**(AUC 0.879). 0.5 미만은 성능이 나쁜 것이 아니라 대개 방향이 뒤집힌 것이므로, 값이 아니라 **부호**를 잡는 검사로 두는 것이 맞습니다.\n"
+    },
+    {
+      "id": "nb-cross-validation-distribution-situation",
+      "type": "markdown",
+      "source": "## 5.6 실습 — 점수 하나 대신 분포로 말하고, fold 경계를 배포 조건에 맞춥니다\n\n### 상황 — 시드만 바꿨는데 0.81이 0.74가 되었습니다\n\n어제 보고서에는 재현율 0.81을 적었습니다. 오늘 아침 `random_state`만 바꿔 다시 돌렸더니 0.74가 나왔습니다. 코드는 한 줄도 건드리지 않았습니다. 회의는 오후 두 시입니다.\n\n같은 날 다른 팀에서 보고가 하나 더 올라왔습니다. **고객당 월별 스냅샷을 쌓아** 새 데이터셋을 만들었고, 행 단위 CV에서 정확도 0.94가 나왔다고 합니다. 배포 대상은 **어제 가입한 신규 고객**입니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 ① | 단일 스냅샷 600행, 유병률 0.2, 한 행 = 한 고객 |\n| 표 ② | 고객 200명 × 5개월 = 1,000행, 반복 개체 있음 |\n| 표 ②의 특징 | 고객마다 거의 고정된 사용 습관값(월별로 아주 조금만 흔들림) |\n| 표 ②의 label | **고객 단위**로 정해짐 |\n| 배포 질의 | \"처음 보는 고객이 이탈할 것인가\" |\n\n**요청** — \"숫자 하나 말고, 이 모델이 어느 정도에서 어느 정도까지 나오는지 알려 주세요. 그리고 새 데이터셋 0.94가 진짜인지 봐 주세요.\"\n\n아래 두 셀이 이 두 질문을 하나씩 맡습니다 — **첫 셀**은 표 ①의 분포, **둘째 셀**은 표 ②의 0.94입니다.\n"
+    },
+    {
+      "id": "nb-cross-validation-distribution-approach",
+      "type": "markdown",
+      "source": "### 왜 fold 분포와 group 경계입니까 — 검토하고 버린 대안\n\n| 후보 | 하는 일 | 판단 |\n|---|---|---|\n| ① holdout을 시드만 바꿔 여러 번 | 같은 코드를 그대로 반복하며 분할 흔들림의 크기를 가장 싸게 잽니다. 3장 6절이 실제로 쓴 방법입니다 | **여기서는 버렸습니다.** 3장에서는 seed 집합을 미리 선언하고 **전부** 보고했기 때문에 성립했습니다. 이 절의 요청은 \"어느 fold가 낮은가\"이고, holdout 반복은 매번 다른 행 묶음을 뽑아 fold라는 **고정된 이름**이 생기지 않습니다 — 낮은 점수를 다음 주에 다시 찾아갈 대상이 남지 않습니다 |\n| ② 5-fold 평균 한 줄 | `cross_val_score(...).mean()` | **단독으로는 버렸습니다.** 평균은 최악 fold를 메워 버립니다. 정작 배포를 막아야 할 정보가 그 fold에 있습니다 |\n| ③ **fold 점수 전부 + splitter를 배포 조건에 맞춤**(택함) | 평균·표준편차·최소·support를 함께 보고, 개체 경계를 fold 경계로 | 낮은 fold가 지워지지 않고 **오류 분석의 단서**로 남습니다 |\n\n②를 버렸다고 평균을 안 쓰는 것은 아닙니다. 평균은 여전히 순서를 정하는 값이고, 여기에 **표준편차·최소·fold별 support**를 함께 적자는 뜻입니다.\n\nsplitter 선택은 취향이 아닙니다. **배포 시나리오를 데이터 위에 재현하는 일**입니다. 표 ②의 배포 질의가 \"처음 보는 고객\"이므로 fold 경계도 고객이어야 합니다. 층화(`StratifiedKFold`)는 클래스 비율만 맞출 뿐 개체 경계에 대해서는 아무 말도 하지 않습니다. **두 규칙은 서로를 대신하지 못합니다.**\n\n한 가지 미리 못박아 둘 것이 있습니다. fold 점수 다섯 개는 **독립 실험 다섯 개가 아닙니다.** train을 크게 겹쳐 쓰기 때문에, 표준편차를 그대로 신뢰구간으로 쓰면 실제보다 좁은 폭이 나옵니다.\n"
+    },
+    {
+      "id": "nb-cross-validation-distribution-structure",
+      "type": "markdown",
+      "source": "### 구조 — fold manifest를 파일로 남깁니다\n\nCV를 노트북에서만 돌리면, 다음 실행의 fold가 지난 실행과 같은지 아무도 보증하지 못합니다. 후보 비교는 **같은 fold** 위에서만 성립하므로(5.10에서 다시 나옵니다), 분할 자체를 자산으로 남깁니다.\n\n```text\nproject/\n├─ src/\n│   ├─ splitters.py    # ★ make_splitter(scenario) — 시나리오→splitter 매핑\n│   ├─ evaluate.py     # ① fold 분포 (이 실습 ①)\n│   └─ audit_cv.py     # ② 겹침·시간역전 감사 (이 실습 ②의 확장)\n├─ artifacts/\n│   ├─ fold_manifest.json      # fold_id별 row_id·group_id·기간\n│   └─ oof_predictions.parquet # row_id, fold_id, y_true, score, model_id\n├─ reports/\n│   └─ cv_2026Q3.csv           # fold, n, support, metric, value\n└─ docs/decisions/\n    └─ cv-design.md            # 이 절이 남기는 작업 기록\n```\n\n```text\nscenario ──► make_splitter ──► fold_manifest ──┬──► 후보 A 평가\n      (\"신규 고객\" / \"미래 시점\" / \"독립 행\")     └──► 후보 B 평가\n                                                    같은 manifest 위에서만\n```\n\n`fold_manifest.json`을 먼저 만들고 후보들이 그것을 읽는 순서가 요점입니다. 각 후보가 자기 fold를 따로 만들면, 나중에 두 후보의 차이가 모델 차이인지 분할 차이인지 가릴 수 없습니다. 그리고 **평균만 남긴 보고서는 반려**합니다 — out-of-fold 예측 장부가 있어야 threshold·slice·보정을 나중에 다시 계산할 수 있습니다.\n"
+    },
+    {
+      "id": "nb-cross-validation-distribution-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — splitter 이름이 아니라 개체·시간 구조를 싣습니다\n\nsplitter 이름을 적어 주는 것은 도움이 되지 않습니다. 먼저 실어야 하는 것은 **개체와 시간의 구조**입니다.\n\n```text\n이탈 예측 데이터의 교차검증 설계를 코드로 작성해 주세요.\n\n데이터 구조\n- 개체 key: customer_id (한 고객당 월별 스냅샷 5행)\n- timestamp: snapshot_month / label horizon: 30일\n- 배포 시 마주치는 것: 학습에 없던 신규 고객\n- fold별 최소 양성 수: 20건 (미달이면 fold 수를 줄입니다)\n\n출력\n- splitter 종류와 n_splits·shuffle·seed·gap\n- fold manifest (fold_id별 row_id와 group_id)\n- 그 splitter를 고른 근거 한 문단\n\n하지 말 것\n- 전처리를 CV 밖에서 fit하지 않습니다(스케일러·인코더·특징 선택 모두 Pipeline 안).\n- 점수가 높아지는 쪽으로 splitter를 바꾸지 않습니다.\n```\n\n`배포 시 마주치는 것` 한 줄이 splitter를 결정합니다. 이 줄이 없으면 도구는 거의 항상 `StratifiedKFold`를 제안하고, 그 코드는 잘 돌아가며 점수도 좋게 나옵니다.\n\n### 이 단계가 남기는 작업 기록\n\nsplitter 를 고르는 일은 코드 리뷰에서 **한 줄 차이로만** 보입니다. `StratifiedKFold`를 `StratifiedGroupKFold`로 바꾸는 수정도, 되돌리는 수정도 똑같이 한 줄이고 둘 다 정상 종료합니다. 다른 것은 점수뿐인데, 되돌린 쪽이 더 높게 나옵니다. `docs/decisions/cv-design.md`는 그 한 줄이 왜 그 줄이어야 하는지를 들고 있습니다. 무게는 **후보에 있던 것**에 실립니다 — 이 절에서는 버린 방법들이 각각 다른 이유로 버려졌고, 그 이유가 곧 다음 데이터셋의 판단 기준이기 때문입니다.\n\n```markdown\n# 교차검증 설계 — 2026-07-31\n\n## 상황\n- 표 ① 단일 스냅샷 600행, 유병률 0.2, 한 행 = 한 고객.\n- 표 ② 고객 200명 × 5개월 = 1,000행. 사용 습관값이 고객마다 거의 고정이고 label 도 고객 단위입니다.\n- 배포 질의: \"처음 보는 고객이 이탈할 것인가\". fold 경계가 재현해야 하는 것이 이 문장입니다.\n\n## 실험 과정\n1. 표 ①에 5-fold — fold 별 valid 크기·양성 수·average precision 을 전부 출력\n2. 표 ②에 행 단위 CV 와 group 단위 CV 를 같은 데이터에서 나란히 실행\n3. 두 평균의 차를 한 줄로 기록. 이 표에는 진짜 신호가 없으므로 정직한 값은 0.5 근처입니다.\n4. 모델을 조여 그 차이가 지워지는지 확인 → 아래 조정 표\n\n## 후보에 있던 것\n- **holdout 을 시드만 바꿔 여러 번.** 3장 6절이 실제로 쓴 방법이고 가장 쌉니다. 여기서 접은\n  것은 틀려서가 아니라 요청이 \"어느 fold 가 낮은가\"였기 때문입니다. 매번 다른 행 묶음을\n  뽑으면 fold 라는 **고정된 이름**이 생기지 않아, 낮은 점수를 다음 주에 다시 찾아갈 대상이\n  남지 않습니다. seed 집합을 미리 선언하고 전부 보고하는 상황이라면 여전히 유효합니다.\n- **5-fold 평균 한 줄.** 순서를 정하는 값으로는 지금도 씁니다. 단독으로 접은 이유는 평균이\n  최악 fold 를 메우기 때문이고, 배포를 막아야 할 정보는 대개 그 fold 에 있습니다.\n- **층화(StratifiedKFold).** 클래스 비율은 맞춰 주지만 개체 경계에 대해서는 아무 말도 하지\n  않습니다. 층화와 group 은 서로를 대신하지 못하며, 표 ②에 필요한 것은 뒤쪽입니다.\n- **시나리오 이름 → splitter 매핑**(택함).\n\n## 고른 것과 그 이유\n- 고르는 사람은 배포 시나리오 이름만 말하고 splitter 는 src/splitters.py 한 곳에서 정합니다.\n  new_entity → GroupKFold / future_time → TimeSeriesSplit(gap=LABEL_HORIZON) /\n  independent_rows → StratifiedKFold. 정의되지 않은 이름은 예외로 막습니다.\n- 시나리오 이름이 **감사 항목까지** 결정합니다. 시간 역전 검사는 future_time 에서만 켭니다.\n- 분할은 artifacts/fold_manifest.json 으로 먼저 고정하고 후보들이 그 파일을 읽습니다.\n  각 후보가 자기 fold 를 만들면 나중에 차이가 모델 차이인지 분할 차이인지 가릴 수 없습니다.\n- 치르는 값: 새 시나리오가 생길 때마다 이름부터 합의해야 하고, 매핑에 줄이 늡니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **점수가 좋아지는 쪽으로 splitter 를 바꾸지 않습니다.** 매번 손으로 고르는 구조에서는 결국\n  좋은 쪽이 선택됩니다.\n- **fold 를 만든 직후, 학습보다 먼저 셉니다** — 행 겹침 0, group 겹침 0, 시간 역전 0,\n  fold 별 양성 수 하한. 양성이 하한에 못 미치면 fold 수를 줄입니다.\n- **전처리를 CV 밖에서 fit 하지 않습니다.** 스케일러·인코더·특징 선택 전부 Pipeline 안입니다.\n- **평균만 남긴 보고서는 반려합니다.** out-of-fold 예측 장부가 없으면 다음 달 \"threshold 를\n  0.4 로 하면 연락량은?\" 같은 질문마다 전부 재학습해야 합니다.\n- **낮은 fold 를 지우지 않습니다.** 그 fold 가 특정 달·지역이었다면 배포 후 그대로 터집니다.\n- fold 표준편차를 신뢰구간으로 쓰지 않습니다. fold 는 train 을 크게 겹쳐 쓰므로 폭이 좁게 나옵니다.\n```\n\n이 문서가 답하지 못하는 것은 **왜 그 fold 가 낮은가**입니다. 낮은 fold 를 지우지 않는 규칙까지가 문서의 몫이고, 그 fold 에 어떤 행이 모여 있는지는 오류 분석이 봅니다.\n\n**아래 셀** — 단일 스냅샷 600행에 표준화+로지스틱 파이프라인을 5-fold로 돌려 fold별 train·valid 크기와 양성 수, average precision을 한 줄씩 찍고 마지막에 평균·표준편차·최소·최대를 함께 출력합니다. 점 그래프에는 평균선과 최악 fold 표시를 얹습니다."
+    },
+    {
       "id": "ml-11-04-fold-distribution",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "5-fold ROC-AUC 분포를 평균·표준편차·최소로 요약합니다",
+      "learning_objective": "fold 점수를 평균·표준편차·최소·support의 분포로 읽습니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=0, random_state=12\n)\nmodel = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n)\ncv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)\nscores = cross_val_score(\n    model, X, y, cv=cv, scoring=\"roc_auc\", n_jobs=1\n)\nprint(\"fold scores:\", [round(float(value), 3) for value in scores])\nprint(\"mean:\", f\"{scores.mean():.3f}\")\nprint(\"std:\", f\"{scores.std(ddof=1):.3f}\")\nprint(\"min:\", f\"{scores.min():.3f}\")",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=600, n_features=8, n_informative=4,\n    n_redundant=1, weights=[0.8, 0.2], random_state=12,\n)\n# 스케일러를 Pipeline에 묶어야 fold마다 그 fold의 train에서만 fit됩니다.\nmodel = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))\n\n# splitter는 취향이 아니라 배포 시나리오의 재현입니다. 여기서는 행이 독립인 경우입니다.\ncv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)\nscores = cross_val_score(model, X, y, cv=cv, scoring=\"average_precision\", n_jobs=1)\n\n# fold별 support를 함께 적습니다. 양성이 적은 fold의 점수는 크게 흔들립니다.\nfor fold, (train_index, valid_index) in enumerate(cv.split(X, y), start=1):\n    print(\n        f\"fold {fold}: train={len(train_index)} valid={len(valid_index)} \"\n        f\"positives={int(y[valid_index].sum())} ap={scores[fold - 1]:.3f}\"\n    )\n# 평균 하나만 보고하면 최악 fold가 사라집니다 — 배포를 막아야 할 정보가 그쪽에 있습니다.\nprint(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f} max={scores.max():.3f}\")\n\nfig, ax = plt.subplots(figsize=(6.0, 3.2))\nax.axhline(scores.mean(), color=\"tab:red\", linewidth=1, label=\"mean\")\nax.scatter(range(1, 6), scores, s=70, zorder=3, color=\"tab:blue\", label=\"fold score\")\nax.annotate(\"worst fold\", xy=(int(np.argmin(scores)) + 1, scores.min()),\n            xytext=(-10, -4), textcoords=\"offset points\", ha=\"right\", fontsize=8)\nax.set_xticks(range(1, 6))\nax.set_xlabel(\"fold\")\nax.set_ylabel(\"average precision\")\nax.set_ylim(scores.min() - 0.08, scores.max() + 0.05)\nax.legend(fontsize=8)\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "n_splits=5"
+                  "answer": "make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))"
                 },
                 {
                   "id": "s2",
-                  "answer": "shuffle=True, random_state=3"
+                  "answer": "StratifiedKFold(n_splits=5, shuffle=True, random_state=3)"
                 },
                 {
                   "id": "s3",
-                  "answer": "scoring=\"roc_auc\""
+                  "answer": "scoring=\"average_precision\""
                 },
                 {
                   "id": "s4",
@@ -303,39 +756,115 @@
               ],
               "block_split": {
                 "blocks": [
-                  "n_splits=5",
-                  "shuffle=True, random_state=3",
-                  "scoring=\"roc_auc\"",
+                  "make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))",
+                  "StratifiedKFold(n_splits=5, shuffle=True, random_state=3)",
+                  "scoring=\"average_precision\"",
                   "scores.std(ddof=1)"
                 ]
               },
-              "static_output": "fold scores: [0.807, 0.896, 0.979, 0.778, 0.844]\nmean: 0.861\nstd: 0.080\nmin: 0.778",
-              "reveal_on_complete": true
+              "static_output": "fold 1: train=480 valid=120 positives=24 ap=0.900\nfold 2: train=480 valid=120 positives=24 ap=0.878\nfold 3: train=480 valid=120 positives=25 ap=0.949\nfold 4: train=480 valid=120 positives=25 ap=0.855\nfold 5: train=480 valid=120 positives=25 ap=0.802\nmean=0.877 std=0.054 min=0.802 max=0.949\n[matplotlib figure] fold 1~5의 average precision 점 그래프. 평균 0.877에 빨간 가로선이 그어져 있고 점은 0.900, 0.878, 0.949, 0.855, 0.802에 찍혀 있습니다. 가장 낮은 fold 5 옆에 'worst fold' 라벨이 붙어 있습니다.",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "fold",
+                    "train",
+                    "valid",
+                    "positives",
+                    "average precision"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      480,
+                      120,
+                      24,
+                      0.9
+                    ],
+                    [
+                      2,
+                      480,
+                      120,
+                      24,
+                      0.878
+                    ],
+                    [
+                      3,
+                      480,
+                      120,
+                      25,
+                      0.949
+                    ],
+                    [
+                      4,
+                      480,
+                      120,
+                      25,
+                      0.855
+                    ],
+                    [
+                      5,
+                      480,
+                      120,
+                      25,
+                      0.802
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "int64",
+                    "int64",
+                    "int64",
+                    "float64"
+                  ],
+                  "caption": "mean 0.877 · std 0.054 · min 0.802 — 평균 한 줄이 지우는 것이 마지막 행입니다."
+                },
+                {
+                  "type": "stream",
+                  "name": "stdout",
+                  "text": "mean=0.877 std=0.054 min=0.802 max=0.949"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-11-04-fold-distribution/sklearn-1.webp",
+                  "alt": "5개 fold의 average precision을 찍은 점 그래프입니다. 가로축은 fold 1부터 5, 세로축은 average precision 0.75~0.97 범위입니다. 빨간 가로선이 평균 0.877에 그어져 있고, 파란 점은 fold 1이 0.900, fold 2가 0.878, fold 3이 0.949, fold 4가 0.855, fold 5가 0.802에 있습니다. 가장 낮은 fold 5 점의 왼쪽 아래에 'worst fold'라는 작은 라벨이 붙어 있습니다.",
+                  "width": 1200,
+                  "height": 640,
+                  "source": "src/ml-11-04-fold-distribution.py",
+                  "caption": "평균 0.877 한 줄로 보고하면 fold 5의 0.802가 사라집니다. 배포를 막아야 할 정보가 그쪽에 있습니다."
+                }
+              ]
             }
           }
         }
       ]
     },
     {
+      "id": "nb-cross-validation-distribution-md-fold-to-group",
+      "type": "markdown",
+      "source": "### 분포에서 fold 경계로 넘어갑니다 — 여기서 표가 바뀝니다\n\n위 셀에서 5-fold는 제 일을 했습니다. 어제 0.81, 오늘 0.74였던 그 흔들림이 이제 폭으로 남습니다 — 평균 0.877, 표준편차 0.054, 최소 0.802(fold 5), 최대 0.949. 회의에서 말할 것은 점 하나가 아니라 이 폭입니다.\n\n그런데 여기까지는 요청의 앞부분뿐입니다. 표 ①은 **한 행이 한 고객**이라 fold 경계를 어디에 그어도 개체가 갈라지지 않았습니다. 다른 팀의 0.94는 그 조건이 아닙니다.\n\n**다음 셀은 데이터가 통째로 바뀝니다.** 600행 단일 스냅샷이 아니라 **고객 200명 × 5개월 = 1,000행**이고, label은 행이 아니라 **고객 단위**로 정해지며, 특징에 진짜 신호는 0입니다. 그 표 하나에 splitter만 바꿔 행 CV와 group CV를 나란히 세웁니다. 지표도 average precision이 아니라 accuracy이므로, 다음 셀에 찍히는 숫자는 위 0.877과 견줄 값이 아닙니다.\n\n**아래 셀** — 고객 200명×5개월 1,000행에 splitter만 바꿔 행 CV와 group CV를 나란히 돌리고, 두 fold 점수 목록과 평균, 그리고 그 차이를 `gap=` 한 줄로 출력합니다."
+    },
+    {
       "id": "ml-11-04-group-leakage",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "행 CV와 group CV의 누수 차이를 확인합니다",
+      "learning_objective": "같은 데이터에 splitter만 바꿔 개체 누수의 크기를 잽니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import OneHotEncoder\n\nrng = np.random.default_rng(4)\ngroups = np.repeat(np.arange(40), 4)\ny = np.repeat(rng.integers(0, 2, size=40), 4)\nX = groups.reshape(-1, 1)\nmodel = make_pipeline(\n    OneHotEncoder(handle_unknown=\"ignore\"),\n    LogisticRegression(max_iter=500, random_state=0),\n)\nrow_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)\ngroup_cv = GroupKFold(n_splits=5)\nrow_scores = cross_val_score(\n    model, X, y, cv=row_cv, scoring=\"accuracy\", n_jobs=1\n)\ngroup_scores = cross_val_score(\n    model, X, y, cv=group_cv, groups=groups,\n    scoring=\"accuracy\", n_jobs=1\n)\nprint(\"row CV:\", [round(float(value), 3) for value in row_scores])\nprint(\"group CV:\", [round(float(value), 3) for value in group_scores])\nprint(\"means:\", f\"{row_scores.mean():.3f}\", f\"{group_scores.mean():.3f}\")",
+              "full_solution": "import numpy as np\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_score\n\nrng = np.random.default_rng(4)\nn_customers, months = 200, 5\n\n# 고객마다 고유한 사용 습관이 있고, 월별 스냅샷은 그 값에서 아주 조금씩만 흔들립니다.\ncustomer_trait = rng.normal(size=n_customers)\ngroups = np.repeat(np.arange(n_customers), months)\nX = (np.repeat(customer_trait, months) + rng.normal(0, 0.001, n_customers * months)).reshape(-1, 1)\n\n# 이탈 여부는 고객 단위로 정해지고, 이 특징과는 아무 관계가 없습니다(진짜 신호 0).\ny = np.repeat(rng.integers(0, 2, size=n_customers), months)\n\nmodel = RandomForestClassifier(n_estimators=100, random_state=0, n_jobs=1)\nrow_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)\ngroup_cv = GroupKFold(n_splits=5)\n\n# 행 CV는 같은 고객의 3월을 train, 4월을 validation에 흩어 놓습니다.\nrow_scores = cross_val_score(model, X, y, cv=row_cv, scoring=\"accuracy\", n_jobs=1)\n# group CV는 한 고객의 네 달을 통째로 한 fold에 넣습니다 — 배포에서 만나는 신규 고객 조건입니다.\ngroup_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)\n\nprint(\"row   CV:\", [round(float(value), 3) for value in row_scores], f\"mean={row_scores.mean():.3f}\")\nprint(\"group CV:\", [round(float(value), 3) for value in group_scores], f\"mean={group_scores.mean():.3f}\")\n# 이 데이터에는 예측할 수 있는 신호가 없습니다. 0.5에서 멀어진 쪽이 기억해 낸 점수입니다.\nprint(f\"gap={row_scores.mean() - group_scores.mean():.3f} (true signal: none)\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "groups = np.repeat(np.arange(40), 4)"
+                  "answer": "groups = np.repeat(np.arange(n_customers), months)"
                 },
                 {
                   "id": "s2",
-                  "answer": "OneHotEncoder(handle_unknown=\"ignore\")"
+                  "answer": "y = np.repeat(rng.integers(0, 2, size=n_customers), months)"
                 },
                 {
                   "id": "s3",
@@ -348,39 +877,123 @@
               ],
               "block_split": {
                 "blocks": [
-                  "groups = np.repeat(np.arange(40), 4)",
-                  "OneHotEncoder(handle_unknown=\"ignore\")",
+                  "groups = np.repeat(np.arange(n_customers), months)",
+                  "y = np.repeat(rng.integers(0, 2, size=n_customers), months)",
                   "StratifiedKFold(n_splits=5, shuffle=True, random_state=0)",
                   "GroupKFold(n_splits=5)"
                 ]
               },
-              "static_output": "row CV: [1.0, 1.0, 1.0, 1.0, 0.906]\ngroup CV: [1.0, 0.5, 0.625, 0.625, 0.5]\nmeans: 0.981 0.650",
-              "reveal_on_complete": true
+              "static_output": "row   CV: [0.945, 0.93, 0.95, 0.935, 0.93] mean=0.938\ngroup CV: [0.585, 0.54, 0.5, 0.63, 0.495] mean=0.550\ngap=0.388 (true signal: none)",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "CV",
+                    "fold 1",
+                    "fold 2",
+                    "fold 3",
+                    "fold 4",
+                    "fold 5",
+                    "mean"
+                  ],
+                  "rows": [
+                    [
+                      "row (StratifiedKFold)",
+                      0.945,
+                      0.93,
+                      0.95,
+                      0.935,
+                      0.93,
+                      0.938
+                    ],
+                    [
+                      "group (GroupKFold)",
+                      0.585,
+                      0.54,
+                      0.5,
+                      0.63,
+                      0.495,
+                      0.55
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "예측할 수 있는 신호가 0인 데이터입니다. 0.5에서 멀어진 쪽이 고객을 기억해 낸 점수입니다."
+                },
+                {
+                  "type": "stream",
+                  "name": "stdout",
+                  "text": "gap=0.388 (true signal: none)"
+                }
+              ]
             }
           }
         }
       ]
     },
     {
+      "id": "nb-cross-validation-distribution-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 평균 하나가 감춘 fold\n\n실습 ①에서는 `cross_val_score`에 **무엇을 통째로 넘겼는가**부터 봅니다. `model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))`가 그대로 넘어가야 스케일러가 **fold마다 그 fold의 train에서만** fit됩니다. 스케일러를 밖으로 꺼내 `X = StandardScaler().fit_transform(X)`로 한 번 돌려 두면 점수가 조용히 조금 올라가고, 그 이득은 배포에서 사라집니다.\n\n**두 번째 위험은 `cv`가 두 번 쓰인다는 점입니다.** `cross_val_score(model, X, y, cv=cv, ...)`와 `for fold, (train_index, valid_index) in enumerate(cv.split(X, y), start=1)`이 **같은 객체**를 봐야 합니다. 여기서 `cv.split` 대신 새로 만든 `StratifiedKFold(...)`를 쓰면 fold 번호와 점수가 서로 다른 분할을 가리키게 되고, \"fold 5가 낮다\"는 진단이 엉뚱한 행 묶음을 지목합니다. 출력 형식은 한 글자도 달라지지 않습니다.\n\n**출력에서 판정을 내려 주는 것은 마지막 줄 `mean=0.877 std=0.054 min=0.802 max=0.949`입니다.** 회의에서 말할 것은 `0.877` 하나가 아니라 `0.802`부터 `0.949`까지의 폭입니다. 어제 0.81, 오늘 0.74였던 흔들림이 이 폭 안에 들어오는지가 요청에 대한 답이고, 평균만 남긴 보고서는 최악 fold를 지웁니다.\n\n그 최악 fold를 어떻게 읽을지는 위쪽 fold 줄들이 알려 줍니다. 다섯 줄 모두 `valid=120`이고 `positives`는 24·24·25·25·25입니다. **support가 거의 같습니다.** 그러므로 fold 5의 `ap=0.802`는 \"양성이 적어서 흔들린 값\"으로 설명할 수 없고, 그 fold에 실제로 어려운 행이 모여 있다는 뜻입니다. 오류 분석은 여기서 시작합니다.\n\n**실습 ②에서 위험을 지는 줄은 group CV를 부르는 한 줄입니다.**\n\n- `group_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)`\n\n`groups=groups`가 실제로 넘어갔는지 봅니다. 이 인자는 splitter가 요구할 때만 쓰이므로, 바로 윗줄의 행 CV처럼 `StratifiedKFold`에 넘기면 **조용히 무시됩니다.** 인자가 코드에 적혀 있다는 사실만으로는 개체 경계가 지켜졌다는 증거가 되지 않습니다. 함께 볼 줄은 `y = np.repeat(rng.integers(0, 2, size=n_customers), months)` — label이 고객 단위로 정해졌다는 것이 group을 fold 경계로 삼아야 하는 이유 전부입니다.\n\n**출력에서 0.94의 정체를 말해 주는 것은 세 줄의 대비입니다.**\n\n- `row   CV: [0.945, 0.93, 0.95, 0.935, 0.93] mean=0.938`\n- `group CV: [0.585, 0.54, 0.5, 0.63, 0.495] mean=0.550`\n- `gap=0.388 (true signal: none)`\n\n이 표에는 예측할 수 있는 신호가 없습니다. 그러므로 정직한 점수는 0.5 근처여야 하고, 실제로 group CV의 다섯 값은 0.495~0.63으로 그 근처에 있습니다. 행 CV의 0.938은 실력이 아니라 **같은 고객의 다른 달을 train에서 이미 본 것**입니다. 다른 팀이 들고 온 0.94가 어느 줄에 해당하는지가 이 세 줄로 결정됩니다. 행 CV 쪽 다섯 값이 서로 촘촘하다는 점도 함께 봅니다 — 분산이 작다는 사실은 안정성의 증거가 아니라, 다섯 fold가 모두 같은 방식으로 기억해 냈다는 뜻입니다."
+    },
+    {
+      "id": "nb-cross-validation-distribution-tuning",
+      "type": "markdown",
+      "source": "### 하이퍼파라미터 조정 — 모델을 조여서 gap을 지울 수 있는가\n\n둘째 셀이 남긴 `gap=0.388 (true signal: none)`은 진단이지 처방이 아닙니다. 이 표를 회의에 올리면 거의 언제나 같은 제안이 돌아옵니다 — \"행 CV가 `mean=0.938`까지 나오는 건 모델이 과하게 외워서니, 나무를 얕게 깎아 봅시다.\" 실제로 해 볼 수 있는 제안입니다. 그리고 첫 실행으로 나온 값은 그 자체로 결론이 되지 못하므로, 제안이 맞는지는 설정을 바꿔 두세 번 더 재 보고 나서야 갈립니다. 바꿀 인자가 있는 곳은 둘째 셀 `ml-11-04-group-leakage`입니다. 아래 표의 세 설정은 전부 그 셀의 fixture — 고객 200명 × 5개월 1,000행 — 에서 잰 값이고, 첫째 셀의 600행 `make_classification` 표와는 견줄 수 없습니다.\n\n**바꿀 값이 앉을 곳은 아래 괄호 안인데, 지금 거기에는 아무것도 적혀 있지 않습니다.**\n\n```python\nmodel = RandomForestClassifier(n_estimators=100, random_state=0, n_jobs=1)\n```\n\n`max_depth`가 없으니 기본값 `None`이고, 잎이 순수해질 때까지 자랍니다. 고객마다 고유한 습관 값이 한 열에 들어 있는 이 표 앞에서 그 말은 \"고객을 하나씩 외워도 된다\"와 같습니다. 같은 fixture·같은 두 splitter에서 이 괄호 안에만 값을 넣어 세 번 다시 재 봤습니다.\n\n| `max_depth` | 행 CV 평균 | group CV 평균 | 두 값의 차 | 한 줄 읽기 |\n|---|---|---|---|---|\n| `None` — 지금 셀 | 0.938 | 0.550 | 0.388 | 진단이 가장 크게 보입니다 |\n| `3` | 0.637 | 0.507 | 0.130 | 왼쪽만 내려앉습니다 |\n| `1` | 0.551 | 0.510 | 0.041 | 두 숫자가 거의 붙습니다 |\n\n세로로 읽으면 제안이 통한 것처럼 보입니다 — 차이가 0.388에서 0.041까지 줄었습니다. **가로로 읽으면 정반대입니다.** group CV 열은 0.550 → 0.507 → 0.510으로, 세 설정을 통틀어 0.5 근처를 한 번도 벗어나지 않습니다. 움직인 것은 왼쪽 열 하나뿐입니다. 이 표에는 예측할 수 있는 신호가 없으므로 오른쪽 열이 처음부터 정답이었고, 세 설정 모두 그 정답을 똑같이 맞히고 있었습니다. 나무를 깎아서 줄어든 것은 누출이 아니라 **누출을 볼 수 있는 폭**입니다.\n\n같은 셀의 다른 후보도 함께 재 봤는데, 이쪽은 거의 움직이지 않습니다. `n_estimators`를 `10`에서 `500`으로 쉰 배 올리면 세 값이 0.938 · 0.549 · 0.389에서 0.938 · 0.550 · 0.388로 갑니다 — **소수 넷째 자리에서야 갈리는 폭**이고, `100`과 `500`은 세 값이 완전히 같습니다. gap이 0.001 움직이는 동안 적합 시간은 0.1초에서 4.1초가 됩니다. 이 데이터에서 나무 개수는 조정 대상이 아니라는 뜻이고, 그것도 재 봐야 아는 사실입니다.\n\n**설정에 남기는 값은 `max_depth`를 적지 않은 지금 셀 그대로이고, 치르는 것은 \"숫자가 나쁘다\"는 인상입니다.** `max_depth=1` 쪽을 고르면 화면의 두 줄이 0.551과 0.510으로 나란히 붙어 \"이 표에는 누출이 없다\"로 읽히고, `gap=0.388`이라는 증거 자체가 사라집니다. 얕은 모델은 누출을 막은 것이 아니라 누출을 이용할 힘이 없었을 뿐이고, 같은 코드를 진짜 신호가 있는 표에 돌리면 그때는 실력까지 함께 버립니다. 고칠 것은 `RandomForestClassifier(...)` 괄호 안이 아니라 fold 경계이고, 그 도구는 이미 이 셀 안에 `GroupKFold(n_splits=5)`와 `groups=groups`로 들어와 있습니다.\n\n표의 숫자는 전부 `outputs/tuning/cross-validation-distribution.py`가 그대로 찍습니다."
+    },
+    {
+      "id": "nb-cross-validation-distribution-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 층화를 누수 방지로 오해 | `StratifiedKFold` + `groups` 인자 없음(반복 개체 데이터) | 개발 0.94, 운영 0.71. 클래스 비율 그래프는 예쁘게 나옵니다 |\n| 전처리를 CV 밖에서 fit | `X = StandardScaler().fit_transform(X)` 뒤에 `cross_val_score` | 점수가 조용히 조금 올라갑니다. 배포 환경에서는 미래 데이터의 평균을 알 수 없어 재현되지 않습니다 |\n| fold 표준편차를 신뢰구간으로 | `t.interval(0.95, len(scores) - 1, scores.mean(), scores.std(ddof=1) / np.sqrt(5))` | 없는 차이를 있다고 말하게 됩니다. fold는 train을 겹쳐 쓰므로 구간이 실제보다 좁습니다 |\n| 낮은 fold를 지움 | `scores = [s for s in scores if s > 0.8]` | 최악 조건이 보고서에서 사라집니다. 그 fold가 특정 달·지역이었다면 배포 후 그대로 터집니다 |\n\n두 번째 줄은 코드로 잡을 수 있습니다.\n\n```bash\ngrep -n \"fit_transform(X\" src/*.py | grep -v \"Pipeline\\|make_pipeline\"\n```\n\n**0건이어야 통과**입니다. 위 두 셀의 모범 답안에서도 0건입니다 — 첫 셀은 스케일러를 `make_pipeline` 안에 넣었고, 둘째 셀에는 변환기 자체가 없습니다. 검사가 정답을 때리지 않는지 확인하는 것까지가 검사를 만드는 일의 절반입니다."
+    },
+    {
+      "id": "nb-nested-tuning-automl-situation",
+      "type": "markdown",
+      "source": "## 5.7 실습 — 밤새 돌린 0.87이 얼마나 진짜인지 가려냅니다\n\n### 상황 — 아침에 도착한 리더보드\n\n어젯밤 파라미터 탐색을 걸어 두고 퇴근했습니다. 아침 로그의 최고 점수는 **0.87**입니다. 어제 기본 설정은 0.82였습니다. \"5점을 벌었습니다\"라고 보고하려는데, 옆자리에서 한마디 합니다. \"후보를 몇 개나 돌렸어요?\"\n\n같은 파이프라인에 특징 선택도 들어 있습니다. 상관이 높은 열 5개를 먼저 고른 뒤 CV를 돌렸습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 소규모 실험 데이터 150행 × 40열 |\n| 진짜 신호 | **없음** — 특징도 label도 난수입니다(절차가 만드는 점수만 남기려는 설계) |\n| 탐색 공간 | 특징 수 k ∈ {2, 5, 10, 20} × 규제 C ∈ {0.01 … 100} = 후보 20개 |\n| 예산 | inner 3-fold × outer 4-fold |\n| 지표 | ROC-AUC |\n\n**요청** — \"이 0.87이 새 데이터에서도 나오는 숫자인지 확인해 주세요.\"\n\n신호가 0인 데이터를 쓴 것은 실험 설계입니다. 진짜 실력이 섞여 있으면 \"얼마가 운인지\"를 분리할 수 없지만, 실력이 0이면 **화면에 남는 숫자는 전부 절차가 만든 것**입니다. 아래 두 셀은 그 낙관성을 먼저 재고, 그다음 정식 순서를 밟습니다.\n"
+    },
+    {
+      "id": "nb-nested-tuning-automl-approach",
+      "type": "markdown",
+      "source": "### 왜 nested입니까 — 검토하고 버린 대안\n\n| 후보 | 하는 일 | 판단 |\n|---|---|---|\n| ① 탐색 최고점을 그대로 보고 | `search.best_score_`를 성능으로 적음 | **버렸습니다.** 그 점수는 **선택에 쓴 표본**에서 나온 최고값입니다. 후보를 많이 볼수록 저절로 올라갑니다 |\n| ② holdout 하나를 더 떼어 확인 | dev/valid/test 3분할 | **가능하지만 이 표본에서는 버렸습니다.** 150행에서 다시 떼면 확인용 표본이 40행 남짓입니다. 그 하나의 값이 또 운에 흔들립니다 |\n| ③ **nested CV**(택함) | inner에서 고르고, 치워 둔 outer fold에서 그 **절차 전체**를 채점 | 점수 하나가 아니라 분포가 나오고, fold마다 어떤 설정이 뽑혔는지도 남습니다 |\n\n②를 버린 것은 원칙이 아니라 표본 크기 때문입니다. 행이 넉넉하면 잠긴 test는 여전히 가장 깨끗한 답이고, 실제로 둘째 셀이 그 방식입니다.\n\n여기서 평가 대상이 무엇인지가 바뀝니다. 우리가 만든 것은 모델 하나가 아니라 **\"20개를 돌려 최고를 고른다\"는 절차**입니다. 그 절차를 한 번도 보지 않은 데이터에서 채점해야 합니다. 그래서 특징 선택기도 inner 안으로 들어갑니다 — 상관을 전체 데이터에서 계산했다면 **정답을 보고 특징을 고른 것**이기 때문입니다.\n"
+    },
+    {
+      "id": "nb-nested-tuning-automl-structure",
+      "type": "markdown",
+      "source": "### 구조 — 실행 하나가 곧 기록 하나입니다\n\n탐색은 결과물이 많습니다. 최고점 하나만 남기면 나중에 아무것도 검증할 수 없으므로, 실행 단위로 폴더를 남깁니다.\n\n```text\nproject/\n├─ src/\n│   ├─ pipeline.py     # ★ build() — 전처리·선택기·모델을 한 Pipeline으로\n│   ├─ tune.py         # ① nested 평가 (이 실습 ①)\n│   └─ finalize.py     # ② dev 재탐색 + test 1회 (이 실습 ②)\n├─ runs/\n│   └─ 2026-07-31T0210_run17/\n│       ├─ config.yaml        # 탐색 공간·예산·seed·thread\n│       ├─ results.csv        # 후보별 점수 — 실패한 실행 포함\n│       ├─ stdout.log         # 경고까지 그대로\n│       ├─ env.lock           # 의존성 잠금\n│       └─ commit.txt         # 코드 커밋 해시\n└─ docs/decisions/\n    └─ search-budget.md       # 이 절이 남기는 작업 기록\n```\n\n```text\nconfig ──► tune.py(nested) ──► 절차의 일반화 추정 ──► finalize.py(dev 재탐색)\n                                                            │\n                                                    잠긴 test 1회 ──► report\n                                                            │\n                                        결과를 보고 돌아가는 화살표는 없습니다\n```\n\n`results.csv`에 **실패한 실행까지** 남기는 것이 요점입니다. 성공한 후보만 남은 표는 \"몇 개 중 최고인지\"를 지워 버리고, 그 순간 0.87은 읽을 수 없는 숫자가 됩니다.\n"
+    },
+    {
+      "id": "nb-nested-tuning-automl-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 예산과 test 접근 정책을 입력에 못박습니다\n\n예산과 test 접근 정책은 결과에 적을 값이 아니라 **입력에** 못박을 값입니다. 그러지 않으면 도구는 \"최고 점수\"를 목표로 삼습니다.\n\n```text\n분류 파이프라인의 하이퍼파라미터 탐색과 평가 절차를 작성해 주세요.\n\n입력\n- split manifest: artifacts/fold_manifest.json (직접 다시 나누지 마십시오)\n- 탐색 공간: 특징 선택 k in {2,5,10,20} x 로지스틱 C in {0.01,0.1,1,10,100}\n- 지표: ROC-AUC / 예산: inner 3-fold, outer 4-fold, 총 fit 240회 상한\n- 보호 대상 열: age_group (탐색으로 중요도를 정당화하지 않습니다)\n- test 접근 정책: 이 스크립트에서 0회\n\n출력\n- 실행 가능한 후보 격자와 총 fit 수(후보 x fold x seed)\n- inner 선택 규칙과 outer 평가 계획\n- fold별로 선택된 설정 목록\n\n하지 말 것\n- 실행하지 않은 점수를 만들어 내지 않습니다. 계산이 필요하면 코드로만 냅니다.\n- 전처리·선택기를 Pipeline 밖에 두지 않습니다.\n```\n\n`총 fit 수`를 출력에 넣게 한 것이 예산 통제의 실질입니다. 후보 20개·5-fold·seed 3개는 300회이고, 10-fold로 바꾸면 600회입니다. 후보 수는 그대로인데 계산량이 두 배가 되고, **예산이 다른 두 모델군의 최고점을 견주면 우리가 비교한 것은 알고리즘이 아니라 예산**입니다.\n\n### 이 단계가 남기는 작업 기록\n\n탐색은 실행이 끝난 **뒤에** 질문을 받습니다 — \"몇 개 중 최고입니까\", \"2등과 얼마나 벌어졌습니까\", \"다시 돌리면 같은 값이 나옵니까\". 그 시점에 남아 있는 것이 최고 점수 하나뿐이면 답을 만들 방법이 아예 없습니다. `docs/decisions/search-budget.md`는 점수 대신 그 답들을 들고 있습니다. 무게는 **실험 과정**에 실립니다 — 이 절에서는 무엇을 어떤 순서로 돌렸는가가 곧 \"그 숫자를 얼마나 깎아 읽어야 하는가\"의 근거이기 때문입니다.\n\n```markdown\n# 탐색 절차와 예산 — 2026-07-31\n\n## 상황\n- 150행 × 40열. **진짜 신호가 없는 데이터**입니다(특징도 label 도 난수).\n  실력이 0이므로 화면에 남는 숫자는 전부 절차가 만든 것입니다.\n- 탐색 공간: 특징 수 k ∈ {2, 5, 10, 20} × 규제 C ∈ {0.01 … 100} = 후보 20개.\n- 예산: inner 3-fold × outer 4-fold. 지표는 ROC-AUC.\n- 보호 대상 열 age_group 은 탐색으로 중요도를 정당화하지 않습니다.\n\n## 실험 과정\n1. 반려된 초안 재현 — SelectKBest 를 cross_val_score **밖**에서 fit_transform 하고 채점.\n   정상 종료하고 경고도 없습니다.\n2. 같은 데이터·같은 fold 수로 선택기와 규제를 모두 inner 에 넣은 nested CV 실행\n3. 두 평균의 차를 optimism 한 줄로 기록. 이 값이 \"절차가 만든 몫\"입니다.\n4. **fold 별로 뽑힌 설정 목록을 함께 남김.** 네 fold 가 서로 다른 곳을 가리키면 고를 근거가\n   없었다는 뜻이고, 점수가 애매할 때는 이쪽이 먼저 답을 줍니다.\n5. 총 fit 수를 출력에 포함 — 후보 × inner × outer. 다른 모델군과 견줄 때 먼저 맞출 숫자입니다.\n6. 행이 넉넉한 쪽의 정식 순서를 따로 확인 — dev 재탐색 뒤 잠긴 test 1회, test_open_count 를 함께 출력\n\n## 후보에 있던 것\n탐색 최고점을 그대로 보고 / holdout 하나를 더 떼어 확인(dev·valid·test) / nested CV\n\n## 고른 것과 그 이유\n- nested CV. 평가 대상이 모델 하나가 아니라 **\"20개를 돌려 최고를 고른다\"는 절차**이고,\n  그 절차를 한 번도 보지 않은 데이터에서 채점해야 하기 때문입니다.\n- 3분할을 버린 것은 원칙이 아니라 표본 크기입니다. 150행에서 다시 떼면 확인용이 40행 남짓이라\n  그 값이 또 운에 흔들립니다. **행이 넉넉하면 잠긴 test 가 여전히 가장 깨끗한 답**입니다.\n- 치르는 값: 적합 횟수가 후보 × inner × outer 로 늘고, 실행 시간이 그대로 따라옵니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **best_score_ 를 성능으로 보고하지 않습니다.** 그것은 선택에 쓴 표본에서 나온 최고값이고,\n  후보를 많이 볼수록 저절로 올라갑니다.\n- **outer 점수를 보고 격자를 고치지 않습니다.** 고치는 순간 outer 도 선택에 쓰인 것이 되는데,\n  코드는 여전히 nested 절차로 보입니다.\n- **모델군마다 예산을 다르게 두지 않습니다.** 예산이 다른 두 모델군의 최고점을 견주면\n  우리가 비교한 것은 알고리즘이 아니라 예산입니다.\n- **성공한 후보만 남기지 않습니다.** results.csv 에는 실패한 실행까지 남깁니다. 상위만 남은\n  표는 \"몇 개 중 최고인지\"를 지우고, 그 순간 점수는 읽을 수 없는 숫자가 됩니다.\n- **AutoML 리더보드 1등은 심의 항목이 아닙니다.** 탐색 공간·시간 예산·fold 설계·실패한 실행\n  로그·재현 패키지(seed·thread·commit·env.lock)가 다 있는지를 보고, 하나라도 비면 승인하지\n  않습니다. 같은 표로 심의하지 못하는 결과는 같은 표에 올리지 않습니다.\n```\n\n기계가 대신하지 못하는 판단도 여기서 갈라 둡니다. 위 목록은 전부 **셀 수 있는 사실**이라 검토에서 기계적으로 확인됩니다. 그러나 **탐색 범위 자체가 타당한가** — C 를 100까지 넓힌 것이 이 문제에 맞는가 — 는 세어서 나오지 않고, 그 승인은 마지막에 사람 몫으로 남습니다.\n\n**아래 셀** — 신호가 0인 난수 150행×40열에서 먼저 특징 선택을 CV 밖에 둔 leaky 방식으로 4-fold 점수를 내고, 같은 데이터에 선택기와 규제를 모두 inner에 넣은 nested CV를 돌려 outer 점수·fold별 선택 설정·총 fit 수를 찍은 뒤 두 평균의 차이를 `optimism =` 한 줄로 출력합니다."
+    },
+    {
       "id": "ml-11-05-nested-cv",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "nested CV로 선택 절차의 분포를 구합니다",
+      "learning_objective": "선택 절차 자체를 채점해 탐색이 만든 낙관성을 분리합니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import GridSearchCV, StratifiedKFold\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=240, n_features=10, n_informative=5,\n    n_redundant=2, random_state=6\n)\nouter = StratifiedKFold(n_splits=4, shuffle=True, random_state=10)\nouter_scores = []\nchosen = []\nfor train_index, validation_index in outer.split(X, y):\n    inner = StratifiedKFold(n_splits=3, shuffle=True, random_state=20)\n    search = GridSearchCV(\n        make_pipeline(\n            StandardScaler(),\n            LogisticRegression(max_iter=500, random_state=0),\n        ),\n        {\"logisticregression__C\": [0.1, 1.0, 10.0]},\n        cv=inner, scoring=\"roc_auc\", n_jobs=1,\n    )\n    search.fit(X[train_index], y[train_index])\n    outer_scores.append(search.score(X[validation_index], y[validation_index]))\n    chosen.append(search.best_params_[\"logisticregression__C\"])\nprint(\"outer scores:\", [round(float(value), 3) for value in outer_scores])\nprint(\"chosen C:\", chosen)\nprint(\"mean:\", f\"{np.mean(outer_scores):.3f}\")\nprint(\"std:\", f\"{np.std(outer_scores, ddof=1):.3f}\")",
+              "full_solution": "import numpy as np\nfrom sklearn.feature_selection import SelectKBest, f_classif\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# 특징 40개도 label도 전부 난수입니다 — 이 데이터에 진짜 신호는 0입니다.\n# 절차가 만들어 내는 점수만 남기 때문에 낙관성이 그대로 보입니다.\nrng = np.random.default_rng(0)\nX = rng.normal(size=(150, 40))\ny = rng.integers(0, 2, size=150)\n\n# ① 흔한 사고 — 전체 데이터에서 상관 상위 5개를 먼저 고르고 나서 CV를 시작합니다.\nX_leaky = SelectKBest(f_classif, k=5).fit_transform(X, y)\nleaky = cross_val_score(\n    Pipeline([(\"scale\", StandardScaler()), (\"clf\", LogisticRegression(max_iter=500, random_state=0))]),\n    X_leaky, y, cv=StratifiedKFold(n_splits=4, shuffle=True, random_state=10),\n    scoring=\"roc_auc\", n_jobs=1,\n)\nprint(\"leaky (선택을 CV 밖에서):\", [round(float(value), 3) for value in leaky], f\"mean={leaky.mean():.3f}\")\n\n# ② nested — 선택기와 파라미터를 모두 inner에 넣고, 채점은 치워 둔 outer fold에서 합니다.\ngrid = {\"select__k\": [2, 5, 10, 20], \"clf__C\": [0.01, 0.1, 1.0, 10.0, 100.0]}\npipeline = Pipeline([\n    (\"scale\", StandardScaler()),\n    (\"select\", SelectKBest(f_classif)),\n    (\"clf\", LogisticRegression(max_iter=500, random_state=0)),\n])\nouter = StratifiedKFold(n_splits=4, shuffle=True, random_state=10)\nouter_scores, chosen = [], []\nfor train_index, valid_index in outer.split(X, y):\n    search = GridSearchCV(\n        pipeline, grid,\n        cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=20),\n        scoring=\"roc_auc\", n_jobs=1,\n    )\n    search.fit(X[train_index], y[train_index])\n    outer_scores.append(search.score(X[valid_index], y[valid_index]))\n    chosen.append((search.best_params_[\"select__k\"], search.best_params_[\"clf__C\"]))\n\nprint(\"nested outer:\", [round(float(value), 3) for value in outer_scores], f\"mean={np.mean(outer_scores):.3f}\")\n# fold마다 다른 설정이 뽑히는 것 자체가 정직한 신호입니다 — 고를 근거가 없다는 뜻입니다.\nprint(\"chosen (k, C) per outer fold:\", chosen)\nprint(f\"fits = 20 candidates x 3 inner x 4 outer = {20 * 3 * 4}\")\nprint(f\"optimism = {leaky.mean() - np.mean(outer_scores):+.3f}\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "StratifiedKFold(n_splits=4, shuffle=True, random_state=10)"
+                  "answer": "X_leaky = SelectKBest(f_classif, k=5).fit_transform(X, y)"
                 },
                 {
                   "id": "s2",
-                  "answer": "{\"logisticregression__C\": [0.1, 1.0, 10.0]}"
+                  "answer": "grid = {\"select__k\": [2, 5, 10, 20], \"clf__C\": [0.01, 0.1, 1.0, 10.0, 100.0]}"
                 },
                 {
                   "id": "s3",
@@ -388,36 +1001,85 @@
                 },
                 {
                   "id": "s4",
-                  "answer": "search.score(X[validation_index], y[validation_index])"
+                  "answer": "search.score(X[valid_index], y[valid_index])"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "StratifiedKFold(n_splits=4, shuffle=True, random_state=10)",
-                  "{\"logisticregression__C\": [0.1, 1.0, 10.0]}",
+                  "X_leaky = SelectKBest(f_classif, k=5).fit_transform(X, y)",
+                  "grid = {\"select__k\": [2, 5, 10, 20], \"clf__C\": [0.01, 0.1, 1.0, 10.0, 100.0]}",
                   "search.fit(X[train_index], y[train_index])",
-                  "search.score(X[validation_index], y[validation_index])"
+                  "search.score(X[valid_index], y[valid_index])"
                 ]
               },
-              "static_output": "outer scores: [0.95, 0.916, 0.925, 0.938]\nchosen C: [1.0, 10.0, 10.0, 10.0]\nmean: 0.932\nstd: 0.015",
-              "reveal_on_complete": true
+              "static_output": "leaky (선택을 CV 밖에서): [0.689, 0.585, 0.635, 0.509] mean=0.605\nnested outer: [0.5, 0.381, 0.515, 0.509] mean=0.476\nchosen (k, C) per outer fold: [(20, 100.0), (2, 1.0), (2, 0.1), (2, 0.01)]\nfits = 20 candidates x 3 inner x 4 outer = 240\noptimism = +0.128",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "구분",
+                    "fold 1",
+                    "fold 2",
+                    "fold 3",
+                    "fold 4",
+                    "mean"
+                  ],
+                  "rows": [
+                    [
+                      "leaky (선택을 CV 밖에서)",
+                      0.689,
+                      0.585,
+                      0.635,
+                      0.509,
+                      0.605
+                    ],
+                    [
+                      "nested (선택을 inner 안에서)",
+                      0.5,
+                      0.381,
+                      0.515,
+                      0.509,
+                      0.476
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "진짜 신호가 0인 데이터입니다. 0.605는 전부 절차가 만들어 낸 점수입니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "chosen (k, C) per outer fold: [(20, 100.0), (2, 1.0), (2, 0.1), (2, 0.01)]\nfits = 20 candidates x 3 inner x 4 outer = 240\noptimism = +0.128\n"
+                }
+              ]
             }
           }
         }
       ]
     },
     {
+      "id": "nb-nested-tuning-automl-md-optimism-to-final",
+      "type": "markdown",
+      "source": "### 낙관성을 재는 자리에서 배포 절차로 넘어갑니다\n\n위 셀에서 nested는 제 일을 했습니다 — 신호가 0인 데이터인데 선택을 CV 밖에 둔 쪽은 0.605를 냈고, 절차 전체를 치워 둔 fold에서 채점하니 0.476이었습니다. 그 차이 +0.128이 절차가 만든 몫입니다. outer fold마다 뽑힌 설정이 (20, 100.0)에서 (2, 0.01)까지 흩어진 것도 같은 말입니다 — 고른 설정에도 실체가 없습니다.\n\n그런데 여기까지는 **얼마나 부풀었는지**만 잰 것입니다. 아침 리더보드의 0.87을 어떻게 처리할지, 무엇을 배포하고 보고서에는 어느 숫자를 적을지는 아직 남아 있습니다.\n\n다음 셀은 데이터도 목적도 바꿉니다. 난수 150행이 아니라 **진짜 신호가 있는 300행**(정보성 열 6개)이고, test 25%를 탐색이 시작되기 **전에** 떼어 잠급니다. 후보 6개를 dev에서 고른 뒤 test를 딱 한 번 엽니다. 그러므로 다음 셀의 0.915는 위 셀의 0.476과 견주는 값이 아니라, 정식 순서를 밟았을 때 보고서에 적히는 숫자의 예입니다.\n\n**아래 셀** — test 25%를 탐색 전에 떼어 잠근 뒤 후보 6개를 dev 4-fold로 고르고, 마지막 두 줄에서 잠긴 test를 **한 번만** 열어 최종 ROC-AUC와 inner 점수와의 차이를 출력합니다."
+    },
+    {
       "id": "ml-11-05-final-search",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "development 탐색 뒤 잠긴 test를 한 번 평가합니다",
+      "learning_objective": "development에서 탐색을 끝내고 잠긴 test를 한 번만 엽니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import GridSearchCV, ParameterGrid, StratifiedKFold, train_test_split\n\nX, y = make_classification(\n    n_samples=300, n_features=12, n_informative=6,\n    n_redundant=2, random_state=13\n)\nX_development, X_test, y_development, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\ninner = StratifiedKFold(n_splits=4, shuffle=True, random_state=2)\nparameter_grid = {\n    \"max_depth\": [2, 4, None],\n    \"min_samples_leaf\": [2, 8],\n}\nsearch = GridSearchCV(\n    RandomForestClassifier(\n        n_estimators=60, random_state=0, n_jobs=1\n    ),\n    parameter_grid, cv=inner, scoring=\"roc_auc\", n_jobs=1, refit=True,\n)\nsearch.fit(X_development, y_development)\ntest_probability = search.predict_proba(X_test)[:, 1]\nprint(\"candidates:\", len(list(ParameterGrid(parameter_grid))))\nprint(\"best params:\", search.best_params_)\nprint(\"inner roc_auc:\", f\"{search.best_score_:.3f}\")\nprint(\"final test roc_auc:\", f\"{roc_auc_score(y_test, test_probability):.3f}\")",
+              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import (\n    GridSearchCV,\n    ParameterGrid,\n    StratifiedKFold,\n    train_test_split,\n)\n\nX, y = make_classification(\n    n_samples=300, n_features=12, n_informative=6,\n    n_redundant=2, random_state=13,\n)\n# test는 탐색이 시작되기 전에 먼저 떼어 잠급니다.\nX_development, X_test, y_development, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nparameter_grid = {\"max_depth\": [2, 4, None], \"min_samples_leaf\": [2, 8]}\ninner = StratifiedKFold(n_splits=4, shuffle=True, random_state=2)\nsearch = GridSearchCV(\n    RandomForestClassifier(n_estimators=60, random_state=0, n_jobs=1),\n    parameter_grid, cv=inner, scoring=\"roc_auc\", n_jobs=1, refit=True,\n)\nsearch.fit(X_development, y_development)\n\ncandidates = len(list(ParameterGrid(parameter_grid)))\nprint(f\"candidates={candidates} folds=4 fits={candidates * 4} (+1 refit)\")\nprint(\"best params:\", search.best_params_)\nprint(f\"inner roc_auc={search.best_score_:.3f}\")\n\n# 여기까지 test는 한 번도 열리지 않았습니다. 아래 한 줄이 이 스크립트의 유일한 test 접근입니다.\ntest_probability = search.predict_proba(X_test)[:, 1]\nprint(f\"final test roc_auc={roc_auc_score(y_test, test_probability):.3f}  (test_open_count=1)\")\nprint(f\"gap vs inner = {roc_auc_score(y_test, test_probability) - search.best_score_:+.3f}\")",
               "slots": [
                 {
                   "id": "s1",
@@ -425,7 +1087,7 @@
                 },
                 {
                   "id": "s2",
-                  "answer": "parameter_grid = {\n    \"max_depth\": [2, 4, None],\n    \"min_samples_leaf\": [2, 8],\n}"
+                  "answer": "parameter_grid = {\"max_depth\": [2, 4, None], \"min_samples_leaf\": [2, 8]}"
                 },
                 {
                   "id": "s3",
@@ -439,197 +1101,521 @@
               "block_split": {
                 "blocks": [
                   "test_size=0.25, stratify=y, random_state=5",
-                  "parameter_grid = {\n    \"max_depth\": [2, 4, None],\n    \"min_samples_leaf\": [2, 8],\n}",
+                  "parameter_grid = {\"max_depth\": [2, 4, None], \"min_samples_leaf\": [2, 8]}",
                   "search.fit(X_development, y_development)",
                   "search.predict_proba(X_test)[:, 1]"
                 ]
               },
-              "static_output": "candidates: 6\nbest params: {'max_depth': None, 'min_samples_leaf': 2}\ninner roc_auc: 0.870\nfinal test roc_auc: 0.915",
-              "reveal_on_complete": true
+              "static_output": "candidates=6 folds=4 fits=24 (+1 refit)\nbest params: {'max_depth': None, 'min_samples_leaf': 2}\ninner roc_auc=0.870\nfinal test roc_auc=0.915  (test_open_count=1)\ngap vs inner = +0.045",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "candidates=6 folds=4 fits=24 (+1 refit)\nbest params: {'max_depth': None, 'min_samples_leaf': 2}\ninner roc_auc=0.870\nfinal test roc_auc=0.915  (test_open_count=1)\ngap vs inner = +0.045\n"
+                }
+              ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-nested-tuning-automl-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 특징 선택기가 어디에 서 있는가\n\n실습 ①은 같은 선택기를 두 자리에 놓고 나란히 보여 줍니다. 위험은 전부 그 위치 차이에 있습니다.\n\n- `X_leaky = SelectKBest(f_classif, k=5).fit_transform(X, y)` — `cross_val_score` **밖**입니다. 그리고 인자에 `y`가 들어가 있습니다. 정답을 보고 40개 중 5개를 고른 뒤에 교차검증을 시작한다는 뜻입니다.\n- `pipeline = Pipeline([(\"scale\", ...), (\"select\", SelectKBest(f_classif)), (\"clf\", ...)])` — 같은 선택기가 여기서는 step으로 들어가 있습니다. `GridSearchCV`가 fold를 나눈 **뒤에** 각 fold의 train에서만 fit됩니다.\n\n두 줄은 같은 클래스를 부르고 둘 다 정상 종료하며 경고도 없습니다. 다른 것은 위치뿐입니다.\n\n**채점이 일어나는 유일한 줄은 `outer_scores.append(search.score(X[valid_index], y[valid_index]))`입니다.** 여기가 `search.best_score_`로 바뀌면 nested 구조는 그대로인데 채점만 inner로 되돌아가고, 화면의 코드는 여전히 nested처럼 보입니다.\n\n**출력에서 절차가 만든 몫을 말해 주는 것은 세 줄입니다.**\n\n- `leaky (선택을 CV 밖에서): [...] mean=0.605`\n- `nested outer: [...] mean=0.476`\n- `optimism = +0.128`\n\n이 데이터에는 신호가 없으므로 정직한 값은 0.5 근처이고, `nested outer`의 0.476이 거기 있습니다. `0.605`는 실력이 아니라 선택 절차가 만들어 낸 숫자이며, 그 크기가 `+0.128`입니다. 아침 리더보드의 0.87을 얼마나 깎아 읽어야 하는지가 이 한 줄의 의미입니다.\n\n**같은 결론을 다른 방식으로 말해 주는 줄이 하나 더 있습니다** — `chosen (k, C) per outer fold: [(20, 100.0), (2, 1.0), (2, 0.1), (2, 0.01)]`. 네 fold에서 뽑힌 설정이 k는 20에서 2까지, C는 100에서 0.01까지 흩어져 있습니다. 고를 근거가 있었다면 네 fold가 대체로 같은 곳을 가리켰을 것입니다. 점수가 아니라 **선택의 안정성**으로 같은 사실을 보는 자리이고, 실무에서는 점수가 애매할 때 이쪽이 먼저 답을 줍니다. `fits = 20 candidates x 3 inner x 4 outer = 240`은 예산 줄입니다 — 다른 모델군과 견줄 때 이 숫자가 같은지부터 봅니다.\n\n**실습 ②에서 위험을 지는 것은 두 줄의 순서입니다.** `X_development, X_test, y_development, y_test = train_test_split(X, y, test_size=0.25, ...)`가 `search.fit(X_development, y_development)`보다 **위**에 있어야 합니다. 아래로 내려가면 탐색이 전체 데이터를 본 뒤에 test를 떼는 것이 되고, 그 test는 이미 잠긴 데이터가 아닙니다. 그리고 `test_probability = search.predict_proba(X_test)[:, 1]` — `X_test`가 등장하는 자리가 이 셀을 통틀어 여기 한 번인지 셉니다.\n\n**출력에서 잘 끝났음을 말해 주는 것은 `final test roc_auc=0.915  (test_open_count=1)`의 괄호입니다.** 값 0.915보다 그 옆의 1이 중요합니다. 이 숫자가 2 이상이면 test는 확인용이 아니라 선택에 참여한 데이터가 됩니다. 함께 볼 값은 `gap vs inner = +0.045` — inner 0.870보다 test가 **높게** 나왔습니다. 낙관성은 보통 반대 방향이므로, 이 부호는 후보 6개짜리 작은 탐색에서 표본 흔들림이 낙관성보다 컸다는 뜻으로 읽습니다. 위 셀의 0.476과 견줄 값이 아닙니다 — 데이터도 신호도 다릅니다.\n\n이 절에는 `-tuning` 자리를 두지 않았고, 이유가 이 절의 규율 그 자체입니다. 후보는 탐색 예산이었습니다 — `parameter_grid = {\"max_depth\": [2, 4, None], \"min_samples_leaf\": [2, 8]}`를 후보 2개짜리와 72개짜리로 갈아 보면 inner roc_auc가 0.876 · 0.870 · 0.919로 움직이고, 적합은 8회에서 288회로, 0.4초에서 15.2초로 늘어납니다. 그런데 셋 중 무엇이 나은지는 inner 점수로 답할 수 없습니다. 그 값이 낙관적이라는 것이 방금 `optimism = +0.128`로 확인한 이 절의 결론이고, 그렇다고 세 설정을 test로 채점하면 `(test_open_count=1)`의 1이 3이 됩니다. 세 설정을 정직하게 비교할 표면이 이 절 안에는 없다는 것이 결론이며, 그 표면을 만드는 절차가 바로 위 셀의 nested CV입니다."
+    },
+    {
+      "id": "nb-nested-tuning-automl-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 선택기를 CV 밖에 둠 | `X_sel = SelectKBest(k=5).fit_transform(X, y)` 뒤에 `cross_val_score(model, X_sel, y)` | 신호가 없는 데이터에서도 0.605가 나옵니다. 코드는 정상 종료하고 경고도 없습니다 |\n| `best_score_`를 성능으로 보고 | `report[\"auc\"] = search.best_score_` — outer fold에서 채점하는 호출이 없음 | 배포 후 점수가 내려갑니다. 후보 수를 늘릴수록 격차가 커집니다 |\n| outer 점수를 보고 격자 수정 | outer 점수를 출력한 셀 아래에서 `parameter_grid[\"C\"] = [...]`를 다시 정의하고 `cross_val_score`를 재호출 | outer도 선택에 쓰인 것이 됩니다. 겉으로는 여전히 nested 절차로 보입니다 |\n| 모델군마다 예산이 다름 | `GridSearchCV(logistic, grid_20)` 옆에 `RandomizedSearchCV(boosting, n_iter=400)` | 부스팅이 이깁니다. 실력이 같아도 이깁니다 |\n\n첫 줄은 코드로 잡을 수 있습니다.\n\n```bash\ngrep -n \"fit_transform\\|fit(X, y)\" src/tune.py | grep -v \"search.fit\\|Pipeline\"\n```\n\n**0건이어야 통과**입니다. 위 셀의 모범 답안 ①은 이 사고를 **일부러** 재현한 교육용 코드라 한 줄이 걸립니다 — 그래서 이 검사는 노트북이 아니라 `src/tune.py`를 대상으로 겁니다. 검사 대상 파일을 적지 않으면 검사가 정답을 때리고, 학습자는 검사를 끄게 됩니다."
+    },
+    {
+      "id": "nb-calibration-conformal-uncertainty-situation",
+      "type": "markdown",
+      "source": "## 5.8 실습 — \"0.7이라고 한 100명 중 70명이 떠납니까\"에 답합니다\n\n### 상황 — 예산 계획서가 세 배로 부풀었습니다\n\n리텐션 예산을 짜기로 했습니다. 계산식은 단순합니다 — `이탈 확률 × 고객 가치`를 전부 더해 기대 손실을 냅니다. 그런데 나온 금액이 작년 실제 이탈 손실의 세 배입니다. 모델의 ROC-AUC는 0.93으로 훌륭합니다.\n\n원인을 되짚다가 학습 스크립트에서 한 줄을 찾았습니다. 불균형이 부담스러워 **양성:음성을 1:1로 맞춰** 학습했습니다. 아주 흔한 선택이고, 순위 성능에는 문제가 없습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 이탈 스냅샷(교육용 재구성) 3,000행 |\n| 실제 유병률 | **0.252** |\n| 학습에 쓴 표본 | 1:1로 맞춘 758행 |\n| calibration 몫 | 750행 (기본 학습에 쓰지 않은 행) |\n| test 몫 | 750행 |\n| 쓰임 | 명단 만들기(순위)가 아니라 **곱셈**(기대 손실) |\n\n**요청** — \"예산 숫자를 쓸 수 있게 만들어 주세요. 모델을 다시 학습할 시간은 없습니다.\"\n\n여기서 필요한 것은 더 좋은 모델이 아닙니다. **순위는 그대로 두고 확률의 크기만 옮기는 일** — 보정입니다. 이 절은 보정 전후의 Brier와 AUC를 나란히 놓고, reliability 다이어그램으로 그 이동을 봅니다.\n"
+    },
+    {
+      "id": "nb-calibration-conformal-uncertainty-approach",
+      "type": "markdown",
+      "source": "### 왜 보정입니까 — 검토하고 버린 대안\n\n| 후보 | 하는 일 | 판단 |\n|---|---|---|\n| ① 원래 비율로 다시 학습 | 1:1 표본을 버리고 전체로 재학습 | **이번에는 버렸습니다.** 옳은 방향이지만 재학습·재검증에 며칠이 걸리고, 순위 성능이 유지된다는 보장도 다시 확인해야 합니다 |\n| ② 확률에 상수를 곱해 평균을 맞춤 | `p × (0.252 / 0.380)` | **버렸습니다.** 평균은 맞지만 구간별로는 여전히 어긋납니다. 0.9 근처는 1을 넘고, 낮은 구간은 과소 보정됩니다 |\n| ③ **별도 데이터에서 매핑을 학습**(택함) | 보정기를 calibration 행에서 fit | 순위를 건드리지 않고 크기만 옮깁니다. AUC는 그대로, Brier만 내려갑니다 |\n\n②를 버린 이유가 이 절의 감각입니다. **보정은 한 점을 맞추는 일이 아니라 곡선 전체를 대각선에 붙이는 일**입니다.\n\n`method=\"sigmoid\"`(Platt)를 고른 것도 판단입니다. isotonic은 순서만 지키는 계단 함수라 더 유연하지만 표본이 더 필요합니다. calibration 행이 750행이므로 여기서는 부드러운 S자 하나가 안전합니다.\n\n가장 중요한 선택은 **calibration 행을 따로 뗀 것**입니다. 기본 모델이 학습한 행으로 보정하면, 보정기는 \"이 모델은 0.97이라 말할 때 거의 다 맞더라\"를 배웁니다. train에서는 사실이므로, 보정기가 왜곡을 **교정하는 대신 정당화합니다.**\n"
+    },
+    {
+      "id": "nb-calibration-conformal-uncertainty-structure",
+      "type": "markdown",
+      "source": "### 구조 — 행마다 역할이 하나씩입니다\n\n이 장에서 데이터를 보고 무언가를 정하는 단계가 이제 셋 모였습니다 — **파라미터 튜닝, 확률 보정, threshold 선택**입니다. 셋 다 학습이므로 셋 다 자기 몫의 데이터가 필요합니다.\n\n```text\n전체 데이터\n├─ train            → 모델 파라미터\n├─ tuning           → 하이퍼파라미터 (5.7)\n├─ calibration      → score→확률 매핑   ★ 이 실습\n├─ decision-valid   → threshold        (5.3)\n└─ test             → 최종 확인 1회\n```\n\n```text\nproject/\n├─ config/data_roles.yaml       # 어느 행이 어느 단계에 쓰였는지 (manifest)\n├─ src/\n│   ├─ calibrate.py             # 이 실습\n│   └─ monitor_calibration.py   # 운영 중 ECE·히스토그램 감시\n├─ artifacts/\n│   └─ model_2026-07/\n│       ├─ base.joblib\n│       ├─ calibrator.joblib     # 기본 모델과 함께 버전이 움직입니다\n│       └─ data_roles.json\n└─ docs/decisions/\n    └─ probability-calibration.md   # 이 절이 남기는 작업 기록\n```\n\n`calibrator.joblib`을 기본 모델과 **같은 폴더·같은 버전**에 두는 것이 요점입니다. 둘이 따로 배포되면 어느 조합이 운영에 올라가 있는지 아무도 확신하지 못합니다. 표본이 작아 partition을 나눌 수 없다면 cross-fitting을 쓰되, **각 행이 자기 모델과 자기 보정 파라미터 학습에 동시에 쓰이지 않도록** 계보를 남깁니다.\n"
+    },
+    {
+      "id": "nb-calibration-conformal-uncertainty-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 방법 이름이 아니라 확률의 쓰임을 싣습니다\n\n입력에 적을 것은 방법 이름이 아닙니다. **확률을 어디에 쓸 것인가**가 그 자리를 씁니다. 용도가 순위면 보정이 필요 없을 수도 있습니다.\n\n```text\n학습된 분류기의 확률 보정 절차를 작성해 주세요.\n\n입력\n- 확률 사용 목적: 기대 손실 계산(확률 x 고객 가치) — 명단 순위가 아닙니다\n- label 지연: 30일 (보정 검증은 horizon이 지난 cohort에서만)\n- 보정 방법 후보: sigmoid / isotonic — calibration 표본 750행 기준으로 판단해 주세요\n- group key: customer_id / time key: snapshot_month\n\n출력\n- 보정 전후의 Brier와 ROC-AUC를 나란히\n- reliability 표 (bin별 평균 예측, 실제 양성률, support)\n- 어느 행이 base 학습·보정·평가에 쓰였는지 manifest\n\n하지 말 것\n- 기본 모델을 다시 학습하지 않습니다(FrozenEstimator 등으로 고정).\n- 보정 지표가 나빠졌다고 자동으로 재보정하지 않습니다.\n```\n\n마지막 줄이 운영 안전장치입니다. 보정 오차가 임계값을 넘었을 때 자동 재보정을 걸어 두면, **모집단이 진짜로 이동한 사건**이 조용히 흡수되어 아무도 알아채지 못합니다.\n\n### 이 단계가 남기는 작업 기록\n\n보정기는 파일 하나(`calibrator.joblib`)로 남고, 그 파일만 보면 **왜 sigmoid 였는지**도 **왜 보정 행을 따로 뗐는지**도 보이지 않습니다. 표본이 늘어난 다음 분기에 누군가 isotonic 으로 바꾸는 것은 한 문자열 수정이고, 그 수정은 Brier 만 보면 나쁘지 않아 보입니다. `docs/decisions/probability-calibration.md`가 그 자리를 지킵니다. 무게는 **고른 것과 그 이유**에 실립니다 — 이 절에서 되돌려지는 것은 금지 행동이 아니라 선택 자체이기 때문입니다.\n\n```markdown\n# 이탈 확률 보정 — 2026-07-31\n\n## 상황\n- 이탈 스냅샷 3,000행. 실제 유병률 0.252 인데 기본 모델은 양성:음성을 1:1 로 맞춘 758행으로\n  학습돼 있습니다. 순위 성능(AUC 0.93)에는 문제가 없습니다.\n- 확률의 쓰임이 **곱셈**입니다 — 확률 × 고객 가치로 기대 손실을 냅니다. 명단 순위가 아닙니다.\n  용도가 순위뿐이었다면 이 단계는 열지 않았습니다.\n- calibration 750행 / test 750행. label 지연 30일.\n- 제약: 기본 모델을 다시 학습할 시간이 없습니다.\n\n## 실험 과정\n1. 역할 분리부터 세움 — 3,000행을 두 번 나눠 기본 학습·보정·평가가 서로 다른 행을 쓰게\n   했습니다. 겹침은 분할이 구조로 막으므로 이 절에서는 교집합을 따로 세지 않았습니다\n2. FrozenEstimator 로 기본 모델을 동결하고 calibration 행에서 매핑만 fit\n3. 보정 전후의 평균 확률·Brier·ROC-AUC 를 **한 화면에 나란히** 출력\n4. reliability 를 그림만 두지 않고 bin 별 (평균 예측, 실제 양성률) 을 줄마다 출력 —\n   support 는 아직 찍지 않아, 표본이 적은 bin 이 튄 것인지 이 화면만으로는 가릴 수 없습니다\n5. 매핑의 유연도를 세 칸으로 세워 재측정 → 아래 조정 표\n\n## 후보에 있던 것\n원래 비율로 재학습 / 확률에 상수를 곱해 평균만 맞춤 / 별도 데이터에서 매핑을 학습\n\n## 고른 것과 그 이유\n- **별도 calibration 행에서 매핑만 학습합니다.** 순위를 건드리지 않고 크기만 옮기므로\n  AUC 는 그대로 두고 Brier 만 내려갑니다. 요청이 \"재학습할 시간이 없다\"였습니다.\n- **재학습은 폐기가 아니라 접어 둔 것입니다.** 방향으로는 그쪽이 옳고, 재검증 일정을 낼 수\n  있는 분기가 오면 다시 엽니다. 그때 확인할 것은 순위 성능이 유지되는가 하나입니다.\n- 상수 곱을 버린 이유는 어긋남이 **구간마다 다르기** 때문입니다. 평균은 맞고 구간은 틀린\n  상태가 되는데, 화면의 평균 확률만 보면 고쳐진 것처럼 보입니다.\n- method 를 sigmoid 로 둔 것은 표본이 정한 값입니다. 계단을 데이터에서 깎는 쪽은 행을 더\n  요구하고, 그 대가가 실제로 어떻게 나타나는지는 아래 조정 표에 있습니다.\n- **calibration 행을 따로 뗀 것이 가장 중요한 선택입니다.** 기본 모델이 학습한 행으로 보정하면\n  보정기는 \"이 모델이 0.97 이라 말할 때 거의 다 맞더라\"를 배웁니다. train 에서는 사실이므로,\n  보정기가 왜곡을 교정하는 대신 **정당화합니다.** 그리고 Brier 는 좋아 보입니다.\n- 치르는 값: 데이터가 한 몫 더 갈라지고, calibrator 가 기본 모델과 같이 움직여야 할 파일이\n  하나 더 늡니다. 둘은 같은 폴더·같은 버전에 둡니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **보정 오차가 커졌다고 자동 재보정을 걸지 않습니다.** 자동으로 흡수해 버리면 모집단이\n  진짜로 이동한 사건을 아무도 알아채지 못합니다. 값은 기록하고 조치는 승인 절차로 붙입니다.\n- **ECE 임계값을 지금 정하지 않습니다.** 이 프로젝트의 운영 이력이 아직 없어 임의로 정한\n  숫자가 되고, 그런 임계는 몇 주 안에 꺼집니다. 성숙 cohort 기준 reliability 가 몇 주기 쌓인\n  뒤에 데이터로 정합니다.\n- **Brier 만 적힌 보고서는 반려합니다.** 확률 척도만 손봐도 Brier 는 내려가므로 ROC-AUC 를\n  같이 적어야 무엇이 나아졌는지 갈립니다.\n- **label 지연 구간의 보정 지표를 만들어 내지 않습니다.** 정답이 아직 없으면 확인 불가라고\n  적는 것이 정확한 보고이고, 그 기간에는 score·특징 drift 만 조기 신호로 씁니다.\n```\n\n문서로 정해지지 않는 것도 하나 있습니다. **자동 승인 구간을 어디에 둘 것인가**는 여기 적히지 않습니다 — 아래 조정 표가 보여 주듯 남는 어긋남은 구간마다 다르고, 그 구간이 자동 승인선과 겹치는지는 운영 정책을 쥔 쪽이 봅니다.\n\n**아래 셀** — 1:1로 맞춰 학습한 모델을 `FrozenEstimator`로 동결한 채 별도 calibration 750행에서 sigmoid 매핑만 학습하고, 보정 전후의 평균 확률·Brier·AUC를 나란히 찍은 뒤 raw의 bin별 (평균 예측, 실제 양성률)을 줄마다 출력하고 reliability 다이어그램을 그립니다."
     },
     {
       "id": "ml-11-06-calibration",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "보정된 확률의 Brier와 순위를 함께 봅니다",
+      "learning_objective": "순위를 건드리지 않고 확률 크기만 옮겨 곱셈에 쓸 수 있게 만듭니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "from sklearn.calibration import CalibratedClassifierCV\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.metrics import brier_score_loss, roc_auc_score\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=600, n_features=10, n_informative=5,\n    n_redundant=2, weights=[0.75, 0.25], random_state=17\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=9\n)\nbase = RandomForestClassifier(\n    n_estimators=80, max_depth=4, random_state=0, n_jobs=1\n)\ncalibrated = CalibratedClassifierCV(\n    base, method=\"sigmoid\", cv=3, n_jobs=1\n)\ncalibrated.fit(X_train, y_train)\nprobability = calibrated.predict_proba(X_test)[:, 1]\nprint(\"test prevalence:\", f\"{y_test.mean():.3f}\")\nprint(\"probability mean:\", f\"{probability.mean():.3f}\")\nprint(\"brier:\", f\"{brier_score_loss(y_test, probability):.3f}\")\nprint(\"roc_auc:\", f\"{roc_auc_score(y_test, probability):.3f}\")",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom sklearn.calibration import CalibratedClassifierCV, calibration_curve\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.frozen import FrozenEstimator\nfrom sklearn.metrics import brier_score_loss, roc_auc_score\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=3000, n_features=10, n_informative=5,\n    n_redundant=2, weights=[0.75, 0.25], random_state=17,\n)\n# 보정도 학습입니다. 그래서 기본 모델·보정기·평가가 서로 다른 행을 씁니다.\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, stratify=y, random_state=9)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, stratify=y_rest, random_state=3\n)\n\n# 불균형이 부담스러워 양성:음성을 1:1로 맞춰 학습했습니다. 아주 흔한 선택입니다.\n# 대신 모델이 배운 '기본 확률'이 0.5가 되어 실제 유병률 0.25와 어긋납니다.\nrng = np.random.default_rng(0)\npositive = np.flatnonzero(y_fit == 1)\nnegative = rng.choice(np.flatnonzero(y_fit == 0), size=len(positive), replace=False)\nbalanced = np.concatenate([positive, negative])\nbase = RandomForestClassifier(n_estimators=60, max_depth=6, random_state=0, n_jobs=1)\nbase.fit(X_fit[balanced], y_fit[balanced])\nraw = base.predict_proba(X_test)[:, 1]\n\n# FrozenEstimator로 감싸면 기본 모델을 다시 학습하지 않고 score→확률 매핑만 배웁니다.\ncalibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")\ncalibrated.fit(X_calibration, y_calibration)\nadjusted = calibrated.predict_proba(X_test)[:, 1]\n\nprint(f\"train rows={len(balanced)} (1:1) | calibration rows={len(y_calibration)} | test prevalence={y_test.mean():.3f}\")\n# 보정은 순위를 건드리지 않고 확률 '크기'만 옮깁니다 — AUC는 그대로, Brier만 내려갑니다.\nprint(f\"raw       : mean={raw.mean():.3f} brier={brier_score_loss(y_test, raw):.3f} auc={roc_auc_score(y_test, raw):.3f}\")\nprint(f\"calibrated: mean={adjusted.mean():.3f} brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")\n\n# reliability의 점 하나 = (그 bin의 평균 예측, 그 bin의 실제 양성률)입니다.\nraw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")\nadjusted_observed, adjusted_predicted = calibration_curve(y_test, adjusted, n_bins=6, strategy=\"quantile\")\nfor predicted, observed in zip(raw_predicted, raw_observed):\n    print(f\"raw bin: predicted={predicted:.2f} observed={observed:.2f}\")\n\nfig, ax = plt.subplots(figsize=(5.4, 4.2))\nax.plot([0, 1], [0, 1], linestyle=\"--\", color=\"gray\", linewidth=1, label=\"perfect\")\nax.plot(raw_predicted, raw_observed, marker=\"o\", color=\"tab:red\", label=\"raw (trained 1:1)\")\nax.plot(adjusted_predicted, adjusted_observed, marker=\"s\", color=\"tab:blue\", label=\"calibrated\")\nax.set_xlabel(\"mean predicted probability\")\nax.set_ylabel(\"observed frequency\")\nax.legend(fontsize=8)\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "method=\"sigmoid\""
+                  "answer": "negative = rng.choice(np.flatnonzero(y_fit == 0), size=len(positive), replace=False)"
                 },
                 {
                   "id": "s2",
-                  "answer": "cv=3, n_jobs=1"
+                  "answer": "base.fit(X_fit[balanced], y_fit[balanced])"
                 },
                 {
                   "id": "s3",
-                  "answer": "calibrated.predict_proba(X_test)[:, 1]"
+                  "answer": "CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")"
                 },
                 {
                   "id": "s4",
-                  "answer": "brier_score_loss(y_test, probability)"
+                  "answer": "calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "method=\"sigmoid\"",
-                  "cv=3, n_jobs=1",
-                  "calibrated.predict_proba(X_test)[:, 1]",
-                  "brier_score_loss(y_test, probability)"
+                  "negative = rng.choice(np.flatnonzero(y_fit == 0), size=len(positive), replace=False)",
+                  "base.fit(X_fit[balanced], y_fit[balanced])",
+                  "CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")",
+                  "calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")"
                 ]
               },
-              "static_output": "test prevalence: 0.250\nprobability mean: 0.249\nbrier: 0.062\nroc_auc: 0.965",
-              "reveal_on_complete": true
+              "static_output": "train rows=758 (1:1) | calibration rows=750 | test prevalence=0.252\nraw       : mean=0.380 brier=0.104 auc=0.927\ncalibrated: mean=0.250 brier=0.077 auc=0.927\nraw bin: predicted=0.06 observed=0.02\nraw bin: predicted=0.14 observed=0.02\nraw bin: predicted=0.24 observed=0.06\nraw bin: predicted=0.37 observed=0.13\nraw bin: predicted=0.58 observed=0.34\nraw bin: predicted=0.89 observed=0.94\n[matplotlib figure] reliability 다이어그램. 회색 점선 대각선 아래로 빨간 원(raw)이 크게 처져 있고 — 예측 0.58 지점의 실제 양성률이 0.34입니다 — 파란 사각형(calibrated)은 대각선에 훨씬 가깝게 붙어 있습니다.",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "train rows=758 (1:1) | calibration rows=750 | test prevalence=0.252\nraw       : mean=0.380 brier=0.104 auc=0.927\ncalibrated: mean=0.250 brier=0.077 auc=0.927\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "raw bin",
+                    "평균 예측",
+                    "실제 양성률"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      0.06,
+                      0.02
+                    ],
+                    [
+                      2,
+                      0.14,
+                      0.02
+                    ],
+                    [
+                      3,
+                      0.24,
+                      0.06
+                    ],
+                    [
+                      4,
+                      0.37,
+                      0.13
+                    ],
+                    [
+                      5,
+                      0.58,
+                      0.34
+                    ],
+                    [
+                      6,
+                      0.89,
+                      0.94
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "5번 bin이 (0.58, 0.34)입니다 — 0.58이라 말한 건들의 실제 발생률이 0.34였습니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-11-06-calibration/sklearn-1.webp",
+                  "alt": "reliability 다이어그램입니다. 가로축은 bin별 평균 예측 확률, 세로축은 그 bin의 실제 양성률이며 회색 점선이 완벽 보정을 뜻하는 대각선입니다. 빨간 원으로 이은 raw 곡선은 대각선 아래로 크게 처져 (0.06, 0.02) · (0.24, 0.06) · (0.37, 0.13) · (0.58, 0.34)를 지나며, 파란 사각형으로 이은 calibrated 곡선은 (0.01, 0.02) · (0.11, 0.13) · (0.42, 0.34)처럼 대각선 가까이 붙어 있습니다. 두 곡선은 오른쪽 끝 (0.89, 0.94) 부근에서 다시 만납니다.",
+                  "width": 1080,
+                  "height": 840,
+                  "source": "src/ml-11-06-calibration.py",
+                  "caption": "raw는 대각선 아래 = 과신입니다. 보정은 순위를 건드리지 않고 이 점들을 대각선 쪽으로 끌어올립니다."
+                }
+              ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-calibration-conformal-uncertainty-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 확률이 무엇을 약속하는가\n\n보정기를 세우는 두 줄을 먼저 붙여 읽습니다 — 따로 보면 둘 다 맞아 보입니다.\n\n- `calibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")`\n- `calibrated.fit(X_calibration, y_calibration)`\n\n첫 줄에서는 `FrozenEstimator(base)`가 감싸고 있는지 봅니다. 이 껍질이 없으면 `CalibratedClassifierCV`는 기본 모델을 **다시 학습**하고, 그 순간 \"모델을 재학습할 시간이 없다\"는 요청의 전제가 깨집니다. 둘째 줄에서는 인자가 `X_calibration`인지 봅니다. 여기에 `X_fit`이 들어가면 보정기는 \"이 모델이 0.97이라 말할 때 거의 다 맞더라\"를 배웁니다 — train에서는 사실이므로, 보정기가 왜곡을 교정하는 대신 **정당화합니다.** 그리고 Brier는 좋아 보입니다.\n\n함께 볼 줄은 `base.fit(X_fit[balanced], y_fit[balanced])`입니다. 대괄호 안의 `balanced`가 1:1 표본이고, 이 인덱서가 **base 학습에만** 붙어 있어야 합니다. `X_calibration`이나 `X_test`에 같은 균형 맞추기가 적용되면 보정도 평가도 실제 유병률이 아닌 세계에서 일어납니다.\n\n**출력에서 보정이 제 일만 했다고 말해 주는 것은 두 줄의 `auc`가 같은 자리에 있다는 사실입니다.**\n\n- `raw       : mean=0.380 brier=0.104 auc=0.927`\n- `calibrated: mean=0.250 brier=0.077 auc=0.927`\n\n`0.927`과 `0.927`입니다. sigmoid 보정은 단조 변환이라 순위를 바꾸지 않으므로 이 두 값은 같아야 합니다. 여기가 벌어졌다면 보정 말고 다른 것이 함께 바뀐 것이고, 그때는 값이 아니라 파이프라인을 봅니다. 그 옆에서 `brier`는 0.104에서 0.077로 내려갑니다 — 순위는 그대로 두고 확률의 크기만 옮긴 결과입니다.\n\n**예산 계획서가 왜 부풀었는지는 `mean` 두 값이 말해 줍니다.** 보정 전 평균 확률이 0.380인데 첫 줄의 `test prevalence=0.252`입니다. 확률을 전부 더해 기대 손실을 내면 이 비율만큼 그대로 부풀고, 보정 후 `mean=0.250`은 실제 유병률 0.252에 붙습니다. 곱셈에 쓰는 확률에서는 이 한 자리가 금액을 결정합니다.\n\n**어긋남의 모양을 보여 주는 것은 bin 줄들입니다.** 특히 `raw bin: predicted=0.58 observed=0.34` — 0.58이라고 말한 구간에서 실제로 떠난 사람은 3분의 1입니다. 반면 맨 아래 `raw bin: predicted=0.89 observed=0.94`는 거의 맞습니다. 어긋남이 **구간마다 다르다**는 것이 상수 하나를 곱해 평균만 맞추는 방법을 버린 이유이고, 그림에서도 빨간 원이 대각선 아래로 가운데에서 가장 크게 처져 있습니다."
+    },
+    {
+      "id": "nb-calibration-conformal-uncertainty-tuning",
+      "type": "markdown",
+      "source": "### 하이퍼파라미터 조정 — 매핑을 더 유연하게 하면 더 잘 맞습니까\n\n이 셀의 결과는 실패가 아닙니다. `raw       : mean=0.380 brier=0.104 auc=0.927`이 `calibrated: mean=0.250 brier=0.077 auc=0.927`이 되었고, 평균 확률이 `test prevalence=0.252`에 붙었습니다. 부족한 것은 값이 아니라 **근거**입니다. 첫 설정으로 나온 숫자가 이 데이터에서 낼 수 있는 최선인지는 그 설정 하나만 놓고는 판정되지 않는데, 화면에는 보정 방법이 하나뿐이라 이 개선이 sigmoid를 잘 고른 덕인지 아니면 무엇을 씌워도 나왔을 값인지 말해 주는 줄이 없습니다. 심의에서 \"왜 sigmoid입니까\"가 나오면 이 셀만으로는 답할 것이 없습니다.\n\n**바꿀 값은 인자 하나, 문자열 하나입니다.**\n\n```python\ncalibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")\n```\n\n`method`가 고르는 것은 raw 점수를 확률로 옮기는 **매핑의 유연도**입니다. `\"sigmoid\"`는 파라미터 두 개짜리 S자 곡선 하나를 맞추고, `\"isotonic\"`은 모양을 가정하지 않은 채 단조 계단을 데이터에서 직접 깎습니다. 아무것도 씌우지 않은 상태까지 넣어 유연도를 낮은 쪽에서 높은 쪽으로 세 칸 세우고, 같은 기본 모델·같은 calibration 750행·같은 test 750행에서 재 봤습니다.\n\n| `method` | test 평균 확률 | Brier | ROC AUC | 서로 다른 확률 값 |\n|---|---|---|---|---|\n| 씌우지 않음 | 0.380 | 0.104 | 0.927 | 708 |\n| `\"sigmoid\"` — 지금 셀 | 0.250 | 0.077 | 0.927 | 606 |\n| `\"isotonic\"` | 0.254 | 0.079 | 0.925 | 32 |\n\n첫 칸에서 둘째 칸으로 갈 때 Brier가 0.104에서 0.077로 내려가고 평균 확률이 제자리를 찾습니다. **둘째 칸에서 셋째 칸으로 갈 때는 얻는 것이 없습니다** — Brier는 0.077에서 0.079로 오히려 조금 올라가고, AUC는 0.927에서 0.925로 내려앉습니다. 유연도를 더 준 대가는 맨 오른쪽 열에 찍혀 있습니다. isotonic이 내놓는 서로 다른 확률 값은 **32개**뿐입니다. test 750명이 32개의 값을 나눠 갖는다는 뜻이고, 한 계단 안에 들어온 사람들 사이에서는 누가 더 위험한지가 사라집니다. 확률로 순서를 매겨 상위 k명을 뽑는 5.5의 작업이 이 계단 위에서는 동률 덩어리를 자르는 일이 됩니다.\n\n왜 이렇게 되는지는 보정에 쓴 행 수를 줄여 보면 드러납니다. calibration 행을 750에서 100으로 줄이면 sigmoid의 Brier는 0.077에서 0.078로 사실상 그대로인데, isotonic은 0.079에서 0.083으로 벌어집니다. 파라미터 두 개를 맞추는 데 750행은 넉넉하고, 계단을 데이터에서 깎는 데에는 모자랍니다. 유연도는 공짜가 아니라 **행으로 사는 것**입니다.\n\n**설정에 넣는 값은 `method=\"sigmoid\"`이고, 치르는 것은 어긋남의 모양에 대한 가정입니다.** sigmoid는 단조로운 한 곡선으로만 밀어 줄 수 있습니다. 이 test에서 그 가정은 **대체로만** 맞습니다 — 셀이 찍은 여섯 구간 중 다섯이 대각선 아래(`0.06→0.02` … `0.58→0.34`)인데 마지막 `0.89→0.94`는 위로 넘어갑니다. 다섯 구간을 끌어올리는 곡선은 넘어간 그 한 구간을 더 밀어 올립니다. 즉 이 절이 고른 방법의 대가는 **가장 확신하는 구간에서 가장 손해를 본다**는 것이고, 그 구간이 자동 승인이 걸리는 자리라면 남는 어긋남의 방향이 바뀝니다. 구간마다 방향이 더 자주 뒤집히는 데이터라면 isotonic이 필요하고, 그때는 계단을 깎을 calibration 행부터 늘려 두어야 합니다.\n\n기본 모델의 `max_depth=6`은 이 자리에서 고를 값이 아닙니다. `3` · `6` · `12`로 재면 보정 후 Brier가 0.099 · 0.077 · 0.068, AUC가 0.898 · 0.927 · 0.942로 **전부 한 방향으로만** 좋아집니다. 잃는 것이 없으면 교환이 없고, 교환이 없으면 고를 일도 없습니다 — 그냥 더 나은 기본 모델일 뿐이고, 그 선택은 확률의 크기가 아니라 순위를 다루는 자리의 몫입니다.\n\n표의 숫자는 전부 `outputs/tuning/calibration-conformal-uncertainty.py`가 그대로 찍습니다."
+    },
+    {
+      "id": "nb-calibration-conformal-uncertainty-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 보정에 train 행을 재사용 | `CalibratedClassifierCV(...).fit(X_train, y_train)` (기본 모델과 같은 행) | Brier가 좋아 보입니다. 새 데이터에서는 그대로거나 더 나빠집니다 |\n| Brier 개선을 순위 개선으로 읽음 | `report = {\"brier\": brier_score_loss(y, p_calibrated)}` — `roc_auc_score` 호출이 없음 | 확률 척도만 손봐도 Brier는 내려갑니다. 무엇이 나아졌는지 구분되지 않습니다 |\n| bin support를 안 그림 | `calibration_curve(...)`의 점만 플롯 | 표본 7건짜리 bin이 크게 튄 것을 보정 문제로 오독합니다 |\n| 미성숙 label로 보정 검증 | `calibration_curve(y[recent], p[recent], n_bins=10)` — `recent`에 horizon cutoff 조건이 없음 | 유병률이 낮게 잡혀 \"과신\"으로 오진합니다. 실제로는 정답이 아직 안 나온 것입니다 |\n\n두 번째 줄은 코드로 잡을 수 있습니다.\n\n```python\nassert \"roc_auc\" in report and \"brier\" in report   # 둘을 같이 적었는가\nassert abs(report[\"auc_before\"] - report[\"auc_after\"]) < 0.005   # 보정이 순위를 흔들지 않았는가\n```\n\n위 셀의 모범 답안에서 두 값은 **0.927로 완전히 같습니다** — sigmoid 보정은 단조 변환이라 순위를 바꾸지 않기 때문입니다. 이 검사가 걸린다면 보정이 아니라 다른 것이 함께 바뀐 것이므로, 그때는 값이 아니라 **파이프라인**을 봅니다."
+    },
+    {
+      "id": "nb-conformal-intervals-abstention-situation",
+      "type": "markdown",
+      "source": "## 5.9 실습 — 한 점 대신 구간으로 답하고 보류 정책에 잇습니다\n\n### 상황 — \"42.3 MPa\"는 얼마나 믿어야 합니까\n\n콘크리트 배합의 28일 압축강도를 예측하는 모델을 납품했습니다. 현장 담당자가 묻습니다. \"42.3이라고 하셨는데, 실제로 몇에서 몇 사이입니까?\" 점 추정 하나로는 자동 처리할 건과 사람이 봐야 할 건을 가를 수 없습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | Concrete Compressive Strength를 본뜬 배합 데이터 **1,030행** |\n| 특징 | cement · water · age 3열 |\n| 목표값 | 압축강도 MPa (연속값) |\n| noise 성질 | **강한 배합일수록 절대 편차가 큽니다**(실제 재료 데이터의 성질) |\n| 역할 분리 | proper train 515행 / calibration 257행 / test 258행 |\n| 목표 coverage | 90% (`alpha = 0.10`) |\n\n**요청** — \"90% 구간을 붙여 주세요. 그리고 그 90%가 어디서나 90%인지도 확인해 주세요.\"\n\n두 번째 문장이 이 실습의 무게중심입니다. split conformal이 주는 것은 **평균적 보장**이고, 구간 폭은 전 구간에서 하나로 고정됩니다. 이 절은 절차를 손으로 구현해 각 단계가 어느 데이터에서 일어나는지 드러내고, 마지막에 slice별 coverage를 다시 잽니다.\n\n> 이 실습은 절차를 익히기 위한 교육용 구현입니다. Concrete는 CC BY 4.0 교육 자료이며 **구조 안전 인증용이 아닙니다.**\n"
+    },
+    {
+      "id": "nb-conformal-intervals-abstention-approach",
+      "type": "markdown",
+      "source": "### 왜 절대 잔차의 분위수입니까 — 검토하고 버린 대안\n\n| 후보 | 하는 일 | 판단 |\n|---|---|---|\n| ① 모델이 내는 표준편차 사용 | 트리 앙상블의 예측 분산으로 구간 | **버렸습니다.** 그 값은 **모델의 자신감**이지 실제 빗나감의 기록이 아닙니다. 모든 트리가 나란히 틀리면 분산은 작게 나옵니다 |\n| ② 잔차의 정규분포 가정 | `±1.645σ` | **버렸습니다.** 이 데이터의 오차는 배합에 따라 크기가 다르고 대칭도 아닙니다. 가정이 깨지면 coverage가 조용히 무너집니다 |\n| ③ **calibration 잔차의 유한표본 분위수**(택함) | 실제로 얼마나 빗나갔는지를 정렬해 한 지점을 고름 | 분포 가정이 없고, 교환 가능성에 가까운 조건에서 목표 coverage를 기대할 수 있습니다 |\n\n③에서 `k = ⌈(n+1)(1−α)⌉`의 **n+1**이 눈에 걸립니다. 새로 들어올 예측 하나를 **아직 보지 못한 참가자**로 셈에 넣기 때문입니다. n개만으로 계산하면 새 사례가 기존 잔차보다 더 크게 빗나갈 가능성을 빼먹어 구간이 살짝 좁아집니다.\n\nMAPIE 같은 검증된 구현을 쓰지 않고 직접 짠 것도 의도입니다. **어떤 단계가 어느 데이터에서 일어나는지** 손으로 확인하는 것이 이 실습의 목적입니다. 실제 운영에서는 검증된 구현과 버전·API 계약을 별도로 심의합니다 — 분위수 방법과 순위 계산이 한 칸만 달라져도 coverage가 바뀌기 때문입니다.\n"
+    },
+    {
+      "id": "nb-conformal-intervals-abstention-structure",
+      "type": "markdown",
+      "source": "### 구조 — partition 역할이 곧 파일 이름입니다\n\nconformal은 데이터 역할을 틀리면 조용히 낙관적인 구간을 냅니다. 그래서 역할을 폴더 이름으로 드러냅니다.\n\n```text\nproject/\n├─ data/roles/\n│   ├─ proper_train.parquet     # 모델 fit 전용\n│   ├─ calibration.parquet      # 잔차 분위수 전용 ★\n│   └─ test.parquet\n├─ src/\n│   ├─ conformal.py       # ① 잔차 → q → 구간 (이 실습)\n│   └─ abstain.py         # ② 폭·경계 근접으로 보류 후보 선별\n├─ artifacts/\n│   └─ conformal_2026-07.json   # alpha, n_calibration, k, q, 명목·경험 coverage\n└─ docs/decisions/\n    └─ conformal-intervals.md   # 이 절이 남기는 작업 기록\n```\n\n```text\nproper_train ──► model.fit\n                    │\ncalibration ────► |y - ŷ| ──► sort ──► k=⌈(n+1)(1−α)⌉ ──► q\n                                                          │\ntest ──────────► ŷ ± q ──► coverage·width·slice 재검증 ──► abstain 정책\n```\n\n`q` 하나가 파이프라인 전체의 산출물이라는 점이 이 그림의 요점입니다. 그래서 `q`와 함께 **calibration 행 수와 alpha와 순위 규칙**을 artifact에 적습니다. 이 셋이 없으면 다음 달 구간이 왜 넓어졌는지 설명할 수 없습니다.\n"
+    },
+    {
+      "id": "nb-conformal-intervals-abstention-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 한계를 출력 항목으로 요구합니다\n\n이 프롬프트에는 한 줄이 더 들어갑니다 — **한계까지 출력에 포함시키라**는 요구입니다. 그러지 않으면 구간이 안전 보증서처럼 보고서에 실립니다.\n\n```text\n회귀 예측에 split conformal 구간을 붙이는 코드를 작성해 주세요.\n\n입력\n- alpha = 0.10 (목표 coverage 90%)\n- coverage 단위: 배합 1건 / group key: mix_id / time key: cast_date\n- calibration 행: 257행 (proper train과 겹치지 않음을 검사해 주세요)\n- 보류 용량: 하루 15건 (사람이 실제로 볼 수 있는 양)\n\n출력\n- partition 역할 표(어느 행이 fit·calibration·test인지)\n- 분위수 규칙: k = ceil((n+1)*(1-alpha))와 사용한 순위 인덱스\n- 명목 coverage와 경험적 coverage, 평균·중앙 폭\n- slice별 coverage와 support (cement 구간, 재령 구간)\n- 한계: 교환 가능성 가정과 그것이 깨지는 조건\n\n하지 말 것\n- 구간을 부드럽게 보간하거나 폭을 임의로 줄이지 않습니다.\n- coverage가 목표에 못 미친다고 alpha를 바꾸지 않습니다.\n```\n\n`한계`를 출력 항목으로 둔 것이 이 프롬프트의 특징입니다. conformal 구간은 \"이 폭은 과거 잔차 분포에서 나온 값\"이라는 정직한 요약이지, 개별 배합 하나에 대한 90% 약속이 아닙니다.\n\n### 이 단계가 남기는 작업 기록\n\nconformal 은 데이터 역할을 틀려도 **오류를 내지 않습니다.** 조용히 좁은 구간을 내고, 화면에는 더 좋아 보이는 결과가 찍힙니다. 그래서 이 단계의 기록은 계산 방법보다 **어느 행이 어느 역할이었는지**를 먼저 적습니다. `docs/decisions/conformal-intervals.md`가 그것이고, 무게는 **상황**에 실립니다 — 역할 배치와 noise 의 성질을 알고 나면 나머지 네 항목은 거의 따라 나옵니다.\n\n```markdown\n# 압축강도 예측 구간 — 2026-07-31\n\n## 상황\n- 배합 데이터 1,030행. 특징 cement · water · age 3열, 목표값은 28일 압축강도(MPa).\n- 역할 분리: proper train 515 / calibration 257 / test 258. **calibration 은 잔차 분위수 전용**이며\n  모델 fit 에 한 행도 쓰이지 않습니다.\n- noise 의 성질: **강한 배합일수록 절대 편차가 큽니다.** 실제 재료 데이터의 성질이고,\n  폭을 전 구간에서 하나로 고정하는 방법과 정면으로 부딪히는 사실입니다.\n- 목표 coverage 90%(alpha = 0.10). coverage 단위는 배합 1건, group key 는 mix_id.\n- 보류 용량: 하루 15건. 사람이 실제로 볼 수 있는 양입니다.\n\n## 실험 과정\n1. proper train 에서만 fit → calibration 절대 잔차 산출(인자 이름이 서로 다른지 확인)\n2. k = ceil((n+1)(1-alpha)) 로 순위를 정하고 1-based k 를 0-based 인덱스로 되돌려 q 를 뽑음\n3. test 에서 경험적 coverage 와 평균 폭을 **같은 줄에** 출력\n4. cement 두 구간으로 나눠 coverage 를 다시 계산 → 전체 값에 없는 숫자 둘이 나옴\n5. 모델 쪽 설정을 옮겨 폭이 팔리는지 확인 → 아래 조정 표\n\n## 후보에 있던 것\n트리 앙상블의 예측 분산 / 잔차의 정규분포 가정(±1.645σ) / calibration 잔차의 유한표본 분위수\n\n## 고른 것과 그 이유\n- 절대 잔차의 유한표본 분위수. 분포 가정이 없고, 교환 가능성에 가까운 조건에서 목표 coverage\n  를 기대할 수 있습니다.\n- 예측 분산을 버린 이유는 그 값이 **모델의 자신감**이지 실제 빗나감의 기록이 아니기 때문입니다.\n  모든 트리가 나란히 틀리면 분산은 작게 나옵니다.\n- 검증된 구현 대신 손으로 짠 것은 이 단계의 목적이 \"어느 계산이 어느 데이터에서 일어나는가\"를\n  드러내는 것이어서입니다. 운영에서는 검증된 구현과 버전·API 계약을 별도로 심의합니다.\n- 치르는 값: 폭이 전 구간에서 하나입니다. 위 상황의 noise 성질과 맞지 않는다는 것을 알고 고른\n  값이고, 그 대가는 slice 별 coverage 로 나타납니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **k 를 k-1 로 \"정리\" 하지 않습니다.** n+1 과 k-1 은 한 쌍이라 한쪽만 고치면 coverage 가\n  조용히 어긋나고, 표본이 크면 평균 폭 숫자 하나로는 보이지 않습니다. 순위 규칙은 함수 하나\n  안에만 두고, 고정된 잔차 배열에 대한 q 를 골든 값으로 기록해 둡니다.\n- **coverage 가 목표에 못 미친다고 alpha 를 바꾸지 않습니다.** 1 − α 는 사용자에게 한 약속이지\n  고를 값이 아닙니다.\n- **calibration 행 수가 하한 미만이면 구간을 내보내지 않고 배포를 막습니다.** 표본이 적으면\n  분위수 자체가 흔들립니다.\n- **slice coverage 미달은 assert 로 올리지 않고 경고로 남깁니다.** 계산 오류가 아니라\n  폭을 조건부로 만들지 결정할 사건이고, 자동 차단으로 바꾸면 그 결정이 사라집니다.\n- **보류 정책은 네 숫자를 함께 잽니다** — 보류율, 사람 검토 용량, 검토 후 오류, 집단별 보류율.\n  보류량이 용량을 넘으면 보류된 건은 검토되지 않고 밀리기만 해서 자동 처리보다 나쁜 상태가 됩니다.\n- 구간을 보고서에 안전 보증서처럼 싣지 않습니다. 교환 가능성 가정과 그것이 깨지는 조건을\n  같은 페이지에 적습니다.\n```\n\n이 문서가 결정하지 못하는 것은 **폭을 조건부로 만들 것인가**입니다. 정규화된 잔차로 옮기면 강한 배합의 구간이 넓어지고 약한 배합은 좁아지는데, 그 교환을 현장이 받아들일지는 여기서 정해지지 않습니다. 아래 조정 표는 그 결정이 왜 미룰 수 없는지까지만 보여 줍니다.\n\n**아래 셀** — 1,030행을 proper train 515·calibration 257·test 258로 나눠 모델을 학습하고, calibration 절대 잔차에서 `k`와 `q`를 뽑아 `±q` 구간을 만든 뒤 경험적 coverage와 평균 폭, 그리고 cement 두 구간의 coverage를 따로 찍고 test 60건의 구간·실제값·구간 밖 점을 그립니다."
     },
     {
       "id": "ml-11-06-split-conformal",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "교육용 split conformal 회귀 구간을 만듭니다",
+      "learning_objective": "절대 잔차의 유한표본 분위수로 구간을 만들고 slice에서 다시 잽니다",
       "implementations": [
         {
           "stack": "sklearn",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_regression\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_regression(\n    n_samples=360, n_features=6, n_informative=5,\n    noise=12.0, random_state=5\n)\nX_fit, X_remaining, y_fit, y_remaining = train_test_split(\n    X, y, test_size=0.50, random_state=1\n)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_remaining, y_remaining, test_size=0.50, random_state=2\n)\nmodel = RandomForestRegressor(\n    n_estimators=100, max_depth=8, random_state=0, n_jobs=1\n)\nmodel.fit(X_fit, y_fit)\ncalibration_residual = np.abs(\n    y_calibration - model.predict(X_calibration)\n)\nalpha = 0.10\nrank = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha))) - 1\nq = float(np.sort(calibration_residual)[\n    min(rank, len(calibration_residual) - 1)\n])\nprediction = model.predict(X_test)\nlower = prediction - q\nupper = prediction + q\ncoverage = np.mean((y_test >= lower) & (y_test <= upper))\nprint(\"calibration rows:\", len(y_calibration))\nprint(\"q90 corrected:\", f\"{q:.3f}\")\nprint(\"test coverage:\", f\"{coverage:.3f}\")\nprint(\"mean width:\", f\"{np.mean(upper - lower):.3f}\")",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.model_selection import train_test_split\n\n# Concrete(1,030행)를 본뜬 배합 데이터입니다. 강한 배합일수록 강도의 절대 편차가 큽니다\n# — 실제 재료 데이터의 성질이고, 고정 폭 구간의 한계가 여기서 드러납니다.\nrng = np.random.default_rng(5)\nn = 1030\ncement = rng.uniform(100, 500, n)\nwater = rng.uniform(120, 240, n)\nage = rng.uniform(3, 120, n)\nstrength = 8 + 0.11 * cement - 0.045 * water + 0.09 * age\nX = np.column_stack([cement, water, age])\ny = strength * (1 + 0.25 * rng.normal(0, 1, n))\n\n# 세 역할로 나눕니다 — 학습 / 분위수 계산(calibration) / 검증.\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, random_state=1)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, random_state=2\n)\nmodel = RandomForestRegressor(n_estimators=200, max_depth=8, random_state=0, n_jobs=1)\nmodel.fit(X_fit, y_fit)\n\n# conformity score는 calibration에서 잰 '절대 잔차'입니다. 모델의 자신감이 아니라 실패 기록입니다.\ncalibration_residual = np.abs(y_calibration - model.predict(X_calibration))\nalpha = 0.10\n# n이 아니라 n+1을 곱합니다 — 아직 보지 못한 새 예측 하나를 셈에 넣기 위해서입니다.\nk = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))\nq = float(np.sort(calibration_residual)[k - 1])\n\nprediction = model.predict(X_test)\nlower, upper = prediction - q, prediction + q\ncovered = (y_test >= lower) & (y_test <= upper)\nprint(f\"calibration rows={len(y_calibration)} alpha={alpha:.2f} k={k} q={q:.2f}\")\nprint(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")\n\n# 평균 coverage 90%가 모든 구간에서 90%라는 뜻은 아닙니다. slice에서 다시 잽니다.\nlow_cement = X_test[:, 0] < 300\nprint(f\"cement<300 : coverage={covered[low_cement].mean():.3f} n={int(low_cement.sum())}\")\nprint(f\"cement>=300: coverage={covered[~low_cement].mean():.3f} n={int((~low_cement).sum())}\")\n\n# 예측값 전 구간에서 고르게 60건만 뽑아 그립니다(낮은 쪽만 보면 폭 문제가 안 보입니다).\nsorted_order = np.argsort(prediction)\norder = sorted_order[:: max(1, len(sorted_order) // 60)][:60]\nfig, ax = plt.subplots(figsize=(7.2, 3.6))\nax.fill_between(range(60), lower[order], upper[order], color=\"tab:blue\", alpha=0.20,\n                label=f\"90% interval (+-{q:.1f})\")\nax.plot(range(60), prediction[order], color=\"tab:blue\", linewidth=1, label=\"prediction\")\nax.scatter(range(60), y_test[order], s=14, color=\"tab:gray\", label=\"actual\")\nmissed = ~covered[order]\nax.scatter(np.flatnonzero(missed), y_test[order][missed], s=40, color=\"tab:red\",\n           zorder=3, label=\"outside interval\")\nax.set_xlabel(\"test rows (sorted by prediction)\")\nax.set_ylabel(\"strength (MPa)\")\nax.legend(fontsize=8, ncol=2)\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "np.abs(\n    y_calibration - model.predict(X_calibration)\n)"
+                  "answer": "calibration_residual = np.abs(y_calibration - model.predict(X_calibration))"
                 },
                 {
                   "id": "s2",
-                  "answer": "int(np.ceil((len(calibration_residual) + 1) * (1 - alpha))) - 1"
+                  "answer": "k = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))"
                 },
                 {
                   "id": "s3",
-                  "answer": "prediction - q"
+                  "answer": "q = float(np.sort(calibration_residual)[k - 1])"
                 },
                 {
                   "id": "s4",
-                  "answer": "prediction + q"
+                  "answer": "covered = (y_test >= lower) & (y_test <= upper)"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "np.abs(\n    y_calibration - model.predict(X_calibration)\n)",
-                  "int(np.ceil((len(calibration_residual) + 1) * (1 - alpha))) - 1",
-                  "prediction - q",
-                  "prediction + q"
+                  "calibration_residual = np.abs(y_calibration - model.predict(X_calibration))",
+                  "k = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))",
+                  "q = float(np.sort(calibration_residual)[k - 1])",
+                  "covered = (y_test >= lower) & (y_test <= upper)"
                 ]
               },
-              "static_output": "calibration rows: 90\nq90 corrected: 58.887\ntest coverage: 0.867\nmean width: 117.775",
-              "reveal_on_complete": true
+              "static_output": "calibration rows=257 alpha=0.10 k=233 q=17.28\nempirical coverage=0.876 mean width=34.55\ncement<300 : coverage=0.969 n=130\ncement>=300: coverage=0.781 n=128\n[matplotlib figure] test 258행 중 예측값 전 구간에서 고르게 뽑은 60건의 90% conformal 구간. 폭이 ±17.3 MPa로 어디서나 같은 띠가 예측선을 따라 올라가고, 실제값 점 대부분이 띠 안에 있으며 띠 밖으로 나간 점은 빨갛게 표시돼 오른쪽(강도가 높은 배합) 절반에 몰려 있습니다.",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "calibration rows=257 alpha=0.10 k=233 q=17.28\nempirical coverage=0.876 mean width=34.55\ncement<300 : coverage=0.969 n=130\ncement>=300: coverage=0.781 n=128\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-11-06-split-conformal/sklearn-1.webp",
+                  "alt": "가로축은 예측값 순으로 정렬한 test 60건, 세로축은 압축강도(MPa)입니다. 파란 선이 예측값이며 왼쪽 12 MPa에서 오른쪽 58 MPa까지 완만하게 올라갑니다. 그 위아래로 ±17.3 MPa의 연파랑 띠가 같은 폭으로 따라갑니다. 회색 점은 실제 강도이고 대부분 띠 안에 있습니다. 띠를 벗어난 점은 빨간 큰 점으로 표시돼 있으며 8개 가운데 7개가 가로축 30 이후, 즉 강도가 높은 배합 쪽에 몰려 있습니다.",
+                  "width": 1440,
+                  "height": 720,
+                  "source": "src/ml-11-06-split-conformal.py",
+                  "caption": "폭은 전 구간에서 하나입니다. 그래서 약한 배합에서는 넉넉하고 강한 배합에서는 모자랍니다."
+                }
+              ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-conformal-intervals-abstention-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — k와 q가 한 쌍인가\n\n이 셀에서 가장 조용하게 틀릴 수 있는 곳은 잔차를 만드는 줄입니다.\n\n- `calibration_residual = np.abs(y_calibration - model.predict(X_calibration))`\n\n한 줄 안에 `calibration`이 두 번 나옵니다. 둘 중 하나라도 `y_fit`·`X_fit`으로 바뀌면 모델이 이미 본 행에서 잰 잔차가 되어 값이 작아지고, `q`가 작아지고, 구간이 좁아집니다. 화면에는 **더 좋아 보이는 결과**가 나오고 경험적 coverage만 목표를 밑돕니다. 바로 위의 `model.fit(X_fit, y_fit)`과 이 줄의 인자가 서로 다른 이름인지가 이 절의 첫 확인입니다.\n\n**두 번째 위험은 분위수를 고르는 두 줄이 짝을 이루는가입니다.**\n\n- `k = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))`\n- `q = float(np.sort(calibration_residual)[k - 1])`\n\n윗줄의 `+ 1`은 아직 보지 못한 새 예측 하나를 셈에 넣는 유한표본 보정이고, 아랫줄의 `k - 1`은 1-based로 센 순위를 0-based 인덱스로 되돌리는 자리입니다. 둘은 한 쌍이라 **한쪽만 고치면 조용히 어긋납니다.** 이 셀에서 눈으로 대조할 수 있는 유일한 방법은 손으로 세어 보는 것입니다 — `⌈258 × 0.9⌉ = 233`.\n\n**출력에서 규칙이 옳게 돌았음을 말해 주는 것은 `calibration rows=257 alpha=0.10 k=233 q=17.28`입니다.** 257행과 `k=233`이 위 계산과 맞습니다. `k`를 화면에 찍는 것 자체가 이 절의 안전장치입니다 — `q`만 찍으면 한 칸 밀린 값도 똑같이 그럴듯하게 보입니다.\n\n**다음 줄에서는 두 숫자를 함께 봅니다** — `empirical coverage=0.876 mean width=34.55`. coverage 0.876은 목표 0.90에 가깝고, 폭 34.55는 `q`의 두 배입니다. 화면의 `2 × 17.28 = 34.56`과 한 칸 어긋나 보이는 것은 두 값이 **각각 따로 소수 둘째 자리에서 반올림됐기** 때문입니다 — 반올림 전 `q`는 17.2759…이고 그 두 배가 34.5519…라 34.55로 찍힙니다. 이 정도의 어긋남은 정상이고, 폭이 `q`의 두 배 근처가 아니라면 그때는 구간이 비대칭으로 만들어진 것입니다. coverage만 적힌 보고서는 읽을 수 없습니다. 폭을 넓히면 coverage는 언제나 올라가므로, 두 값은 반드시 같은 줄에 있어야 합니다.\n\n**요청의 두 번째 문장에 답하는 것은 마지막 두 줄입니다.**\n\n- `cement<300 : coverage=0.969 n=130`\n- `cement>=300: coverage=0.781 n=128`\n\n전체 0.876은 이 두 값 **어디에도 없는 숫자**입니다. 약한 배합에서는 과하게 넓고, 강한 배합에서는 0.781로 목표를 크게 밑돕니다. 그런데 두 slice의 n은 130과 128로 거의 같습니다 — 표본 부족으로 설명할 수 없다는 뜻이고, 폭이 전 구간에서 하나로 고정된 것이 원인입니다. \"90%가 어디서나 90%인가\"에 대한 답이 이 두 줄이고, 그림에서도 구간 밖으로 나간 빨간 점이 오른쪽 절반에 몰려 있습니다."
+    },
+    {
+      "id": "nb-conformal-intervals-abstention-tuning",
+      "type": "markdown",
+      "source": "### 하이퍼파라미터 조정 — 띠를 좁히는 인자는 어디에 있는가\n\n이 셀은 숙제를 그대로 남겨 뒀습니다. `cement>=300: coverage=0.781 n=128` — 목표가 0.90인데 128건 중 100건만 띠 안에 들어왔고, 약속을 지키려면 116건이어야 하니 16건이 모자랍니다. 여기에 `empirical coverage=0.876 mean width=34.55`의 34.55 MPa는 배합 강도를 보고하기에 넓은 띠입니다. 두 문제 모두 한 가지 처방을 가리키는 것처럼 보입니다 — \"모델이 더 정확했다면 잔차가 작았을 테고, 잔차가 작으면 띠도 좁아졌을 텐데.\" 재 보면 그렇지 않습니다.\n\n**바꿀 값은 이 줄에 이미 적혀 있습니다.**\n\n```python\nmodel = RandomForestRegressor(n_estimators=200, max_depth=8, random_state=0, n_jobs=1)\n```\n\n같은 fixture·같은 세 갈래 분할·같은 `alpha = 0.10`에서 `max_depth`만 얕은 쪽과 끝까지 푼 쪽으로 옮겨 봤습니다.\n\n| `max_depth` | 띠 폭(MPa) | 전체 coverage | cement<300 | cement>=300 | test R² |\n|---|---|---|---|---|---|\n| `2` | 36.03 | 0.899 | 0.954 | 0.844 | 0.546 |\n| `8` — 지금 셀 | 34.55 | 0.876 | 0.969 | 0.781 | 0.481 |\n| `None` | 34.77 | 0.872 | 0.962 | 0.781 | 0.463 |\n\n기대와 어긋나는 곳이 세 군데입니다. 첫째, 깊이를 `2`에서 `8`로 네 배 풀어도 띠는 36.03에서 34.55로 **1.48 MPa, 4.1%**밖에 줄지 않습니다. 끝까지 푼 `None`에서는 34.77로 되돌아옵니다. 둘째, 그 4.1%의 대가로 test R²가 0.546에서 0.481, 0.463으로 내려갑니다 — 같은 구간에서 train R²는 0.622에서 0.947까지 올라가니, 깊이가 산 것은 정확도가 아니라 암기입니다. 셋째, 이 절이 고치려던 바로 그 slice가 **더 나빠집니다.** `cement>=300`의 coverage가 0.844에서 0.781로 내려앉습니다.\n\n전체 coverage 열이 세 설정 모두 0.90 언저리(0.899 · 0.876 · 0.872)에 머무는 것은 우연이 아닙니다. split conformal은 `q`를 calibration 잔차의 분위수로 정하므로, 모델이 좋아지면 잔차와 함께 `q`도 같이 줄어 **약속한 coverage는 유지되고 폭만 움직입니다.** 그러니 이 인자가 살 수 있는 것은 처음부터 폭 하나뿐이었고, 여기서는 그 폭도 4.1%밖에 안 팔았습니다.\n\n`alpha`는 이 자리에서 조정할 값이 아닙니다. 1 − α는 우리가 사용자에게 한 약속이지 고를 값이 아니고, 실제로 `0.05`로 낮춰 보면 전체 coverage는 0.938로 올라가지만 띠가 45.19 MPa(+30.8%)로 벌어지고 `cement>=300`은 0.883으로 **여전히 0.90 아래**입니다. `n_estimators`도 마찬가지입니다 — `50`에서 `600`으로 열두 배 올려도 폭은 35.82 · 34.55 · 34.64로 제자리입니다.\n\n**설정에 넣는 값은 `max_depth=2`이고, 치르는 것은 띠 1.48 MPa입니다.** 깊이 2는 전체 coverage 0.899로 목표 0.90에 가장 가깝고, 두 slice의 격차도 0.954 대 0.844로 가장 작으며, test R²도 가장 높습니다. 대신 약한 배합을 포함한 **모든** 사용자가 1.48 MPa 넓은 구간을 받습니다. 그런데 이 표의 진짜 결론은 고른 값이 아니라 고르지 못한 것입니다 — 세 설정 어디에서도 `cement>=300`은 0.90에 닿지 못합니다(0.844 · 0.781 · 0.781). 폭이 전 구간에서 하나로 고정돼 있는 한 fit 인자로는 이 slice를 살 수 없습니다. 고칠 것은 `RandomForestRegressor(...)` 괄호 안이 아니라 conformity score를 절대 잔차에서 **정규화된 잔차**로 바꾸는 일이고, 그것은 잔차를 만드는 줄과 `q`를 더하는 줄, 두 줄을 고치는 작업입니다.\n\n표의 숫자는 전부 `outputs/tuning/conformal-intervals-abstention.py`가 그대로 찍습니다."
+    },
+    {
+      "id": "nb-conformal-intervals-abstention-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| calibration을 train과 공유 | `residual = np.abs(y_train - model.predict(X_train))` | 잔차가 작게 나와 q가 작아지고, 경험적 coverage가 목표를 크게 밑돕니다 |\n| 순위를 한 칸 잘못 셈 | `np.sort(res)[k]` (0-based 보정 없음) | coverage가 목표보다 살짝 높거나 낮습니다. 표본이 크면 눈치채기 어렵습니다 |\n| coverage만 보고 폭을 안 봄 | `print(f\"coverage={inside.mean():.2f}\")` — `(upper - lower).mean()`을 계산하지 않음 | 구간이 ±40 MPa였습니다. coverage는 폭을 넓히면 언제나 올라갑니다 |\n| 평균 coverage를 전 구간 coverage로 읽음 | `coverage = inside.mean()` 한 줄뿐 — `groupby(cement_bin)`으로 나눠 세지 않음 | 전체 0.876인데 강한 배합 구간은 0.781입니다. 정작 중요한 쪽이 못 미칩니다 |\n\n네 번째 줄이 이 셀이 실제로 보여 주는 것입니다. 그래서 검사도 slice까지 내려갑니다.\n\n```python\nassert not (set(roles[\"calibration\"]) & set(roles[\"proper_train\"]))       # 역할 겹침 0\nassert abs(coverage - (1 - alpha)) <= 0.05, f\"전체 coverage {coverage:.3f}\"\nfor name, cov, n in slice_coverage:                                       # slice는 경고로 남깁니다\n    if n >= 50 and abs(cov - (1 - alpha)) > 0.10:\n        warnings.warn(f\"{name} coverage {cov:.3f} (n={n})\")\n```\n\n위 셀의 모범 답안에서 두 `assert`는 **통과하고**(역할이 분리돼 있고 전체 coverage 0.876), 세 번째 줄은 `cement>=300` slice에서 **경고를 냅니다**(0.781, n=128). 경고를 assert로 올리지 않은 것은 의도입니다 — slice 미달은 배포를 자동으로 막을 사건이 아니라 **폭을 조건부로 만들지 결정할 사건**이기 때문입니다."
+    },
+    {
+      "id": "nb-model-comparison-harness-situation",
+      "type": "markdown",
+      "source": "## 5.10 실습 — 후보 셋을 한 장의 표로 닫습니다\n\n### 상황 — 회의실 화면에 세 숫자가 떠 있습니다\n\n로지스틱 0.81, 랜덤 포레스트 0.82, 부스팅 0.84. \"부스팅으로 가겠습니다\"라고 말하려는 순간, 검수자가 두 가지를 묻습니다. \"세 후보가 같은 fold에서 겨뤘습니까?\" \"최악 fold와 보호 대상 slice에서는 어떻습니까?\"\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 비교 대상 | 후보 3개 — logistic · forest · boosting |\n| 평가 계약 | 같은 스냅샷 · 같은 `fold_manifest.json` · 같은 탐색 예산 |\n| primary | out-of-fold average precision |\n| fold 점수 | 후보 A: 0.79 0.82 0.81 0.83 0.80 / 후보 B: 0.85 0.83 **0.68** 0.87 0.87 |\n| guardrail | 최악 slice 0.65 · 재현율 0.75 · 연락량 100 · p95 200ms |\n| 자원 실측 | p95 지연 40 / 120 / 260 ms |\n\n**요청** — \"표 한 장으로 정리해 주세요. 그리고 왜 1등이 아닌 후보를 골랐는지도 적어 주세요.\"\n\n아래 두 셀이 이 요청을 나눠 답합니다 — **첫 셀**은 표에 올릴 재료를, **둘째 셀**은 1등이 아닌 후보를 고른 이유를 냅니다.\n"
+    },
+    {
+      "id": "nb-model-comparison-harness-approach",
+      "type": "markdown",
+      "source": "### 왜 게이트와 리더보드를 나눕니까 — 검토하고 버린 대안\n\n| 후보 | 하는 일 | 판단 |\n|---|---|---|\n| ① primary 1등 채택 | average precision이 가장 높은 후보 | **버렸습니다.** 최악 fold와 slice가 보이지 않습니다. 0.84짜리 후보의 보호 대상 slice는 0.62입니다 |\n| ② 가중합 총점 | `0.9×성능 + 0.1×공정성`으로 종합 1등 | **버렸습니다.** 총점은 **상쇄를 허용**합니다. 둘째 실습 셀에서 이 방식의 1등은 slice·용량·지연 셋을 동시에 어긴 후보입니다 |\n| ③ **게이트 통과 후 primary로 정렬**(택함) | 조건을 하나씩 걸고, 살아남은 후보만 줄 세움 | 차단 사유가 항목별로 남고, 나중에 \"누가 무엇을 승인했는지\" 추적됩니다 |\n\n②를 버리는 근거는 종류의 문제입니다. **안전·법적 요건은 점수가 아니라 조건**입니다. 건물 준공 검사에서 단열이 훌륭하다는 이유로 소방 기준 미달을 통과시키지 않는 것과 같습니다.\n\npaired 비교를 쓰는 이유도 같은 자리에 있습니다. 후보별 평균을 각각 내서 견주면 fold 자체의 난이도 차이가 섞여 들어옵니다. **같은 fold에서 뺀 차이**를 보면 그 난이도가 상쇄되어 모델 차이만 남습니다. 다만 fold들은 train을 크게 겹쳐 쓰므로, 정식 구간이 필요하면 group·time 단위 paired bootstrap을 따로 씁니다.\n"
+    },
+    {
+      "id": "nb-model-comparison-harness-structure",
+      "type": "markdown",
+      "source": "### 구조 — 비교의 중심 artifact는 점수표가 아니라 예측 장부입니다\n\nfold 점수만 저장하면 나중에 threshold·slice·보정을 다시 계산할 수 없습니다. 그래서 점수 대신 **예측을 행 단위로** 남깁니다.\n\n```text\nproject/\n├─ artifacts/\n│   ├─ fold_manifest.json                 # 5.6에서 만든 분할 — 후보 전원이 이것을 읽습니다\n│   └─ oof/\n│       ├─ logistic.parquet               # row_id, fold_id, y_true, score, model_id\n│       ├─ forest.parquet\n│       └─ boosting.parquet\n├─ config/\n│   ├─ release_gates.yaml                 # 항목별 최소·최대 조건\n│   └─ slices.yaml                        # ★ 사전 등록한 slice 목록\n├─ src/                                   # 심의 파이프라인이 -m 으로 부르는 다섯 모듈\n│   ├─ splitters.py · evaluate.py\n│   ├─ scorecard.py · release_gate.py\n│   └─ final_report.py\n├─ reports/\n│   ├─ scorecard.csv                      # 순위층·확률층·결정층 3층\n│   └─ blocked.md                         # 탈락 후보와 차단 사유 — 지우지 않습니다\n└─ docs/decisions/\n    └─ release-review.md                  # 이 절이 남기는 작업 기록\n```\n\n```text\nfold_manifest ──► 후보별 학습 ──► oof/*.parquet ──┬──► paired 비교 (이 실습 ①)\n                                                  ├──► slice·보정·비용 재계산\n                                                  └──► release_gates  (이 실습 ②)\n```\n\n장부 하나로 \"threshold 0.4일 때 연락량은?\", \"수도권만 보면?\", \"보정을 걸면 Brier는?\"에 **재학습 없이** 답합니다. 대신 이 장부에는 실제 정답과 식별자가 함께 들어 있으므로 접근 권한과 보존 기간을 둡니다. `slices.yaml`을 **분석 전에** 확정하는 것도 같은 이유입니다 — 사후에 교차 slice를 뒤지면 우연한 극단값이 반드시 나옵니다.\n"
+    },
+    {
+      "id": "nb-model-comparison-harness-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 후보 목록보다 계약을 먼저 싣습니다\n\n후보 목록은 이 프롬프트에서 가장 덜 중요한 부분입니다. 앞자리는 **계약**이 차지하고, 뒷자리는 없는 증거를 지어내지 못하게 막는 문장이 차지합니다.\n\n```text\n후보 3개의 배포 심의표를 만드는 코드를 작성해 주세요.\n\n입력\n- 후보 manifest: artifacts/oof/*.parquet (같은 fold_manifest에서 나온 것만)\n- 지표 레지스트리: config/metric_registry.yaml\n- slice 레지스트리: config/slices.yaml (사전 등록분만, 사후 탐색 금지)\n- 자원 예산: p95 200ms, artifact 200MB, 측정 조건은 manifest에 기록\n- test 정책: 이 단계에서 0회\n\n출력\n- 순위층(AP·AUC) / 확률층(Brier·reliability) / 결정층(비용·재현율·연락량) 3층 표\n- guardrail 항목별 통과 여부와 실제 값, 그리고 차단 사유\n- 측정 계획과 '아직 없는 증거' 목록 — 무엇을 더 재야 하는지 먼저 제안해 주세요\n\n하지 말 것\n- 실행하지 않은 점수나 지연 값을 만들어 내지 않습니다. 없으면 '미측정'으로 남깁니다.\n- 계약이 다른 실행을 같은 표에 올리지 않습니다.\n```\n\n`아직 없는 증거 목록`을 요구하는 것이 이 프롬프트의 특징입니다. 도구는 빈칸을 그럴듯하게 채우는 데 능하고, 심의표의 빈칸은 **채우면 안 되는 정보**입니다.\n\n### 이 단계가 남기는 작업 기록\n\n배포 심의를 사람이 기억해서 하면 바쁜 주에 한 단계가 빠지고, **빠진 단계는 통과한 것처럼 보입니다.** 그래서 이 절이 남기는 것은 순서를 강제하는 파이프라인과, 그 파이프라인이 왜 그 순서인지를 적은 `docs/decisions/release-review.md` 한 쌍입니다. 무게는 **고르지 않은 것과 하지 말아야 할 것**에 실립니다 — 여기서 되돌려지는 것은 계산이 아니라 규율이고, 규율은 되돌려도 화면이 똑같기 때문입니다.\n\n```markdown\n# 후보 모델 배포 심의 — 2026-07-31\n\n## 상황\n- 후보 3개(logistic · forest · boosting). 평가 계약은 같은 스냅샷 · 같은 fold_manifest.json ·\n  같은 탐색 예산입니다.\n- primary 는 out-of-fold average precision. guardrail 은 최악 slice · 재현율 · 연락량 · p95 지연.\n- 비교의 중심 artifact 는 점수표가 아니라 **행 단위 예측 장부** oof/*.parquet 입니다.\n  이 장부가 있어야 threshold·slice·보정을 재학습 없이 다시 계산합니다.\n- 장부에는 실제 정답과 식별자가 함께 들어 있으므로 접근 권한과 보존 기간을 둡니다.\n\n## 실험 과정\n1. 같은 manifest 에서 나온 후보들의 fold 점수로 평균·표준편차·최소를 냄\n2. 같은 fold 에서 뺀 paired 차이를 **다섯 칸 그대로** 남기고 승패·최악 차이를 기록\n3. 최악 fold guardrail 을 걸어 후보별 통과 여부를 출력 → 후보 하나가 실제로 탈락\n4. 게이트 넷을 각각 이름 붙은 조건으로 걸어 후보별 차단 사유를 항목별로 병기\n   → boosting 이 세 항목에 동시에 걸림. 채운 것은 순위층(mean AP)과 결정층(slice·연락량·\n   p95)이고, **확률층(Brier·reliability)은 이 절에서 계산하지 않았습니다** —\n   reports/scorecard.csv 의 3층은 아직 설계입니다\n5. 파이프라인 단계를 앞 단계 artifact 에 의존하도록 묶음 —\n   folds → oof → score → gate → report. report(test 1회) 는 gate 뒤에만 섭니다.\n\n## 후보에 있던 것\nprimary 1등 채택 / 가중합 총점 / 게이트 통과 후 primary 로 정렬\n\n## 고른 것과 그 이유\n- 게이트를 먼저 걸고 살아남은 후보만 줄 세웁니다. 차단 사유가 항목별로 남고, 나중에\n  \"누가 무엇을 승인했는지\"가 추적됩니다.\n- 가중합을 버리는 근거는 종류의 문제입니다. **안전·법적 요건은 점수가 아니라 조건**이고,\n  총점은 상쇄를 허용합니다. 실제로 이 표에서 총점 1등은 세 조건을 동시에 어긴 후보입니다.\n- 치르는 값: 1등을 못 쓰는 달이 생기고, 그때마다 설명해야 합니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **후보별 평균을 각각 빼서 차이로 쓰지 않습니다.** 값은 같아도 어디서 이겼는지가 사라집니다.\n  paired 차이는 fold 별 목록으로 남깁니다.\n- **guardrail 을 평균에 걸지 않습니다.** 안전선은 최악 fold 에 겁니다.\n- **선언한 slice 목록을 분석 뒤에 늘리지 않습니다.** 사후에 교차 slice 를 뒤지면 우연한\n  극단값이 반드시 나옵니다. slices.yaml 은 분석 전에 확정합니다.\n- **자원 지표를 개발 노트북에서 재지 않습니다.** warm-up·batch·thread 조건이 다르면\n  서버에서 재현되지 않습니다. 측정 조건을 manifest 에 함께 적습니다.\n- **모든 후보가 게이트를 통과하지 못하면 최고점 후보를 자동 승격하지 않습니다.**\n  데이터·모델·제품 요구를 다시 검토하고 차단 이유를 blocked.md 에 남깁니다. 그 파일은\n  지우지 않고, 선택하지 않은 후보와 실패한 실행도 함께 보존합니다.\n- **release 승인은 사람 검수자만 합니다.** 파이프라인은 통과 여부를 계산할 뿐 배포를\n  결정하지 않습니다. 이 경계가 이 절 설계의 전부입니다.\n- gate 단계가 반드시 확인하는 것 넷 — 후보들이 같은 fold_manifest_hash 를 읽었는가,\n  같은 예산이었는가, 장부가 전 행을 덮는가, stdout 경고가 0건인가.\n```\n\n**5.5가 미뤄 둔 것 하나가 여기서 회수됩니다.** 위 목록 마지막 줄 옆에 다섯 번째 확인이 붙습니다 — `selected_on == \"validation\"`. 5.5에서 없었던 것은 검사할 대상이었고, 지금은 5.2의 정책 artifact에 `selected_on` 필드가 있으며 `gate` 단계가 `report`(test 1회) **앞**에 섭니다. threshold를 test 곡선을 보고 고쳤다면 그 후보는 `report`에 도달하지 못합니다.\n\n**회수하지 못하는 것도 같이 적어 둡니다.** `fold_manifest_hash`가 하나라는 것은 후보들이 같은 **분할**을 읽었다는 뜻일 뿐, 같은 점수를 받은 행의 **순서**까지 같다는 뜻은 아닙니다. 동률 정렬 규칙이 오프라인과 서빙에서 갈리는 사고는 이 다섯 확인 어디에도 걸리지 않으며, 서빙 쪽 명단 장부가 생기기 전까지 그대로 남는 구멍입니다.\n\n**아래 셀** — 같은 fold manifest에서 나온 후보 A·B의 5-fold 점수로 평균·표준편차·최소를 찍고, 같은 fold에서 뺀 paired 차이 다섯 개와 승패·최악 차이를 낸 뒤 최악 fold guardrail 0.75의 통과 여부를 후보별로 출력합니다. 기울기 그래프에는 fold별 선과 guardrail 선을 함께 그립니다."
     },
     {
       "id": "ml-11-07-paired-candidates",
       "type": "code",
       "intentional_error": false,
-      "learning_objective": "두 후보의 fold 분포와 paired 차이를 비교합니다",
-      "implementations": [
-        {
-          "stack": "sklearn",
-          "role": "practice",
-          "variants": {
-            "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=300, n_features=10, n_informative=5,\n    n_redundant=2, weights=[0.7, 0.3], random_state=22\n)\ncv = StratifiedKFold(n_splits=5, shuffle=True, random_state=4)\nmodels = {\n    \"logistic\": make_pipeline(\n        StandardScaler(),\n        LogisticRegression(max_iter=500, random_state=0),\n    ),\n    \"forest\": RandomForestClassifier(\n        n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n    ),\n}\nall_scores = {}\nfor name, model in models.items():\n    scores = cross_val_score(\n        model, X, y, cv=cv, scoring=\"average_precision\", n_jobs=1\n    )\n    all_scores[name] = scores\n    print(\n        f\"{name}: folds={[round(float(value), 3) for value in scores]} \"\n        f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} \"\n        f\"min={scores.min():.3f}\"\n    )\npaired_difference = all_scores[\"forest\"] - all_scores[\"logistic\"]\nprint(\"paired diff mean:\", f\"{paired_difference.mean():.3f}\")",
-              "slots": [
-                {
-                  "id": "s1",
-                  "answer": "weights=[0.7, 0.3]"
-                },
-                {
-                  "id": "s2",
-                  "answer": "StratifiedKFold(n_splits=5, shuffle=True, random_state=4)"
-                },
-                {
-                  "id": "s3",
-                  "answer": "scoring=\"average_precision\""
-                },
-                {
-                  "id": "s4",
-                  "answer": "all_scores[\"forest\"] - all_scores[\"logistic\"]"
-                }
-              ],
-              "block_split": {
-                "blocks": [
-                  "weights=[0.7, 0.3]",
-                  "StratifiedKFold(n_splits=5, shuffle=True, random_state=4)",
-                  "scoring=\"average_precision\"",
-                  "all_scores[\"forest\"] - all_scores[\"logistic\"]"
-                ]
-              },
-              "static_output": "logistic: folds=[0.697, 0.676, 0.73, 0.763, 0.833] mean=0.740 std=0.062 min=0.676\nforest: folds=[0.894, 0.923, 0.933, 0.812, 0.853] mean=0.883 std=0.051 min=0.812\npaired diff mean: 0.143",
-              "reveal_on_complete": true
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": "ml-11-07-release-gates",
-      "type": "code",
-      "intentional_error": false,
-      "learning_objective": "독립 guardrail을 모두 만족하는 후보만 남깁니다",
+      "learning_objective": "같은 fold에서 뺀 차이로 평균 0.81 대 0.82의 실제 모양을 봅니다",
       "implementations": [
         {
           "stack": "numpy",
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\nnames = np.array([\"logistic\", \"forest\", \"boosting\"])\nmean_ap = np.array([0.78, 0.81, 0.82])\nworst_slice = np.array([0.69, 0.72, 0.66])\np95_ms = np.array([4.0, 9.0, 8.0])\nsize_mb = np.array([1.2, 10.0, 9.0])\npasses = (\n    (mean_ap >= 0.80)\n    & (worst_slice >= 0.70)\n    & (p95_ms <= 10.0)\n    & (size_mb <= 12.0)\n)\nfor name, mean, worst, latency, size, passed in zip(\n    names, mean_ap, worst_slice, p95_ms, size_mb, passes\n):\n    print(\n        f\"{name} mean_ap={mean:.2f} worst={worst:.2f} \"\n        f\"p95_ms={latency:.1f} size_mb={size:.1f} pass={bool(passed)}\"\n    )\nprint(\"passes:\", names[passes].tolist())",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\n\n# 같은 스냅샷·같은 fold manifest·같은 예산에서 나온 out-of-fold 점수만 한 표에 올립니다.\n# 계약이 다른 실행은 아무리 점수가 좋아도 이 표에 들어오지 못합니다.\nfolds = np.arange(1, 6)\ncandidate_a = np.array([0.79, 0.82, 0.81, 0.83, 0.80])\ncandidate_b = np.array([0.85, 0.83, 0.68, 0.87, 0.87])\n\nfor name, scores in ((\"A\", candidate_a), (\"B\", candidate_b)):\n    print(\n        f\"{name}: folds={scores.tolist()} mean={scores.mean():.3f} \"\n        f\"std={scores.std(ddof=1):.3f} min={scores.min():.3f}\"\n    )\n\n# paired 비교 — 같은 fold에서 빼면 fold 자체의 난이도 차이가 상쇄됩니다.\ndifference = candidate_b - candidate_a\nprint(\"paired diff (B-A):\", [round(float(value), 2) for value in difference])\nprint(f\"mean diff={difference.mean():+.3f} wins={int((difference > 0).sum())}/5 worst={difference.min():+.2f}\")\n# 평균은 B가 높지만, guardrail은 최악 fold에 걸립니다.\nguardrail = 0.75\nfor name, scores in ((\"A\", candidate_a), (\"B\", candidate_b)):\n    print(f\"{name}: worst fold={scores.min():.2f} guardrail={guardrail} pass={bool(scores.min() >= guardrail)}\")\n\nfig, ax = plt.subplots(figsize=(6.0, 3.6))\nfor fold, a_score, b_score in zip(folds, candidate_a, candidate_b):\n    ax.plot([0, 1], [a_score, b_score],\n            color=\"tab:red\" if b_score < a_score else \"tab:blue\", marker=\"o\", linewidth=1.2)\n    ax.annotate(f\"fold {fold}\", xy=(-0.03, a_score), fontsize=8, va=\"center\", ha=\"right\")\nax.axhline(guardrail, linestyle=\"--\", color=\"gray\", linewidth=1)\nax.text(0.35, guardrail + 0.005, \"guardrail 0.75\", fontsize=8, color=\"gray\")\nax.set_xticks([0, 1])\nax.set_xticklabels([\"candidate A\", \"candidate B\"])\nax.set_xlim(-0.35, 1.15)\nax.set_ylabel(\"average precision\")\nplt.tight_layout()\nplt.show()",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "mean_ap >= 0.80"
+                  "answer": "candidate_b = np.array([0.85, 0.83, 0.68, 0.87, 0.87])"
                 },
                 {
                   "id": "s2",
-                  "answer": "worst_slice >= 0.70"
+                  "answer": "scores.std(ddof=1)"
                 },
                 {
                   "id": "s3",
-                  "answer": "p95_ms <= 10.0"
+                  "answer": "difference = candidate_b - candidate_a"
                 },
                 {
                   "id": "s4",
-                  "answer": "size_mb <= 12.0"
+                  "answer": "scores.min() >= guardrail"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "mean_ap >= 0.80",
-                  "worst_slice >= 0.70",
-                  "p95_ms <= 10.0",
-                  "size_mb <= 12.0"
+                  "candidate_b = np.array([0.85, 0.83, 0.68, 0.87, 0.87])",
+                  "scores.std(ddof=1)",
+                  "difference = candidate_b - candidate_a",
+                  "scores.min() >= guardrail"
                 ]
               },
-              "static_output": "logistic mean_ap=0.78 worst=0.69 p95_ms=4.0 size_mb=1.2 pass=False\nforest mean_ap=0.81 worst=0.72 p95_ms=9.0 size_mb=10.0 pass=True\nboosting mean_ap=0.82 worst=0.66 p95_ms=8.0 size_mb=9.0 pass=False\npasses: ['forest']",
-              "reveal_on_complete": true
+              "static_output": "A: folds=[0.79, 0.82, 0.81, 0.83, 0.8] mean=0.810 std=0.016 min=0.790\nB: folds=[0.85, 0.83, 0.68, 0.87, 0.87] mean=0.820 std=0.080 min=0.680\npaired diff (B-A): [0.06, 0.01, -0.13, 0.04, 0.07]\nmean diff=+0.010 wins=4/5 worst=-0.13\nA: worst fold=0.79 guardrail=0.75 pass=True\nB: worst fold=0.68 guardrail=0.75 pass=False\n[matplotlib figure] 후보 A와 B의 fold별 점수를 잇는 기울기 그래프. fold 1·2·4·5는 파란 선으로 올라가지만 fold 3만 빨간 선으로 0.81에서 0.68까지 가파르게 떨어져 회색 점선(guardrail 0.75) 아래로 내려갑니다.",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "fold",
+                    "A",
+                    "B",
+                    "B - A"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      0.79,
+                      0.85,
+                      0.06
+                    ],
+                    [
+                      2,
+                      0.82,
+                      0.83,
+                      0.01
+                    ],
+                    [
+                      3,
+                      0.81,
+                      0.68,
+                      -0.13
+                    ],
+                    [
+                      4,
+                      0.83,
+                      0.87,
+                      0.04
+                    ],
+                    [
+                      5,
+                      0.8,
+                      0.87,
+                      0.07
+                    ],
+                    [
+                      "평균",
+                      0.81,
+                      0.82,
+                      0.01
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "평균은 B가 0.010 높지만 fold 3에서 −0.13으로 무너지고, 그 fold가 guardrail 0.75 아래입니다."
+                },
+                {
+                  "type": "stream",
+                  "name": "stdout",
+                  "text": "mean diff=+0.010 wins=4/5 worst=-0.13\nA: worst fold=0.79 guardrail=0.75 pass=True\nB: worst fold=0.68 guardrail=0.75 pass=False"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-11-07-paired-candidates/numpy-1.webp",
+                  "alt": "왼쪽 candidate A, 오른쪽 candidate B 두 축 사이를 fold마다 선으로 이은 기울기 그래프입니다. 세로축은 average precision입니다. fold 1은 0.79에서 0.85로, fold 2는 0.82에서 0.83으로, fold 4는 0.83에서 0.87로, fold 5는 0.80에서 0.87로 파란 선을 그리며 올라갑니다. fold 3만 0.81에서 0.68로 빨간 선을 그리며 가파르게 내려가고, 회색 점선으로 표시된 guardrail 0.75 아래에 도착합니다.",
+                  "width": 1200,
+                  "height": 720,
+                  "source": "src/ml-11-07-paired-candidates.py",
+                  "caption": "네 fold에서 조금 이기고 한 fold에서 크게 집니다. 평균 +0.010은 그 모양을 지웁니다."
+                }
+              ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-model-comparison-harness-md-paired-to-gates",
+      "type": "markdown",
+      "source": "### 두 후보의 차이에서 세 후보의 심의표로 넘어갑니다\n\n위 셀에서 paired 비교는 제 일을 했습니다. 평균만 보면 B가 0.820으로 A의 0.810을 앞서고 fold 승패도 4대 1인데, 같은 fold에서 뺀 차이 목록에 -0.13이 하나 박혀 있습니다. 그 fold에서 B는 0.68이고, 최악 fold guardrail 0.75에 걸립니다.\n\n그런데 위 셀이 건 조건은 **최악 fold 하나뿐**입니다. 검수자의 두 번째 질문에는 보호 대상 slice가 함께 있었고, 실제 심의에는 연락량과 지연도 붙습니다. 조건이 여럿이 되는 순간 \"총점으로 뭉칠 것인가, 하나씩 걸 것인가\"가 진짜 쟁점이 됩니다.\n\n다음 셀은 표를 바꿉니다. A·B의 fold 점수가 아니라 **logistic·forest·boosting 세 후보의 증거표**(ap·최악 slice·연락량·p95 지연)이고, guardrail을 항목별로 따로 걸어 차단 사유를 남깁니다. 1등이 자동으로 승격되지 않는 이유가 그 표에 적힙니다.\n\n**아래 셀** — logistic·forest·boosting 세 후보의 ap·최악 slice·재현율·연락량·p95 지연을 놓고 guardrail 네 개를 항목별로 걸어 후보마다 차단 사유를 찍고, 생존자 목록과 그 안에서의 선택, 그리고 같은 표를 가중합으로 뭉쳤을 때의 1등을 마지막 줄에 나란히 출력합니다."
+    },
+    {
+      "id": "ml-11-07-release-gates",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "guardrail을 하나씩 따로 걸고 통과한 후보 안에서만 순서를 정합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\n# 후보 세 개의 증거표입니다. 모두 같은 split·같은 탐색 예산에서 나온 값입니다.\nnames = np.array([\"logistic\", \"forest\", \"boosting\"])\nmean_ap = np.array([0.81, 0.82, 0.84])       # primary metric — 순서만 정합니다\nworst_slice = np.array([0.71, 0.68, 0.62])   # 사전 등록한 slice 중 최악\nrecall = np.array([0.78, 0.76, 0.80])\ncontacts = np.array([96, 99, 104])\np95_ms = np.array([40.0, 120.0, 260.0])\n\n# 게이트는 순위가 아니라 최소 조건을 집행합니다. 조건을 하나씩 따로 겁니다 —\n# 가중합으로 뭉치면 primary가 높은 후보가 slice 미달을 상쇄해 버립니다.\ngates = {\n    \"slice>=0.65\": worst_slice >= 0.65,\n    \"recall>=0.75\": recall >= 0.75,\n    \"contacts<=100\": contacts <= 100,\n    \"p95<=200ms\": p95_ms <= 200.0,\n}\npasses = np.logical_and.reduce(list(gates.values()))\nfor index, name in enumerate(names):\n    blocked = [gate for gate, ok in gates.items() if not ok[index]]\n    print(f\"{name:9s} ap={mean_ap[index]:.2f} worst_slice={worst_slice[index]:.2f} \"\n          f\"contacts={contacts[index]:3d} p95={p95_ms[index]:5.1f}ms blocked={blocked}\")\n\nsurvivors = names[passes]\nprint(\"survivors:\", survivors.tolist())\n# 통과한 후보 안에서만 primary로 순서를 정합니다. 전체 1등이 자동 승격되지 않습니다.\nif len(survivors):\n    print(\"selected:\", survivors[np.argmax(mean_ap[passes])])\nelse:\n    print(\"selected: none — 차단 사유를 기록하고 재검토합니다\")\n# 가중합이었다면 어떻게 됐을지 함께 적어 둡니다.\nblend = 0.9 * mean_ap + 0.1 * worst_slice\nprint(\"weighted-sum(0.9*ap+0.1*slice) winner:\", names[int(np.argmax(blend))])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "\"slice>=0.65\": worst_slice >= 0.65,"
+                },
+                {
+                  "id": "s2",
+                  "answer": "\"contacts<=100\": contacts <= 100,"
+                },
+                {
+                  "id": "s3",
+                  "answer": "passes = np.logical_and.reduce(list(gates.values()))"
+                },
+                {
+                  "id": "s4",
+                  "answer": "survivors[np.argmax(mean_ap[passes])]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "\"slice>=0.65\": worst_slice >= 0.65,",
+                  "\"contacts<=100\": contacts <= 100,",
+                  "passes = np.logical_and.reduce(list(gates.values()))",
+                  "survivors[np.argmax(mean_ap[passes])]"
+                ]
+              },
+              "static_output": "logistic  ap=0.81 worst_slice=0.71 contacts= 96 p95= 40.0ms blocked=[]\nforest    ap=0.82 worst_slice=0.68 contacts= 99 p95=120.0ms blocked=[]\nboosting  ap=0.84 worst_slice=0.62 contacts=104 p95=260.0ms blocked=['slice>=0.65', 'contacts<=100', 'p95<=200ms']\nsurvivors: ['logistic', 'forest']\nselected: forest\nweighted-sum(0.9*ap+0.1*slice) winner: boosting",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "후보",
+                    "mean AP",
+                    "최악 slice",
+                    "recall",
+                    "contacts",
+                    "p95(ms)",
+                    "차단된 게이트"
+                  ],
+                  "rows": [
+                    [
+                      "logistic",
+                      0.81,
+                      0.71,
+                      0.78,
+                      96,
+                      40.0,
+                      "-"
+                    ],
+                    [
+                      "forest",
+                      0.82,
+                      0.68,
+                      0.76,
+                      99,
+                      120.0,
+                      "-"
+                    ],
+                    [
+                      "boosting",
+                      0.84,
+                      0.62,
+                      0.8,
+                      104,
+                      260.0,
+                      "slice / contacts / p95"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "int64",
+                    "float64",
+                    "object"
+                  ],
+                  "caption": "primary 1등(boosting 0.84)이 게이트 셋에서 막히고, 통과한 둘 중 forest가 선택됩니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "survivors: ['logistic', 'forest']\nselected: forest\nweighted-sum(0.9*ap+0.1*slice) winner: boosting\n"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-model-comparison-harness-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 게이트가 실제로 누구를 떨어뜨리는가\n\n실습 ①에서 판단을 지고 있는 줄은 `difference = candidate_b - candidate_a` 하나입니다. 배열끼리의 뺄셈이라 결과가 fold별 다섯 값으로 남습니다. 여기가 `candidate_b.mean() - candidate_a.mean()`으로 바뀌면 평균 차이는 `+0.010`으로 **똑같이 나오면서** 어디서 이겼는지가 사라집니다. paired 비교의 값어치는 평균이 아니라 남는 목록에 있습니다.\n\n**두 번째로 볼 줄은 게이트를 거는 `scores.min() >= guardrail`입니다.** `.min()`이지 `.mean()`이 아닙니다. 안전선은 평균이 아니라 최악 fold에 겁니다.\n\n**그리고 이 셀에는 분할 동일성을 지는 줄이 없습니다.** `candidate_a`·`candidate_b`는 손으로 적은 배열이고, `folds = np.arange(1, 6)`는 기울기 그래프의 `annotate` 라벨에만 쓰입니다 — 지워 보면 축 옆의 `fold 1`~`fold 5` 글자만 사라지고 표의 숫자는 하나도 움직이지 않습니다. 두 배열의 *i*번째 칸이 같은 fold의 점수라는 것은 이 셀이 증명하지 못하고 **위에서 물려받는 전제**이며, 후보마다 `train_test_split(..., random_state=서로 다름)`으로 잰 점수를 이 두 배열에 넣어도 `difference` 줄은 아무 말 없이 다섯 개의 차이를 만들어 냅니다. 그 전제를 실제로 지는 것은 `artifacts/fold_manifest.json`과, 이 절이 남기는 작업 기록이 못박은 `fold_manifest_hash` 확인입니다 — **검사가 셀 밖에 있어야 하는 이유가 이것입니다.**\n\n**출력에서 판정을 내려 주는 것은 `paired diff (B-A): [0.06, 0.01, -0.13, 0.04, 0.07]`입니다.** 다섯 칸이 살아 있고, 그중 하나가 `-0.13`입니다. 바로 아랫줄 `mean diff=+0.010 wins=4/5 worst=-0.13`을 보면 평균으로도 승패로도 B가 앞섭니다. 평균과 승패만 보고서에 올렸다면 B가 선택됐을 것이고, 그 판단을 뒤집는 정보는 오직 세 번째 칸에 있습니다.\n\n그 칸의 정체는 마지막 두 줄이 확정합니다 — `A: worst fold=0.79 ... pass=True` / `B: worst fold=0.68 ... pass=False`. 게이트가 실제로 후보 하나를 떨어뜨립니다. **아무도 걸리지 않는 게이트는 게이트가 아니라 장식**이므로, 이 두 줄이 갈라졌다는 사실 자체가 검사가 살아 있다는 증거입니다.\n\n**실습 ②에서 위험을 지는 것은 게이트를 합치는 방식입니다.**\n\n- `gates = {\"slice>=0.65\": worst_slice >= 0.65, \"recall>=0.75\": recall >= 0.75, ...}`\n- `passes = np.logical_and.reduce(list(gates.values()))`\n\n각 조건이 **이름을 가진 별도 불리언 배열**로 남아 있고, 합치는 것은 논리곱입니다. 여기서 조건을 가중합이나 점수로 바꾸면 한 항목의 여유가 다른 항목의 미달을 메우게 되고, 그것이 이 절이 버린 후보 ②입니다. 그다음 `survivors[np.argmax(mean_ap[passes])]`는 argmax를 **생존자 안에서만** 취하는 줄입니다. `np.argmax(mean_ap)`로 줄여 쓰면 차단된 후보가 다시 1등으로 올라옵니다.\n\n**출력에서 이 절의 답이 나오는 것은 마지막 세 줄입니다.**\n\n- `boosting  ap=0.84 ... blocked=['slice>=0.65', 'contacts<=100', 'p95<=200ms']`\n- `selected: forest`\n- `weighted-sum(0.9*ap+0.1*slice) winner: boosting`\n\nprimary 1등인 `boosting`이 세 항목에 동시에 걸렸고, 그 세 이름이 **지워지지 않고 그대로 남아** 있습니다. 심의에서 \"왜 1등이 아닌 후보를 골랐는가\"에 답하는 것이 이 대괄호 안의 문자열입니다. 그리고 마지막 줄은 같은 표를 가중합으로 뭉쳤을 때의 결론인데, 그 1등이 방금 세 조건을 어긴 바로 그 후보입니다. 두 줄이 서로 다른 이름을 가리킨다는 사실이 게이트와 리더보드를 나눈 이유 전부입니다.\n\n이 절에도 `-tuning` 자리를 두지 않았습니다. 두 셀의 숫자는 전부 다른 실행이 남기고 온 증거입니다 — `candidate_a = np.array([0.79, 0.82, 0.81, 0.83, 0.80])`도 `mean_ap = np.array([0.81, 0.82, 0.84])`도 이 셀이 계산한 값이 아니고, `gates`에 든 `0.65` · `0.75` · `100` · `200.0`은 심의가 서명한 최소 조건입니다. 여기서 값을 움직이는 것은 조정이 아니라 증거를 고쳐 쓰거나 안전선을 낮추는 일이고, 그 둘 다 이 절이 게이트를 세운 이유에 정면으로 어긋납니다."
+    },
+    {
+      "id": "nb-model-comparison-harness-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 후보마다 다른 split | 각 스크립트가 `train_test_split(..., random_state=서로 다름)` | 표는 정상적으로 보이고 소수점 셋째 자리까지 정밀해 보입니다. 그런데 모델 실력을 재지 않았습니다 |\n| 평균만 비교 | `scores.mean()` 두 개를 나란히 | 후보 B의 fold 3이 0.68로 무너진 것이 보이지 않습니다 |\n| 후보별 평균을 각각 빼서 차이 | `b.mean() - a.mean()` | 값은 같아도(+0.010) **어디서 이겼는지**가 사라집니다. paired는 fold별 차이를 남깁니다 |\n| 지연을 개발 노트북에서 측정 | `%timeit`으로 잰 40ms를 표에 기입 | 서버 컨테이너에서 재현되지 않습니다. warm-up·batch·thread 조건이 다릅니다 |\n\n두 번째·세 번째 줄은 코드로 잡을 수 있습니다.\n\n```python\nassert scores.min() >= GUARDRAIL, f\"최악 fold {scores.min():.2f} < {GUARDRAIL}\"\nassert len(paired_difference) == n_folds   # fold별 차이가 남아 있는가(평균만 남기지 않았는가)\n```\n\n위 셀의 모범 답안에서 첫 줄은 후보 A에서 **통과**(0.79 ≥ 0.75), 후보 B에서 **차단**(0.68 < 0.75)입니다. 이 검사가 후보 하나를 실제로 떨어뜨린다는 점이 중요합니다 — 아무도 걸리지 않는 게이트는 게이트가 아니라 장식입니다. 둘째 줄은 두 후보 모두에서 통과합니다(5개)."
     }
   ]
 }

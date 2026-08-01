@@ -1,5 +1,5 @@
 <!DOCTYPE html><!-- purpose: show how the same columns land in different governance zones (restricted / audit-only / candidate / target) when the usage purpose changes | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Governance sorter — purpose changes the zone</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -25,26 +25,26 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .readout{grid-template-columns:repeat(4,1fr)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Select usage purpose">
-  <button id="btn-demo" aria-pressed="true">Purpose: education demo</button>
-  <button id="btn-high" aria-pressed="false">Purpose: high-stakes decision</button>
+<div class="steps" role="group" aria-label="사용 목적 선택">
+  <button id="btn-demo" aria-pressed="true" data-en="Purpose: education demo">목적: 교육 데모</button>
+  <button id="btn-high" aria-pressed="false" data-en="Purpose: high-stakes decision">목적: 고위험 의사결정</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-accent)"></span>no model input</span>
-  <span><span class="sw" style="background:var(--viz-primary)"></span>usable after review</span>
-  <span><span class="sw" style="background:var(--viz-green)"></span>approval required</span>
+  <span data-en="no model input"><span class="sw" style="background:var(--viz-accent)"></span>모델 입력 금지</span>
+  <span data-en="usable after review"><span class="sw" style="background:var(--viz-primary)"></span>검토 후 사용 가능</span>
+  <span data-en="approval required"><span class="sw" style="background:var(--viz-green)"></span>승인 필요</span>
 </div>
 
 <div class="stage">
-  <svg id="viz" viewBox="0 0 700 214" role="img" aria-label="Seven columns sorted into four governance zones; zone assignments change with the selected purpose"></svg>
+  <svg id="viz" viewBox="0 0 700 214" role="img" aria-label="열 일곱 개가 네 개의 사용 구역으로 분류된 화면입니다. 선택한 사용 목적에 따라 각 열이 배치되는 구역이 달라집니다."></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">RESTRICTED STORE</div><div class="v" id="r-rest">–</div></div>
-  <div class="cell"><div class="k">AUDIT ONLY</div><div class="v" id="r-audit">–</div></div>
-  <div class="cell"><div class="k">CANDIDATE FEATURES</div><div class="v" id="r-cand">–</div></div>
-  <div class="cell"><div class="k">APPROVALS NEEDED</div><div class="v" id="r-appr">–</div></div>
+  <div class="cell"><div class="k" data-en="RESTRICTED STORE">제한 저장</div><div class="v" id="r-rest">–</div></div>
+  <div class="cell"><div class="k" data-en="AUDIT ONLY">감사 전용</div><div class="v" id="r-audit">–</div></div>
+  <div class="cell"><div class="k" data-en="CANDIDATE FEATURES">후보 특징 검토</div><div class="v" id="r-cand">–</div></div>
+  <div class="cell"><div class="k" data-en="APPROVALS NEEDED">승인 필요 수</div><div class="v" id="r-appr">–</div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -52,20 +52,20 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 <script>
 var NS='http://www.w3.org/2000/svg';
 var ZONES=[
-  {name:'Restricted store',sub:'no model input'},
-  {name:'Audit only',sub:'fairness audits only'},
-  {name:'Candidate features',sub:'usable after review'},
-  {name:'Target only',sub:'prediction target'}
+  {name:'제한 저장',      name_en:'Restricted store',  sub:'모델 입력 금지',   sub_en:'no model input'},
+  {name:'감사 전용',      name_en:'Audit only',        sub:'공정성 감사에만',  sub_en:'fairness audits only'},
+  {name:'후보 특징 검토', name_en:'Candidate features',sub:'검토 후 사용 가능',sub_en:'usable after review'},
+  {name:'타깃 전용',      name_en:'Target only',       sub:'예측 타깃',        sub_en:'prediction target'}
 ];
 // zone index per purpose: 0 restricted, 1 audit-only, 2 candidate, 3 target
 var FIELDS=[
-  {name:'email',          klass:'direct identifier',  demo:0, high:0, role:'DPO'},
-  {name:'zip_code',       klass:'quasi-identifier',   demo:2, high:1, role:'fairness reviewer'},
-  {name:'race',           klass:'protected attribute',demo:1, high:1, role:'legal + fairness'},
-  {name:'sex',            klass:'protected attribute',demo:2, high:1, role:'legal + fairness'},
-  {name:'education',      klass:'general attribute',  demo:2, high:2, role:'data owner'},
-  {name:'hours_per_week', klass:'general attribute',  demo:2, high:2, role:'data owner'},
-  {name:'income_label',   klass:'target',             demo:3, high:3, role:'data owner'}
+  {name:'email',          klass:'직접 식별자',klass_en:'direct identifier',  demo:0, high:0, role:'DPO'},
+  {name:'zip_code',       klass:'준식별자',   klass_en:'quasi-identifier',   demo:2, high:1, role:'fairness reviewer'},
+  {name:'race',           klass:'보호 속성',  klass_en:'protected attribute',demo:1, high:1, role:'legal + fairness'},
+  {name:'sex',            klass:'보호 속성',  klass_en:'protected attribute',demo:2, high:1, role:'legal + fairness'},
+  {name:'education',      klass:'일반 속성',  klass_en:'general attribute',  demo:2, high:2, role:'data owner'},
+  {name:'hours_per_week', klass:'일반 속성',  klass_en:'general attribute',  demo:2, high:2, role:'data owner'},
+  {name:'income_label',   klass:'타깃',       klass_en:'target',             demo:3, high:3, role:'data owner'}
 ];
 var COLX=[6,180,354,528], COLW=166, HEAD_Y=4, HEAD_H=34, CARD_TOP=48, CARD_H=30, CARD_GAP=6;
 var purpose='demo';
@@ -82,9 +82,10 @@ function render(){
       fill:restrictedZone?'var(--viz-accent-soft)':(z===2?'var(--viz-primary-soft)':'var(--viz-cream)'),
       stroke:'var(--viz-hairline)'}));
     svg.appendChild(el('text',{x:COLX[z]+COLW/2,y:HEAD_Y+15,'text-anchor':'middle','font-size':11.5,'font-weight':700,
+      'data-en':ZONES[z].name_en,
       fill:restrictedZone?'var(--viz-accent)':(z===2?'var(--viz-primary-deep)':'var(--viz-ink)')},ZONES[z].name));
     svg.appendChild(el('text',{x:COLX[z]+COLW/2,y:HEAD_Y+28,'text-anchor':'middle','font-size':9,
-      fill:'var(--viz-muted)'},ZONES[z].sub));
+      'data-en':ZONES[z].sub_en,fill:'var(--viz-muted)'},ZONES[z].sub));
     svg.appendChild(el('rect',{x:COLX[z],y:CARD_TOP-4,width:COLW,height:164,rx:3,
       fill:'none',stroke:'var(--viz-faint)','stroke-dasharray':'3 3'}));
   }
@@ -101,10 +102,10 @@ function render(){
       stroke:restricted?'var(--viz-accent)':(zone===2?'var(--viz-primary)':'var(--viz-ink)'),'stroke-width':1.2}));
     svg.appendChild(el('text',{x:x+8,y:y+13,'font-family':'ui-monospace,Menlo,monospace','font-size':10.5,
       fill:'var(--viz-ink)'},f.name));
-    svg.appendChild(el('text',{x:x+8,y:y+25,'font-size':8.5,fill:'var(--viz-muted)'},f.klass));
+    svg.appendChild(el('text',{x:x+8,y:y+25,'font-size':8.5,'data-en':f.klass_en,fill:'var(--viz-muted)'},f.klass));
     if(needsAppr){
       svg.appendChild(el('text',{x:x+w-6,y:y+13,'text-anchor':'end','font-size':8.5,'font-weight':700,
-        fill:'var(--viz-green)'},'approval'));
+        'data-en':'approval',fill:'var(--viz-green)'},'승인 필요'));
     }
   }
 
@@ -113,9 +114,11 @@ function render(){
   document.getElementById('r-cand').textContent=counters[2];
   document.getElementById('r-appr').textContent=approvals;
 
+  // en: For a classroom demo, zip_code and sex sit in the candidate zone pending review — only email and race are locked away. That leniency belongs to this purpose, not to the columns themselves.
+  // en: For a high-stakes decision the same columns move: zip_code and sex jump to audit-only, and even the surviving candidates (education, hours_per_week) now require sign-off. Identifiability and sensitivity are fixed; the allowed zone depends on the purpose.
   document.getElementById('note').textContent = purpose==='demo'
-    ? 'For a classroom demo, zip_code and sex sit in the candidate zone pending review — only email and race are locked away. That leniency belongs to this purpose, not to the columns themselves.'
-    : 'For a high-stakes decision the same columns move: zip_code and sex jump to audit-only, and even the surviving candidates (education, hours_per_week) now require sign-off. Identifiability and sensitivity are fixed; the allowed zone depends on the purpose.';
+    ? '교육 데모에서는 zip_code와 sex가 검토 대기 상태로 후보 특징 검토 구역에 놓이고, email과 race만 잠깁니다. 이 관대함은 이 사용 목적에 속한 것이지 열 자체의 성질이 아닙니다.'
+    : '고위험 의사결정에서는 같은 열이 옮겨 갑니다. zip_code와 sex는 감사 전용으로 올라가고, 남은 후보(education, hours_per_week)조차 승인을 받아야 합니다. 식별 가능성과 민감성은 고정되어 있고, 허용 구역은 사용 목적에 따라 달라집니다.';
 }
 
 function setPurpose(p){

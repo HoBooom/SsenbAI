@@ -6,10 +6,14 @@
 12개월(M01..M12) 거래 타임라인 + M03 예측 게이트. 거래액은 하드코딩(결정론).
  - full : 집계 범위 M01..M12 (게이트를 넘어 미래로) — ORANGE, sum=141, LEAK
  - as-of: 집계 범위 M01..M02 (< M03) — PRIMARY, sum=20, safe
-프레임 안 한글 없음(ASCII/숫자/mathtext). 1280x720, bbox_inches 미사용.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
+1280x720, bbox_inches 미사용.
 실행: .venv/bin/python full-vs-asof-aggregate.py -> ../frames/full-vs-asof-aggregate/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -17,7 +21,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, FancyArrowPatch
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -50,12 +57,14 @@ def render(state):
         included = set(range(1, 13))            # M01..M12
         acc, acc_fill = ORANGE, ORANGE_FILL
         shade_x0, shade_x1 = month_x(1) - 0.45, month_x(12) + 0.45
-        note = r"$total\_spend = sum(M01{\ldots}M12) = 141$   $\rightarrow$   LEAK"
+        note = L(r"$total\_spend = sum(M01{\ldots}M12) = 141$   $\rightarrow$   누수",
+                 r"$total\_spend = sum(M01{\ldots}M12) = 141$   $\rightarrow$   LEAK")
     else:  # as-of
         included = {1, 2}                        # M01..M02
         acc, acc_fill = PRIMARY, PRIMARY_FILL
         shade_x0, shade_x1 = month_x(1) - 0.45, GATE_X
-        note = r"$total\_spend@asof = sum(M01{\ldots}M02) = 20$   $\rightarrow$   safe"
+        note = L(r"$total\_spend@asof = sum(M01{\ldots}M02) = 20$   $\rightarrow$   안전",
+                 r"$total\_spend@asof = sum(M01{\ldots}M02) = 20$   $\rightarrow$   safe")
 
     # 집계 범위 음영
     ax.add_patch(Rectangle((shade_x0, BASE - 0.12), shade_x1 - shade_x0, 4.9,
@@ -83,9 +92,9 @@ def render(state):
     # 예측 게이트
     ax.plot([GATE_X, GATE_X], [BASE - 0.15, 6.7], color=INK, linewidth=2.6,
             linestyle=(0, (5, 3)), zorder=3)
-    ax.text(GATE_X, 6.95, "predict @ M03", ha="center", va="bottom",
+    ax.text(GATE_X, 6.95, L("M03에서 예측", "predict @ M03"), ha="center", va="bottom",
             fontsize=15, color=INK, fontweight="bold")
-    ax.text(GATE_X - 0.12, 6.55, "gate", ha="right", va="top",
+    ax.text(GATE_X - 0.12, 6.55, L("게이트", "gate"), ha="right", va="top",
             fontsize=12, color=MUTED, fontweight="bold")
 
     # full 상태: 게이트를 넘어 미래를 참조함을 화살표로 표시
@@ -94,11 +103,13 @@ def render(state):
                                      arrowstyle="-|>", mutation_scale=20,
                                      color=ORANGE, linewidth=2.8, zorder=4))
         ax.text((GATE_X + month_x(12)) / 2 + 0.1, 6.35,
-                "aggregation crosses into the future", ha="center", va="bottom",
+                L("집계가 미래로 넘어갑니다", "aggregation crosses into the future"),
+                ha="center", va="bottom",
                 fontsize=13, color=ORANGE, fontweight="bold")
 
     # 제목 + 노트
-    ax.text(8.0, 8.35, "same name  total_spend  --  leakage depends on aggregation end",
+    ax.text(8.0, 8.35, L("같은 이름  total_spend  --  누수는 집계 종료 시점이 결정합니다",
+                         "same name  total_spend  --  leakage depends on aggregation end"),
             ha="center", va="center", fontsize=19, color=INK, fontweight="bold")
     ax.text(8.0, 1.35, note, ha="center", va="center", fontsize=20,
             color=acc, fontweight="bold")

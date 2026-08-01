@@ -1,6 +1,7 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
 <!-- purpose: show that the second split's ratio applies to dev only, so 0.8 x 0.25 of 100 samples composes to a 60/20/20 train/val/test split | data: inline fixture | deterministic -->
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Two-stage split ratio</title><style>
+<!-- lang: 자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 data-en 속성과 JS의 *_en 키로 보존한다 -->
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>2단계 분할 비율</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -11,7 +12,7 @@
 font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
 .steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s;white-space:nowrap}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
 .stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
@@ -33,35 +34,35 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .ctrl b{font-variant-numeric:tabular-nums;color:var(--viz-orange)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Validation share presets">
-  <button data-r="0.10" aria-pressed="false">val = 10% of dev</button>
-  <button data-r="0.25" aria-pressed="true">val = 25% of dev</button>
-  <button data-r="0.40" aria-pressed="false">val = 40% of dev</button>
+<div class="steps" role="group" aria-label="검증 비율 프리셋">
+  <button data-r="0.10" data-en="val = 10% of dev" aria-pressed="false">검증 = dev의 10%</button>
+  <button data-r="0.25" data-en="val = 25% of dev" aria-pressed="true">검증 = dev의 25%</button>
+  <button data-r="0.40" data-en="val = 40% of dev" aria-pressed="false">검증 = dev의 40%</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>train</span>
-  <span><span class="sw" style="background:var(--viz-orange)"></span>validation</span>
-  <span><span class="sw" style="background:var(--viz-yellow)"></span>test (fixed by split 1)</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="train">학습(train)</span></span>
+  <span><span class="sw" style="background:var(--viz-orange)"></span><span data-en="validation">검증(validation)</span></span>
+  <span><span class="sw" style="background:var(--viz-yellow)"></span><span data-en="test (fixed by split 1)">테스트(test, 1단계에서 확정)</span></span>
 </div>
 
 <div class="stage">
   <svg id="grid" viewBox="0 0 700 172" role="img"
-       aria-label="100 sample squares: split 1 removes a fixed test row of 20, split 2 divides the remaining 80 dev squares into validation and train"></svg>
+       aria-label="표본 100개의 정사각형: 1단계가 테스트 한 줄 20개를 떼어내고, 2단계가 남은 dev 80개를 검증과 학습으로 나눕니다"></svg>
   <div class="ctrl">
-    <label for="r">split 2 &mdash; val share of dev(80): <b id="rval">0.25</b></label>
-    <input id="r" type="range" min="0.10" max="0.40" step="0.05" value="0.25" aria-label="validation share of dev"/>
+    <label for="r"><span data-en="split 2 &mdash; val share of dev(80):">2단계 &mdash; dev(80) 중 검증 비율:</span> <b id="rval">0.25</b></label>
+    <input id="r" type="range" min="0.10" max="0.40" step="0.05" value="0.25" aria-label="dev 중 검증 비율"/>
   </div>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">TRAIN</div><div class="v" id="n-train">60</div></div>
-  <div class="cell"><div class="k">VALIDATION</div><div class="v" id="n-val">20</div></div>
-  <div class="cell"><div class="k">TEST</div><div class="v">20</div></div>
-  <div class="cell"><div class="k">VAL % OF ALL 100</div><div class="v" id="n-pct">20%</div></div>
+  <div class="cell"><div class="k" data-en="TRAIN">학습</div><div class="v" id="n-train">60</div></div>
+  <div class="cell"><div class="k" data-en="VALIDATION">검증</div><div class="v" id="n-val">20</div></div>
+  <div class="cell"><div class="k" data-en="TEST">테스트</div><div class="v">20</div></div>
+  <div class="cell"><div class="k" data-en="VAL % OF ALL 100">전체 100 중 검증 %</div><div class="v" id="n-pct">20%</div></div>
 </div>
 
-<p class="note" id="note">val = round(80 &times; 0.25) = 20 rows: 25% of dev is only 20% of all 100, because split 2 never sees the 20 test rows removed by split 1. Stage ratios multiply: 0.80 &times; 0.25 = 0.20.</p>
+<p class="note" id="note">검증 = round(80 &times; 0.25) = 20행. dev의 25%는 전체 100의 20%밖에 되지 않습니다. 2단계는 1단계가 떼어낸 테스트 20행을 아예 보지 않기 때문입니다. 단계 비율은 곱해집니다: 0.80 &times; 0.25 = 0.20.</p>
 
 <script>
 (function(){
@@ -86,15 +87,17 @@ svg{width:100%;height:auto;display:block;overflow:visible}
   var rval=document.getElementById("rval"), nTrain=document.getElementById("n-train"),
       nVal=document.getElementById("n-val"), nPct=document.getElementById("n-pct"),
       note=document.getElementById("note");
+  // note_en template: "val = round(80 × R) = K rows: P% of dev is only K% of all 100,
+  //   because split 2 never sees the 20 test rows removed by split 1. Stage ratios multiply: 0.80 × R = V."
   function update(){
     var r=parseFloat(slider.value);
     var k=Math.round(80*r), train=80-k;
     devCells.forEach(function(c,i){ c.setAttribute("class", i<k ? "c-val" : "c-train"); });
     var rtxt=r.toFixed(2);
     rval.textContent=rtxt; nTrain.textContent=train; nVal.textContent=k; nPct.textContent=k+"%";
-    note.innerHTML="val = round(80 × "+rtxt+") = "+k+" rows: "+Math.round(r*100)+
-      "% of dev is only "+k+"% of all 100, because split 2 never sees the 20 test rows removed by split 1. "+
-      "Stage ratios multiply: 0.80 × "+rtxt+" = "+(0.8*r).toFixed(2)+".";
+    note.innerHTML="검증 = round(80 × "+rtxt+") = "+k+"행. dev의 "+Math.round(r*100)+
+      "%는 전체 100의 "+k+"%밖에 되지 않습니다. 2단계는 1단계가 떼어낸 테스트 20행을 아예 보지 않기 때문입니다. "+
+      "단계 비율은 곱해집니다: 0.80 × "+rtxt+" = "+(0.8*r).toFixed(2)+".";
     btns.forEach(function(b){
       b.setAttribute("aria-pressed", parseFloat(b.getAttribute("data-r"))===r ? "true":"false");
     });

@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 import numpy as np
@@ -27,7 +27,7 @@ STATES = {"t-03": 0.3, "t-05": 0.5, "t-07": 0.7}
 
 def render(state):
     t = STATES[state]
-    L = float(np.log(t / (1.0 - t)))  # logit(t)
+    LGT = float(np.log(t / (1.0 - t)))  # logit(t)
 
     fig, ax = plt.subplots(figsize=(12.8, 7.2), dpi=100)
     fig.patch.set_facecolor(CANVAS); ax.set_facecolor(CANVAS)
@@ -38,9 +38,9 @@ def render(state):
     im = ax.imshow(P, extent=[-3, 3, -3, 3], origin="lower", cmap="Blues",
                    vmin=0, vmax=1, aspect="auto", alpha=0.92, zorder=1)
 
-    # decision boundary: x1 - x2 + 0.2 = L  ->  x2 = x1 + 0.2 - L
+    # decision boundary: x1 - x2 + 0.2 = LGT  ->  x2 = x1 + 0.2 - LGT
     xs = np.array([-3.0, 3.0])
-    ys = xs + 0.2 - L
+    ys = xs + 0.2 - LGT
     ax.plot(xs, ys, color=INK, lw=3.2, zorder=5)
 
     # points colored by predicted class at this threshold
@@ -60,14 +60,17 @@ def render(state):
     cb.set_label("$p=\\sigma(z)$", fontsize=16, color=INK)
     cb.ax.tick_params(labelsize=13)
 
-    ax.set_title("Same $w$ fixes the direction  -  the threshold slides the parallel cut",
+    ax.set_title(L("같은 $w$가 방향을 고정하고  —  threshold가 평행한 절단선을 밀어 옮깁니다",
+                   "Same $w$ fixes the direction  -  the threshold slides the parallel cut"),
                  fontsize=20, color=INK, fontweight="bold", pad=12)
     ax.text(-2.85, 2.6,
-            "$t = %.2f$   $\\Rightarrow$   cut at $z=\\mathrm{logit}(t)=%+.2f$" % (t, L),
+            L("$t = %.2f$   $\\Rightarrow$   $z=\\mathrm{logit}(t)=%+.2f$ 에서 절단",
+              "$t = %.2f$   $\\Rightarrow$   cut at $z=\\mathrm{logit}(t)=%+.2f$") % (t, LGT),
             fontsize=23, fontweight="bold", color=INK,
             bbox=dict(boxstyle="round,pad=0.35", fc="white", ec=INK, lw=1.6), zorder=7)
     ax.text(-2.85, -2.75,
-            "filled = predicted positive ($p\\geq t$)     open = predicted negative",
+            L("채움 = 양성 예측 ($p\\geq t$)     빈 원 = 음성 예측",
+              "filled = predicted positive ($p\\geq t$)     open = predicted negative"),
             fontsize=15, color=INK, zorder=7)
 
     p = OUT / "frames" / VID / f"{state}.webp"

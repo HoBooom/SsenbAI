@@ -1,51 +1,35 @@
-# 과목 가이드 ⑦: 생성형 (subject.v1 — 2026-07-12 확정)
+# Subject Guide ⑦: Generative (subject.v1)
 
-> 이 과목 레슨 저작 시 필독. 공통 규격은 curriculum-authoring SKILL.md §2a·`docs/content-schema.md` 정본. **얇게 시작하는 과목**(챕터 최소 — 후순위 브랜치).
+Read before authoring. Common specs: SKILL.md §5 + `docs/content-schema.md`. **Starts thin** (minimal chapters — low-priority branch).
 
-## 1. 과목 목표·독자
+## Goal & reader
+Core generative ideas (latent space, denoising) + practical tool sense (diffusers).
 
-생성 모델의 핵심 아이디어(잠재 공간·노이즈 제거) 이해 + 실무 도구(diffusers) 감각.
+## Stack profile
+- Practice: `pytorch` (mini VAE/diffusion) · `diffusers`.
+- Principle cells (owned): **reparameterization trick · noise-schedule computation — these two only.**
+- Tabs banned. Execution fully STATIC.
 
-## 2. 스택 프로파일
+## Cells
+Mini-VAE loss assembly (reconstruction + KL term — the weighting's position is the learning point) · one diffusion step (predict noise → denoise step) · diffusers pipeline setup (load model → scheduler → generation params).
 
-| 항목 | 값 |
-|------|-----|
-| 실무 스택 | `pytorch`(미니 VAE/diffusion) · `diffusers` |
-| 원리 셀(소유) | **reparameterization trick · noise schedule 계산(⑦ 소유)** — 이 둘만 |
-| 탭 병기 | 금지 |
-| 실행 계층 | 전면 STATIC |
+## Outputs
+Generated samples = `image` (pre-rendered, committed + reproduction source & seed; caption must state these are low-res teaching examples) · loss curves = chart.
 
-## 3. 셀 구성 표준 + 대표 셀
+## Distractor veins (medium)
+KL-term sign/position errors · confusing the noise-adding vs noise-removing step · scheduler-model mismatch.
 
-- 미니 VAE 손실 조립: 재구성 손실 + KL 항 결합(가중치 위치가 학습 포인트).
-- diffusion 한 스텝: 노이즈 예측 → 제거 스텝 조립.
-- diffusers 파이프라인 구성: 모델 로드 → 스케줄러 설정 → 생성 파라미터.
+## Assessment points
+`data_eval_judgment`: diagnosing mode collapse (sample diversity), traps of generative metrics (is lower FID always better?). `ai_code_verification`: latent-dim / loss-combination errors in GPT training code.
 
-## 4. 출력 규격
+## Production Lens
+None.
 
-생성 샘플 = `image`(사전 렌더 커밋 + 재현 소스·시드), loss 곡선 = chart. 생성 샘플은 품질 논란을 피하도록 저해상 학습용 예시임을 캡션에 명시.
+## Graph links
+KL/probability distributions → math (probability, information theory). Encoder-decoder structure → ④.
 
-## 5. 오답 블록 소재
+## Rejection causes
+Scratch beyond the two owned principle cells · unreproducible generated samples · chapter sprawl (thinness principle — escalate to planning if violated).
 
-KL 항 부호/위치 오류, 노이즈를 더하는 스텝과 빼는 스텝 혼동, 스케줄러-모델 불일치.
-
-## 6. 판단 문제 포인트
-
-- `data_eval_judgment`: mode collapse 징후 진단(샘플 다양성), FID 등 생성 지표의 함정(낮다고 항상 좋은가).
-- `ai_code_verification`: GPT가 쓴 학습 코드의 잠재 차원/손실 결합 오류.
-
-## 7. Production Lens
-
-없음.
-
-## 8. 개념 그래프 연결
-
-KL·확률 분포 → 수학(확률·정보이론) 참조. 인코더-디코더 구조 → ④ 참조.
-
-## 9. 검수 체크(반려 사유)
-
-원리 셀 2종 외 스크래치 확장 · 재현 불가 생성 샘플 · 챕터 과다(얇게 원칙 위반은 기획 확인 요청).
-
-## 10. 시점
-
-후순위 브랜치(v1 이후). 진단 태그 커버리지 제약 적용.
+## Timing
+Post-v1 branch. Diagnostic-tag coverage constraint applies.

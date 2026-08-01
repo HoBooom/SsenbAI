@@ -13,10 +13,14 @@ WDBC learning_curve(train_sizes=[0.2,0.5,1.0], cv=5, shuffle, seed 42) → n = 9
   455 : valid folds [0.982,0.982,0.974,0.974,0.991]  train 0.989 / valid 0.981
 
 디자인: tools/viz/DESIGN.md — 각진(miter)·고대비 굵은 잉크 테두리·정사각 칩·볼드·중앙정렬.
-프레임 안 한글 없음(ASCII·숫자·수식만). 1280x720 고정, bbox_inches 미사용.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
+1280x720 고정, bbox_inches 미사용.
 실행: .venv/bin/python growing-train-cards.py  → ../frames/growing-train-cards/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -24,7 +28,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -55,13 +62,17 @@ def render(state):
     ax.set_xlim(0, 16); ax.set_ylim(0, 9); ax.axis("off")
 
     # 제목
-    ax.text(8.0, 8.45, "Same eval procedure  -  model refit at each train size",
+    ax.text(8.0, 8.45,
+            L("같은 평가 절차  -  학습 데이터 크기마다 모델을 다시 학습",
+              "Same eval procedure  -  model refit at each train size"),
             ha="center", va="center", fontsize=21, color=INK, fontweight="bold")
-    ax.text(8.0, 7.82, "fixed: model / splitter / seed        varies: train size",
+    ax.text(8.0, 7.82,
+            L("고정: 모델 / 분할기 / seed        변화: 학습 데이터 크기",
+              "fixed: model / splitter / seed        varies: train size"),
             ha="center", va="center", fontsize=13.5, color=MUTED, fontweight="bold")
 
     # ---- 왼쪽: 3개 train 카드 스택 (크기에 비례한 폭) ----
-    ax.text(2.6, 7.4, "train sizes", ha="center", va="center",
+    ax.text(2.6, 7.4, L("학습 데이터 크기", "train sizes"), ha="center", va="center",
             fontsize=13, color=MUTED, fontweight="bold")
     ys = [6.05, 4.55, 3.05]           # top=20%, bottom=100%
     for k, sid in enumerate(ORDER):
@@ -89,9 +100,11 @@ def render(state):
 
     # 헤더
     ax.text(cx, py + ph - 0.55,
-            f"TRAIN  n={cfg['n']}   ({cfg['pct']})",
+            f"{L('학습', 'TRAIN')}  n={cfg['n']}   ({cfg['pct']})",
             ha="center", va="center", fontsize=22, color=PRIMARY, fontweight="bold")
-    ax.text(cx, py + ph - 1.18, "refit from scratch  ->  5-fold valid scores",
+    ax.text(cx, py + ph - 1.18,
+            L("처음부터 다시 학습  ->  5-fold 검증 점수",
+              "refit from scratch  ->  5-fold valid scores"),
             ha="center", va="center", fontsize=13.5, color=ORANGE, fontweight="bold")
 
     # 5-fold 칩
@@ -111,9 +124,11 @@ def render(state):
                 ha="center", va="center", fontsize=10.5, color=MUTED, fontweight="bold")
 
     # train/valid 평균
-    ax.text(cx - 2.05, py + 0.62, f"train mean = {cfg['tr']:.3f}",
+    ax.text(cx - 2.05, py + 0.62,
+            L("학습 평균 = %.3f", "train mean = %.3f") % cfg["tr"],
             ha="center", va="center", fontsize=16, color=INK, fontweight="bold")
-    ax.text(cx + 2.05, py + 0.62, f"valid mean = {cfg['va']:.3f}",
+    ax.text(cx + 2.05, py + 0.62,
+            L("검증 평균 = %.3f", "valid mean = %.3f") % cfg["va"],
             ha="center", va="center", fontsize=16, color=PRIMARY, fontweight="bold")
 
     OUT.mkdir(parents=True, exist_ok=True)

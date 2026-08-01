@@ -1,13 +1,14 @@
 """6.5 V1 · mdi-cumulative-receipt — per-node impurity reductions sum to feature MDI.
 Real fitted tree from cell ml-06-05-global-local (max_depth=2 on signal/noise_id).
 Node-weighted impurity decreases are read straight from the tree and summed per feature;
-the totals equal model.feature_importances_ (signal 0.971, noise_id 0.029). ASCII text only.
+the totals equal model.feature_importances_ (signal 0.971, noise_id 0.029).
+MDI·열 이름·수치는 원문 유지.
 """
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
-from _dtviz import diagram, save, box, label, INK, PRIMARY, PRIMARY_FILL, ORANGE, MUTED
+from _dtviz import diagram, save, box, label, L, INK, PRIMARY, PRIMARY_FILL, ORANGE, MUTED
 
 
 def _receipt_rows():
@@ -34,13 +35,14 @@ def _receipt_rows():
 def render():
     rows, mdi, cols = _receipt_rows()
     fig, ax = diagram()
-    label(ax, 8, 8.5, "MDI receipt: node reductions add up per feature", fs=17, bold=True)
-    label(ax, 3.2, 7.5, "node", fs=14, bold=True, color=MUTED)
-    label(ax, 8.0, 7.5, "feature", fs=14, bold=True, color=MUTED)
-    label(ax, 12.8, 7.5, "weighted reduction", fs=14, bold=True, color=MUTED)
+    label(ax, 8, 8.5, L("MDI 영수증: 노드별 감소량이 특성별로 합산됩니다",
+                        "MDI receipt: node reductions add up per feature"), fs=17, bold=True)
+    label(ax, 3.2, 7.5, L("노드", "node"), fs=14, bold=True, color=MUTED)
+    label(ax, 8.0, 7.5, L("특성", "feature"), fs=14, bold=True, color=MUTED)
+    label(ax, 12.8, 7.5, L("가중 감소량", "weighted reduction"), fs=14, bold=True, color=MUTED)
     for r, (nid, feat, dec) in enumerate(rows):
         y = 6.7 - r * 0.75
-        label(ax, 3.2, y, f"node {nid}", fs=14)
+        label(ax, 3.2, y, L("노드 %d", "node %d") % nid, fs=14)
         label(ax, 8.0, y, feat, fs=14, color=(PRIMARY if feat == "signal" else ORANGE))
         label(ax, 12.8, y, f"{dec:.3f}", fs=14)
     yb = 6.7 - len(rows) * 0.75 - 0.5
@@ -51,9 +53,11 @@ def render():
             edge=(PRIMARY if col == "signal" else ORANGE), lw=2.2)
         label(ax, 2.5 + c * 6.3 + 2.8, yb - 0.55, f"MDI({col}) = {mdi[c]:.3f}",
               fs=16, bold=True, color=INK)
-    label(ax, 8, 1.35, "per-feature sums are normalized to total 1 -> MDI",
+    label(ax, 8, 1.35, L("특성별 합계를 총합 1로 정규화한 값이 → MDI 입니다",
+                         "per-feature sums are normalized to total 1 -> MDI"),
           fs=12, color=MUTED)
-    label(ax, 8, 0.6, "MDI stays inside train structure; it does not prove holdout value.",
+    label(ax, 8, 0.6, L("MDI는 학습 구조 안의 값이며, 홀드아웃에서의 가치를 증명하지 않습니다.",
+                        "MDI stays inside train structure; it does not prove holdout value."),
           fs=13, color=MUTED)
     save(fig, "mdi-cumulative-receipt", "receipt")
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html><!-- purpose: map where each bias type enters the data lifecycle (collection to deployment) and show that it taints every downstream stage, so dropping a column later cannot fix it | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Bias lifecycle map — each stage lets in a different bias</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -26,47 +26,53 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .readout .v{font-size:15px}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Select bias type">
-  <button id="b-rep" aria-pressed="true">Representation</button>
-  <button id="b-meas" aria-pressed="false">Measurement</button>
-  <button id="b-lab" aria-pressed="false">Label</button>
-  <button id="b-sel" aria-pressed="false">Selection</button>
-  <button id="b-dep" aria-pressed="false">Deployment</button>
+<div class="steps" role="group" aria-label="편향 유형 선택">
+  <button id="b-rep" aria-pressed="true" data-en="Representation">대표성 편향</button>
+  <button id="b-meas" aria-pressed="false" data-en="Measurement">측정 편향</button>
+  <button id="b-lab" aria-pressed="false" data-en="Label">label 편향</button>
+  <button id="b-sel" aria-pressed="false" data-en="Selection">선택 편향</button>
+  <button id="b-dep" aria-pressed="false" data-en="Deployment">배포 편향</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-accent)"></span>bias enters here</span>
-  <span><span class="sw" style="background:var(--viz-orange)"></span>carried downstream</span>
-  <span><span class="sw" style="background:var(--viz-faint)"></span>upstream / clean</span>
+  <span data-en="bias enters here"><span class="sw" style="background:var(--viz-accent)"></span>여기서 편향 유입</span>
+  <span data-en="carried downstream"><span class="sw" style="background:var(--viz-orange)"></span>하류로 전달</span>
+  <span data-en="upstream / clean"><span class="sw" style="background:var(--viz-faint)"></span>상류 / 깨끗함</span>
 </div>
 
 <div class="stage">
-  <svg id="viz" viewBox="0 0 700 116" role="img" aria-label="Five-stage data lifecycle from collection to deployment; the entry stage of the selected bias and all downstream stages are highlighted"></svg>
+  <svg id="viz" viewBox="0 0 700 116" role="img" aria-label="수집부터 배포까지 다섯 단계로 이어지는 데이터 생애주기입니다. 선택한 편향이 유입되는 단계와 그 아래 모든 하류 단계가 강조됩니다."></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">ENTERS AT</div><div class="v" id="r-entry">–</div></div>
-  <div class="cell"><div class="k">STAGES TAINTED AFTER</div><div class="v" id="r-taint">–</div></div>
-  <div class="cell"><div class="k">VISIBLE BEFORE TRAINING</div><div class="v" id="r-detect">–</div></div>
-  <div class="cell"><div class="k">FIXED BY DROPPING A COLUMN</div><div class="v" id="r-drop">No</div></div>
+  <div class="cell"><div class="k" data-en="ENTERS AT">유입 단계</div><div class="v" id="r-entry">–</div></div>
+  <div class="cell"><div class="k" data-en="STAGES TAINTED AFTER">이후 오염 단계</div><div class="v" id="r-taint">–</div></div>
+  <div class="cell"><div class="k" data-en="VISIBLE BEFORE TRAINING">학습 전 관찰</div><div class="v" id="r-detect">–</div></div>
+  <div class="cell"><div class="k" data-en="FIXED BY DROPPING A COLUMN">열 삭제로 해결</div><div class="v" id="r-drop" data-en="No">아니오</div></div>
 </div>
 
 <p class="note" id="note"></p>
 
 <script>
 var NS='http://www.w3.org/2000/svg';
-var STAGES=['Collection','Measurement','Labeling','Training','Deployment'];
+var STAGES=['수집','측정','label','학습','배포'];
+var STAGES_EN=['Collection','Measurement','Labeling','Training','Deployment'];
 var BIAS={
-  rep:{entry:[0],detect:'Yes',
-    note:'Representation bias enters at collection: group sample shares diverge from the real population, and every later stage inherits the skew. Watch for group counts far from population shares; fix with stratified or targeted extra sampling — not by dropping a column later.'},
-  meas:{entry:[1],detect:'Yes',
-    note:'Measurement bias enters when sensors or survey scales are less accurate for some groups. Labels and training then learn the distorted values. Calibrate instruments and validate measurement quality per group before modeling.'},
-  lab:{entry:[2],detect:'Yes',
-    note:'Label bias enters when annotator judgment and past practice seep into the "ground truth". Training faithfully reproduces it. Use written guidelines, multiple annotators, and agreement checks on the labels themselves.'},
-  sel:{entry:[0,3],detect:'Partly',
-    note:'Selection bias enters twice: at collection (survivorship, self-selection) and at training (skewed train/test splits). Record how records entered the funnel and use time-based splits to keep leakage and skew out of evaluation.'},
-  dep:{entry:[4],detect:'No',
-    note:'Deployment bias enters last: the serving distribution drifts away from the training distribution. Nothing upstream can show it in advance — monitor per-group performance after launch and retrain on drift.'}
+  rep:{entry:[0],detect:'가능',detect_en:'Yes',
+    note:'대표성 편향은 수집 단계에서 들어옵니다. 집단별 표본 비중이 실제 모집단과 어긋나고, 이후 모든 단계가 그 치우침을 물려받습니다. 집단 건수가 모집단 비중에서 크게 벗어나는지 살피고, 층화 표집이나 표적 추가 수집으로 바로잡습니다. 나중에 열을 지워서 해결되는 문제가 아닙니다.',
+    note_en:'Representation bias enters at collection: group sample shares diverge from the real population, and every later stage inherits the skew. Watch for group counts far from population shares; fix with stratified or targeted extra sampling — not by dropping a column later.'},
+  meas:{entry:[1],detect:'가능',detect_en:'Yes',
+    note:'측정 편향은 센서나 설문 척도가 일부 집단에서 덜 정확할 때 들어옵니다. 그러면 label과 학습이 왜곡된 값을 그대로 배웁니다. 모델링 전에 계측기를 보정하고 집단별로 측정 품질을 검증하십시오.',
+    note_en:'Measurement bias enters when sensors or survey scales are less accurate for some groups. Labels and training then learn the distorted values. Calibrate instruments and validate measurement quality per group before modeling.'},
+  lab:{entry:[2],detect:'가능',detect_en:'Yes',
+    note:'label 편향은 annotator의 판단과 과거 관행이 "정답"에 스며들 때 들어옵니다. 학습은 그것을 충실히 재현합니다. 문서화된 guideline, 복수 annotator, label 자체에 대한 합의율 점검을 사용하십시오.',
+    note_en:'Label bias enters when annotator judgment and past practice seep into the "ground truth". Training faithfully reproduces it. Use written guidelines, multiple annotators, and agreement checks on the labels themselves.'},
+  sel:{entry:[0,3],detect:'부분 가능',detect_en:'Partly',
+    note:'선택 편향은 두 번 들어옵니다. 수집 단계(생존 편향·자기 선택)와 학습 단계(치우친 train/test 분할)입니다. 각 레코드가 어떤 경로로 유입됐는지 기록하고, 시간 기준 분할로 누수와 치우침을 평가에서 밀어내십시오.',
+    note_en:'Selection bias enters twice: at collection (survivorship, self-selection) and at training (skewed train/test splits). Record how records entered the funnel and use time-based splits to keep leakage and skew out of evaluation.'},
+  dep:{entry:[4],detect:'불가',detect_en:'No',
+    note:'배포 편향은 가장 마지막에 들어옵니다. 서빙 분포가 학습 분포에서 멀어지는 것입니다. 상류의 어떤 것도 이를 미리 보여 주지 못합니다. 출시 후 집단별 성능을 모니터링하고 drift가 보이면 재학습하십시오.',
+    note_en:'Deployment bias enters last: the serving distribution drifts away from the training distribution. Nothing upstream can show it in advance — monitor per-group performance after launch and retrain on drift.'}
 };
 var NODE={y:26,w:120,h:52,gap:20};
 function nodeX(i){return 8+i*(NODE.w+NODE.gap);}
@@ -102,10 +108,13 @@ function render(){
       stroke:isEntry?'var(--viz-accent)':(isDown?'var(--viz-orange)':'var(--viz-hairline)'),
       'stroke-width':isEntry?1.8:1.2}));
     svg.appendChild(el('text',{x:x+NODE.w/2,y:NODE.y+23,'text-anchor':'middle','font-size':12,'font-weight':700,
+      'data-en':STAGES_EN[s],
       fill:isEntry?'var(--viz-accent)':(isDown?'var(--viz-ink)':'var(--viz-muted)')},STAGES[s]));
+    // en: isEntry ? 'BIAS ENTERS' : (isDown ? 'inherits it' : 'stage '+(s+1))
     svg.appendChild(el('text',{x:x+NODE.w/2,y:NODE.y+39,'text-anchor':'middle','font-size':8.5,
+      'data-en':isEntry?'BIAS ENTERS':(isDown?'inherits it':'stage '+(s+1)),
       fill:isEntry?'var(--viz-accent)':(isDown?'var(--viz-orange)':'var(--viz-muted)')},
-      isEntry?'BIAS ENTERS':(isDown?'inherits it':'stage '+(s+1))));
+      isEntry?'편향 유입':(isDown?'물려받음':(s+1)+'단계')));
   }
 
   var entryNames=[];
@@ -113,6 +122,7 @@ function render(){
   document.getElementById('r-entry').textContent=entryNames.join(' + ');
   document.getElementById('r-taint').textContent=taint;
   document.getElementById('r-detect').textContent=b.detect;
+  document.getElementById('r-detect').setAttribute('data-en',b.detect_en);
   document.getElementById('note').textContent=b.note;
 }
 

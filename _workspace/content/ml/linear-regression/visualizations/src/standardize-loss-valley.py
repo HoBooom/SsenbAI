@@ -5,7 +5,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from _lrviz import save1280, out_dir_for, CANVAS, INK, PRIMARY, ORANGE, MUTED, FAINT, GREEN
+from _lrviz import save1280, out_dir_for, L, CANVAS, INK, PRIMARY, ORANGE, MUTED, FAINT, GREEN
 
 OUT = out_dir_for("standardize-loss-valley")
 
@@ -27,11 +27,11 @@ def panel(ax, kind, hot):
     if kind == "raw":
         ell_levels(ax, 3.0, 0.5, 0, 0, FAINT)
         pts = raw_path
-        sub = "raw units :  aspect ~ 6 : 1  (zig-zag)"
+        sub = L("원단위 :  종횡비 ~ 6 : 1  (지그재그)", "raw units :  aspect ~ 6 : 1  (zig-zag)")
     else:
         ell_levels(ax, 1.3, 1.3, 0, 0, FAINT)
         pts = std_path
-        sub = "standardized :  aspect ~ 1 : 1  (direct)"
+        sub = L("표준화 :  종횡비 ~ 1 : 1  (곧장)", "standardized :  aspect ~ 1 : 1  (direct)")
     col = PRIMARY if kind == "standardized" else ORANGE
     px = [p[0] for p in pts]; py = [p[1] for p in pts]
     ax.plot(px, py, color=col, linewidth=2.6, marker="o", markersize=6, zorder=4)
@@ -39,8 +39,8 @@ def panel(ax, kind, hot):
     ax.set_xlim(-4, 4); ax.set_ylim(-1.9, 1.9)
     ax.set_aspect("auto")
     ax.set_title(sub, fontsize=16, color=INK, fontweight="bold", pad=8)
-    ax.set_xlabel("coefficient axis 1", fontsize=13, color=INK)
-    ax.set_ylabel("coefficient axis 2", fontsize=13, color=INK)
+    ax.set_xlabel(L("계수 축 1", "coefficient axis 1"), fontsize=13, color=INK)
+    ax.set_ylabel(L("계수 축 2", "coefficient axis 2"), fontsize=13, color=INK)
     ax.tick_params(labelsize=11, colors=INK)
     for sp in ax.spines.values():
         sp.set_color(INK if hot else FAINT); sp.set_linewidth(3.0 if hot else 1.4)
@@ -53,9 +53,11 @@ def render(sid):
     fig.patch.set_facecolor(CANVAS)
     panel(axes[0], "raw", sid == "raw")
     panel(axes[1], "standardized", sid == "standardized")
-    fig.suptitle("standardizing reshapes the optimization valley, not the prediction",
+    fig.suptitle(L("표준화는 예측이 아니라 최적화 골짜기의 모양을 바꿉니다",
+                   "standardizing reshapes the optimization valley, not the prediction"),
                  fontsize=20, color=INK, fontweight="bold", y=0.98)
-    fig.text(0.5, 0.02, "same data and same learning rate ; only the input coordinates change",
+    fig.text(0.5, 0.02, L("데이터도 학습률도 같습니다 ; 입력 좌표만 달라집니다",
+                          "same data and same learning rate ; only the input coordinates change"),
              ha="center", fontsize=13, color=MUTED)
     fig.tight_layout(rect=[0, 0.04, 1, 0.93])
     save1280(fig, OUT, sid)

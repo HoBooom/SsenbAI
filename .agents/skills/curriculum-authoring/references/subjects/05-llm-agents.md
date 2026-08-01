@@ -1,56 +1,37 @@
-# 과목 가이드 ⑤: LLM·에이전트 (subject.v1 — 2026-07-12 확정)
+# Subject Guide ⑤: LLM·Agents (subject.v1)
 
-> 이 과목 레슨 저작 시 필독. 공통 규격은 curriculum-authoring SKILL.md §2a·`docs/content-schema.md` 정본.
+Read before authoring. Common specs: SKILL.md §5 + `docs/content-schema.md`.
 
-## 1. 과목 목표·독자
+## Goal & reader
+Engineering that *uses* LLMs — prompt/context design, RAG, agent composition, and **the power to verify outputs**. Practice targets "using models and building systems," not training. Persona B's (GPT-reliant self-learner) key growth zone.
 
-LLM을 "쓰는" 엔지니어링 — 프롬프트/컨텍스트 설계, RAG, 에이전트 구성, 그리고 **출력을 검증하는 힘**. 실습 대상이 "모델 학습"이 아니라 "모델 사용과 시스템 구성"인 과목. 페르소나 B(GPT 의존 독학자)의 핵심 성장 구간.
+## Stack profile
+- Practice: `transformers` (open-model loading, tokenizers) + `openai_compat_api` (chat.completions shape — industry-standard interface, no vendor lock-in).
+- Principle cells: **none owned** — attention is ④ DL's (multi-view: LLM body ↔ DL attention section). In-subject principle content = reading tokenization results, temperature/top-p effect comparisons (static example outputs).
+- Tabs banned. Execution fully STATIC (API calls / GPU inference were never runnable — static outputs are most natural here).
 
-## 2. 스택 프로파일
+## Cells
+**RAG pipelines are the best fit for block placement** — the ordering IS the problem.
+Representative: RAG assembly (chunk → embed → index → retrieve → assemble context → generate) · prompt composition (system + context + user question order/roles) · agent tool-call loop (declare tools → decide to call → inject result → re-call/stop) · tokenizer use (encode → inspect → decode).
 
-| 항목 | 값 |
-|------|-----|
-| 실무 스택 | `transformers`(오픈 모델 로드·토크나이저) + `openai_compat_api`(chat.completions 형태 — 업계 표준 인터페이스, 특정 벤더 종속 없음) |
-| 원리 셀 | **자체 소유 없음** — 어텐션은 ④DL 소유·참조(멀티뷰 1차 대상: 왼쪽 LLM 본문 ↔ 오른쪽 DL 어텐션 섹션). 과목 내 원리성 콘텐츠 = 토크나이제이션 결과 읽기, temperature/top-p 효과 비교(정적 예시 출력) |
-| 탭 병기 | 금지 |
-| 실행 계층 | 전면 STATIC — API 호출·GPU 추론은 애초에 실행 불가였으므로 이 과목에서 정적 출력 체계가 가장 자연스럽다 |
+## Outputs — `is_illustrative` in force
+- **Model responses / retrieval results = `is_illustrative: true` required** → renderer badges "예시 출력 — 실행마다 달라질 수 있어요". Unbadged LLM output = rejection.
+- Tokenization results / embedding similarities are deterministic → no badge. **Letting learners SEE the deterministic-vs-illustrative split is itself verification training.**
 
-## 3. 셀 구성 표준 + 대표 셀
+## Distractor veins (medium)
+Whole document stuffed without chunking · retrieval results placed before system instructions (instruction dilution) · blind re-calls without verifying tool results · unbounded conversation-history accumulation.
 
-**RAG 파이프라인이 블록 배치와 최고 궁합** — 순서 재구성이 문제 그 자체.
+## Assessment points
+`next_prompt_choice`: **home turf** — bad options are diagnosis-free "더 좋게 해줘" requests. `pipeline_judgment`: RAG vs fine-tuning, chunking strategy, re-indexing on embedding-model swap. `ai_code_verification`: spotting prompt-injection-vulnerable context assembly.
 
-- RAG 조립: 청킹 → 임베딩 → 인덱싱 → 검색 → 컨텍스트 구성 → 생성.
-- 프롬프트 구성: 시스템 프롬프트 + 컨텍스트 + 사용자 질문의 순서·역할 블록.
-- 에이전트 도구 호출 루프: 도구 선언 → 호출 판단 → 실행 결과 주입 → 재호출/종료 판단.
-- 토크나이저 사용(transformers): encode → 토큰 확인 → decode.
+## Production Lens
+**LLM RAG serving pipeline** — vLLM, caching, token cost structure (concepts). General ops practice → ⑩.
 
-## 4. 출력 규격 — `is_illustrative` 전면 적용
+## Graph links
+Attention → ④ (multi-view). Embeddings/similarity → math (dot product, cosine). Multimodal embeddings ↔ ⑥.
 
-- **모델 응답·검색 결과 = `is_illustrative: true` 필수** → 렌더러가 "예시 출력 — 실행마다 달라질 수 있어요" 배지. 표기 없는 LLM 응답 출력은 반려.
-- 토큰화 결과·임베딩 유사도 수치 = 결정론이므로 배지 없음. **결정론/예시 출력의 구분을 학습자가 보게 하는 것 자체가 검증 역량 교육이다.**
+## Rejection causes
+Missing `is_illustrative` (critical — breeds misconceptions) · vendor-specific SDK syntax beyond the openai-compatible shape · duplicated attention theory (reference ④) · hardcoded trendy model names (separate as Trend-grade content).
 
-## 5. 오답 블록 소재 (medium distractors)
-
-청킹 없이 문서 통째 삽입, 검색 결과를 시스템 지시 앞에 붙여 지시 희석, 도구 결과 검증 없이 맹목 재호출, 대화 이력 무한 누적(컨텍스트 관리 부재).
-
-## 6. 판단 문제 포인트
-
-- `next_prompt_choice`: **본진** — 문제 상황에서 좋은 다음 요청 고르기(원인 진단 없는 "더 좋게 해줘"류가 오답 원형).
-- `pipeline_judgment`: RAG vs 파인튜닝 선택, 청킹 전략(고정 길이 vs 의미 단위), 임베딩 모델 교체 시 재색인 필요 판단.
-- `ai_code_verification`: 프롬프트 인젝션에 취약한 컨텍스트 구성 발견.
-
-## 7. Production Lens
-
-**LLM RAG 서빙 파이프라인**(전략 명시) — vLLM·캐싱·토큰 비용 구조 개념. 일반론 실습은 ⑩ 소관.
-
-## 8. 개념 그래프 연결
-
-어텐션 → ④ 참조(멀티뷰). 임베딩·유사도 → 수학(내적·코사인) 참조. 멀티모달 임베딩 → ⑥과 상호 참조.
-
-## 9. 검수 체크(반려 사유)
-
-`is_illustrative` 누락(치명 — 오개념 유발) · 특정 벤더 SDK 고유 문법(openai 호환 형태를 벗어난 것) · 어텐션 원리 중복 저작(④ 참조로 대체) · 시의성 강한 모델명 하드코딩(Trend 등급으로 분리).
-
-## 10. 시점
-
-**Official Launch v1(2026.11~12) 코어 범위** — MVP Beta 이후 착수. 진단 뱅크 태그는 v1 발행 전까지 이 과목을 가리키지 말 것(커버리지 제약).
+## Timing
+Official Launch v1 (2026.11–12) core. Diagnostic tags must not point here until v1 publication (coverage constraint).

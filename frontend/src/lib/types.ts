@@ -84,8 +84,18 @@ export interface Lesson {
 /* ---------- viz.v1 (visualizations/index.json, content-schema §6) ---------- */
 
 export interface VizSandbox {
-  iframe_attrs: string; // "allow-scripts" (allow-same-origin 금지)
+  /**
+   * @deprecated 2026-07-30 — 렌더러가 `sandbox="allow-scripts"`를 리터럴로 적는다.
+   * 값은 읽히지 않는다. `allow-same-origin` 금지는 유효(contracts/viz-sandbox-csp.md §5).
+   */
+  iframe_attrs: string;
+  /**
+   * @deprecated 2026-07-30 — **무시된다(non-authoritative).** 유효 CSP는 렌더러가 단독
+   * 소유한다(`VisualizationFrame.tsx` `baseCsp()`). 콘텐츠 136건 무변경을 위해 필드만 남긴다.
+   * 신규 저작 시 적지 않는다(contracts/viz-sandbox-csp.md §2·§5).
+   */
   csp?: string;
+  /** 상한이 아니라 **고정 픽셀 높이**다(생략 시 480 — 계약 §5.1). */
   max_height_px?: number;
 }
 

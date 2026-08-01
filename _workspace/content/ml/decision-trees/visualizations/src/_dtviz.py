@@ -1,19 +1,23 @@
 """Shared render helpers for 6장 결정트리 frames.
 Guarantees exactly 1280x720 webp (figsize 12.8x7.2, dpi=100, no bbox crop).
-Frame text is ASCII/number/mathtext only (프레임 안 한글 금지). White canvas + single blue palette.
+자산 안 텍스트는 한국어가 기본이다(tools/viz/DESIGN.md §3-1, 2026-07-28 전환).
+화면 문자열은 `L("한국어", "english")`로 감싸 영어 원문을 숨겨 보존한다 — `VIZ_LANG=en`이면 영어.
+분기 조건(`age <= 37.5`)·API 인자·순수 수치는 번역하지 않는다.
+White canvas + single blue palette.
 Each src/{viz_id}.py imports this and renders its states into frames/{viz_id}/{state}.webp.
 """
 import sys
 from pathlib import Path
-sys.path.insert(0, "/Users/hobongs/Desktop/SsenbAI/tools/viz")
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, FancyArrowPatch, Circle
 from vizstyle import CANVAS, INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, FAINT
+from fonts import L, use_korean_font  # noqa: F401  (re-exported for src/*.py)
 
 ROOT = Path(__file__).resolve().parent.parent  # visualizations/
-plt.rcParams["font.family"] = "DejaVu Sans"
+use_korean_font()  # 한글 글리프 폰트 등록 — 없으면 두부(□) + 폭 계산 붕괴
 plt.rcParams["axes.unicode_minus"] = False
 
 
@@ -74,7 +78,7 @@ def arrow(ax, x0, y0, x1, y1, color=INK, lw=2.4, style="-|>", dashed=False, z=3)
 
 
 def node(ax, cx, cy, w, h, title, sub, face="white", edge=INK, dim=False):
-    """Small tree node card centered at (cx,cy). ASCII text only."""
+    """Small tree node card centered at (cx,cy). 좁은 자리이므로 짧은 라벨만."""
     a = 0.35 if dim else 1.0
     box(ax, cx - w / 2, cy - h / 2, w, h, face=face, edge=edge, lw=2.4)
     ax.patches[-1].set_alpha(a)

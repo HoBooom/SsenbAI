@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 import numpy as np
@@ -50,9 +50,9 @@ def render(state):
     c1 = LAB == 1
     c0 = LAB == 0
     ax.scatter(PTS[c1, 0], PTS[c1, 1], s=520, facecolor=PRIMARY, edgecolors=INK,
-               linewidths=2, zorder=5, label="class 1")
+               linewidths=2, zorder=5, label=L("클래스 1", "class 1"))
     ax.scatter(PTS[c0, 0], PTS[c0, 1], s=520, facecolor="white", edgecolors=INK,
-               linewidths=2, zorder=5, label="class 0")
+               linewidths=2, zorder=5, label=L("클래스 0", "class 0"))
 
     # ORANGE ring on misclassified
     ax.scatter(PTS[miss, 0], PTS[miss, 1], s=1500, facecolor="none",
@@ -67,9 +67,10 @@ def render(state):
     ax.grid(True, color=FAINT, lw=0.9, zorder=0)
     ax.legend(fontsize=15, loc="upper right", framealpha=0.95)
 
-    ax.set_title("XOR: no single straight line separates the two classes",
+    ax.set_title(L("XOR: 어떤 직선 하나로도 두 클래스를 나눌 수 없습니다",
+                   "XOR: no single straight line separates the two classes"),
                  fontsize=20, color=INK, fontweight="bold", pad=12)
-    ax.text(-0.5, 1.42, "%d misclassified" % int(miss.sum()),
+    ax.text(-0.5, 1.42, L("오분류 %d개", "%d misclassified") % int(miss.sum()),
             fontsize=23, fontweight="bold", color=ORANGE,
             bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=ORANGE, lw=1.8), zorder=8)
 

@@ -8,11 +8,15 @@ padlock stays shut until C is chosen.
 Numbers (measured this venv, WDBC dev split seed=42, StandardScaler on train):
   val: C=0.01 -> 0.939, C=0.1 -> 0.974, C=1.0 -> 0.991 ; best C=1.0 ; test=0.982.
 
-States: evaluating / selected / report. DESIGN.md: angular, high-contrast,
-ASCII/mathtext only. Padlock drawn from rectangles ("LOCK"/"OPEN" text).
+States: evaluating / selected / report. DESIGN.md: angular, high-contrast.
+Padlock drawn from rectangles (locked/open text label).
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
 Fixed 16x9 canvas across states.
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -20,7 +24,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -31,7 +38,9 @@ MUTED = "#787774"; FAINT = "#D3D1CB"
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "selection-log-report"
 
-ROWS = [("C=0.01", "val=0.939"), ("C=0.1", "val=0.974"), ("C=1.0", "val=0.991")]
+ROWS = [("C=0.01", L("검증=0.939", "val=0.939")),
+        ("C=0.1", L("검증=0.974", "val=0.974")),
+        ("C=1.0", L("검증=0.991", "val=0.991"))]
 BEST = 2  # index of best row (C=1.0)
 ROW_Y = [5.7, 4.4, 3.1]
 ROW_X0, ROW_W, ROW_H = 1.2, 6.6, 1.05
@@ -76,7 +85,8 @@ def padlock(ax, cx, cy, open_):
     ax.add_patch(Rectangle((cx - 0.09, by + 0.3), 0.18, body_h * 0.28,
                            facecolor=CANVAS, edgecolor=ec, linewidth=2.2,
                            zorder=5, joinstyle="miter"))
-    ax.text(cx, by - 0.42, "OPEN" if open_ else "LOCK", ha="center", va="center",
+    ax.text(cx, by - 0.42, L("열림", "OPEN") if open_ else L("잠김", "LOCK"),
+            ha="center", va="center",
             fontsize=17, color=ec, fontweight="bold", zorder=5)
 
 
@@ -87,10 +97,10 @@ def render(state):
     ax.set_facecolor(CANVAS)
 
     # titles
-    ax.text(4.5, 8.3, "VALIDATION LOG", ha="center", va="center", fontsize=22,
-            color=INK, fontweight="bold")
-    ax.text(12.2, 8.3, "TEST BOX", ha="center", va="center", fontsize=22,
-            color=INK, fontweight="bold")
+    ax.text(4.5, 8.3, L("검증 기록", "VALIDATION LOG"), ha="center", va="center",
+            fontsize=22, color=INK, fontweight="bold")
+    ax.text(12.2, 8.3, L("테스트 상자", "TEST BOX"), ha="center", va="center",
+            fontsize=22, color=INK, fontweight="bold")
 
     # ---- validation log rows ----
     selected = state in ("selected", "report")
@@ -109,18 +119,18 @@ def render(state):
         ax.text(ROW_X0 + ROW_W - 0.5, y, v, ha="right", va="center",
                 fontsize=21, color=tc, fontweight="bold", zorder=3)
         if hot:
-            ax.text(ROW_X0 + ROW_W + 0.35, y, "selected", ha="left",
+            ax.text(ROW_X0 + ROW_W + 0.35, y, L("선택됨", "selected"), ha="left",
                     va="center", fontsize=15, color=PRIMARY, fontweight="bold",
                     zorder=3)
 
     # step caption under log
     if state == "evaluating":
-        cap = "step 1: read $val$ scores"
+        cap = L("1단계: 검증 점수 읽기", "step 1: read $val$ scores")
     elif state == "selected":
-        cap = "step 2: fix best  $C=1.0$"
+        cap = L("2단계: 최적값 확정  $C=1.0$", "step 2: fix best  $C=1.0$")
     else:
-        cap = "step 3: open $test$ once"
-    ax.text(4.5, 1.9, r"" + cap.replace("$val$", "$val$"), ha="center",
+        cap = L("3단계: 테스트 한 번만 열기", "step 3: open $test$ once")
+    ax.text(4.5, 1.9, cap, ha="center",
             va="center", fontsize=16.5, color=MUTED, fontweight="bold")
 
     # ---- test box + padlock ----
@@ -134,19 +144,22 @@ def render(state):
     padlock(ax, tb_x + tb_w / 2, tb_y + tb_h * 0.70, open_)
 
     if open_:
-        ax.text(tb_x + tb_w / 2, tb_y + 0.45, "[ test = 0.982 ]", ha="center",
+        ax.text(tb_x + tb_w / 2, tb_y + 0.45, L("[ 테스트 = 0.982 ]", "[ test = 0.982 ]"),
+                ha="center",
                 va="center", fontsize=22, color=PRIMARY, fontweight="bold",
                 zorder=6)
     else:
-        ax.text(tb_x + tb_w / 2, tb_y + 0.45, "[ test: locked ]", ha="center",
+        ax.text(tb_x + tb_w / 2, tb_y + 0.45, L("[ 테스트: 잠김 ]", "[ test: locked ]"),
+                ha="center",
                 va="center", fontsize=21, color=MUTED, fontweight="bold",
                 zorder=6)
 
     if open_:
-        ax.text(12.35, 1.9, r"$reported$ $once$", ha="center", va="center",
-                fontsize=16.5, color=PRIMARY, fontweight="bold")
+        ax.text(12.35, 1.9, L("한 번만 보고", r"$reported$ $once$"), ha="center",
+                va="center", fontsize=16.5, color=PRIMARY, fontweight="bold")
     else:
-        ax.text(12.35, 1.9, r"opens after $C$ is fixed", ha="center",
+        ax.text(12.35, 1.9, L(r"$C$가 확정되면 열립니다", r"opens after $C$ is fixed"),
+                ha="center",
                 va="center", fontsize=15.5, color=MUTED, fontweight="bold")
 
     ax.set_xlim(0, 16)

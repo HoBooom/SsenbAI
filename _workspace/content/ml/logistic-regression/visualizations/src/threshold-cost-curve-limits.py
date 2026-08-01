@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 import numpy as np
@@ -47,13 +47,15 @@ def render(state):
     for t, bad in zip(grid, forbidden):
         if bad:
             ax.axvspan(t - STEP / 2, t + STEP / 2, color=ORANGE_FILL, zorder=1,
-                       label=("capacity exceeded (forbidden)" if first else None))
+                       label=(L("capacity 초과 (금지 구역)", "capacity exceeded (forbidden)")
+                              if first else None))
             first = False
 
     # cost curve
     ax.plot(grid, cost, color=PRIMARY, lw=3.0, marker="o", markersize=8,
             markerfacecolor=PRIMARY, markeredgecolor=INK, markeredgewidth=1.6,
-            zorder=4, label="cost = $2\\cdot FP(t) + 8\\cdot FN(t)$")
+            zorder=4, label=L("비용 = $2\\cdot FP(t) + 8\\cdot FN(t)$",
+                              "cost = $2\\cdot FP(t) + 8\\cdot FN(t)$"))
 
     # global cheapest (ignoring capacity)
     gmin = cost.min()
@@ -69,8 +71,10 @@ def render(state):
     # mark the feasible minimum with a dot
     ax.scatter([ft], [fc], s=320, color=PRIMARY, edgecolors=INK, linewidths=2.4,
                zorder=6)
-    ax.annotate(f"feasible min\n$t={ft:.2f}$, cost={fc:.0f}",
-                xy=(ft, fc), xytext=(ft + 0.10, fc + 0.16 * ymax),
+    ax.annotate(L(f"허용 범위 최저\n$t={ft:.2f}$, 비용={fc:.0f}",
+                  f"feasible min\n$t={ft:.2f}$, cost={fc:.0f}"),
+                # 한글 라벨이 가로로 더 길어 곡선을 덮으므로 주석 위치만 위로 올립니다(데이터 불변).
+                xy=(ft, fc), xytext=(ft + 0.02, fc + 0.36 * ymax),
                 fontsize=16, fontweight="bold", color=INK, ha="left",
                 arrowprops=dict(arrowstyle="->", color=INK, lw=1.8), zorder=7)
 
@@ -78,15 +82,17 @@ def render(state):
     if forbidden[g_idx]:
         ax.scatter([gt], [gmin], s=300, facecolor="none", edgecolors=ORANGE,
                    linewidths=2.8, marker="X", zorder=6)
-        ax.annotate(f"cheapest ($t={gt:.2f}$, cost={gmin:.0f})\nbut over capacity",
+        ax.annotate(L(f"최저 비용 ($t={gt:.2f}$, 비용={gmin:.0f})\n그러나 capacity 초과",
+                      f"cheapest ($t={gt:.2f}$, cost={gmin:.0f})\nbut over capacity"),
                     xy=(gt, gmin), xytext=(gt + 0.04, gmin + 0.22 * ymax),
                     fontsize=15, fontweight="bold", color=ORANGE, ha="left",
                     arrowprops=dict(arrowstyle="->", color=ORANGE, lw=1.8), zorder=7)
 
     ax.axhline(0, color=FAINT, lw=1.2, zorder=1)
-    ax.set_xlabel("threshold  $t$   (predict positive if $p \\geq t$)",
+    ax.set_xlabel(L("threshold  $t$   ($p \\geq t$ 이면 양성으로 예측)",
+                    "threshold  $t$   (predict positive if $p \\geq t$)"),
                   fontsize=17, color=INK)
-    ax.set_ylabel("total cost", fontsize=17, color=INK)
+    ax.set_ylabel(L("총비용", "total cost"), fontsize=17, color=INK)
     ax.set_xticks(np.arange(0.0, 1.01, 0.1))
     ax.tick_params(labelsize=14, colors=INK)
     for sp in ["top", "right"]:
@@ -94,9 +100,11 @@ def render(state):
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color(MUTED)
 
-    title = ("Loose capacity (cap = %d selected): cheapest threshold is allowed"
+    title = (L("여유 있는 capacity (cap = %d건): 최저 비용 threshold가 허용됩니다",
+               "Loose capacity (cap = %d selected): cheapest threshold is allowed")
              % cap) if state == "loose" else \
-            ("Tight capacity (cap = %d selected): cheapest region is blocked"
+            (L("빠듯한 capacity (cap = %d건): 최저 비용 구간이 막힙니다",
+               "Tight capacity (cap = %d selected): cheapest region is blocked")
              % cap)
     ax.set_title(title, fontsize=20, fontweight="bold", color=INK, pad=14)
     ax.legend(loc="upper center", fontsize=14, frameon=False)

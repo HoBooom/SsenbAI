@@ -9,10 +9,14 @@ tiny array : TRAIN=[2,4,6] (mean 4), TEST=[8,10] (mean 9), ALL mean=6.
           all-data mean 6 은 test 에 오염됨.
  - right: [split] -> [scaler.fit(TRAIN)] -> [transform TRAIN] + [transform TEST].
           test box 는 transform 만 받음(fit 로 가는 화살표 없음). "train-only fit".
-프레임 안 한글 없음. 1280x720, bbox_inches 미사용. 두 상태 동일 캔버스(고정 xlim/ylim).
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
+1280x720, bbox_inches 미사용. 두 상태 동일 캔버스(고정 xlim/ylim).
 실행: .venv/bin/python scaler-crossing-split.py -> ../frames/scaler-crossing-split/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -20,7 +24,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, FancyArrowPatch
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -54,43 +61,54 @@ def render(state):
     ax.set_position([0, 0, 1, 1])
 
     if state == "wrong":
-        title = "WRONG:  scale  ->  split   (fit sees everything)"
+        title = L("잘못된 순서:  스케일링  ->  분할   (fit이 전체를 봅니다)",
+                  "WRONG:  scale  ->  split   (fit sees everything)")
         tcolor = ORANGE
         yb = 5.4
-        box(ax, 2.6, yb, 3.0, 1.7, ["ALL DATA", "[2,4,6, 8,10]", "mean = 6"], fs=15)
-        box(ax, 7.9, yb, 3.2, 1.7, ["scaler", ".fit_transform"],
+        box(ax, 2.6, yb, 3.0, 1.7,
+            [L("전체 데이터", "ALL DATA"), "[2,4,6, 8,10]",
+             L("평균 = 6", "mean = 6")], fs=15)
+        box(ax, 7.9, yb, 3.2, 1.7, [L("스케일러(scaler)", "scaler"), ".fit_transform"],
             face=ORANGE_FILL, edge=ORANGE, tcol=ORANGE, lw=3.0, fs=17)
-        box(ax, 13.1, yb, 2.9, 1.7, ["split", "train / test"], fs=15)
+        box(ax, 13.1, yb, 2.9, 1.7,
+            [L("분할", "split"), L("학습 / 테스트", "train / test")], fs=15)
         arrow(ax, (4.15, yb), (6.25, yb))
         arrow(ax, (9.55, yb), (11.6, yb))
         # TEST mean 노드 + 오염 화살표
-        box(ax, 7.9, 2.5, 3.0, 1.3, ["TEST = [8,10]", "mean = 9"],
+        box(ax, 7.9, 2.5, 3.0, 1.3,
+            [L("테스트 = [8,10]", "TEST = [8,10]"), L("평균 = 9", "mean = 9")],
             face=CANVAS, edge=ORANGE, tcol=ORANGE, lw=2.6, fs=14)
         arrow(ax, (7.9, 3.2), (7.9, 4.5), color=ORANGE, lw=3.2)
-        ax.text(8.35, 3.85, "test mean leaks", ha="left", va="center",
-                fontsize=14, color=ORANGE, fontweight="bold")
-        ax.text(8.35, 3.45, "into scaler", ha="left", va="center",
-                fontsize=14, color=ORANGE, fontweight="bold")
-        ax.text(8.0, 1.15, "scaler statistics computed on train+test  ->  LEAK",
+        ax.text(8.35, 3.85, L("테스트 평균이", "test mean leaks"), ha="left",
+                va="center", fontsize=14, color=ORANGE, fontweight="bold")
+        ax.text(8.35, 3.45, L("스케일러로 새어듭니다", "into scaler"), ha="left",
+                va="center", fontsize=14, color=ORANGE, fontweight="bold")
+        ax.text(8.0, 1.15, L("스케일러 통계를 학습+테스트로 계산  ->  누수",
+                             "scaler statistics computed on train+test  ->  LEAK"),
                 ha="center", va="center", fontsize=18, color=ORANGE, fontweight="bold")
     else:  # right
-        title = "RIGHT:  split  ->  fit(TRAIN)  ->  transform"
+        title = L("올바른 순서:  분할  ->  fit(TRAIN)  ->  transform",
+                  "RIGHT:  split  ->  fit(TRAIN)  ->  transform")
         tcolor = PRIMARY
-        box(ax, 2.4, 4.6, 2.8, 1.7, ["split", "train / test"], fs=15)
-        box(ax, 7.4, 4.6, 3.3, 1.7, ["scaler.fit(TRAIN)", "train mean = 4"],
+        box(ax, 2.4, 4.6, 2.8, 1.7,
+            [L("분할", "split"), L("학습 / 테스트", "train / test")], fs=15)
+        box(ax, 7.4, 4.6, 3.3, 1.7,
+            ["scaler.fit(TRAIN)", L("학습 평균 = 4", "train mean = 4")],
             face=PRIMARY_FILL, edge=PRIMARY, tcol=PRIMARY, lw=3.0, fs=15)
-        box(ax, 12.9, 6.4, 3.0, 1.4, ["transform", "TRAIN"],
+        box(ax, 12.9, 6.4, 3.0, 1.4, ["transform", L("학습", "TRAIN")],
             face=PRIMARY_FILL, edge=PRIMARY, tcol=PRIMARY, lw=2.6, fs=15)
-        box(ax, 12.9, 2.8, 3.0, 1.4, ["transform", "TEST"], fs=15)
+        box(ax, 12.9, 2.8, 3.0, 1.4, ["transform", L("테스트", "TEST")], fs=15)
         arrow(ax, (3.8, 4.6), (5.7, 4.6))
         arrow(ax, (9.1, 5.0), (11.4, 6.2), color=PRIMARY)
         arrow(ax, (9.1, 4.2), (11.4, 3.1), color=PRIMARY)
-        ax.text(7.4, 3.15, "train-only fit", ha="center", va="center",
-                fontsize=15, color=PRIMARY, fontweight="bold")
+        ax.text(7.4, 3.15, L("학습만으로 fit", "train-only fit"), ha="center",
+                va="center", fontsize=15, color=PRIMARY, fontweight="bold")
         # TEST 는 transform 만: fit 로 향하는 화살표 없음 (명시)
-        ax.text(12.9, 1.75, "TEST: transform only  --  no path into fit",
+        ax.text(12.9, 1.75, L("테스트: transform만  --  fit으로 가는 경로 없음",
+                              "TEST: transform only  --  no path into fit"),
                 ha="center", va="center", fontsize=14, color=MUTED, fontweight="bold")
-        ax.text(8.0, 0.95, "test never touches the scaler fit  ->  safe",
+        ax.text(8.0, 0.95, L("테스트가 스케일러 fit에 닿지 않습니다  ->  안전",
+                             "test never touches the scaler fit  ->  safe"),
                 ha="center", va="center", fontsize=18, color=PRIMARY, fontweight="bold")
 
     ax.text(8.0, 8.3, title, ha="center", va="center", fontsize=20,

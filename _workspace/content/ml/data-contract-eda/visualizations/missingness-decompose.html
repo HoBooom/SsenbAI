@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: decompose one overall missing rate into source-by-timeslot cells to reveal that a low 6% average hides a 40% load-delay hotspot | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Decomposing one missing rate</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -26,27 +26,27 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .readout{grid-template-columns:repeat(4,1fr)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Aggregation scope">
-  <button id="s-all" aria-pressed="true" onclick="pick('all')">Overall</button>
-  <button id="s-night" aria-pressed="false" onclick="pick('night')">Night only</button>
-  <button id="s-srcB" aria-pressed="false" onclick="pick('srcB')">sourceB only</button>
-  <button id="s-worst" aria-pressed="false" onclick="pick('worst')">Worst cell</button>
+<div class="steps" role="group" aria-label="집계 범위">
+  <button id="s-all" aria-pressed="true" onclick="pick('all')" data-en="Overall">전체</button>
+  <button id="s-night" aria-pressed="false" onclick="pick('night')" data-en="Night only">야간만</button>
+  <button id="s-srcB" aria-pressed="false" onclick="pick('srcB')" data-en="sourceB only">sourceB만</button>
+  <button id="s-worst" aria-pressed="false" onclick="pick('worst')" data-en="Worst cell">최악 셀</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>missing rate (darker = higher)</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>selected scope</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="missing rate (darker = higher)">결측률(진할수록 높음)</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="selected scope">선택한 범위</span></span>
 </div>
 
 <div class="stage">
-  <svg id="heat" viewBox="0 0 700 196" role="img" aria-label="Heatmap of missing rate by source and time slot; the selected scope is outlined"></svg>
+  <svg id="heat" viewBox="0 0 700 196" role="img" aria-label="원천 시스템과 시간대별 결측률 heatmap. 선택한 범위의 셀이 테두리로 표시됩니다"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">MISSING ROWS</div><div class="v" id="ro-miss"></div></div>
-  <div class="cell"><div class="k">DENOMINATOR</div><div class="v" id="ro-den"></div></div>
-  <div class="cell"><div class="k">MISSING RATE</div><div class="v" id="ro-rate" style="color:var(--viz-accent)"></div></div>
-  <div class="cell"><div class="k">TOP CAUSE</div><div class="v" id="ro-cause" style="font-size:14px"></div></div>
+  <div class="cell"><div class="k" data-en="MISSING ROWS">결측 행</div><div class="v" id="ro-miss"></div></div>
+  <div class="cell"><div class="k" data-en="DENOMINATOR">분모</div><div class="v" id="ro-den"></div></div>
+  <div class="cell"><div class="k" data-en="MISSING RATE">결측률</div><div class="v" id="ro-rate" style="color:var(--viz-accent)"></div></div>
+  <div class="cell"><div class="k" data-en="TOP CAUSE">대표 원인</div><div class="v" id="ro-cause" style="font-size:14px"></div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -54,22 +54,29 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 <script>
 var NS='http://www.w3.org/2000/svg';
 var SOURCES=['sourceA','sourceB'];
-var SLOTS=['morning','midday','night'];
+var SLOTS=['오전','한낮','야간'];
+var SLOTS_en=['morning','midday','night'];
 var CELLS=[
-  {src:'sourceA',slot:'morning',miss:20, den:1000,cause:'structural'},
-  {src:'sourceA',slot:'midday', miss:12, den:1200,cause:'opt-out'},
-  {src:'sourceA',slot:'night',  miss:24, den:800, cause:'collection failure'},
-  {src:'sourceB',slot:'morning',miss:27, den:900, cause:'opt-out'},
-  {src:'sourceB',slot:'midday', miss:21, den:700, cause:'collection failure'},
-  {src:'sourceB',slot:'night',  miss:200,den:500, cause:'load delay'}
+  {src:'sourceA',slot:'morning',miss:20, den:1000,cause:'구조적 결측',cause_en:'structural'},
+  {src:'sourceA',slot:'midday', miss:12, den:1200,cause:'수집 거부',cause_en:'opt-out'},
+  {src:'sourceA',slot:'night',  miss:24, den:800, cause:'수집 실패',cause_en:'collection failure'},
+  {src:'sourceB',slot:'morning',miss:27, den:900, cause:'수집 거부',cause_en:'opt-out'},
+  {src:'sourceB',slot:'midday', miss:21, den:700, cause:'수집 실패',cause_en:'collection failure'},
+  {src:'sourceB',slot:'night',  miss:200,den:500, cause:'적재 지연',cause_en:'load delay'}
 ];
 var SCOPES={
-  all:  {filter:function(c){return true;},label:'overall'},
-  night:{filter:function(c){return c.slot==='night';},label:'night, both sources'},
-  srcB: {filter:function(c){return c.src==='sourceB';},label:'sourceB, all slots'},
-  worst:{filter:function(c){return c.src==='sourceB'&&c.slot==='night';},label:'sourceB x night'}
+  all:  {filter:function(c){return true;},label:'전체',label_en:'overall'},
+  night:{filter:function(c){return c.slot==='night';},label:'야간, 두 원천 모두',label_en:'night, both sources'},
+  srcB: {filter:function(c){return c.src==='sourceB';},label:'sourceB, 모든 시간대',label_en:'sourceB, all slots'},
+  worst:{filter:function(c){return c.src==='sourceB'&&c.slot==='night';},label:'sourceB × 야간',label_en:'sourceB x night'}
 };
 var NOTES={
+  all:'전체 결측률은 6.0%로, 안전해 보입니다. 하지만 이 한 숫자는 서로 매우 다른 여섯 개 셀을 평균한 값입니다. 대체값을 넣거나 알림을 걸기 전에, 범위를 하나씩 넘겨 결측이 실제로 어디에 있는지 확인하세요.',
+  night:'분모를 야간 행으로 좁히면 결측률이 17.2%로 올라갑니다. 시간 축이 중요하다는 것은 분명하지만, 야간만으로는 건강한 sourceA(3.0%)와 고장난 sourceB가 여전히 섞여 있습니다.',
+  srcB:'대신 원천으로 자르면 sourceB는 11.8%입니다. 평균보다 높지만 여전히 희석돼 있습니다. sourceB는 오전과 한낮에는 정상입니다. 어느 한 축만으로는 문제를 분리하지 못합니다.',
+  worst:'두 축을 교차하면 문제 지점이 드러납니다. 야간의 sourceB는 결측률 40%이고, 원인은 적재 지연입니다 — 사용자가 건너뛴 값이 아니라 늦게 도착할 행입니다. 해결책은 대체값이 아니라 파이프라인 일정 조정입니다.'
+};
+var NOTES_EN={
   all:'The overall rate is 6.0% — it looks safe. But this single number averages six very different cells. Step through the scopes to see where the missing values actually live before deciding on imputation or alerts.',
   night:'Restricting the denominator to night rows raises the rate to 17.2%. The time dimension clearly matters, but night alone still mixes a healthy sourceA (3.0%) with a broken sourceB.',
   srcB:'Slicing by source instead gives 11.8% for sourceB. Higher than average, yet still diluted: sourceB is fine in the morning and midday. Neither one-dimensional slice isolates the problem.',
@@ -81,14 +88,15 @@ function fmt(x){return (Math.round(x*10)/10).toFixed(1);}
 
 function aggregate(key){
   var sel=CELLS.filter(SCOPES[key].filter);
-  var miss=0,den=0,byCause={};
+  var miss=0,den=0,byCause={},enOf={};
   for(var i=0;i<sel.length;i++){
     miss+=sel[i].miss;den+=sel[i].den;
     byCause[sel[i].cause]=(byCause[sel[i].cause]||0)+sel[i].miss;
+    enOf[sel[i].cause]=sel[i].cause_en;
   }
   var top='',topN=-1;
   for(var c in byCause)if(byCause[c]>topN){topN=byCause[c];top=c;}
-  return{miss:miss,den:den,rate:miss/den*100,cause:top};
+  return{miss:miss,den:den,rate:miss/den*100,cause:top,cause_en:enOf[top]};
 }
 
 function render(key){
@@ -96,10 +104,10 @@ function render(key){
   while(svg.firstChild)svg.removeChild(svg.firstChild);
   var inScope=SCOPES[key].filter;
 
-  svg.appendChild(el('text',{x:0,y:12,'font-size':11.5,fill:'var(--viz-muted)'},'one overall rate (6.0%) decomposed by source x time slot'));
+  svg.appendChild(el('text',{x:0,y:12,'font-size':11.5,fill:'var(--viz-muted)','data-en':'one overall rate (6.0%) decomposed by source x time slot'},'하나의 전체 결측률(6.0%)을 원천 × 시간대로 분해'));
   var CX=130,CW=176,CH=62,gap=8;
   for(var j=0;j<SLOTS.length;j++)
-    svg.appendChild(el('text',{x:CX+j*(CW+gap)+CW/2,y:34,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle'},SLOTS[j]));
+    svg.appendChild(el('text',{x:CX+j*(CW+gap)+CW/2,y:34,'font-size':11.5,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle','data-en':SLOTS_en[j]},SLOTS[j]));
   for(var i=0;i<SOURCES.length;i++){
     var y=44+i*(CH+gap);
     svg.appendChild(el('text',{x:120,y:y+CH/2+4,'font-family':'ui-monospace,Menlo,monospace','font-size':11.5,fill:'var(--viz-muted)','text-anchor':'end'},SOURCES[i]));
@@ -113,15 +121,17 @@ function render(key){
         stroke:act?'var(--viz-accent)':'var(--viz-hairline)','stroke-width':act?2:1}));
       var tc=rt>=22?'var(--viz-paper)':'var(--viz-ink)';
       svg.appendChild(el('text',{x:x+CW/2,y:y+CH/2-2,'font-family':'ui-monospace,Menlo,monospace','font-size':13,'font-weight':700,fill:tc,'text-anchor':'middle'},fmt(rt)+'%'));
-      svg.appendChild(el('text',{x:x+CW/2,y:y+CH/2+14,'font-size':10.5,fill:tc,'text-anchor':'middle'},cell.miss+' / '+cell.den+' · '+cell.cause));
+      svg.appendChild(el('text',{x:x+CW/2,y:y+CH/2+14,'font-size':10.5,fill:tc,'text-anchor':'middle','data-en':cell.miss+' / '+cell.den+' · '+cell.cause_en},cell.miss+' / '+cell.den+' · '+cell.cause));
     }
   }
   var agg=aggregate(key);
   document.getElementById('ro-miss').textContent=agg.miss.toLocaleString('en-US');
   document.getElementById('ro-den').textContent=agg.den.toLocaleString('en-US');
   document.getElementById('ro-rate').textContent=fmt(agg.rate)+'%';
-  document.getElementById('ro-cause').textContent=agg.cause;
-  document.getElementById('note').textContent=NOTES[key];
+  var roCause=document.getElementById('ro-cause');
+  roCause.textContent=agg.cause;roCause.setAttribute('data-en',agg.cause_en);
+  var noteEl=document.getElementById('note');
+  noteEl.textContent=NOTES[key];noteEl.setAttribute('data-en',NOTES_EN[key]);
 }
 
 function pick(key){

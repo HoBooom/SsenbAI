@@ -8,10 +8,16 @@
       count=1 인 u1/u3/u5 를 FAINT 로 둔다. after 는 u1/u3/u5 를 __RARE__ 로
       합류시키고(PRIMARY 흐름) u2/u4 는 그대로 둔다.
 출처: feature-engineering-pipeline 레슨 — rare category handling.
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 from pathlib import Path
 
+import sys
+
 import tableframe as tf
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "frames" / "target-rare-merge-sankey"
 
@@ -51,20 +57,23 @@ def draw(state):
     RX = 66
 
     if state == "before":
-        tf.title(ax, "Rare-category IDs — before merge (threshold = 2)")
+        tf.title(ax, L("rare 범주 ID — 병합 전 (기준값 = 2)",
+                       "Rare-category IDs — before merge (threshold = 2)"))
         for i in range(5):
             faint = CATS[i][2]
             p_l = lnode(ax, i, faint)
             name, cnt, _ = CATS[i]
             col = tf.FAINT if faint else tf.INK
-            p_r = rnode(ax, RX, LY[i], f"{name} -> code",
+            p_r = rnode(ax, RX, LY[i], L("%s -> 코드", "%s -> code") % name,
                         tf.CANVAS, col, tf.MUTED if faint else tf.INK)
             tf.arrow(ax, p_l, (p_r[0], p_r[1]), color=col,
                      lw=3.0 if not faint else 2.0)
-        tf.note(ax, 50, 6, "5 distinct codes; count=1 codes (faint) are unstable",
+        tf.note(ax, 50, 6, L("코드 5개; count=1 코드(옅은 것)는 불안정합니다",
+                             "5 distinct codes; count=1 codes (faint) are unstable"),
                 color=tf.MUTED, size=14, ha="center")
     else:
-        tf.title(ax, "Rare-category IDs — after merge (threshold = 2)")
+        tf.title(ax, L("rare 범주 ID — 병합 후 (기준값 = 2)",
+                       "Rare-category IDs — after merge (threshold = 2)"))
         # right nodes: __RARE__ (receives u1,u3,u5), u2, u4 unchanged
         rare_c = (RX, 48)
         rrare = rnode(ax, RX, 48, "__RARE__", tf.PRIMARY_FILL, tf.PRIMARY, tf.PRIMARY,
@@ -77,10 +86,11 @@ def draw(state):
                 entry_y = 48 + (LY[i] - 48) * 0.28   # spread converge points on __RARE__ face
                 tf.arrow(ax, p_l, (rrare[0], entry_y), color=tf.PRIMARY, lw=3.2)
             else:
-                p_r = rnode(ax, RX, LY[i], f"{name} -> code",
+                p_r = rnode(ax, RX, LY[i], L("%s -> 코드", "%s -> code") % name,
                             tf.CANVAS, tf.INK, tf.INK)
                 tf.arrow(ax, p_l, (p_r[0], p_r[1]), color=tf.INK, lw=3.0)
-        tf.note(ax, 50, 6, "dim 5 -> 3;  individual differences lost",
+        tf.note(ax, 50, 6, L("dim 5 -> 3;  개별 차이는 사라집니다",
+                             "dim 5 -> 3;  individual differences lost"),
                 color=tf.PRIMARY, size=15, ha="center")
 
     tf.save(fig, OUT, state)

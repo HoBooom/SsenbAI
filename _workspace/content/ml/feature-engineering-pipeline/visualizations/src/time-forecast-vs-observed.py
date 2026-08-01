@@ -8,6 +8,7 @@
      forecast 상태는 입력 예보만 PRIMARY. observed 상태는 최신 관측값이 입력 레일로
      들어가려다 ORANGE X 로 차단되고 'post-hoc analysis only' 박스로 이동.
 출처: forecast issued_at vs measured-after-the-fact leakage (feature-engineering-pipeline 레슨).
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 import sys
 from pathlib import Path
@@ -15,6 +16,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import textframe as tf  # noqa: E402
 from matplotlib.patches import FancyArrowPatch, Rectangle  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 VIZ_ID = "time-forecast-vs-observed"
 OUT = Path(__file__).resolve().parent.parent / "frames" / VIZ_ID
@@ -46,23 +50,28 @@ def xmark(ax, cx, cy, color, s=3.0, lw=3.4):
 
 def render(state):
     fig, ax = tf.canvas()
-    tf.title(ax, "Forecast snapshots feed the model; observed weather arrives too late")
+    tf.title(ax, L("예보 스냅샷은 모델 입력이 되고, 관측 날씨는 너무 늦게 도착합니다",
+                   "Forecast snapshots feed the model; observed weather arrives too late"))
 
     xc = X(CUTOFF)
     # cutoff line
     ax.plot([xc, xc], [OBS_Y - 12, IN_Y + 14], color=tf.PRIMARY, lw=3.0, zorder=3)
-    tf.note(ax, xc, IN_Y + 17.5, "prediction cutoff", size=12.5, color=tf.PRIMARY, ha="center")
+    tf.note(ax, xc, IN_Y + 17.5, L("예측 시점", "prediction cutoff"), size=12.5,
+            color=tf.PRIMARY, ha="center")
     # target event marker
     ax.plot([X(TARGET), X(TARGET)], [OBS_Y - 6, IN_Y + 8], color=tf.MUTED, lw=1.6,
             linestyle=(0, (4, 3)), zorder=2)
-    tf.note(ax, X(TARGET), IN_Y + 11, "target: D+1 09:00", size=11.5, color=tf.MUTED, ha="center")
+    tf.note(ax, X(TARGET), IN_Y + 11, L("타깃: D+1 09:00", "target: D+1 09:00"),
+            size=11.5, color=tf.MUTED, ha="center")
 
     # rails
     ax.plot([X(0), X(100)], [IN_Y, IN_Y], color=tf.MUTED, lw=1.6, zorder=1)
     ax.plot([X(0), X(100)], [OBS_Y, OBS_Y], color=tf.MUTED, lw=1.6, zorder=1)
-    tf.note(ax, X(0) - 2, IN_Y + 6, "model input rail (issued_at <= cutoff)",
+    tf.note(ax, X(0) - 2, IN_Y + 6, L("모델 입력 레일 (issued_at <= 예측 시점)",
+                                      "model input rail (issued_at <= cutoff)"),
             size=12, color=tf.INK)
-    tf.note(ax, X(0) - 2, OBS_Y - 8, "observed weather rail (measured after the event)",
+    tf.note(ax, X(0) - 2, OBS_Y - 8, L("관측 날씨 레일 (사건 이후에 측정)",
+                                       "observed weather rail (measured after the event)"),
             size=12, color=tf.MUTED)
 
     # forecast snapshots on input rail
@@ -75,13 +84,16 @@ def render(state):
         last = (i == len(OBS) - 1)
         if state == "observed" and last:
             sq(ax, X(t), OBS_Y, tf.ORANGE_FILL, tf.ORANGE)
-            tf.note(ax, X(t), OBS_Y - 6.5, "obs (latest)", size=10.5, color=tf.ORANGE, ha="center")
+            tf.note(ax, X(t), OBS_Y - 6.5, L("obs (최신)", "obs (latest)"), size=10.5,
+                    color=tf.ORANGE, ha="center")
         else:
             sq(ax, X(t), OBS_Y, tf.CANVAS, tf.FAINT)
             tf.note(ax, X(t), OBS_Y - 6.5, f"obs{i + 1}", size=10.5, color=tf.MUTED, ha="center")
 
     if state == "forecast":
-        tf.note(ax, 50, 8.0, "only forecast snapshots issued before the cutoff enter the model input",
+        tf.note(ax, 50, 8.0,
+                L("예측 시점 이전에 발행된 예보 스냅샷만 모델 입력으로 들어갑니다",
+                  "only forecast snapshots issued before the cutoff enter the model input"),
                 size=13, color=tf.PRIMARY, ha="center")
     else:  # observed
         # latest observed tries to jump up to the input rail -> blocked
@@ -96,10 +108,13 @@ def render(state):
         ax.add_patch(Rectangle((bx, by), bw, bh, facecolor=tf.ORANGE_FILL,
                                edgecolor=tf.ORANGE, linewidth=2.4, zorder=4,
                                joinstyle="miter"))
-        tf.note(ax, bx + bw / 2, by + bh - 4.2, "post-hoc analysis only", size=12.5,
-                color=tf.ORANGE, ha="center")
-        tf.note(ax, bx + bw / 2, by + 3.6, "latest observed value", size=11, color=tf.ORANGE, ha="center")
-        tf.note(ax, 50, 8.0, "observed value is measured after the event -> blocked from model input",
+        tf.note(ax, bx + bw / 2, by + bh - 4.2, L("사후 분석 전용", "post-hoc analysis only"),
+                size=12.5, color=tf.ORANGE, ha="center")
+        tf.note(ax, bx + bw / 2, by + 3.6, L("최신 관측값", "latest observed value"),
+                size=11, color=tf.ORANGE, ha="center")
+        tf.note(ax, 50, 8.0,
+                L("관측값은 사건 이후에 측정됩니다 -> 모델 입력에서 차단",
+                  "observed value is measured after the event -> blocked from model input"),
                 size=13, color=tf.ORANGE, ha="center")
 
     tf.save(fig, OUT, state)

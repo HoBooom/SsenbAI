@@ -2,13 +2,13 @@
 """7.4 SVM — 최대 마진과 support vector — frames 렌더.
 viz: margin-boundaries / decision-score-distance / c-violation / wnorm-margin / c-fold.
 toy 2D 좌표는 고정(schematic geometry), 경계·margin·위반은 실제 SVC fit 결과.
-프레임 안 한글 금지(ASCII/mathtext). 실행: tools/viz/.venv/bin/python ch07-04.py
+자산 텍스트는 한국어(전문어 영문 병기) — tools/viz/DESIGN.md §3-1. VIZ_LANG=en 이면 영어 원문. 실행: tools/viz/.venv/bin/python ch07-04.py
 """
 import sys, os
 import matplotlib
 matplotlib.use("Agg")
 sys.path.insert(0, "/Users/hobongs/Desktop/SsenbAI/tools/viz")
-from vizstyle import CANVAS, INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, FAINT
+from vizstyle import CANVAS, INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, FAINT, L
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Circle
 import numpy as np
@@ -57,19 +57,20 @@ def margin_boundaries():
     # narrow candidate: separates but hugs one side
     wn = np.array([1.0, 1.0]); bn = 1.2
     fig, ax = base_ax(); draw_points(ax)
-    line_from_wb(ax, wn, bn, ORANGE, 3.0, label="a separating line (narrow margin)")
-    ax.text(0.02, 0.97, "just separates", transform=ax.transAxes, fontsize=15, color=ORANGE,
+    line_from_wb(ax, wn, bn, ORANGE, 3.0, label=L("분리하는 직선 하나 (좁은 margin)", "a separating line (narrow margin)"))
+    ax.text(0.02, 0.97, L("겨우 분리", "just separates"), transform=ax.transAxes, fontsize=15, color=ORANGE,
             fontweight="bold", va="top")
     ax.legend(loc="lower right", fontsize=12, framealpha=0.9, edgecolor=FAINT)
-    _finish(ax, "many lines separate the same points")
+    _finish(ax, L("같은 점들을 분리하는 직선은 여럿입니다", "many lines separate the same points"))
     save(fig, viz, "narrow")
     fig, ax = base_ax(); draw_points(ax, set(clf.support_))
-    line_from_wb(ax, w, b, PRIMARY, 3.0, label="max-margin boundary")
+    line_from_wb(ax, w, b, PRIMARY, 3.0, label=L("최대 margin 경계", "max-margin boundary"))
     margins(ax, w, b, PRIMARY)
-    ax.text(0.02, 0.97, "widest gap to nearest points\n(circled = support vectors)",
+    ax.text(0.02, 0.97, L("가장 가까운 점까지의 간격이 최대\n(동그라미 = support vector)",
+                          "widest gap to nearest points\n(circled = support vectors)"),
             transform=ax.transAxes, fontsize=14, color=PRIMARY, fontweight="bold", va="top")
     ax.legend(loc="lower right", fontsize=12, framealpha=0.9, edgecolor=FAINT)
-    _finish(ax, "max margin resists small perturbations best")
+    _finish(ax, L("최대 margin이 작은 흔들림에 가장 강합니다", "max margin resists small perturbations best"))
     save(fig, viz, "max-margin")
 
 def _finish(ax, title):
@@ -81,19 +82,21 @@ def decision_score_distance():
     viz = "ml-07-04-decision-score-distance"
     fig, ax = base_ax()
     ax.axhline(0, color=INK, lw=2.4, zorder=2)
-    ax.text(9.6, 0.18, "boundary  f(x)=0", ha="right", fontsize=13, color=INK)
+    ax.text(9.6, 0.18, L("경계  f(x)=0", "boundary  f(x)=0"), ha="right", fontsize=13, color=INK)
     ax.axvline(5, color=PRIMARY, lw=2.8, zorder=1)
-    ax.text(5, 3.3, "decision boundary", ha="center", fontsize=14, color=PRIMARY, fontweight="bold")
-    pts = [(2.2, "f(x) = -2.1", ORANGE, "class B side"), (3.6, "f(x) = -0.7", ORANGE, ""),
-           (6.4, "f(x) = +0.7", PRIMARY, ""), (7.8, "f(x) = +2.1", PRIMARY, "class M side")]
+    ax.text(5.18, 3.3, L("결정 경계", "decision boundary"), ha="left", fontsize=14, color=PRIMARY, fontweight="bold")
+    pts = [(2.2, "f(x) = -2.1", ORANGE, L("클래스 B 쪽", "class B side")), (3.6, "f(x) = -0.7", ORANGE, ""),
+           (6.4, "f(x) = +0.7", PRIMARY, ""), (7.8, "f(x) = +2.1", PRIMARY, L("클래스 M 쪽", "class M side"))]
     for x, lab, col, side in pts:
         ax.scatter([x], [0], s=260, color=col, zorder=4, edgecolor=CANVAS, linewidth=1.4)
         ax.annotate("", xy=(x, 0), xytext=(5, 0), arrowprops=dict(arrowstyle="-", color=col, lw=1.6, alpha=0.6))
         ax.text(x, 0.4, lab, ha="center", fontsize=12.5, color=col, fontweight="bold")
         if side: ax.text(x, -0.5, side, ha="center", fontsize=12, color=col)
-    ax.text(5, 4.3, r"sign of $f(x)=w^{T}x+b$ = class,   magnitude = signed distance direction",
+    ax.text(5, 4.3, L(r"$f(x)=w^{T}x+b$의 부호 = 클래스,   크기 = 부호 있는 거리 방향",
+                      r"sign of $f(x)=w^{T}x+b$ = class,   magnitude = signed distance direction"),
             ha="center", fontsize=16, color=INK, fontweight="bold")
-    ax.text(5, -1.4, "score gives ranking, NOT probability: +2.1 is not '2.1% ... 90%'",
+    ax.text(5, -1.4, L("점수는 순위이지 확률이 아닙니다: +2.1은 '90%' 같은 값이 아닙니다",
+                       "score gives ranking, NOT probability: +2.1 is not '2.1% ... 90%'"),
             ha="center", fontsize=13, color=ORANGE, fontweight="bold")
     ax.set_xlim(0.5, 9.7); ax.set_ylim(-2.0, 4.8); ax.axis("off")
     save(fig, viz, "score")
@@ -112,9 +115,11 @@ def c_violation():
         for i in range(len(XT)):
             if signed[i] < 1 - 1e-9:
                 ax.scatter([XT[i, 0]], [XT[i, 1]], marker="x", s=180, color=ORANGE, linewidth=3.0, zorder=6)
-        ax.text(0, YL[1] - 0.05, r"$C = %s$   margin $1/\|w\| = %.2f$   violations = %d" % (C, marg, viol),
+        ax.text(0, YL[1] - 0.05, L(r"$C = %s$   margin $1/\|w\| = %.2f$   위반 = %d",
+                                   r"$C = %s$   margin $1/\|w\| = %.2f$   violations = %d") % (C, marg, viol),
                 ha="center", va="top", fontsize=16, color=INK, fontweight="bold")
-        ax.text(0, YL[0] + 0.15, "larger C -> narrower margin, fewer violations (x)", ha="center",
+        ax.text(0, YL[0] + 0.15, L("C가 클수록 -> margin은 좁아지고 위반(x)은 줄어듭니다",
+                                   "larger C -> narrower margin, fewer violations (x)"), ha="center",
                 va="bottom", fontsize=12, color=MUTED)
         ax.set_xlim(*XL); ax.set_ylim(*YL); ax.set_aspect("equal"); ax.axis("off")
         save(fig, viz, state)
@@ -133,14 +138,15 @@ def wnorm_margin():
     a1.set_facecolor(CANVAS); a2.set_facecolor(CANVAS)
     a1.bar(range(3), norms, color=ORANGE, edgecolor=INK, linewidth=2.0, width=0.55, zorder=3)
     for i, n in enumerate(norms): a1.text(i, n + max(norms) * 0.02, "%.2f" % n, ha="center", fontsize=15, fontweight="bold", color=ORANGE)
-    a1.set_title(r"weight norm  $\|w\|$", fontsize=17, fontweight="bold", color=INK)
+    a1.set_title(L(r"가중치 norm  $\|w\|$", r"weight norm  $\|w\|$"), fontsize=17, fontweight="bold", color=INK)
     a2.bar(range(3), margs, color=PRIMARY, edgecolor=INK, linewidth=2.0, width=0.55, zorder=3)
     for i, m in enumerate(margs): a2.text(i, m + max(margs) * 0.02, "%.2f" % m, ha="center", fontsize=15, fontweight="bold", color=PRIMARY)
-    a2.set_title(r"margin proxy  $1/\|w\|$", fontsize=17, fontweight="bold", color=INK)
+    a2.set_title(L(r"margin 대용값  $1/\|w\|$", r"margin proxy  $1/\|w\|$"), fontsize=17, fontweight="bold", color=INK)
     for a in (a1, a2):
         a.set_xticks(range(3)); a.set_xticklabels(labels, fontsize=14); a.tick_params(length=0)
         for s in ("top", "right"): a.spines[s].set_visible(False)
-    fig.suptitle(r"larger $\|w\|$  $\rightarrow$  smaller margin proxy  (read together with training error)",
+    fig.suptitle(L(r"$\|w\|$가 클수록  $\rightarrow$  margin 대용값은 작아집니다  (학습 오차와 함께 읽습니다)",
+                   r"larger $\|w\|$  $\rightarrow$  smaller margin proxy  (read together with training error)"),
                  fontsize=15, color=INK, fontweight="bold", y=0.98)
     fig.tight_layout(rect=[0, 0, 1, 0.94])
     save(fig, viz, "bars")
@@ -157,15 +163,16 @@ def c_fold():
         for f in folds[C]:
             ax.scatter([x], [f], s=150, facecolor=CANVAS, edgecolor=PRIMARY, linewidth=2.2, zorder=3)
         ax.plot([x - 0.6, x + 0.6], [means[C], means[C]], color=ORANGE, lw=3.2, zorder=4)
-        ax.text(x, 0.9945, "mean %.3f" % means[C], ha="center", fontsize=13, color=ORANGE, fontweight="bold")
+        ax.text(x, 0.9945, L("평균 %.3f", "mean %.3f") % means[C], ha="center", fontsize=13, color=ORANGE, fontweight="bold")
         ax.text(x, 0.9455, r"$C=%s$" % C, ha="center", fontsize=15, color=INK, fontweight="bold")
-    ax.text(5, 0.9975, "fold spread is larger than the mean gap across C", ha="center",
+    ax.text(5, 0.9975, L("fold 간 퍼짐이 C별 평균 차이보다 큽니다",
+                         "fold spread is larger than the mean gap across C"), ha="center",
             fontsize=17, color=INK, fontweight="bold")
-    ax.scatter([], [], s=120, facecolor=CANVAS, edgecolor=PRIMARY, linewidth=2.2, label="fold score")
-    ax.plot([], [], color=ORANGE, lw=3.0, label="mean")
+    ax.scatter([], [], s=120, facecolor=CANVAS, edgecolor=PRIMARY, linewidth=2.2, label=L("fold 점수", "fold score"))
+    ax.plot([], [], color=ORANGE, lw=3.0, label=L("평균", "mean"))
     ax.legend(loc="lower right", fontsize=13, framealpha=0.9, edgecolor=FAINT)
     ax.set_xlim(0.5, 9.5); ax.set_ylim(0.945, 0.999)
-    ax.set_ylabel("balanced accuracy", fontsize=13, color=MUTED)
+    ax.set_ylabel(L("균형 정확도(balanced accuracy)", "balanced accuracy"), fontsize=13, color=MUTED)
     ax.set_xticks([]);
     for s in ("top", "right", "bottom"): ax.spines[s].set_visible(False)
     ax.tick_params(length=0)

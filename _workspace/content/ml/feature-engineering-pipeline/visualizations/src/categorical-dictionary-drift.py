@@ -6,6 +6,7 @@
 표현: 주간 버킷 x축에 known/rare/unknown 누적 막대(%)를 쌓고, 배포 주간의 unknown 급증을
       ORANGE로 대비한다. 상태는 baseline/deploy/after 국면을 각각 강조한다.
 출처: feature-engineering-pipeline / categorical-encoding 섹션.
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 from pathlib import Path
 import sys
@@ -15,6 +16,9 @@ import matplotlib
 matplotlib.use("Agg")
 from matplotlib.patches import Rectangle  # noqa: E402
 import tableframe as T  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 VIZ_ID = "categorical-dictionary-drift"
 OUT = Path(__file__).resolve().parent.parent / "frames" / VIZ_ID
@@ -39,7 +43,8 @@ RARE_FILL = "#F7F6F3"
 
 def render(state):
     fig, ax = T.canvas()
-    T.title(ax, "category dictionary drift : unknown share spikes on deploy")
+    T.title(ax, L("범주 사전 drift : 배포와 함께 unknown 비율이 급증합니다",
+                  "category dictionary drift : unknown share spikes on deploy"))
     focus = FOCUS[state]
 
     y0 = 16          # baseline y
@@ -105,7 +110,7 @@ def render(state):
                 fontsize=13, color=lab_col, fontfamily=T.MONO,
                 fontweight="bold" if active else "normal", zorder=4)
         if wk == "W3":
-            ax.text(bx + bar_w / 2, y0 - 8.5, "deploy", ha="center", va="center",
+            ax.text(bx + bar_w / 2, y0 - 8.5, L("배포", "deploy"), ha="center", va="center",
                     fontsize=10.5, color=T.ORANGE if state != "baseline" else T.MUTED,
                     fontfamily=T.MONO, fontweight="bold", zorder=4)
         if state == "deploy" and deploy_wk:

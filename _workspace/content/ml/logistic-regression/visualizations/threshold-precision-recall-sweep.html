@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Threshold sweep: precision, recall and the confusion matrix</title>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>threshold에 따른 precision·recall·처리량</title>
 <!-- Purpose: sweeping one threshold moves precision and recall in opposite directions, and every point on the curves is a full confusion matrix.
      Data: fixed 8-card fixture shared with threshold-gate-on-probs (probs/labels inlined). Deterministic, no network, no Math.random/Date. -->
 <style>
@@ -23,6 +23,7 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
 .legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend>span{white-space:nowrap;flex:0 0 auto}
 .legend .sw{width:14px;height:3px;display:inline-block;margin:0 4px 3px 0;vertical-align:middle}
 .ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 2px}
 .ctl label{font-size:12px;font-weight:700;min-width:90px}
@@ -30,17 +31,17 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .ctl .val{font-variant-numeric:tabular-nums;font-weight:900;color:var(--viz-primary-deep);min-width:48px;text-align:right;font-size:13px}
 @media (max-width:560px){.readout{grid-template-columns:repeat(2,1fr)}}
 </style></head><body>
-<div class="steps" id="tabs" role="group" aria-label="threshold presets"></div>
+<div class="steps" id="tabs" role="group" aria-label="threshold 프리셋"></div>
 <div class="legend">
- <span><span class="sw" style="background:var(--viz-primary)"></span>precision</span>
- <span><span class="sw" style="background:var(--viz-primary);height:0;border-top:3px dashed var(--viz-primary)"></span>recall</span>
- <span><span class="sw" style="background:var(--viz-orange)"></span>predicted-positive share</span>
+ <span data-en="precision"><span class="sw" style="background:var(--viz-primary)"></span>정밀도(precision)</span>
+ <span data-en="recall"><span class="sw" style="background:var(--viz-primary);height:0;border-top:3px dashed var(--viz-primary)"></span>재현율(recall)</span>
+ <span data-en="predicted-positive share"><span class="sw" style="background:var(--viz-orange)"></span>양성 예측 비율</span>
 </div>
 <div class="stage">
- <svg viewBox="0 0 760 300" role="img" aria-label="precision, recall and predicted-positive curves against threshold, with a synced confusion matrix on the right">
+ <svg viewBox="0 0 760 300" role="img" aria-label="threshold에 따른 정밀도·재현율·양성 예측 비율 곡선과, 오른쪽에서 함께 움직이는 confusion 행렬">
   <line x1="70" y1="250" x2="470" y2="250" stroke="var(--viz-ink)" stroke-width="1.6"></line>
   <line x1="70" y1="40" x2="70" y2="250" stroke="var(--viz-ink)" stroke-width="1.6"></line>
-  <text x="270" y="285" text-anchor="middle" font-size="13" fill="var(--viz-muted)">threshold t</text>
+  <text x="270" y="285" text-anchor="middle" font-size="13" fill="var(--viz-muted)" data-en="threshold t">threshold t</text>
   <text x="56" y="45" text-anchor="end" font-size="12" fill="var(--viz-muted)">1.0</text>
   <text x="56" y="254" text-anchor="end" font-size="12" fill="var(--viz-muted)">0</text>
   <text x="70" y="266" text-anchor="middle" font-size="11" fill="var(--viz-muted)">0</text>
@@ -50,7 +51,7 @@ svg{width:100%;height:auto;display:block;overflow:visible}
   <polyline id="ln-pp" stroke="var(--viz-orange)" stroke-width="2.4" fill="none"></polyline>
   <line id="sel" x1="270" y1="40" x2="270" y2="250" stroke="var(--viz-ink)" stroke-width="1.6" stroke-dasharray="4 4"></line>
   <g transform="translate(555,105)">
-   <text x="80" y="-14" text-anchor="middle" font-size="12" font-weight="700" fill="var(--viz-muted)">confusion at t</text>
+   <text x="80" y="-14" text-anchor="middle" font-size="12" font-weight="700" fill="var(--viz-muted)" data-en="confusion at t">t에서의 confusion</text>
    <rect x="0" y="0" width="160" height="160" fill="none" stroke="var(--viz-ink)" stroke-width="1.6" rx="3"></rect>
    <line x1="80" y1="0" x2="80" y2="160" stroke="var(--viz-hairline)"></line>
    <line x1="0" y1="80" x2="160" y2="80" stroke="var(--viz-hairline)"></line>
@@ -64,13 +65,13 @@ svg{width:100%;height:auto;display:block;overflow:visible}
    <text id="cm-tp" x="120" y="138" text-anchor="middle" font-size="24" font-weight="800" fill="var(--viz-primary)">-</text>
   </g>
  </svg>
- <div class="ctl"><label for="th">threshold t</label><input id="th" type="range" min="0" max="1" step="0.02" value="0.5" aria-label="threshold"><span class="val" id="thv">0.50</span></div>
+ <div class="ctl"><label for="th" data-en="threshold t">threshold t</label><input id="th" type="range" min="0" max="1" step="0.02" value="0.5" aria-label="threshold"><span class="val" id="thv">0.50</span></div>
 </div>
 <div class="readout">
- <div class="cell"><div class="k">precision</div><div class="v" id="prec">-</div></div>
- <div class="cell"><div class="k">recall</div><div class="v" id="rec">-</div></div>
- <div class="cell"><div class="k">predicted +</div><div class="v" id="pp">-</div></div>
- <div class="cell"><div class="k">rule</div><div class="v" style="font-size:14px">p &#8805; t</div></div>
+ <div class="cell"><div class="k" data-en="precision">정밀도</div><div class="v" id="prec">-</div></div>
+ <div class="cell"><div class="k" data-en="recall">재현율</div><div class="v" id="rec">-</div></div>
+ <div class="cell"><div class="k" data-en="predicted +">양성 예측</div><div class="v" id="pp">-</div></div>
+ <div class="cell"><div class="k" data-en="rule">규칙</div><div class="v" style="font-size:14px">p &#8805; t</div></div>
 </div>
 <p class="note" id="story"></p>
 <script>(function(){
@@ -91,9 +92,13 @@ document.getElementById('ln-prec').setAttribute('points',P.join(' '));
 document.getElementById('ln-rec').setAttribute('points',R.join(' '));
 document.getElementById('ln-pp').setAttribute('points',PP.join(' '));
 var th=document.getElementById('th'),thv=document.getElementById('thv');
-var SCN=[["catch all t=0.10",0.10,"Everything with p >= 0.10 is flagged: recall hits 1.00 but precision is only 0.50 - half the queue is false alarms."],
- ["middle t=0.50",0.50,"Between two card probabilities the curves are flat: with 8 cases nothing changes until the gate crosses a card. Curves move in steps, not smoothly."],
- ["strict t=0.85",0.85,"Only the p=0.90 fraud survives the cut: precision 1.00, recall 0.25. Perfect precision here just means the queue shrank to one sure case."]];
+// [라벨(ko), t, 해설(ko), 라벨(en), 해설(en)] — 인덱스 0/1/2만 렌더에 쓰이고 3/4는 영어 원문 보존용입니다.
+var SCN=[["전부 잡기 t=0.10",0.10,"p ≥ 0.10인 사례를 모두 표시합니다. 재현율은 1.00에 닿지만 정밀도는 0.50에 그칩니다 — 대기열의 절반이 거짓 경고입니다.",
+  "catch all t=0.10","Everything with p >= 0.10 is flagged: recall hits 1.00 but precision is only 0.50 - half the queue is false alarms."],
+ ["중간 t=0.50",0.50,"두 사례의 확률 사이에서는 곡선이 평평합니다. 사례가 8건뿐이라 문이 사례 하나를 넘어서기 전까지는 아무것도 바뀌지 않습니다. 곡선은 매끄럽게가 아니라 계단으로 움직입니다.",
+  "middle t=0.50","Between two card probabilities the curves are flat: with 8 cases nothing changes until the gate crosses a card. Curves move in steps, not smoothly."],
+ ["엄격 t=0.85",0.85,"p=0.90인 사기 1건만 절단을 넘어섭니다. 정밀도 1.00, 재현율 0.25입니다. 여기서의 완벽한 정밀도는 대기열이 확실한 1건으로 줄었다는 뜻일 뿐입니다.",
+  "strict t=0.85","Only the p=0.90 fraud survives the cut: precision 1.00, recall 0.25. Perfect precision here just means the queue shrank to one sure case."]];
 var tabs=document.getElementById('tabs');
 SCN.forEach(function(sc,i){var b=document.createElement('button');b.textContent=sc[0];
  b.onclick=function(){th.value=sc[1];
@@ -115,7 +120,8 @@ function render(msg){
  document.getElementById('prec').textContent=prec;
  document.getElementById('rec').textContent=rec;
  document.getElementById('pp').textContent=(c.tp+c.fp)+' / 8';
- document.getElementById('story').textContent=msg||'One slider, three synced views: the dashed recall line only ever falls as t rises, precision climbs (in jumps), and the matrix shows exactly which cases paid for the trade.';
+ document.getElementById('story').textContent=msg||'파라미터 하나에 화면 셋이 함께 움직입니다. t가 오르면 점선인 재현율은 내려가기만 하고, 정밀도는 계단을 밟으며 오르며, 행렬은 그 맞바꿈의 대가를 치른 사례가 정확히 무엇인지 보여 줍니다.';
+ // en: 'One slider, three synced views: the dashed recall line only ever falls as t rises, precision climbs (in jumps), and the matrix shows exactly which cases paid for the trade.'
 }
 th.addEventListener('input',function(){clearTabs();render();});
 render(SCN[1][2]);

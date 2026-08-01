@@ -8,14 +8,15 @@
       slice 값은 교육용 illustrative 고정값(라벨로 명시).
 출처: UCI Iranian Churn metadata와 통계적 평가 원칙.
 결정론: 아래 metric·support·interval 반폭은 하드코딩. RNG 없음.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 실행: /Users/hobongs/Desktop/SsenbAI/tools/viz/.venv/bin/python slice-score-support.py
 """
 from pathlib import Path
 
-from tableframe import (CANVAS, FAINT, INK, MUTED, ORANGE, ORANGE_FILL, PRIMARY,
-                        PRIMARY_FILL, Rectangle, canvas, note, save, table,
-                        title)
+from tableframe import (CANVAS, FAINT, INK, MONO, MUTED, ORANGE, ORANGE_FILL,
+                        PRIMARY, PRIMARY_FILL, SANS, L, Rectangle, canvas, note,
+                        save, table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "slice-score-support"
 
@@ -42,10 +43,12 @@ def mx(m):
 def render(state):
     fig, ax = canvas()
     metric = METRIC[state]
-    title(ax, "slice scores with support and interval: candidate %s" % state,
+    title(ax, L("slice별 점수와 표본 수(support)·구간: 후보 %s",
+                "slice scores with support and interval: candidate %s") % state,
           y=93.0, size=17)
     note(ax, 50, 86.0,
-         "illustrative pre-registered slices; marker size ~ support, whisker ~ 1/support",
+         L("예시용 사전 등록 slice · 표식 크기 ~ 표본 수, 오차 막대 폭 ~ 1/표본 수",
+           "illustrative pre-registered slices; marker size ~ support, whisker ~ 1/support"),
          color=MUTED, size=12, ha="center")
 
     # metric 축
@@ -55,17 +58,18 @@ def render(state):
         x = mx(m)
         ax.plot([x, x], [axis_y, axis_y - 1.0], color=INK, lw=1.6, zorder=2)
         ax.text(x, axis_y - 3.2, "%.2f" % m, ha="center", va="center",
-                fontsize=10.5, color=MUTED, fontfamily="DejaVu Sans Mono",
+                fontsize=10.5, color=MUTED, fontfamily=MONO,
                 zorder=3)
-    ax.text((X0 + X1) / 2, 13.5, "primary metric", ha="center", va="center",
-            fontsize=11.5, color=MUTED, fontfamily="DejaVu Sans")
+    ax.text((X0 + X1) / 2, 13.5, L("주지표", "primary metric"), ha="center",
+            va="center", fontsize=11.5, color=MUTED, fontfamily=SANS)
 
     # guardrail 세로선
     gx = mx(GUARD)
     ax.plot([gx, gx], [axis_y, 78.0], color=ORANGE, lw=2.2, linestyle="--",
             zorder=3)
-    ax.text(gx, 80.0, "guardrail 0.70", ha="center", va="center", fontsize=11.5,
-            color=ORANGE, fontfamily="DejaVu Sans", fontweight="bold")
+    ax.text(gx, 80.0, L("가드레일 0.70", "guardrail 0.70"), ha="center",
+            va="center", fontsize=11.5, color=ORANGE, fontfamily=SANS,
+            fontweight="bold")
 
     ys = [72.0, 62.0, 52.0, 42.0, 32.0]
     for i, sl in enumerate(SLICES):
@@ -88,19 +92,20 @@ def render(state):
                                facecolor=face, edgecolor=edge, linewidth=2.4,
                                zorder=5, joinstyle="miter"))
         ax.text(X0 - 2.0, y, sl, ha="right", va="center", fontsize=11,
-                color=INK, fontfamily="DejaVu Sans Mono", zorder=5)
+                color=INK, fontfamily=MONO, zorder=5)
         ax.text(cx, y + side / 2 + 2.0, "n=%d" % n, ha="center", va="center",
-                fontsize=10, color=MUTED, fontfamily="DejaVu Sans Mono", zorder=5)
+                fontsize=10, color=MUTED, fontfamily=MONO, zorder=5)
 
     # 표
-    header = ["slice", "n", "metric", "interval", "gate"]
+    header = ["slice", "n", L("지표", "metric"), L("구간", "interval"),
+              L("판정", "gate")]
     rows = []
     style = {}
     for i, sl in enumerate(SLICES):
         m = metric[i]
         n = SUPPORT[i]
         half = HALF[n]
-        gate = "pass" if m >= GUARD else "FAIL"
+        gate = L("통과", "pass") if m >= GUARD else L("실패", "FAIL")
         rows.append([sl[:9], str(n), "%.2f" % m,
                      "+/-%.2f" % half, gate])
         if m < GUARD:
@@ -108,10 +113,13 @@ def render(state):
         else:
             style[(i, 4)] = (PRIMARY_FILL, PRIMARY, PRIMARY, "bold")
     table(ax, 54.0, 74.0, header, rows, col_w=[13, 6, 9, 9, 7], row_h=6.2,
-          fs=10.5, cell_style=style, label="slice, n, metric, interval, gate>=0.70")
+          fs=10.5, cell_style=style,
+          label=L("slice · n · 지표 · 구간 · 판정 기준 0.70",
+                  "slice, n, metric, interval, gate>=0.70"))
 
     note(ax, 50, 5.0,
-         "small slices show extreme values with wide intervals",
+         L("작은 slice는 넓은 구간과 함께 극단값을 보여줍니다",
+           "small slices show extreme values with wide intervals"),
          color=INK, size=14, ha="center")
     save(fig, OUT, state)
 

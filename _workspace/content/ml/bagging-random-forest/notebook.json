@@ -1,625 +1,1308 @@
 {
- "schema_version": "notebook.v1",
- "cells": [
-  {
-   "id": "nb-bootstrap-samples-intro",
-   "type": "markdown",
-   "source": "## 8.1 bootstrap 표본과 서로 다른 학습 데이터\n\n한 bootstrap 표본의 빈도와 OOB를 numpy로 직접 만들어 보고, seed마다 OOB 집합이 어떻게 달라지는지 관찰합니다."
-  },
-  {
-   "id": "ml-08-01-bootstrap",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "한 bootstrap의 빈도와 OOB를 찾습니다",
-   "implementations": [
+  "schema_version": "notebook.v1",
+  "cells": [
     {
-     "stack": "numpy",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\nrng = np.random.default_rng(7)\nsample = rng.integers(0, 6, size=6)\ncounts = np.bincount(sample, minlength=6)\noob = np.where(counts == 0)[0]\nprint(\"sample:\", sample.tolist())\nprint(\"counts:\", counts.tolist())\nprint(\"oob:\", oob.tolist())",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "rng = np.random.default_rng(7)"
-        },
-        {
-         "id": "s2",
-         "answer": "sample = rng.integers(0, 6, size=6)"
-        },
-        {
-         "id": "s3",
-         "answer": "counts = np.bincount(sample, minlength=6)"
-        },
-        {
-         "id": "s4",
-         "answer": "oob = np.where(counts == 0)[0]"
-        },
-        {
-         "id": "s5",
-         "answer": "print(\"sample:\", sample.tolist())\nprint(\"counts:\", counts.tolist())\nprint(\"oob:\", oob.tolist())"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "rng = np.random.default_rng(7)",
-         "sample = rng.integers(0, 6, size=6)",
-         "counts = np.bincount(sample, minlength=6)",
-         "oob = np.where(counts == 0)[0]",
-         "print(\"sample:\", sample.tolist())\nprint(\"counts:\", counts.tolist())\nprint(\"oob:\", oob.tolist())"
-        ]
-       },
-       "static_output": "sample: [5, 3, 4, 5, 3, 4]\ncounts: [0, 0, 0, 2, 2, 2]\noob: [0, 1, 2]\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-08-01-oob-sets",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "tree별 OOB 집합을 비교합니다",
-   "implementations": [
+      "id": "nb-bootstrap-samples-intro",
+      "type": "markdown",
+      "source": "## 10.1 실습 — 표본을 다시 뽑는 자리를 눈으로 확인합니다\n\n### 상황 — 데이터는 한 벌인데 트리를 여러 그루 쓰라고 합니다\n\n부품 검사 라인의 불량 판정 모델입니다. 단일 트리로 만든 첫 버전이 주마다 판정이 흔들려서, 트리를 여러 그루 만들어 평균하자는 결정이 났습니다. 그런데 검사 로그는 한 벌뿐입니다. 같은 표로 학습하면 같은 트리가 나올 텐데 무엇을 평균하겠다는 것인지가 첫 질문이었습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 부품 검사 로그 |\n| 실습 fixture | **행 6개**로 줄였습니다. 인덱스 0~5가 그대로 행 이름입니다 |\n| 열 | 이 절에서는 보지 않습니다 — 다루는 것은 **어느 행이 뽑히는가**뿐입니다 |\n| 트리 | 이 절에서 3그루. 실제 배포본은 80~120그루 |\n| 그룹 | 같은 로트에서 나온 부품이 여러 행을 차지합니다(10.4에서 다시 다룹니다) |\n\n**요청** — \"트리 한 그루가 볼 표본이 원본과 어떻게 다른지 **행 단위로** 보여 주세요. 그리고 트리마다 남는 행이 정말 달라지는지, seed만 바꿔서 확인할 수 있게 해 주세요. 다음 주 설계 리뷰에 이 출력을 붙일 예정입니다.\""
+    },
     {
-     "stack": "numpy",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\nfor seed in (1, 2, 3):\n    sample = np.random.default_rng(seed).integers(0, 6, size=6)\n    oob = np.setdiff1d(np.arange(6), np.unique(sample))\n    print(f\"tree={seed} sample={sample.tolist()} oob={oob.tolist()}\")",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "for seed in (1, 2, 3):"
-        },
-        {
-         "id": "s2",
-         "answer": "    sample = np.random.default_rng(seed).integers(0, 6, size=6)"
-        },
-        {
-         "id": "s3",
-         "answer": "    oob = np.setdiff1d(np.arange(6), np.unique(sample))"
-        },
-        {
-         "id": "s4",
-         "answer": "    print(f\"tree={seed} sample={sample.tolist()} oob={oob.tolist()}\")"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "for seed in (1, 2, 3):",
-         "    sample = np.random.default_rng(seed).integers(0, 6, size=6)",
-         "    oob = np.setdiff1d(np.arange(6), np.unique(sample))",
-         "    print(f\"tree={seed} sample={sample.tolist()} oob={oob.tolist()}\")"
-        ]
-       },
-       "static_output": "tree=1 sample=[2, 3, 4, 5, 0, 0] oob=[1]\ntree=2 sample=[5, 1, 0, 1, 2, 4] oob=[3]\ntree=3 sample=[4, 0, 1, 1, 1, 4] oob=[2, 3, 5]\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-bagging-variance-reduction-intro",
-   "type": "markdown",
-   "source": "## 8.2 bagging이 분산을 줄이는 이유\n\n평균 분산 공식을 손으로 계산해 tree 수와 상관의 관계를 확인하고, 트리 확률을 평균해 판정과 분산을 함께 읽습니다."
-  },
-  {
-   "id": "ml-08-02-variance-formula",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "tree 수와 오류 상관의 분산을 계산합니다",
-   "implementations": [
+      "id": "nb-bootstrap-samples-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"데이터가 한 벌인데 어떻게 여러 개를 만드느냐\"에 대한 답은 하나가 아닙니다. 넷을 견주었습니다.\n\n| 후보 | 판단 |\n|---|---|\n| ① 표를 트리 수만큼 등분해 조각씩 학습합니다 | **버렸습니다.** 트리 하나가 전체의 1/T만 봅니다. 서로 달라지기는 하는데 각 트리가 너무 약해져서, 평균해도 원래 성능으로 못 돌아옵니다 |\n| ② 비복원으로 63%씩 뽑습니다(subsampling) | **부분적으로만 맞습니다.** pasting이라는 실제 기법이고 표가 아주 클 때 유리합니다. 다만 `RandomForestClassifier`의 `oob_score_`는 **복원추출을 전제로** 계산되므로 이 경로를 고르면 OOB 규약을 직접 정의해야 합니다 |\n| ③ 데이터는 그대로 두고 seed만 바꿔 트리를 학습합니다 | **버렸습니다.** 무작위성이 분기 선택에만 남아 트리들이 서로 너무 비슷해집니다. 10.2에서 볼 상관 바닥이 높게 굳습니다 |\n| ④ **복원추출 bootstrap**(택함) | 표본 크기는 n 그대로인데 구성이 트리마다 다르고, 안 뽑힌 행이 **공짜 검증 조각**(OOB)으로 남습니다 |\n\n④를 고르면서 같이 치르는 값을 적어 둡니다. 복원추출은 같은 행을 두 번 뽑을 수 있고, 두 번 뽑힌 행은 그 트리 안에서 **가중치 2를 가진 행**이 됩니다. 그래서 표본 하나만 놓고 보면 원본보다 편향돼 보이는 것이 정상입니다. 트리 하나를 잘 만드는 장치가 아니라 **여러 트리를 서로 다르게 만드는 장치**입니다.\n\n그리고 bootstrap이 **해결하지 않는 것**을 먼저 못박습니다. 뽑기는 행을 무작위로 고를 뿐이라, 같은 로트의 형제 행이 흩어지는 것도, 미래 시점 행이 과거 표본에 섞이는 것도 막지 못합니다. 그 두 가지는 뽑기 **이전**에 split이 처리해야 합니다."
+    },
     {
-     "stack": "python",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "for trees in (1, 5, 20):\n    values = []\n    for rho in (0.0, 0.25, 0.75):\n        variance = (1.0 / trees) * (1.0 + (trees - 1) * rho)\n        values.append(f\"rho={rho:.2f}:{variance:.4f}\")\n    print(f\"T={trees} \" + \" \".join(values))",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "for trees in (1, 5, 20):"
-        },
-        {
-         "id": "s2",
-         "answer": "    for rho in (0.0, 0.25, 0.75):"
-        },
-        {
-         "id": "s3",
-         "answer": "        variance = (1.0 / trees) * (1.0 + (trees - 1) * rho)"
-        },
-        {
-         "id": "s4",
-         "answer": "        values.append(f\"rho={rho:.2f}:{variance:.4f}\")"
-        },
-        {
-         "id": "s5",
-         "answer": "    print(f\"T={trees} \" + \" \".join(values))"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "for trees in (1, 5, 20):",
-         "    for rho in (0.0, 0.25, 0.75):",
-         "        variance = (1.0 / trees) * (1.0 + (trees - 1) * rho)",
-         "        values.append(f\"rho={rho:.2f}:{variance:.4f}\")",
-         "    print(f\"T={trees} \" + \" \".join(values))"
-        ]
-       },
-       "static_output": "T=1 rho=0.00:1.0000 rho=0.25:1.0000 rho=0.75:1.0000\nT=5 rho=0.00:0.2000 rho=0.25:0.4000 rho=0.75:0.8000\nT=20 rho=0.00:0.0500 rho=0.25:0.2875 rho=0.75:0.7625\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-08-02-soft-average",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "probability를 평균합니다",
-   "implementations": [
+      "id": "nb-bootstrap-samples-structure",
+      "type": "markdown",
+      "source": "### 구조 — 뽑기는 split **아래**에 있습니다\n\n이 절의 폴더에서 중요한 것은 파일 개수가 아니라 **표본을 뽑는 코드가 split보다 아래에 있는가**입니다.\n\n```text\nproject/\n├─ configs/sampling.yaml\n│     split:     {kind: group, key: lot_id, holdout: 0.25}\n│     bootstrap: {enabled: true, size: n, replace: true}\n│     seed:      {global: 20260731, per_tree: derived}\n├─ src/\n│   ├─ split.py                 # 로트·시간 경계를 먼저 자릅니다\n│   ├─ train.py                 # 뽑기는 여기서만 일어납니다(split 결과를 입력으로 받습니다)\n│   └─ checks/sampling_audit.py # 표본 인덱스가 train 인덱스 집합 안에 있는지 검사합니다\n├─ artifacts/2026-07-31/\n│   ├─ split_manifest.json       # 행 인덱스 · 로트 목록 · split hash\n│   └─ sampling_manifest.json    # seed · n_estimators · bootstrap 여부 · n_jobs · 라이브러리 버전\n└─ docs/decisions/\n    └─ bootstrap-sampling.md     # 이 절이 남기는 작업 기록. 뽑기가 split 아래라는 것도 여기 적힙니다\n```\n\n값이 지나는 순서입니다. 이 순서가 뒤집히면 오류 없이 점수만 올라갑니다.\n\n```text\nraw ──► group/time split ──► train 인덱스 ──► [트리마다] bootstrap ──► fit\n                 │                                    │\n                 │                                    └─ 안 뽑힌 행 = 그 트리의 OOB\n                 └─ 같은 로트를 train과 holdout에 나눠 담지 않습니다\n```\n\n`sampling_manifest.json`에 `n_jobs`까지 적는 이유가 있습니다. seed를 고정해도 스레드 수가 바뀌면 라이브러리에 따라 트리 배정 순서가 달라질 수 있어, 두 달 뒤 \"같은 코드인데 숫자가 다르다\"는 질문이 여기서 갈립니다."
+    },
     {
-     "stack": "numpy",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\ntree_probability = np.array([[0.1, 0.7, 0.8], [0.2, 0.6, 0.9], [0.3, 0.8, 0.7], [0.4, 0.5, 0.6]])\nmean_probability = tree_probability.mean(axis=0)\nprediction = (mean_probability >= 0.5).astype(int)\nprint(\"mean:\", [round(float(v), 2) for v in mean_probability])\nprint(\"class:\", prediction.tolist())\nprint(\"tree std:\", [round(float(v), 3) for v in tree_probability.std(axis=0)])",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "tree_probability = np.array([[0.1, 0.7, 0.8], [0.2, 0.6, 0.9], [0.3, 0.8, 0.7], [0.4, 0.5, 0.6]])"
-        },
-        {
-         "id": "s2",
-         "answer": "mean_probability = tree_probability.mean(axis=0)"
-        },
-        {
-         "id": "s3",
-         "answer": "prediction = (mean_probability >= 0.5).astype(int)"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"mean:\", [round(float(v), 2) for v in mean_probability])\nprint(\"class:\", prediction.tolist())\nprint(\"tree std:\", [round(float(v), 3) for v in tree_probability.std(axis=0)])"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "tree_probability = np.array([[0.1, 0.7, 0.8], [0.2, 0.6, 0.9], [0.3, 0.8, 0.7], [0.4, 0.5, 0.6]])",
-         "mean_probability = tree_probability.mean(axis=0)",
-         "prediction = (mean_probability >= 0.5).astype(int)",
-         "print(\"mean:\", [round(float(v), 2) for v in mean_probability])\nprint(\"class:\", prediction.tolist())\nprint(\"tree std:\", [round(float(v), 3) for v in tree_probability.std(axis=0)])"
-        ]
-       },
-       "static_output": "mean: [0.25, 0.65, 0.75]\nclass: [0, 1, 1]\ntree std: [0.112, 0.112, 0.112]\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-feature-subsampling-rf-intro",
-   "type": "markdown",
-   "source": "## 8.3 feature subsampling과 Random Forest\n\n후보 특징을 제한한 산림에서 각 tree가 고른 루트 특징과 tree 예측 상관을 sklearn으로 관찰합니다."
-  },
-  {
-   "id": "ml-08-03-root-features",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "각 tree의 루트 특징을 확인합니다",
-   "implementations": [
+      "id": "nb-bootstrap-samples-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — split과 뽑기의 순서를 문면에 박습니다\n\n앙상블 코드를 생성형 도구에 맡길 때 비워 두면 안 되는 칸은 **split과 뽑기의 순서**·**seed**·**그룹 키**입니다. 이 셋이 비면 돌아오는 코드는 거의 항상 전체 표에 바로 `resample`을 부르고, 그 코드는 오류 없이 잘 돕니다.\n\n```text\n부품 검사 로그로 bagging 학습 코드를 작성해 주세요.\n\n- 순서: group split(key=lot_id) -> train 인덱스 확정 -> 트리마다 bootstrap\n- bootstrap: 복원추출, 표본 크기 = train 행 수\n- seed: random_state 를 명시하고 n_jobs 도 함께 고정합니다\n- OOB: bootstrap=True 일 때만 사용합니다\n\n요구\n- 표본 인덱스가 train 인덱스 집합 안에 들어 있는지 단언을 넣어 주세요.\n- 트리별 OOB 인덱스를 출력해 서로 다르다는 것을 보이게 해 주세요.\n- seed·n_jobs·라이브러리 버전을 manifest 로 저장해 주세요.\n\n금지\n- split 전에 resample·bootstrap 을 호출하지 않습니다.\n- OOB 행 수를 36.8% 로 가정하고 단언하지 않습니다.\n- random_state 없이 추정기를 만들지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n이 절의 결정은 코드 한 줄로도, yaml 한 줄로도 보이지 않습니다. **두 호출의 위아래 관계**이기 때문입니다. 위 `configs/sampling.yaml`은 split이 무엇이고 bootstrap이 무엇인지 선언하지만, 둘 중 어느 것이 먼저 도는지는 선언하지 못합니다. 그 순서를 지키는 것은 파일이 아니라 다음에 `train.py`를 여는 사람이고, 그 사람은 점점 코딩 에이전트입니다. `docs/decisions/bootstrap-sampling.md`가 그 자리에 놓입니다. 다섯 항목 중 무게가 실리는 곳은 **상황**입니다 — 이 절에서 위험을 만드는 것은 알고리즘이 아니라 표의 생김새이기 때문입니다.\n\n```markdown\n# 부품 검사 산림의 표본 뽑기 — 2026-07-31\n\n## 상황\n- 검사 로그 한 벌. 실습 fixture 는 행 6개(인덱스 0~5)로 줄인 것이고 실제 표는 훨씬 큽니다.\n- **행 하나가 부품 하나가 아닙니다.** 같은 로트에서 나온 형제 부품이 여러 행을 차지하는데,\n  그 사실은 표에 열로 적혀 있지 않습니다. lot_id 를 붙여야 비로소 보입니다.\n- 소비처: 다음 주 설계 리뷰. 행 단위 명부를 화면 그대로 붙일 예정입니다.\n- **무엇을 하나의 그룹으로 볼 것인가는 이 표를 봐서는 정해지지 않습니다.** 로트인지 설비인지\n  작업조인지는 업무 소유자가 정하고 서명합니다. 이 문서는 그 서명 이후를 지킵니다.\n\n## 실험 과정\n1. 6행에 복원추출 1회 → sample [5, 3, 4, 5, 3, 4], 고유 행 3개, OOB 3행\n2. 같은 fixture · 같은 표본 크기에 seed 만 1·2·3 으로 바꿔 트리 세 그루의 OOB 를 대조\n3. 행마다 자기를 안 본 트리 수를 세어 (트리×행) 격자로 확인\n\n## 후보에 있던 것\n표를 트리 수만큼 등분 / 비복원 63% 뽑기(pasting) / 데이터 고정 + seed 만 변경 /\n복원추출 bootstrap\n\n## 고른 것과 그 이유\n- 복원추출 bootstrap. 표본 크기는 n 그대로인데 구성이 트리마다 달라지고, 안 뽑힌 행이\n  OOB 로 남아 10.4 의 평가가 그 위에 섭니다.\n- pasting 은 버린 것이 아니라 접어 둔 것입니다. 표가 아주 크면 그쪽이 낫고, 그때는\n  oob_score_ 를 쓸 수 없어 OOB 규약을 우리가 직접 정의해야 합니다.\n- 치르는 값: 같은 행이 두 번 뽑히면 그 트리 안에서 가중치 2인 행이 됩니다. 표본 하나만\n  놓고 보면 원본보다 편향돼 보이는 것이 정상입니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **뽑기 호출을 split 호출보다 위에 두지 않습니다.** 순서가 뒤집혀도 오류가 나지 않고\n  점수만 올라갑니다.\n- 로트 경계를 뽑기가 처리한다고 적지 않습니다. bootstrap 은 행을 무작위로 고를 뿐이라\n  형제 행이 흩어지는 것도 미래 행이 섞이는 것도 막지 못합니다. 그건 split 의 일입니다.\n- **36.8% 를 단언하지 않습니다.** 위 6행에서 OOB 는 3행이었습니다. artifact 에 기록할\n  값이지 통과 조건이 아닙니다.\n- bootstrap=False 로 두고 oob_score 를 요구하지 않습니다. 학습 자체가 멈춥니다.\n- random_state 와 함께 n_jobs 도 적습니다. seed 를 고정해도 스레드 수가 바뀌면 트리 배정\n  순서가 달라질 수 있고, 두 달 뒤 \"같은 코드인데 숫자가 다르다\"는 질문이 여기서 갈립니다.\n```\n\n상황 항목이 다섯 줄이나 되는 것이 이 문서의 모양입니다. 아래 셀들은 열을 아예 보지 않고 **어느 행이 뽑히는가**만 다루는데, 그 단순함이 위험한 곳도 정확히 거기입니다 — 행이 서로 독립이라는 가정이 표에 적혀 있지 않은 채로 코드에 들어옵니다. 마지막 줄을 읽은 사람은 `lot_id`가 코드에 없는 뽑기를 짜지 않습니다.\n\n이 문서가 대신하지 못하는 것도 분명합니다. **그룹의 정의 자체**는 여기서 정해지지 않습니다. 위 상황의 마지막 줄이 그 사실을 적어 둔 자리이고, 그 답은 설비를 아는 사람이 서명해야 나옵니다.\n\n**아래 셀** — 6행 fixture에서 복원추출 한 번을 그대로 펼쳐 `sample`·`counts`·`oob`를 찍고, 뽑힌 횟수가 0인 행에 `oob` 표시를 붙인 행 명부를 출력합니다.\n"
+    },
     {
-     "stack": "sklearn",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=180, n_features=6, n_informative=3,\n    n_redundant=1, random_state=4\n)\nforest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=1,\n    bootstrap=True, random_state=0, n_jobs=1\n)\nforest.fit(X, y)\nroots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]\nprint(\"root features:\", roots)\nprint(\"unique roots:\", sorted(set(roots)))\nprint(\"train accuracy:\", f\"{forest.score(X, y):.3f}\")",
-       "slots": [
+      "id": "ml-08-01-bootstrap",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "복원추출 한 번이 어느 행을 몇 번 뽑고 어느 행을 OOB로 남기는지 확인한다",
+      "implementations": [
         {
-         "id": "s1",
-         "answer": "X, y = make_classification(\n    n_samples=180, n_features=6, n_informative=3,\n    n_redundant=1, random_state=4\n)"
-        },
-        {
-         "id": "s2",
-         "answer": "forest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=1,\n    bootstrap=True, random_state=0, n_jobs=1\n)"
-        },
-        {
-         "id": "s3",
-         "answer": "forest.fit(X, y)"
-        },
-        {
-         "id": "s4",
-         "answer": "roots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]"
-        },
-        {
-         "id": "s5",
-         "answer": "print(\"unique roots:\", sorted(set(roots)))"
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\n\n# 검사 로그를 인덱스 0~5의 6행으로 줄인 fixture입니다. 트리 한 그루가 볼 표본을 만듭니다.\nrng = np.random.default_rng(7)\n# 복원추출입니다 — 같은 행이 두 번 뽑힐 수 있고, 그 대가로 한 번도 안 뽑히는 행이 생깁니다.\nsample = rng.integers(0, 6, size=6)\ncounts = np.bincount(sample, minlength=6)\n# counts가 0인 행이 이 트리의 OOB입니다. 떼어 둔 것이 아니라 남은 것입니다.\noob = np.where(counts == 0)[0]\nprint(\"sample:\", sample.tolist())\nprint(\"counts:\", counts.tolist())\nprint(\"oob:\", oob.tolist())\nprint(f\"sample size {sample.size}  unique rows {int((counts > 0).sum())}  oob rows {len(oob)}\")\n\n# 표본 칸 수는 6 그대로인데 고유 행만 줄었습니다 — 이 대비가 bootstrap의 핵심입니다.\nroster = pd.DataFrame({\"row\": range(6), \"count\": counts,\n                       \"role\": np.where(counts == 0, \"oob\", \"in-bag\")})\nprint(roster.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "rng = np.random.default_rng(7)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "sample = rng.integers(0, 6, size=6)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "counts = np.bincount(sample, minlength=6)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "oob = np.where(counts == 0)[0]"
+                },
+                {
+                  "id": "s5",
+                  "answer": "roster = pd.DataFrame({\"row\": range(6), \"count\": counts,\n                       \"role\": np.where(counts == 0, \"oob\", \"in-bag\")})"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "rng = np.random.default_rng(7)",
+                  "sample = rng.integers(0, 6, size=6)",
+                  "counts = np.bincount(sample, minlength=6)",
+                  "oob = np.where(counts == 0)[0]",
+                  "roster = pd.DataFrame({\"row\": range(6), \"count\": counts,\n                       \"role\": np.where(counts == 0, \"oob\", \"in-bag\")})"
+                ]
+              },
+              "static_output": "sample: [5, 3, 4, 5, 3, 4]\ncounts: [0, 0, 0, 2, 2, 2]\noob: [0, 1, 2]\nsample size 6  unique rows 3  oob rows 3\n row  count   role\n   0      0    oob\n   1      0    oob\n   2      0    oob\n   3      2 in-bag\n   4      2 in-bag\n   5      2 in-bag",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "sample: [5, 3, 4, 5, 3, 4]\ncounts: [0, 0, 0, 2, 2, 2]\noob: [0, 1, 2]\nsample size 6  unique rows 3  oob rows 3\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "row",
+                    "count",
+                    "role"
+                  ],
+                  "rows": [
+                    [
+                      0,
+                      0,
+                      "oob"
+                    ],
+                    [
+                      1,
+                      0,
+                      "oob"
+                    ],
+                    [
+                      2,
+                      0,
+                      "oob"
+                    ],
+                    [
+                      3,
+                      2,
+                      "in-bag"
+                    ],
+                    [
+                      4,
+                      2,
+                      "in-bag"
+                    ],
+                    [
+                      5,
+                      2,
+                      "in-bag"
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "int64",
+                    "object"
+                  ],
+                  "caption": "칸은 6개 그대로인데 in-bag 고유 행은 3개뿐입니다."
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "뽑힌 횟수가 0인 행이 이 트리의 OOB입니다."
+              ]
+            }
+          }
         }
-       ],
-       "block_split": {
-        "blocks": [
-         "X, y = make_classification(\n    n_samples=180, n_features=6, n_informative=3,\n    n_redundant=1, random_state=4\n)",
-         "forest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=1,\n    bootstrap=True, random_state=0, n_jobs=1\n)",
-         "forest.fit(X, y)",
-         "roots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]",
-         "print(\"unique roots:\", sorted(set(roots)))"
-        ]
-       },
-       "static_output": "root features: [2, 3, 3, 4, 3, 1]\nunique roots: [1, 2, 3, 4]\ntrain accuracy: 0.706\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-08-03-tree-correlation",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "후보 수와 tree 예측 상관을 비교합니다",
-   "implementations": [
+      ]
+    },
     {
-     "stack": "sklearn",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=240, n_features=8, n_informative=4,\n    n_redundant=2, flip_y=0.03, random_state=5\n)\nfor candidate_count in (1, None):\n    forest = RandomForestClassifier(\n        n_estimators=12, max_depth=3, max_features=candidate_count,\n        random_state=11, n_jobs=1\n    )\n    forest.fit(X, y)\n    tree_probability = np.vstack([\n        tree.predict_proba(X)[:, 1] for tree in forest.estimators_\n    ])\n    correlation = np.corrcoef(tree_probability)\n    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()\n    print(\n        f\"max_features={candidate_count} \"\n        f\"mean_tree_corr={mean_correlation:.3f} \"\n        f\"train_accuracy={forest.score(X, y):.3f}\"\n    )",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=4,\n    n_redundant=2, flip_y=0.03, random_state=5\n)"
-        },
-        {
-         "id": "s2",
-         "answer": "for candidate_count in (1, None):"
-        },
-        {
-         "id": "s3",
-         "answer": "    tree_probability = np.vstack([\n        tree.predict_proba(X)[:, 1] for tree in forest.estimators_\n    ])"
-        },
-        {
-         "id": "s4",
-         "answer": "    correlation = np.corrcoef(tree_probability)"
-        },
-        {
-         "id": "s5",
-         "answer": "    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=4,\n    n_redundant=2, flip_y=0.03, random_state=5\n)",
-         "for candidate_count in (1, None):",
-         "    tree_probability = np.vstack([\n        tree.predict_proba(X)[:, 1] for tree in forest.estimators_\n    ])",
-         "    correlation = np.corrcoef(tree_probability)",
-         "    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()"
-        ]
-       },
-       "static_output": "max_features=1 mean_tree_corr=0.407 train_accuracy=0.871\nmax_features=None mean_tree_corr=0.744 train_accuracy=0.892\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-oob-evaluation-tuning-intro",
-   "type": "markdown",
-   "source": "## 8.4 OOB 평가·나무 수·깊이 튜닝\n\nOOB 점수와 결정함수의 모양을 확인하고, tree 수·깊이 후보의 점수와 node 비용을 한 표로 비교합니다."
-  },
-  {
-   "id": "ml-08-04-oob-score",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "OOB 예측의 모양과 점수를 확인합니다",
-   "implementations": [
+      "id": "nb-bootstrap-samples-bridge",
+      "type": "markdown",
+      "source": "### 한 그루에서 세 그루로 넓힙니다\n\n위 셀에서 뽑기는 제 일을 했습니다 — 표본은 `[5, 3, 4, 5, 3, 4]`였고, 칸은 6개 그대로인데 **고유 행은 3개**뿐이었습니다. 3·4·5가 두 번씩 들어가고 0·1·2는 한 번도 안 뽑혀 `oob`가 됐습니다.\n\n여기서 숫자 하나를 정확히 해 둡니다. 행 하나가 한 번도 안 뽑힐 확률은 $(1 - 1/n)^n$이고, $n = 6$에서는 약 `0.335`입니다. 기대 OOB는 6행 중 약 2행인데 실제로는 3행이 남았습니다. 자주 인용되는 `36.8%`는 $n$이 커질 때 이 값이 수렴하는 극한이지, 표본 하나에 대한 보장이 아닙니다.\n\n다음 셀은 **같은 fixture·같은 표본 크기**를 쓰고 seed만 1·2·3으로 바꿉니다. 데이터도 코드도 그대로이므로, 달라지는 것이 있다면 그 원인은 seed 하나뿐입니다.\n\n**아래 셀** — 같은 6행 fixture에 seed 1·2·3만 바꿔 트리 세 그루의 표본과 OOB 집합을 찍고, 행마다 자기를 안 본 트리 수를 센 뒤 (트리×행) 격자 그림을 그립니다.\n"
+    },
     {
-     "stack": "sklearn",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=200, n_features=6, n_informative=4,\n    n_redundant=0, random_state=0\n)\nforest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=True, random_state=0, n_jobs=1\n)\nforest.fit(X, y)\nprint(\"train accuracy:\", f\"{forest.score(X, y):.3f}\")\nprint(\"oob accuracy:\", f\"{forest.oob_score_:.3f}\")\nprint(\"oob rows/classes:\", list(forest.oob_decision_function_.shape))",
-       "slots": [
+      "id": "ml-08-01-oob-sets",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "seed만 바꾼 트리 세 그루의 OOB 집합이 서로 다르다는 것을 격자로 확인한다",
+      "implementations": [
         {
-         "id": "s1",
-         "answer": "X, y = make_classification(\n    n_samples=200, n_features=6, n_informative=4,\n    n_redundant=0, random_state=0\n)"
-        },
-        {
-         "id": "s2",
-         "answer": "forest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=True, random_state=0, n_jobs=1\n)"
-        },
-        {
-         "id": "s3",
-         "answer": "forest.fit(X, y)"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"oob rows/classes:\", list(forest.oob_decision_function_.shape))"
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\n\nrows = 6\n# 트리 세 그루입니다. 데이터도 표본 크기도 같고 다른 것은 seed 하나뿐입니다.\nmembership = np.zeros((3, rows), dtype=int)\nfor position, seed in enumerate((1, 2, 3)):\n    sample = np.random.default_rng(seed).integers(0, rows, size=rows)\n    membership[position] = np.bincount(sample, minlength=rows)\n    oob = np.setdiff1d(np.arange(rows), np.unique(sample))\n    print(f\"tree={seed} sample={sample.tolist()} oob={oob.tolist()}\")\n\n# 행마다 자기를 안 본 트리 수가 다릅니다 — OOB 평균에 참여하는 트리 수가 행마다 다른 이유입니다.\noob_trees = (membership == 0).sum(axis=0)\nprint(\"oob tree count per row:\", oob_trees.tolist())\n\nfig, ax = plt.subplots(figsize=(6.4, 2.4))\nax.imshow(membership, cmap=\"Blues\", vmin=0, vmax=3, aspect=\"auto\")\nfor t in range(3):\n    for r in range(rows):\n        ax.text(r, t, membership[t, r], ha=\"center\", va=\"center\")\nax.set_xticks(range(rows))\nax.set_xlabel(\"row index\")\nax.set_yticks(range(3))\nax.set_yticklabels([\"tree seed=1\", \"tree seed=2\", \"tree seed=3\"])\nax.set_title(\"in-bag count per (tree, row) — 0 means OOB\")\nplt.tight_layout()\nplt.show()",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "for position, seed in enumerate((1, 2, 3)):"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    sample = np.random.default_rng(seed).integers(0, rows, size=rows)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    oob = np.setdiff1d(np.arange(rows), np.unique(sample))"
+                },
+                {
+                  "id": "s4",
+                  "answer": "oob_trees = (membership == 0).sum(axis=0)"
+                },
+                {
+                  "id": "s5",
+                  "answer": "ax.imshow(membership, cmap=\"Blues\", vmin=0, vmax=3, aspect=\"auto\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "for position, seed in enumerate((1, 2, 3)):",
+                  "    sample = np.random.default_rng(seed).integers(0, rows, size=rows)",
+                  "    oob = np.setdiff1d(np.arange(rows), np.unique(sample))",
+                  "oob_trees = (membership == 0).sum(axis=0)",
+                  "ax.imshow(membership, cmap=\"Blues\", vmin=0, vmax=3, aspect=\"auto\")"
+                ]
+              },
+              "static_output": "tree=1 sample=[2, 3, 4, 5, 0, 0] oob=[1]\ntree=2 sample=[5, 1, 0, 1, 2, 4] oob=[3]\ntree=3 sample=[4, 0, 1, 1, 1, 4] oob=[2, 3, 5]\noob tree count per row: [0, 1, 1, 2, 0, 1]\n[matplotlib figure] 세로 세 줄(tree seed=1·2·3)·가로 여섯 칸(row index 0~5)의 파란 격자입니다. 칸마다 그 트리가 그 행을 뽑은 횟수가 숫자로 적혀 있고, 0인 칸이 가장 옅어 OOB 자리로 읽힙니다. seed=3 줄은 0이 세 칸(2·3·5)이고 row 1 칸은 3입니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "tree=1 sample=[2, 3, 4, 5, 0, 0] oob=[1]\ntree=2 sample=[5, 1, 0, 1, 2, 4] oob=[3]\ntree=3 sample=[4, 0, 1, 1, 1, 4] oob=[2, 3, 5]\noob tree count per row: [0, 1, 1, 2, 0, 1]\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-08-01-oob-sets/numpy-1.webp",
+                  "alt": "트리 세 그루와 행 여섯 개의 격자로, 각 칸에 그 트리가 그 행을 뽑은 횟수가 적혀 있습니다. 0인 칸이 그 트리의 OOB입니다.",
+                  "width": 1280,
+                  "height": 480,
+                  "source": "src/ml-08-01-oob-sets.py",
+                  "caption": "seed만 바꿨는데 0인 칸의 위치가 줄마다 다릅니다."
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "데이터도 표본 크기도 같고, 바뀌는 것은 seed 하나뿐입니다."
+              ]
+            }
+          }
         }
-       ],
-       "block_split": {
-        "blocks": [
-         "X, y = make_classification(\n    n_samples=200, n_features=6, n_informative=4,\n    n_redundant=0, random_state=0\n)",
-         "forest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=True, random_state=0, n_jobs=1\n)",
-         "forest.fit(X, y)",
-         "print(\"oob rows/classes:\", list(forest.oob_decision_function_.shape))"
-        ]
-       },
-       "static_output": "train accuracy: 0.925\noob accuracy: 0.790\noob rows/classes: [200, 2]\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-08-04-capacity-table",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "tree 수와 깊이의 점수·node 비용을 비교합니다",
-   "implementations": [
+      ]
+    },
     {
-     "stack": "sklearn",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=240, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)\nfor tree_count, depth in ((40, 3), (80, 3), (80, None)):\n    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        oob_score=True, random_state=2, n_jobs=1\n    )\n    forest.fit(X, y)\n    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    print(\n        f\"trees={tree_count} depth={str(depth):>4} \"\n        f\"oob={forest.oob_score_:.3f} nodes={nodes}\"\n    )",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)"
-        },
-        {
-         "id": "s2",
-         "answer": "for tree_count, depth in ((40, 3), (80, 3), (80, None)):"
-        },
-        {
-         "id": "s3",
-         "answer": "    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        oob_score=True, random_state=2, n_jobs=1\n    )"
-        },
-        {
-         "id": "s4",
-         "answer": "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)"
-        },
-        {
-         "id": "s5",
-         "answer": "    print(\n        f\"trees={tree_count} depth={str(depth):>4} \"\n        f\"oob={forest.oob_score_:.3f} nodes={nodes}\"\n    )"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)",
-         "for tree_count, depth in ((40, 3), (80, 3), (80, None)):",
-         "    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        oob_score=True, random_state=2, n_jobs=1\n    )",
-         "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)",
-         "    print(\n        f\"trees={tree_count} depth={str(depth):>4} \"\n        f\"oob={forest.oob_score_:.3f} nodes={nodes}\"\n    )"
-        ]
-       },
-       "static_output": "trees=40 depth=   3 oob=0.783 nodes=548\ntrees=80 depth=   3 oob=0.817 nodes=1102\ntrees=80 depth=None oob=0.858 nodes=5484\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-error-correlation-importance-intro",
-   "type": "markdown",
-   "source": "## 8.5 오류 상관·permutation importance·해석\n\ntrain 기반 MDI와 held-out permutation importance를 나란히 계산해 두 중요도가 어떻게 갈라지는지 봅니다."
-  },
-  {
-   "id": "ml-08-05-mdi",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "MDI가 부여한 train 기반 중요도를 읽습니다",
-   "implementations": [
+      "id": "nb-bootstrap-samples-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**첫 셀에서 위험을 지는 줄은 `sample = rng.integers(0, 6, size=6)` 한 줄입니다.** 볼 것은 인자 셋이 전부 같은 출처에서 나왔는가입니다. 첫 `6`은 뽑을 수 있는 행의 범위이고, `size=6`은 표본 칸 수입니다. 이 둘이 어긋나면 표본 크기가 n이 아니게 되고, 그 순간 뒤에 나오는 OOB 비율 이야기가 전부 다른 값이 됩니다. 그리고 이 `6`은 **train 인덱스의 개수**여야 합니다 — 실제 코드에서 여기에 `len(df)`가 들어가면 split 위쪽 행까지 뽑기 대상이 되고, 그때도 셀은 조용히 잘 돕니다.\n\n다음 줄 `oob = np.where(counts == 0)[0]`도 함께 봅니다. **OOB는 떼어 둔 조각이 아니라 `counts`가 0인 행**이라는 정의가 이 한 줄에 들어 있습니다. 여기에 인덱스를 미리 잘라 넘기는 코드가 들어오면 이름만 OOB인 holdout이 됩니다.\n\n**출력에서 잘 끝났음을 말해 주는 줄은 `sample size 6  unique rows 3  oob rows 3`입니다.** 앞의 `6`과 뒤의 `3`이 **같은 줄에서 갈리는 것**이 복원추출이 일어났다는 증거입니다. 칸은 6개 그대로인데 서로 다른 행은 3개뿐이라는 뜻이고, 만약 여기서 두 숫자가 `6`과 `6`으로 같다면 뽑기가 비복원으로 바뀐 것입니다. 그때도 명부 표는 똑같은 모양으로 찍히고 `role` 열만 전부 `in-bag`이 됩니다.\n\n`counts: [0, 0, 0, 2, 2, 2]`는 두 번 뽑힌 행이 실제로 있다는 사실을 보여 줍니다. 3·4·5는 그 트리 안에서 가중치 2를 가진 행이 됐습니다.\n\n**둘째 셀에서 위험을 지는 줄은 `sample = np.random.default_rng(seed).integers(0, rows, size=rows)`의 `seed` 자리입니다.** 이 루프에서 바뀌는 것은 `seed` 하나뿐이어야 합니다. `rows`나 `size`가 함께 바뀌면 세 줄이 비교 가능한 줄이 아니게 되고, 그런데도 출력은 세 줄이 나란히 찍혀 비교한 것처럼 보입니다.\n\n**출력에서 볼 것은 `oob tree count per row: [0, 1, 1, 2, 0, 1]`입니다.** 여기서 눈에 담을 값은 첫 칸과 다섯째 칸의 `0`입니다. row 0과 row 4는 **세 트리가 모두 학습에 쓴 행**이라, 이 산림 안에서는 그 행을 평가해 줄 트리가 하나도 없습니다. 위 세 줄의 `oob=[1]`·`oob=[3]`·`oob=[2, 3, 5]`가 서로 다른 집합인 것이 seed만으로 표본이 갈렸다는 증거이고, 이 `0` 두 칸이 10.4에서 OOB 점수를 읽을 때 조심해야 할 이유입니다. 행마다 평균에 참여하는 트리 수가 다르고, 어떤 행은 0입니다.\n\n이 절에는 조정할 하이퍼파라미터가 없는데, 두 숫자의 성격은 서로 다릅니다. 첫 셀의 `size=6`은 키워도 안전합니다 — 20으로 두면 unique rows가 14, 100으로 두면 65가 되어 명부만 길어지고 이 셀이 세우려는 정의(`sample size`와 `unique rows`가 같은 줄에서 갈리는 것)는 한 글자도 달라지지 않습니다. 둘째 셀의 트리 세 그루는 다릅니다. 열 그루로 늘리면 `oob tree count per row`가 `[5, 5, 5, 4, 2, 2]`가 되어 **0인 칸이 두 개에서 하나도 남지 않습니다.** 그 두 칸이 이 셀이 화면에 남기려던 사실 그 자체이므로, 여기서 숫자를 키우는 것은 인자를 조정하는 일이 아니라 보여 주려던 것을 지우는 일입니다. 조정할 값이 아니라 셀 수 있게 고정해 둔 값입니다. (재현 `outputs/tuning/_excluded-sections.py`)\n"
+    },
     {
-     "stack": "sklearn",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)\nforest = RandomForestClassifier(\n    n_estimators=120, max_depth=None, random_state=0, n_jobs=1\n)\nforest.fit(X_train, y_train)\nfor name, value in sorted(\n    zip(names, forest.feature_importances_),\n    key=lambda pair: pair[1], reverse=True\n):\n    print(f\"{name}: {value:.3f}\")\nprint(\"heldout accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)"
-        },
-        {
-         "id": "s2",
-         "answer": "noise_id = rng.permutation(np.arange(X.shape[0]))"
-        },
-        {
-         "id": "s3",
-         "answer": "X_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)"
-        },
-        {
-         "id": "s4",
-         "answer": "forest.fit(X_train, y_train)"
-        },
-        {
-         "id": "s5",
-         "answer": "for name, value in sorted(\n    zip(names, forest.feature_importances_),\n    key=lambda pair: pair[1], reverse=True\n):"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)",
-         "noise_id = rng.permutation(np.arange(X.shape[0]))",
-         "X_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)",
-         "forest.fit(X_train, y_train)",
-         "for name, value in sorted(\n    zip(names, forest.feature_importances_),\n    key=lambda pair: pair[1], reverse=True\n):"
-        ]
-       },
-       "static_output": "signal_1: 0.580\nsignal_0: 0.205\nnoise_1: 0.073\nnoise_0: 0.072\nrandom_id: 0.071\nheldout accuracy: 0.879\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-08-05-permutation",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "held-out permutation importance를 계산합니다",
-   "implementations": [
+      "id": "nb-bootstrap-samples-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| split보다 뽑기가 먼저 | `X_res, y_res = resample(X, y)` 다음 줄에 `train_test_split(X_res, y_res)` | **오류가 없습니다.** 같은 원본 행이 train과 holdout 양쪽에 들어가 점수만 올라갑니다 |\n| 그룹을 보지 않는 뽑기 | `rng.integers(0, len(df), size=len(df))` — `lot_id`가 코드 어디에도 없습니다 | 같은 로트의 형제 행이 in-bag과 OOB로 갈려 OOB가 낙관적으로 나옵니다 |\n| seed 미고정 | `RandomForestClassifier(n_estimators=200)` — `random_state` 없음 | 같은 코드가 매번 다른 표본을 만들어 어제 숫자를 재현할 수 없습니다 |\n| 36.8%를 보장으로 단언 | `assert len(oob) == round(0.368 * n)` | 위 셀의 6행 fixture에서 OOB가 3행이라 **바로 실패합니다**. 기대값이지 보장이 아닙니다 |\n| bootstrap을 끄고 OOB 요구 | `RandomForestClassifier(bootstrap=False, oob_score=True)` | `ValueError: Out of bag estimation only available if bootstrap=True` — 학습 자체가 멈춥니다 |\n\n넷째 줄은 이 절의 출력이 바로 보여 줍니다. 6행에서 OOB가 3행 나왔으니 `0.368 × 6 ≈ 2`를 기대한 단언은 실패합니다. 비율은 **행 수가 많아질수록** 그 값에 가까워지는 성질이지, 표본 하나에 대한 약속이 아닙니다.\n"
+    },
     {
-     "stack": "sklearn",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)\nforest = RandomForestClassifier(\n    n_estimators=120, max_depth=None, random_state=0, n_jobs=1\n)\nforest.fit(X_train, y_train)\nresult = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nfor name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):\n    print(f\"{name}: {value:.3f}\")\nprint(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)"
-        },
-        {
-         "id": "s2",
-         "answer": "forest.fit(X_train, y_train)"
-        },
-        {
-         "id": "s3",
-         "answer": "result = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)"
-        },
-        {
-         "id": "s4",
-         "answer": "for name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):"
-        },
-        {
-         "id": "s5",
-         "answer": "print(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)",
-         "forest.fit(X_train, y_train)",
-         "result = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
-         "for name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):",
-         "print(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")"
-        ]
-       },
-       "static_output": "signal_1: 0.359\nsignal_0: 0.072\nrandom_id: 0.006\nnoise_1: -0.001\nnoise_0: -0.003\nbaseline accuracy: 0.879\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-forest-model-review-intro",
-   "type": "markdown",
-   "source": "## 8.6 산림 모델 심의 — 성능·지연·메모리\n\ncompact와 large 산림 후보의 정확도·구조 비용을 비교하고, serving fixture로 입력·출력 계약값을 확인합니다."
-  },
-  {
-   "id": "ml-08-06-capacity-review",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "compact와 large 후보의 정확도·구조 비용을 비교합니다",
-   "implementations": [
+      "id": "nb-bagging-variance-reduction-intro",
+      "type": "markdown",
+      "source": "## 10.2 실습 — \"분산이 줄었다\"를 숫자로 만듭니다\n\n### 상황 — 트리를 300개까지 늘렸는데 좋아지지 않습니다\n\n10.1의 결정대로 트리를 여러 그루 만들어 평균했더니 판정 흔들림이 줄었습니다. 그래서 트리를 100개, 200개, 300개로 계속 늘렸는데 어느 지점부터 점수가 거의 그대로입니다. 학습 시간과 모델 파일 크기만 늘었습니다. 회의에서 나온 질문은 \"얼마나 더 늘리면 되느냐\"였는데, 이 절이 답하려는 것은 그 질문이 아니라 **왜 어느 선에서 멈추는가**입니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 실습 fixture ① | 데이터가 **없습니다**. 트리 수 $T$와 오류 상관 $\\rho$만 넣는 공식 계산입니다 |\n| 실습 fixture ② | 트리 4그루가 요청 3건에 준 **클래스 1 확률** 표(4×3). 학습은 하지 않습니다 |\n| 정규화 | 개별 트리 한 그루의 분산을 1로 놓습니다. 절대 크기가 아니라 줄어드는 모양을 봅니다 |\n| 배포본 | 트리 120그루 · 소프트 평균(`predict_proba`) |\n\n**요청** — \"트리를 늘려서 얻는 것이 어디서 멈추는지 **공식으로** 보여 주세요. 그리고 최종 판정을 다수결로 내는 것과 확률을 평균해서 내는 것이 실제로 다른 답을 주는 경우가 있는지, 같은 표에서 확인할 수 있게 해 주세요.\""
+    },
     {
-     "stack": "sklearn",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=300, n_features=10, n_informative=6,\n    n_redundant=2, random_state=12\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=4\n)\nfor label, tree_count, depth in (\n    (\"compact\", 30, 4),\n    (\"large\", 120, None),\n):\n    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        random_state=3, n_jobs=1\n    )\n    forest.fit(X_train, y_train)\n    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    max_seen = max(int(tree.tree_.max_depth) for tree in forest.estimators_)\n    print(\n        f\"{label}: accuracy={forest.score(X_test, y_test):.3f} \"\n        f\"trees={tree_count} nodes={nodes} max_depth={max_seen}\"\n    )",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "X, y = make_classification(\n    n_samples=300, n_features=10, n_informative=6,\n    n_redundant=2, random_state=12\n)"
-        },
-        {
-         "id": "s2",
-         "answer": "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=4\n)"
-        },
-        {
-         "id": "s3",
-         "answer": "for label, tree_count, depth in (\n    (\"compact\", 30, 4),\n    (\"large\", 120, None),\n):"
-        },
-        {
-         "id": "s4",
-         "answer": "forest.fit(X_train, y_train)"
-        },
-        {
-         "id": "s5",
-         "answer": "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    max_seen = max(int(tree.tree_.max_depth) for tree in forest.estimators_)"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "X, y = make_classification(\n    n_samples=300, n_features=10, n_informative=6,\n    n_redundant=2, random_state=12\n)",
-         "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=4\n)",
-         "for label, tree_count, depth in (\n    (\"compact\", 30, 4),\n    (\"large\", 120, None),\n):",
-         "forest.fit(X_train, y_train)",
-         "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    max_seen = max(int(tree.tree_.max_depth) for tree in forest.estimators_)"
-        ]
-       },
-       "static_output": "compact: accuracy=0.844 trees=30 nodes=660 max_depth=4\nlarge: accuracy=0.867 trees=120 nodes=5838 max_depth=11\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-08-06-serving-contract",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "serving fixture로 입력·출력 계약을 확인합니다",
-   "implementations": [
+      "id": "nb-bagging-variance-reduction-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"분산이 줄었다\"를 확인하는 방법은 여럿이고, 실무에서 실제로 갈립니다.\n\n| 후보 | 판단 |\n|---|---|\n| ① 트리 수를 늘리며 검증 점수만 봅니다 | **부분적으로만 맞습니다.** 실제로 제일 먼저 하는 일이고 필요합니다. 다만 점수가 평평해진 이유가 **상관 바닥** 때문인지 **데이터가 부족해서**인지 구분해 주지 못합니다 |\n| ② $1/T$ 공식만 씁니다 | **버렸습니다.** 트리들이 독립일 때만 성립합니다. 같은 표에서 뽑은 트리들은 독립이 아니고, 이 식은 트리를 늘리면 분산이 0까지 간다고 말합니다 — 실제로는 그렇지 않습니다 |\n| ③ seed를 바꿔 여러 번 학습해 예측 분산을 실측합니다 | **버리지 않고 이 절 안에서 한 번 재고 끝냅니다.** 가장 정직한 증거지만 학습을 여러 번 돌려야 해서 매 회의마다 하기는 어렵습니다. 값은 아래 프롬프트 절에 실측으로 적어 두었습니다 |\n| ④ **$\\rho$가 들어간 공식으로 바닥을 먼저 읽습니다**(택함) | 트리 수로 내릴 수 있는 구간과 내릴 수 없는 바닥이 한 화면에서 갈립니다. 대신 $\\rho$는 실제로 측정해야 하는 값이라, 이 공식만으로 끝나지 않습니다 |\n\n④가 말하는 것은 간단합니다. 평균의 분산은 $\\frac{1}{T}\\left[1 + (T-1)\\rho\\right]$이고, $T$를 키우면 앞 항만 0으로 가고 $\\rho$는 그대로 남습니다. 그래서 **트리를 늘려서 살 수 있는 것은 $1-\\rho$만큼**이고, 나머지는 10.3의 열 무작위화처럼 상관 자체를 낮추는 장치로만 줄어듭니다.\n\n최종 판정을 어떻게 낼지도 여기서 갈립니다. 다수결(hard vote)은 트리마다 먼저 자르고 표를 세고, 소프트 평균은 확률을 먼저 평균하고 마지막에 한 번만 자릅니다. **다수결은 \"간신히 넘었다\"와 \"확실히 넘었다\"를 같은 한 표로 셉니다.** 확률 열을 쓰는 화면이 있다면 소프트 평균이 맞고, 확률을 그대로 노출하지 않는 화면이라도 임계값 조정 여지를 남기려면 소프트 평균이 유리합니다."
+    },
     {
-     "stack": "sklearn",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=1, random_state=21\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nforest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)\nforest.fit(X_train, y_train)\nfixture = X_test[:8]\nprobability = forest.predict_proba(fixture)[:, 1]\nprint(\"contract features:\", forest.n_features_in_)\nprint(\"probability mean:\", f\"{probability.mean():.3f}\")\nprint(\"positive at 0.50:\", int((probability >= 0.50).sum()))\nprint(\"total nodes:\", sum(\n    int(tree.tree_.node_count) for tree in forest.estimators_\n))",
-       "slots": [
+      "id": "nb-bagging-variance-reduction-structure",
+      "type": "markdown",
+      "source": "### 구조 — 트리 수는 설정 파일이 아니라 예산표에서 나옵니다\n\n이 절의 폴더에서 특별한 것은 **트리 수를 정하는 근거 파일이 따로 있다**는 점입니다. 코드 안의 기본값은 근거를 남기지 않습니다.\n\n```text\nproject/\n├─ configs/ensemble.yaml\n│     n_estimators: 120           # 아래 리포트의 plateau 지점에서 가져옵니다\n│     aggregation: soft           # soft | hard — 이 줄이 판정 방식입니다\n│     random_state: 20260731\n├─ reports/\n│   ├─ tree_curve.csv             # T별 점수 · 학습 시간 · 총 node 수\n│   └─ variance_evidence.json     # seed 반복 예측 분산(단일 트리 vs 산림)\n└─ src/\n    └─ aggregate.py               # 확률 평균과 임계값 적용을 한 곳에 둡니다\n```\n\n`checks/` 아래에 이 절의 검사 파일이 없는 것은 빠뜨린 것이 아닙니다. 이 절에서 반복되는 것은 검사가 아니라 **예산 절충**이고, 절충에 쓸 숫자는 한 번 재서 `variance_evidence.json`에 남기면 됩니다. 그 판단의 근거는 아래 프롬프트 절에 적었습니다.\n\n집계 방식이 코드 여러 곳에 흩어지면 조용한 사고가 납니다.\n\n```text\n트리별 predict_proba ──► 평균 ──► 임계값 ──► 판정\n                          │         │\n                          │         └─ 자르는 자리는 여기 한 곳뿐입니다\n                          └─ 트리마다 미리 자르면(hard vote) 확률 정보가 여기서 사라집니다\n```\n\n`variance_evidence.json`을 리포트에 두는 이유는 하나입니다. \"분산이 줄었습니다\"는 문장은 회의록에는 남지만 재현되지 않습니다. 같은 fixture에서 seed를 바꿔 잰 숫자는 재현됩니다."
+    },
+    {
+      "id": "nb-bagging-variance-reduction-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 집계 방식과 트리 수의 근거를 문면에 박습니다\n\n앙상블 구성을 맡길 때 비면 안 되는 칸은 **집계 방식**·**트리 수의 근거**·**비용 예산**입니다. 이 셋이 비면 돌아오는 코드는 `n_estimators`를 임의의 큰 수로 적어 두고 \"많을수록 좋습니다\"라는 주석을 답니다.\n\n```text\n불량 판정 산림의 집계와 트리 수를 정하는 코드를 작성해 주세요.\n\n- 집계: soft (predict_proba 평균). 임계값은 집계 뒤 한 번만 적용합니다.\n- 트리 수: 후보 [40, 80, 120, 200, 300] 을 모두 재고 표로 남깁니다.\n- 함께 잴 것: 점수 · 학습 시간 · 총 node 수\n- seed: random_state 와 n_jobs 를 고정합니다.\n\n요구\n- 트리 수별 결과를 CSV 로 남기고, 어느 지점에서 평평해지는지 표로 보이게 해 주세요.\n- 단일 트리 baseline 을 같은 split 에서 함께 재 주세요.\n\n금지\n- 측정하지 않은 점수·시간·메모리 수치를 채워 넣지 않습니다.\n- 트리마다 임계값을 적용한 뒤 표를 세지 않습니다(soft 를 요구했습니다).\n- \"분산이 줄었다\" 를 측정치 없이 결론으로 적지 않습니다.\n```\n\n### 작업 기록은 이 단계에 만들지 않습니다\n\n이 절이 남기는 결정은 둘입니다 — **집계를 soft로 한다**와 **트리를 120에서 멈춘다**. 그런데 둘 다 이미 적힐 자리가 정해져 있습니다. 위 구조의 `configs/ensemble.yaml`에서 `aggregation: soft` 한 줄이 첫째를 들고 있고, 둘째의 근거인 plateau 지점은 `reports/tree_curve.csv`가 줄마다 들고 있습니다. 같은 내용을 `.md`에 한 번 더 옮겨 적으면, 다음 분기에 트리 수를 200으로 올린 사람은 yaml만 고치고 `.md`는 그대로 둡니다. 그날부터 저장소에는 서로 다른 두 답이 있고, 코딩 에이전트는 둘 중 어느 쪽이 정본인지 알 방법이 없습니다. 위 구조 그림에 `docs/` 경로가 없는 것은 빠뜨린 것이 아닙니다.\n\n남길 것이 하나 있기는 한데, 그것도 문서가 아니라 **숫자**입니다. \"분산이 줄었습니다\"는 문장은 회의록에는 남지만 재현되지 않습니다. 그래서 이 절은 아래 함수를 한 번 돌려 세 줄을 얻고 `reports/variance_evidence.json`에 넣습니다.\n\n```python\n# seed만 바꿔 여러 번 학습하고, 같은 행에 대한 예측이 얼마나 흔들리는지 잽니다.\nimport numpy as np\n\n\ndef variance_evidence(build, X_train, y_train, X_eval, seeds=range(20)):\n    runs = np.vstack([build(seed).fit(X_train, y_train).predict_proba(X_eval)[:, 1]\n                      for seed in seeds])\n    return float(runs.std(axis=0).mean())\n```\n\n리포트에서 \"분산이 줄었습니다\"라고 쓸 때 이 파일을 인용하면 그만이고, **인용할 파일이 없으면 그 문장을 쓰지 않습니다.** 실측 세 줄은 이 절 마지막 실수 표 아래에 그대로 실어 두었습니다.\n\n한 가지는 여기서 정하지 못해 미룹니다. **후보표에 견줄 대상이 실려 있는가**는 이 절이 답할 수 없습니다. 위 두 셀에는 학습하는 추정기가 없어서 — 첫 셀은 데이터 없는 공식이고 둘째 셀은 이미 만들어진 확률 표입니다 — 후보표라는 것 자체가 없기 때문입니다. 그 규율은 후보표를 처음 만드는 10.3의 기록이 받습니다.\n\n**아래 셀** — 데이터 없이 평균의 분산 공식 $\\frac{1}{T}[1 + (T-1)\\rho]$만 계산해 $T$ 다섯 값 × $\\rho$ 세 값의 표를 찍고, $T$를 1~25로 늘린 곡선 세 개와 각 $\\rho$ 높이의 회색 점선을 함께 그립니다.\n"
+    },
+    {
+      "id": "ml-08-02-variance-formula",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "평균의 분산 공식에서 트리 수로 내릴 수 있는 구간과 상관이 만드는 바닥을 구분한다",
+      "implementations": [
         {
-         "id": "s1",
-         "answer": "X, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=1, random_state=21\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)"
-        },
-        {
-         "id": "s2",
-         "answer": "forest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)"
-        },
-        {
-         "id": "s3",
-         "answer": "fixture = X_test[:8]"
-        },
-        {
-         "id": "s4",
-         "answer": "probability = forest.predict_proba(fixture)[:, 1]"
-        },
-        {
-         "id": "s5",
-         "answer": "print(\"contract features:\", forest.n_features_in_)"
-        },
-        {
-         "id": "s6",
-         "answer": "print(\"total nodes:\", sum(\n    int(tree.tree_.node_count) for tree in forest.estimators_\n))"
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import matplotlib.pyplot as plt\nimport pandas as pd\n\n# 개별 트리의 분산을 1로 놓은 정규화 값입니다. 절대 크기가 아니라 줄어드는 모양을 봅니다.\ndef averaged_variance(trees, rho):\n    return (1.0 / trees) * (1.0 + (trees - 1) * rho)\n\ntree_counts = [1, 2, 5, 10, 20]\ncorrelations = (0.0, 0.25, 0.75)\ntable = pd.DataFrame(\n    {f\"rho={rho:.2f}\": [averaged_variance(t, rho) for t in tree_counts] for rho in correlations},\n    index=[f\"T={t}\" for t in tree_counts],\n).round(4)\nprint(table.to_string())\n# T를 키우면 (1-rho)/T 항만 0으로 가고 rho는 남습니다 — 트리 수로 못 내리는 바닥입니다.\nprint(\"floor as T grows:\", [f\"{rho:.2f}\" for rho in correlations])\n\nfig, ax = plt.subplots(figsize=(6.4, 3.2))\ncurve_range = range(1, 26)\nfor rho in correlations:\n    ax.plot(list(curve_range), [averaged_variance(t, rho) for t in curve_range],\n            marker=\"\", label=f\"rho={rho:.2f}\")\n    ax.axhline(rho, linestyle=\"--\", linewidth=0.8, color=\"gray\")\nax.set_xlabel(\"number of trees (T)\")\nax.set_ylabel(\"variance of the average\")\nax.set_ylim(0, 1.05)\nax.legend(loc=\"upper right\")\nplt.tight_layout()\nplt.show()",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    return (1.0 / trees) * (1.0 + (trees - 1) * rho)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "tree_counts = [1, 2, 5, 10, 20]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    {f\"rho={rho:.2f}\": [averaged_variance(t, rho) for t in tree_counts] for rho in correlations},"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"floor as T grows:\", [f\"{rho:.2f}\" for rho in correlations])"
+                },
+                {
+                  "id": "s5",
+                  "answer": "    ax.axhline(rho, linestyle=\"--\", linewidth=0.8, color=\"gray\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    return (1.0 / trees) * (1.0 + (trees - 1) * rho)",
+                  "tree_counts = [1, 2, 5, 10, 20]",
+                  "    {f\"rho={rho:.2f}\": [averaged_variance(t, rho) for t in tree_counts] for rho in correlations},",
+                  "print(\"floor as T grows:\", [f\"{rho:.2f}\" for rho in correlations])",
+                  "    ax.axhline(rho, linestyle=\"--\", linewidth=0.8, color=\"gray\")"
+                ]
+              },
+              "static_output": "      rho=0.00  rho=0.25  rho=0.75\nT=1       1.00    1.0000    1.0000\nT=2       0.50    0.6250    0.8750\nT=5       0.20    0.4000    0.8000\nT=10      0.10    0.3250    0.7750\nT=20      0.05    0.2875    0.7625\nfloor as T grows: ['0.00', '0.25', '0.75']\n[matplotlib figure] 가로축이 트리 수 1~25, 세로축이 평균의 분산인 곡선 세 개입니다. rho=0.00 곡선만 바닥까지 내려가고, rho=0.25·0.75 곡선은 각각 0.25·0.75 자리의 회색 점선 위에서 평평해집니다.",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "rho=0.00",
+                    "rho=0.25",
+                    "rho=0.75"
+                  ],
+                  "rows": [
+                    [
+                      "1.00",
+                      "1.0000",
+                      "1.0000"
+                    ],
+                    [
+                      "0.50",
+                      "0.6250",
+                      "0.8750"
+                    ],
+                    [
+                      "0.20",
+                      "0.4000",
+                      "0.8000"
+                    ],
+                    [
+                      "0.10",
+                      "0.3250",
+                      "0.7750"
+                    ],
+                    [
+                      "0.05",
+                      "0.2875",
+                      "0.7625"
+                    ]
+                  ],
+                  "index": [
+                    "T=1",
+                    "T=2",
+                    "T=5",
+                    "T=10",
+                    "T=20"
+                  ],
+                  "caption": "같은 T=20에서도 rho에 따라 0.05와 0.7625로 갈립니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "floor as T grows: ['0.00', '0.25', '0.75']\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-08-02-variance-formula/python-1.webp",
+                  "alt": "트리 수 1~25에 대한 평균 분산 곡선 세 개입니다. rho가 0이 아닌 두 곡선은 각각 0.25와 0.75의 회색 점선 위에서 평평해집니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-08-02-variance-formula.py",
+                  "caption": "트리 수로 내릴 수 있는 것은 1-rho까지이고 나머지는 바닥으로 남습니다."
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "T를 키우면 (1-rho)/T 항만 0으로 가고 rho는 남습니다."
+              ]
+            }
+          }
         }
-       ],
-       "block_split": {
-        "blocks": [
-         "X, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=1, random_state=21\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)",
-         "forest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)",
-         "fixture = X_test[:8]",
-         "probability = forest.predict_proba(fixture)[:, 1]",
-         "print(\"contract features:\", forest.n_features_in_)",
-         "print(\"total nodes:\", sum(\n    int(tree.tree_.node_count) for tree in forest.estimators_\n))"
-        ]
-       },
-       "static_output": "contract features: 6\nprobability mean: 0.506\npositive at 0.50: 4\ntotal nodes: 1708\n",
-       "reveal_on_complete": true
-      }
-     }
+      ]
+    },
+    {
+      "id": "nb-bagging-variance-reduction-bridge",
+      "type": "markdown",
+      "source": "### 공식에서 실제 확률 표로 넘어갑니다\n\n위 셀에서 공식은 제 일을 했습니다 — $\\rho = 0$이면 $T = 20$에서 분산이 `0.05`까지 내려가지만, $\\rho = 0.75$에서는 같은 $T = 20$에서 `0.7625`에 머뭅니다. 스무 배 늘린 트리가 사 준 것은 `1.0000 → 0.7625`, 즉 `0.2375`뿐이고 나머지 `0.75`는 상관이 잡고 있는 바닥입니다.\n\n**다음 셀은 fixture가 다릅니다.** 위 셀에는 데이터가 아예 없었고 값은 전부 공식에서 나온 정규화 수치였습니다. 아래 셀은 트리 4그루가 요청 3건에 준 **실제 확률 표**를 받고, 거기서 나오는 `tree_std`는 위 곡선의 세로축과 **다른 양**입니다 — 위 값은 \"학습을 다시 하면 예측이 얼마나 흔들리는가\"이고, 아래 값은 \"지금 이 산림 안에서 트리들이 얼마나 갈렸는가\"입니다. 위 숫자와 아래 숫자를 견주지 마십시오.\n\n아래 셀에서 볼 것은 하나입니다. 요청 `r1`과 `r2`는 **표가 똑같이 4/4**인데 평균이 갈립니다.\n\n**아래 셀** — 트리 4그루 × 요청 3건짜리 확률 표를 받아 소프트 평균·다수결·트리 표준편차를 한 표로 찍고, `r1`과 `r2`가 갈리는지 확인합니다.\n"
+    },
+    {
+      "id": "ml-08-02-soft-average",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "다수결과 소프트 평균이 같은 표에서 다른 정보를 남긴다는 것을 확인한다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\n\n# 트리 4그루가 요청 세 건에 준 클래스 1 확률입니다(행=트리, 열=요청).\ntree_probability = np.array([[0.1, 0.7, 0.8], [0.2, 0.6, 0.9], [0.3, 0.8, 0.7], [0.4, 0.5, 0.6]])\n# soft average — 확률을 먼저 평균하고 그 다음에 한 번만 자릅니다.\nmean_probability = tree_probability.mean(axis=0)\nsoft_class = (mean_probability >= 0.5).astype(int)\n# hard vote — 트리마다 먼저 자르고 표를 셉니다. 자르는 순서가 반대입니다.\nvotes = (tree_probability >= 0.5).sum(axis=0)\nreport = pd.DataFrame({\n    \"request\": [\"r0\", \"r1\", \"r2\"],\n    \"votes_for_1\": votes,\n    \"mean_p\": mean_probability.round(2),\n    \"soft_class\": soft_class,\n    \"tree_std\": tree_probability.std(axis=0).round(3),\n})\nprint(report.to_string(index=False))\n# r1과 r2는 표가 4/4로 같은데 평균은 갈립니다 — 다수결이 버리는 정보가 여기 있습니다.\nprint(\"mean:\", [round(float(v), 2) for v in mean_probability])\nprint(\"class:\", soft_class.tolist())\nprint(\"tree std:\", [round(float(v), 3) for v in tree_probability.std(axis=0)])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "tree_probability = np.array([[0.1, 0.7, 0.8], [0.2, 0.6, 0.9], [0.3, 0.8, 0.7], [0.4, 0.5, 0.6]])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "mean_probability = tree_probability.mean(axis=0)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "soft_class = (mean_probability >= 0.5).astype(int)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "votes = (tree_probability >= 0.5).sum(axis=0)"
+                },
+                {
+                  "id": "s5",
+                  "answer": "print(\"mean:\", [round(float(v), 2) for v in mean_probability])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "tree_probability = np.array([[0.1, 0.7, 0.8], [0.2, 0.6, 0.9], [0.3, 0.8, 0.7], [0.4, 0.5, 0.6]])",
+                  "mean_probability = tree_probability.mean(axis=0)",
+                  "soft_class = (mean_probability >= 0.5).astype(int)",
+                  "votes = (tree_probability >= 0.5).sum(axis=0)",
+                  "print(\"mean:\", [round(float(v), 2) for v in mean_probability])"
+                ]
+              },
+              "static_output": "request  votes_for_1  mean_p  soft_class  tree_std\n     r0            0    0.25           0     0.112\n     r1            4    0.65           1     0.112\n     r2            4    0.75           1     0.112\nmean: [0.25, 0.65, 0.75]\nclass: [0, 1, 1]\ntree std: [0.112, 0.112, 0.112]",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "request",
+                    "votes_for_1",
+                    "mean_p",
+                    "soft_class",
+                    "tree_std"
+                  ],
+                  "rows": [
+                    [
+                      "r0",
+                      0,
+                      "0.25",
+                      0,
+                      "0.112"
+                    ],
+                    [
+                      "r1",
+                      4,
+                      "0.65",
+                      1,
+                      "0.112"
+                    ],
+                    [
+                      "r2",
+                      4,
+                      "0.75",
+                      1,
+                      "0.112"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "int64",
+                    "float64",
+                    "int64",
+                    "float64"
+                  ],
+                  "caption": "r1과 r2는 표가 4/4로 같은데 평균은 0.65와 0.75로 갈립니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "mean: [0.25, 0.65, 0.75]\nclass: [0, 1, 1]\ntree std: [0.112, 0.112, 0.112]\n"
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "다수결은 트리마다 먼저 자르고, 소프트 평균은 마지막에 한 번만 자릅니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-bagging-variance-reduction-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**첫 셀에서 위험을 지는 줄은 `return (1.0 / trees) * (1.0 + (trees - 1) * rho)` 하나입니다.** 괄호 안의 `trees - 1`이 이 절의 전부입니다. 여기서 `- 1`이 빠지면 식은 $\\frac{1}{T}(1 + T\\rho)$가 되는데, 이 식도 $T$가 커지면 $\\rho$로 수렴해서 곡선 모양이 거의 그대로입니다. 그래서 그림만 봐서는 틀린 것을 알 수 없습니다.\n\n**출력에서 그것을 잡아 주는 값은 `T=1` 행입니다.** 세 열이 모두 `1.00`·`1.0000`·`1.0000`입니다. 트리가 한 그루면 평균할 것이 없으므로 분산은 개별 트리의 분산 그대로 `1`이어야 하고, $\\rho$가 무엇이든 상관없어야 합니다. `- 1`이 빠진 식이었다면 이 행이 `1.00`·`1.25`·`1.75`로 갈립니다. 표의 첫 줄 하나가 공식 전체를 검사합니다.\n\n**곡선이 바닥에서 멈춘다는 주장을 확정해 주는 값은 `T=20` 행의 `0.7625`입니다.** 바로 아래 `floor as T grows: ['0.00', '0.25', '0.75']`가 그 열의 바닥으로 `0.75`를 말하고 있으니, 두 값의 차 `0.0125`가 트리 스무 그루로도 아직 못 내린 잔여분입니다. 같은 $T = 20$에서 `rho=0.00` 열은 `0.05`까지 내려갔습니다. 두 칸을 같은 행에서 좌우로 읽는 것이 이 표를 쓰는 방법입니다.\n\n**둘째 셀에서 위험을 지는 것은 두 줄의 순서 차이입니다.**\n\n- `mean_probability = tree_probability.mean(axis=0)` 다음에 `(mean_probability >= 0.5)`\n- `votes = (tree_probability >= 0.5).sum(axis=0)`\n\n같은 배열, 같은 임계값입니다. 다른 것은 `>= 0.5`가 `.mean(axis=0)` **앞에 있는가 뒤에 있는가**뿐이고, 이 위치가 집계 방식의 정의입니다. `axis=0`도 함께 봅니다 — 이 배열은 행이 트리, 열이 요청이라 트리 방향으로 평균해야 합니다. `axis=1`로 바꾸면 요청 3건이 아니라 트리 4그루짜리 결과가 나오는데, 길이가 달라지므로 그때는 표 조립에서 바로 실패합니다. 조용히 틀리는 쪽은 `axis`가 아니라 임계값의 위치입니다.\n\n**출력에서 결론을 말해 주는 것은 `r1`과 `r2` 두 행입니다.** `votes_for_1`이 둘 다 `4`인데 `mean_p`는 `0.65`와 `0.75`입니다. 다수결로 세면 두 요청은 구분되지 않고, 확률을 평균하면 `0.10`만큼 갈립니다. 임계값을 나중에 `0.7`로 올려야 하는 상황이 오면 `r1`과 `r2`는 다른 판정을 받아야 하는데, `votes` 열만 남겨 둔 파이프라인에는 그 정보가 이미 없습니다.\n\n`tree_std`가 세 요청 모두 `0.112`로 같은 것도 함께 봅니다. 트리들이 갈린 정도가 같다는 뜻이지 세 요청의 신뢰도가 같다는 뜻이 아닙니다. 이 열을 구간으로 바꿔 화면에 내보내면 안 되는 이유가 이 한 줄에 있습니다.\n\n이 절도 조정 표를 만들지 않습니다. 화면을 움직이는 값은 rho인데, 첫 셀에서 그것은 인자가 아니라 **가정으로 넣어 준 세 열**이고 둘째 셀에서는 트리 네 그루가 이미 만들어 놓은 성질입니다. 트리 수도 마찬가지입니다 — 표가 보여 주려는 것이 \"늘려도 바닥이 있다\"라서, 늘려 보는 일 자체가 이미 표 안에 들어 있습니다. rho를 코드로 실제로 손대는 장치는 이 절이 아니라 10.3의 후보 열 제한이고, 조정 표도 그 자리에 있습니다.\n"
+    },
+    {
+      "id": "nb-bagging-variance-reduction-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 트리마다 먼저 자르고 표를 셈 | `preds = [(t.predict_proba(X)[:, 1] >= 0.5) for t in forest.estimators_]` 뒤 다수결 | 확률 정보가 집계 전에 사라집니다. 둘째 셀의 `r1`과 `r2`가 **같은 4표**로 뭉개집니다 |\n| $1/T$만 믿고 트리를 늘림 | `n_estimators=2000` | 학습 시간과 모델 크기는 선형으로 늘고 점수는 바닥에서 멈춥니다 |\n| 집계 코드가 두 곳에 복사됨 | `train.py`와 `serve.py`에 각각 `probs.mean(axis=0)` | 한쪽만 가중 평균으로 바뀌어도 오류가 없고, 두 숫자가 조용히 갈라집니다 |\n| 트리 표준편차를 신뢰구간으로 씀 | `ci = mean_p ± 1.96 * tree_std` | `tree_std`는 트리들이 갈린 정도지 예측 오차의 분포가 아닙니다. 화면에 구간으로 나가면 근거 없는 보장이 됩니다 |\n| baseline 없이 개선 주장 | `print(table.loc[\"T=20\"])` — `T=1` 행을 함께 내지 않음 | 무엇 대비 좋아졌는지 확인할 수 없습니다. 리뷰에서 되돌아옵니다 |\n\n첫째 줄이 둘째 셀이 보여 주는 그 차이입니다. **두 방식 모두 오류 없이 돌고 대부분의 행에서 같은 답을 냅니다.** 그래서 `hard`로 바뀐 것을 아무도 눈치채지 못한 채, 임계값을 조정할 여지만 조용히 사라집니다.\n\n트리를 몇 개까지 늘릴 것인가는 표에 남지 않는 판단입니다. **정확도만의 문제가 아니라 학습 시간·모델 파일 크기·추론 지연 예산을 놓고 사람이 절충하는 자리**이고, 위 프롬프트 셀이 이 단계에 별도 `.md`를 만들지 않는 이유도 같습니다. 남길 것은 그 절충에 쓸 숫자가 실측이라는 사실뿐입니다.\n\n### 그 실측을 여기 남겨 둡니다\n\n위 프롬프트 셀의 `variance_evidence`를 한 번 돌린 결과입니다. 이 절의 두 셀에는 돌릴 대상이 없어서 — 첫 셀은 데이터가 없는 공식이고 둘째 셀은 이미 만들어진 확률 표라 학습하는 추정기가 없습니다 — **10.3의 fixture**(240행·8열, `flip_y=0.03`)를 30%만 떼어 평가 구간으로 쓰고 같은 `max_features=1` 조건에서 재었습니다.\n\n| 무엇을 재었는가 | seed 간 예측 표준편차 |\n|---|---|\n| 단일 트리(`max_depth=3`) | `0.228` |\n| 산림 `T=12` | `0.076` |\n| 산림 `T=100` | `0.026` |\n\n이 세 줄이 위 첫 셀의 공식과 대조됩니다. 트리들이 완전히 독립이었다면 $T = 12$의 값은 $0.228 / \\sqrt{12} \\approx 0.066$이어야 합니다. 실측은 `0.076`으로 **그보다 위**이고, $T = 100$도 `0.023` 대신 `0.026`입니다. 이 초과분이 $\\rho > 0$의 증거이고, 첫 셀의 곡선이 말하는 바닥이 실제로 존재한다는 뜻입니다. 이 세 줄과 측정 조건(`random_state`·`n_jobs`·라이브러리 버전)이 `reports/variance_evidence.json`에 들어갑니다.\n"
+    },
+    {
+      "id": "nb-feature-subsampling-rf-intro",
+      "type": "markdown",
+      "source": "## 10.3 실습 — 강한 열 하나가 산림을 독점하는지 확인합니다\n\n### 상황 — 트리 120그루인데 전부 같은 질문부터 시작합니다\n\n10.2의 결론대로 트리 수를 늘려도 점수가 어느 선에서 멈췄습니다. 상관 바닥을 의심하고 학습된 산림을 열어 봤더니, 트리 120그루 중 대부분이 **같은 열로 첫 분기를 하고 있었습니다.** 그 열은 검사 장비의 주 센서 값이고, 실제로 가장 강한 신호가 맞습니다. 문제는 그 뒤가 전부 비슷해진다는 것입니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 실습 fixture ① | 180행 · 6열(정보열 3 · 중복열 1). 트리 6그루 · `max_depth=2` |\n| 실습 fixture ② | **240행 · 8열**(정보열 4 · 중복열 2 · 라벨 잡음 3%). 트리 12그루 · `max_depth=3` |\n| 두 fixture | **서로 다릅니다.** ①은 루트 열을 세고 ②는 트리 예측 상관을 잽니다 |\n| 중복열 | 주 센서와 거의 같은 값을 갖는 열이 실제로 있습니다(보조 센서) |\n\n**요청** — \"트리들이 정말 같은 질문부터 시작하는지 **루트 분기 열을 세서** 보여 주세요. 그리고 후보 열을 강제로 줄이면 트리들이 실제로 달라지는지, **숫자로** 확인할 수 있게 해 주세요.\""
+    },
+    {
+      "id": "nb-feature-subsampling-rf-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"트리들이 너무 비슷하다\"에 대한 처방은 여럿입니다. 넷을 견주었습니다.\n\n| 후보 | 판단 |\n|---|---|\n| ① 강한 열을 아예 빼 버립니다 | **버렸습니다.** 실제로 가장 유효한 신호입니다. 빼면 상관은 내려가지만 트리 하나하나가 약해져 총합이 나빠집니다 |\n| ② 트리마다 열의 부분집합을 고정 배정합니다(random subspace) | **부분적으로만 맞습니다.** 실제 기법이고 열이 아주 많을 때 유효합니다. 다만 배정에서 빠진 열은 그 트리가 **끝까지** 못 보므로, 신호가 몇 열에 몰려 있으면 약한 트리가 많이 생깁니다 |\n| ③ bootstrap만 더 세게 흔듭니다 | **버렸습니다.** 10.1에서 이미 행을 흔들고 있습니다. 행만 흔들어서는 같은 열이 계속 루트를 차지하는 것을 막지 못합니다 |\n| ④ **분기마다 후보 열을 다시 뽑습니다**(`max_features`, 택함) | 강한 열이 없는 분기가 생겨 다른 열이 루트를 잡습니다. 트리 전체가 그 열을 잃는 것은 아닙니다 |\n\n④에서 가장 자주 오해되는 지점을 못박습니다. `max_features`는 **트리 하나에 고정 배정되는 열 목록이 아닙니다.** 분기 하나를 만들 때마다 후보를 새로 뽑으므로, 루트에서 주 센서가 안 뽑힌 트리도 두 번째 분기에서는 뽑을 수 있습니다. ②와 갈리는 지점이 정확히 여기입니다.\n\n치르는 값도 적어 둡니다. 후보를 너무 줄이면 신호 열이 후보에 안 들어오는 분기가 늘어 **트리 하나하나가 약해집니다.** 상관은 내려가는데 개별 성능이 같이 내려가면 총합은 나아지지 않습니다. 그래서 `max_features`는 \"작을수록 좋다\"가 아니라 **상관과 개별 성능 두 곡선이 만나는 자리**에서 고릅니다.\n\n그리고 이 장치가 **고치지 않는 것**을 분명히 합니다. 후보 제한은 누수도, 라벨 오류도, 집단별 성능 격차도 건드리지 않습니다. 상관이 내려갔다는 사실이 모델이 옳아졌다는 뜻은 아닙니다."
+    },
+    {
+      "id": "nb-feature-subsampling-rf-structure",
+      "type": "markdown",
+      "source": "### 구조 — 상관 진단은 학습과 다른 산출물입니다\n\n이 절의 폴더에서 특별한 것은 **모델을 만드는 경로와 모델을 진단하는 경로가 갈린다**는 점입니다. 진단 결과는 배포되지 않고 리포트에만 남습니다.\n\n```text\nproject/\n├─ configs/forest.yaml\n│     max_features: 1              # 후보 수. 튜닝 대상이며 근거는 아래 리포트입니다\n│     n_estimators: 12\n│     max_depth: 3\n├─ src/\n│   ├─ train.py                    # 산림을 만듭니다\n│   └─ diagnose/\n│       ├─ root_census.py          # 트리별 루트 열을 세어 독점 여부를 봅니다\n│       └─ tree_correlation.py     # 트리 예측 상관 행렬을 만듭니다\n├─ reports/2026-07-31/\n│   ├─ root_census.csv             # 열별 루트 채택 트리 수\n│   └─ tree_corr.csv               # candidate · mean_tree_corr · train_acc · holdout_acc · adopt_basis\n└─ docs/decisions/\n    └─ max-features-selection.md   # 이 절이 남기는 작업 기록\n```\n\n진단이 읽는 것은 모델 내부이지 데이터가 아닙니다.\n\n```text\nfitted forest ──► estimators_[i].tree_.feature[0] ──► 루트 열 집계\n              └─► estimators_[i].predict_proba(X)  ──► 트리×행 확률 ──► 상관 행렬\n                                                              │\n                                          대각선(자기 자신=1.0)은 평균에서 제외합니다\n```\n\n`tree_corr.csv`에 **평균 상관과 개별 성능을 같은 줄에** 두는 이유가 있습니다. 상관만 적어 두면 \"낮을수록 좋다\"로 읽히고, 후보를 1까지 줄인 설정이 자동으로 채택됩니다. 두 값이 나란히 있어야 절충으로 읽힙니다.\n\n열 이름에 `train_acc`와 `holdout_acc`가 **따로** 있고 `adopt_basis`가 그중 하나를 가리키는 것도 같은 종류의 장치입니다. 진단으로 찍은 학습 점수를 지우지 않고, **채택 근거로 쓸 수 있는 칸을 따로 만들어** 두는 쪽입니다. `holdout_acc`가 비어 있는 동안 `adopt_basis`는 가리킬 데가 없고, 그 상태가 곧 \"아직 고르지 않았다\"는 표시입니다."
+    },
+    {
+      "id": "nb-feature-subsampling-rf-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 열의 성격을 입력 계약으로 넘깁니다\n\n산림 설정을 맡길 때 비면 안 되는 칸은 **열의 성격**입니다. 열 수, 희소성, 서로 대체 가능한 열 묶음, 그룹 키, 지연 예산을 입력 계약으로 넘기지 않으면 도구는 기본값을 그대로 돌려주고 그 기본값이 맞았는지 확인할 방법이 없습니다.\n\n```text\n불량 판정 산림의 max_features 를 고르는 실험 코드를 작성해 주세요.\n\n입력 계약\n- 문제 유형: 이진 분류 · 열 8개(정보열 4 · 중복열 2) · 희소하지 않음\n- 상관 묶음: 주 센서와 보조 센서가 거의 같은 값을 갖습니다\n- group key: lot_id · 지연 예산: 요청당 50ms\n- seed: random_state 와 n_jobs 를 고정합니다\n\n요구\n- max_features 후보마다 평균 트리 상관과 개별 성능을 같은 줄에 출력해 주세요.\n- 상관은 대각선을 제외한 위쪽 삼각만 평균해 주세요.\n- 트리별 루트 분기 열을 세어 표로 남겨 주세요.\n\n금지\n- 상관이 낮다는 이유만으로 후보를 채택하지 않습니다.\n- 상관 행렬 전체 평균(대각선 포함)을 쓰지 않습니다.\n- 중복열을 임의로 제거하지 않습니다(제거는 별도 심의 항목입니다).\n```\n\n### 이 단계가 남기는 작업 기록\n\n지금 이 절에서 가장 위험한 것은 틀린 값을 고르는 일이 아닙니다. **아직 후보일 뿐인 값이 결정으로 읽히는 일**입니다. `configs/forest.yaml`에는 `max_features`가 숫자 하나로 앉아 있고, 숫자 하나로 앉아 있는 값은 누가 왜 그렇게 정했는지를 스스로 말하지 못합니다. 석 달 뒤 그 줄을 보는 사람에게 필요한 것은 값이 아니라 **그 값이 어느 단계까지 검증됐는가**입니다. `docs/decisions/max-features-selection.md`가 그 단계를 적습니다. 다섯 항목 중 무게는 **고른 것과 그 이유**에 실립니다.\n\n```markdown\n# 산림의 후보 열 수(max_features) — 2026-07-31\n\n## 상황\n- 240행 · 8열(정보열 4 · 중복열 2 · 라벨 잡음 3%). 트리 12그루 · max_depth=3.\n- 주 센서와 보조 센서가 사실상 같은 물리량을 잽니다. 이 사실은 표에 적혀 있지 않고\n  설비 담당자가 알려 준 것입니다.\n- group key lot_id · 지연 예산 요청당 50ms.\n\n## 실험 과정\n1. max_features 를 1 과 None 두 극단으로 두고 평균 트리 상관과 정확도를 같은 줄에 기록\n2. 두 줄로는 절충의 모양이 안 보여 가운데에 sklearn 기본값 'sqrt'(=2)를 끼워 재측정\n3. 셀이 찍지 않는 축 하나를 같이 열었습니다 — 개별 트리 하나하나의 정확도 평균\n4. 세 설정에서 루트를 잡은 서로 다른 열 수를 함께 셈(7 / 6 / 2)\n\n## 후보에 있던 것\n강한 열 제거 / 트리마다 열 부분집합 고정 배정(random subspace) / bootstrap 만 더 세게 /\n분기마다 후보 열 재추첨(max_features)\n\n## 고른 것과 그 이유\n- **'sqrt' 가 현재 최선 후보이고, 아직 서명된 결정이 아닙니다.** 세 설정의 정확도가 전부\n  학습 데이터에서 나온 값이라 채택 근거로 쓸 수 없습니다. 이 줄은 \"후보 셋을 하나로\n  좁혔다\"까지만 말합니다.\n- 'sqrt' 를 고른 이유는 최댓값이어서가 아닙니다. 상관을 0.407 → 0.613 으로 되돌려 주는\n  대신 개별 트리가 0.741 → 0.800 으로 올라와, 요청이 물은 \"트리들이 서로 달라지는가\"와\n  \"트리 하나하나가 쓸 만한가\"를 함께 만족하는 유일한 줄입니다.\n- **이 값이 확정되는 조건도 여기 적어 둡니다** — reports/tree_corr.csv 의 holdout_acc\n  칸이 채워지고 adopt_basis 가 그 칸을 가리킬 때입니다. 그 전에는 설정 파일을 고치지\n  않습니다.\n- random subspace 는 폐기가 아니라 조건부입니다. 열이 수백 개로 늘고 신호가 넓게 퍼지면\n  그쪽이 낫습니다. 지금은 신호가 4열에 몰려 있어 배정에서 빠진 트리가 그대로 약해집니다.\n- 치르는 값: 후보를 줄이면 상관은 내려가는데 개별 트리도 같이 약해집니다. 두 축을 같은\n  줄에 두지 않으면 이 절충 자체가 화면에 나타나지 않습니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- 상관이 낮다는 이유만으로 후보를 채택하지 않습니다. 최저 상관 줄인 max_features=1 은\n  개별 트리가 가장 약한 줄이기도 합니다.\n- **후보표에서 baseline 줄을 빼지 않습니다.** 제한을 끈 None 줄이 없으면 \"상관을 얼마나\n  샀는가\"를 잴 대상이 사라집니다. 10.2 가 미룬 항목이 이 줄입니다.\n- 상관 행렬을 대각선 포함으로 평균하지 않습니다. 자기 자신과의 1.0 이 섞여 후보 간\n  차이가 뭉개집니다.\n- 중복열을 조용히 제거하지 않습니다. 중요도 표는 깔끔해지지만 주 센서가 결측인 요청에서\n  대체 신호가 없어집니다. 제거는 별도 심의 항목입니다.\n- **train 정확도를 성능 보고에 옮겨 적지 않습니다.** 이 절의 두 셀은 목적이 상관 비교라\n  일부러 학습 데이터에서 점수를 찍습니다. 화면 안에서 끝나는 진단이지 채택 근거가 아닙니다.\n```\n\n무게가 **고른 것과 그 이유**에 실린 이유는 세 번째 줄에 있습니다. 보통 이 항목은 \"무엇을 골랐다\"로 끝나는데, 여기서는 **아직 고르지 않았다는 사실과 고르게 되는 조건**이 같이 적혀야 합니다. 그 두 줄이 없으면 다음 사람은 `'sqrt'`를 이미 승인된 값으로 읽고, 그 순간 학습 정확도로 고른 설정이 조용히 배포됩니다.\n\n이 문서가 대신하지 못하는 것도 적어 둡니다. **어떤 열들이 서로 대체 가능한 묶음인지**는 코드가 판단하지 못합니다. 주 센서와 보조 센서가 같은 물리량을 재고 있다는 사실은 설비 담당자가 알려 주는 정보이고, 그 묶음을 모르면 상관 진단의 해석부터 흔들립니다.\n\n**아래 셀** — 180행·6열 fixture에서 `max_features=1`로 트리 6그루를 학습하고, 각 트리의 루트 분기가 쓴 열 번호와 열별 루트 채택 트리 수를 표로 출력합니다.\n"
+    },
+    {
+      "id": "ml-08-03-root-features",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "후보 열 제한이 트리들의 루트 분기를 흩어 놓는지 루트 열을 세어 확인한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=180, n_features=6, n_informative=3,\n    n_redundant=1, random_state=4\n)\n# max_features=1 — 분기마다 후보를 하나만 봅니다. 트리 전체의 고정 열 목록이 아닙니다.\nforest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=1,\n    bootstrap=True, random_state=0, n_jobs=1\n)\nforest.fit(X, y)\n# 루트 분기가 쓴 열 번호입니다. 이 값이 흩어질수록 강한 열의 독점이 끊긴 것입니다.\nroots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]\nprint(\"root features:\", roots)\nprint(\"unique roots:\", sorted(set(roots)))\nprint(\"train accuracy:\", f\"{forest.score(X, y):.3f}\")\n\nspread = pd.Series(roots).value_counts().reindex(range(6), fill_value=0)\ncensus = pd.DataFrame({\"feature\": [f\"f{i}\" for i in range(6)], \"root_trees\": spread.to_numpy()})\nprint(census.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=180, n_features=6, n_informative=3,\n    n_redundant=1, random_state=4\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "forest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=1,\n    bootstrap=True, random_state=0, n_jobs=1\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "forest.fit(X, y)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "roots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]"
+                },
+                {
+                  "id": "s5",
+                  "answer": "spread = pd.Series(roots).value_counts().reindex(range(6), fill_value=0)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=180, n_features=6, n_informative=3,\n    n_redundant=1, random_state=4\n)",
+                  "forest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=1,\n    bootstrap=True, random_state=0, n_jobs=1\n)",
+                  "forest.fit(X, y)",
+                  "roots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]",
+                  "spread = pd.Series(roots).value_counts().reindex(range(6), fill_value=0)"
+                ]
+              },
+              "static_output": "root features: [2, 3, 3, 4, 3, 1]\nunique roots: [1, 2, 3, 4]\ntrain accuracy: 0.706\nfeature  root_trees\n     f0           0\n     f1           1\n     f2           1\n     f3           3\n     f4           1\n     f5           0",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "root features: [2, 3, 3, 4, 3, 1]\nunique roots: [1, 2, 3, 4]\ntrain accuracy: 0.706\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "feature",
+                    "root_trees"
+                  ],
+                  "rows": [
+                    [
+                      "f0",
+                      0
+                    ],
+                    [
+                      "f1",
+                      1
+                    ],
+                    [
+                      "f2",
+                      1
+                    ],
+                    [
+                      "f3",
+                      3
+                    ],
+                    [
+                      "f4",
+                      1
+                    ],
+                    [
+                      "f5",
+                      0
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "int64"
+                  ],
+                  "caption": "f3이 3그루로 가장 많지만 독점은 아닙니다."
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "루트 분기가 쓴 열은 tree_.feature[0]에 들어 있습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-feature-subsampling-rf-bridge",
+      "type": "markdown",
+      "source": "### 루트를 세는 일에서 예측을 견주는 일로 넘어갑니다\n\n위 셀에서 후보 제한은 제 일을 했습니다 — 트리 6그루의 루트가 `[2, 3, 3, 4, 3, 1]`로, 서로 다른 열 **네 개**(1·2·3·4)에 흩어졌습니다. `f3`이 3그루로 가장 많지만 독점은 아닙니다.\n\n다만 루트 열이 흩어졌다는 것과 트리들의 **예측**이 달라졌다는 것은 다른 주장입니다. 루트가 달라도 두 번째·세 번째 분기에서 다시 만나면 최종 확률은 거의 같을 수 있습니다.\n\n**다음 셀은 fixture부터 다릅니다.** 행이 180에서 240으로, 열이 6에서 8로 늘고 라벨 잡음 3%가 들어가며, 트리도 6그루에서 12그루·`max_depth=3`으로 바뀝니다. 그러니 위 셀의 `train accuracy: 0.706`과 다음 셀의 정확도를 **견주지 마십시오** — 다른 데이터에서 잰 다른 숫자입니다. 다음 셀 안에서 `max_features=1`과 `max_features=None` **두 줄끼리만** 비교하면 됩니다.\n\n**아래 셀** — 240행·8열 fixture에서 `max_features`를 `1`과 `None`으로 각각 학습해 트리 12그루의 예측 상관 평균과 정확도를 같은 줄에 찍고, 두 상관 행렬을 나란히 그립니다.\n"
+    },
+    {
+      "id": "ml-08-03-tree-correlation",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "후보 수를 바꿔 트리 예측 상관과 개별 성능이 함께 움직이는 것을 확인한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=240, n_features=8, n_informative=4,\n    n_redundant=2, flip_y=0.03, random_state=5\n)\nmatrices = {}\nfor candidate_count in (1, None):\n    forest = RandomForestClassifier(\n        n_estimators=12, max_depth=3, max_features=candidate_count,\n        random_state=11, n_jobs=1\n    )\n    forest.fit(X, y)\n    # 트리 12그루가 같은 행들에 준 확률을 쌓습니다. 상관은 예측끼리 재는 것입니다.\n    tree_probability = np.vstack([\n        tree.predict_proba(X)[:, 1] for tree in forest.estimators_\n    ])\n    correlation = np.corrcoef(tree_probability)\n    matrices[candidate_count] = correlation\n    # 대각선을 뺀 위쪽 삼각만 평균합니다 — 자기 자신과의 상관 1.0은 세지 않습니다.\n    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()\n    print(\n        f\"max_features={candidate_count} \"\n        f\"mean_tree_corr={mean_correlation:.3f} \"\n        f\"train_accuracy={forest.score(X, y):.3f}\"\n    )\n\nfig, axes = plt.subplots(1, 2, figsize=(7.2, 3.4))\nfor ax, candidate_count in zip(axes, (1, None)):\n    image = ax.imshow(matrices[candidate_count], cmap=\"Blues\", vmin=0, vmax=1)\n    ax.set_title(f\"max_features={candidate_count}\")\n    ax.set_xlabel(\"tree\")\naxes[0].set_ylabel(\"tree\")\nfig.colorbar(image, ax=axes, shrink=0.85, label=\"prediction correlation\")\nplt.show()",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=4,\n    n_redundant=2, flip_y=0.03, random_state=5\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "for candidate_count in (1, None):"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    tree_probability = np.vstack([\n        tree.predict_proba(X)[:, 1] for tree in forest.estimators_\n    ])"
+                },
+                {
+                  "id": "s4",
+                  "answer": "    correlation = np.corrcoef(tree_probability)"
+                },
+                {
+                  "id": "s5",
+                  "answer": "    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=4,\n    n_redundant=2, flip_y=0.03, random_state=5\n)",
+                  "for candidate_count in (1, None):",
+                  "    tree_probability = np.vstack([\n        tree.predict_proba(X)[:, 1] for tree in forest.estimators_\n    ])",
+                  "    correlation = np.corrcoef(tree_probability)",
+                  "    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()"
+                ]
+              },
+              "static_output": "max_features=1 mean_tree_corr=0.407 train_accuracy=0.871\nmax_features=None mean_tree_corr=0.744 train_accuracy=0.892\n[matplotlib figure] 12×12 트리 상관 행렬 두 개를 나란히 놓은 그림입니다. 왼쪽 max_features=1 행렬은 전체적으로 옅고, 오른쪽 max_features=None 행렬은 대각선 밖까지 고르게 진합니다. 오른쪽 색막대가 0.0~1.0을 가리킵니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "max_features=1 mean_tree_corr=0.407 train_accuracy=0.871\nmax_features=None mean_tree_corr=0.744 train_accuracy=0.892\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-08-03-tree-correlation/sklearn-1.webp",
+                  "alt": "12×12 트리 예측 상관 행렬 두 개를 나란히 놓은 그림입니다. 왼쪽은 max_features=1, 오른쪽은 max_features=None이며 오른쪽이 전반적으로 더 진합니다.",
+                  "width": 1440,
+                  "height": 680,
+                  "source": "src/ml-08-03-tree-correlation.py",
+                  "caption": "후보를 하나로 줄인 왼쪽 행렬이 눈에 띄게 옅습니다."
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "상관 평균은 대각선을 뺀 위쪽 삼각만 씁니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-feature-subsampling-rf-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**첫 셀에서 위험을 지는 줄은 `roots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]`입니다.** 대괄호 안의 `[0]`이 루트 node를 가리킵니다. 여기에 다른 인덱스가 들어가면 트리 어딘가의 다른 분기를 세게 되는데, 출력은 여전히 여섯 개의 숫자로 예쁘게 나옵니다. `tree_.feature`는 node 배열이지 트리 목록이 아니라는 것을 이 한 줄에서 기억합니다.\n\n그 위의 `max_features=1`도 함께 봅니다. 이 값이 `1`인 것과, 열을 미리 잘라 넘기는 코드(`X[:, [i]]`)가 **없는** 것을 같이 확인합니다. 후보 제한은 분기마다 다시 뽑는 장치라, 열을 미리 자르면 이름만 같은 다른 모델이 됩니다.\n\n**출력에서 독점이 끊겼음을 말해 주는 값은 `unique roots: [1, 2, 3, 4]`입니다.** 트리는 여섯 그루인데 루트로 쓰인 열이 **네 개**입니다. 아래 표에서 `f3`이 `root_trees 3`으로 가장 많지만 여섯 중 셋이라 독점은 아니고, `f0`과 `f5`는 `0`이라 이 여섯 그루에서는 한 번도 루트를 잡지 못했습니다. 만약 후보 제한이 꺼졌다면 이 줄은 강한 열 하나만 담은 `[3]`에 가까워지고, 그때도 나머지 출력 형식은 한 글자도 달라지지 않습니다.\n\n`train accuracy: 0.706`은 여기서 판정에 쓰지 않습니다. 학습 데이터에서 잰 값이고, 이 셀의 목적은 루트가 흩어졌는지를 세는 것뿐입니다.\n\n**둘째 셀에서 위험을 지는 줄은 `correlation[np.triu_indices_from(correlation, k=1)].mean()`의 `k=1`입니다.** `k=0`으로 바꾸면 대각선이 들어오고, 대각선은 자기 자신과의 상관이라 전부 `1.0`입니다. 12×12 행렬에서 그 `1.0`이 12개 섞이면 평균이 늘 위로 밀려, 두 설정의 차이가 뭉개진 채 \"둘 다 상관이 높다\"는 결론이 나옵니다. 숫자는 계속 그럴듯한 범위에 있습니다.\n\n같은 셀에서 두 번째로 볼 줄은 루프 머리의 `for candidate_count in (1, None)`입니다. 이 루프 안에서 `n_estimators=12`·`max_depth=3`·`random_state=11`·`n_jobs=1`이 전부 상수인지 확인합니다. 하나라도 함께 움직이면 두 줄의 상관 차이가 후보 수 때문인지 다른 설정 때문인지 갈라낼 수 없습니다.\n\n**출력에서 절충이 보이는 것은 두 줄을 세로로 읽을 때입니다.**\n\n- `max_features=1    mean_tree_corr=0.407  train_accuracy=0.871`\n- `max_features=None mean_tree_corr=0.744  train_accuracy=0.892`\n\n상관은 `0.744`에서 `0.407`로 내려갔는데 정확도도 `0.892`에서 `0.871`로 함께 내려갔습니다. **두 값이 같은 방향으로 움직였다는 것이 이 셀의 결론입니다** — 후보를 줄여 산 것은 상관이고 치른 것은 개별 트리의 힘입니다. 상관만 적힌 표를 보고 있었다면 여기서 `max_features=1`이 자동으로 이겼을 것입니다. 그림에서는 왼쪽 행렬이 오른쪽보다 전체적으로 옅은 것만 봅니다. 두 정확도는 모두 학습 데이터에서 잰 값이라 채택 근거로 옮겨 적지 않습니다.\n"
+    },
+    {
+      "id": "nb-feature-subsampling-rf-tuning",
+      "type": "markdown",
+      "source": "### 하이퍼파라미터 조정 — sklearn 기본값이 앉는 가운데 자리를 비워 두었습니다\n\n설정 하나를 정할 때 실무에서 실제로 하는 일은 값을 고르는 것이 아니라 **축을 몇 점 재 보는 것**입니다. 첫 실행이 낸 숫자는 그 축 위의 점 하나일 뿐이고, 점이 둘이면 직선밖에 그을 수 없습니다. 직선은 어디쯤에서 멈춰야 하는지를 말해 주지 않습니다.\n\n둘째 셀이 찍은 것이 정확히 그 두 점이고, 그 둘은 `max_features` 축의 **양 끝**입니다. `1`은 후보를 최소로 줄인 극단이고 `None`은 제한을 아예 끈 극단입니다. 그 사이에 sklearn이 기본으로 쓰는 값 `'sqrt'`가 있는데, 이 셀은 그 자리를 재지 않았습니다.\n\n부족하다는 판정에는 근거가 있습니다. 후보와 판단에서 후보 수를 \"상관과 개별 성능 **두 곡선이 만나는 자리**에서 고른다\"고 적었는데, 화면에 올라온 점은 둘뿐입니다. 실제로 `mean_tree_corr`는 `0.744`에서 `0.407`로, `train_accuracy`는 `0.892`에서 `0.871`로 둘 다 내려가기만 했습니다. 이 두 줄로 \"상관을 사고 개별 성능을 치렀다\"까지는 말할 수 있어도 **너무 많이 치렀는지**는 말할 수 없습니다.\n\n**조정할 인자가 앉은 자리는 루프 머리의 괄호와, 그 값을 받는 인자 두 줄입니다.**\n\n```python\nfor candidate_count in (1, None):\n        n_estimators=12, max_depth=3, max_features=candidate_count,\n```\n\n괄호에 `'sqrt'`를 한 칸 끼우고 나머지는 글자 하나 건드리지 않은 채 다시 쟀습니다. 열이 8개이므로 `'sqrt'`는 분기마다 후보 2개를 뽑습니다. 셀이 찍지 않는 축도 하나 같이 열었습니다 — **개별 트리 하나하나의 정확도 평균**입니다. 후보와 판단이 말한 \"개별 성능\"이 정확히 이 값이고, 셀의 `train_accuracy`는 12그루를 합친 뒤의 값이라 다른 축입니다.\n\n| 후보 수 | 평균 트리 상관 | 개별 트리 정확도 평균 | 산림 학습 정확도 | 루트를 잡은 서로 다른 열 |\n|---|---|---|---|---|\n| `1` — 셀의 첫 줄 | 0.407 | 0.741 | 0.871 | 7개 |\n| `'sqrt'`(=2) — sklearn 기본값 | 0.613 | 0.800 | 0.896 | 6개 |\n| `None` — 셀의 둘째 줄 | 0.744 | 0.841 | 0.892 | 2개 |\n\n가운데 줄이 들어오자 두 곡선이 보입니다. 위에서 아래로 상관은 `0.407` → `0.613` → `0.744`로 오르고, 개별 트리 정확도도 `0.741` → `0.800` → `0.841`로 같이 오릅니다. 한쪽은 낮을수록, 다른 쪽은 높을수록 좋은 값이라 **같은 방향으로 움직이는 이 두 열이 절충의 모양 그 자체**입니다.\n\n그런데 둘을 합친 산림 정확도는 단조가 아닙니다. 가운데의 `0.896`이 양 끝의 `0.871`·`0.892`보다 높습니다. 셀의 두 줄만 보고 있으면 \"후보를 줄이면 총합이 내려간다\"는 직선이 그려지는데, 가운데를 재 보면 내려가는 구간은 `'sqrt'`와 `1` 사이이지 축 전체가 아닙니다.\n\n마지막 열도 같이 봅니다. `None`에서는 트리 12그루의 루트가 서로 다른 열 **2개**에만 몰립니다. 이 절이 상황에서 문제로 삼았던 \"전부 같은 질문부터 시작한다\"가 숫자로 나온 자리이고, 후보를 하나로 줄이면 7개까지 흩어집니다.\n\n**이 표가 제안하는 변경은 하나입니다 — `configs/forest.yaml`의 `max_features: 1`을 `'sqrt'`로 바꾸는 것.** 이유는 가장 높은 정확도가 그 줄에 있어서가 아닙니다. 요청이 물은 것은 \"후보 열을 줄이면 트리들이 실제로 달라지는가\"였고, 세 줄 중 그 요구와 \"그래도 트리 하나하나가 쓸 만한가\"를 함께 만족하는 줄이 가운데 하나뿐이기 때문입니다. 치르는 쪽은 `1`이 벌어 둔 상관 폭입니다 — `0.407`이 `0.613`으로 되돌아가 양 끝 사이 폭의 60% 남짓을 반납하고, 그 대가로 개별 트리가 `0.741`에서 `0.800`으로 올라옵니다. 산림 정확도 `0.896`이 같은 줄에 있는 것은 결과이지 이유가 아닙니다.\n\n그리고 **그 변경은 오늘 적용하지 않습니다.** 세 줄의 정확도가 전부 학습 데이터에서 나온 값이라, 아래 실수 표 넷째 줄이 말하는 그 형태이고 위 작업 기록도 마지막 줄에 같은 것을 적어 두었습니다. 이 표가 하는 일은 후보를 셋에서 하나로 좁히는 데까지이고, `reports/tree_corr.csv`의 `holdout_acc` 칸이 비어 있고 `adopt_basis`가 가리킬 데가 없는 이유가 이것입니다. 그 칸이 채워지는 날 `'sqrt'`가 설정 파일로 들어갑니다.\n\n네 열을 직접 다시 재려면 `outputs/tuning/feature-subsampling-rf.py`를 실행하면 됩니다."
+    },
+    {
+      "id": "nb-feature-subsampling-rf-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 대각선을 포함해 상관 평균 | `correlation.mean()` — `np.triu_indices_from(..., k=1)`가 없음 | 자기 자신과의 상관 `1.0`이 12개 섞여 평균이 늘 높게 나옵니다. 후보 간 차이가 뭉개집니다 |\n| `max_features`를 트리 고정 열로 이해 | `X_sub = X[:, rng.choice(8, 1)]` 뒤 트리 학습 | 그 트리는 열 하나만 끝까지 봅니다. sklearn의 분기별 재추첨과 다른 모델이 됩니다 |\n| 상관만 보고 후보 채택 | `best = min(results, key=lambda r: r[\"corr\"])` | 상관은 최저인데 개별 트리가 약해 총합이 나빠진 설정이 뽑힙니다 |\n| 상관을 train에서 재고 성능도 train에서 봄 | `forest.score(X, y)` — holdout 없음 | **위 셀들이 정확히 이 형태입니다.** 진단으로는 되지만 성능 근거로 옮겨 적으면 안 됩니다 |\n| 중복열을 조용히 제거 | `X = X.drop(columns=[\"sensor_sub\"])` | 중요도 해석은 깔끔해지는데, 주 센서가 결측인 요청에서 대체 신호가 사라집니다 |\n\n넷째 줄은 이 챕터가 스스로 걸리는 자리라 그대로 적어 둡니다. 위 두 셀은 목적이 **상관 비교**라 학습 데이터에서 정확도를 찍었습니다. 그 숫자를 성능 보고에 옮겨 적는 순간 근거가 아니게 됩니다.\n"
+    },
+    {
+      "id": "nb-oob-evaluation-tuning-intro",
+      "type": "markdown",
+      "source": "## 10.4 실습 — 따로 뗀 검증 없이 점수를 얻고, 그 한계를 압니다\n\n### 상황 — 검증용으로 뗄 데이터가 아깝습니다\n\n불량 데이터가 전체의 6%뿐이라 25%를 검증용으로 떼면 불량 사례가 훅 줄어듭니다. 그런데 10.1에서 확인한 것이 하나 있습니다 — 트리마다 안 뽑힌 행이 이미 있습니다. 그 행들을 쓰면 데이터를 떼지 않고도 점수를 얻을 수 있다는 제안이 나왔습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 실습 fixture ① | 200행 · 6열(정보열 4). 트리 80그루 · `max_depth=4` · `oob_score=True` |\n| 실습 fixture ② | **240행 · 8열**(정보열 5 · 중복열 1). 트리·깊이 후보 3종 |\n| 두 fixture | **서로 다릅니다.** ①은 OOB 점수의 모양을, ②는 설정별 비용을 봅니다 |\n| 그룹 | 같은 로트의 형제 행이 실제 데이터에 있습니다(fixture에는 없습니다) |\n| 예산 | 모델 파일과 추론 비용에 상한이 있습니다 |\n\n**요청** — \"OOB 점수가 실제로 나오는지, 그리고 그게 무엇의 평균인지 출력으로 보여 주세요. 그리고 트리 수와 깊이를 올릴 때 **점수만이 아니라 비용도** 같이 보이는 표를 만들어 주세요.\""
+    },
+    {
+      "id": "nb-oob-evaluation-tuning-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"검증 데이터를 떼지 않고 점수를 얻는다\"는 제안은 매력적이라 그대로 채택되기 쉽습니다. 넷을 견주었습니다.\n\n| 후보 | 판단 |\n|---|---|\n| ① 25%를 떼어 holdout으로 씁니다 | **버리지 않았습니다.** 최종 보고 숫자는 여전히 여기서 나옵니다. 다만 튜닝 과정마다 이걸 쓰면 holdout이 학습 데이터가 됩니다 |\n| ② $k$-겹 교차검증을 돌립니다 | **부분적으로만 맞습니다.** 가장 표준적이고 그룹·시간 split도 붙일 수 있습니다. 대신 학습을 $k$번 하므로 후보가 많으면 비쌉니다 |\n| ③ 학습 정확도를 보고 판단합니다 | **버렸습니다.** 깊이 제한 없는 산림은 학습 데이터를 거의 외웁니다. 아래 셀의 `train 0.925` 대 `oob 0.790`이 그 격차입니다 |\n| ④ **OOB로 후보를 좁히고 holdout으로 확정합니다**(택함) | 학습 한 번에 점수가 따라 나옵니다. 대신 OOB에는 조건이 붙습니다 |\n\n④의 조건을 정확히 적습니다. `oob_score=True`는 **`bootstrap=True`일 때만** 성립합니다. 뽑기를 끄면 남는 행이 없어 계산할 것이 없고, sklearn은 `ValueError: Out of bag estimation only available if bootstrap=True`로 학습을 멈춥니다.\n\n그리고 OOB가 **해결하지 않는 것**이 이 절의 핵심입니다. OOB는 \"이 트리가 이 행을 학습에 썼는가\"만 봅니다. 같은 로트에서 나온 형제 행이 다른 트리의 in-bag에 들어가 있으면, 그 행은 사실상 자기 정보를 본 트리들에게 평가받습니다. **그룹 누수와 시간 누수를 OOB는 막지 못합니다.** 막는 것은 10.1에서 본 split이고, OOB는 그 위에서만 의미가 있습니다.\n\n같은 이유로 OOB를 후보 선택에 여러 번 쓰면 OOB에도 과적합됩니다. 그래서 ④는 \"OOB로 좁히고 holdout으로 확정\"이라는 **두 단계**입니다."
+    },
+    {
+      "id": "nb-oob-evaluation-tuning-structure",
+      "type": "markdown",
+      "source": "### 구조 — holdout에 접근한 횟수가 artifact에 남습니다\n\n이 절의 폴더에서 특별한 것은 **평가 데이터에 몇 번 손댔는지를 기록하는 파일이 있다**는 점입니다. 사람의 기억으로는 세어지지 않습니다.\n\n```text\nproject/\n├─ configs/tuning.yaml\n│     search_on: oob               # 후보 탐색은 OOB 에서만 합니다\n│     confirm_on: holdout          # 확정은 holdout 에서 1회\n│     candidates: [[40, 3], [80, 3], [80, null]]\n├─ src/\n│   ├─ tune.py                     # OOB 후보표를 만듭니다. holdout 을 import 하지 않습니다\n│   └─ confirm.py                  # holdout 을 여는 유일한 파일입니다\n├─ artifacts/2026-07-31/\n│   ├─ oob_table.csv                # 후보별 OOB · 총 node 수 · 학습 시간\n│   ├─ holdout_access.log           # 누가 언제 몇 번 열었는지\n│   └─ split_manifest.json          # 그룹·시간 경계. OOB 는 이걸 대신하지 못합니다\n└─ docs/decisions/\n    └─ oob-and-holdout.md           # 이 절이 남기는 작업 기록\n```\n\n탐색과 확정이 다른 파일에 있는 것이 이 구조의 전부입니다.\n\n```text\ntrain ──► forest.fit(oob_score=True) ──► oob_table.csv ──► 후보 2~3개로 압축\n                                                                │\n                                            holdout ◄───────────┘  (여기서 1회)\n                                              │\n                                              └─ 열 때마다 holdout_access.log 에 한 줄\n```\n\n`oob_table.csv`에 **총 node 수를 같은 줄에** 두는 이유는 10.2와 같습니다. 점수만 적으면 큰 설정이 자동으로 이깁니다."
+    },
+    {
+      "id": "nb-oob-evaluation-tuning-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 어디서 고르고 어디서 확정하는지를 문면에 박습니다\n\n튜닝을 맡길 때 비면 안 되는 칸은 **어디서 고르고 어디서 확정하는가**입니다. 이 칸이 비면 돌아오는 코드는 test에서 후보를 고르고 그 test 점수를 최종 보고 숫자로 씁니다.\n\n```text\n불량 판정 산림의 트리 수와 깊이를 고르는 코드를 작성해 주세요.\n\n- target: is_defect · group key: lot_id · time column: inspected_at\n- 누수 금지 열: repair_log, final_verdict (사후에 채워지는 열입니다)\n- primary metric: recall at precision >= 0.6 · 비용표: 미검출 1건 = 오검출 8건\n- 예산: 모델 파일 200MB · 요청당 50ms\n\n- 후보 탐색은 OOB 에서만 합니다. holdout 은 확정 1회만 엽니다.\n- 반환은 n_estimators, max_depth, max_features, bootstrap, random_state, n_jobs 를\n  포함한 구성 객체로 주세요.\n\n요구\n- 후보별 OOB · 총 node 수 · 학습 시간을 한 표로 출력해 주세요.\n- holdout 접근 횟수를 로그로 남겨 주세요.\n\n금지\n- 측정하지 않은 지연·메모리 수치를 채워 넣지 않습니다.\n- bootstrap=False 로 두고 oob_score 를 요구하지 않습니다.\n- 후보 선택 루프 안에서 holdout 을 열지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n위 `configs/tuning.yaml`은 이미 순서를 들고 있습니다 — `search_on: oob`와 `confirm_on: holdout` 두 줄이 그것이고, `tune.py`가 holdout을 import하지 않는 구조가 그 두 줄을 강제합니다. 그런데 **그 순서를 완벽히 지키고도 틀리는 방법이 하나 남아 있습니다.** OOB로 얻은 점수를 최종 보고 숫자로 쓰는 것입니다. 파일 배치는 그 일을 막지 못합니다. `docs/decisions/oob-and-holdout.md`가 남는 이유이고, 다섯 항목 중 무게는 **고르지 않은 것과 하지 말아야 할 것**에 실립니다.\n\n```markdown\n# OOB 로 좁히고 holdout 으로 확정 — 2026-07-31\n\n## 상황\n- 200행 · 6열 fixture 로 OOB 점수의 모양을 보고, 240행 · 8열 fixture 로 설정별 비용을 봅니다.\n- 불량이 전체의 6%. 25% 를 떼면 검증 쪽 불량 사례가 훅 줄어듭니다.\n- 실제 표에는 같은 로트의 형제 행이 있습니다(두 fixture 에는 없습니다).\n- 예산: 모델 파일과 추론 비용에 상한이 있습니다.\n\n## 실험 과정\n1. oob_score=True 로 트리 80그루 학습 → train 0.925 / oob 0.790, 격차 0.135\n2. oob_decision_function_ 의 모양 [200, 2] 확인 — 행마다 자기를 안 본 트리들만의 평균\n3. (40, 3) · (80, 3) · (80, None) 세 설정의 OOB 와 총 node 수를 같은 줄에 기록\n4. 점수 증가분 대 node 증가분의 비율로 후보를 좁힘\n\n## 후보에 있던 것\n25% holdout 만 사용 / k-겹 교차검증 / 학습 정확도로 판단 / OOB 로 좁히고 holdout 으로 확정\n\n## 고른 것과 그 이유\n- OOB 로 좁히고 holdout 으로 한 번 확정. 학습 한 번에 점수가 따라 나와 후보가 많아도 쌉니다.\n- k-겹은 버린 것이 아닙니다. 그룹·시간 split 을 붙일 수 있고 후보가 적으면 그쪽이 정확합니다.\n- 치르는 값: OOB 는 bootstrap=True 에서만 성립하고, 그룹 누수는 전혀 보지 못합니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **OOB 점수를 held-out 점수처럼 보고하지 않습니다.** OOB 가 보는 것은 \"이 트리가 이 행을\n  학습에 썼는가\" 하나뿐입니다. 같은 로트의 형제 행이 다른 트리의 in-bag 에 있으면 그 행은\n  사실상 자기 정보를 본 트리들에게 평가받고, 경고도 오류도 나지 않습니다.\n- **held-out 은 전 과정에서 한 번, 확정할 때만 엽니다.** 후보 선택 루프 안에서 열면 test 가 사실상 학습\n  데이터가 되고, 그 사실은 배포 후에야 드러납니다. 그때는 몇 번 열었는지 되짚을 기록도\n  남아 있지 않으므로 여는 지점마다 holdout_access.log 에 한 줄을 남깁니다.\n- **같은 점수를 두 번 재지 않습니다.** 값은 같아도 조회 지점이 둘로 세어지고, 무엇보다\n  나중에 한쪽만 바뀝니다. 한 번 재서 변수에 담고 그 변수를 씁니다.\n- 학습 정확도를 보고서 성능 칸에 넣지 않습니다. 위 0.925 가 그 숫자이고 OOB 와 0.135\n  차이가 납니다.\n- OOB 를 후보 선택에 여러 번 쓰고 나서 \"평가는 안 열었다\"고 적지 않습니다. OOB 에도\n  과적합됩니다. 그래서 확정은 다른 파일에서 한 번 일어납니다.\n- **이 규율의 예외는 조회 목적이 해석이고 그 결과로 모델을 고르지 않을 때뿐입니다.**\n  10.5 의 permutation importance 가 그 자리이며, 조건과 형식은 그 절의 기록이 적습니다.\n```\n\n무게가 마지막 항목에 실린 것은 이 절의 사고가 전부 \"하고 나서 알게 되는\" 종류이기 때문입니다. 위 다섯 줄 중 어느 것도 실행 중에 오류를 내지 않습니다. OOB를 held-out처럼 적은 보고서는 예쁘게 인쇄되고, 루프 안에서 열린 test는 좋은 점수를 돌려줍니다.\n\n한 가지는 이 문서가 정하지 못합니다. **무엇이 누수 열인지**는 여기 적을 수 없습니다. `repair_log`가 사후에 채워지는 열이라는 사실은 업무 지식이고, 그 목록이 틀리면 위 규율을 전부 지켜도 모델은 미래를 보고 있습니다.\n\n**아래 셀** — 200행·6열 fixture에서 `oob_score=True`로 트리 80그루를 학습해 학습 정확도·OOB 정확도·`oob_decision_function_`의 모양을 찍고, 앞 네 행의 OOB 확률과 정답을 표로 엽니다.\n"
+    },
+    {
+      "id": "ml-08-04-oob-score",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "OOB 점수가 행마다 다른 트리 집합의 평균이라는 것과 학습 점수와의 격차를 확인한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=200, n_features=6, n_informative=4,\n    n_redundant=0, random_state=0\n)\n# oob_score=True는 bootstrap=True일 때만 성립합니다 — 남는 행이 있어야 계산됩니다.\nforest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=True, random_state=0, n_jobs=1\n)\nforest.fit(X, y)\nprint(\"train accuracy:\", f\"{forest.score(X, y):.3f}\")\nprint(\"oob accuracy:\", f\"{forest.oob_score_:.3f}\")\nprint(\"oob rows/classes:\", list(forest.oob_decision_function_.shape))\n\n# OOB 예측은 행마다 서로 다른 트리 집합의 평균입니다. 앞 네 행만 열어 봅니다.\nhead = pd.DataFrame({\n    \"row\": range(4),\n    \"oob_p1\": forest.oob_decision_function_[:4, 1].round(3),\n    \"oob_pred\": (forest.oob_decision_function_[:4, 1] >= 0.5).astype(int),\n    \"y\": y[:4],\n})\nprint(head.to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=200, n_features=6, n_informative=4,\n    n_redundant=0, random_state=0\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "forest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=True, random_state=0, n_jobs=1\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "forest.fit(X, y)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"oob rows/classes:\", list(forest.oob_decision_function_.shape))"
+                },
+                {
+                  "id": "s5",
+                  "answer": "head = pd.DataFrame({\n    \"row\": range(4),\n    \"oob_p1\": forest.oob_decision_function_[:4, 1].round(3),\n    \"oob_pred\": (forest.oob_decision_function_[:4, 1] >= 0.5).astype(int),\n    \"y\": y[:4],\n})"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=200, n_features=6, n_informative=4,\n    n_redundant=0, random_state=0\n)",
+                  "forest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=True, random_state=0, n_jobs=1\n)",
+                  "forest.fit(X, y)",
+                  "print(\"oob rows/classes:\", list(forest.oob_decision_function_.shape))",
+                  "head = pd.DataFrame({\n    \"row\": range(4),\n    \"oob_p1\": forest.oob_decision_function_[:4, 1].round(3),\n    \"oob_pred\": (forest.oob_decision_function_[:4, 1] >= 0.5).astype(int),\n    \"y\": y[:4],\n})"
+                ]
+              },
+              "static_output": "train accuracy: 0.925\noob accuracy: 0.790\noob rows/classes: [200, 2]\n row  oob_p1  oob_pred  y\n   0   0.757         1  1\n   1   0.255         0  0\n   2   0.288         0  1\n   3   0.563         1  1",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "train accuracy: 0.925\noob accuracy: 0.790\noob rows/classes: [200, 2]\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "row",
+                    "oob_p1",
+                    "oob_pred",
+                    "y"
+                  ],
+                  "rows": [
+                    [
+                      0,
+                      "0.757",
+                      1,
+                      1
+                    ],
+                    [
+                      1,
+                      "0.255",
+                      0,
+                      0
+                    ],
+                    [
+                      2,
+                      "0.288",
+                      0,
+                      1
+                    ],
+                    [
+                      3,
+                      "0.563",
+                      1,
+                      1
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "int64",
+                    "int64"
+                  ],
+                  "caption": "row 2는 정답이 1인데 OOB 확률 0.288로 틀렸습니다."
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "oob_score=True는 bootstrap=True일 때만 성립합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-oob-evaluation-tuning-bridge",
+      "type": "markdown",
+      "source": "### 점수 하나에서 설정별 비용표로 넘어갑니다\n\n위 셀에서 OOB는 제 일을 했습니다 — `train accuracy: 0.925`인데 `oob accuracy: 0.790`입니다. 두 숫자의 격차 `0.135`가 학습 정확도를 근거로 쓸 수 없는 이유를 그대로 보여 줍니다. `oob_decision_function_`의 모양이 `[200, 2]`인 것도 확인했습니다 — 200행 전부에 클래스 2개짜리 확률이 채워졌습니다.\n\n앞 네 행을 열어 본 표가 이 절의 다음 문장을 준비합니다. `row 2`는 정답이 `1`인데 OOB 확률이 `0.288`이라 `0`으로 틀렸습니다. 그런데 그 `0.288`은 200행 전체가 같은 트리 집합으로 만든 값이 아닙니다. **행마다 자기를 안 본 트리들만 모여 만든 평균**이고, 그 트리 수는 행마다 다릅니다.\n\n**다음 셀은 fixture가 다릅니다.** 240행·8열로 바뀌고 정보열도 5개로 늘어납니다. 그러니 위의 `oob 0.790`과 다음 셀의 OOB 값들을 **견주지 마십시오**. 다음 셀에서 볼 것은 절대 점수가 아니라 세 설정 사이의 **점수 증가분과 node 증가분의 비율**입니다.\n\n**아래 셀** — 240행·8열 fixture에서 `(40, 3)`·`(80, 3)`·`(80, None)` 세 설정을 학습해 OOB 점수와 총 node 수를 같은 줄에 찍고, node 대 OOB 꺾은선을 그립니다.\n"
+    },
+    {
+      "id": "ml-08-04-capacity-table",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "트리 수·깊이 후보를 점수와 총 node 비용을 같은 줄에 놓고 비교한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import matplotlib.pyplot as plt\nimport pandas as pd\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\n\nX, y = make_classification(\n    n_samples=240, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)\nrows = []\nfor tree_count, depth in ((40, 3), (80, 3), (80, None)):\n    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        oob_score=True, random_state=2, n_jobs=1\n    )\n    forest.fit(X, y)\n    # node 총합이 메모리와 추론 비용의 대리 지표입니다. 점수만 보면 이 축이 안 보입니다.\n    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    rows.append({\"trees\": tree_count, \"depth\": str(depth), \"oob\": round(forest.oob_score_, 3),\n                 \"nodes\": nodes})\n    print(\n        f\"trees={tree_count} depth={str(depth):>4} \"\n        f\"oob={forest.oob_score_:.3f} nodes={nodes}\"\n    )\n\nbudget = pd.DataFrame(rows)\nprint(budget.to_string(index=False))\n\nfig, ax = plt.subplots(figsize=(6.4, 3.2))\nax.plot(budget[\"nodes\"], budget[\"oob\"], marker=\"o\")\n# 마지막 점은 라벨을 왼쪽으로 붙입니다 — 오른쪽으로 두면 그림 밖으로 잘립니다.\nfor (_, row), offset, align in zip(budget.iterrows(), [(8, 6), (8, 6), (-8, 6)],\n                                   [\"left\", \"left\", \"right\"]):\n    ax.annotate(f\"trees={row['trees']}, depth={row['depth']}\",\n                (row[\"nodes\"], row[\"oob\"]), textcoords=\"offset points\",\n                xytext=offset, ha=align)\nax.set_xlabel(\"total nodes\")\nax.set_ylabel(\"oob accuracy\")\nax.set_xlim(0, 6200)\nax.set_ylim(0.775, 0.870)\nplt.tight_layout()\nplt.show()",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "for tree_count, depth in ((40, 3), (80, 3), (80, None)):"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        oob_score=True, random_state=2, n_jobs=1\n    )"
+                },
+                {
+                  "id": "s4",
+                  "answer": "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)"
+                },
+                {
+                  "id": "s5",
+                  "answer": "ax.plot(budget[\"nodes\"], budget[\"oob\"], marker=\"o\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=240, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)",
+                  "for tree_count, depth in ((40, 3), (80, 3), (80, None)):",
+                  "    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        oob_score=True, random_state=2, n_jobs=1\n    )",
+                  "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)",
+                  "ax.plot(budget[\"nodes\"], budget[\"oob\"], marker=\"o\")"
+                ]
+              },
+              "static_output": "trees=40 depth=   3 oob=0.783 nodes=548\ntrees=80 depth=   3 oob=0.817 nodes=1102\ntrees=80 depth=None oob=0.858 nodes=5484\n trees depth   oob  nodes\n    40     3 0.783    548\n    80     3 0.817   1102\n    80  None 0.858   5484\n[matplotlib figure] 가로축이 총 node 수, 세로축이 OOB 정확도인 꺾은선입니다. 점 세 개에 각각 trees=40·depth=3, trees=80·depth=3, trees=80·depth=None 라벨이 붙어 있고, 왼쪽 두 점 사이는 가파르게 오르다가 오른쪽 구간에서 완만해집니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "trees=40 depth=   3 oob=0.783 nodes=548\ntrees=80 depth=   3 oob=0.817 nodes=1102\ntrees=80 depth=None oob=0.858 nodes=5484\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "trees",
+                    "depth",
+                    "oob",
+                    "nodes"
+                  ],
+                  "rows": [
+                    [
+                      40,
+                      "3",
+                      "0.783",
+                      548
+                    ],
+                    [
+                      80,
+                      "3",
+                      "0.817",
+                      1102
+                    ],
+                    [
+                      80,
+                      "None",
+                      "0.858",
+                      5484
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "object",
+                    "float64",
+                    "int64"
+                  ],
+                  "caption": "점수는 0.075 오르는 동안 node는 10배가 됩니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-08-04-capacity-table/sklearn-1.webp",
+                  "alt": "총 node 수를 가로축, OOB 정확도를 세로축으로 한 점 세 개의 꺾은선입니다. 각 점에 트리 수와 깊이 설정이 라벨로 붙어 있습니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-08-04-capacity-table.py",
+                  "caption": "node를 5배 더 쓰고 얻은 것은 0.041입니다."
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "점수 옆에 총 node 수를 같이 놓아야 비용 축이 보입니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-oob-evaluation-tuning-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**첫 셀에서 위험을 지는 줄은 추정기를 만드는 두 인자 `oob_score=True, bootstrap=True`가 같이 있는 줄입니다.** 이 둘은 짝입니다. `bootstrap=False`로 두면 남는 행이 없어 계산할 것이 없고, sklearn은 `ValueError: Out of bag estimation only available if bootstrap=True`로 학습을 멈춥니다. 이 실수는 **시끄럽게 실패하는 쪽**이라 오히려 안전합니다.\n\n조용한 쪽은 그 아래 `forest.score(X, y)`입니다. 인자가 둘 다 학습에 쓴 배열이라 이 값은 평가가 아닙니다. 같은 셀 안에서 바로 다음 줄이 `forest.oob_score_`라 두 숫자가 나란히 찍히는데, 여기서 위쪽 숫자를 보고서로 옮기는 것이 이 절의 사고입니다.\n\n`forest.oob_decision_function_[:4, 1]`의 `1`도 봅니다. 열 인덱스 `1`이 양성 클래스 확률입니다. `0`으로 바꾸면 모든 확률이 뒤집히는데, 값의 범위가 그대로 0~1이라 출력만 봐서는 알 수 없습니다. 바로 옆 `y` 열과 대조하는 것이 유일한 확인 방법입니다.\n\n**출력에서 이 절의 결론을 말해 주는 것은 첫 두 줄의 격차입니다.** `train accuracy: 0.925`와 `oob accuracy: 0.790`, 차이 `0.135`입니다. 같은 산림·같은 데이터인데 이만큼 갈립니다. 위 숫자는 트리들이 이미 본 행에서 잰 것이고, 아래 숫자는 각 행을 안 본 트리들만 모아 잰 것입니다.\n\n`oob rows/classes: [200, 2]`가 말해 주는 것은 **자리가 200개 만들어졌다**는 사실까지입니다. 200행 전부가 실제로 평가됐다는 보장은 이 모양에 들어 있지 않습니다 — 10.1의 마지막 출력에서 봤듯 어떤 행은 모든 트리가 학습에 써 버려 평가해 줄 트리가 하나도 없고, 그런 행이 생기면 sklearn은 값을 채우지 못한 채 경고를 냅니다. 여기서는 트리가 80그루라 그런 행이 사실상 나오지 않았고, **경고가 없다는 사실**이 이 줄의 나머지 절반입니다.\n\n표에서는 `row 2`를 봅니다. 정답 `y`가 `1`인데 `oob_p1`이 `0.288`이라 `oob_pred`가 `0`으로 틀렸습니다. 이 오답은 정직한 오답입니다 — 그 `0.288`을 만든 트리들은 row 2를 학습에 쓰지 않았습니다.\n\n**둘째 셀에서 위험을 지는 줄은 `nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)`입니다.** `sum`이 산림 전체를 훑으므로 이 값은 **트리 수와 깊이가 함께 들어간 총량**입니다. 트리 수만 두 배로 올린 두 줄을 비교할 때는 node도 대략 두 배가 되는 것이 정상이라, 이 열을 \"모델이 복잡해졌다\"의 지표로 단독 사용하면 안 됩니다. 루프 머리의 `((40, 3), (80, 3), (80, None))`에서 **한 번에 한 축씩만 움직이도록 후보가 짜여 있는지**를 함께 확인합니다.\n\n**출력에서 절충이 드러나는 것은 세 줄을 위에서 아래로 읽을 때의 증가분입니다.**\n\n- `trees=40 depth=3    oob=0.783 nodes=548`\n- `trees=80 depth=3    oob=0.817 nodes=1102`\n- `trees=80 depth=None oob=0.858 nodes=5484`\n\n첫 걸음은 트리 수만 두 배로 올려 node가 `548 → 1102`(약 2배)이고 OOB가 `0.034` 올랐습니다. 둘째 걸음은 깊이 제한을 풀어 node가 `1102 → 5484`(약 5배)이고 OOB는 `0.041` 올랐습니다. **점수 증가분은 비슷한데 치른 node는 두 걸음이 전혀 다릅니다.** 점수 열만 있는 표에서는 세 줄이 그냥 오르는 줄로 보이고, 마지막 줄이 자동으로 채택됩니다. 그림에서도 오른쪽 구간이 완만해지는 것만 확인하면 됩니다 — 세로축 범위가 `0.775`부터라 기울기가 실제보다 커 보인다는 점을 같이 기억합니다.\n\n이 절에는 조정 파트를 따로 두지 않습니다. **둘째 셀 자체가 그 표이기 때문입니다.** `(40, 3)`·`(80, 3)`·`(80, None)` 세 설정을 같은 fixture에서 돌려 `oob`와 `nodes`를 같은 줄에 찍은 것이 정확히 그 형식이고, 무엇을 얻고 무엇을 치렀는지도 `548`·`1102`·`5484`라는 node 열에 이미 적혀 있습니다. 같은 표를 한 번 더 만들 자리가 남아 있지 않습니다.\n"
+    },
+    {
+      "id": "nb-oob-evaluation-tuning-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| OOB로 그룹 누수를 대신함 | `RandomForestClassifier(oob_score=True).fit(X, y)` — `lot_id`가 코드에 없음 | 같은 로트 형제 행이 다른 트리의 in-bag에 있어 OOB가 낙관적으로 나옵니다. **경고도 오류도 없습니다** |\n| bootstrap을 끄고 OOB 요구 | `RandomForestClassifier(bootstrap=False, oob_score=True)` | `ValueError: Out of bag estimation only available if bootstrap=True` |\n| 후보 루프 안에서 holdout 조회 | `for c in grid: ... forest.score(X_test, y_test)` | test가 사실상 학습 데이터가 됩니다. 최종 숫자가 평가가 아니게 됩니다 |\n| 점수만 있는 후보표 | `print(f\"{c} oob={score:.3f}\")` — node 수·시간이 없음 | 가장 큰 설정이 늘 이깁니다. 예산 초과는 배포 직전에 발견됩니다 |\n| 학습 정확도를 보고서에 사용 | `forest.score(X_train, y_train)`을 성능 칸에 기입 | 위 셀의 `0.925`가 그 숫자입니다. `oob 0.790`과 `0.135` 차이가 납니다 |\n\n셋째 줄이 가장 조용합니다. **코드는 정상이고 점수도 좋게 나옵니다.** 배포 후에야 격차가 드러나는데, 그때는 \"어느 시점에 test를 몇 번 열었는가\"를 되짚을 기록이 남아 있지 않습니다.\n"
+    },
+    {
+      "id": "nb-error-correlation-importance-intro",
+      "type": "markdown",
+      "source": "## 10.5 실습 — 중요도 표가 가리키는 열이 진짜인지 확인합니다\n\n### 상황 — 상위 열에 부품 일련번호가 올라와 있습니다\n\n배포 심의에 낼 자료로 특성 중요도 표를 뽑았습니다. 상위에 주 센서 두 개가 온 것까지는 예상대로인데, 그 아래에 **부품 일련번호**가 잡음 열들과 비슷한 높이로 서 있습니다. 일련번호는 발급 순서를 따를 뿐 불량과 아무 관계가 없어야 하는 열입니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 400행 · 신호열 2 · 잡음열 2 |\n| 카나리아 | `random_id` 한 열을 추가했습니다. 타깃과 무관한데 **값이 400개 전부 다릅니다** |\n| 분할 | 학습 65% · held-out 35%(`stratify`) |\n| 모델 | 트리 120그루 · 깊이 제한 없음 |\n| 두 셀 | **같은 fixture·같은 seed·같은 산림**입니다. 두 중요도를 직접 견주기 위해서입니다 |\n\n**요청** — \"중요도 표를 그대로 심의에 내도 되는지 확인해 주세요. 일련번호가 왜 저 자리에 있는지, 그리고 **다른 방법으로 재면 같은 순서가 나오는지**를 코드로 보여 주세요.\""
+    },
+    {
+      "id": "nb-error-correlation-importance-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"중요한 열을 알려 달라\"는 요청에 답하는 방법은 여럿이고, 어느 하나도 단독으로는 충분하지 않습니다.\n\n| 후보 | 판단 |\n|---|---|\n| ① `feature_importances_`(MDI)만 씁니다 | **버렸습니다.** 무료로 따라오지만 **학습 중** 값입니다. 분할 후보가 많은 열(고유값이 많은 연속형·ID형)이 유리해집니다 — 아래 셀의 `random_id`가 그 자리입니다 |\n| ② 열을 하나씩 빼고 다시 학습해 비교합니다 | **부분적으로만 맞습니다.** 가장 해석이 명확하지만 **다른 질문**에 답합니다(\"이 열이 없는 모델은 얼마나 나쁜가\"). 열 수만큼 재학습이 필요해 비쌉니다 |\n| ③ SHAP 같은 기여도 분해를 씁니다 | **부분적으로만 맞습니다.** 행 단위 설명이 필요하면 유효합니다. 다만 이 절의 질문(\"이 열이 성능에 기여하는가\")에는 과한 도구이고, 상관 열 문제는 여전히 남습니다 |\n| ④ **MDI + held-out permutation을 나란히 봅니다**(택함) | 두 값이 갈리는 열이 곧 의심 대상입니다. 대신 permutation은 held-out을 반복 조회하므로 10.4가 세운 조회 규율의 예외로 조건을 걸어 등록해야 합니다 |\n\n④에서 permutation이 하는 일을 정확히 적습니다. 학습된 모델은 그대로 두고, held-out에서 **한 열의 값만 행끼리 뒤섞어** 그 열과 타깃의 연결을 끊은 뒤 점수가 얼마나 떨어지는지 잽니다. 재학습은 없습니다. 그래서 ②와 답이 다를 수 있고, 다른 것이 정상입니다.\n\n한계도 미리 못박습니다. 서로 대체 가능한 열이 둘 있으면, 한쪽을 섞어도 다른 쪽이 대신하기 때문에 **둘 다 중요하지 않아 보입니다.** 10.3의 주 센서·보조 센서가 정확히 그 관계입니다. 그래서 상관 묶음은 묶어서 섞거나, 묶음 단위로 해석합니다.\n\n그리고 이 챕터 전체에서 반복하는 문장을 여기서도 적습니다. **중요도는 인과가 아닙니다.** \"이 열을 바꾸면 불량이 준다\"는 문장으로 옮기는 순간 근거를 넘어섭니다."
+    },
+    {
+      "id": "nb-error-correlation-importance-structure",
+      "type": "markdown",
+      "source": "### 구조 — 중요도는 모델 카드에 붙는 versioned artifact입니다\n\n이 절의 폴더에서 특별한 것은 **중요도 결과가 그림 파일이 아니라 모델 버전에 묶인 기록**이라는 점입니다. 모델이 바뀌면 같이 무효가 됩니다.\n\n```text\nproject/\n├─ configs/importance.yaml\n│     model_artifact: rf-2026-07-31\n│     eval_split_hash: 8f1c...        # 어느 분할에서 쟀는지 고정합니다\n│     metric: accuracy · n_repeats: 10 · random_state: 0\n│     forbidden_columns: [worker_id, shift_leader]   # 민감·금지 열\n│     correlated_clusters: [[sensor_main, sensor_sub]]\n│     canary: random_id\n├─ src/diagnose/\n│   ├─ mdi.py                         # train 기반. 값과 함께 '학습 중'이라는 라벨을 붙입니다\n│   └─ permutation.py                 # held-out 기반. 10.4 의 조회 규율에 예외 조건이 붙는 파일입니다\n├─ reports/2026-07-31/\n│   ├─ importance.json                 # MDI · permutation · 반복 표준편차를 분리해 저장\n│   └─ model_card.md                   # 위 JSON 을 인용합니다. 수치를 다시 적지 않습니다\n└─ docs/decisions/\n    └─ importance-two-rulers.md        # 이 절이 남기는 작업 기록. 예외 조건도 여기 적힙니다\n```\n\n두 값이 서로 다른 데이터에서 나온다는 것이 이 구조의 핵심입니다.\n\n```text\ntrain  ──► fit ──► feature_importances_ (MDI)       ← 평가 데이터를 보지 않습니다\n                      │\nheld-out ──► 열 하나 섞기 ──► 다시 예측 ──► 점수 감소 (permutation)\n                      │\n                      └─ 반복 10회의 표준편차를 함께 저장합니다\n```\n\n표준편차를 **값과 같은 급으로** 저장하는 이유가 있습니다. 아래 셀이 보여 주듯 감소량이 그 폭보다 작은 열이 실제로 나옵니다. 평균만 저장하면 그 열이 순위표에서 진짜 순위처럼 읽힙니다."
+    },
+    {
+      "id": "nb-error-correlation-importance-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 어느 데이터에서 쟀는지를 출력 형식으로 강제합니다\n\n중요도를 맡길 때 \"중요한 열을 알려 줘\"라고 쓰면 도구는 `feature_importances_`를 정렬해 돌려줍니다. 그 출력에는 어느 데이터에서 쟀는지도, 불확실성도, 금지 열도 없습니다. 그래서 입력을 계약으로 넘깁니다.\n\n```text\n산림 모델의 특성 중요도를 분석해 주세요.\n\n입력 계약\n- model artifact: rf-2026-07-31 · eval split hash: 8f1c...\n- metric: accuracy · n_repeats: 10 · random_state: 0\n- 민감·금지 열: worker_id, shift_leader (해석 대상에서 제외)\n- 상관 cluster: [sensor_main, sensor_sub] (묶어서 해석)\n- canary: random_id (타깃과 무관해야 하는 열)\n- slice 최소 support: 30행\n\n출력 형식\n- MDI 와 held-out permutation 을 분리한 필드로 주세요.\n- permutation 은 반복 표준편차를 함께 주세요.\n- 각 값에 측정 데이터(train / held-out) 라벨을 붙여 주세요.\n\n금지\n- 두 중요도를 하나의 순위표로 합치지 않습니다.\n- \"이 열이 불량의 원인\" 같은 인과 표현을 쓰지 않습니다.\n- 측정하지 않은 열에 값을 채워 넣지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n다음 분기에 이 표를 다시 뽑는 사람이 가장 먼저 던질 질문은 \"왜 두 자로 재느냐\"입니다. `configs/importance.yaml`은 그 질문에 답하지 못합니다 — `n_repeats: 10`도 `canary: random_id`도 **무엇을 하는지**만 적혀 있고, MDI 한 줄이면 충분하지 않은 이유는 어디에도 없습니다. 게다가 이번 표는 `random_id`를 지우면 깨끗해지므로, 저장소에 남는 것이 깨끗해진 표뿐이면 근거는 통째로 사라집니다. `docs/decisions/importance-two-rulers.md`가 그것을 붙잡습니다. 다섯 항목 중 무게는 드물게 **후보에 있던 것**에 실립니다.\n\n```markdown\n# 중요도를 두 자로 재는 이유 — 2026-07-31\n\n## 상황\n- 400행 · 신호열 2 · 잡음열 2 · 카나리아 random_id(값이 400개 전부 다르고 타깃과 무관).\n- 학습 65% / held-out 35%(stratify). 트리 120그루 · 깊이 제한 없음.\n- 소비처: 배포 심의 자료 한 장. 지금 손에 있는 초안이 MDI 순위표입니다.\n  심의는 아직 열리지 않았습니다 — 이 단계가 답하는 것은 \"그대로 내도 되는가\"입니다.\n\n## 실험 과정\n1. 초안의 MDI 순위표를 그대로 재현 → signal_1 0.580 · signal_0 0.205 · noise_1 0.073 · noise_0 0.072 ·\n   random_id 0.071. 아래 셋이 소수점 셋째 자리에서만 갈립니다.\n2. 같은 fixture · 같은 seed · 같은 산림에 held-out permutation 10회 반복을 병기\n   → random_id 0.006 ± 0.007, baseline accuracy 0.879\n3. max_depth 를 6 · 3 으로 걸어 카나리아가 순위표에서 내려가는지 확인 → 내려가지 않음\n\n## 후보에 있던 것\n- **MDI 단독.** 학습에 무료로 따라오지만 학습 중 값이라, 분할 후보가 많은 열(고유값이\n  많은 연속형 · ID 형)이 구조적으로 유리해집니다. 지금 초안이 정확히 이것입니다.\n- **열을 하나씩 빼고 재학습.** 해석은 가장 명확한데 답하는 질문이 다릅니다 — \"이 열이\n  없는 모델은 얼마나 나쁜가\". 열 수만큼 다시 학습해야 해서 비쌉니다.\n- **SHAP 같은 기여도 분해.** 행 단위 설명이 필요해지면 이쪽입니다. 이 절의 질문에는\n  과한 도구이고, 상관 열이 서로를 가리는 문제는 그대로 남습니다.\n- **MDI + held-out permutation 병기**(택함).\n- 이 목록을 통째로 남기는 이유: 다음 사람이 되돌리기 가장 쉬운 것이 \"MDI 하나면 되지\n  않느냐\"인데, 그 반론은 숫자가 아니라 이 네 줄에 들어 있습니다. 숫자만 남기면 다음\n  분기의 다른 데이터에서 다시 처음부터 따져야 합니다.\n\n## 고른 것과 그 이유\n- MDI 를 빼지 않고 permutation 을 나란히 둡니다. 두 자가 다른 답을 낸다는 사실 자체가\n  이번 보고의 내용이기 때문입니다. MDI 를 지우면 \"그 열은 원래 안 중요합니다\"라는 주장만\n  남고, 심의는 그 주장을 검증할 수단이 없습니다.\n- 치르는 값: permutation 은 열 수 × 반복 수만큼 held-out 을 다시 열고, 섞을 때마다 값이\n  달라집니다. 그래서 반복 표준편차를 값과 같은 급으로 저장합니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **MDI 순위표를 그대로 심의 표에 올리지 않습니다.** 판정은 permutation 이 합니다.\n- 두 중요도를 하나의 순위표로 합치지 않습니다. 합치는 순간 어느 데이터에서 잰 값인지가\n  사라집니다.\n- permutation 을 train 에서 계산하지 않습니다. 외운 열이 그대로 중요해져 MDI 와 같은 답이\n  나오고, 그러면 \"permutation 도 했습니다\"라는 문장이 참인 채로 보고가 틀립니다.\n- **감소량이 자기 반복 표준편차 안에 있는 열에는 순위를 매기지 않습니다.**\n  random_id(0.006 ± 0.007) · noise_1(-0.001) · noise_0(-0.003)이 그 자리입니다. 0 과\n  구분되지 않는 값에 순위를 붙이면 그 순위가 진짜 순위처럼 읽힙니다.\n- 음수를 0 으로 잘라 표시하지 않습니다. permutation 은 섞었을 때 점수가 **떨어지는 양**\n  이라 잡음열의 음수가 정상이고, 자르면 \"재보니 잡음이더라\"는 정보가 그래프에서 지워집니다.\n- baseline 을 재지 않고 중요도만 출력하지 않습니다. 모델이 쓸모없어도 중요도 표는 똑같이\n  나옵니다. **해석을 시작해도 되는 하한은 이 프로젝트에서 held-out 정확도 0.70 이고**,\n  그 아래면 순위를 읽지 않고 모델부터 다시 봅니다.\n- **10.4 의 held-out 조회 규율에 대한 예외는 이 파일 한 곳에만 적습니다** —\n  src/diagnose/permutation.py, 목적은 해석, selects_model=false. permutation 결과로\n  하이퍼파라미터나 열 목록을 고르는 순간 그 조회는 해석이 아니라 선택이 되고 예외 자격을\n  잃습니다.\n```\n\n무게가 **후보에 있던 것**으로 간 것은 이 절에서만 일어나는 일입니다. 보통 이 항목은 채택된 것을 돋보이게 하는 배경인데, 여기서는 그 자체가 산출물입니다 — 두 자를 나란히 두는 비용(held-out 재조회 + 예외 등록)을 다음 분기에도 계속 치를지 결정하려면, 나머지 셋을 왜 안 골랐는지가 남아 있어야 합니다.\n\n이 문서가 정하지 못하는 것도 적어 둡니다. **어떤 열을 카나리아로 삼을지, 어떤 열들이 서로 대체 가능한 묶음인지**는 코드가 고르지 못합니다. 그리고 중요도 표를 특정 집단에 대한 설명으로 써도 되는지는 문서가 아니라 사람이 서명할 항목입니다.\n\n**아래 셀** — 400행·5열(카나리아 `random_id` 포함)을 65:35로 나눠 트리 120그루를 학습하고, 학습 중 불순도 감소를 합산한 MDI를 내림차순으로 찍은 뒤 held-out 정확도와 순위표를 출력합니다.\n"
+    },
+    {
+      "id": "ml-08-05-mdi",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "학습 중 불순도 감소를 합산한 MDI가 카나리아 열에도 값을 준다는 것을 확인한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\n# random_id는 카나리아입니다 — 타깃과 아무 관계가 없는데 값이 400개로 전부 다릅니다.\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)\nforest = RandomForestClassifier(\n    n_estimators=120, max_depth=None, random_state=0, n_jobs=1\n)\nforest.fit(X_train, y_train)\n# MDI는 학습 중 불순도 감소를 합산한 값입니다. 평가 데이터는 한 번도 보지 않습니다.\nfor name, value in sorted(\n    zip(names, forest.feature_importances_),\n    key=lambda pair: pair[1], reverse=True\n):\n    print(f\"{name}: {value:.3f}\")\nprint(\"heldout accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")\n\nranked = pd.DataFrame({\"feature\": names, \"mdi\": forest.feature_importances_.round(3)})\nranked = ranked.sort_values(\"mdi\", ascending=False).reset_index(drop=True)\nranked[\"rank\"] = ranked.index + 1\nprint(ranked[[\"rank\", \"feature\", \"mdi\"]].to_string(index=False))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "noise_id = rng.permutation(np.arange(X.shape[0]))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "X_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "forest.fit(X_train, y_train)"
+                },
+                {
+                  "id": "s5",
+                  "answer": "ranked = pd.DataFrame({\"feature\": names, \"mdi\": forest.feature_importances_.round(3)})"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)",
+                  "noise_id = rng.permutation(np.arange(X.shape[0]))",
+                  "X_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)",
+                  "forest.fit(X_train, y_train)",
+                  "ranked = pd.DataFrame({\"feature\": names, \"mdi\": forest.feature_importances_.round(3)})"
+                ]
+              },
+              "static_output": "signal_1: 0.580\nsignal_0: 0.205\nnoise_1: 0.073\nnoise_0: 0.072\nrandom_id: 0.071\nheldout accuracy: 0.879\n rank   feature   mdi\n    1  signal_1 0.580\n    2  signal_0 0.205\n    3   noise_1 0.073\n    4   noise_0 0.072\n    5 random_id 0.071",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "signal_1: 0.580\nsignal_0: 0.205\nnoise_1: 0.073\nnoise_0: 0.072\nrandom_id: 0.071\nheldout accuracy: 0.879\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "rank",
+                    "feature",
+                    "mdi"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "signal_1",
+                      "0.580"
+                    ],
+                    [
+                      2,
+                      "signal_0",
+                      "0.205"
+                    ],
+                    [
+                      3,
+                      "noise_1",
+                      "0.073"
+                    ],
+                    [
+                      4,
+                      "noise_0",
+                      "0.072"
+                    ],
+                    [
+                      5,
+                      "random_id",
+                      "0.071"
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "object",
+                    "float64"
+                  ],
+                  "caption": "3~5위가 소수점 셋째 자리에서만 갈립니다."
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "MDI는 학습 중 값이라 평가 데이터를 보지 않습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-error-correlation-importance-bridge",
+      "type": "markdown",
+      "source": "### 같은 산림을 다른 자로 다시 잽니다\n\n위 셀에서 MDI는 제 일을 했습니다 — `signal_1: 0.580`, `signal_0: 0.205`로 신호열 둘이 위에 왔습니다. 그런데 그 아래가 문제입니다. `noise_1: 0.073`, `noise_0: 0.072`, `random_id: 0.071`이 **소수점 셋째 자리에서만 갈립니다.** 타깃과 아무 관계가 없어야 할 카나리아가 잡음열과 같은 높이입니다.\n\nMDI가 카나리아를 0으로 두지 않는 이유는 10.5의 첫 문단에서 말한 그대로입니다. `random_id`는 값이 400개 전부 달라 분할 후보가 가장 많고, 깊이 제한이 없는 트리는 그 열로 잎을 잘게 쪼개 학습 데이터의 불순도를 실제로 줄입니다. 줄인 만큼이 그대로 합산됩니다.\n\n**다음 셀은 fixture도 seed도 산림도 같습니다.** `make_classification(random_state=0)`, `default_rng(0)`, `train_test_split(random_state=0)`, `RandomForestClassifier(random_state=0)`까지 전부 위 셀과 동일합니다. 바뀌는 것은 **재는 자 하나**뿐이라, 아래 숫자는 위 숫자와 **직접 견줄 수 있습니다.** 이 챕터에서 두 셀의 값을 나란히 비교해도 되는 유일한 자리입니다.\n\n**아래 셀** — 같은 fixture·같은 seed·같은 산림에서 held-out permutation을 10회 반복해 재고, 카나리아의 두 중요도와 반복 표준편차를 한 줄에 찍은 뒤 두 값을 짝 막대로 그립니다.\n"
+    },
+    {
+      "id": "ml-08-05-permutation",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "held-out permutation으로 다시 재어 MDI와 갈리는 열을 불확실성과 함께 읽는다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)\nforest = RandomForestClassifier(\n    n_estimators=120, max_depth=None, random_state=0, n_jobs=1\n)\nforest.fit(X_train, y_train)\n# 열 하나를 held-out에서 섞고 점수가 얼마나 떨어지는지 잽니다. 재학습은 하지 않습니다.\nresult = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nfor name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):\n    print(f\"{name}: {value:.3f}\")\nprint(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")\n# 반복 10회의 표준편차입니다. 이 폭 안에서 갈리는 순위는 순위라고 부르지 않습니다.\nprint(\"random_id: mdi\", f\"{forest.feature_importances_[4]:.3f}\",\n      \"perm\", f\"{result.importances_mean[4]:.3f}\",\n      \"+/-\", f\"{result.importances_std[4]:.3f}\")\n\norder = np.argsort(forest.feature_importances_)[::-1]\npositions = np.arange(len(names))\nfig, ax = plt.subplots(figsize=(6.8, 3.4))\nax.bar(positions - 0.2, forest.feature_importances_[order], width=0.4, label=\"train MDI\")\nax.bar(positions + 0.2, result.importances_mean[order], width=0.4,\n       yerr=result.importances_std[order], capsize=3, label=\"held-out permutation\")\nax.axhline(0.0, linewidth=0.8, color=\"gray\")\nax.set_xticks(positions)\nax.set_xticklabels([names[i] for i in order], rotation=15)\nax.set_ylabel(\"importance\")\nax.legend(loc=\"upper right\")\nplt.tight_layout()\nplt.show()",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "forest.fit(X_train, y_train)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "result = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")"
+                },
+                {
+                  "id": "s5",
+                  "answer": "ax.bar(positions + 0.2, result.importances_mean[order], width=0.4,\n       yerr=result.importances_std[order], capsize=3, label=\"held-out permutation\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)",
+                  "forest.fit(X_train, y_train)",
+                  "result = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
+                  "print(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")",
+                  "ax.bar(positions + 0.2, result.importances_mean[order], width=0.4,\n       yerr=result.importances_std[order], capsize=3, label=\"held-out permutation\")"
+                ]
+              },
+              "static_output": "signal_1: 0.359\nsignal_0: 0.072\nrandom_id: 0.006\nnoise_1: -0.001\nnoise_0: -0.003\nbaseline accuracy: 0.879\nrandom_id: mdi 0.071 perm 0.006 +/- 0.007\n[matplotlib figure] 특징 다섯 개를 MDI 내림차순으로 놓은 막대 그래프입니다. 파란 막대(train MDI)와 주황 막대(held-out permutation)가 짝으로 서 있고, 주황 막대에는 반복 표준편차 오차막대가 붙어 있습니다. 오른쪽 세 열(noise_1·noise_0·random_id)에서 파란 막대는 0.07 근처인데 주황 막대는 0 선에 붙어 있습니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "signal_1: 0.359\nsignal_0: 0.072\nrandom_id: 0.006\nnoise_1: -0.001\nnoise_0: -0.003\nbaseline accuracy: 0.879\nrandom_id: mdi 0.071 perm 0.006 +/- 0.007\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-08-05-permutation/sklearn-1.webp",
+                  "alt": "특징 다섯 개에 대해 train MDI 막대와 held-out permutation 막대를 짝으로 그린 그래프입니다. permutation 막대에는 반복 표준편차 오차막대가 붙어 있습니다.",
+                  "width": 1360,
+                  "height": 680,
+                  "source": "src/ml-08-05-permutation.py",
+                  "caption": "MDI가 0.07 근처를 준 세 열이 permutation에서는 0 선에 붙습니다."
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "permutation은 재학습 없이 held-out에서 열 하나만 섞습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-error-correlation-importance-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**첫 셀에서 위험을 지는 것은 `forest.feature_importances_`를 읽는 줄과 `forest.score(X_test, y_test)` 줄이 붙어 있다는 사실 자체입니다.** 두 값은 서로 다른 데이터에서 나옵니다 — 위는 `X_train`으로 학습하는 동안 쌓인 값이고, 아래는 `X_test`에서 한 번 잰 값입니다. 그런데 출력에서는 다섯 줄의 중요도 바로 아래에 `heldout accuracy`가 붙어 나오므로, 화면만 보면 중요도도 held-out에서 잰 것처럼 읽힙니다. 코드에서 그 경계를 알려 주는 유일한 표시는 **`forest.feature_importances_`에 인자가 없다**는 점입니다. 인자를 받지 않는다는 것은 데이터를 다시 보지 않는다는 뜻입니다.\n\n그 위의 `noise_id = rng.permutation(np.arange(X.shape[0]))`도 봅니다. 이 열은 0~399를 섞은 값이라 **타깃과 아무 관계가 없고 값은 400개가 전부 다릅니다.** 카나리아가 카나리아이려면 이 두 조건이 같이 성립해야 하는데, 여기에 `rng.integers(0, 5, 400)` 같은 저카디널리티 열이 들어가면 이 절이 보이려는 현상 자체가 사라집니다.\n\n**출력에서 문제를 말해 주는 것은 3·4·5위 세 줄입니다.** `noise_1: 0.073`, `noise_0: 0.072`, `random_id: 0.071` — 소수점 셋째 자리에서만 갈립니다. 타깃과 무관한 카나리아가 잡음열과 같은 높이에 서 있고, 순위표에서는 5위라는 자리를 정식으로 차지합니다. 위 두 줄 `signal_1: 0.580`·`signal_0: 0.205`가 제대로 나왔기 때문에 표 전체가 신뢰할 만해 보인다는 점이 이 출력의 함정입니다.\n\n`heldout accuracy: 0.879`는 여기서 판정에 쓰지 않고 **다음 셀과 맞춰 보기 위해 기억해 둡니다.**\n\n**둘째 셀에서 위험을 지는 줄은 `permutation_importance(forest, X_test, y_test, n_repeats=10, ...)`의 두 번째·세 번째 인자입니다.** 여기에 `X_train, y_train`이 들어가면 함수는 오류 없이 잘 돌고, 외운 열이 그대로 중요하게 나와 MDI와 같은 착시가 반복됩니다. 값의 크기도 그럴듯한 범위에 남습니다. `n_repeats=10`도 함께 봅니다 — 이 값이 있어야 `importances_std`가 의미를 갖고, 그것을 안 찍으면 다음 문단의 판정을 할 수 없습니다.\n\n**출력에서 결론을 말해 주는 줄은 마지막 줄입니다.** `random_id: mdi 0.071 perm 0.006 +/- 0.007` — 같은 열을 두 자로 잰 값이 나란히 있습니다. permutation은 held-out에서 그 열만 섞어 점수가 얼마나 **떨어지는지**를 잰 값이라, 이 열을 섞어도 성능이 사실상 그대로였다는 뜻입니다. 그리고 `0.006`은 자기 반복 표준편차 `0.007`보다 작습니다. **감소량이 자기 잡음 폭 안에 있으면 그 값은 순위가 아닙니다.** MDI의 `0.071`이 준 인상과 결론이 정반대입니다.\n\n`noise_1: -0.001`·`noise_0: -0.003`이 **음수**인 것도 그대로 읽습니다. 섞었더니 점수가 아주 조금 올랐다는 뜻이고, 잡음열에서 기대하는 정상적인 모습입니다. 이 값을 0으로 잘라 표시하면 \"재보니 잡음이더라\"는 정보가 화면에서 사라집니다.\n\n**`baseline accuracy: 0.879`는 화면에서 다섯 중요도 *뒤*, 여섯째 줄에 있습니다.** 코드에서도 `permutation_importance(...)`가 먼저 실행되고 `forest.score(X_test, y_test)`는 그 아래에 있습니다. **읽는 순서는 실행 순서와 반대입니다** — 이 줄을 먼저 보고 위 다섯 줄로 올라갑니다. 이 자리에서 통과시켜야 할 것은 순위가 아니라 **해석을 시작해도 되는지**이고, 위 작업 기록이 그 하한을 `0.70`으로 적어 두었습니다. 그 아래로 떨어진 baseline 위의 순위표는 읽을 값이 아니라 폐기할 값입니다.\n\n그리고 이 `0.879`가 첫 셀의 `heldout accuracy: 0.879`와 **정확히 같은 것**이 두 셀이 같은 산림이라는 증거입니다. 이 값이 갈리면 두 중요도를 나란히 비교한다는 이 절의 전제가 무너집니다. 그림에서는 오른쪽 세 열에서 파란 막대(MDI)가 `0.07` 근처인데 주황 막대(permutation)는 0 선에 붙어 있는 것만 봅니다.\n"
+    },
+    {
+      "id": "nb-error-correlation-importance-tuning",
+      "type": "markdown",
+      "source": "### 하이퍼파라미터 조정 — 깊이를 걸어 보고 이 인자로는 안 잡힌다는 것을 확인합니다\n\n값을 바꿔 보는 이유가 늘 더 좋은 점수는 아닙니다. **처방이 실제로 듣는지 확인하려고** 재는 경우가 있고, 이 절이 그렇습니다. 안 듣는다는 결과도 결과입니다 — 그때 손에 남는 것은 더 나은 설정이 아니라 \"이 문제는 이 인자로 안 잡힌다\"는 사실이고, 그 사실이 적혀 있지 않으면 다음 사람이 같은 처방을 처음부터 다시 시도합니다.\n\n바로 위 다리에서 `random_id`가 5위를 차지한 이유를 이렇게 적었습니다 — 값이 400개 전부 다르고, **깊이 제한이 없는** 트리가 그 열로 잎을 잘게 쪼갭니다. 원인 문장 안에 설정 이름이 하나 들어 있으니 처방이 따라 나옵니다. 깊이를 걸면 될 것 같습니다. 실제로 걸어 봤습니다.\n\n첫 결과가 부족하다는 판정의 근거는 둘째 셀 마지막 줄입니다. `random_id: mdi 0.071 perm 0.006 +/- 0.007` — 한 열을 두 자로 쟀더니 답이 정반대인데, 심의에 낼 순위표는 여전히 카나리아를 5위에 정식으로 세워 둔 그 표입니다.\n\n**조정할 인자는 두 셀이 똑같이 갖고 있는 이 줄에 앉아 있습니다.**\n\n```python\n    n_estimators=120, max_depth=None, random_state=0, n_jobs=1\n```\n\n`max_depth`만 바꾸고 fixture·분할·seed·트리 수는 글자 하나 건드리지 않았습니다. 아래 표의 괄호 안 숫자는 설정값이 아니라 산림이 실제로 자란 최대 깊이입니다.\n\n| `max_depth`(실제 도달) | held-out 정확도 | `random_id` MDI | 잡음열 MDI(`noise_1` / `noise_0`) | 다섯 열 중 카나리아 순위 | held-out permutation |\n|---|---|---|---|---|---|\n| `None`(15) — 지금 셀 | 0.879 | 0.071 | 0.073 / 0.072 | 5위 | 0.006 ± 0.007 |\n| `6`(6) | 0.864 | 0.060 | 0.064 / 0.059 | **4위** | 0.006 ± 0.007 |\n| `3`(3) | 0.829 | 0.043 | 0.059 / 0.047 | 5위 | 0.000 ± 0.000 |\n\n세로로 읽으면 처방이 듣지 않습니다. 깊이를 `None`에서 `3`까지 내리는 동안 held-out 정확도는 `0.879`에서 `0.829`로 `0.050` 떨어지는데, 카나리아의 MDI는 `0.071`에서 `0.043`으로 `0.028` 내려갔을 뿐 **어느 설정에서도 순위표에서 사라지지 않습니다.** 가운데 `6`에서는 오히려 한 칸 올라갑니다 — 카나리아의 `0.060`이 진짜 잡음열 `noise_0`의 `0.059`를 넘어 4위가 됩니다. 깊이는 다섯 열의 MDI를 통째로 눌러 신호열 쪽으로 몰아줄 뿐, 카나리아와 잡음열의 **상대 위치**까지 정리해 주지는 못합니다.\n\n`3` 줄의 두 칸을 나란히 놓으면 이유가 보입니다. MDI는 `0.043`으로 여전히 0이 아닙니다 — 깊이 3에서도 `random_id`를 분기에 실제로 쓴 트리가 있다는 뜻입니다. 그런데 같은 설정의 permutation은 반복 10회가 전부 정확히 0입니다. **학습 중에는 쓰였는데, held-out에서 그 열을 섞어 봐도 맞히는 건수가 한 건도 달라지지 않습니다.** 두 자가 서로 다른 것을 잰다는 이 절의 주장이 이 한 줄에서 가장 선명합니다.\n\n**그래서 산림은 `max_depth=None` 그대로 두고, 이 인자를 조정 대상 목록에서 뺍니다. 요청이 물은 것은 정확도가 아니라 \"중요도 표를 그대로 심의에 내도 되는가\"였고, 세 줄 중 그 질문을 푸는 줄이 하나도 없기 때문입니다.** 깊이로 얻을 수 있었던 카나리아 MDI `0.028`은 held-out 정확도 `0.050`과 맞바꾸는 값이고, 그 거래를 하고 나서도 순위표에는 `random_id`가 그대로 서 있습니다. 반면 permutation 열은 세 설정 **전부**에서 같은 판정을 냅니다 — 감소량이 자기 반복 표준편차를 넘지 않습니다. 어느 설정에서도 흔들리지 않는다는 것이 이 열을 카나리아 판정 기준으로 삼는 근거이고, 그래서 이 절의 산출물은 MDI 표 한 장이 아니라 **두 자를 나란히 둔 표**입니다. 위 작업 기록이 카나리아 판정을 MDI가 아니라 permutation에 맡긴 이유도 같습니다.\n\n오해 하나는 미리 막아 둡니다. 이 표는 \"깊이는 걸 필요가 없다\"는 말이 아닙니다. 깊이는 held-out 정확도를 실제로 움직이는 인자이고, 이 데이터에서 그 방향이 아래쪽이었을 뿐입니다. 다만 **이 절이 잡으려는 문제에 대해서는 도구가 아니라는 것**이 세 줄의 결론입니다.\n\n표의 여섯 열과 permutation 반복 10회는 `outputs/tuning/error-correlation-importance.py`가 한 번에 냅니다."
+    },
+    {
+      "id": "nb-error-correlation-importance-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| MDI를 held-out 값처럼 사용 | `pd.Series(forest.feature_importances_, index=names).nlargest(5)` | 학습 중 값인데 평가 결과처럼 읽힙니다. 위 셀의 `random_id: 0.071`이 그대로 심의 자료에 올라갑니다 |\n| permutation을 train에서 계산 | `permutation_importance(forest, X_train, y_train, ...)` | 외운 열이 그대로 중요하게 나옵니다. MDI와 같은 착시가 반복됩니다 |\n| 표준편차를 버리고 평균만 저장 | `importance = result.importances_mean` | 둘째 셀의 `random_id: 0.006 +/- 0.007`처럼 **0과 구분되지 않는 값**이 순위로 굳습니다 |\n| 상관 열을 개별로 해석 | `perm[[\"sensor_main\", \"sensor_sub\"]]`를 각각 보고 \"둘 다 안 중요\" | 서로 대신하기 때문에 개별 감소가 작게 나옵니다. 묶어서 섞어야 보입니다 |\n| baseline을 아예 재지 않음 | `result = permutation_importance(...)` 뒤에 바로 정렬·출력만 하고 `forest.score(X_test, y_test)`가 코드 어디에도 없음 | 모델 자체가 쓸모없어도 중요도 표는 똑같이 나옵니다. 위 작업 기록이 \"해석을 시작해도 되는지부터 확인한다\"를 한 줄로 적어 둔 이유가 이것입니다 |\n| 음수 중요도를 0으로 잘라 표시 | `perm.clip(lower=0)` | 잡음열의 `-0.001`·`-0.003`이 사라져, \"재보니 잡음이더라\"는 정보가 그래프에서 지워집니다 |\n\n셋째 줄이 이 절에서 가장 잡기 어렵습니다. **평균만 보면 `random_id`가 잡음열보다 위입니다.** 표준편차를 같이 봐야 그 순위가 순위가 아니라는 것이 보입니다.\n"
+    },
+    {
+      "id": "nb-forest-model-review-intro",
+      "type": "markdown",
+      "source": "## 10.6 실습 — 심의에 들고 갈 증거를 코드로 만듭니다\n\n### 상황 — 회의 질문이 정확도가 아닙니다\n\n앞의 다섯 절을 거쳐 모델이 완성됐습니다. 배포 심의를 잡았는데 안건으로 올라온 질문은 \"정확도가 몇입니까\"가 아니었습니다. \"모델 파일이 몇 MB입니까\", \"라인 PLC가 50ms 안에 응답을 받습니까\", \"입력이 하나 빠진 요청이 오면 어떻게 됩니까\"였습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 실습 fixture ① | 300행 · 10열. 후보 두 개(`compact` 30그루/깊이4 · `large` 120그루/무제한) |\n| 실습 fixture ② | **240행 · 6열.** 트리 60그루 · `max_depth=5` |\n| 두 fixture | **서로 다릅니다.** ①은 용량 비교, ②는 서빙 계약 확인입니다 |\n| 서빙 | 라인 PLC에서 호출. 입력은 센서 6개 · 응답은 확률 한 개 |\n| 측정 안 된 것 | **지연(ms)과 메모리(MB)는 이 절의 코드가 재지 않습니다** |\n\n**요청** — \"후보 두 개의 정확도와 **구조 비용**을 같은 표로 주세요. 그리고 계약을 어긴 요청이 실제로 모델까지 가지 않는지 코드로 확인해 주세요. 재지 않은 항목은 **빈칸으로** 두고, 심의 자리에서 실측으로 채우겠습니다.\""
+    },
+    {
+      "id": "nb-forest-model-review-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n심의 자료를 준비하는 방법도 실무에서 갈립니다.\n\n| 후보 | 판단 |\n|---|---|\n| ① 최고 점수 모델 하나를 올립니다 | **버렸습니다.** 아래 셀에서 `large`가 `0.867`로 `compact`의 `0.844`보다 높지만 node가 **8.8배**입니다. 점수만 올리면 이 축이 회의에 나타나지 않습니다 |\n| ② 점수와 지연·메모리를 함께 적습니다 | **부분적으로만 맞습니다.** 방향은 맞는데, 재지 않은 항목을 그럴듯한 숫자로 채우는 사고가 여기서 납니다. 아래 셀이 지연 칸을 비워 두는 이유입니다 |\n| ③ 배포 후 모니터링으로 확인합니다 | **버렸습니다.** 라인 PLC의 응답 예산은 초과하면 즉시 생산에 영향을 줍니다. 배포 후에 알면 늦습니다 |\n| ④ **점수·구조 비용·입력 계약을 한 묶음으로 올립니다**(택함) | 심의가 절충으로 진행됩니다. 대신 산출물이 모델 파일 하나가 아니라 문서 묶음이 됩니다 |\n\n④에서 가장 중요한 규칙 하나를 못박습니다. **재지 않은 수치는 채우지 않습니다.** 총 node 수는 모델 객체에서 실제로 세어지지만, 지연 밀리초와 메모리 바이트는 배포 대상 하드웨어에서 재야 나오는 값입니다. node 수로 추정한 밀리초를 표에 적으면, 그 숫자는 심의를 통과한 뒤 사양서가 됩니다.\n\n같은 이유로 생성형 도구에는 **구성 후보와 점검표까지만** 맡깁니다. 아래 프롬프트가 출력 형식을 좁히는 것이 그 장치입니다.\n\n입력 계약을 코드로 확인하는 것도 이 절의 결정입니다. 열이 하나 빠진 요청은 예측을 만들면 안 되고, 예외를 조용히 삼켜서도 안 됩니다. 아래 셀은 열 5개짜리 요청을 보내 **모델이 그것을 실제로 거절하는지**를 화면에서 확인합니다."
+    },
+    {
+      "id": "nb-forest-model-review-structure",
+      "type": "markdown",
+      "source": "### 구조 — 심의 산출물은 폴더 모양으로 남습니다\n\n이 절의 폴더에서 특별한 것은 **코드보다 문서가 많다**는 점입니다. 그리고 문서가 수치를 다시 적지 않고 artifact를 인용합니다.\n\n```text\nproject/\n├─ artifacts/rf-2026-07-31/\n│   ├─ model.joblib\n│   ├─ capacity.json              # 후보별 accuracy · trees · nodes · max_depth (실측)\n│   ├─ serving_contract.json      # n_features_in_ · 열 순서 · dtype · 허용 범위\n│   └─ measurements.json          # latency_p95_ms: null  ← 재기 전에는 null 입니다\n├─ docs/\n│   ├─ data_card.md               # 출처 · 수집 기간 · 사용 금지 용도\n│   ├─ model_card.md              # capacity.json 과 importance.json 을 인용만 합니다\n│   ├─ review_checklist.md        # 심의 항목. 서명란이 있습니다\n│   └─ review_decisions.md        # 이 절이 남기는 작업 기록. 왜 빈칸인지가 여기 적힙니다\n└─ src/serve/\n    ├─ validate.py                # 예측 전에 계약을 검사합니다\n    └─ predict.py                 # validate 를 통과한 요청만 받습니다\n```\n\n요청이 지나는 길에서 검증이 모델보다 **앞**에 있는 것이 핵심입니다.\n\n```text\n요청 ──► validate.py ──► [PASS] ──► forest.predict_proba ──► 확률\n             │\n             └─ [REJECT E101 열 수 불일치 / E102 미지 범주 / E103 단위 불일치] ──► 검토 큐\n```\n\n`measurements.json`의 `latency_p95_ms`가 `null`로 커밋되는 것이 이 구조의 규율입니다. 값이 없는 것과 값이 0인 것은 다르고, 추정치를 넣는 순간 그 구분이 사라집니다."
+    },
+    {
+      "id": "nb-forest-model-review-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 측정되지 않은 값이 생길 자리를 출력 스키마에서 없앱니다\n\n심의 자료에서 생성형 도구에 맡길 수 있는 것은 **초안과 점검표**입니다. 맡기면 안 되는 것은 수치입니다. 그래서 프롬프트가 출력 스키마를 좁혀 **측정되지 않은 값을 생성할 자리를 없앱니다.**\n\n```text\n불량 판정 산림의 배포 심의 자료 초안을 만들어 주세요.\n\n입력\n- 사용 목적: 라인 검사 보조(작업자 재검 우선순위 제안)\n- 금지 용도: 작업자 평가 · 인사 자료 · 대외 품질 보증\n- data card: 출처 · 수집 기간 · 알려진 한계\n- split manifest: group=lot_id · time=inspected_at · hash 8f1c...\n- metric 비용: 미검출 1건 = 오검출 8건\n- slice: 로트 크기별 · 설비별 · 교대조별\n- 예산: 요청당 50ms · 모델 파일 200MB · 배포 환경 = 라인 엣지 PC\n\n출력 스키마 (이 필드만 채웁니다)\n- candidates[]: {name, n_estimators, max_depth, max_features, random_state}\n- checklist[]: {item, owner, evidence_path}\n- measurements[]: {name, value, source}   # source 가 없으면 value 는 null 이어야 합니다\n\n금지\n- 측정하지 않은 accuracy · latency_ms · memory_mb 를 채우지 않습니다.\n- evidence_path 가 없는 checklist 항목을 통과로 표시하지 않습니다.\n- 공정성·안전에 대한 결론 문장을 생성하지 않습니다(사람이 서명할 항목입니다).\n```\n\n### 이 단계가 남기는 작업 기록\n\n이 절은 재지 않은 칸을 비워 두기로 했습니다. 그 결정 자체는 지키기 쉬운데, **지켜졌는지 확인하는 방법**이 아직 없습니다. 위 구조의 `docs/` 세 파일은 심의 산출물이지 결정의 기록이 아닙니다 — `model_card.md`는 수치를 인용하고 `review_checklist.md`는 서명을 받습니다. 왜 그 칸이 비어 있는지, 그리고 지금 이 자리에서 무엇을 확인했고 무엇을 확인하지 못했는지는 넷째 파일이 듭니다. `docs/review_decisions.md`이고, 다섯 항목 중 무게는 **실험 과정**에 실립니다.\n\n```markdown\n# 배포 심의 자료 구성 — 2026-07-31\n\n## 상황\n- 후보 둘: compact(30그루 · 깊이 4) · large(120그루 · 무제한). 300행 · 10열에서 비교.\n- 서빙은 라인 PLC. 입력 센서 6개 · 응답 확률 하나.\n- 예산: 요청당 50ms · 모델 파일 200MB · 배포 환경은 라인 엣지 PC.\n- **지연(ms)과 메모리(MB)는 아직 아무도 재지 않았습니다.** 대상 하드웨어가 없습니다.\n\n## 실험 과정\n1. 두 후보의 accuracy · trees · nodes · 실제 도달 깊이를 모델 객체에서 세어 같은 줄에 기록\n   → compact 0.844 / node 660, large 0.867 / node 5838. 정확도 0.023 에 node 8.8배.\n2. 지연 칸은 값을 만들지 않고 latency_p95_ms: not measured here 로 비워 둠\n3. 심의 자료를 manifest 로 만들고 \"value 가 있는데 source 가 없으면 반려\"라는 규칙을\n   위 두 셀에 실제로 대 봄 → **통과**\n4. **3번의 통과를 근거로 쓰지 않기로 함.** 통과한 이유는 규칙이 일을 해서가 아니라 이 절이\n   지연을 재지 않았기 때문입니다. 채워진 칸에는 전부 source 가 붙어 있고 근거 없는 칸은\n   비어 있어서, 규칙이 걸 대상 자체가 없었습니다.\n5. 이 규칙이 처음으로 무언가를 반려하는 순간은 누군가 nodes * 0.002 같은 추정치를 value 에\n   적을 때이고, 그 일은 \"잴 수 있는데 안 쟀다\"는 상태가 생긴 뒤에야 벌어집니다.\n\n## 후보에 있던 것\n최고 점수 모델 하나만 올리기 / 점수와 지연 · 메모리를 함께 적기 / 배포 후 모니터링으로 확인 /\n점수 · 구조 비용 · 입력 계약을 한 묶음으로 올리기\n\n## 고른 것과 그 이유\n- 셋을 한 묶음으로 올립니다. 그래야 심의가 절충으로 진행됩니다. 대신 산출물이 모델 파일\n  하나가 아니라 문서 묶음이 됩니다.\n- 배포 후 모니터링은 이 경우에만 버립니다. 라인 PLC 의 응답 예산은 초과하면 즉시 생산에\n  영향을 주므로 배포 후에 알면 늦습니다. 예산이 사후 조정 가능한 시스템이라면 다시 엽니다.\n- 치르는 값: 재지 않은 칸이 null 인 채로 심의에 올라갑니다. 보기 좋지 않은 것이 의도입니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **재지 않은 값을 추정해 채우지 않습니다.** node 수로 환산한 밀리초를 표에 적으면, 그\n  숫자는 심의를 통과한 뒤 사양서가 됩니다.\n- node 8.8배를 지연 8.8배로 옮기지 않습니다. 추론이 방문하는 node 는 트리마다 루트에서\n  잎까지 한 경로뿐이고, 총 node 수는 메모리 쪽에 가까운 지표입니다.\n- **위 3번의 통과를 \"검사가 막아 준다\"는 근거로 쓰지 않습니다.** 아직 아무것도 막아 본\n  적이 없는 규칙입니다. 통과 기록을 안전의 증거로 인용하는 순간 그 규칙은 해로워집니다.\n- value 와 source 를 따로 떼어 두지 않습니다. 한 객체에 묶여 있어야 근거 없는 숫자를\n  적으려면 거짓말을 한 칸 더 써야 합니다.\n- 예외를 삼키고 기본값을 돌려주지 않습니다. 실패가 정상 응답으로 나가면 모니터링에도\n  오류율 0 으로 잡힙니다.\n- 임계값을 서빙 코드에 하드코딩하지 않습니다. 비용표가 바뀌면 모델을 다시 내야 합니다.\n  임계값은 모델보다 수명이 짧습니다.\n- evidence_path 가 없는 점검 항목을 통과로 표시하지 않습니다. 그리고 **발행을 실제로 여는\n  것은 이 문서가 아니라 review_checklist.md 의 서명입니다** — measurements 가 전부 null 인\n  동안 \"성능 예산 확인\"에는 서명할 수 없습니다.\n```\n\n실험 과정에 무게가 실린 것은 3번과 4번 때문입니다. 보통 이 항목은 무엇을 돌렸는지의 목록인데, 여기서는 **돌려 보고 나서 그 결과를 근거로 쓰지 않기로 한 판단**이 함께 들어갑니다. 통과했다는 사실만 적어 두면 다음 사람은 그 줄을 \"이미 검증됨\"으로 읽습니다. 통과의 이유까지 같이 적혀 있어야 그 줄이 경고로 읽힙니다.\n\n마지막으로 어떤 문서도 대신하지 못하는 자리를 적습니다. **이 모델을 무엇에 쓰고 무엇에 쓰지 않을지**는 `data_card.md`의 사용 목적과 사용 금지 용도 두 칸에 사람이 적는 문장이고, 파일 구조가 확인할 수 있는 것은 그 칸이 비어 있지 않다는 사실뿐입니다.\n\n**아래 셀** — 300행·10열 fixture에서 `compact`(30그루·깊이4)와 `large`(120그루·무제한) 두 후보를 학습해 정확도·트리 수·총 node 수·실제 도달 깊이를 같은 줄에 찍고, 재지 않은 지연 칸은 비워 둡니다.\n"
+    },
+    {
+      "id": "ml-08-06-capacity-review",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "후보 산림의 정확도와 구조 비용을 같은 표에 놓고 재지 않은 항목은 비워 둔다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import pandas as pd\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=300, n_features=10, n_informative=6,\n    n_redundant=2, random_state=12\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=4\n)\nrows = []\nfor label, tree_count, depth in (\n    (\"compact\", 30, 4),\n    (\"large\", 120, None),\n):\n    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        random_state=3, n_jobs=1\n    )\n    forest.fit(X_train, y_train)\n    # 심의에 들고 가는 것은 점수 하나가 아니라 점수와 구조 비용의 짝입니다.\n    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    max_seen = max(int(tree.tree_.max_depth) for tree in forest.estimators_)\n    # held-out은 후보당 한 번만 조회합니다. 같은 값을 두 번 재면 조회 횟수 기록이 어긋납니다.\n    accuracy = forest.score(X_test, y_test)\n    rows.append({\"candidate\": label, \"accuracy\": round(accuracy, 3),\n                 \"trees\": tree_count, \"nodes\": nodes, \"max_depth\": max_seen})\n    print(\n        f\"{label}: accuracy={accuracy:.3f} \"\n        f\"trees={tree_count} nodes={nodes} max_depth={max_seen}\"\n    )\n\nreview = pd.DataFrame(rows)\nprint(review.to_string(index=False))\n# 지연(ms)은 이 셀이 재지 않습니다. 재지 않은 칸은 비워 두고 심의에서 실측으로 채웁니다.\nprint(\"latency_p95_ms: not measured here\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=300, n_features=10, n_informative=6,\n    n_redundant=2, random_state=12\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=4\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for label, tree_count, depth in (\n    (\"compact\", 30, 4),\n    (\"large\", 120, None),\n):"
+                },
+                {
+                  "id": "s4",
+                  "answer": "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    max_seen = max(int(tree.tree_.max_depth) for tree in forest.estimators_)"
+                },
+                {
+                  "id": "s5",
+                  "answer": "    accuracy = forest.score(X_test, y_test)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=300, n_features=10, n_informative=6,\n    n_redundant=2, random_state=12\n)",
+                  "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=4\n)",
+                  "for label, tree_count, depth in (\n    (\"compact\", 30, 4),\n    (\"large\", 120, None),\n):",
+                  "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)\n    max_seen = max(int(tree.tree_.max_depth) for tree in forest.estimators_)",
+                  "    accuracy = forest.score(X_test, y_test)"
+                ]
+              },
+              "static_output": "compact: accuracy=0.844 trees=30 nodes=660 max_depth=4\nlarge: accuracy=0.867 trees=120 nodes=5838 max_depth=11\ncandidate  accuracy  trees  nodes  max_depth\n  compact     0.844     30    660          4\n    large     0.867    120   5838         11\nlatency_p95_ms: not measured here",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "compact: accuracy=0.844 trees=30 nodes=660 max_depth=4\nlarge: accuracy=0.867 trees=120 nodes=5838 max_depth=11\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "candidate",
+                    "accuracy",
+                    "trees",
+                    "nodes",
+                    "max_depth"
+                  ],
+                  "rows": [
+                    [
+                      "compact",
+                      "0.844",
+                      30,
+                      660,
+                      4
+                    ],
+                    [
+                      "large",
+                      "0.867",
+                      120,
+                      5838,
+                      11
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "int64",
+                    "int64",
+                    "int64"
+                  ],
+                  "caption": "정확도 0.023을 얻으려고 node를 8.8배 씁니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "latency_p95_ms: not measured here\n"
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "재지 않은 항목은 추정치로 채우지 않고 비워 둡니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-forest-model-review-bridge",
+      "type": "markdown",
+      "source": "### 용량 비교에서 요청 하나의 운명으로 넘어갑니다\n\n위 셀에서 비교표는 제 일을 했습니다 — `compact`는 `accuracy=0.844`에 node `660`, `large`는 `accuracy=0.867`에 node `5838`입니다. 정확도는 `0.023` 오르는데 node는 **8.8배**가 됩니다. 마지막 줄의 `latency_p95_ms: not measured here`는 실수가 아니라 이 절의 규율입니다 — 이 코드는 밀리초를 재지 않았으므로 적지 않습니다.\n\n여기서 정직하게 덧붙일 것이 있습니다. node 수가 8.8배라고 해서 지연이 8.8배가 되지는 않습니다. 추론에서 방문하는 node는 트리마다 **루트에서 잎까지 한 경로**뿐이고, 총 node 수는 메모리 쪽에 더 가까운 지표입니다. 그래서 이 표는 지연의 근거가 아니라 **실측을 요청해야 하는 이유**입니다.\n\n**다음 셀은 fixture가 다릅니다.** 300행·10열에서 240행·6열로 바뀌고 트리도 60그루·`max_depth=5`가 됩니다. 그러니 위의 `0.844`·`0.867`과 다음 셀의 숫자를 **견주지 마십시오.** 다음 셀이 확인하는 것은 점수가 아니라 **입력 계약**입니다 — 학습이 확정한 열 수가 몇인지, 그리고 그 수를 어긴 요청이 모델까지 가는지입니다.\n\n**아래 셀** — 240행·6열 fixture로 트리 60그루를 학습해 `n_features_in_`을 계약값으로 찍고, 열이 하나 모자란 요청을 보내 예측 전에 거절되는지 확인합니다.\n"
+    },
+    {
+      "id": "ml-08-06-serving-contract",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "학습이 확정한 입력 폭을 계약으로 읽고 위반 요청이 예측 전에 막히는지 확인한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=1, random_state=21\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nforest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)\nforest.fit(X_train, y_train)\nfixture = X_test[:8]\nprobability = forest.predict_proba(fixture)[:, 1]\n# 학습이 확정한 입력 폭입니다. 서빙 계약서에 적히는 숫자가 이 값이어야 합니다.\nprint(\"contract features:\", forest.n_features_in_)\nprint(\"probability mean:\", f\"{probability.mean():.3f}\")\nprint(\"positive at 0.50:\", int((probability >= 0.50).sum()))\nprint(\"total nodes:\", sum(\n    int(tree.tree_.node_count) for tree in forest.estimators_\n))\n\n# 계약 위반 요청은 forest까지 가지 않습니다 — 예측 전에 막습니다.\nshort_request = fixture[:1, :5]\ntry:\n    forest.predict_proba(short_request)\n    verdict = \"PASS\"\nexcept ValueError as failure:\n    verdict = f\"REJECT {type(failure).__name__}\"\nprint(\"schema gate:\", verdict, f\"(sent {short_request.shape[1]} features)\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=1, random_state=21\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "forest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "fixture = X_test[:8]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "probability = forest.predict_proba(fixture)[:, 1]"
+                },
+                {
+                  "id": "s5",
+                  "answer": "print(\"contract features:\", forest.n_features_in_)"
+                },
+                {
+                  "id": "s6",
+                  "answer": "short_request = fixture[:1, :5]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=240, n_features=6, n_informative=4,\n    n_redundant=1, random_state=21\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)",
+                  "forest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)",
+                  "fixture = X_test[:8]",
+                  "probability = forest.predict_proba(fixture)[:, 1]",
+                  "print(\"contract features:\", forest.n_features_in_)",
+                  "short_request = fixture[:1, :5]"
+                ]
+              },
+              "static_output": "contract features: 6\nprobability mean: 0.506\npositive at 0.50: 4\ntotal nodes: 1708\nschema gate: REJECT ValueError (sent 5 features)",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "contract features: 6\nprobability mean: 0.506\npositive at 0.50: 4\ntotal nodes: 1708\nschema gate: REJECT ValueError (sent 5 features)\n"
+                }
+              ],
+              "reveal_on_complete": true,
+              "hints": [
+                "학습이 확정한 입력 폭은 n_features_in_에 들어 있습니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-forest-model-review-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**첫 셀에서 위험을 지는 줄은 `accuracy = forest.score(X_test, y_test)` 한 줄입니다.** 위험은 값이 아니라 **호출 횟수**에 있습니다. 이 줄은 held-out을 여는 자리이고, 결과를 변수에 담아 아래의 표와 `print` 두 곳에서 재사용합니다. 같은 호출을 두 번 적으면 값은 똑같이 나오지만 조회 지점이 둘로 세어지고, 무엇보다 나중에 한쪽만 바뀝니다. 10.4의 작업 기록이 \"같은 점수를 두 번 재지 않습니다\"로 못 박아 둔 것이 정확히 이 줄입니다.\n\n`max_seen = max(int(tree.tree_.max_depth) for tree in forest.estimators_)`도 함께 봅니다. 이 값은 **설정값이 아니라 실제로 도달한 깊이**입니다. `max_depth=None`으로 준 후보에서 설정값을 그대로 표에 적으면 `None`이라는 칸이 남고, 심의에서는 그것이 \"제한 없음\"으로만 읽혀 실제 크기를 알려 주지 못합니다.\n\n**출력에서 절충을 말해 주는 것은 두 줄의 네 칸입니다.**\n\n- `compact: accuracy=0.844 trees=30  nodes=660  max_depth=4`\n- `large:   accuracy=0.867 trees=120 nodes=5838 max_depth=11`\n\n정확도는 `0.023` 오르는데 node는 `660 → 5838`로 **8.8배**가 됩니다. `max_depth` 칸의 `11`은 설정이 아니라 실측이라 특히 중요합니다 — 무제한으로 두면 실제로 어디까지 자라는지가 이 칸에만 나옵니다.\n\n**마지막 줄 `latency_p95_ms: not measured here`는 실패가 아니라 이 절의 규율입니다.** 값이 없는 것과 값이 0인 것은 다릅니다. 여기에 `nodes * 0.002` 같은 추정치가 들어가 있지 않은지가 이 셀에서 마지막으로 확인할 것이고, node 수가 8.8배라고 해서 지연이 8.8배가 되지도 않습니다 — 추론에서 방문하는 node는 트리마다 루트에서 잎까지 **한 경로**뿐입니다.\n\n**둘째 셀에서 위험을 지는 줄은 `except ValueError as failure:`입니다.** 잡는 예외 종류를 `ValueError` 하나로 좁혀 둔 것이 핵심입니다. 여기가 `except Exception`이면 계약 위반이 아닌 다른 고장까지 같은 자리에서 삼켜지고, 더 나쁜 형태인 `except Exception: return 0.5`는 실패를 정상 응답으로 바꿔 모니터링에서 오류율 0으로 잡히게 만듭니다. 그리고 바로 아래 `verdict`가 **예외 객체의 타입에서 만들어진다**는 점을 봅니다 — 문자열을 손으로 적어 두면 예외가 나지 않아도 `REJECT`가 찍힐 수 있습니다.\n\n그 위의 `short_request = fixture[:1, :5]`도 봅니다. `:5`가 열을 하나 잘라 낸 자리이고, 이 셀이 확인하려는 위반을 만드는 유일한 줄입니다.\n\n**출력에서 계약이 지켜졌음을 말해 주는 값은 `contract features: 6`과 `schema gate: REJECT ValueError (sent 5 features)` 두 줄을 붙여 읽을 때 나옵니다.** 앞 줄의 `6`은 학습이 확정한 입력 폭이고, 뒤 줄의 `5`는 실제로 보낸 열 수입니다. 두 숫자가 다르고 판정이 `REJECT`이므로, 위반 요청이 모델까지 가지 않았다는 것이 화면에서 확인됩니다. 만약 `PASS`가 찍혔다면 그건 검증이 통과한 것이 아니라 **`predict_proba`가 열 수를 확인하지 않았다는 뜻**이고, 그때는 확률 하나가 정상 범위 값으로 그냥 돌아옵니다.\n\n`probability mean: 0.506`과 `positive at 0.50: 4`는 요청 8건에 대한 값입니다. 판정에는 쓰지 않고, 모델이 실제로 응답을 만들고 있다는 것만 확인합니다.\n\n조정 표는 이 절에 두지 않습니다. 깊이가 안 움직여서가 아닙니다 — `large`에 깊이를 걸어 보면 6에서는 held-out `0.867`이 그대로지만 5에서 0.856, 3에서 `0.844`까지 내려가고 node 총합이 4608 · 3682 · 1626으로 함께 줄어, 읽을 만한 절충이 분명히 있습니다. 문제는 그 표를 만드는 값이 어디서 나오는가입니다. 다섯 줄을 채우려면 held-out을 다섯 번 열어야 하고, 이 셀이 지키기로 한 규율은 **후보당 한 번**입니다. 위에서 `accuracy = forest.score(X_test, y_test)`를 두고 위험은 값이 아니라 호출 횟수에 있다고 읽은 그 규율이므로, 깊이 sweep을 held-out으로 읽는 순간 표를 얻기 전에 규율이 먼저 깨집니다. 후보 안쪽을 훑는 일은 OOB와 검증 fold가 있는 10.4의 자리이고, 이 절이 코드로 만드는 것은 고르는 근거가 아니라 심의가 고르도록 내놓는 증거입니다. 고르는 일은 마지막 문단의 signoff 세 줄이 합니다. (재현 `outputs/tuning/_excluded-sections.py`)\n"
+    },
+    {
+      "id": "nb-forest-model-review-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 재지 않은 지연을 추정해 기입 | `latency_ms = nodes * 0.002` | 추정치가 표에 들어가고, 심의를 통과하면 사양서가 됩니다 |\n| 점수만 있는 후보 비교 | `print(f\"{label}: {forest.score(X_test, y_test):.3f}\")` — node·깊이 없음 | 늘 큰 모델이 이깁니다. 예산 초과가 배포 직전에 발견됩니다 |\n| 계약 검증 없이 바로 예측 | `forest.predict_proba(request)` — `validate()` 호출 없음 | 열이 밀린 요청도 확률을 받습니다. 값이 그럴듯해서 아무도 눈치채지 못합니다 |\n| 예외를 삼키고 기본값 반환 | `except Exception: return 0.5` | 실패가 정상 응답으로 나갑니다. 모니터링에도 오류율 0으로 잡힙니다 |\n| 열 이름 없이 위치로 계약 | `request[:, 3]`으로 특정 센서 참조 | 센서가 하나 추가된 날 3번이 다른 센서가 됩니다. 저장된 3은 그 사실을 알려 주지 않습니다 |\n| 임계값을 모델 안에 고정 | `return int(proba >= 0.5)` — 서빙 코드에 하드코딩 | 비용표가 바뀌면 모델을 다시 내야 합니다. 임계값은 모델보다 수명이 짧습니다 |\n\n넷째 줄이 가장 위험합니다. **응답 코드가 200이고 확률도 정상 범위입니다.** 둘째 셀이 예외를 삼키지 않고 `REJECT`를 그대로 찍는 이유가 이것입니다.\n"
     }
-   ]
-  }
- ]
+  ]
 }

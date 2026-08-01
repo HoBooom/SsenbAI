@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 import numpy as np
@@ -16,8 +16,10 @@ PROBS = {
     "model-b": np.array([0.99, 0.01, 0.51, 0.49, 0.51, 0.49, 0.51, 0.49]),
 }
 TITLES = {
-    "model-a": "Model A  -  every case off by 0.30",
-    "model-b": "Model B  -  two confident, six near the coin flip",
+    "model-a": L("모델 A  —  모든 사례가 0.30씩 빗나감",
+                 "Model A  -  every case off by 0.30"),
+    "model-b": L("모델 B  —  둘은 확신, 여섯은 동전 던지기 근처",
+                 "Model B  -  two confident, six near the coin flip"),
 }
 N = 8
 
@@ -45,7 +47,8 @@ def render(state):
     ax.set_xlim(x0f, x1f)
     ax.set_ylim(yc - half, yc + half)
 
-    ax.text(total_w / 2, ytop, "Brier score = mean of squared errors",
+    ax.text(total_w / 2, ytop, L("Brier score = 제곱 오차의 평균",
+                                 "Brier score = mean of squared errors"),
             ha="center", va="center", fontsize=23, color=INK, fontweight="bold")
     ax.text(total_w / 2, ytop - 0.45, TITLES[state],
             ha="center", va="center", fontsize=16, color=MUTED)
@@ -76,10 +79,12 @@ def render(state):
 
     # summary line under the tiles
     ax.text(total_w / 2, BASE - 1.95,
-            f"mean Brier = {brier:.4f}      accuracy @ 0.5 = {acc:.2f}",
+            L("평균 Brier = %.4f      정확도 @ 0.5 = %.2f",
+              "mean Brier = %.4f      accuracy @ 0.5 = %.2f") % (brier, acc),
             ha="center", va="center", fontsize=22, color=PRIMARY, fontweight="bold")
     ax.text(total_w / 2, BASE - 2.55,
-            "Same 0.5 decisions (accuracy 1.00) -- different probability quality.",
+            L("0.5 기준 판정은 같지만 (정확도 1.00) 확률의 품질은 다릅니다.",
+              "Same 0.5 decisions (accuracy 1.00) -- different probability quality."),
             ha="center", va="center", fontsize=15, color=INK)
 
     p_out = OUT / "frames" / VID / f"{state}.webp"

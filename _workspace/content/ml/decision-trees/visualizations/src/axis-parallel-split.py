@@ -1,8 +1,9 @@
 """6.1 V2 · axis-parallel-split — tree geometry is axis-parallel rectangles.
 age x balance scatter; a vertical split then a horizontal split; a diagonal that one
-question cannot express. Illustrative synthetic 8-row fixture. ASCII text only.
+question cannot express. Illustrative synthetic 8-row fixture.
+분기 조건(age = 42 / balance = 700)과 열 이름은 원문 유지.
 """
-from _dtviz import plot, save, INK, PRIMARY, ORANGE, MUTED, FAINT
+from _dtviz import plot, save, L, INK, PRIMARY, ORANGE, MUTED, FAINT
 
 # synthetic 8 rows in age x balance (illustrative concept figure, not the fitted tree)
 AGE = [25, 35, 45, 55, 30, 40, 50, 60]
@@ -30,7 +31,8 @@ def render():
     _scatter(ax)
     ax.axvline(AGE_T, color=PRIMARY, lw=3, zorder=2)
     ax.text(AGE_T + 0.4, 1880, "age = 42", fontsize=15, color=PRIMARY)
-    ax.set_title("One axis-parallel question splits the plane into two half-planes",
+    ax.set_title(L("축에 평행한 질문 하나가 평면을 두 쪽으로 가릅니다",
+                   "One axis-parallel question splits the plane into two half-planes"),
                  fontsize=16, color=INK)
     save(fig, "axis-parallel-split", "one-split")
 
@@ -42,8 +44,10 @@ def render():
     ax.text(AGE_T + 0.4, 1880, "age = 42", fontsize=15, color=PRIMARY)
     ax.text(52, BAL_T + 60, "balance = 700", fontsize=15, color=PRIMARY)
     ax.plot([20, 65], [200, 1900], color=ORANGE, lw=2.6, ls=(0, (6, 4)), zorder=2)
-    ax.text(46, 300, "a diagonal needs\nmany small steps", fontsize=14, color=ORANGE)
-    ax.set_title("Stacked axis-parallel splits make rectangles; a diagonal cannot be one question",
+    ax.text(45, 250, L("대각선 경계는\n잘게 쪼갠 계단이 필요합니다",
+                       "a diagonal needs\nmany small steps"), fontsize=14, color=ORANGE)
+    ax.set_title(L("직각 분기를 쌓으면 직사각형이 됩니다 — 대각선은 질문 하나로 표현할 수 없습니다",
+                   "Stacked axis-parallel splits make rectangles; a diagonal cannot be one question"),
                  fontsize=15, color=INK)
     save(fig, "axis-parallel-split", "two-splits")
 

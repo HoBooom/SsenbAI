@@ -9,13 +9,14 @@
 출처: scikit-learn metrics·calibration guides. mean_ap·worst_slice·p95·size는 실습
       ml-11-07-release-gates 값, Brier·비용은 교육용 illustrative 고정값.
 결정론: 비용은 아래 fp/fn 고정값에서 파이썬 산식으로 계산. RNG 없음.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 실행: /Users/hobongs/Desktop/SsenbAI/tools/viz/.venv/bin/python three-layer-scorecard.py
 """
 from pathlib import Path
 
 from tableframe import (CANVAS, FAINT, INK, MUTED, ORANGE, ORANGE_FILL, PRIMARY,
-                        PRIMARY_FILL, canvas, note, save, table, title)
+                        PRIMARY_FILL, L, canvas, note, save, table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "three-layer-scorecard"
 
@@ -31,17 +32,22 @@ FP = {"logistic": 18, "forest": 28, "boosting": 22}
 FN = {"logistic": 44, "forest": 30, "boosting": 34}
 
 STATES = {
-    "baseline-cost": dict(w_fn=1,
-                          title="baseline-cost: decision cost is symmetric (cFN = cFP)"),
-    "high-fn-cost": dict(w_fn=4,
-                         title="high-fn-cost: recompute ONLY cost with cFN >> cFP"),
+    "baseline-cost": dict(
+        w_fn=1,
+        title=L("기본 비용: 결정 비용이 대칭입니다 (cFN = cFP)",
+                "baseline-cost: decision cost is symmetric (cFN = cFP)")),
+    "high-fn-cost": dict(
+        w_fn=4,
+        title=L("FN 고비용: cFN >> cFP 로 비용 열만 다시 계산합니다",
+                "high-fn-cost: recompute ONLY cost with cFN >> cFP")),
 }
 
 # guardrail: (열이름, 방향 'ge'/'le', 임계)
 GUARD = {"avg_prec": ("ge", 0.80), "worst_slice": ("ge", 0.70),
          "p95_ms": ("le", 10.0), "size_mb": ("le", 12.0)}
 
-HEADER = ["candidate", "avg_prec", "Brier", "worst_slice", "cost", "p95_ms", "size_mb"]
+HEADER = [L("후보", "candidate"), "avg_prec", "Brier", "worst_slice",
+          L("비용", "cost"), "p95_ms", "size_mb"]
 
 
 def cost_for(cfg):
@@ -57,7 +63,8 @@ def render(state, cfg):
     title(ax, cfg["title"], y=93.0, size=16.5)
     # 열 그룹 라벨(ranking | probability | decision | resource)
     note(ax, 50, 85.5,
-         "ranking | probability | decision | resource -- kept in separate columns",
+         L("순위 | 확률 | 결정 | 자원 -- 열을 따로 둡니다",
+           "ranking | probability | decision | resource -- kept in separate columns"),
          color=MUTED, size=12.5, ha="center")
 
     rows = []
@@ -93,20 +100,25 @@ def render(state, cfg):
 
     table(ax, 6.0, 74.0, HEADER, rows, col_w=[17, 13, 10, 15, 10, 12, 12],
           row_h=8.0, fs=12.5, cell_style=style,
-          label="pass = blue, fail = orange (guardrail cols); best = blue outline")
+          label=L("가드레일 열: 통과 = 파랑, 실패 = 주황 · 최고 = 파란 외곽선",
+                  "pass = blue, fail = orange (guardrail cols); best = blue outline"))
 
     note(ax, 50, 34.0,
-         "guardrails: avg_prec>=0.80, worst_slice>=0.70, p95<=10, size<=12",
+         L("가드레일: avg_prec>=0.80, worst_slice>=0.70, p95<=10, size<=12",
+           "guardrails: avg_prec>=0.80, worst_slice>=0.70, p95<=10, size<=12"),
          color=MUTED, size=12, ha="center")
     note(ax, 50, 27.0,
-         "cost = 1*FP + %d*FN  ->  best-cost candidate = %s"
+         L("비용 = 1*FP + %d*FN  ->  최저 비용 후보 = %s",
+           "cost = 1*FP + %d*FN  ->  best-cost candidate = %s")
          % (cfg["w_fn"], [c for c in CANDS if cost[c] == best_cost][0]),
          color=PRIMARY, size=12.5, ha="center")
     note(ax, 50, 13.0,
-         "no candidate dominates every column -> explicit tradeoff approval",
+         L("모든 열에서 앞서는 후보는 없습니다 -> 절충을 명시적으로 승인해야 합니다",
+           "no candidate dominates every column -> explicit tradeoff approval"),
          color=ORANGE, size=12.5, ha="center")
     note(ax, 50, 6.0,
-         "separate ranking / probability / decision / resource; do not blend",
+         L("순위 / 확률 / 결정 / 자원을 따로 봅니다 — 뭉개지 않습니다",
+           "separate ranking / probability / decision / resource; do not blend"),
          color=INK, size=14, ha="center")
     save(fig, OUT, state)
 

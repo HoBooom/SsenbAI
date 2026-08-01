@@ -3,7 +3,7 @@ sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Rectangle, FancyArrowPatch
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 
 VID = "dataset-card-review"
@@ -37,16 +37,29 @@ WITH_EVIDENCE = {
     "internal legal approval": "OK",
     "intended use": "STOP",   # high-risk automated use stays STOP
 }
+# 행 키는 영어 그대로 두고(딕셔너리 조회용), 화면 라벨만 분리한다.
+ROW_LABEL = {
+    "source / DOI": L("출처 / DOI", "source / DOI"),
+    "license (CC BY 4.0)": L("라이선스 (CC BY 4.0)", "license (CC BY 4.0)"),
+    "grain & extraction": L("데이터 단위 & 추출 경위", "grain & extraction"),
+    "sensitive fields (race, sex, age)": L("민감 필드 (race, sex, age)",
+                                           "sensitive fields (race, sex, age)"),
+    "raw snapshot hash": L("원본 스냅샷 해시", "raw snapshot hash"),
+    "internal legal approval": L("내부 법무 승인", "internal legal approval"),
+    "intended use": L("의도된 용도", "intended use"),
+}
+
 USE_LABEL = {
     "intended use": {
-        "OK": "intended use",
-        "STOP": "intended use (high-risk automated) STOP",
+        "OK": L("의도된 용도", "intended use"),
+        "STOP": L("의도된 용도 (고위험 자동 판정) STOP",
+                  "intended use (high-risk automated) STOP"),
     }
 }
 
 STY = {
     "OK":   (PRIMARY, PRIMARY_FILL, "OK"),
-    "NEED": (MUTED, "#ffffff", "NEED-EVIDENCE"),
+    "NEED": (MUTED, "#ffffff", L("증거 필요", "NEED-EVIDENCE")),
     "STOP": (ORANGE, ORANGE_FILL, "STOP"),
 }
 
@@ -61,7 +74,8 @@ def render(state, statuses, subtitle):
                            linewidth=2.4, joinstyle="miter", zorder=2))
     ax.text(2.0, 7.1, "Dataset card : Adult (UCI)", ha="left", va="center",
             fontsize=17, color="#ffffff", fontweight="bold", zorder=3)
-    ax.text(8, 8.2, "Dataset card review", ha="center", va="center", fontsize=19,
+    ax.text(8, 8.2, L("Dataset card 점검", "Dataset card review"),
+            ha="center", va="center", fontsize=19,
             color=INK, fontweight="bold")
     ax.text(8, 0.45, subtitle, ha="center", va="center", fontsize=14, color=MUTED,
             fontweight="bold")
@@ -74,10 +88,10 @@ def render(state, statuses, subtitle):
         if i % 2 == 1:
             ax.add_patch(Rectangle((1.5, top-(i+1)*rh), 13.0, rh, facecolor="#f4f5f7",
                                    edgecolor="none", zorder=1))
-        label = row
+        label = ROW_LABEL[row]
         st = statuses[row]
         if row in USE_LABEL:
-            label = USE_LABEL[row].get(st, row)
+            label = USE_LABEL[row].get(st, label)
         ax.text(2.1, ry, label, ha="left", va="center", fontsize=15, color=INK,
                 fontweight="bold", zorder=3)
         col, fill, txt = STY[st]
@@ -92,5 +106,9 @@ def render(state, statuses, subtitle):
     assert Image.open(p).size == (1280, 720), Image.open(p).size
     print(str(p), Image.open(p).size)
 
-render("initial", INITIAL, "public source confirmed - internal use approval is a SEPARATE state")
-render("with-evidence", WITH_EVIDENCE, "hash + legal approval flip rows to OK - high-risk automated use STAYS stop")
+render("initial", INITIAL,
+       L("공개 출처는 확인됨 — 내부 사용 승인은 별개의 상태입니다",
+         "public source confirmed - internal use approval is a SEPARATE state"))
+render("with-evidence", WITH_EVIDENCE,
+       L("해시 + 법무 승인으로 행이 OK로 바뀌어도 — 고위험 자동 판정 용도는 여전히 stop",
+         "hash + legal approval flip rows to OK - high-risk automated use STAYS stop"))

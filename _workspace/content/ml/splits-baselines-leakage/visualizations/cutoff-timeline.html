@@ -1,6 +1,7 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
 <!-- purpose: show a time-split cutoff gate on 10 days of demand: days before the cutoff train, days from the cutoff on test, and no future value flows back | data: inline fixture | deterministic -->
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Cutoff timeline</title><style>
+<!-- lang: 자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 data-en 속성과 JS의 *_en 키로 보존한다 -->
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>기준 시점 타임라인</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -11,7 +12,7 @@
 font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
 .steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s;white-space:nowrap}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
 .stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
@@ -29,35 +30,35 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .vt{font-size:12px;font-weight:700;transition:fill .25s}
 .vt-train{fill:var(--viz-primary)} .vt-test{fill:var(--viz-orange)}
 .dl{font-size:10.5px;font-weight:600;fill:var(--viz-muted)}
-.zl{font-size:11px;font-weight:800;letter-spacing:.06em;transition:all .25s}
+.zl{font-size:11px;font-weight:800;letter-spacing:.04em;transition:all .25s}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Cutoff date presets">
-  <button data-i="0" aria-pressed="false">Cutoff 01-04</button>
-  <button data-i="1" aria-pressed="false">Cutoff 01-06</button>
-  <button data-i="2" aria-pressed="true">Cutoff 01-08</button>
-  <button data-i="3" aria-pressed="false">Cutoff 01-10</button>
+<div class="steps" role="group" aria-label="기준 시점 프리셋">
+  <button data-i="0" data-en="Cutoff 01-04" aria-pressed="false">기준 시점 01-04</button>
+  <button data-i="1" data-en="Cutoff 01-06" aria-pressed="false">기준 시점 01-06</button>
+  <button data-i="2" data-en="Cutoff 01-08" aria-pressed="true">기준 시점 01-08</button>
+  <button data-i="3" data-en="Cutoff 01-10" aria-pressed="false">기준 시점 01-10</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>train (past)</span>
-  <span><span class="sw" style="background:var(--viz-orange)"></span>test (future)</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>cutoff gate</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="train (past)">학습(train, 과거)</span></span>
+  <span><span class="sw" style="background:var(--viz-orange)"></span><span data-en="test (future)">테스트(test, 미래)</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="cutoff gate">기준 시점 게이트</span></span>
 </div>
 
 <div class="stage">
   <svg id="chart" viewBox="0 0 700 187" role="img"
-       aria-label="Daily demand bars for 2024-01-01 to 2024-01-10 with a cutoff gate: bars before the gate are train, bars from the gate on are test"></svg>
+       aria-label="2024-01-01부터 2024-01-10까지의 일별 수요 막대와 기준 시점 게이트: 게이트 앞의 막대는 학습, 게이트부터의 막대는 테스트입니다"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">CUTOFF</div><div class="v" id="r-cut">01-08</div></div>
-  <div class="cell"><div class="k">TRAIN DAYS</div><div class="v" id="r-train">7</div></div>
-  <div class="cell"><div class="k">TEST DAYS</div><div class="v" id="r-test">3</div></div>
-  <div class="cell"><div class="k">ORDER KEPT</div><div class="v">yes</div></div>
+  <div class="cell"><div class="k" data-en="CUTOFF">기준 시점</div><div class="v" id="r-cut">01-08</div></div>
+  <div class="cell"><div class="k" data-en="TRAIN DAYS">학습 일수</div><div class="v" id="r-train">7</div></div>
+  <div class="cell"><div class="k" data-en="TEST DAYS">테스트 일수</div><div class="v" id="r-test">3</div></div>
+  <div class="cell"><div class="k" data-en="ORDER KEPT">순서 유지</div><div class="v" data-en="yes">예</div></div>
 </div>
 
-<p class="note" id="note">Seven past days fit the model; the three days from 2024-01-08 on stay untouched future. The gate is one-way: no shuffling, and no feature may use a value recorded after the cutoff.</p>
+<p class="note" id="note">과거 7일로 모델을 맞추고, 2024-01-08부터의 3일은 건드리지 않은 미래로 남깁니다. 이 게이트는 한 방향입니다: 섞지 않으며, 어떤 특징도 기준 시점 이후에 기록된 값을 써서는 안 됩니다.</p>
 
 <script>
 (function(){
@@ -66,6 +67,12 @@ svg{width:100%;height:auto;display:block;overflow:visible}
   var DAYS=["01","02","03","04","05","06","07","08","09","10"];
   var CUTS=[4,6,8,10];
   var NOTES=[
+    "과거 3일만으로 학습하고 미래 7일로 평가합니다: 정직하지만 데이터가 너무 적습니다. 그래도 게이트는 지켜집니다 — 2024-01-04 이후에 기록된 값은 학습에 닿을 수 없습니다.",
+    "시간을 5 / 5로 정확히 반씩 나눈 경우입니다. 모든 학습 값은 2024-01-06 앞에, 모든 테스트 값은 그 시점 이후에 놓입니다. 배포가 마주할 순서와 똑같습니다.",
+    "과거 7일로 모델을 맞추고, 2024-01-08부터의 3일은 건드리지 않은 미래로 남깁니다. 이 게이트는 한 방향입니다: 섞지 않으며, 어떤 특징도 기준 시점 이후에 기록된 값을 써서는 안 됩니다.",
+    "학습 9일을 쓰면 테스트는 단 하루만 남습니다. 순서를 지켰으니 추정은 여전히 정직하지만 잡음이 큽니다: 유별난 하루가 점수 전체를 흔들 수 있습니다."
+  ];
+  var NOTES_EN=[
     "Only three days of history train the model while seven future days test it: honest but data-starved. Even so the gate holds — nothing recorded after 2024-01-04 can reach training.",
     "An even 5 / 5 split in time. Every training value sits strictly before 2024-01-06; every test value sits at or after it, exactly the order deployment will see.",
     "Seven past days fit the model; the three days from 2024-01-08 on stay untouched future. The gate is one-way: no shuffling, and no feature may use a value recorded after the cutoff.",
@@ -88,9 +95,9 @@ svg{width:100%;height:auto;display:block;overflow:visible}
     el("text",{x:cx,y:164,"text-anchor":"middle","class":"dl"},DAYS[i]);
   }
   var gate=el("line",{x1:0,y1:18,x2:0,y2:154,stroke:"var(--viz-accent)","stroke-width":2.5,"stroke-dasharray":"6 4"});
-  var gateLbl=el("text",{x:0,y:12,"text-anchor":"middle","font-size":11,"font-weight":800,fill:"var(--viz-accent)"},"CUTOFF");
-  var trainLbl=el("text",{x:0,y:182,"text-anchor":"middle","class":"zl",fill:"var(--viz-primary)"},"TRAIN");
-  var testLbl=el("text",{x:0,y:182,"text-anchor":"middle","class":"zl",fill:"var(--viz-orange)"},"TEST");
+  var gateLbl=el("text",{x:0,y:12,"text-anchor":"middle","font-size":11,"font-weight":800,fill:"var(--viz-accent)","data-en":"CUTOFF"},"기준 시점");
+  var trainLbl=el("text",{x:0,y:182,"text-anchor":"middle","class":"zl",fill:"var(--viz-primary)","data-en":"TRAIN"},"학습");
+  var testLbl=el("text",{x:0,y:182,"text-anchor":"middle","class":"zl",fill:"var(--viz-orange)","data-en":"TEST"},"테스트");
 
   var btns=Array.prototype.slice.call(document.querySelectorAll(".steps button"));
   var rCut=document.getElementById("r-cut"),rTrain=document.getElementById("r-train"),

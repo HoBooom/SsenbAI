@@ -1,152 +1,77 @@
-# 수학 트랙 저작 표준 (math-track)
+# Math Track Standard (math-track)
 
-수학 concept-only 레슨 저작의 전용 표준. **수학 트랙 콘텐츠를 저작·수정·검수할 때 반드시 이 문서를 로드한다.** 시각자료를 만든다면
-[visualization-standard.md](visualization-standard.md)(전 트랙 공통 표준)를 **함께** 로드한다 — 이 문서 §4는
-그 위에 얹는 수학 고유 규율만 담는다. 스키마 정본은 [docs/content-schema.md](../../../../docs/content-schema.md) §3.2(flow)·§6.2(자체완결 HTML). 일반(실습/모델) 레슨은 이 문서가 아니라 SKILL.md 본문(§2·§2b·§4a)을 따른다.
+For authoring/revising/reviewing math concept-only lessons. Load `visualization-standard.md` alongside for any visual work — §4 here adds only math-specific rules. Schema canon: `docs/content-schema.md` §3.2 (flow) · §6.2 (self-contained HTML).
 
-## 목차
-1. 깊이 기준 — 무엇을 다루고 무엇을 다루지 않나
-2. 본문 구성 원칙 — [시각 → 설명] 교차 flow
-2b. 가독성 리듬 표준 — 훅·소제목·정리 콜아웃·비유 원칙 (2026-07-09)
-3. 콘텐츠 축 체크리스트 (①~⑤)
-4. 시각자료 — 공통 표준(visualization-standard.md) + 수학 고유 규율
-5. 레거시(정리 카드·code_illustration) → flow 이관 가이드
+## 1. Depth criteria (2026-07-07)
 
----
+- **No research-level depth** — rigorous proof chains, paper details, generalized theorem systems are out of scope (review rejection; resist the urge to "go deep").
+- Target = enough for practice/AI-engineering use: read the formula, translate to code, apply to data.
+- Core value = **mathematical/geometric intuition as an experience** — the goal state is "I can picture what this operation does," not memorized definitions. Target feel: "watching a video that explains math gently" — visuals lead, text explains beneath.
+- Tone/kindness inherits SKILL.md §3 (~습니다체, one-line term glosses, no logical leaps).
 
-## 1. 깊이 기준 (2026-07-07 확정)
+## 2. Body structure — [visual → explanation] alternating flow
 
-- **리서치 수준의 깊이는 다루지 않는다.** 엄밀 증명 전개, 논문 세부, 일반화된 정리 체계는 범위 밖이다(검수 반려 사유 — "깊게" 쓰고 싶은 충동을 억제하라).
-- 목표 깊이 = **실무·AI 엔지니어로 활용하기에 충분한 수준.** 공식을 읽고, 코드로 옮기고, 데이터에 적용할 수 있으면 충분하다.
-- 핵심 가치 = **수학적 직관·기하학적 직관을 키우는 경험.** 학습자가 얻어야 할 것은 정의의 암기가 아니라 "이 연산이 공간에서 무엇을 하는지 그려지는 상태"다.
-- 목표 경험 = **"수학 개념을 쉽게 풀어 설명하는 동영상을 보는 느낌."** 시각자료가 이야기를 끌고, 텍스트가 그 아래에서 해설한다. 글이 주인공이고 그림이 삽화인 교과서 구조를 뒤집는다.
-- 어체·친절함은 SKILL.md §2b 공통 원칙을 그대로 상속한다: ~습니다체, 전문용어 첫 등장 시 한 줄 풀이, 논리 비약 금지, 고등학생도 따라올 수 있게.
+Author section bodies as `body.flow[]`. Single body (no easy/master); long single-prose `body_md` is legacy (banned for new work).
 
-## 2. 본문 구성 원칙 — [시각 → 설명] 교차 flow (content-schema §3.2)
+- Default rhythm: [visual → explanation → visual → explanation …]. No walls of text (a text block ≈ 2–5 paragraphs max — more means a visual is missing) and no walls of visuals.
+- `visual.body_md` (commentary directly under the visual) is **required** and must actually explain that visual (unrelated prose = rejection).
+- 0-visual sections are a gate warning — rare pure-narrative sections allowed, reviewer judges.
 
-수학 섹션 본문은 `body.flow[]` 블록 시퀀스로 저작한다. **easy/master 이중 깊이 없음 — 단일 본문**이며, 긴 `body_md` 단일 산문은 레거시다(신규 저작 금지).
+**Section skeleton (order fixed, 2026-07-16):** intro hook → intuition (### subheading) → mathematical definition → depth/connections (if needed) → `### 코드로 확인하기` (only if code exists) → practice/AI connection.
 
-**교차 리듬이 기본형이다**: [시각 → 설명 → 시각 → 설명 …]. 시각자료가 나오면 바로 아래에서 그 시각자료를 해설하고, 다음 개념 진전이 필요하면 다시 시각자료로 보여준다.
+- Mixed subheadings like "수학 표기 vs 코드 표기" are banned — concepts finish first, code goes under `### 코드로 확인하기`; notation correspondence (e.g. $\kappa(A)$ ↔ `np.linalg.cond(A)`) is one line at the code section's start.
+- 0-code sections are fine (narrative/connection sections; no forced code).
+- Visuals go wherever the difficulty scan says — per subheading, 0–N; "one per section" mechanical placement is rejected.
+- **No self-check question subheadings** (`### 스스로 확인하기` — removed project-wide 2026-07-19; questions belong to assessment). Close with `### 흔한 오해` (if any) → `### 마무리`.
 
-- 긴 `text` 블록 연속(글 벽) 금지 — text 블록 하나는 대략 2~5문단 이내, 그 이상이면 중간에 시각자료가 필요한 신호다.
-- `visual` 블록 연속(시각 벽) 금지 — 해설 없이 그림만 이어붙이지 않는다.
-- `visual.body_md`(시각자료 바로 아래 해설)는 **필수**이고, 그 시각자료를 **실제로** 해설해야 한다("위 그림에서 …"처럼 화면과 텍스트가 맞물리게). 무관한 산문을 붙이면 검수 반려.
-- visual 블록이 0개인 섹션은 게이트 warning — 드물게 순수 서사 섹션(예: 챕터 개관)만 허용되며 검수가 판단한다.
+**Block rules** (schema/gates in content-schema §3.2·§8-13): `text` prose with `$...$` inline math · `visual` viz id + required commentary + optional caption · `formula` pure KaTeX (no `$`), `note`/`plain` (honest plain-language rendering only, no forced metaphor)/`vars[]` short phrase-level; reserve for headline formulas only · `collapse` title must preview contents, blocks ≥1, depth 1, only for depth/asides/long derivations — a reader skipping collapses must still reach the goal; 0–2 per section (more = split the section) · `code` small deterministic hand-followable code; `static_output` byte-matches an actual run; `explanation_md` maps code↔formula (e.g. "`W @ x`가 곧 $y=Wx$").
 
+## 2b. Readability rhythm — hook, subheadings, recap callouts, metaphor rules (2026-07-09)
 
-**섹션 구성 표준 — 소제목 전개 순서(2026-07-16 확정, 2.5·2.6 검수 선례):**
+Prevents "article-like unbroken prose." Uses plain markdown (`###`, `>`) inside flow text blocks.
 
-- 기본 전개: 도입 훅 → **직관(그림으로 감 잡기)** → **수학적 정의(정의·공식 소제목)** → 심화·연결(필요 시) → **`### 코드로 확인하기`(코드가 있을 때만)** → 실무·AI 연결. 각 단계가 곧 `###` 소제목 단위다.
-- **"수학 표기 vs 코드 표기" 식 혼합 소제목 금지** — 수식 개념 설명과 코드 확인을 한 소제목에 섞지 않는다. 개념·정의는 앞 소제목에서 끝내고, 코드는 `### 코드로 확인하기`로 분리한다. 표기 대응(예: $\kappa(A)$ ↔ `np.linalg.cond(A)`)은 코드 소제목의 도입 문장에서 짚는다. (2.5 선례)
-- **코드 0개 섹션 허용** — 서사·연결형 섹션(예: 2.6 AI 연결)은 코드 블록 없이 구성한다(§3 축 ④ 억지 코드화 금지의 구성 판). 코드가 있다면 반드시 개념 정의 뒤에 온다.
-- **시각자료는 소제목 단위 난점마다** — §4.0 난점 스캔 결과를 소제목 전개에 대응시켜, 필요한 소제목 뒤마다 visual 블록을 배치한다(2.5 레퍼런스: 도입 교점 그림 → 정의 단위 공→타원체 3D → AI 연결 손실 지형 3D — 한 섹션 3개). **"섹션당 1개" 기계 배치 금지.**
-- **자가 점검 문항 소제목 금지(2026-07-19 확정)** — `### 스스로 확인하기` 같은 학습자 확인 문항 목록을 개념 본문에 두지 않는다(전 챕터 51개 제거). 개념 본문은 읽기 흐름 전용이고, 확인 문항은 assessment(문항 뱅크) 소관이다. 섹션 끝은 `### 흔한 오해`(있을 때) → `### 마무리`로 닫는다.
-
-**블록 5종 저작 규칙** (스키마·게이트 상세는 content-schema §3.2·§8-13):
-
-| 블록 | 규칙 |
-|------|------|
-| `text` | 산문(markdown+KaTeX). 도입·개념 전개·AI 연결·실무 활용 서술. 산문 속 수식은 `$...$` 래핑. |
-| `visual` | `viz`(frames 권장) + `body_md`(필수 해설) + `caption`(선택, 짧은 구). 시각자료 설계는 §4. |
-| `formula` | 구 정리 카드 공식 규칙 이관 — `katex`는 순수식(`$` 없이), `note`(한 줄 해석)·`plain`("쉽게 말하면" — 정직한 직역만, 억지 비유 금지)·`vars[]`(기호 뜻)는 구 단위로 짧게. 대표 공식에만 사용(모든 수식을 formula 블록화하지 말 것 — 산문 속 수식은 text 블록의 `$...$`로 충분). |
-| `collapse` | **접기 영역(2026-07-28 신설)** — `title`(필수, 무엇이 들어 있는지 예고) + `blocks[]`(1개 이상, text·visual·formula·code) + `default_open`(선택, 기본 접힘). **심화·보충·긴 유도·곁가지 확인**처럼 매번 읽지 않아도 되는 묶음만 접는다 — 접힌 내용을 읽지 않고도 그 절의 학습 목표에 닿아야 한다(절의 논지를 접으면 검수 반려). 제목은 "더 보기"가 아니라 내용을 말한다("더 깊이 — 정규방정식 유도"). 접기 안의 접기는 금지(깊이 1). 섹션당 0~2개가 적정 — 접기가 늘어나면 그것은 섹션을 쪼갤 신호다. |
-| `code` | 구 code_illustration 규칙 이관 — **손으로 따라갈 소규모·결정론**(랜덤·파일 I/O·네트워크 금지), `static_output`은 그 코드를 실제로 돌린 출력과 정확히 일치(numpy 배열 표기·부동소수까지 — 검수 대상), `explanation_md`는 코드↔공식 매핑을 짚는다(예: "`W @ x`가 곧 $y=Wx$"). 수치적 위험(오버플로 등)은 실행해 보이지 말고 서술로 — 코드는 안정 경로만. |
-
-## 2b. 가독성 리듬 표준 — 훅·소제목·정리 콜아웃·비유 원칙 (2026-07-09 확정)
-
-"기사처럼 쉬는 구간 없이 이어지는 글"을 막는 섹션 골격. 챕터1 §1~§6 파일럿(readability-pilot)에서 사용자 검수를 거쳐 확정했다. 스키마 무변경 — 기존 마크다운(`###`·`>`)을 flow `text` 블록 안에서 쓰며, 렌더러가 `>` 콜아웃을 강조 카드로, `###`를 구간 소제목(h3)으로 표시한다.
-
-**섹션 골격(순서 고정):**
-
-1. **도입 훅(첫 블록, 필수)** — 콜아웃 하나로 TL;DR + 축①·② 를 압축한다. 라벨은 강조색 스팬 고정, **순서 고정**(TL;DR → 왜 배우나요 → AI 어디에 쓰이나요):
+1. **Intro hook (first block, required)** — one callout compressing TL;DR + axes ①②, labels fixed in this order:
    ```
-   > <span data-color="emphasis">**TL;DR**</span> — {이 절의 결론을 먼저 말하는 1~2문장}
+   > <span data-color="emphasis">**TL;DR**</span> — {이 절의 결론 1~2문장}
    >
-   > <span data-color="emphasis">**왜 배우나요?**</span> — {이 개념이 없으면 무엇이 안 되는지, 1~2문장}
+   > <span data-color="emphasis">**왜 배우나요?**</span> — {이 개념이 없으면 무엇이 안 되는지}
    >
-   > <span data-color="emphasis">**AI 어디에 쓰이나요?**</span> — {구체적 AI 사용 장면, 1~2문장}
+   > <span data-color="emphasis">**AI 어디에 쓰이나요?**</span> — {구체적 AI 사용 장면}
    ```
-   **TL;DR 규칙(2026-07-19 확정)**: 이 절을 다 읽으면 알게 되는 **결론**을 먼저 준다 — "무엇을 배웁니다"라는 예고(학습목표)가 아니라 "이것은 결국 ~이다"라는 답이어야 한다. 1~2문장, 마무리 단락의 결론과 일관되게. 아래 두 줄과 표현을 중복하지 않으며(같은 문장 재활용 금지), 수식은 짧은 인라인 `$...$`만 쓴다. **별도 "학습목표" 블록은 두지 않는다**(2026-07-19 폐지 — 훅 TL;DR이 그 역할을 대체).
-2. **소제목 분할** — 본문을 2~4개(긴 섹션은 5) 의미 단위로 나누고, 각 단위 앞에 `### 소제목` **한 줄만 담은 독립 소형 text 블록**을 둔다. 소제목은 **개념 중심**(예: "집합 — 무엇이 들어 있는지 분명한 모임")이 기본, 질문형/구어형 허용 — 단 비유에 기대는 소제목은 금지.
-3. **구간 정리 콜아웃** — 핵심 단위가 끝나는 지점에 `> **한 줄 정리** — {구 단위로 짧게 1문장}` 독립 블록. 섹션당 2개 내외 — 모든 단위에 기계적으로 붙이지 말 것. 종합(AI 연결) 섹션은 0~1개(남발 금지).
+   TL;DR is the **conclusion**, not a learning-objectives preview; consistent with the closing recap; no separate 학습목표 block (abolished 2026-07-19).
+2. **Subheadings** — split body into 2–4 (long: 5) meaning units, each `### 소제목` in its **own standalone text block**. Concept-centered; question/colloquial OK; metaphor-dependent subheadings banned.
+3. **Recap callouts** — `> **한 줄 정리** — {짧게 1문장}` standalone blocks, ~2 per section (0–1 in synthesis sections; no spamming).
 
-**블록 분리 원칙(하드 규칙)**: 소제목 블록·콜아웃 블록은 반드시 **독립 text 블록**으로 두고, 일반 산문 블록에 `###`나 `>`를 섞지 않는다 — 산문 블록의 인라인(WYSIWYG) 편집성을 보존하기 위함. 혼입은 검수 반려.
+**Hard rule**: subheading/callout blocks stay standalone — never mixed into prose blocks (preserves WYSIWYG editing; violation = rejection).
 
-**분량 원칙**: "기사 같음"의 해결책은 분할과 리듬이지 분량 증가가 아니다. 훅 추가분만큼 본문 중복 서술을 정리해 전체 길이를 유지한다.
+**Metaphor rules** (purpose = accurate transfer): precise definition first (or immediately after); 1 metaphor per section, 1–2 sentences; explicit 1:1 mapping ("상자의 각 치수 = shape 괄호 안의 각 숫자"); landing sentence translating the image back into math terms; no personification/story expansion; exception — a section covering two distinct techniques under separate subheadings may have one metaphor each.
 
-**비유 원칙 — 비유의 목적은 정확한 정보 전달(2026-07-09 사용자 확정)**:
-- **정의 선행**: 정확한 정의를 먼저(또는 비유 직후 즉시) 명확한 문장으로 제시한다. 비유가 정의를 대체하면 개념이 모호해진다 — 반려 사유.
-- **섹션당 비유 1개, 1~2문장**으로 짧게. 이중 비유(예: 택배상자+레고) 금지.
-- 개념 구조와 **1:1 대응을 명시**한다(예: "명단의 이름 소속 = 집합의 원소 소속", "상자의 각 치수 = shape 괄호 안의 각 숫자").
-- 비유가 만든 심상을 **수학 용어로 번역하는 착지 문장**을 반드시 붙인다.
-- 의인화·이야기 전개식 확장 금지.
-- **예외(2026-07-09, 챕터2~11 확산 시 확정)**: 한 섹션이 서로 다른 기법 2개를 각각 소제목으로 분리해 다룰 때(예: residual 연결 + layer norm)는 기법별로 1개씩(섹션 전체 2개)까지 허용 — 각 비유가 서로 다른 개념에 1:1로 붙어 혼동이 없을 때만. 같은 개념을 두 비유로 설명하는 것은 여전히 금지.
+**Bold/emphasis**: `**bold**` renders black; red emphasis requires `<span data-color="emphasis">**…**</span>`. Volume principle: rhythm ≠ more text — offset hook additions by deleting duplicated prose.
 
-**볼드/강조색 규칙(2026-07-09)**: 렌더에서 볼드(`**`)는 색을 강제하지 않는다(검정 굵기). 붉은 강조가 필요한 키워드는 `<span data-color="emphasis">**…**</span>`로 명시적으로 지정한다. 훅 라벨(왜 배우나요/AI 어디에 쓰이나요)은 emphasis 스팬 고정.
+## 3. Content-axis checklist (①–⑤)
 
-## 3. 콘텐츠 축 체크리스트 (①~⑤)
+Check per section; not enforced by block types. Record where each axis was covered / why skipped, one line per section, in `notes.md`:
 
-각 개념(섹션)마다 아래 축을 점검한다. **블록 타입으로 강제되지 않는다** — 흐름 속에서 자연스럽게 다루되, 어떤 축을 어디서 다뤘는지/왜 생략했는지를 `notes.md`에 섹션별 1줄로 기록해 검수자가 대조하게 한다.
+① what the concept is (always; plain language intro) · ② how it connects to AI (always; concrete model/pipeline scene) · ③ math vs code notation differences (only when they exist — e.g. $\sum$ vs vectorized ops, 1-based vs 0-based; else note "표기 차이 없음") · ④ show in code when honestly code-expressible (no forced code) · ⑤ how practitioners use it on real data (when applicable).
 
-1. **이것이 어떤 개념·내용인지** — 항상. 도입 text 블록에서 일상 언어로.
-2. **인공지능과 어떻게 연결되는지** — 항상. 어느 모델/파이프라인/연산에서 이 수학이 등장하는지 구체적 장면으로.
-3. **수학적 표현 vs 코드적(AI 분야) 표현의 차이** — 차이가 있을 때만. (예: 수학의 $\sum$ 표기 ↔ 코드의 벡터화 연산, 수학의 1-기반 첨자 ↔ 코드의 0-기반 인덱스, 행벡터/열벡터 관례 차이.) 차이가 없으면 생략하고 notes.md에 "표기 차이 없음" 기록.
-4. **코드로 표현되면 코드로도 보여주기** — 코드로 정직하게 환원될 때만 `code` 블록. 억지 코드화 금지.
-5. **실무에서(데이터를 다룰 때) 어떤 식으로 활용하는지** — 해당할 때. 실제 데이터 상황(임베딩·배치·전처리 등)의 사용 장면으로.
+## 4. Visuals — math-specific rules on top of the common standard
 
-## 4. 시각자료 — 공통 표준 + 수학 트랙 고유 규율
+- **Geometric-bias correction (core rule)**: left alone, math track draws everything as vectors/planes/surfaces — usually wrong for AI. Matrix multiplication is NOT drawn as grid shear ("how features combine" — number-grid computation structure — is the point, not "how space bends"). Tensors = number blocks with real values, not abstract arrows. Pure geometric transforms only when truly optimal (record rationale in notes.md).
+- **No continuous controls (hard rule)**: sliders, free parameter input, rAF animations, canvas simulators banned in new math work — discretize to 2–4 button states. Exception only with notes.md rationale + review approval. The ban is on continuity, not HTML.
+- Math-frequent mappings (beyond common §3): matmul computation structure → number grid with filling cells (A) · tensor shape/axes → 2/2.5D value blocks (A) · architecture/dataflow → isometric shape stacks (A) · distributions/loss surface sections → histogram/density/contour (**C**) · 3D surfaces → `plotly3d.py`.
 
-**저작 표준 전체는 [visualization-standard.md](visualization-standard.md)가 정본이다**(전 트랙 공통 —
-설계-우선 4질문 · 경로 A/B/C 선택 · 디자인 스펙 · 상태 설계 · 상태 해설 문단 분리 · 워크플로 · 검수 체크).
-수학 시각자료를 저작할 때 그 문서를 **먼저 읽고**, 아래의 수학 트랙 고유 항목만 추가로 적용한다.
+## 5. Legacy → flow migration (when re-authoring)
 
-### 4.1 기하 편중 교정 (2026-07-09 확정 — 이 트랙의 핵심 규율)
-
-수학 트랙은 방치하면 모든 개념을 벡터·평면·곡면으로 그리게 된다. AI 맥락에서 그것은 대개 과하거나
-오히려 모호하다.
-
-- **행렬곱은 "공간 찌그러뜨리기(격자 shear)"로 그리지 않는다** — 핵심은 "특징을 어떻게 조합하나
-  (행·열 내적)"이지 "2D 공간이 어떻게 휘나"가 아니다. **계산 구조(숫자 격자)**로 그린다.
-- **텐서는 추상 벡터·화살표가 아니라 실제 값이 든 숫자 블록**으로. 벡터공간 미학은 기본값이 아니다.
-- **순수 기하 변환(각도·거리·방향)은 정말 그것이 최선일 때만** 쓴다 — `notes.md`에 근거를 남긴다.
-
-### 4.2 연속 조작 금지 (math 하드 규칙)
-
-슬라이더·자유 파라미터 입력·rAF 무한 애니메이션·canvas 시뮬레이터는 **math 신규 저작에서 금지**다.
-학습자가 아무 값이나 끌 수 있으면 "무엇을 봐야 하는지"가 흐려지고 본문 해설이 상태를 지목할 수 없다.
-파라미터 조작 자체가 학습의 핵심인 예외적 경우만 `notes.md` 사유 + 검수 승인으로 허용한다.
-**금지되는 것은 연속 조작이지 HTML이 아니다** — 2~4개 이산 상태를 버튼으로 오가는 것이 표준 형태다.
-
-### 4.3 수학 트랙 표현 매핑
-
-공통 매핑(visualization-standard §3)에 더해 이 트랙에서 자주 쓰는 것:
-
-| 개념 유형 | 표현 | 경로 |
-|---|---|---|
-| 행렬·행렬곱의 **계산 구조** | 숫자 격자 + 행·열 내적으로 원소가 채워지는 과정(상태) | A |
-| **텐서의 shape·축** | 실제 값이 든 2D/2.5D 숫자 블록(앞면 선명·뒷면 윤곽만) | A |
-| **데이터 흐름·아키텍처** | 레이어별 shape이 변하는 아이소메트릭 스택 | A |
-| **기하 변환**(각도·거리·방향) | 벡터·평면·각도 호 (§4.1 조건부) | A |
-| **통계 분포·손실 곡면 단면** | 히스토그램·밀도곡선·등고선 | **C** |
-| **3D 곡면·공간** | 자동 회전 3D 표면 | `plotly3d.py` |
-
-## 5. 레거시 → flow 이관 가이드 (재저작 시)
-
-기존 데이터(챕터2 정리 카드 파일럿 등)를 flow로 재저작할 때의 매핑:
-
-| 레거시 필드 | flow 이관 |
+| Legacy | Flow destination |
 |---|---|
-| `body.body_md`(긴 산문) | 소제목 단위로 쪼개 `text` 블록 + 사이사이 `visual` 블록 배치(교차 리듬 재구성) |
-| `body.media[]`(끝 일괄 첨부) | 각 viz를 관련 서술 옆의 `visual` 블록으로 이동 + `body_md` 해설 신규 저작 |
-| `summary.one_liner`/`narrative.what_md` | 도입 `text` 블록의 첫 문단으로 |
-| `summary.formulas[]`/`narrative.what_formulas[]` | 대표 공식만 `formula` 블록으로(katex·note·plain·vars 그대로 이관) |
-| `summary.cautions[]` | 관련 `formula` 블록의 `note` 또는 인접 `text` 블록 산문으로 |
-| `summary.symbols[]` | `formula.vars[]`로(그 공식에 등장한 기호만) |
-| `narrative.why_md`(어원·필연성) | AI 연결/개념 전개 `text` 블록 산문으로(어원 이야기는 직관 재료로 유지 가치 높음) |
-| `narrative.when_md`(사용 장면) | 축 ⑤ 실무 활용 `text` 블록으로 |
-| `narrative.how_md`(유도 스케치) | 유도가 직관에 기여할 때만 `text`+`visual`로(리서치 깊이로 흐르면 삭제 — §1 기준) |
-| `code_illustration` | `code` 블록으로 그대로(필드 동일) |
-| HTML viz(연속 조작) | 학습 포인트를 **유한 상태**로 추출해 자체완결 HTML로 재설계(예: gd-simulator의 lr 슬라이더 → [작은 lr 수렴]/[큰 lr 진동]/[너무 큰 lr 발산] 3상태 버튼) |
-| 레거시 frames viz | 그 섹션을 손댈 때 §5 워크플로로 자체완결 HTML 재저작(일괄 변환 금지 — `.webp`는 남기고 index.json 참조만 교체) |
+| long `body_md` prose | split by subheading into `text` blocks + interleaved `visual` blocks |
+| `media[]` (end-attached) | each viz becomes a `visual` block beside its prose + new commentary |
+| `summary.one_liner`/`narrative.what_md` | first paragraph of intro text block |
+| `summary.formulas[]` | headline formulas only → `formula` blocks (katex/note/plain/vars as-is) |
+| `summary.cautions[]`/`symbols[]` | adjacent formula `note`/`vars[]` or nearby prose |
+| `narrative.why_md`/`when_md`/`how_md` | AI-connection / axis-⑤ / derivation prose (keep etymology; cut research-depth) |
+| `code_illustration` | `code` block (fields identical) |
+| continuous-control HTML viz | re-design as finite states (e.g. lr slider → [수렴]/[진동]/[발산] 3 states) |
+| legacy frames viz | re-author as self-contained HTML when touching that section (keep `.webp`, swap index ref) |
 
-이관 후 해당 섹션에서 레거시 필드를 **제거**한다(flow-레거시 배타 게이트 §8-13-1).
+After migration remove legacy fields from that section (flow-legacy exclusivity gate §8-13-1).

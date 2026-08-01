@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: walk raw string values through a trim, missing-token, numeric-parse, range-check conveyor to show that source missing, parse failure and contract violation are different quality signals | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Parsing conveyor: string to contract dtype</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -28,31 +28,31 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .steps .lbl:first-child{margin-left:0}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Contract settings">
+<div class="steps" role="group" aria-label="계약 설정">
   <span class="lbl">nullable</span>
-  <button id="nl-1" aria-pressed="true" onclick="setNull(true)">allow</button>
-  <button id="nl-0" aria-pressed="false" onclick="setNull(false)">deny</button>
+  <button id="nl-1" aria-pressed="true" onclick="setNull(true)" data-en="allow">허용</button>
+  <button id="nl-0" aria-pressed="false" onclick="setNull(false)" data-en="deny">불허</button>
   <span class="lbl">min</span>
   <button id="mn-0" aria-pressed="true" onclick="setMin(0)">0</button>
   <button id="mn-1" aria-pressed="false" onclick="setMin(1)">1</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-teal)"></span>pass</span>
-  <span><span class="sw" style="background:var(--viz-muted)"></span>source missing (kept NA)</span>
-  <span><span class="sw" style="background:var(--viz-orange)"></span>parse failure</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>contract violation</span>
+  <span><span class="sw" style="background:var(--viz-teal)"></span><span data-en="pass">통과</span></span>
+  <span><span class="sw" style="background:var(--viz-muted)"></span><span data-en="source missing (kept NA)">원본 결측(NA 유지)</span></span>
+  <span><span class="sw" style="background:var(--viz-orange)"></span><span data-en="parse failure">파싱 실패</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="contract violation">계약 위반</span></span>
 </div>
 
 <div class="stage">
-  <svg id="belt" viewBox="0 0 700 250" role="img" aria-label="Five raw values passing through trim, missing-token merge, numeric parse and range check, each landing in a verdict bin"></svg>
+  <svg id="belt" viewBox="0 0 700 250" role="img" aria-label="다섯 개 원본 값이 공백 제거, 결측 표식 통합, 숫자 변환, 범위 검사 공정을 지나 각자 판정 바구니에 담기는 그림"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">PASS</div><div class="v" id="ro-pass" style="color:var(--viz-teal)"></div></div>
-  <div class="cell"><div class="k">KEPT AS NA</div><div class="v" id="ro-na"></div></div>
-  <div class="cell"><div class="k">PARSE FAIL</div><div class="v" id="ro-pf" style="color:var(--viz-orange)"></div></div>
-  <div class="cell"><div class="k">VIOLATIONS</div><div class="v" id="ro-vi" style="color:var(--viz-accent)"></div></div>
+  <div class="cell"><div class="k" data-en="PASS">통과</div><div class="v" id="ro-pass" style="color:var(--viz-teal)"></div></div>
+  <div class="cell"><div class="k" data-en="KEPT AS NA">NA 유지</div><div class="v" id="ro-na"></div></div>
+  <div class="cell"><div class="k" data-en="PARSE FAIL">파싱 실패</div><div class="v" id="ro-pf" style="color:var(--viz-orange)"></div></div>
+  <div class="cell"><div class="k" data-en="VIOLATIONS">계약 위반</div><div class="v" id="ro-vi" style="color:var(--viz-accent)"></div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -72,21 +72,24 @@ function run(raw){
     var n=Number(afterMiss);
     if(afterMiss===''||isNaN(n))parseFail=true;else parsed=n;
   }
-  var verdict,kind;
-  if(missing){
-    if(state.nullable){verdict='SOURCE NA';kind='na';}
-    else{verdict='VIOLATION';kind='vi';}
-  }else if(parseFail){verdict='PARSE FAIL';kind='pf';}
-  else if(parsed<state.min){verdict='VIOLATION';kind='vi';}
-  else{verdict='PASS';kind='ok';}
+  var kind;
+  if(missing){kind=state.nullable?'na':'vi';}
+  else if(parseFail){kind='pf';}
+  else if(parsed<state.min){kind='vi';}
+  else{kind='ok';}
+  // en: 'SOURCE NA' / 'VIOLATION' / 'PARSE FAIL' / 'PASS'
+  var VERDICT={na:'원본 NA',vi:'위반',pf:'파싱 실패',ok:'통과'};
+  var VERDICT_EN={na:'SOURCE NA',vi:'VIOLATION',pf:'PARSE FAIL',ok:'PASS'};
   return{raw:raw,trim:trimmed,miss:afterMiss,
-    num:parseFail?'fail':(missing?'—':String(parsed)),
+    num:parseFail?'실패':(missing?'—':String(parsed)),
+    num_en:parseFail?'fail':(missing?'—':String(parsed)),
     range:(missing||parseFail)?'—':(parsed<state.min?'< min':'>= min'),
-    verdict:verdict,kind:kind};
+    verdict:VERDICT[kind],verdict_en:VERDICT_EN[kind],kind:kind};
 }
 
 function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
-var STAGES=['1 trim','2 NA tokens','3 to number','4 range'];
+var STAGES=['1 공백 제거','2 결측 표식','3 숫자 변환','4 범위 검사'];
+var STAGES_en=['1 trim','2 NA tokens','3 to number','4 range'];
 var COLX=[80,205,330,455];
 var BINX=615;
 function colorFor(k){return k==='ok'?'var(--viz-teal)':k==='pf'?'var(--viz-orange)':k==='vi'?'var(--viz-accent)':'var(--viz-muted)';}
@@ -95,8 +98,8 @@ function render(){
   var svg=document.getElementById('belt');
   while(svg.firstChild)svg.removeChild(svg.firstChild);
   for(var s=0;s<4;s++)
-    svg.appendChild(el('text',{x:COLX[s],y:14,'font-size':11,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle'},STAGES[s]));
-  svg.appendChild(el('text',{x:BINX,y:14,'font-size':11,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle'},'verdict bin'));
+    svg.appendChild(el('text',{x:COLX[s],y:14,'font-size':11,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle','data-en':STAGES_en[s]},STAGES[s]));
+  svg.appendChild(el('text',{x:BINX,y:14,'font-size':11,'font-weight':700,fill:'var(--viz-muted)','text-anchor':'middle','data-en':'verdict bin'},'판정 바구니'));
 
   var counts={ok:0,na:0,pf:0,vi:0};
   var y0=26,rh=44;
@@ -104,10 +107,11 @@ function render(){
     var r=run(VALUES[i]);counts[r.kind]++;
     var y=y0+i*rh,cy=y+15;
     var texts=['"'+r.trim+'"',r.miss,r.num,r.range];
+    var texts_en=['"'+r.trim+'"',r.miss,r.num_en,r.range];
     for(var s2=0;s2<4;s2++){
       var bx=COLX[s2]-46;
       svg.appendChild(el('rect',{x:bx,y:y,width:92,height:30,rx:3,fill:'var(--viz-paper)',stroke:'var(--viz-hairline)','stroke-width':1}));
-      svg.appendChild(el('text',{x:COLX[s2],y:cy+4,'font-family':'ui-monospace,Menlo,monospace','font-size':11,fill:'var(--viz-ink)','text-anchor':'middle'},texts[s2]));
+      svg.appendChild(el('text',{x:COLX[s2],y:cy+4,'font-family':'ui-monospace,Menlo,monospace','font-size':11,fill:'var(--viz-ink)','text-anchor':'middle','data-en':texts_en[s2]},texts[s2]));
       if(s2<3){
         var ax=COLX[s2]+46,ax2=COLX[s2+1]-46;
         svg.appendChild(el('line',{x1:ax,y1:cy,x2:ax2-5,y2:cy,stroke:'var(--viz-faint)','stroke-width':1}));
@@ -118,7 +122,7 @@ function render(){
     svg.appendChild(el('path',{d:'M'+(BINX-50)+' '+cy+' l -5 -3.5 v7 z',fill:'var(--viz-faint)'}));
     var c=colorFor(r.kind);
     svg.appendChild(el('rect',{x:BINX-50,y:y,width:120,height:30,rx:3,fill:c,'fill-opacity':.1,stroke:c,'stroke-width':1.3}));
-    svg.appendChild(el('text',{x:BINX+10,y:cy+4,'font-size':11.5,'font-weight':700,fill:c,'text-anchor':'middle'},r.verdict));
+    svg.appendChild(el('text',{x:BINX+10,y:cy+4,'font-size':11.5,'font-weight':700,fill:c,'text-anchor':'middle','data-en':r.verdict_en},r.verdict));
   }
 
   document.getElementById('ro-pass').textContent=counts.ok;
@@ -128,12 +132,19 @@ function render(){
 
   var key=(state.nullable?'a':'d')+state.min;
   var notes={
+    a0:'nullable을 허용하고 min = 0이면 "?"는 결측 표식으로 인식돼 NA로 남습니다 — 오류가 아니라 원본에 관한 사실입니다. "bad"는 숫자 변환에 실패합니다(원본 결측이 아니라 파이프라인이나 형식 문제입니다). 계약을 깨는 값은 -1 하나뿐입니다.',
+    a1:'min을 1로 올리면 "0"이 통과에서 위반으로 뒤집힙니다. 데이터가 바뀐 것이 아니라 계약이 바뀐 것입니다. 범위 위반은 생산자와 소비자 사이의 협상 대상이며, 이 점에서 명백한 실패인 "bad"의 파싱 실패와 다릅니다.',
+    d0:'null을 불허하면 무해한 NA였던 같은 "?"가 계약 위반이 됩니다. nullable = 허용 상태의 바구니와 비교해 보세요. 값은 똑같고, 결측을 받아들일지는 계약만이 결정합니다.',
+    d1:'가장 엄격한 계약입니다. "?"는 null 금지 규칙을 위반하고, -1과 0은 모두 min = 1 아래로 떨어집니다. "bad"는 어느 상태에서도 파싱 실패로 남는다는 점에 주의하세요 — 변환 실패는 계약을 고쳐서가 아니라 상류에서 바로잡는 별개의 신호입니다.'
+  };
+  var notes_en={
     a0:'With nullable allowed and min = 0, "?" is recognized as a missing token and kept as NA — a fact about the source, not an error. "bad" fails numeric parsing (a pipeline or format problem, not source missingness). Only -1 breaks the contract.',
     a1:'Raising min to 1 flips "0" from PASS to VIOLATION: the data did not change, the contract did. Range violations are a negotiation between producer and consumer, unlike the parse failure of "bad" which is unambiguous.',
     d0:'Forbidding nulls turns the same "?" that was a harmless NA into a contract violation. Compare bins with the nullable = allow state: the value is identical; only the contract decides whether missingness is acceptable.',
     d1:'Strictest contract: "?" violates the no-null rule, and both -1 and 0 fall below min = 1. Note "bad" stays PARSE FAIL in every state — transform failures are a separate signal you fix upstream, not by editing the contract.'
   };
-  document.getElementById('note').textContent=notes[key];
+  var noteEl=document.getElementById('note');
+  noteEl.textContent=notes[key];noteEl.setAttribute('data-en',notes_en[key]);
 }
 
 function setNull(v){

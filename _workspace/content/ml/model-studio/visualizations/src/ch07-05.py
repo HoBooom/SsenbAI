@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """7.5 SVM 사례 — kernel·튜닝·calibration·비용 — frames 렌더.
 viz: gamma-radius / c-gamma-table / score-to-prob / calibration-fold / n2-cost.
-c-gamma-table·n2-cost 는 실측값, 나머지는 공식 기반 schematic. 프레임 안 한글 금지.
+c-gamma-table·n2-cost 는 실측값, 나머지는 공식 기반 schematic. 자산 텍스트는 한국어(전문어 영문 병기) — tools/viz/DESIGN.md §3-1. VIZ_LANG=en 이면 영어 원문.
 실행: tools/viz/.venv/bin/python ch07-05.py
 """
 import sys, os
 import matplotlib
 matplotlib.use("Agg")
 sys.path.insert(0, "/Users/hobongs/Desktop/SsenbAI/tools/viz")
-from vizstyle import CANVAS, INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, FAINT
+from vizstyle import CANVAS, INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, FAINT, L
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Circle
 import numpy as np
@@ -38,9 +38,11 @@ def gamma_radius():
         ax.clabel(cs, inline=True, fontsize=10, fmt="%.1f")
         for sx, sy in svs:
             ax.scatter([sx], [sy], marker="o", s=260, facecolor=CANVAS, edgecolor=ORANGE, linewidth=3.0, zorder=5)
-        ax.text(0, 1.75, r"$K(x,z)=\exp(-\gamma\|x-z\|^2)$   with   $\gamma=%s$" % g, ha="center",
+        ax.text(0, 1.75, L(r"$K(x,z)=\exp(-\gamma\|x-z\|^2)$   ($\gamma=%s$)",
+                           r"$K(x,z)=\exp(-\gamma\|x-z\|^2)$   with   $\gamma=%s$") % g, ha="center",
                 fontsize=17, color=INK, fontweight="bold")
-        ax.text(0, -1.8, "larger gamma -> narrower influence radius -> more local boundary",
+        ax.text(0, -1.8, L("gamma가 클수록 -> 영향 반경이 좁아지고 -> 경계가 국소적이 됩니다",
+                           "larger gamma -> narrower influence radius -> more local boundary"),
                 ha="center", fontsize=12, color=MUTED)
         ax.set_xlim(-3, 3); ax.set_ylim(-2, 2); ax.set_aspect("equal"); ax.axis("off")
         save(fig, viz, state)
@@ -68,11 +70,12 @@ def c_gamma_table():
             ax.text(x0 + ci * s + s / 2, y0 + (1 - ri) * s + s / 2, "%.3f" % v, ha="center", va="center",
                     fontsize=26, color=ec, fontweight="bold")
             if is_best:
-                ax.text(x0 + ci * s + s / 2, y0 + (1 - ri) * s + 0.28, "selected", ha="center",
+                ax.text(x0 + ci * s + s / 2, y0 + (1 - ri) * s + 0.28, L("선택", "selected"), ha="center",
                         fontsize=12, color=ORANGE, fontweight="bold")
-    ax.text(5, 6.65, "3-fold balanced accuracy on train (test is NOT in this table)", ha="center",
+    ax.text(5, 6.65, L("train 기준 3-fold 균형 정확도 (이 표에 test는 없습니다)",
+                       "3-fold balanced accuracy on train (test is NOT in this table)"), ha="center",
             fontsize=17, color=INK, fontweight="bold")
-    ax.text(5, 0.9, "picked C=10, gamma=0.01 by mean CV score", ha="center", fontsize=13, color=ORANGE, fontweight="bold")
+    ax.text(5, 0.9, L("평균 CV 점수로 C=10, gamma=0.01 선택", "picked C=10, gamma=0.01 by mean CV score"), ha="center", fontsize=13, color=ORANGE, fontweight="bold")
     ax.set_xlim(0, 10); ax.set_ylim(0.4, 7.2); ax.axis("off")
     save(fig, viz, "table")
 
@@ -89,11 +92,13 @@ def score_to_prob():
         ax.scatter([sc], [pr], s=120, color=ORANGE, zorder=4, edgecolor=CANVAS, linewidth=1.2)
         ax.text(sc, -0.06, "%.1f" % sc, ha="center", va="top", fontsize=12, color=INK)
         ax.text(-4.15, pr, "%.2f" % pr, ha="right", va="center", fontsize=12, color=ORANGE, fontweight="bold")
-    ax.text(0, 1.16, "decision score  ->  sigmoid  ->  calibrated probability", ha="center",
+    ax.text(0, 1.16, L("결정 점수  ->  sigmoid  ->  보정된 확률(calibrated probability)",
+                       "decision score  ->  sigmoid  ->  calibrated probability"), ha="center",
             fontsize=17, color=INK, fontweight="bold")
-    ax.set_xlabel("decision score (ranking)", fontsize=13, color=MUTED)
-    ax.set_ylabel("probability", fontsize=13, color=MUTED)
-    ax.text(0, -0.28, "order is preserved, but spacing changes: 0.9 score is not 90%",
+    ax.set_xlabel(L("결정 점수 (순위)", "decision score (ranking)"), fontsize=13, color=MUTED)
+    ax.set_ylabel(L("확률", "probability"), fontsize=13, color=MUTED)
+    ax.text(0, -0.28, L("순서는 유지되지만 간격은 달라집니다: 점수 0.9는 90%가 아닙니다",
+                        "order is preserved, but spacing changes: 0.9 score is not 90%"),
             ha="center", fontsize=13, color=ORANGE, fontweight="bold")
     ax.set_xlim(-4.4, 4.2); ax.set_ylim(-0.1, 1.2)
     for sp in ("top", "right"): ax.spines[sp].set_visible(False)
@@ -105,12 +110,13 @@ def score_to_prob():
 def calibration_fold():
     viz = "ml-07-05-calibration-fold"
     fig, ax = base_ax()
-    ax.text(5, 6.7, "train-internal calibration folds (outer test stays locked)", ha="center",
+    ax.text(5, 6.7, L("train 내부 calibration fold (바깥 test는 잠금 유지)",
+                      "train-internal calibration folds (outer test stays locked)"), ha="center",
             fontsize=17, color=INK, fontweight="bold")
     # outer test locked
     ax.add_patch(Rectangle((7.6, 2.4), 2.0, 2.6, fc="#f0f1f4", ec=MUTED, lw=2.2, ls=(0, (5, 4)), joinstyle="miter"))
-    ax.text(8.6, 4.7, "outer test", ha="center", fontsize=13, color=MUTED, fontweight="bold")
-    ax.text(8.6, 3.0, "LOCKED\n(no label used\nfor mapping)", ha="center", va="center", fontsize=11, color=MUTED)
+    ax.text(8.6, 4.7, L("바깥 test", "outer test"), ha="center", fontsize=13, color=MUTED, fontweight="bold")
+    ax.text(8.6, 3.0, L("잠김\n(매핑에 라벨을\n쓰지 않음)", "LOCKED\n(no label used\nfor mapping)"), ha="center", va="center", fontsize=11, color=MUTED)
     # three folds
     roles = [["base", "base", "calib"], ["base", "calib", "base"], ["calib", "base", "base"]]
     for r, row in enumerate(roles):
@@ -123,7 +129,8 @@ def calibration_fold():
             ec = PRIMARY if base else ORANGE
             ax.add_patch(Rectangle((x, y0), 1.5, 0.72, fc=fill, ec=ec, lw=2.0, joinstyle="miter"))
             ax.text(x + 0.75, y0 + 0.36, role, ha="center", va="center", fontsize=12, color=ec, fontweight="bold")
-    ax.text(3.2, 0.7, "base fits the SVC; calib fold gives out-of-fold scores for the mapping",
+    ax.text(3.2, 0.7, L("base가 SVC를 학습하고, calib fold가 매핑용 out-of-fold 점수를 줍니다",
+                        "base fits the SVC; calib fold gives out-of-fold scores for the mapping"),
             ha="center", fontsize=12.5, color=INK, fontweight="bold")
     ax.set_xlim(0, 10); ax.set_ylim(0.3, 7.2); ax.axis("off")
     save(fig, viz, "folds")
@@ -140,10 +147,12 @@ def n2_cost():
         ax.add_patch(Rectangle((x - 0.9, 0.8), 1.8, h, fc=PRIMARY_FILL, ec=PRIMARY, lw=2.6, joinstyle="miter"))
         ax.text(x, 0.8 + h + 0.25, "n = %s" % f"{n:,}", ha="center", fontsize=15, color=INK, fontweight="bold")
         ax.text(x, 0.8 + h / 2 + 0.25, "%s MB" % (f"{m:,.1f}"), ha="center", fontsize=15, color=PRIMARY, fontweight="bold")
-        ax.text(x, 0.8 + h / 2 - 0.3, "%s pairs" % f"{pr:,}", ha="center", fontsize=11, color=MUTED)
-    ax.text(5, 6.7, r"10$\times$ more data  $\rightarrow$  100$\times$ more kernel pairs ($n^2$)", ha="center",
+        ax.text(x, 0.8 + h / 2 - 0.3, L("%s쌍", "%s pairs") % f"{pr:,}", ha="center", fontsize=11, color=MUTED)
+    ax.text(5, 6.7, L(r"데이터가 10$\times$  $\rightarrow$  kernel 쌍은 100$\times$ ($n^2$)",
+                      r"10$\times$ more data  $\rightarrow$  100$\times$ more kernel pairs ($n^2$)"), ha="center",
             fontsize=18, color=INK, fontweight="bold")
-    ax.text(5, 0.4, "sample count n can bottleneck before feature count p does", ha="center",
+    ax.text(5, 0.4, L("표본 수 n이 특징 수 p보다 먼저 병목이 될 수 있습니다",
+                      "sample count n can bottleneck before feature count p does"), ha="center",
             fontsize=13, color=MUTED)
     ax.set_xlim(0, 10); ax.set_ylim(0, 7.2); ax.axis("off")
     save(fig, viz, "wall")

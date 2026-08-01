@@ -8,11 +8,17 @@
       나머지 두 fold(FAINT)에서 인코딩 박스로 화살표가 들어오고, 검증 fold 의
       self-loop 는 X 로 지워 "self arrow removed" 를 보인다.
 출처: feature-engineering-pipeline 레슨 — cross-fitting / out-of-fold encoding.
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 from pathlib import Path
 
+import sys
+
 import tableframe as tf
 from matplotlib.patches import FancyArrowPatch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "frames" / "target-crossfit-rotation"
 
@@ -35,7 +41,7 @@ def fold_box(ax, i, val):
     else:
         face, edge, tcol = tf.CANVAS, tf.FAINT, tf.MUTED
     tf.box(ax, x, FY, FW, FH, "", face=face, edge=edge, lw=2.6)
-    role = "validation" if i == val else "source"
+    role = "validation" if i == val else L("소스", "source")
     ax.text(x + FW / 2, FY + FH - 5, name, ha="center", va="center", fontsize=16,
             color=tcol, fontfamily=tf.SANS, fontweight="bold", zorder=4)
     ax.text(x + FW / 2, FY + FH - 11, role, ha="center", va="center", fontsize=12,
@@ -49,7 +55,8 @@ def draw(state):
     fig, ax = tf.canvas()
     val = int(state.split("-")[1])
     sources = [i for i in range(3) if i != val]
-    tf.title(ax, f"Out-of-fold target encoding — {FOLDS[val][0]} held out")
+    tf.title(ax, L("out-of-fold target encoding — %s 제외",
+                   "Out-of-fold target encoding — %s held out") % FOLDS[val][0])
 
     for i in range(3):
         fold_box(ax, i, val)
@@ -79,10 +86,12 @@ def draw(state):
             solid_capstyle="round")
     ax.plot([xc - 5, xc + 5], [yc + 5, yc - 5], color=tf.ORANGE, lw=3.4, zorder=6,
             solid_capstyle="round")
-    ax.text(xc, FY - 18, "self arrow removed", ha="center", va="center", fontsize=13,
-            color=tf.ORANGE, fontfamily=tf.SANS, fontweight="bold", zorder=6)
+    ax.text(xc, FY - 18, L("자기 화살표 제거", "self arrow removed"), ha="center",
+            va="center", fontsize=13, color=tf.ORANGE, fontfamily=tf.SANS,
+            fontweight="bold", zorder=6)
 
-    tf.note(ax, 50, 6, "validation fold uses only the other folds' target stats",
+    tf.note(ax, 50, 6, L("validation fold의 인코딩은 나머지 fold들의 타깃 통계만 사용합니다",
+                         "validation fold uses only the other folds' target stats"),
             color=tf.MUTED, size=14, ha="center")
 
     tf.save(fig, OUT, state)

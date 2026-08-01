@@ -6,6 +6,7 @@
 표현: 같은 순위 능력을 prevalence 1/10/30%로 재가중한 stepped PR 곡선 + prevalence
       높이의 dashed baseline. 비활성 곡선은 FAINT, 활성 곡선은 PRIMARY로 강조.
 출처: scikit-learn precision-recall documentation.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 핵심 사실: baseline = prevalence, average precision은 prevalence가 오를수록 상승.
 상태: prev-1(0.01) / prev-10(0.10, 기본) / prev-30(0.30).
@@ -13,12 +14,10 @@
 실행: tools/viz/.venv/bin/python prevalence-pr-baseline.py
 """
 from tableframe import (CANVAS, FAINT, INK, MONO, MUTED, ORANGE, ORANGE_FILL,
-                        PRIMARY, PRIMARY_FILL, Path, Rectangle, canvas, note,
-                        save, table, title)
+                        PRIMARY, PRIMARY_FILL, SANS, L, Path, Rectangle, canvas,
+                        note, save, table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "prevalence-pr-baseline"
-
-SANS = "DejaVu Sans"
 
 # stepped PR 곡선(recall, precision) — prevalence가 높을수록 위에서 시작
 CURVES = {
@@ -61,9 +60,9 @@ def frame_axes(ax):
                 fontsize=10, color=MUTED, fontfamily=MONO, zorder=3)
         ax.text(PX0 - 1.6, py(v), f"{v:.2f}", ha="right", va="center",
                 fontsize=10, color=MUTED, fontfamily=MONO, zorder=3)
-    ax.text(px(0.5), PY0 - 6.6, "recall", ha="center", va="center",
+    ax.text(px(0.5), PY0 - 6.6, L("재현율", "recall"), ha="center", va="center",
             fontsize=13, color=INK, fontfamily=MONO, zorder=3)
-    ax.text(PX0 - 6.8, py(0.5), "precision", ha="center", va="center",
+    ax.text(PX0 - 6.8, py(0.5), L("정밀도", "precision"), ha="center", va="center",
             fontsize=13, color=INK, fontfamily=MONO, rotation=90, zorder=3)
 
 
@@ -85,7 +84,9 @@ def step_curve(ax, pts, color, lw, z, marker=False):
 def draw(state):
     m = META[state]
     fig, ax = canvas()
-    title(ax, "PR baseline = prevalence -- it moves when the positive rate moves")
+    title(ax, L("PR 기준선 = 유병률(prevalence) — 양성 비율이 움직이면 함께 움직입니다",
+                "PR baseline = prevalence -- it moves when the positive rate moves"),
+          size=16.5)
     frame_axes(ax)
 
     # 비활성 곡선(FAINT)
@@ -101,16 +102,21 @@ def draw(state):
     by = py(m["base"])
     ax.plot([PX0, PX0 + PWX], [by, by], color=ORANGE, linewidth=2.8,
             linestyle=(0, (5, 3)), zorder=3)
-    ax.text(px(1.0) - 0.4, by + 2.4, f"baseline = prevalence = {m['base_s']}",
-            ha="right", va="center", fontsize=11.5, color=ORANGE,
+    # 기준선 라벨은 축 왼쪽(recall 0.03~) 기준선 위에 둔다 — 오른쪽 끝은 활성 곡선
+    # 꼬리가 기준선 바로 위를 지나 라벨과 겹친다(좌표만 이동, 값·색 불변).
+    ax.text(px(0.03), by + 2.4,
+            L("기준선 = 유병률 = %s", "baseline = prevalence = %s") % m["base_s"],
+            ha="left", va="center", fontsize=11.5, color=ORANGE,
             fontfamily=MONO, fontweight="bold", zorder=5)
     ax.text(px(0.5), py(1.0) + 2.6,
-            f"prevalence = {m['prev_s']}   average precision ~ {m['ap_s']}",
+            L("유병률 = %s   평균 정밀도 ~ %s",
+              "prevalence = %s   average precision ~ %s") % (m["prev_s"], m["ap_s"]),
             ha="center", va="center", fontsize=12.5, color=PRIMARY,
             fontfamily=SANS, fontweight="bold", zorder=5)
 
     # 표
-    header = ["prevalence", "baseline", "avg precision"]
+    header = [L("유병률", "prevalence"), L("기준선", "baseline"),
+              L("평균 정밀도", "avg precision")]
     rows = [[META[s]["prev_s"], META[s]["base_s"], META[s]["ap_s"]]
             for s in ORDER]
     cell_style = {}
@@ -121,19 +127,20 @@ def draw(state):
           cell_style=cell_style)
 
     msg = [
-        "baseline = prevalence.",
+        L("기준선 = 유병률.", "baseline = prevalence."),
         "",
-        "higher prevalence lifts",
-        "the whole PR curve and",
-        "its average precision.",
+        L("유병률이 오르면", "higher prevalence lifts"),
+        L("PR 곡선 전체와", "the whole PR curve and"),
+        L("평균 정밀도가 오릅니다.", "its average precision."),
         "",
-        "DO NOT compare PR-AUC",
-        "across different",
-        "prevalence -- log the",
-        "baseline and cohort.",
+        L("유병률이 다른 PR-AUC는", "DO NOT compare PR-AUC"),
+        L("비교하지 마십시오 —", "across different"),
+        L("기준선과 cohort를", "prevalence -- log the"),
+        L("함께 기록하십시오.", "baseline and cohort."),
     ]
+    # 강조 위치는 언어와 무관하게 첫 줄과 'DO NOT' 줄(인덱스 6)로 고정한다.
     for i, line in enumerate(msg):
-        strong = ("DO NOT" in line) or ("baseline = prevalence." in line)
+        strong = i in (0, 6)
         col = INK if strong else MUTED
         w = "bold" if strong else "normal"
         ax.text(60.0, 44.0 - i * 4.2, line, ha="left", va="center", fontsize=12,

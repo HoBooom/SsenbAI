@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: show how one column value is re-interpreted across four type layers (storage, parsed, semantic, contract) and which operations the contract forbids | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Four type layers of one column</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -28,7 +28,7 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .mono{font-family:ui-monospace,Menlo,monospace}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Pick a column">
+<div class="steps" role="group" aria-label="열 고르기">
   <button id="b-PULocationID" aria-pressed="true" onclick="pick('PULocationID')">PULocationID</button>
   <button id="b-passenger_count" aria-pressed="false" onclick="pick('passenger_count')">passenger_count</button>
   <button id="b-pickup_datetime" aria-pressed="false" onclick="pick('pickup_datetime')">pickup_datetime</button>
@@ -36,48 +36,65 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 </div>
 
 <div class="stage">
-  <svg id="flow" viewBox="0 0 700 278" role="img" aria-label="One sample value passing through four type layers: storage dtype, parsed dtype, semantic type, contract constraint"></svg>
+  <svg id="flow" viewBox="0 0 700 278" role="img" aria-label="한 표본 값이 파일 dtype, pandas dtype, 업무 타입, 계약 제약 네 층을 차례로 통과하는 그림"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">PARSED DTYPE</div><div class="v mono" id="ro-parsed"></div></div>
-  <div class="cell"><div class="k">SEMANTIC TYPE</div><div class="v" id="ro-sem"></div></div>
-  <div class="cell"><div class="k">CONTRACT FORBIDS</div><div class="v" id="ro-deny"></div></div>
+  <div class="cell"><div class="k" data-en="PARSED DTYPE">pandas dtype</div><div class="v mono" id="ro-parsed"></div></div>
+  <div class="cell"><div class="k" data-en="SEMANTIC TYPE">업무 타입</div><div class="v" id="ro-sem"></div></div>
+  <div class="cell"><div class="k" data-en="CONTRACT FORBIDS">계약 금지 연산</div><div class="v" id="ro-deny"></div></div>
 </div>
 
 <p class="note" id="note"></p>
 
 <script>
 var NS='http://www.w3.org/2000/svg';
-var LAYERS=['1 · Storage dtype','2 · Parsed dtype','3 · Semantic type','4 · Contract constraint'];
+var LAYERS=['1 · 파일 dtype','2 · pandas dtype','3 · 업무 타입','4 · 계약 제약'];
+var LAYERS_en=['1 · Storage dtype','2 · Parsed dtype','3 · Semantic type','4 · Contract constraint'];
 var FIELDS={
   PULocationID:{
     sample:'132',
-    layers:['integer','int64','categorical zone ID','no arithmetic · value in {1..265}'],
-    allow:'group by · join · count',
-    parsed:'int64',sem:'zone ID',deny:'mean, sum',
-    note:'Stored and parsed as an integer, but 132 is a zone code, not a quantity. mean(132, 133) = 132.5 has no meaning, so the contract must forbid arithmetic even though the two layers above both say "number". Only grouping, joining and counting are allowed.'
+    layers:['정수(integer)','int64','범주형 구역 ID','산술 금지 · 값은 {1..265}'],
+    layers_en:['integer','int64','categorical zone ID','no arithmetic · value in {1..265}'],
+    allow:'groupby · join · 개수 세기',
+    allow_en:'group by · join · count',
+    parsed:'int64',sem:'구역 ID',deny:'mean, sum',
+    sem_en:'zone ID',deny_en:'mean, sum',
+    note:'저장도 파싱도 정수이지만 132는 수량이 아니라 구역 코드입니다. mean(132, 133) = 132.5는 아무 뜻이 없으므로, 위의 두 층이 모두 "숫자"라고 말해도 계약은 산술을 금지해야 합니다. 그룹 집계·조인·개수 세기만 허용됩니다.',
+    note_en:'Stored and parsed as an integer, but 132 is a zone code, not a quantity. mean(132, 133) = 132.5 has no meaning, so the contract must forbid arithmetic even though the two layers above both say "number". Only grouping, joining and counting are allowed.'
   },
   passenger_count:{
     sample:'1',
-    layers:['integer','int64','discrete count','integer >= 0 · no fractions'],
-    allow:'sum · mean · histogram',
-    parsed:'int64',sem:'count',deny:'1.5 pax, negatives',
-    note:'Same storage and parsed dtype as PULocationID, but here averages are meaningful. The contract instead forbids fractional interpolation (1.5 passengers) and negative counts — the constraint layer, not the dtype, is what differs.'
+    layers:['정수','int64','이산 개수','정수 >= 0 · 소수 불가'],
+    layers_en:['integer','int64','discrete count','integer >= 0 · no fractions'],
+    allow:'합계 · 평균 · histogram',
+    allow_en:'sum · mean · histogram',
+    parsed:'int64',sem:'개수',deny:'1.5명, 음수',
+    sem_en:'count',deny_en:'1.5 pax, negatives',
+    note:'파일 dtype과 pandas dtype은 PULocationID와 같지만, 여기서는 평균이 뜻을 가집니다. 대신 계약은 소수 보간(승객 1.5명)과 음수 개수를 금지합니다 — 달라지는 것은 dtype이 아니라 제약 층입니다.',
+    note_en:'Same storage and parsed dtype as PULocationID, but here averages are meaningful. The contract instead forbids fractional interpolation (1.5 passengers) and negative counts — the constraint layer, not the dtype, is what differs.'
   },
   pickup_datetime:{
     sample:'2025-01-01 08:00',
-    layers:['string (text)','datetime64[ns]','event timestamp','must parse · timezone required'],
-    allow:'sort · time diff · window agg',
-    parsed:'datetime64',sem:'timestamp',deny:'string compare',
-    note:'The file stores text; only after parsing does it become a real timestamp. Even a successful parse is not enough: without a declared timezone, comparisons across regions or servers silently drift, so the contract requires tz on top of parseability.'
+    layers:['문자열(text)','datetime64[ns]','사건 발생 시각','파싱 성공 · 시간대 필수'],
+    layers_en:['string (text)','datetime64[ns]','event timestamp','must parse · timezone required'],
+    allow:'정렬 · 시간 차 · window 집계',
+    allow_en:'sort · time diff · window agg',
+    parsed:'datetime64',sem:'시각(timestamp)',deny:'문자열 비교',
+    sem_en:'timestamp',deny_en:'string compare',
+    note:'파일에는 텍스트로 저장돼 있고, 파싱을 거친 뒤에야 진짜 시각이 됩니다. 파싱 성공만으로는 부족합니다. 시간대를 선언하지 않으면 지역이나 서버가 다른 값끼리 비교할 때 조용히 어긋나므로, 계약은 파싱 가능성 위에 시간대까지 요구합니다.',
+    note_en:'The file stores text; only after parsing does it become a real timestamp. Even a successful parse is not enough: without a declared timezone, comparisons across regions or servers silently drift, so the contract requires tz on top of parseability.'
   },
   total_amount:{
     sample:'12.50',
-    layers:['decimal text','float64','money (continuous)','currency = USD · 2 decimals'],
-    allow:'sum · mean · scaling',
-    parsed:'float64',sem:'money',deny:'mixing currencies',
-    note:'A continuous amount: scaling and averaging are fine. The contract layer adds what no dtype can express — a fixed currency and precision. Summing values in different currencies passes every dtype check and is still wrong.'
+    layers:['소수 문자열','float64','금액(연속형)','통화 = USD · 소수 2자리'],
+    layers_en:['decimal text','float64','money (continuous)','currency = USD · 2 decimals'],
+    allow:'합계 · 평균 · 스케일링',
+    allow_en:'sum · mean · scaling',
+    parsed:'float64',sem:'금액',deny:'통화 혼용',
+    sem_en:'money',deny_en:'mixing currencies',
+    note:'연속형 금액이므로 스케일링과 평균이 모두 뜻을 가집니다. 계약 층은 어떤 dtype으로도 표현할 수 없는 것을 더합니다 — 고정된 통화와 자릿수입니다. 통화가 다른 값을 더하는 일은 모든 dtype 검사를 통과하지만 여전히 틀립니다.',
+    note_en:'A continuous amount: scaling and averaging are fine. The contract layer adds what no dtype can express — a fixed currency and precision. Summing values in different currencies passes every dtype check and is still wrong.'
   }
 };
 
@@ -89,7 +106,7 @@ function render(key){
   while(svg.firstChild)svg.removeChild(svg.firstChild);
 
   // sample value chip
-  svg.appendChild(el('text',{x:350,y:12,'font-size':11,fill:'var(--viz-muted)','text-anchor':'middle'},'raw value'));
+  svg.appendChild(el('text',{x:350,y:12,'font-size':11,fill:'var(--viz-muted)','text-anchor':'middle','data-en':'raw value'},'원본 값'));
   svg.appendChild(el('rect',{x:275,y:18,width:150,height:28,rx:3,fill:'var(--viz-primary-soft)',stroke:'var(--viz-primary)','stroke-width':1.2}));
   svg.appendChild(el('text',{x:350,y:37,'font-family':'ui-monospace,Menlo,monospace','font-size':13,'font-weight':700,fill:'var(--viz-primary-deep)','text-anchor':'middle'},f.sample));
 
@@ -102,18 +119,21 @@ function render(key){
       fill:last?'var(--viz-accent-soft)':'var(--viz-paper)',
       stroke:last?'var(--viz-accent)':'var(--viz-hairline)','stroke-width':last?1.4:1}));
     svg.appendChild(el('rect',{x:60,y:y,width:190,height:h,rx:3,fill:last?'none':'var(--viz-cream)',stroke:last?'none':'var(--viz-hairline)','stroke-width':1}));
-    svg.appendChild(el('text',{x:74,y:y+h/2+4,'font-size':11.5,'font-weight':700,
+    svg.appendChild(el('text',{x:74,y:y+h/2+4,'font-size':11.5,'font-weight':700,'data-en':LAYERS_en[i],
       fill:last?'var(--viz-accent)':'var(--viz-ink-70)'},LAYERS[i]));
     svg.appendChild(el('text',{x:266,y:y+h/2+4,'font-family':'ui-monospace,Menlo,monospace','font-size':12.5,
-      'font-weight':last?700:400,fill:'var(--viz-ink)'},f.layers[i]));
+      'font-weight':last?700:400,fill:'var(--viz-ink)','data-en':f.layers_en[i]},f.layers[i]));
   }
-  // allowed ops footer
-  svg.appendChild(el('text',{x:60,y:y0+4*(h+gap)+8,'font-size':11.5,fill:'var(--viz-teal)','font-weight':700},'allowed ops: '+f.allow));
+  // allowed ops footer — en: 'allowed ops: '+f.allow
+  svg.appendChild(el('text',{x:60,y:y0+4*(h+gap)+8,'font-size':11.5,fill:'var(--viz-teal)','font-weight':700,'data-en':'allowed ops: '+f.allow_en},'허용 연산: '+f.allow));
 
   document.getElementById('ro-parsed').textContent=f.parsed;
-  document.getElementById('ro-sem').textContent=f.sem;
-  document.getElementById('ro-deny').textContent=f.deny;
-  document.getElementById('note').textContent=f.note;
+  var roSem=document.getElementById('ro-sem');
+  roSem.textContent=f.sem;roSem.setAttribute('data-en',f.sem_en);
+  var roDeny=document.getElementById('ro-deny');
+  roDeny.textContent=f.deny;roDeny.setAttribute('data-en',f.deny_en);
+  var roNote=document.getElementById('note');
+  roNote.textContent=f.note;roNote.setAttribute('data-en',f.note_en);
 }
 
 function pick(key){

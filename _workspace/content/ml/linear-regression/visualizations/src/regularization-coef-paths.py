@@ -8,7 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.linear_model import Ridge, Lasso, ElasticNet, LinearRegression
 from sklearn.preprocessing import StandardScaler
-from _lrviz import save1280, out_dir_for, CANVAS, INK, PRIMARY, ORANGE, MUTED, FAINT
+from _lrviz import save1280, out_dir_for, L, CANVAS, INK, PRIMARY, ORANGE, MUTED, FAINT
 
 rows = np.array([
  [540,0,0,162,2.5,1040,676,28,79.986111],[427.5,47.5,0,228,0,932,594,90,41.542997],
@@ -38,7 +38,7 @@ def paths(mk):
 
 def render():
     P = {
-        "OLS (no penalty)": np.tile(ols, (len(alphas), 1)),
+        L("OLS (벌점 없음)", "OLS (no penalty)"): np.tile(ols, (len(alphas), 1)),
         "Ridge (L2)": paths(lambda a: Ridge(alpha=a)),
         "Lasso (L1)": paths(lambda a: Lasso(alpha=a, max_iter=200000)),
         "ElasticNet (L1+L2)": paths(lambda a: ElasticNet(alpha=a, l1_ratio=0.5, max_iter=200000)),
@@ -54,10 +54,12 @@ def render():
         ax.tick_params(labelsize=10, colors=INK)
         for sp in ax.spines.values():
             sp.set_color(INK); sp.set_linewidth(1.3)
-    axes[0].set_ylabel("standardized coefficient", fontsize=13, color=INK)
-    fig.suptitle("coefficient paths : Ridge shrinks smoothly, Lasso zeroes some, ElasticNet is between",
+    axes[0].set_ylabel(L("표준화 계수", "standardized coefficient"), fontsize=13, color=INK)
+    fig.suptitle(L("계수 경로 : Ridge는 매끄럽게 줄이고, Lasso는 일부를 0으로, ElasticNet은 그 중간입니다",
+                   "coefficient paths : Ridge shrinks smoothly, Lasso zeroes some, ElasticNet is between"),
                  fontsize=17, color=INK, fontweight="bold", y=0.98)
-    fig.text(0.5, 0.02, "8 features, same standardized data ; blue = positive final coef, orange = negative",
+    fig.text(0.5, 0.02, L("특성 8개, 같은 표준화 데이터 ; 파랑 = 최종 계수 양수, 주황 = 음수",
+                          "8 features, same standardized data ; blue = positive final coef, orange = negative"),
              ha="center", fontsize=12, color=MUTED)
     fig.tight_layout(rect=[0, 0.04, 1, 0.93])
     save1280(fig, OUT, "paths")

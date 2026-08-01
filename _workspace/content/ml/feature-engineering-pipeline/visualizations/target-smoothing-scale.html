@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- purpose: show how target-encoding smoothing weighs category mean vs global prior by category count n via w = n/(n+m) | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Target-encoding smoothing scale</title><style>
+<html lang="ko" data-viz-lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title data-en="Target-encoding smoothing scale">타깃 인코딩(target encoding) smoothing 저울</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -31,34 +31,34 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 #beam,#panC,#panG,#marker,.hang{transition:all .25s}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Preset category counts">
-  <button type="button" data-n="1" aria-pressed="true">n = 1 (rare)</button>
-  <button type="button" data-n="10" aria-pressed="false">n = 10 (n = m)</button>
+<div class="steps" role="group" aria-label="범주 개수 프리셋" data-en-aria-label="Preset category counts">
+  <button type="button" data-n="1" aria-pressed="true" data-en="n = 1 (rare)">n = 1 (희귀)</button>
+  <button type="button" data-n="10" aria-pressed="false" data-en="n = 10 (n = m)">n = 10 (n = m)</button>
   <button type="button" data-n="40" aria-pressed="false">n = 40</button>
-  <button type="button" data-n="100" aria-pressed="false">n = 100 (frequent)</button>
+  <button type="button" data-n="100" aria-pressed="false" data-en="n = 100 (frequent)">n = 100 (빈번)</button>
 </div>
 
 <div class="ctl">
-  <label for="count">category count n</label>
-  <input id="count" type="range" min="1" max="100" step="1" value="1" aria-label="Category count n, 1 to 100"/>
+  <label for="count" data-en="category count n">범주 개수 n</label>
+  <input id="count" type="range" min="1" max="100" step="1" value="1" aria-label="범주 개수 n, 1부터 100까지" data-en-aria-label="Category count n, 1 to 100"/>
   <span class="nval" id="nval">1</span>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>category mean 0.900</span>
-  <span><span class="sw" style="background:var(--viz-orange)"></span>global prior 0.400</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>smoothed encoding</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="category mean 0.900">범주 평균 0.900</span></span>
+  <span><span class="sw" style="background:var(--viz-orange)"></span><span data-en="global prior 0.400">전체 prior 0.400</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="smoothed encoding">smoothing 적용 인코딩</span></span>
 </div>
 
 <div class="stage">
-  <svg viewBox="0 0 700 172" role="img" aria-label="Balance scale: category mean and global prior weighted by category count n against smoothing strength m; a marker on a bar shows the smoothed encoding between 0.400 and 0.900">
+  <svg viewBox="0 0 700 172" role="img" aria-label="저울 그림: 범주 평균과 전체 prior가 범주 개수 n과 smoothing 강도 m으로 저울질되고, 막대 위 표식이 0.400과 0.900 사이의 smoothing 적용 인코딩을 가리킵니다" data-en-aria-label="Balance scale: category mean and global prior weighted by category count n against smoothing strength m; a marker on a bar shows the smoothed encoding between 0.400 and 0.900">
     <!-- result bar: value axis 0.400 .. 0.900 -->
     <rect x="60" y="16" width="580" height="20" fill="var(--viz-cream)" stroke="var(--viz-ink)" stroke-width="1.2"/>
     <line x1="60" y1="12" x2="60" y2="40" stroke="var(--viz-orange)" stroke-width="2"/>
     <line x1="640" y1="12" x2="640" y2="40" stroke="var(--viz-primary)" stroke-width="2"/>
-    <text x="60" y="54" font-size="11" fill="var(--viz-orange)" font-weight="700">0.400 global prior</text>
-    <text x="640" y="54" font-size="11" fill="var(--viz-primary)" font-weight="700" text-anchor="end">0.900 category mean</text>
-    <text x="350" y="72" font-size="11" fill="var(--viz-muted)" text-anchor="middle">encoding = (n·0.900 + m·0.400) / (n + m) — the heavier side pulls the result its way</text>
+    <text x="60" y="54" font-size="11" fill="var(--viz-orange)" font-weight="700" data-en="0.400 global prior">0.400 전체 prior</text>
+    <text x="640" y="54" font-size="11" fill="var(--viz-primary)" font-weight="700" text-anchor="end" data-en="0.900 category mean">0.900 범주 평균</text>
+    <text x="350" y="72" font-size="11" fill="var(--viz-muted)" text-anchor="middle" data-en="encoding = (n·0.900 + m·0.400) / (n + m) — the heavier side pulls the result its way">encoding = (n·0.900 + m·0.400) / (n + m) — 무거운 쪽이 결과를 끌어당깁니다</text>
     <g id="marker">
       <rect x="-3" y="10" width="6" height="32" rx="2" fill="var(--viz-accent)"/>
       <text id="markerVal" x="0" y="6" font-size="12" font-weight="900" fill="var(--viz-accent)" text-anchor="middle">0.445</text>
@@ -75,7 +75,7 @@ svg{width:100%;height:auto;display:block;overflow:visible}
     <g id="panG">
       <line class="hang" x1="170" y1="100" x2="170" y2="110" stroke="var(--viz-faint)" stroke-width="1.5"/>
       <rect x="105" y="110" width="130" height="42" rx="3" fill="var(--viz-orange-soft)" stroke="var(--viz-orange)" stroke-width="1.5"/>
-      <text x="170" y="127" font-size="11.5" font-weight="700" fill="var(--viz-orange)" text-anchor="middle">prior weight m = 10</text>
+      <text x="170" y="127" font-size="11.5" font-weight="700" fill="var(--viz-orange)" text-anchor="middle" data-en="prior weight m = 10">prior 가중 m = 10</text>
       <text id="panGpct" x="170" y="144" font-size="13" font-weight="900" fill="var(--viz-orange)" text-anchor="middle">91%</text>
     </g>
 
@@ -83,16 +83,16 @@ svg{width:100%;height:auto;display:block;overflow:visible}
     <g id="panC">
       <line class="hang" x1="530" y1="100" x2="530" y2="110" stroke="var(--viz-faint)" stroke-width="1.5"/>
       <rect x="465" y="110" width="130" height="42" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.5"/>
-      <text id="panCn" x="530" y="127" font-size="11.5" font-weight="700" fill="var(--viz-primary)" text-anchor="middle">category weight n = 1</text>
+      <text id="panCn" x="530" y="127" font-size="11.5" font-weight="700" fill="var(--viz-primary)" text-anchor="middle" data-en="category weight n = 1">범주 가중 n = 1</text>
       <text id="panCpct" x="530" y="144" font-size="13" font-weight="900" fill="var(--viz-primary)" text-anchor="middle">9%</text>
     </g>
   </svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">smoothed encoding</div><div class="v" id="rEnc" style="color:var(--viz-accent)">0.445</div></div>
-  <div class="cell"><div class="k">category weight n/(n+m)</div><div class="v" id="rWc" style="color:var(--viz-primary)">9%</div></div>
-  <div class="cell"><div class="k">prior weight m/(n+m)</div><div class="v" id="rWg" style="color:var(--viz-orange)">91%</div></div>
+  <div class="cell"><div class="k" data-en="smoothed encoding">smoothing 적용 인코딩</div><div class="v" id="rEnc" style="color:var(--viz-accent)">0.445</div></div>
+  <div class="cell"><div class="k" data-en="category weight n/(n+m)">범주 가중 n/(n+m)</div><div class="v" id="rWc" style="color:var(--viz-primary)">9%</div></div>
+  <div class="cell"><div class="k" data-en="prior weight m/(n+m)">prior 가중 m/(n+m)</div><div class="v" id="rWg" style="color:var(--viz-orange)">91%</div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -101,6 +101,10 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 (function(){
   // fixture: fixed smoothing strength and means
   var M = 10, CM = 0.9, GM = 0.4;
+  // 자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1). 영어 원문은 L(ko, en)의
+  // 두 번째 인자에 숨겨 보존한다 — <html data-viz-lang="en">이면 영어로 복원된다.
+  var VIZ_LANG = (document.documentElement.getAttribute('data-viz-lang') || 'ko').toLowerCase();
+  function L(ko, en){ return VIZ_LANG === 'en' ? (en || ko) : ko; }
   var slider = document.getElementById('count');
   var nval = document.getElementById('nval');
   var marker = document.getElementById('marker');
@@ -119,19 +123,27 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 
   function noteFor(n, enc, wcPct){
     if(n < M){
-      return 'With only ' + n + ' sample' + (n>1?'s':'') + ', the category side gets just ' + wcPct +
-        '% of the weight, so the encoding ' + enc + ' stays near the prior 0.400 — smoothing shields rare categories from noisy targets.';
+      return L('표본이 ' + n + '개뿐이므로 범주 쪽 가중은 ' + wcPct +
+        '%에 그칩니다. 그래서 인코딩 ' + enc + ' 값은 전체 prior 0.400 근처에 머무릅니다 — smoothing이 희귀 범주를 요란한 타깃값으로부터 막아 줍니다.',
+        'With only ' + n + ' sample' + (n>1?'s':'') + ', the category side gets just ' + wcPct +
+        '% of the weight, so the encoding ' + enc + ' stays near the prior 0.400 — smoothing shields rare categories from noisy targets.');
     }
     if(n === M){
-      return 'At n = m = 10 the scale balances: 50/50 weights put the encoding ' + enc +
-        ' exactly halfway between 0.400 and 0.900. m is the count where you trust both sides equally.';
+      return L('n = m = 10에서 저울이 균형을 이룹니다. 가중이 50/50이므로 인코딩 ' + enc +
+        ' 값은 0.400과 0.900의 정확히 중간입니다. m은 양쪽을 똑같이 믿는 개수입니다.',
+        'At n = m = 10 the scale balances: 50/50 weights put the encoding ' + enc +
+        ' exactly halfway between 0.400 and 0.900. m is the count where you trust both sides equally.');
     }
     if(n <= 50){
-      return 'With n = ' + n + ' the category side carries ' + wcPct + '% of the weight, pulling the encoding ' + enc +
-        ' well past the midpoint toward 0.900 — evidence now outweighs the prior.';
+      return L('n = ' + n + '이면 범주 쪽이 가중의 ' + wcPct + '%를 가져가, 인코딩 ' + enc +
+        ' 값을 중간점을 훌쩍 넘겨 0.900 쪽으로 끌어당깁니다 — 이제 관측 증거가 prior를 앞섭니다.',
+        'With n = ' + n + ' the category side carries ' + wcPct + '% of the weight, pulling the encoding ' + enc +
+        ' well past the midpoint toward 0.900 — evidence now outweighs the prior.');
     }
-    return 'With n = ' + n + ' the prior keeps only ' + (100 - wcPct) + '%: the encoding ' + enc +
-      ' nearly equals the raw category mean 0.900. Smoothing mainly guards the rare categories.';
+    return L('n = ' + n + '이면 prior에 남는 가중은 ' + (100 - wcPct) + '%뿐입니다. 인코딩 ' + enc +
+      ' 값은 원래 범주 평균 0.900에 거의 같아집니다. smoothing이 주로 지키는 것은 희귀 범주입니다.',
+      'With n = ' + n + ' the prior keeps only ' + (100 - wcPct) + '%: the encoding ' + enc +
+      ' nearly equals the raw category mean 0.900. Smoothing mainly guards the rare categories.');
   }
 
   function update(){
@@ -148,7 +160,7 @@ svg{width:100%;height:auto;display:block;overflow:visible}
     rWg.textContent = wgPct + '%';
     panCpct.textContent = wcPct + '%';
     panGpct.textContent = wgPct + '%';
-    panCn.textContent = 'category weight n = ' + n;
+    panCn.textContent = L('범주 가중 n = ' + n, 'category weight n = ' + n);
     markerVal.textContent = encTxt;
 
     // marker on value axis: 0.400..0.900 -> x 60..640

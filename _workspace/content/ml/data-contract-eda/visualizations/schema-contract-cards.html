@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: turn a bare column list into an executable schema contract card per column and show which v1-to-v2 changes are breaking versus additive | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Schema contract cards — dtype is not a contract</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -54,27 +54,27 @@ color:var(--viz-ink)}
 .cell .v.add{color:var(--viz-green)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Choose column">
-  <span class="lbl">COLUMN</span>
+<div class="steps" role="group" aria-label="열 선택">
+  <span class="lbl" data-en="COLUMN">열</span>
   <button id="c-CustomerID" aria-pressed="true" onclick="setCol('CustomerID')">CustomerID</button>
   <button id="c-InvoiceDate" aria-pressed="false" onclick="setCol('InvoiceDate')">InvoiceDate</button>
   <button id="c-UnitPrice" aria-pressed="false" onclick="setCol('UnitPrice')">UnitPrice</button>
 </div>
-<div class="steps" role="group" aria-label="Choose contract version">
-  <span class="lbl">VERSION</span>
+<div class="steps" role="group" aria-label="계약 버전 선택">
+  <span class="lbl" data-en="VERSION">버전</span>
   <button id="v-v1" aria-pressed="true" onclick="setVer('v1')">v1</button>
   <button id="v-v2" aria-pressed="false" onclick="setVer('v2')">v2</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-accent)"></span>breaking change in v2</span>
-  <span><span class="sw" style="background:var(--viz-green)"></span>additive change in v2</span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="breaking change in v2">v2에서 깨지는 변경</span></span>
+  <span><span class="sw" style="background:var(--viz-green)"></span><span data-en="additive change in v2">v2에서 더해진 변경</span></span>
 </div>
 
 <div class="stage">
   <div class="stagerow">
-    <div class="bare" aria-label="Bare column list from the dataframe">
-      <h3>WHAT df.dtypes GIVES YOU</h3>
+    <div class="bare" aria-label="데이터프레임이 주는 얇은 열 이름 목록. 열 이름과 dtype만 있습니다">
+      <h3 data-en="WHAT df.dtypes GIVES YOU">df.dtypes가 주는 것</h3>
       <div class="colrow" id="l-CustomerID">CustomerID&nbsp;&nbsp;int64</div>
       <div class="colrow" id="l-InvoiceDate">InvoiceDate&nbsp;datetime64</div>
       <div class="colrow" id="l-UnitPrice">UnitPrice&nbsp;&nbsp;&nbsp;float64</div>
@@ -90,8 +90,8 @@ color:var(--viz-ink)}
 <div class="readout">
   <div class="cell"><div class="k">DTYPE</div><div class="v sm" id="r-dtype"></div></div>
   <div class="cell"><div class="k">NULLABLE</div><div class="v sm" id="r-null"></div></div>
-  <div class="cell"><div class="k">UNIT / TZ</div><div class="v sm" id="r-unit"></div></div>
-  <div class="cell"><div class="k">V1&rarr;V2 IMPACT</div><div class="v sm" id="r-impact"></div></div>
+  <div class="cell"><div class="k" data-en="UNIT / TZ">단위 / 시간대</div><div class="v sm" id="r-unit"></div></div>
+  <div class="cell"><div class="k" data-en="V1&rarr;V2 IMPACT">v1&rarr;v2 영향</div><div class="v sm" id="r-impact"></div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -102,68 +102,81 @@ var COLS=['CustomerID','InvoiceDate','UnitPrice'];
 var FIELDS={
   CustomerID:{dtype:'int64',
     rows:[
-      {k:'meaning',v:'customer identifier'},
-      {k:'unit',v:'—'},
-      {k:'nullable',v1:'false',v2:'true',kind:'brk'},
-      {k:'alias',v1:'CustID',v2:'(removed)',kind:'brk'},
-      {k:'available at',v:'order time'},
-      {k:'sensitivity',v:'medium (pseudonymous)'}],
+      {k:'의미',k_en:'meaning',v:'고객 식별자',v_en:'customer identifier'},
+      {k:'단위',k_en:'unit',v:'—'},
+      {k:'nullable',k_en:'nullable',v1:'false',v2:'true',kind:'brk'},
+      {k:'별칭',k_en:'alias',v1:'CustID',v2:'(삭제됨)',v2_en:'(removed)',kind:'brk'},
+      {k:'가용 시점',k_en:'available at',v:'주문 시점',v_en:'order time'},
+      {k:'민감도',k_en:'sensitivity',v:'중간(가명)',v_en:'medium (pseudonymous)'}],
     check:{v1:'assert df["CustomerID"].notna().all()',
            v2:'assert df["CustomerID"].dtype == "Int64"  # nulls allowed'},
-    impact:'2 breaking',impactCls:'brk',
-    note:'Same name, same dtype in both versions — but v2 makes CustomerID nullable and removes the CustID alias. Both are breaking: consumers must handle null customers, and code reading the old alias fails.'},
+    impact:'깨지는 변경 2건',impact_en:'2 breaking',impactCls:'brk',
+    note:'두 버전에서 이름도 같고 dtype도 같습니다 — 그런데 v2는 CustomerID를 nullable로 바꾸고 CustID 별칭을 없앱니다. 둘 다 깨지는 변경입니다: 소비자는 고객이 null인 경우를 처리해야 하고, 옛 별칭을 읽던 코드는 실패합니다.',
+    note_en:'Same name, same dtype in both versions — but v2 makes CustomerID nullable and removes the CustID alias. Both are breaking: consumers must handle null customers, and code reading the old alias fails.'},
   InvoiceDate:{dtype:'datetime64',
     rows:[
-      {k:'meaning',v:'invoice issue timestamp'},
-      {k:'unit',v1:'naive (no timezone)',v2:'UTC (tz-aware)',kind:'brk'},
-      {k:'nullable',v:'false'},
-      {k:'alias',v:'—'},
-      {k:'available at',v:'issue time'},
-      {k:'sensitivity',v:'low'}],
+      {k:'의미',k_en:'meaning',v:'송장 발행 시각',v_en:'invoice issue timestamp'},
+      {k:'단위',k_en:'unit',v1:'naive(시간대 없음)',v1_en:'naive (no timezone)',
+        v2:'UTC(시간대 있음)',v2_en:'UTC (tz-aware)',kind:'brk'},
+      {k:'nullable',k_en:'nullable',v:'false'},
+      {k:'별칭',k_en:'alias',v:'—'},
+      {k:'가용 시점',k_en:'available at',v:'발행 시점',v_en:'issue time'},
+      {k:'민감도',k_en:'sensitivity',v:'낮음',v_en:'low'}],
     check:{v1:'assert df["InvoiceDate"].dtype == "datetime64[ns]"',
            v2:'assert df["InvoiceDate"].dt.tz is not None  # UTC'},
-    impact:'1 breaking',impactCls:'brk',
-    note:'The dtype stays datetime64, yet v2 pins the timezone to UTC. Any consumer that assumed local naive timestamps now reads shifted times — a silent breaking change that no dtype check can catch.'},
+    impact:'깨지는 변경 1건',impact_en:'1 breaking',impactCls:'brk',
+    note:'dtype은 datetime64로 그대로인데 v2는 시간대를 UTC로 못박습니다. 지역 naive 시각이라고 가정했던 소비자는 이제 어긋난 시각을 읽습니다 — 어떤 dtype 검사로도 잡히지 않는 조용한 깨지는 변경입니다.',
+    note_en:'The dtype stays datetime64, yet v2 pins the timezone to UTC. Any consumer that assumed local naive timestamps now reads shifted times — a silent breaking change that no dtype check can catch.'},
   UnitPrice:{dtype:'float64',
     rows:[
-      {k:'meaning',v:'unit price of one item'},
-      {k:'unit',v1:'currency unspecified',v2:'GBP (explicit)',kind:'add'},
-      {k:'nullable',v:'false'},
-      {k:'alias',v:'—'},
-      {k:'available at',v:'order time'},
-      {k:'sensitivity',v:'low'}],
+      {k:'의미',k_en:'meaning',v:'상품 1개 단가',v_en:'unit price of one item'},
+      {k:'단위',k_en:'unit',v1:'통화 미지정',v1_en:'currency unspecified',
+        v2:'GBP(명시)',v2_en:'GBP (explicit)',kind:'add'},
+      {k:'nullable',k_en:'nullable',v:'false'},
+      {k:'별칭',k_en:'alias',v:'—'},
+      {k:'가용 시점',k_en:'available at',v:'주문 시점',v_en:'order time'},
+      {k:'민감도',k_en:'sensitivity',v:'낮음',v_en:'low'}],
     check:{v1:'assert (df["UnitPrice"] >= 0).all()',
            v2:'assert (df["UnitPrice"] >= 0).all() and meta.currency == "GBP"'},
-    impact:'1 additive',impactCls:'add',
-    note:'v2 adds an explicit currency (GBP). This change is additive — nothing existing breaks — but it turns an unstated assumption into a rule a validator can enforce.'}
+    impact:'더해진 변경 1건',impact_en:'1 additive',impactCls:'add',
+    note:'v2는 통화를 GBP로 명시해 더합니다. 이 변경은 더해진 변경이라 기존 것이 깨지지 않지만, 말하지 않던 가정을 검증기가 강제할 수 있는 규칙으로 바꿔 놓습니다.',
+    note_en:'v2 adds an explicit currency (GBP). This change is additive — nothing existing breaks — but it turns an unstated assumption into a rule a validator can enforce.'}
 };
 var col='CustomerID',ver='v1';
 
 function val(r){return r.kind?(ver==='v1'?r.v1:r.v2):r.v;}
+function valEn(r){
+  if(r.kind)return (ver==='v1'?(r.v1_en||r.v1):(r.v2_en||r.v2));
+  return r.v_en||r.v;}
 function render(){
   var F=FIELDS[col];
+  // en: col+' contract · '+ver
   document.getElementById('cardTitle').innerHTML=
-    col+' <span class="ver">contract · '+ver+'</span>';
+    col+' <span class="ver" data-en="contract &middot; '+ver+'">계약 · '+ver+'</span>';
   document.getElementById('fields').innerHTML=
     '<div class="frow"><span class="fk">dtype</span><span class="fv">'+F.dtype+'</span></div>'+
     F.rows.map(function(r){
       var changed=!!r.kind;
       var cls='frow'+(changed&&ver==='v2'?' '+r.kind:'');
       var was=(changed&&ver==='v2')?' <span class="was">(v1: '+r.v1+')</span>':'';
-      return '<div class="'+cls+'"><span class="fk">'+r.k+'</span><span class="fv">'+
-        val(r)+'</span>'+was+'</div>';
+      return '<div class="'+cls+'"><span class="fk" data-en="'+r.k_en+'">'+r.k+
+        '</span><span class="fv" data-en="'+valEn(r)+'">'+val(r)+'</span>'+was+'</div>';
     }).join('');
+  // en: 'executable check ('+ver+')'
   document.getElementById('check').innerHTML=
-    '<b>executable check ('+ver+')</b><br>'+F.check[ver];
+    '<b data-en="executable check ('+ver+')">실행 가능한 검사('+ver+')</b><br>'+F.check[ver];
   // readout
   document.getElementById('r-dtype').textContent=F.dtype;
-  function findRow(k){for(var i=0;i<F.rows.length;i++)if(F.rows[i].k===k)return F.rows[i];return null;}
+  // lookup stays keyed on the English field name (k_en) so it is language-independent
+  function findRow(k){for(var i=0;i<F.rows.length;i++)if(F.rows[i].k_en===k)return F.rows[i];return null;}
   document.getElementById('r-null').textContent=val(findRow('nullable'));
   document.getElementById('r-unit').textContent=val(findRow('unit'));
   var imp=document.getElementById('r-impact');
-  imp.textContent=F.impact;imp.className='v sm '+F.impactCls;
+  imp.textContent=F.impact;imp.setAttribute('data-en',F.impact_en);
+  imp.className='v sm '+F.impactCls;
+  // en: 'Viewing '+ver+'. '+F.note_en
   document.getElementById('note').textContent=
-    'Viewing '+ver+'. '+F.note;
+    ver+' 기준입니다. '+F.note;
   // button + list states
   COLS.forEach(function(c){
     document.getElementById('c-'+c).setAttribute('aria-pressed',c===col?'true':'false');

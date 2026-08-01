@@ -13,9 +13,9 @@
 """
 from pathlib import Path
 
-from tableframe import (FAINT, INK, MUTED, ORANGE, ORANGE_FILL, PRIMARY,
-                        PRIMARY_FILL, Rectangle, canvas, note, save, table,
-                        title)
+from tableframe import (FAINT, INK, L, MONO, MUTED, ORANGE, ORANGE_FILL,
+                        PRIMARY, PRIMARY_FILL, Rectangle, SANS, canvas, note,
+                        save, table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "cost-curve-capacity"
 
@@ -43,9 +43,11 @@ def render(state):
     fig, ax = canvas()
     cap_mode = state == "capacity-limited"
     if cap_mode:
-        title(ax, "Cost curve with capacity limit (fp <= 2)", y=93.0, size=18)
+        title(ax, L("처리 용량 한계가 있는 비용 곡선 (fp <= 2)",
+                    "Cost curve with capacity limit (fp <= 2)"), y=93.0, size=18)
     else:
-        title(ax, "Cost curve: global minimum", y=93.0, size=18)
+        title(ax, L("비용 곡선: 전역 최소", "Cost curve: global minimum"),
+              y=93.0, size=18)
 
     # capacity 음영: fp>2 (t < 0.6) 구간 infeasible
     if cap_mode:
@@ -53,24 +55,26 @@ def render(state):
         ax.add_patch(Rectangle((CX0, CY0), x_edge - CX0, CY1 - CY0,
                                facecolor=FAINT, edgecolor="none", alpha=0.55,
                                zorder=1))
-        ax.text((CX0 + x_edge) / 2, CY1 - 3.0, "infeasible (fp > 2)",
+        ax.text((CX0 + x_edge) / 2, CY1 - 3.0,
+                L("실행 불가 (fp > 2)", "infeasible (fp > 2)"),
                 ha="center", va="center", fontsize=11.5, color=MUTED,
-                fontfamily="DejaVu Sans", fontweight="bold", zorder=4)
+                fontfamily=SANS, fontweight="bold", zorder=4)
 
     # 축
     ax.plot([CX0, CX1], [CY0, CY0], color=INK, lw=2.2, zorder=2)
     ax.plot([CX0, CX0], [CY0, CY1], color=INK, lw=2.2, zorder=2)
     for t in T:
         ax.text(tx(t), CY0 - 3.6, f"{t:.1f}", ha="center", va="center", fontsize=11,
-                color=MUTED, fontfamily="DejaVu Sans Mono", zorder=3)
+                color=MUTED, fontfamily=MONO, zorder=3)
     for c in (0, 10, 20, 30):
         ax.plot([CX0 - 1.0, CX0], [cy(c), cy(c)], color=INK, lw=1.4, zorder=2)
         ax.text(CX0 - 2.4, cy(c), str(c), ha="right", va="center", fontsize=11,
-                color=MUTED, fontfamily="DejaVu Sans Mono", zorder=3)
+                color=MUTED, fontfamily=MONO, zorder=3)
     ax.text((CX0 + CX1) / 2, CY0 - 7.6, "threshold t", ha="center", va="center",
-            fontsize=13, color=INK, fontfamily="DejaVu Sans", fontweight="bold")
-    ax.text(CX0 - 6.5, (CY0 + CY1) / 2, "cost", ha="center", va="center",
-            fontsize=13, color=INK, fontfamily="DejaVu Sans", fontweight="bold",
+            fontsize=13, color=INK, fontfamily=SANS, fontweight="bold")
+    ax.text(CX0 - 6.5, (CY0 + CY1) / 2, L("비용", "cost"), ha="center",
+            va="center",
+            fontsize=13, color=INK, fontfamily=SANS, fontweight="bold",
             rotation=90)
 
     # 곡선 (INK 선 + PRIMARY square marker)
@@ -85,34 +89,42 @@ def render(state):
         i = 5  # t=0.6 cost=22
         ax.plot([tx(T[i])], [cy(COST[i])], marker="s", markersize=15, color=ORANGE,
                 markeredgecolor=INK, markeredgewidth=1.4, zorder=6)
-        ax.text(tx(T[i]) + 1.5, cy(COST[i]) + 5.5, "feasible min\nt=0.6 cost=22 fp=2",
+        ax.text(tx(T[i]) + 1.5, cy(COST[i]) - 6.5,
+                L("실행 가능 최소\nt=0.6 cost=22 fp=2",
+                  "feasible min\nt=0.6 cost=22 fp=2"),
                 ha="left", va="center", fontsize=11.5, color=ORANGE,
-                fontfamily="DejaVu Sans", fontweight="bold", zorder=6)
+                fontfamily=SANS, fontweight="bold", zorder=6)
     else:
         i = 1  # t=0.2 cost=15
         ax.plot([tx(T[i])], [cy(COST[i])], marker="s", markersize=15, color=PRIMARY,
                 markeredgecolor=INK, markeredgewidth=1.4, zorder=6)
-        ax.text(tx(T[i]) + 1.5, cy(COST[i]) - 5.5, "global min\nt=0.2 cost=15 fp=5",
+        ax.text(tx(T[i]) + 1.5, cy(COST[i]) - 5.5,
+                L("전역 최소\nt=0.2 cost=15 fp=5",
+                  "global min\nt=0.2 cost=15 fp=5"),
                 ha="left", va="center", fontsize=11.5, color=PRIMARY,
-                fontfamily="DejaVu Sans", fontweight="bold", zorder=6)
+                fontfamily=SANS, fontweight="bold", zorder=6)
 
     # 표 (t, cost, fp, feasible?)
-    header = ["t", "cost", "fp", "feas"]
+    header = ["t", L("비용", "cost"), "fp", L("가능", "feas")]
     rows = []
+    yes_s, no_s = L("예", "yes"), L("아니오", "no")
     for t, c, f in zip(T, COST, FP):
-        rows.append([f"{t:.1f}", str(c), str(f), "yes" if f <= CAP else "no"])
+        rows.append([f"{t:.1f}", str(c), str(f), yes_s if f <= CAP else no_s])
     style = {}
     hi_row, face, edge, tc = (5, ORANGE_FILL, ORANGE, ORANGE) if cap_mode \
         else (1, PRIMARY_FILL, PRIMARY, PRIMARY)
     for cidx in range(4):
         style[(hi_row, cidx)] = (face, edge, tc, "bold")
-    table(ax, 68.0, 82.0, header, rows, col_w=[8, 8, 7, 9], row_h=4.7, fs=11,
-          cell_style=style, label="t / cost / fp / feasible")
+    table(ax, 65.0, 82.0, header, rows, col_w=[8, 8, 7, 9], row_h=4.7, fs=11,
+          cell_style=style,
+          label=L("t / 비용 / fp / 실행 가능", "t / cost / fp / feasible"))
 
     if cap_mode:
-        msg = "Global min (t=0.2) is infeasible; operating choice moves to t=0.6."
+        msg = L("전역 최소(t=0.2)는 실행 불가 — 운영 선택은 t=0.6으로 옮겨집니다.",
+                "Global min (t=0.2) is infeasible; operating choice moves to t=0.6.")
     else:
-        msg = "Global minimum cost is at t=0.2 (cost=15), but fp=5."
+        msg = L("전역 최소 비용은 t=0.2(cost=15)이지만 fp=5입니다.",
+                "Global minimum cost is at t=0.2 (cost=15), but fp=5.")
     note(ax, 42, 8.0, msg, color=INK, size=12.5, ha="center")
     save(fig, OUT, state)
 

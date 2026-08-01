@@ -1,6 +1,9 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Threshold scan and weighted impurity</title>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title data-en="Threshold scan and weighted impurity">임계값 스캔과 가중 불순도</title>
 <!-- Purpose: show how scanning a cutoff over a fixed labeled sequence changes weighted Gini/entropy, and why the tree picks the pure split. Data: fixed fixture labels 0 0 0 1 1 1 (no randomness, deterministic). -->
+<!-- 언어: 보이는 텍스트는 한국어, 영어 원문은 data-en 속성 및 STORY_EN 에 숨겨 보존한다(tools/viz/DESIGN.md §3-1).
+     버튼 라벨 `cut N`은 기호+수치 토큰이라 원문 유지 — SVG 표식·해설 문장이 같은 토큰을 인용한다.
+     상태 조회는 dataset.c(숫자)와 element id 기준이므로 언어에 의존하지 않는다. -->
 <style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -25,27 +28,32 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
 .legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
 </style></head><body>
-<div class="steps" id="tabs" role="group" aria-label="cutoff position"></div>
-<div class="legend"><span><span class="sw" style="background:var(--viz-paper);border:2px solid var(--viz-ink)"></span>class 0</span>
-<span><span class="sq" style="background:var(--viz-primary)"></span>class 1</span>
-<span><span class="sq" style="background:var(--viz-accent);width:3px"></span>cutoff</span></div>
-<div class="stage"><svg viewBox="0 0 700 190" role="img" aria-label="six labeled points on a number line with a movable cutoff and weighted impurity">
+<div class="steps" id="tabs" role="group" aria-label="cutoff 위치" data-en-label="cutoff position"></div>
+<div class="legend"><span data-en="class 0"><span class="sw" style="background:var(--viz-paper);border:2px solid var(--viz-ink)"></span>클래스 0</span>
+<span data-en="class 1"><span class="sq" style="background:var(--viz-primary)"></span>클래스 1</span>
+<span data-en="cutoff"><span class="sq" style="background:var(--viz-accent);width:3px"></span>분할 지점(cutoff)</span></div>
+<div class="stage"><svg viewBox="0 0 700 190" role="img" aria-label="수직선 위의 여섯 개 라벨과 움직이는 cutoff, 그리고 가중 불순도" data-en-label="six labeled points on a number line with a movable cutoff and weighted impurity">
 <line x1="40" y1="110" x2="660" y2="110" stroke="var(--viz-ink)" stroke-width="2"/>
 <g id="pts"></g>
 <line id="cutline" x1="0" y1="40" x2="0" y2="150" stroke="var(--viz-accent)" stroke-width="3"/>
 <text id="cuttext" x="0" y="30" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--viz-accent)"></text>
-<text x="40" y="175" font-size="11.5" font-weight="700" fill="var(--viz-muted)">left child</text>
-<text x="660" y="175" font-size="11.5" font-weight="700" fill="var(--viz-muted)" text-anchor="end">right child</text>
+<text x="40" y="175" font-size="11.5" font-weight="700" fill="var(--viz-muted)" data-en="left child">왼쪽 자식</text>
+<text x="660" y="175" font-size="11.5" font-weight="700" fill="var(--viz-muted)" text-anchor="end" data-en="right child">오른쪽 자식</text>
 </svg></div>
 <div class="readout">
-<div class="cell"><div class="k">Gini left</div><div class="v" id="gl">-</div></div>
-<div class="cell"><div class="k">Gini right</div><div class="v" id="gr">-</div></div>
-<div class="cell"><div class="k">weighted Gini</div><div class="v" id="gw">-</div></div>
-<div class="cell"><div class="k">weighted entropy</div><div class="v" id="ew">-</div></div>
+<div class="cell"><div class="k" data-en="Gini left">왼쪽 Gini</div><div class="v" id="gl">-</div></div>
+<div class="cell"><div class="k" data-en="Gini right">오른쪽 Gini</div><div class="v" id="gr">-</div></div>
+<div class="cell"><div class="k" data-en="weighted Gini">가중 Gini</div><div class="v" id="gw">-</div></div>
+<div class="cell"><div class="k" data-en="weighted entropy">가중 entropy</div><div class="v" id="ew">-</div></div>
 </div>
 <p class="note" id="story"></p>
 <script>(function(){
 var LAB=[0,0,0,1,1,1],N=6,X0=40,X1=660;
+/* 영어 원문 보존(숨김) — 글로벌 버전 복원용:
+   PURE: 'At cut 3 both children are pure, so weighted impurity drops to 0 - this is the boundary
+          the tree will pick when it scans every candidate.'
+   OTHER: 'At cut {c} the weighted Gini is {g}. The tree scans all cutoffs and keeps the one with
+           the lowest weighted impurity - move toward the pure split.'                          */
 function gini(a){if(!a.length)return 0;var p=a.reduce(function(s,v){return s+v},0)/a.length;return 1-(p*p+(1-p)*(1-p));}
 function ent(a){if(!a.length)return 0;var p=a.reduce(function(s,v){return s+v},0)/a.length,h=0;
  [p,1-p].forEach(function(q){if(q>0)h-=q*Math.log(q)/Math.LN2;});return h;}
@@ -59,7 +67,7 @@ for(var i=0;i<N;i++){var cx=X0+(X1-X0)*(i+0.5)/N;
 pts.innerHTML=g;
 var tabs=document.getElementById('tabs');
 [1,2,3,4,5].forEach(function(c){var b=document.createElement('button');b.textContent='cut '+c;
- b.dataset.c=c;
+ b.dataset.c=c;                       /* 상태 키는 숫자 — 라벨 언어와 무관 */
  b.onclick=function(){render(c);
   tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',+x.dataset.c===c?'true':'false')});};
  tabs.appendChild(b);});
@@ -77,7 +85,7 @@ function render(cut){
  gwEl.style.color=gw===0?'var(--viz-green)':'var(--viz-ink)';
  document.getElementById('ew').textContent=fmt(ew);
  document.getElementById('story').textContent=gw===0
-  ?'At cut 3 both children are pure, so weighted impurity drops to 0 - this is the boundary the tree will pick when it scans every candidate.'
-  :'At cut '+cut+' the weighted Gini is '+fmt(gw)+'. The tree scans all cutoffs and keeps the one with the lowest weighted impurity - move toward the pure split.';}
+  ?'cut 3에서는 두 자식이 모두 순수해져 가중 불순도가 0으로 떨어집니다 — 트리가 모든 후보를 훑은 뒤 고르게 될 경계입니다.'
+  :'cut '+cut+'의 가중 Gini는 '+fmt(gw)+'입니다. 트리는 모든 cutoff를 훑어 가중 불순도가 가장 낮은 것을 남깁니다 — 순수한 분할 쪽으로 옮겨 보세요.';}
 tabs.querySelectorAll('button')[2].setAttribute('aria-pressed','true');
 render(3);})();</script></body></html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html><!-- purpose: Walk a fixed rights pre-check tree (source, license, purpose, redistribution, PII) to show that downloadable does not mean usable and that internal use and product release carry different obligations. | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Rights decision tree</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -41,34 +41,34 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 </style></head><body>
 
 <div class="ctl">
-  <div class="grp"><span class="lab">License case</span>
-    <div class="steps" role="group" aria-label="License case">
+  <div class="grp"><span class="lab" data-en="License case">license 사례</span>
+    <div class="steps" role="group" aria-label="license 사례">
       <button data-c="ccby" aria-pressed="true">CC BY 4.0</button>
-      <button data-c="unknown" aria-pressed="false">Unknown terms</button>
-      <button data-c="research" aria-pressed="false">Research-only</button>
+      <button data-c="unknown" aria-pressed="false" data-en="Unknown terms">문구 미확인</button>
+      <button data-c="research" aria-pressed="false" data-en="Research-only">연구 전용</button>
     </div>
   </div>
-  <div class="grp"><span class="lab">Intended use</span>
-    <div class="steps" role="group" aria-label="Intended use">
-      <button data-p="internal" aria-pressed="true">Internal experiment</button>
-      <button data-p="deploy" aria-pressed="false">Product release (ships data)</button>
+  <div class="grp"><span class="lab" data-en="Intended use">사용 목적</span>
+    <div class="steps" role="group" aria-label="사용 목적">
+      <button data-p="internal" aria-pressed="true" data-en="Internal experiment">내부 실험</button>
+      <button data-p="deploy" aria-pressed="false" data-en="Product release (ships data)">데이터 포함 제품 배포</button>
     </div>
   </div>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-teal)"></span>Proceed</span>
-  <span><span class="sw" style="background:var(--viz-orange)"></span>Needs review</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>Stop</span>
+  <span><span class="sw" style="background:var(--viz-teal)"></span><span data-en="Proceed">확인</span></span>
+  <span><span class="sw" style="background:var(--viz-orange)"></span><span data-en="Needs review">추가 검토</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="Stop">중단</span></span>
 </div>
 
 <div class="stage">
-  <svg id="viz" viewBox="0 0 700 118" role="img" aria-label="Rights pre-check pipeline from source through license, use purpose, redistribution and PII check to a colored decision"></svg>
+  <svg id="viz" viewBox="0 0 700 118" role="img" aria-label="출처에서 license 문구·사용 목적·재배포·PII 검토를 지나 색으로 표시된 사전 검토 결론에 이르는 권리 검토 흐름"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">PRE-CHECK STATUS</div><div class="v" id="rStatus"></div></div>
-  <div class="cell"><div class="k">KEY OBLIGATION</div><div class="v t" id="rOb"></div></div>
+  <div class="cell"><div class="k" data-en="PRE-CHECK STATUS">사전 검토 상태</div><div class="v" id="rStatus"></div></div>
+  <div class="cell"><div class="k" data-en="KEY OBLIGATION">핵심 의무</div><div class="v t" id="rOb"></div></div>
 </div>
 
 <p class="note" id="note" aria-live="polite"></p>
@@ -76,34 +76,54 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 <script>
 var caseK='ccby',purpose='internal';
 var NS='http://www.w3.org/2000/svg';
-var STAGES=['Source','License text','Use purpose','Derivatives & redistribution','PII check'];
+var STAGES=['출처','license 문구','사용 목적','재배포','PII 검토'];
+var STAGES_EN=['Source','License text','Use purpose','Redistribution','PII check'];
 var RULES={
  ccby:{
-  internal:{s:'ok',path:['origin verified','CC BY 4.0 found','internal experiment','derivatives stay internal','PII minimized'],
-   ob:'Keep attribution records',
-   why:'CC BY 4.0 plus internal-only use clears the fixed pre-check: nothing is redistributed, so the main duty is keeping attribution records for later.'},
-  deploy:{s:'rev',path:['origin verified','CC BY 4.0 found','product release','data is redistributed','PII re-check needed'],
-   ob:'Attribution + change notice in the release; re-review PII',
-   why:'The same CC BY 4.0 data now leaves the building: the release must carry attribution and a change notice, and PII must be re-reviewed for a wider audience.'}
+  internal:{s:'ok',path:['출처 확인','CC BY 4.0 확인','내부 실험','파생물 내부 보관','PII 최소화'],
+   path_en:['origin verified','CC BY 4.0 found','internal experiment','derivatives stay internal','PII minimized'],
+   ob:'출처 표기 기록 보관',
+   ob_en:'Keep attribution records',
+   why:'CC BY 4.0에 내부 전용 사용이면 고정된 사전 검토를 통과합니다. 밖으로 재배포되는 것이 없으므로 주된 의무는 나중을 위한 출처 표기 기록 보관입니다.',
+   why_en:'CC BY 4.0 plus internal-only use clears the fixed pre-check: nothing is redistributed, so the main duty is keeping attribution records for later.'},
+  deploy:{s:'rev',path:['출처 확인','CC BY 4.0 확인','제품 배포','데이터 재배포','PII 재검토 필요'],
+   path_en:['origin verified','CC BY 4.0 found','product release','data is redistributed','PII re-check needed'],
+   ob:'배포물에 출처 표기와 변경 고지, PII 재검토',
+   ob_en:'Attribution + change notice in the release; re-review PII',
+   why:'같은 CC BY 4.0 데이터가 이제 조직 밖으로 나갑니다. 배포물에는 출처 표기와 변경 고지가 실려야 하고, 더 넓은 대상을 향하므로 PII를 다시 검토해야 합니다.',
+   why_en:'The same CC BY 4.0 data now leaves the building: the release must carry attribution and a change notice, and PII must be re-reviewed for a wider audience.'}
  },
  unknown:{
-  internal:{s:'rev',path:['origin found','no license text','internal experiment','derivatives on hold','PII unknown'],
-   ob:'Minimize scope; no sharing until rights are confirmed',
-   why:'No license text means rights are unconfirmed. Even an internal experiment stays minimal, and nothing may be shared until terms are established.'},
-  deploy:{s:'stop',path:['origin found','no license text','product release requested','redistribution risk','PII unknown'],
-   ob:'Halt the release until the license is confirmed',
-   why:'Shipping data whose terms are unknown is a redistribution risk with unverified PII on top — the fixed rule is stop, not judgment call.'}
+  internal:{s:'rev',path:['출처 발견','license 문구 없음','내부 실험','파생물 보류','PII 미확인'],
+   path_en:['origin found','no license text','internal experiment','derivatives on hold','PII unknown'],
+   ob:'범위 최소화, 권리 확인 전 공유 금지',
+   ob_en:'Minimize scope; no sharing until rights are confirmed',
+   why:'license 문구가 없다는 것은 권리가 확인되지 않았다는 뜻입니다. 내부 실험조차 범위를 최소로 유지하며, 조건이 확정되기 전까지 아무것도 공유할 수 없습니다.',
+   why_en:'No license text means rights are unconfirmed. Even an internal experiment stays minimal, and nothing may be shared until terms are established.'},
+  deploy:{s:'stop',path:['출처 발견','license 문구 없음','제품 배포 요청','재배포 위험','PII 미확인'],
+   path_en:['origin found','no license text','product release requested','redistribution risk','PII unknown'],
+   ob:'license 확인 전까지 배포 중단',
+   ob_en:'Halt the release until the license is confirmed',
+   why:'조건을 모르는 데이터를 내보내는 것은 재배포 위험이고, 확인되지 않은 PII까지 겹칩니다. 고정 규칙은 판단 보류가 아니라 중단입니다.',
+   why_en:'Shipping data whose terms are unknown is a redistribution risk with unverified PII on top — the fixed rule is stop, not judgment call.'}
  },
  research:{
-  internal:{s:'ok',path:['origin verified','research-only clause','internal research','research-scope derivatives','PII minimized'],
-   ob:'Stay within the research, non-commercial scope',
-   why:'Research-only terms fit an internal research experiment. The pre-check passes as long as derivatives stay inside that scope.'},
-  deploy:{s:'stop',path:['origin verified','research-only clause','product release requested','exceeds commercial scope','PII check'],
-   ob:'Commercial release is out of scope — stop',
-   why:'The exact same dataset that passed for research fails here: a product release exceeds the research-only, non-commercial scope. Stop before any build work starts.'}
+  internal:{s:'ok',path:['출처 확인','연구 전용 조항','내부 연구','연구 범위 내 파생','PII 최소화'],
+   path_en:['origin verified','research-only clause','internal research','research-scope derivatives','PII minimized'],
+   ob:'연구·비상업 범위 안에 머무를 것',
+   ob_en:'Stay within the research, non-commercial scope',
+   why:'연구 전용 조항은 내부 연구 실험과 맞습니다. 파생물이 그 범위 안에 머무는 동안에는 사전 검토를 통과합니다.',
+   why_en:'Research-only terms fit an internal research experiment. The pre-check passes as long as derivatives stay inside that scope.'},
+  deploy:{s:'stop',path:['출처 확인','연구 전용 조항','제품 배포 요청','상업 범위 초과','PII 검토'],
+   path_en:['origin verified','research-only clause','product release requested','exceeds commercial scope','PII check'],
+   ob:'상업 배포는 범위를 벗어남 — 중단',
+   ob_en:'Commercial release is out of scope — stop',
+   why:'연구용으로는 통과한 그 데이터셋이 여기서는 걸립니다. 제품 배포는 연구 전용·비상업 범위를 넘어섭니다. 개발 작업을 시작하기 전에 중단해야 합니다.',
+   why_en:'The exact same dataset that passed for research fails here: a product release exceeds the research-only, non-commercial scope. Stop before any build work starts.'}
  }
 };
-var STL={ok:'PROCEED',rev:'NEEDS REVIEW',stop:'STOP'};
+var STL={ok:'확인',rev:'추가 검토',stop:'중단'};
+var STL_EN={ok:'PROCEED',rev:'NEEDS REVIEW',stop:'STOP'};
 function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
 function draw(){
  var svg=document.getElementById('viz');
@@ -113,12 +133,12 @@ function draw(){
  for(var i=0;i<xs.length;i++){
   if(i<xs.length-1)svg.appendChild(el('line',{x1:xs[i]+w,y1:y+h/2,x2:xs[i+1],y2:y+h/2,'class':'edge'}));
   svg.appendChild(el('rect',{x:xs[i],y:y,width:w,height:h,rx:3,'class':'nd'}));
-  svg.appendChild(el('text',{x:xs[i]+w/2,y:y+20,'class':'nl'},STAGES[i]==='Derivatives & redistribution'?'Redistribution':STAGES[i]));
-  svg.appendChild(el('text',{x:xs[i]+w/2,y:y+36,'class':'ns'},r.path[i]));
+  svg.appendChild(el('text',{x:xs[i]+w/2,y:y+20,'class':'nl','data-en':STAGES_EN[i]},STAGES[i]));
+  svg.appendChild(el('text',{x:xs[i]+w/2,y:y+36,'class':'ns','data-en':r.path_en[i]},r.path[i]));
  }
  svg.appendChild(el('line',{x1:xs[4]+w,y1:y+h/2,x2:606,y2:y+h/2,'class':'edge'}));
  svg.appendChild(el('rect',{x:606,y:y+4,width:88,height:44,rx:3,'class':'term '+r.s}));
- svg.appendChild(el('text',{x:650,y:y+30,'class':'tl '+r.s},STL[r.s]));
+ svg.appendChild(el('text',{x:650,y:y+30,'class':'tl '+r.s,'data-en':STL_EN[r.s]},STL[r.s]));
 }
 function setPressed(attr,val){
  var b=document.querySelectorAll('button['+attr+']');
@@ -128,9 +148,11 @@ function refresh(){
  draw();
  var r=RULES[caseK][purpose];
  var st=document.getElementById('rStatus');
- st.textContent=STL[r.s];st.className='v '+r.s;
- document.getElementById('rOb').textContent=r.ob;
- document.getElementById('note').innerHTML='<b>'+STL[r.s]+'</b> — '+r.why+' This screen applies fixed pre-check rules; it is not legal advice.';
+ st.textContent=STL[r.s];st.className='v '+r.s;st.setAttribute('data-en',STL_EN[r.s]);
+ var ob=document.getElementById('rOb');
+ ob.textContent=r.ob;ob.setAttribute('data-en',r.ob_en);
+ // en: '<b>'+STL_EN[r.s]+'</b> — '+r.why_en+' This screen applies fixed pre-check rules; it is not legal advice.'
+ document.getElementById('note').innerHTML='<b>'+STL[r.s]+'</b> — '+r.why+' 이 화면은 고정된 사전 검토 규칙만 적용하며 법률 자문이 아닙니다.';
  setPressed('data-c',caseK);setPressed('data-p',purpose);
 }
 (function(){

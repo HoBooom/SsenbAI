@@ -298,7 +298,8 @@ type AssetsMod = Promise<{ VIZ_ASSETS: Record<string, string> }>;
 async function loadMl(
   lessonMod: JsonMod,
   conceptMod: JsonMod,
-  notebookMod: JsonMod,
+  /** null = 개념 전용 레슨(notebook 없음, content-schema §3) */
+  notebookMod: JsonMod | null,
   vizMod: JsonMod,
   assetsMod: AssetsMod
 ): Promise<LessonBundle> {
@@ -312,7 +313,7 @@ async function loadMl(
   return {
     lesson: lesson.default as Lesson,
     concept: concept.default as ConceptDoc,
-    notebook: notebook.default as Notebook,
+    notebook: (notebook?.default as Notebook) ?? null,
     applied: null,
     viz: { index: viz.default as VizIndexDoc, assets: assets.VIZ_ASSETS },
   };
@@ -323,7 +324,7 @@ const ML_LOADERS: Record<string, () => Promise<LessonBundle>> = {
     loadMl(
       import("@/content/ml/problem-design/lesson.json"),
       import("@/content/ml/problem-design/concept.json"),
-      import("@/content/ml/problem-design/notebook.json"),
+      null, // 1장은 개념 전용 — notebook 제거됨(notebook.disabled.json)
       import("@/content/ml/problem-design/visualizations/index.json"),
       import("@/content/ml/problem-design/visualizations/assets")
     ),

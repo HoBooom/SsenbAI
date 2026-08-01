@@ -12,19 +12,20 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "..", "..", "..", "..", "..", "..", "tools", "viz"))
-from mplsvg import P, write2d_mpl                                    # noqa: E402
+from mplsvg import P, write2d_mpl, L                                 # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "squared-error-area.html")
 
-# fixture — 검증용 다섯 행의 잔차(prediction - truth)
+# fixture — 검증용 다섯 행의 잔차(truth - prediction) — 같은 챕터의
+# residual-diagnostic-dashboard(y - fitted)·straight-line-misses-curve(y - predict)와 같은 방향
 RES = [7.986, -3.457, -4.700, 3.299, 6.801]
 SQ = [r * r for r in RES]
 SSE = sum(SQ)
 MSE = SSE / len(RES)
 RMSE = MSE ** 0.5
 XS = list(range(len(RES)))
-LBL = [f"obs {i + 1}" for i in XS]
+LBL = [L("%d번" % (i + 1), "obs %d" % (i + 1)) for i in XS]
 
 
 def _col(r):
@@ -57,7 +58,7 @@ def draw_residual(ax, state):
                     fontsize=10.5, fontweight="bold", color=_col(r))
     ax.set_xticks(XS)
     ax.set_xticklabels(LBL)
-    ax.set_ylabel("residual = prediction - truth", fontsize=10, color=P.MUTED)
+    ax.set_ylabel(L("잔차 = 실제 - 예측", "residual = truth - prediction"), fontsize=10, color=P.MUTED)
     ax.set_ylim(-8.6, 10.4)
     _frame(ax)
 
@@ -72,9 +73,10 @@ def draw_square(ax, state):
                     ha="center", fontsize=9, color=P.MUTED)
     ax.set_xticks(XS)
     ax.set_xticklabels([])
-    ax.set_ylabel("squared error", fontsize=10, color=P.MUTED)
+    ax.set_ylabel(L("제곱 오차", "squared error"), fontsize=10, color=P.MUTED)
     ax.set_ylim(0, 76)
-    ax.annotate("sign is gone - only magnitude is left", (2, 68), ha="center",
+    ax.annotate(L("부호는 사라지고 크기만 남습니다", "sign is gone - only magnitude is left"),
+                (2, 68), ha="center",
                 fontsize=10, color=P.MUTED, style="italic")
     _frame(ax)
 
@@ -91,9 +93,10 @@ def draw_mean(ax, state):
                     ha="center", fontsize=10.5, fontweight="bold", color=_col(r))
     ax.set_xticks(XS)
     ax.set_xticklabels(LBL)
-    ax.set_ylabel("squared error", fontsize=10, color=P.MUTED)
+    ax.set_ylabel(L("제곱 오차", "squared error"), fontsize=10, color=P.MUTED)
     ax.set_ylim(0, 76)
-    ax.annotate("two rows sit far above the mean - they drive it",
+    ax.annotate(L("두 행이 평균보다 훨씬 위에 있고, 그 둘이 평균을 끌어올립니다",
+                  "two rows sit far above the mean - they drive it"),
                 (2, 68), ha="center", fontsize=10, color=P.MUTED, style="italic")
     _frame(ax)
 
@@ -126,34 +129,42 @@ MATH = {
     ],
 }
 
-NOTE = ('<math display="inline"><mrow><mi>MSE</mi><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac>'
-        '<munderover><mo>&#8721;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi>'
-        '</munderover><msup><mrow><mo>(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>)</mo></mrow>'
-        '<mn>2</mn></msup></mrow></math> &#8212; squaring drops the sign and rewards magnitude: '
-        'doubling a residual quadruples its contribution, so MSE is pulled toward the worst rows. '
-        'RMSE takes the square root to return to the original units.')
+_MATHML = ('<math display="inline"><mrow><mi>MSE</mi><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac>'
+           '<munderover><mo>&#8721;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi>'
+           '</munderover><msup><mrow><mo>(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>)</mo></mrow>'
+           '<mn>2</mn></msup></mrow></math>')
+NOTE = _MATHML + L(
+    ' &#8212; 제곱은 부호를 지우고 크기에 상을 줍니다: 잔차가 두 배가 되면 기여는 네 배가 되므로 '
+    'MSE는 가장 나쁜 행 쪽으로 끌려갑니다. RMSE는 제곱근을 취해 원래 단위로 돌아옵니다.',
+    ' &#8212; squaring drops the sign and rewards magnitude: '
+    'doubling a residual quadruples its contribution, so MSE is pulled toward the worst rows. '
+    'RMSE takes the square root to return to the original units.')
 
 write2d_mpl(
     OUT,
-    title="Residuals becoming squared error",
+    title=L("잔차가 제곱 오차가 되는 장면", "Residuals becoming squared error"),
     purpose="a residual is signed, its square is an area, and MSE is the mean of those areas",
-    kicker="mse and least squares",
-    h1="A residual, squared, is an area - and MSE is their mean",
+    kicker=L("MSE와 최소제곱", "mse and least squares"),
+    h1=L("잔차를 제곱하면 넓이가 되고, MSE는 그 넓이들의 평균입니다",
+         "A residual, squared, is an area - and MSE is their mean"),
     states=[
-        ("residual", "residual bars",
-         "Five signed residuals as bars above and below zero: plus 7.99, minus 3.46, "
-         "minus 4.70, plus 3.30, plus 6.80.", draw_residual),
-        ("square", "squared",
-         "Each residual squared: 63.78, 11.95, 22.09, 10.88, 46.25. The sign is gone and "
-         "the largest residuals dominate.", draw_square),
-        ("mean", "mean = MSE",
-         "A dashed coral line at 30.99 marks the mean of the five squared errors, the MSE. "
-         "Two rows sit far above it.", draw_mean),
+        ("residual", L("잔차 막대", "residual bars"),
+         L("부호가 있는 잔차 다섯 개를 0 위아래 막대로 그렸습니다: +7.99, -3.46, -4.70, +3.30, +6.80.",
+           "Five signed residuals as bars above and below zero: plus 7.99, minus 3.46, "
+           "minus 4.70, plus 3.30, plus 6.80."), draw_residual),
+        ("square", L("제곱", "squared"),
+         L("각 잔차를 제곱한 값: 63.78, 11.95, 22.09, 10.88, 46.25. 부호는 사라지고 큰 잔차가 지배합니다.",
+           "Each residual squared: 63.78, 11.95, 22.09, 10.88, 46.25. The sign is gone and "
+           "the largest residuals dominate."), draw_square),
+        ("mean", L("평균 = MSE", "mean = MSE"),
+         L("30.99 위치의 점선이 다섯 제곱 오차의 평균, 즉 MSE입니다. 두 행이 그보다 훨씬 위에 있습니다.",
+           "A dashed coral line at 30.99 marks the mean of the five squared errors, the MSE. "
+           "Two rows sit far above it."), draw_mean),
     ],
-    legend=[("positive residual", "var(--viz-primary-soft)"),
-            ("negative residual", "var(--viz-orange-soft)"),
-            ("MSE = mean square", "var(--viz-accent)")],
-    readout=[("sum of squares", f"{SSE:.2f}"), ("MSE", f"{MSE:.2f}"),
+    legend=[(L("양의 잔차", "positive residual"), "var(--viz-primary-soft)"),
+            (L("음의 잔차", "negative residual"), "var(--viz-orange-soft)"),
+            (L("MSE = 제곱의 평균", "MSE = mean square"), "var(--viz-accent)")],
+    readout=[(L("제곱합", "sum of squares"), f"{SSE:.2f}"), ("MSE", f"{MSE:.2f}"),
              ("RMSE = √MSE", f"{RMSE:.2f}")],
     note=NOTE,
     math=MATH, math_js=MATH_JS, w=7.0, h=3.3,

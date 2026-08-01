@@ -9,11 +9,15 @@ ORANGE로 강조. WDBC test_size=0.25 stratify seed42 측정값(venv sklearn):
   most-frequent: acc=0.629 bal=0.500 (r0=0.000 r1=1.000)
   stratified:    acc=0.517 bal=0.477 (r0=0.321 r1=0.633)
 
-디자인: tools/viz/DESIGN.md — 각진·고대비·정사각·볼드·중앙정렬. 프레임 안 한글 없음.
+디자인: tools/viz/DESIGN.md — 각진·고대비·정사각·볼드·중앙정렬.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
 16x9 데이터좌표 = 1280x720 고정.
 실행: .venv/bin/python accuracy-balance-mirror.py → ../frames/accuracy-balance-mirror/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -21,7 +25,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -46,9 +53,9 @@ def render(state):
     ax.set_xlim(0, 16); ax.set_ylim(0, 9); ax.axis("off")
 
     # 제목
-    ax.text(8, 8.35, "accuracy vs balanced accuracy", ha="center", va="center",
+    ax.text(8, 8.35, L("정확도 vs 균형 정확도", "accuracy vs balanced accuracy"), ha="center", va="center",
             fontsize=25, color=INK, fontweight="bold")
-    ax.text(8, 7.65, "DummyClassifier '%s' on WDBC test" % state, ha="center",
+    ax.text(8, 7.65, L("WDBC test · DummyClassifier '%s'", "DummyClassifier '%s' on WDBC test") % state, ha="center",
             va="center", fontsize=14, color=MUTED, fontweight="bold")
 
     # ---- 왼쪽: 클래스 recall 막대 2개 ----
@@ -59,8 +66,8 @@ def render(state):
     xs = [2.6, 5.2]
     r0_hi = (state == "most-frequent")   # class0 recall=0.000 강조
     vals = [d["r0"], d["r1"]]
-    labs = ["class 0", "class 1"]
-    ax.text(4.35, base_y + scale + 0.95, "per-class recall", ha="center",
+    labs = [L("클래스 0", "class 0"), L("클래스 1", "class 1")]
+    ax.text(4.35, base_y + scale + 0.95, L("클래스별 재현율", "per-class recall"), ha="center",
             va="center", fontsize=15, color=INK, fontweight="bold")
 
     # 세로 축 눈금 1.0 기준선
@@ -94,11 +101,11 @@ def render(state):
     # accuracy
     ax.add_patch(Rectangle((bx, 4.55), bw, 2.0, facecolor=CANVAS, edgecolor=INK,
                            linewidth=2.4, zorder=2, joinstyle="miter"))
-    ax.text(bx + 0.35, 5.95, "accuracy", ha="left", va="center", fontsize=17,
+    ax.text(bx + 0.35, 5.95, L("정확도(accuracy)", "accuracy"), ha="left", va="center", fontsize=17,
             color=MUTED, fontweight="bold")
     ax.text(bx + bw - 0.4, 5.2, "%.3f" % d["acc"], ha="right", va="center",
             fontsize=34, color=INK, fontweight="bold")
-    ax.text(bx + 0.35, 5.0, "hits / all", ha="left", va="center", fontsize=12,
+    ax.text(bx + 0.35, 5.0, L("맞힌 수 / 전체", "hits / all"), ha="left", va="center", fontsize=12,
             color=MUTED, fontweight="bold")
 
     # balanced accuracy
@@ -107,7 +114,7 @@ def render(state):
     ax.add_patch(Rectangle((bx, 1.7), bw, 2.4, facecolor=bal_face,
                            edgecolor=bal_edge, linewidth=2.9, zorder=2,
                            joinstyle="miter"))
-    ax.text(bx + 0.35, 3.6, "balanced accuracy", ha="left", va="center",
+    ax.text(bx + 0.35, 3.6, L("균형 정확도(balanced accuracy)", "balanced accuracy"), ha="left", va="center",
             fontsize=17, color=bal_edge, fontweight="bold")
     ax.text(bx + 0.35, 3.05, r"$= \mathrm{mean}(r_0,\,r_1)$", ha="left",
             va="center", fontsize=15, color=MUTED, fontweight="bold")
@@ -120,7 +127,8 @@ def render(state):
 
     # most-frequent 강조 캡션 (막대 라벨 아래 여백)
     if state == "most-frequent":
-        ax.text(8, 0.5, "class 0 recall = 0.000 pulls balanced accuracy to 0.500",
+        ax.text(8, 0.5, L("클래스 0 재현율 0.000이 균형 정확도를 0.500으로 끌어내립니다",
+                  "class 0 recall = 0.000 pulls balanced accuracy to 0.500"),
                 ha="center", va="center", fontsize=14.5, color=ORANGE,
                 fontweight="bold")
 

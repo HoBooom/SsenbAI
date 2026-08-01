@@ -1,191 +1,67 @@
-# 결함 10유형 — 상세와 실제 사례
+# The Ten Defect Types — details and real cases
 
-`content-refinement` §8의 상세본. 각 유형은 **실제 반려**에서 나왔고, 사례는 전부 ML 1장 개선(2026-07-28~29)에서
-실제로 걸린 것이다. 검증 에이전트는 이 목록을 순서대로 훑고, 개선 에이전트는 저작 후 자가 점검한다.
+Expanded form of `content-refinement` §8. Every type came from a real rejection (ML ch.1 refinement, 2026-07). The critic walks this list in order; the improver self-checks against it after writing.
 
-## 목차
+## 1. Body claims false in the figure
 
-1. [본문 주장이 그림에서 거짓](#1-본문-주장이-그림에서-거짓)
-2. [목록 판본 어긋남](#2-목록-판본-어긋남)
-3. [인용 문자열이 화면에 없음](#3-인용-문자열이-화면에-없음)
-4. [결론을 가르는 변수가 화면에 없음](#4-결론을-가르는-변수가-화면에-없음)
-5. [고정 높이 선언값이 좁은 폭에서 잘림](#5-고정-높이-선언값이-좁은-폭에서-잘림)
-6. [같은 문자열이 두 자산에서 다른 색](#6-같은-문자열이-두-자산에서-다른-색)
-7. [무출처 빈도·최상급 단정](#7-무출처-빈도최상급-단정)
-8. [순서 없는 것에 순서 주장](#8-순서-없는-것에-순서-주장)
-9. [자산 간 상호작용](#9-자산-간-상호작용)
-10. [반영했다가 실제로 반영됐는가](#10-반영했다가-실제로-반영됐는가)
+Check: when the body asserts a number/relation, **compute it** and render the figure.
+Cases: body said "no single line can separate these points" but the data was perfectly linearly separable (x=4.05 splits all 14). A gate screen showed cost `9` while the body's formula `2(FN+4FP)` is always even. Title said `eps=0.9` while the source used `0.6` — at 0.9 there were zero anomaly candidates, so the explanation itself was false.
+Prevention: bake `assert`s into the asset source so touching the data fails generation.
 
----
+## 2. List-version mismatch
 
-## 1. 본문 주장이 그림에서 거짓
+The same list diverging in **count/order/wording/polarity/source** across body, assets, and cells.
+Cases: body built "five questions," the asset had 6 boxes with ② missing, and body claimed "five spread into six." A contract's item count went 4→5→7 across the ending with no bridging sentence. Sections 3–4 fixed `1 = no-purchase` but section 7 flipped to `1 = purchase` while stating "the contract is unchanged" — `recall` silently meant two things.
+Check: grep **every occurrence** of the list, including `static_output`, and compare count/wording/order/polarity.
 
-**검사법**: 본문이 숫자·관계를 주장하면 **직접 계산해** 확인한다. 그림을 렌더해 눈으로 본다.
+## 3. Quoted string absent from screen
 
-**사례 A (치명)** — 본문이 "왼쪽 아래 무리에 삼각형이 하나 섞여 있는데 **직선 하나로는 이 점을 맞힐 수 없습니다**"라고
-썼으나, 데이터는 완벽히 선형 분리 가능했다(클래스 A 최대 x=3.8, B 최소 x=4.3 → `x=4.05` 수직선이 14점 전부 정답).
-실제로 틀리는 것은 저작자가 고른 조악한 경계 규칙뿐이었다. 학습자는 그림을 근거로 **틀린 사실**을 받아들이고,
-3·4장에서 "선형 분류기는 분리 가능한 데이터에서 완전 분리를 찾는다"를 만나면 앵커가 충돌한다.
+Check: extract every backtick quote in the body and find it in both the asset source **and the browser-rendered text** (dynamically assembled strings don't grep).
+Cases: body said "drag the threshold slider" — the asset never had a slider; "take these three boxes" — the screen had two plus an unmentioned red warning.
+When unplacing an asset, delete every sentence citing its on-screen values (`0.12`, `0.35`, …).
 
-**사례 B (치명)** — 게이트 화면이 비용 `9`를 보이는데, 본문이 세운 공식 `비용 = 거짓경고×2 + 놓침×8`은
-`2(FN+4FP)`라 **항상 짝수**다. 9는 어떤 조합으로도 나오지 않는다. 손으로 세는 습관을 훈련시킨 절이
-마지막 화면에서 검산 실패를 만든다.
+## 4. Decision-driving variable not on screen
 
-**사례 C** — 자산 소스는 `eps=0.6`인데 제목·본문은 `eps=0.9`였다. `0.9`로 실제 돌려 보니 이상 후보가 **0개**라
-해설 자체가 거짓이었다.
+If the value that flips the conclusion lives only in the fixture, the figure announces instead of demonstrating.
+Case: router showed score 0.27 vs threshold 0.35, so FAQ should win — but the path went to LLM because a third input (`faq` presence) existed only in the fixture. The learner's options reduce to "I misunderstood / the figure breaks its own rule / memorize it."
+Check: in each state, is the *reason* the conclusion changes readable on screen?
 
-**재발 방지**: 소스에 `assert`를 박아 데이터를 건드리면 **생성이 실패**하게 한다.
-```python
-assert all(side(p) < 0 for p in CLASS0), "클래스 A 오분류"
-assert all(side(p) > 0 for p in CLASS1), "클래스 B 오분류"
-```
+## 5. Fixed-height declaration clipped at narrow widths
 
----
+`max_height_px` is a **fixed height**, not a max (`VisualizationFrame` sets `style={{height: maxH}}`). Under-declared → silent bottom clipping, no console error, no scrollbar.
+Measure: concept pane can go down to `0.30 × (viewport − 40px)` ≈ 260–295px with cells (`ResizableSplit MIN_RATIO=0.3`); 772px fixed without cells. SVG grows when wide, HTML grids grow when narrow — **measure both ends**, with every state clicked (a 5-path sample missed the true max by 15px).
+Case: one asset measured 791px at 250px width vs 707px at 840px (84px spread); another clipped 190px including the label the body told readers to count.
 
-## 2. 목록 판본 어긋남
+## 6. Same string, different colors across assets
 
-같은 목록이 본문·자산·실습 셀에서 **항목 수·순서·문면·극성·출처**가 달라지는 것.
+Once color teaches meaning, the convention must hold across section boundaries.
+Case: after unifying judgment wording, `진행 — ML 후보` rendered green in one screen and red in another — after the section trained "read the color" three times.
+Check: grep earlier assets for the same string and compare colors; also compare by *concept* (different strings, same concept still conflicts). Rules: one color grammar per asset; no string gets two colors.
 
-**사례 A (치명)** — 절이 "다섯 질문"을 세웠는데 게이트 자산은 **6칸**이고 그중 ②에 해당하는 칸이 **없었다**.
-본문은 "다섯 질문을 여섯 칸으로 펼쳤다"고 진술했다. 학습자가 칸을 세어 5와 6이 안 맞을 때 본문이 그 차이를
-설명하지 못하므로 **자기 이해를 의심**하게 된다.
+## 7. Unsourced frequency/superlative claims
 
-**사례 B (중대)** — '문제 계약'의 칸 수가 결말부에서 네 → 다섯 → 일곱으로 갈리고 셋을 잇는 문장이 없었다.
-절이 남기려는 것이 **체크리스트**인데 항목 수가 세 번 달라지면 "몇 개를 물어봐야 하죠?"에 답할 수 없다.
+Scan by **bare root**: `대개·보통·가장·상당수·흔·자주·대부분·거의·종종` (searching with context attached missed a bare `대개`).
+**Split the target**: the rule hits unsourced claims about the world, not the author's own judgments.
 
-**사례 C (극성)** — 3·4절이 `1 = 무구매`로 확정했는데 7절이 `1 = 구매`로 뒤집고 본문은
-**"계약은 바뀌지 않았습니다"**라고 적었다. 기준선 이름이 거꾸로 읽히고, 같은 절 안에서 `재현율`이 두 뜻이 됐다.
-
-**검사법**: 목록의 **모든 등장 지점을 grep해** 개수·문면·순서·극성을 대조한다. 실습 셀 `static_output`까지 포함한다.
-
----
-
-## 3. 인용 문자열이 화면에 없음
-
-**검사법**: 본문의 백틱 인용을 전량 뽑아 자산 소스와 **브라우저 렌더 텍스트** 양쪽에서 찾는다.
-동적으로 조립되는 문자열은 소스 grep으로 안 잡히므로 반드시 렌더해서 본다.
-
-**사례** — 본문이 "임곗값 슬라이더·검토 토글을 조작해 보세요"라고 했는데 그 자산에는 슬라이더가 **원래 없었다**.
-또 다른 절에서는 "세 칸을 가져가고"라고 썼는데 화면 칸은 둘이었고, 대신 붉은 경고문이 떠 있었다(본문 미언급).
-
-**배치 해제 시 특히 주의** — 자산을 배치에서 빼면 **그 화면의 값을 인용하던 문장을 전부 제거**한다.
-`0.12`·`0.35` 같은 값을 남기면 없는 화면의 숫자를 부르는 것이다.
-
----
-
-## 4. 결론을 가르는 변수가 화면에 없음
-
-자산이 fixture 안의 값으로 결론을 가르는데 그 값이 화면에 안 보이면, **그림이 판단이 아니라 통보를 한다.**
-
-**사례** — 라우터 자산에서 위험 점수 0.27과 기준선 0.35만 화면에 있으면 `0.27 < 0.35`라 FAQ로 가야 하는데
-실제 경로는 LLM으로 갔다. 갈림을 만든 세 번째 입력(`faq` 유무)이 fixture에만 있고 도식에 없었다.
-학습자에게 남는 선택지는 "내가 기준선을 잘못 이해했다 / 그림이 자기 규칙을 어긴다 / 설명을 외운다" 셋뿐이다.
-
-**검사법**: 각 상태에서 결론이 바뀌는 이유가 **화면에서 읽히는지** 확인한다. 안 읽히면 결함이다.
-
----
-
-## 5. 고정 높이 선언값이 좁은 폭에서 잘림
-
-`max_height_px`는 **최대치가 아니라 고정 높이**다(`VisualizationFrame`이 `style={{height: maxH}}`).
-선언값이 실제 문서 높이보다 작으면 **아래가 조용히 잘린다** — 콘솔 에러도 스크롤바 힌트도 없다.
-
-**측정 절차**:
-- 실습 셀이 **있는** 절: 개념 pane 하한은 `0.30 × (뷰포트 − 40px)` ≈ **260~295px**(`ResizableSplit` `MIN_RATIO=0.3`).
-  **420px을 최소로 가정하면 틀린다.**
-- 실습 셀이 **없는** 절: 콘텐츠 폭 772px 고정.
-- **SVG 자산은 넓을수록, HTML 격자·카드 자산은 좁을수록 높아진다** — 양 끝을 모두 잰다.
-- 상태 버튼이 있으면 **전 상태를 클릭한 상태에서** 잰다. 토글이 여럿이면 조합 전수를 고려한다
-  (5개 조작 경로만 재서 실제 최대보다 15px 낮게 나온 사례가 있다).
-
-**사례** — 한 자산이 250px에서 791px, 840px에서 707px로 **84px 차이**가 났다. 넓은 쪽만 쟀으면 잘렸을 것이다.
-다른 사례에서는 190px이 잘려 본문이 "여덟 점을 세어 보세요"라 지시한 라벨과 자산 note 전체가 화면 밖이었다.
-
----
-
-## 6. 같은 문자열이 두 자산에서 다른 색
-
-색으로 뜻을 가르치기 시작하면 그 규약은 **절 경계를 넘어 유지**되어야 한다.
-
-**사례** — 두 자산의 판정 문면을 글자 단위로 통일한 결과, `진행 — ML 후보`가 한 화면에서는 초록이고
-다른 화면에서는 빨강이 됐다. 절이 "색을 읽으라"고 세 번 훈련시킨 뒤라 학습자는 반드시 한 번 헛짚는다.
-
-**검사법**: 새 자산을 만들면 **앞 절 자산에 같은 문자열이 있는지 grep해** 색을 대조한다.
-색이 가리키는 *개념*이 절마다 다른 경우도 본다(문자열은 달라도 같은 개념이면 충돌이다).
-
-**운용 규율**: ① 한 자산 안에서 두 색 문법을 섞지 않는다 ② 같은 문자열이 두 자산에서 다른 색을 갖지 않는다.
-
----
-
-## 7. 무출처 빈도·최상급 단정
-
-**어근 단독으로** 검사한다 — `대개`·`보통`·`가장`·`상당수`·`흔`·`자주`·`대부분`·`거의`·`종종`.
-문맥을 붙여 검사하면 놓친다(`'대개 여기서'`로 검사해 단독 `대개`를 놓친 사례).
-
-**중요 — 표적을 가른다.** 이 규칙이 겨냥하는 것은 **세계에 대한** 무출처 주장이다.
-
-| 표적 (반려) | 표적 아님 (정당) |
+| Rejected | Legitimate |
 |---|---|
-| `실무에서 가장 비싼 실패는 이쪽입니다` | `가장 먼저 배워야 할 것은…` (저자의 커리큘럼 순서 주장) |
-| `프로젝트의 상당수는 여기서 죽습니다` | `가장 유리한 가정` (저자가 일부러 잡은 가정) |
-| `대개 몇 달 뒤에야 드러납니다` | `가장 작은 줄이 98.9%` (화면에서 검산된 최소값) |
+| `실무에서 가장 비싼 실패는 이쪽입니다` | `가장 먼저 배워야 할 것은…` (author's curriculum-order claim) |
+| `대개 몇 달 뒤에야 드러납니다` | `가장 작은 줄이 98.9%` (verified on screen) |
 
-이 구분을 안 하면 2차 피해가 난다 — 한 저자가 `가장 먼저 배워야 할 것은`을 규칙대로 지웠는데,
-**뒤 절이 그 문장을 큰따옴표로 직접 인용**하고 있어 인용이 허위가 됐다.
+Skipping this split caused second-order damage: an author deleted `가장 먼저 배워야 할 것은` per the rule while a later section quoted it verbatim. One-line summaries and closing lines deserve extra scrutiny — they're what learners store as fact.
 
-**한 줄 정리·결론 문장에 특히 주의** — 학습자가 유일하게 기억해 갈 문장이라 확립된 사실로 저장된다.
+## 8. Order claimed where none exists
 
----
+To say "there is an order," give the argument; otherwise state in the body that there isn't.
+Case: "the five questions have an order" — but nothing ordered ③ vs ④; both failing yields the same conclusion. The learner concludes "so it was just a checklist" — exactly the misreading the section tried to block.
+Model fix: "회귀를 맨 앞에 두는 데에는 논거가 있습니다 … **그런데 분류와 순위 사이에는 그런 순서가 없습니다.**" Narrowing a claim is strengthening it.
 
-## 8. 순서 없는 것에 순서 주장
+## 9. Asset-pair interactions
 
-**"순서가 있다"고 말하려면 논거를 대고, 없으면 없다고 본문에 적는다.**
+Single-asset checks are thorough; pair checks weren't in the procedure — caught three rounds in a row. With N assets, walk **N(N−1)/2 pairs**: same fixture/seed → do color/shape channels collide, does one screen pre-answer the other? Do asset note ↔ `visual.body_md` ↔ body state the same rule? Does a later asset honor the reading convention an earlier one established?
+Case (critical): two assets shared seed and axis ranges, so all 45 points kept identical colors — the learner watches an "unsupervised" model *return the answer colors* while the body insists cluster ids aren't classes. Case: an asset note still described the pre-migration asset, contradicting the body one sentence before the figure.
 
-**사례 (중대)** — 절이 "다섯 질문에는 순서가 있습니다"라고 세웠는데 ③과 ④ 사이에는 어떤 순서 논거도 없었다.
-둘 다 실패해도 같은 결론이라 순서가 아무 일도 하지 않는다. 학습자가 "③을 ④보다 먼저 묻는 이유가 뭐지"를
-찾으면 답이 없고, "이건 결국 체크리스트였다"로 결론짓는다 — 절이 막으려던 바로 그 오해다.
+## 10. "Applied" not actually applied
 
-**모범 처리** — 다른 절이 이렇게 닫았다: *"회귀를 맨 앞에 두는 데에는 논거가 있습니다 — 나머지 둘이 그 값에서
-만들어지기 때문입니다. **그런데 분류와 순위 사이에는 그런 순서가 없습니다.** 둘은 같은 값에서 갈라져 나가는
-두 갈래이지 한 줄로 이어진 사다리가 아닙니다."*
-
-주장을 정밀화하는 것은 후퇴가 아니다. 옛 주장이 다섯 칸 중 셋에서만 참이었다면, 범위를 좁힌 새 주장이 더 강하다.
-
----
-
-## 9. 자산 간 상호작용
-
-**단일 자산 검사는 촘촘한데 쌍 검사가 절차에 없어** 세 라운드 연속 걸린 축이다. 자산이 N개면 **N(N−1)/2 쌍**을 훑는다.
-
-**각 쌍에서 볼 것:**
-
-- **같은 fixture·같은 seed를 쓰는가.** 쓰면 색·모양 채널이 충돌하는지, 한 화면이 다른 화면의 결론을 미리 주는지.
-- **자산 note ↔ `visual.body_md` ↔ 본문**이 같은 규칙을 말하는가.
-- 같은 색이 절 안에서 다른 종류의 것(열 / 묶음 / 판단 지점)을 가리키지 않는가.
-- 앞 자산이 세운 읽기 규약을 뒤 자산이 지키는가.
-
-**사례 (치명)** — 두 자산이 같은 seed·같은 축범위를 써서 45개 점 전부가 두 화면에서 **같은 색**을 받았다.
-학습자는 앞 화면에서 "이 세 색이 정답 열이다"를 배우고, 뒤 화면에서 정답을 지운 모델이 **같은 색을 정확히
-되돌려 주는 것**을 본다 — 본문이 "묶음 번호는 정답 클래스가 아니다"라고 말하는 동안.
-
-**사례 (중대)** — 자산 note가 **이관 전 자산을 묘사한 채** 남아 본문과 정반대를 말했다. 이관의 핵심 작업이
-"결론이 갈리는 이유를 화면에 올린 것"인데, 그림 직전 문장이 "증거는 셋 다 같고 결론만 갈린다"고 선언했다.
-
----
-
-## 10. "반영했다"가 실제로 반영됐는가
-
-**보고 전에 소스·생성물·브라우저 렌더 셋에서 문자열을 각각 확인한다.**
-
-**실패 모드 A** — 패치 스크립트가 중간 `assert`에서 중단돼 **아무것도 저장되지 않았는데** 반영했다고 보고.
-스크립트는 중단되면 저장을 안 하므로, 실행 후 파일을 다시 읽지 않으면 유실을 알 수 없다.
-
-**실패 모드 B** — 소스에는 들어갔는데 **조건 분기 뒤에 놓여** 일부 상태에만 그려짐. 소스만 보면 못 잡고,
-생성물만 보면 상태별 분기를 못 잡는다.
-
-**실패 모드 C** — **인용한 표준 조항이 실재하지 않음.** `DESIGN.md §4`를 근거로 들었으나 그 문서의 §4는
-다른 내용이었다(실제 규정은 다른 문서에 있었다). `notes.md`는 다음 저작자가 근거로 읽으므로 허위 기록은
-재인용된다.
-
-**실패 모드 D** — **변경을 의도로 셈.** "삭제 4건"이라 신고했는데 기계적 diff로는 7건이었고, 누락된 3건 중
-하나가 치명 결함이었다. **자기가 의도한 편집이 아니라 파일 간 실제 차이를 센다.**
+Confirm the string in source, artifact, **and render** before reporting.
+Failure modes: (A) patch script died mid-assert, saved nothing, reported success; (B) change landed behind a conditional and rendered in only some states; (C) cited standard clause didn't exist (`DESIGN.md §4` said something else) — `notes.md` gets re-cited by the next author; (D) counting intent, not diff — "4 deletions" was 7, and a missed one was critical.

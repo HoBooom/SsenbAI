@@ -1,5 +1,5 @@
 <!DOCTYPE html><!-- purpose: Walk a six-step data-incident response timeline (ticket to approval) for three incident types, showing how lineage finds affected models and what evidence each step leaves. | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Incident response timeline</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -41,66 +41,88 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .note b{color:var(--viz-ink)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Incident type">
-  <button data-t="quality" aria-pressed="true">Quality incident</button>
-  <button data-t="rights" aria-pressed="false">Rights withdrawal</button>
-  <button data-t="erasure" aria-pressed="false">Erasure request</button>
+<div class="steps" role="group" aria-label="사고 유형">
+  <button data-t="quality" aria-pressed="true" data-en="Quality incident">품질</button>
+  <button data-t="rights" aria-pressed="false" data-en="Rights withdrawal">권리</button>
+  <button data-t="erasure" aria-pressed="false" data-en="Erasure request">삭제 요청</button>
 </div>
 
 <div class="slider">
-  <label for="stepRange">Timeline step</label>
-  <input id="stepRange" type="range" min="1" max="6" step="1" value="1" aria-label="Timeline step 1 to 6"/>
+  <label for="stepRange" data-en="Timeline step">timeline 단계</label>
+  <input id="stepRange" type="range" min="1" max="6" step="1" value="1" aria-label="timeline 단계 1에서 6까지"/>
   <span class="sv" id="stepLabel">1 / 6</span>
 </div>
 
 <div class="stage">
-  <svg id="viz" viewBox="0 0 700 104" role="img" aria-label="Six-step incident response timeline from ticket through isolate, trace downstream, halt, rebuild, to approval; completed steps are teal, the current step is highlighted"></svg>
+  <svg id="viz" viewBox="0 0 700 104" role="img" aria-label="티켓에서 노드 격리·하류 추적·중단·재생성을 지나 승인까지 이어지는 6단계 사고 대응 timeline. 끝난 단계는 청록색이고 현재 단계가 강조됩니다"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">ACTION</div><div class="v t" id="rAct"></div></div>
-  <div class="cell"><div class="k">OWNER</div><div class="v t" id="rOwn"></div></div>
-  <div class="cell"><div class="k">EVIDENCE LEFT</div><div class="v t" id="rEv"></div></div>
+  <div class="cell"><div class="k" data-en="ACTION">조치</div><div class="v t" id="rAct"></div></div>
+  <div class="cell"><div class="k" data-en="OWNER">책임자</div><div class="v t" id="rOwn"></div></div>
+  <div class="cell"><div class="k" data-en="EVIDENCE LEFT">남는 증거</div><div class="v t" id="rEv"></div></div>
 </div>
 
 <p class="note" id="note" aria-live="polite"></p>
 
 <script>
 var NS='http://www.w3.org/2000/svg';
-var STAGES=['Ticket','Isolate node','Trace downstream','Halt','Rebuild','Approve'];
+var STAGES=['티켓','노드 격리','하류 추적','중단','재생성','승인'];
+var STAGES_EN=['Ticket','Isolate node','Trace downstream','Halt','Rebuild','Approve'];
 var INC={
  quality:{
-  label:'Quality incident',
-  note:'A corrupted raw partition breaks prediction trust downstream: clean, feature and label artifacts are rebuilt and the models retrained.',
+  label:'품질',label_en:'Quality incident',
+  note:'손상된 원본 파티션은 하류의 예측 신뢰를 깨뜨립니다. clean·feature·label artifact를 다시 만들고 모델을 재학습합니다.',
+  note_en:'A corrupted raw partition breaks prediction trust downstream: clean, feature and label artifacts are rebuilt and the models retrained.',
   steps:[
-   {a:'Quality incident ticket filed: contaminated partition 2011-03',r:'data steward',e:'ticket #INC-114, outlier report'},
-   {a:'Isolate the affected raw_v1 partition',r:'data engineer',e:'lineage node raw_v1, checksum a8fe…eab5'},
-   {a:'Trace downstream consumers via lineage',r:'ML platform',e:'lineage query log, consumer artifact list'},
-   {a:'Halt deployment_X serving, roll back predictions',r:'MLOps',e:'deploy-stop record, rollback commit'},
-   {a:'Rebuild clean, features, labels; retrain models',r:'ML engineer',e:'new checksums, retrain run ID'},
-   {a:'Re-approve after the quality gate passes',r:'data owner',e:'validation report, sign-off'}
+   {a:'품질 사고 티켓 접수: 2011-03 파티션 오염',a_en:'Quality incident ticket filed: contaminated partition 2011-03',
+    r:'데이터 스튜어드',r_en:'data steward',e:'티켓 #INC-114, 극단값 보고서',e_en:'ticket #INC-114, outlier report'},
+   {a:'영향받은 raw_v1 파티션 격리',a_en:'Isolate the affected raw_v1 partition',
+    r:'데이터 엔지니어',r_en:'data engineer',e:'lineage 노드 raw_v1, checksum a8fe…eab5',e_en:'lineage node raw_v1, checksum a8fe…eab5'},
+   {a:'lineage로 하류 소비자 추적',a_en:'Trace downstream consumers via lineage',
+    r:'ML 플랫폼',r_en:'ML platform',e:'lineage 조회 로그, 소비 artifact 목록',e_en:'lineage query log, consumer artifact list'},
+   {a:'deployment_X 서빙 중단, 예측 롤백',a_en:'Halt deployment_X serving, roll back predictions',
+    r:'MLOps',r_en:'MLOps',e:'배포 중단 기록, 롤백 커밋',e_en:'deploy-stop record, rollback commit'},
+   {a:'clean·features·labels 재생성, 모델 재학습',a_en:'Rebuild clean, features, labels; retrain models',
+    r:'ML 엔지니어',r_en:'ML engineer',e:'새 checksum, 재학습 run ID',e_en:'new checksums, retrain run ID'},
+   {a:'품질 게이트 통과 후 재승인',a_en:'Re-approve after the quality gate passes',
+    r:'데이터 소유자',r_en:'data owner',e:'검증 보고서, 승인 서명',e_en:'validation report, sign-off'}
   ]},
  rights:{
-  label:'Rights withdrawal',
-  note:'A license change or consent withdrawal means rebuilding without the withdrawn records; legal/DPO approval gates both the halt and the restart.',
+  label:'권리',label_en:'Rights withdrawal',
+  note:'license 변경이나 동의 철회는 철회된 레코드를 뺀 재생성을 뜻합니다. 중단과 재개 모두 법무/DPO 승인이 게이트입니다.',
+  note_en:'A license change or consent withdrawal means rebuilding without the withdrawn records; legal/DPO approval gates both the halt and the restart.',
   steps:[
-   {a:'Rights-change ticket filed: consent withdrawn',r:'legal / DPO',e:'withdrawal notice, ticket #INC-207'},
-   {a:'Select raw_v1 partitions holding withdrawn records',r:'data engineer',e:'record range, lineage node'},
-   {a:'Trace downstream consumers via lineage',r:'ML platform',e:'affected artifact and model list'},
-   {a:'Halt serving and training that use the data',r:'MLOps + legal',e:'legal halt approval, deploy-stop record'},
-   {a:'Rebuild features and models without withdrawn data',r:'ML engineer',e:'exclusion rule, retrain run ID'},
-   {a:'DPO review, then re-release approval',r:'DPO',e:'rights review result, sign-off'}
+   {a:'권리 변경 티켓 접수: 동의 철회',a_en:'Rights-change ticket filed: consent withdrawn',
+    r:'법무 / DPO',r_en:'legal / DPO',e:'철회 통지, 티켓 #INC-207',e_en:'withdrawal notice, ticket #INC-207'},
+   {a:'철회 레코드가 있는 raw_v1 파티션 선택',a_en:'Select raw_v1 partitions holding withdrawn records',
+    r:'데이터 엔지니어',r_en:'data engineer',e:'레코드 범위, lineage 노드',e_en:'record range, lineage node'},
+   {a:'lineage로 하류 소비자 추적',a_en:'Trace downstream consumers via lineage',
+    r:'ML 플랫폼',r_en:'ML platform',e:'영향받은 artifact·모델 목록',e_en:'affected artifact and model list'},
+   {a:'해당 데이터를 쓰는 서빙·학습 중단',a_en:'Halt serving and training that use the data',
+    r:'MLOps + 법무',r_en:'MLOps + legal',e:'법무 중단 승인, 배포 중단 기록',e_en:'legal halt approval, deploy-stop record'},
+   {a:'철회 데이터를 뺀 특징·모델 재생성',a_en:'Rebuild features and models without withdrawn data',
+    r:'ML 엔지니어',r_en:'ML engineer',e:'제외 규칙, 재학습 run ID',e_en:'exclusion rule, retrain run ID'},
+   {a:'DPO 검토 후 재배포 승인',a_en:'DPO review, then re-release approval',
+    r:'DPO',r_en:'DPO',e:'권리 검토 결과, 승인 서명',e_en:'rights review result, sign-off'}
   ]},
  erasure:{
-  label:'Erasure request',
-  note:'Deleting only the source file is not erasure: derived features and prediction logs survive, so deletion must propagate down the lineage with evidence.',
+  label:'삭제 요청',label_en:'Erasure request',
+  note:'원본 파일만 지우는 것은 삭제가 아닙니다. 파생 특징과 예측 로그가 살아남으므로, 삭제는 증거와 함께 lineage 하류로 전파되어야 합니다.',
+  note_en:'Deleting only the source file is not erasure: derived features and prediction logs survive, so deletion must propagate down the lineage with evidence.',
   steps:[
-   {a:'Erasure request ticket filed (right to erasure)',r:'privacy officer',e:'erasure request, ticket #INC-333'},
-   {a:'Select raw_v1 partitions holding target records',r:'data engineer',e:'target CustomerID range, lineage node'},
-   {a:'Trace derived features, prediction logs, models',r:'ML platform',e:'derived-artifact and log locations'},
-   {a:'Halt serving, block access to prediction logs',r:'MLOps',e:'serving stop, log quarantine record'},
-   {a:'Delete raw partition, derived features, logs; rebuild',r:'data engineer',e:'deletion job log, rebuilt checksums'},
-   {a:'Approve deletion evidence (audit-ready)',r:'privacy officer',e:'deletion certificate, audit log, sign-off'}
+   {a:'삭제 요청 티켓 접수(삭제권)',a_en:'Erasure request ticket filed (right to erasure)',
+    r:'프라이버시 담당자',r_en:'privacy officer',e:'삭제 요청서, 티켓 #INC-333',e_en:'erasure request, ticket #INC-333'},
+   {a:'대상 레코드가 있는 raw_v1 파티션 선택',a_en:'Select raw_v1 partitions holding target records',
+    r:'데이터 엔지니어',r_en:'data engineer',e:'대상 CustomerID 범위, lineage 노드',e_en:'target CustomerID range, lineage node'},
+   {a:'파생 특징·예측 로그·모델 추적',a_en:'Trace derived features, prediction logs, models',
+    r:'ML 플랫폼',r_en:'ML platform',e:'파생 artifact·로그 위치',e_en:'derived-artifact and log locations'},
+   {a:'서빙 중단, 예측 로그 접근 차단',a_en:'Halt serving, block access to prediction logs',
+    r:'MLOps',r_en:'MLOps',e:'서빙 중단, 로그 격리 기록',e_en:'serving stop, log quarantine record'},
+   {a:'원본 파티션·파생 특징·로그 삭제 후 재생성',a_en:'Delete raw partition, derived features, logs; rebuild',
+    r:'데이터 엔지니어',r_en:'data engineer',e:'삭제 작업 로그, 재생성 checksum',e_en:'deletion job log, rebuilt checksums'},
+   {a:'삭제 증거 승인(감사 대응 가능)',a_en:'Approve deletion evidence (audit-ready)',
+    r:'프라이버시 담당자',r_en:'privacy officer',e:'삭제 증명서, 감사 로그, 승인 서명',e_en:'deletion certificate, audit log, sign-off'}
   ]}
 };
 var cur='quality',step=1;
@@ -115,19 +137,21 @@ function draw(){
   var st=(s+1<step)?'done':(s+1===step)?'cur':'';
   svg.appendChild(el('circle',{cx:xs[s],cy:y,r:R,'class':'dot'+(st?' '+st:'')}));
   svg.appendChild(el('text',{x:xs[s],y:y,'class':'snum'+(st?' '+st:'')},String(s+1)));
-  svg.appendChild(el('text',{x:xs[s],y:y+30,'class':'scap'+(st==='cur'?' cur':'')},STAGES[s]));
+  svg.appendChild(el('text',{x:xs[s],y:y+30,'class':'scap'+(st==='cur'?' cur':''),'data-en':STAGES_EN[s]},STAGES[s]));
   if(s===2)svg.appendChild(el('text',{x:xs[s],y:y+44,'class':'down'},'model_A · model_B · deployment_X'));
  }
 }
 function refresh(){
  draw();
  var inc=INC[cur],sd=inc.steps[step-1];
- document.getElementById('rAct').textContent=sd.a;
- document.getElementById('rOwn').textContent=sd.r;
- document.getElementById('rEv').textContent=sd.e;
+ var rAct=document.getElementById('rAct'),rOwn=document.getElementById('rOwn'),rEv=document.getElementById('rEv');
+ rAct.textContent=sd.a;rAct.setAttribute('data-en',sd.a_en);
+ rOwn.textContent=sd.r;rOwn.setAttribute('data-en',sd.r_en);
+ rEv.textContent=sd.e;rEv.setAttribute('data-en',sd.e_en);
  document.getElementById('stepLabel').textContent=step+' / 6';
- document.getElementById('note').innerHTML='<b>'+inc.label+'</b> — '+inc.note+
-  ' Step '+step+' of 6 ('+STAGES[step-1]+'): '+sd.a+'.';
+ // en: '<b>'+inc.label_en+'</b> — '+inc.note_en+' Step '+step+' of 6 ('+STAGES_EN[step-1]+'): '+sd.a_en+'.'
+ document.getElementById('note').innerHTML='사고 유형 <b>'+inc.label+'</b> — '+inc.note+
+  ' 6단계 중 '+step+'단계('+STAGES[step-1]+'): '+sd.a+'.';
  var btns=document.querySelectorAll('.steps button');
  for(var i=0;i<btns.length;i++)btns[i].setAttribute('aria-pressed',btns[i].getAttribute('data-t')===cur?'true':'false');
 }

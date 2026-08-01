@@ -7,7 +7,7 @@ from sklearn.linear_model import Ridge
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from _lrviz import new_fig, save1280, out_dir_for, INK, PRIMARY, ORANGE, MUTED, FAINT, GREEN, RED
+from _lrviz import new_fig, save1280, out_dir_for, L, INK, PRIMARY, ORANGE, MUTED, FAINT, GREEN, RED
 
 rows = np.array([
  [540,0,0,162,2.5,1040,676,28,79.986111],[427.5,47.5,0,228,0,932,594,90,41.542997],
@@ -43,21 +43,25 @@ def render():
         ax.plot([p - hw, p + hw], [k, k], color=PRIMARY, linewidth=3.0, alpha=0.5, zorder=2)
         ax.plot([p - hw, p - hw], [k - 0.16, k + 0.16], color=PRIMARY, linewidth=2.4, zorder=2)
         ax.plot([p + hw, p + hw], [k - 0.16, k + 0.16], color=PRIMARY, linewidth=2.4, zorder=2)
-        ax.scatter([p], [k], marker="o", s=130, color=PRIMARY, zorder=4, label="point prediction" if k == 0 else None)
+        ax.scatter([p], [k], marker="o", s=130, color=PRIMARY, zorder=4,
+                   label=L("점 예측", "point prediction") if k == 0 else None)
         ax.scatter([a], [k], marker="D", s=140, color=c, edgecolor=INK, linewidth=1.2,
-                   zorder=5, label="actual" if k == 0 else None)
-        ax.text(90, k, "IN" if inside else "OUT", fontsize=13, color=c,
+                   zorder=5, label=L("실제값", "actual") if k == 0 else None)
+        ax.text(90, k, L("포함", "IN") if inside else L("이탈", "OUT"), fontsize=13, color=c,
                 fontweight="bold", va="center", ha="center")
-    ax.text(0.5, 0.955, "point + half-width 24.210 MPa interval : coverage 0.833 (5 of 6)",
+    ax.text(0.5, 0.955, L("점 예측 + 반폭 24.210 MPa 구간 : 커버리지 0.833 (6개 중 5개)",
+                          "point + half-width 24.210 MPa interval : coverage 0.833 (5 of 6)"),
             transform=ax.transAxes, ha="center", fontsize=19, color=INK, fontweight="bold")
     ax.set_xlim(-5, 98); ax.set_ylim(-0.7, 5.8)
-    ax.set_yticks(range(6)); ax.set_yticklabels(["test row %d" % (i + 1) for i in range(6)])
+    ax.set_yticks(range(6))
+    ax.set_yticklabels([L("테스트 %d행", "test row %d") % (i + 1) for i in range(6)])
     ax.set_xlabel("strength (MPa)", fontsize=16, color=INK)
     ax.tick_params(labelsize=12, colors=INK)
     ax.legend(loc="upper left", fontsize=12, frameon=True)
     for sp in ax.spines.values():
         sp.set_color(INK); sp.set_linewidth(1.6)
-    ax.text(0.02, 0.04, "small sample, single split - not a long-run 80% guarantee",
+    ax.text(0.02, 0.04, L("표본이 작고 분할도 한 번입니다 — 장기 80% 보장이 아닙니다",
+                          "small sample, single split - not a long-run 80% guarantee"),
             transform=ax.transAxes, fontsize=13, color=MUTED)
     fig.tight_layout()
     save1280(fig, OUT, "intervals")

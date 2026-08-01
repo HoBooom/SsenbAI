@@ -2,6 +2,26 @@
   "schema_version": "notebook.v1",
   "cells": [
     {
+      "id": "nb-rules-and-decision-path-situation",
+      "type": "markdown",
+      "source": "## 8.1 실습 — 규칙을 읽고 한 건의 경로를 따라갑니다\n\n### 상황 — \"이 사람이 왜 1순위입니까\"에 답해야 합니다\n\n다음 주 캠페인의 전화 명단을 모델이 뽑았습니다. 영업 담당자가 맨 위 고객을 손가락으로 짚으며 묻습니다 — **\"이 사람이 왜 1순위입니까.\"** 지금 백오피스가 보여 주는 것은 점수 `0.83` 하나뿐이고, 담당자는 그 숫자로 고객에게 아무 말도 할 수 없습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 사전 접촉 대상 명단 · 8행짜리 교육용 fixture |\n| 열 | `age`(수치) · `prior`(과거 접촉 횟수) · `balance`(잔액) |\n| 라벨 | `0` 미접촉 권장 / `1` 접촉 권장 |\n| 쓸 수 없는 열 | `duration`(통화 시간) — 통화가 끝나야 아는 값이라 명단 작성 시점에 없습니다 |\n| 소비처 | 백오피스 명단 화면 + 주간 심의 자료. 둘 다 \"왜\"를 문장으로 요구합니다 |\n\n**요청** — \"점수 옆에 **모델이 실제로 물어본 질문**을 그대로 붙여 주세요. 그리고 특정 고객 한 명을 지목했을 때 **그 사람이 어느 질문들을 지나 여기까지 왔는지** 뽑을 수 있어야 합니다. 지난번 심의에서 '모델이 그렇게 말했습니다' 말고는 설명이 없어 자료가 반려됐습니다.\"\n\n명단 전체의 규칙과 한 건의 경로는 **다른 산출물**입니다. 이 절은 그 둘을 각각 만듭니다."
+    },
+    {
+      "id": "nb-rules-and-decision-path-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n먼저 질문을 바꿔 놓습니다. 담당자가 물은 것은 \"왜 1순위인가\"였지만, 우리가 실제로 정해야 하는 것은 **설명을 어디서 만들 것인가**입니다 — 판정을 만든 계산에서 꺼낼 것인가, 판정 옆에 따로 지을 것인가. 설명 문장의 품질은 나중에 다듬을 수 있지만 출처를 잘못 잡으면 설명과 판정이 영영 다른 것을 말합니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 담당자가 규칙표를 직접 작성합니다 | **부분적으로만 맞습니다.** 설명 가능성만 놓고 보면 이쪽이 최고입니다 — 사람이 쓴 문장이니까요. 대신 그 표가 모델이 한 계산과 같다는 보장이 없습니다. 둘이 어긋나는 순간 설명이 아니라 알리바이가 됩니다 |\n| ② 로지스틱 회귀의 계수를 설명으로 씁니다 | 학습이 빠르고 7장에서 이미 검증한 경로라 오늘 안에 붙일 수 있습니다. 대신 계수는 전역 기울기 하나라 \"이 고객\"의 문장이 나오지 않고, 단위가 log-odds라 그대로 읽으면 \"잔액이 위험을 0.7 올린다\" 같은 문장이 됩니다 |\n| ③ 부스팅 모델을 쓰고 사후 설명 도구를 붙입니다 | 점수는 대개 이쪽이 높습니다. 대신 심의 자료에 오르는 것이 판정이 아니라 **근사 설명**이 되고, 그 도구까지 함께 심의 대상이 됩니다 |\n| ④ 결정트리 + decision path | 규칙 텍스트가 곧 모델이고 경로가 곧 계산이라, 설명과 판정 사이에 번역 단계가 없습니다. 대신 성능을 내려놓고, 데이터가 조금만 바뀌어도 규칙 문장이 통째로 달라집니다(8.4에서 숫자로 봅니다) |\n\n**④를 고릅니다.** 이번에 막아야 하는 것은 낮은 점수가 아니라 **설명과 판정이 갈리는 것**이기 때문입니다. ①은 두 산출물을 처음부터 둘로 만들고, ②는 문장의 단위를 바꾸고, ③은 사이에 도구 하나를 더 끼웁니다. ④가 치르는 값인 \"규칙이 흔들린다\"는 실제 손해이지만, 그 손해는 재학습할 때마다 눈에 보입니다.\n\n①을 들러리로 세우지 않겠습니다. 규칙이 **이미 업무로 확정돼 있다면** 모델을 쓸 이유가 없습니다. 트리를 고르는 근거는 \"규칙을 아직 모른다 + 그런데 규칙 형태로 설명해야 한다\"는 두 조건이 동시에 걸릴 때입니다. 조건 하나가 빠지면 답도 바뀝니다.\n\n한 가지는 미리 선을 그어 둡니다. **경로는 계산 순서이지 원인이 아닙니다.** `balance`를 먼저 물었다는 사실은 잔액이 전환을 일으켰다는 뜻이 아닙니다. 이 문장은 8.6의 심의에서 다시 쓰게 됩니다."
+    },
+    {
+      "id": "nb-rules-and-decision-path-structure",
+      "type": "markdown",
+      "source": "### 구조 — 규칙 텍스트와 경로가 각각 어디에 앉는가\n\n산출물이 모델 파일 하나가 아닙니다. **규칙 텍스트**·**행별 경로 로그**·**둘을 이어 주는 버전 표식** 셋입니다.\n\n```text\nproject/\n├─ src/\n│   ├─ train.py                   # DecisionTreeClassifier fit\n│   ├─ explain.py                 # export_text -> 규칙 텍스트\n│   └─ serve.py                   # predict + decision_path 를 함께 남깁니다\n├─ artifacts/2026-07-31/\n│   ├─ model.joblib\n│   ├─ rules.txt                  # export_text 결과. 심의 자료의 원본입니다\n│   └─ feature_names.json         # 규칙 텍스트가 쓰는 이름의 정본\n├─ logs/serving/\n│   └─ 2026-07-31.jsonl           # {request_id, model_version, path_rules, prediction}\n└─ docs/decisions/\n    └─ precontact-explanation.md  # 이 절이 남기는 작업 기록\n```\n\n한 건의 요청이 지나는 순서는 이렇습니다.\n\n```text\n요청 행 ──► predict ──► prediction\n        └─► decision_path ──► 방문 노드 [0, 2, 4]\n                              │\n                              └─► feature_names + tree_.threshold 로 문장화\n                                    \"balance <= 400 ? no\" / \"prior <= 0.5 ? no\"\n                                              ▼\n                                        서빙 로그에 문장으로 저장\n```\n\n마지막 화살표가 이 구조의 핵심입니다. **로그에 남기는 것은 `[0, 2, 4]`가 아니라 문장입니다.** 노드 번호는 모델 안에서만 뜻이 있고, 다음 재학습 때 같은 번호가 다른 질문에 붙습니다. 석 달 뒤 고객이 이의를 제기했을 때 복원해야 하는 것은 번호가 아니라 그때 그 질문입니다."
+    },
+    {
+      "id": "nb-rules-and-decision-path-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 무엇을 로그에 남길지부터 못 박습니다\n\n프롬프트는 새 결정이 아니라 위 ④를 옮겨 적은 것입니다. 그래서 **쓸 수 있는 열 · 규칙 텍스트의 이름 · 경로를 어떤 형태로 저장할지** 셋이 문면에 있어야 합니다. 이 셋을 비우면 도구는 거의 항상 노드 번호 배열을 그대로 로그에 넣는 코드를 씁니다.\n\n```text\n사전 접촉 우선순위 결정트리의 학습·설명 코드를 작성해 주세요.\n\n계약\n- 입력 열: age(int), prior(int), balance(int). duration 은 이 모델에 존재하지 않습니다.\n- 라벨: 1 = 접촉 권장\n- max_depth=2, random_state=42\n- 산출: rules.txt(규칙 텍스트) + 요청별 경로 로그\n\n요구\n- export_text 에 feature_names 를 반드시 넘깁니다.\n- decision_path 결과는 노드 번호가 아니라 \"feature 비교 문장\"으로 바꿔 로그에 남깁니다.\n- 로그 한 줄에 model_version 을 함께 적습니다.\n\n금지\n- 노드 번호 배열을 그대로 직렬화해 저장하지 않습니다.\n- 경로를 \"무엇 때문에 전환했다\"는 인과 문장으로 옮기지 않습니다.\n- duration 을 특징에 추가하지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n코드보다 오래 남는 결정이 이 절에 하나 있습니다 — **설명을 어디서 꺼내기로 했는가.** 석 달 뒤 이 저장소를 여는 사람(사람일 수도, 코딩 에이전트일 수도 있습니다)에게 남는 것은 `explain.py` 한 파일이고, 그 파일만 보면 규칙 텍스트를 로그 문장의 원본으로 삼는 편이 훨씬 자연스러워 보입니다. 그 되돌림을 막는 것이 `docs/decisions/precontact-explanation.md`입니다.\n\n```markdown\n# 사전 접촉 설명 산출물 — 2026-07-31\n\n## 상황\n- 표: 사전 접촉 명단 8행 · 열 age·prior·balance. duration 은 명단 작성 시점에 존재하지 않습니다.\n- 소비처 둘: 백오피스 명단 화면 · 주간 심의 자료. 둘 다 점수가 아니라 문장을 요구합니다.\n\n## 실험 과정\n1. max_depth=2, random_state=42 학습 → export_text(decimals=0) 로 규칙 텍스트\n2. 같은 트리를 plot_tree 로도 그려 대조 → 두 표기가 갈림(텍스트 prior <= 0 / 그림 prior <= 0.5)\n3. decision_path + apply 로 index 6 한 건의 경로를 문장으로 옮김 → visited [0, 2, 4], leaf 4\n\n## 후보에 있던 것\n담당자가 규칙표 직접 작성 / 로지스틱 계수를 설명으로 / 부스팅 + 사후 설명 도구 /\n결정트리 + decision_path\n\n## 고른 것과 그 이유\n- 결정트리 + decision_path. 규칙 텍스트가 곧 모델이라 설명과 판정 사이에 번역 단계가 없습니다.\n- 조건 둘이 동시에 걸릴 때만 유효한 선택입니다 — 규칙을 아직 모른다 + 규칙 형태로 설명해야 한다.\n  업무가 이미 아는 경계가 있다면 그 경계가 낫습니다.\n- 치르는 값: 성능, 그리고 규칙 문장의 안정성(8.4에서 숫자로 봅니다).\n\n## 고르지 않은 것과 하지 말아야 할 것\n- duration 을 특징에 넣지 않습니다. 점수는 오르지만 명단을 만드는 시점에 그 값이 없습니다.\n- 경로를 노드 번호 배열로 로그에 남기지 않습니다. [0, 2, 4]는 재학습 뒤에도 그대로 저장되고,\n  오류 없이 다른 질문을 가리킵니다.\n- **로그에 적을 임계값은 규칙 텍스트가 아니라 tree_.threshold 에서 읽습니다.** 이 트리의\n  내부 노드 두 값은 [400.0, 0.5] 이고, export_text(decimals=0) 의 prior <= 0 은 반올림 산물입니다.\n  보는 자리는 반올림해도 되지만 고객 대응 로그에 남는 문장은 반올림하지 않습니다(:g 로 찍습니다).\n- 경로를 인과 문장(\"balance 가 높아서 접촉 대상\")으로 옮기지 않습니다. 경로는 계산 순서입니다.\n```\n\n무게는 마지막 항목에 실려 있습니다. 위 넷 중 셋은 프롬프트의 금지 줄과 같은 말이지만, **임계값을 어디서 읽는가**는 프롬프트에 적기 애매한 종류입니다 — 문장을 예쁘게 만들려고 `:g`를 `:.0f`로 바꾸는 수정은 악의 없이 들어오고 리뷰에서도 통과합니다. 그때 이 세 줄이 저장소에 있는 것과 없는 것이 다릅니다.\n\n한 가지는 이 문서가 대신하지 못합니다. **경로 문장이 고객에게 읽어 줄 만한 문장인지**는 적어 둔다고 정해지지 않습니다. 그 판정은 8.6의 심의로 넘어갑니다.\n\n**아래 셀** — 8행 fixture로 `max_depth=2` 트리를 학습해 `export_text` 규칙 텍스트를 찍고, 같은 트리를 `plot_tree` 그림으로도 냅니다. 텍스트 쪽은 `decimals=0`이라 임계값이 정수로 접힙니다."
+    },
+    {
       "id": "ml-06-01-tree-text",
       "type": "code",
       "intentional_error": false,
@@ -12,37 +32,52 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.tree import DecisionTreeClassifier, export_text\n\nX = pd.DataFrame({\"age\": [25,35,45,55,30,40,50,60], \"prior\": [0,0,1,1,2,2,3,3], \"balance\": [100,900,200,1200,300,1500,500,1800]})\ny = np.array([0,0,0,1,0,1,1,1])\nmodel = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\nprint(export_text(model, feature_names=list(X.columns), decimals=0).strip())",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom sklearn.tree import DecisionTreeClassifier, export_text, plot_tree\n\n# 사전 접촉 대상 8건입니다. 통화가 끝나야 알 수 있는 duration은 처음부터 넣지 않습니다.\nX = pd.DataFrame({\n    \"age\": [25, 35, 45, 55, 30, 40, 50, 60],\n    \"prior\": [0, 0, 1, 1, 2, 2, 3, 3],\n    \"balance\": [100, 900, 200, 1200, 300, 1500, 500, 1800],\n})\ny = np.array([0, 0, 0, 1, 0, 1, 1, 1])\n\n# 심의 자리에서 소리 내어 읽을 트리라 깊이를 2로 묶습니다.\n# random_state는 이득이 동률인 후보들 사이에서 같은 선택을 재현하기 위한 것입니다.\nmodel = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\n\n# feature_names를 넘겨야 규칙이 feature_2가 아니라 balance로 나옵니다.\nrules = export_text(model, feature_names=list(X.columns), decimals=0)\nprint(rules.strip())\n\n# 텍스트 규칙과 같은 트리를 그림으로도 냅니다 — 심의 자료에는 둘 다 들어갑니다.\nfig, ax = plt.subplots(figsize=(7.6, 4.2))\nplot_tree(model, feature_names=list(X.columns), class_names=[\"skip\", \"call\"],\n          filled=True, rounded=True, fontsize=8, ax=ax)\nplt.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "X = pd.DataFrame({\"age\": [25,35,45,55,30,40,50,60], \"prior\": [0,0,1,1,2,2,3,3], \"balance\": [100,900,200,1200,300,1500,500,1800]})\ny = np.array([0,0,0,1,0,1,1,1])"
+                  "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)"
-                },
-                {
-                  "id": "s3",
-                  "answer": "print(export_text(model, feature_names=list(X.columns), decimals=0).strip())"
+                  "answer": "rules = export_text(model, feature_names=list(X.columns), decimals=0)\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "X = pd.DataFrame({\"age\": [25,35,45,55,30,40,50,60], \"prior\": [0,0,1,1,2,2,3,3], \"balance\": [100,900,200,1200,300,1500,500,1800]})\ny = np.array([0,0,0,1,0,1,1,1])",
-                  "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)",
-                  "print(export_text(model, feature_names=list(X.columns), decimals=0).strip())"
+                  "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\n",
+                  "rules = export_text(model, feature_names=list(X.columns), decimals=0)\n"
                 ]
               },
-              "static_output": "|--- balance <= 400\n|   |--- class: 0\n|--- balance >  400\n|   |--- prior <= 0\n|   |   |--- class: 0\n|   |--- prior >  0\n|   |   |--- class: 1",
+              "static_output": "|--- balance <= 400\n|   |--- class: 0\n|--- balance >  400\n|   |--- prior <= 0\n|   |   |--- class: 0\n|   |--- prior >  0\n|   |   |--- class: 1\n[matplotlib figure] 루트 상자에 balance <= 400.0 · gini = 0.5 · samples = 8이 적힌 깊이 2 트리입니다. 오른쪽 자식은 prior <= 0.5를 묻고, 잎 넷 중 셋은 gini = 0.0으로 한 클래스만 담고 있습니다. 텍스트 출력의 prior <= 0과 달리 그림에는 prior <= 0.5로 표시됩니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "|--- balance <= 400\n|   |--- class: 0\n|--- balance >  400\n|   |--- prior <= 0\n|   |   |--- class: 0\n|   |--- prior >  0\n|   |   |--- class: 1\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-06-01-tree-text/sklearn-1.webp",
+                  "alt": "사전 접촉 fixture로 학습한 깊이 2 결정트리 그림입니다. 루트는 balance <= 400.0을 묻고 오른쪽 자식은 prior <= 0.5를 물으며, 각 상자에 gini·samples·value·class가 적혀 있습니다.",
+                  "width": 1520,
+                  "height": 840,
+                  "source": "src/ml-06-01-tree-text.py",
+                  "caption": "규칙 텍스트와 같은 트리입니다. 그림은 prior <= 0.5, 텍스트는 prior <= 0 — decimals=0이 만든 차이입니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "feature_names를 주면 임계 규칙이 사람이 읽을 수 있는 이름으로 나옵니다."
+                "feature_names를 넘겨야 규칙이 feature_2가 아니라 balance로 나옵니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-rules-and-decision-path-bridge",
+      "type": "markdown",
+      "source": "### 이제 명단 전체가 아니라 한 사람을 봅니다\n\n위 셀은 요청의 앞쪽 절반을 끝냈습니다 — 루트가 `balance <= 400`이고, 그 오른쪽에서 `prior`를 한 번 더 묻는다는 사실이 텍스트와 그림 양쪽에 나왔습니다. 잎 넷 중 셋은 `gini = 0.0`이라 여덟 건짜리 표에서는 규칙이 아주 깔끔하게 갈립니다.\n\n그런데 담당자가 물은 것은 트리 전체가 아니라 **명단 맨 위 한 사람**이었습니다. 규칙 텍스트를 아무리 잘 읽어도 \"이 고객이 그중 어느 줄에 해당하는가\"는 사람이 손으로 짚어야 합니다. 그 손짚기를 코드로 옮기는 것이 `decision_path`입니다.\n\n다음 셀은 **같은 8행 fixture에 같은 설정으로 학습한 같은 트리**입니다. 새 데이터가 아니니 위의 규칙을 그대로 들고 내려가면 됩니다. 바뀌는 것은 보는 단위 하나입니다 — 트리에서 행으로.\n\n**아래 셀** — 같은 8행 fixture·같은 설정으로 학습한 트리에서 `decision_path`로 index 6 한 건이 지나온 노드 목록과 `apply`가 돌려주는 도착 잎을 찍고, 마지막 두 줄에서 그 노드들을 임계값이 든 비교 문장으로 옮깁니다."
     },
     {
       "id": "ml-06-01-path",
@@ -55,37 +90,94 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.tree import DecisionTreeClassifier\n\nX = pd.DataFrame({\"age\": [25,35,45,55,30,40,50,60], \"prior\": [0,0,1,1,2,2,3,3], \"balance\": [100,900,200,1200,300,1500,500,1800]})\ny = np.array([0,0,0,1,0,1,1,1])\nmodel = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\nrow = X.iloc[[6]]\nprint(\"prediction\", int(model.predict(row)[0]))\nprint(\"nodes\", model.decision_path(row).indices.tolist())\nprint(\"leaf\", int(model.apply(row)[0]))",
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 앞 셀과 완전히 같은 fixture·같은 설정입니다. 트리도 같은 트리입니다.\nX = pd.DataFrame({\n    \"age\": [25, 35, 45, 55, 30, 40, 50, 60],\n    \"prior\": [0, 0, 1, 1, 2, 2, 3, 3],\n    \"balance\": [100, 900, 200, 1200, 300, 1500, 500, 1800],\n})\ny = np.array([0, 0, 0, 1, 0, 1, 1, 1])\nmodel = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\n\n# 담당자가 손가락으로 가리킨 그 한 건입니다.\nrow = X.iloc[[6]]\n\n# decision_path는 방문한 노드 전부를, apply는 도착한 잎 하나를 돌려줍니다.\nvisited = model.decision_path(row).indices.tolist()\nleaf = int(model.apply(row)[0])\n\nprint(\"row\", row.to_dict(\"records\")[0])\nprint(\"prediction\", int(model.predict(row)[0]))\nprint(\"visited\", visited)\nprint(\"leaf\", leaf)\n\n# 노드 ID는 재학습하면 다른 규칙에 붙습니다. 로그에 남길 것은 ID가 아니라 아래 문장입니다.\n# 임계값은 반올림하지 않습니다 — 0.5를 0으로 찍으면 모델에 없는 규칙이 로그에 남습니다.\nfeature, threshold = model.tree_.feature, model.tree_.threshold\nfor node in visited[:-1]:\n    name = X.columns[feature[node]]\n    answer = \"yes\" if row.iloc[0][name] <= threshold[node] else \"no\"\n    print(f\"node {node} | {name} <= {threshold[node]:g} ? | {answer}\")\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "X = pd.DataFrame({\"age\": [25,35,45,55,30,40,50,60], \"prior\": [0,0,1,1,2,2,3,3], \"balance\": [100,900,200,1200,300,1500,500,1800]})\ny = np.array([0,0,0,1,0,1,1,1])\nmodel = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)"
+                  "answer": "visited = model.decision_path(row).indices.tolist()\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "row = X.iloc[[6]]"
-                },
-                {
-                  "id": "s3",
-                  "answer": "print(\"prediction\", int(model.predict(row)[0]))\nprint(\"nodes\", model.decision_path(row).indices.tolist())\nprint(\"leaf\", int(model.apply(row)[0]))"
+                  "answer": "leaf = int(model.apply(row)[0])\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "X = pd.DataFrame({\"age\": [25,35,45,55,30,40,50,60], \"prior\": [0,0,1,1,2,2,3,3], \"balance\": [100,900,200,1200,300,1500,500,1800]})\ny = np.array([0,0,0,1,0,1,1,1])\nmodel = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)",
-                  "row = X.iloc[[6]]",
-                  "print(\"prediction\", int(model.predict(row)[0]))\nprint(\"nodes\", model.decision_path(row).indices.tolist())\nprint(\"leaf\", int(model.apply(row)[0]))"
+                  "visited = model.decision_path(row).indices.tolist()\n",
+                  "leaf = int(model.apply(row)[0])\n"
                 ]
               },
-              "static_output": "prediction 1\nnodes [0, 2, 4]\nleaf 4",
+              "static_output": "row {'age': 50, 'prior': 3, 'balance': 500}\nprediction 1\nvisited [0, 2, 4]\nleaf 4\nnode 0 | balance <= 400 ? | no\nnode 2 | prior <= 0.5 ? | no",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "row {'age': 50, 'prior': 3, 'balance': 500}\nprediction 1\nvisited [0, 2, 4]\nleaf 4\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "node",
+                    "질문",
+                    "답"
+                  ],
+                  "rows": [
+                    [
+                      "0",
+                      "balance <= 400 ?",
+                      "no"
+                    ],
+                    [
+                      "2",
+                      "prior <= 0.5 ?",
+                      "no"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "object",
+                    "object"
+                  ],
+                  "caption": "로그에 남길 것은 왼쪽 번호가 아니라 가운데 문장입니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "decision_path는 방문 노드, apply는 도착 잎을 냅니다."
+                "decision_path는 방문 노드 전부를, apply는 도착한 잎 하나를 돌려줍니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-rules-and-decision-path-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**위험이 몰려 있는 곳은 임계값이 문자열이 되는 세 줄입니다.**\n\n- `rules = export_text(model, feature_names=list(X.columns), decimals=0)` — 인자 둘을 따로 봅니다. `feature_names`가 빠지면 규칙이 `feature_2`가 되어 심의에서 아무도 읽지 못하고, `decimals=0`은 임계값을 정수로 접습니다. 이 셀에서는 접히는 쪽을 일부러 남겨 두었습니다.\n- `answer = \"yes\" if row.iloc[0][name] <= threshold[node] else \"no\"` — 비교의 오른쪽이 **접히지 않은 `threshold[node]`**인지 봅니다. 문장을 예쁘게 만들려고 이 자리에 반올림한 값을 넣는 수정이 가장 흔하고, 그러면 문장과 판정이 서로 다른 경계를 쓰게 됩니다.\n- `print(f\"node {node} | {name} <= {threshold[node]:g} ? | {answer}\")` — `:g`가 `:.0f`로 바뀌면 고객 대응 로그에 **모델이 갖지 않은 규칙**이 남습니다.\n\n**출력에서는 한 화면에 임계값 표기가 셋 있습니다.** 첫 셀 텍스트의 `prior <= 0`, 같은 셀 그림의 `prior <= 0.5`, 둘째 셀의 `node 2 | prior <= 0.5`. 셋 다 정상 출력이고 오류도 경고도 없습니다. **믿을 것은 `tree_.threshold`에서 그대로 나온 쪽 — `0.5`입니다.** 판정 방법은 눈이 아니라 출처입니다. 어느 값이 반올림을 한 번 거쳤는지를 코드에서 되짚어 고르는 것이고, 한 화면에 두 표기가 있을 때 무엇을 믿을지가 정확히 이 절이 가르치는 읽는 법입니다.\n\n**잘 끝났음을 말해 주는 값은 `visited [0, 2, 4]`와 `leaf 4`가 맞물리는 자리입니다.** `visited`의 마지막 원소와 `leaf`가 같은 `4`라는 것은 경로가 잎에서 끝났다는 뜻입니다. 여기가 어긋나면 — 예를 들어 `leaf`가 `visited`에 없는 번호라면 — 두 호출이 서로 다른 모델을 보고 있다는 신호입니다.\n\n그 다음은 손으로 재현할 수 있는 유일한 지점입니다. `row {'age': 50, 'prior': 3, 'balance': 500}`에서 `balance 500`은 `400`보다 크니 첫 줄이 `no`, `prior 3`은 `0.5`보다 크니 둘째 줄도 `no`. 두 `no`가 표의 값과 직접 맞아떨어집니다. 그렇게 오른쪽으로 두 번 간 결과가 `prediction 1`이고, 첫 셀 규칙 텍스트에서 `balance > 400` 아래 `prior > 0`의 `class: 1` 줄이 같은 잎입니다. **텍스트·경로·예측 셋이 같은 잎을 가리키는지**가 이 셀의 완료 조건입니다.\n\n이 절에는 조정할 하이퍼파라미터가 없습니다. `max_depth=2`를 풀어 봐도(`3`·`None`) 이 8행에서는 트리가 같은 깊이·같은 잎 3개에서 그대로 멈추고 규칙 텍스트가 한 글자도 달라지지 않으며, `1`로 낮추면 `prior` 질문이 통째로 사라져 이 절이 보려던 두 번째 분기가 없어집니다. 결과를 움직이는 값이 아니라 심의에서 소리 내어 읽으려고 적어 둔 설정입니다."
+    },
+    {
+      "id": "nb-rules-and-decision-path-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| `feature_names` 생략 | `export_text(model)` | 규칙이 `feature_2 <= 400.00`으로 나옵니다. 심의 자리에서 아무도 읽지 못합니다 |\n| 노드 번호를 설명으로 저장 | `log[\"path\"] = model.decision_path(row).indices.tolist()` | 재학습 뒤에도 `[0, 2, 4]`는 그대로 저장됩니다. **오류가 없고**, 다른 질문을 가리킬 뿐입니다 |\n| `decimals`로 임계값을 줄임 | `export_text(model, feature_names=cols, decimals=0)` | 위 셀에서 텍스트는 `prior <= 0`, 같은 셀의 그림은 `prior <= 0.5`입니다. **한 셀 안에서 두 출력이 다른 규칙을 말합니다** |\n| 잎 비율을 확률로 보고 | `f\"{model.predict_proba(row)[0, 1]:.0%} 확률로 전환\"` | 4건짜리 잎의 `1.00`이 \"100% 확실\"로 읽힙니다. 실제로는 표본 4개의 비율입니다 |\n| 경로를 인과 문장으로 옮김 | `f\"balance가 높아서 접촉 대상이 되었습니다\"` | 정책 문구가 원인 주장이 됩니다. 경로가 말하는 것은 순서뿐입니다 |\n| 통화 후 열을 넣음 | `X[\"duration\"] = calls[\"duration\"]` | 점수가 크게 오릅니다. 명단을 만드는 시점에는 그 열이 존재하지 않습니다 |\n\n세 번째는 위 셀에서 실제로 눈으로 확인할 수 있습니다. 텍스트와 그림이 어긋나 있는데 **둘 다 정상 출력**입니다. 이 어긋남이 정책 문구로 넘어가면 어떤 일이 벌어지는지는 8.6에서 숫자로 다시 봅니다."
+    },
+    {
+      "id": "nb-gini-entropy-splits-situation",
+      "type": "markdown",
+      "source": "## 8.2 실습 — 임계값이 어디서 나온 숫자인지 답합니다\n\n### 상황 — \"이 경계는 누가 정했습니까\"\n\n8.1의 규칙 텍스트를 심의에 올렸더니 첫 질문이 이것이었습니다. **\"`balance <= …`라는데, 그 숫자는 누가 정했습니까.\"** 아무도 정하지 않았습니다. 학습이 골랐습니다. 그런데 \"학습이 골랐습니다\"는 심의에서 통하는 답이 아닙니다.\n\n이번에는 8.1의 8행 대신 **후보가 충분히 나오도록 12건으로 늘린 표**를 씁니다. 열도 `balance` 하나로 줄였습니다 — 임계값 선택 하나만 남기기 위해서입니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | `balance` 오름차순으로 정렬한 12건 |\n| 열 | `balance` 하나 — 원인을 한 곳으로 좁히려고 일부러 최소로 줄였습니다 |\n| 라벨 | `0` 여섯 · `1` 여섯 — 분기 전 parent Gini가 정확히 `0.500`입니다 |\n| 후보 임계값 | 정렬된 이웃 값의 중간점 11개 |\n| 소비처 | 심의 자료 한 장 — \"후보를 어떻게 비교했는가\"를 보여야 합니다 |\n\n**요청** — \"임계값 하나를 고른 **근거를 표로** 주세요. 후보가 몇 개였고, 각 후보의 점수가 얼마였고, 왜 그중 하나가 뽑혔는지가 한 화면에 있어야 합니다.\"\n\n이 절의 코드는 sklearn이 내부에서 하는 스캔을 손으로 다시 하는 것입니다. 결과를 얻으려는 것이 아니라 **근거를 보이려는** 것입니다."
+    },
+    {
+      "id": "nb-gini-entropy-splits-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n심의에서 나온 질문은 \"그 숫자는 누가 정했습니까\"였습니다. 그래서 답해야 하는 것은 임계값 하나가 아니라 **후보를 어떻게 만들고 무엇으로 줄을 세웠는가**입니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 업무 감각으로 임계를 정합니다 (예: 잔액 100만 원) | **부분적으로만 맞습니다.** 업무가 이미 아는 경계가 있다면 그 경계가 낫습니다 — 설명도 필요 없고 데이터가 바뀌어도 흔들리지 않습니다. 대신 그것은 모델이 아니라 규칙이고, 이번 요청은 \"경계가 어디인지 모른다\"에서 출발했습니다 |\n| ② 각 후보에서 정확도를 재서 가장 높은 것을 고릅니다 | 눈금이 업무가 아는 단위라 심의에서 설명이 쉽습니다. 대신 정확도는 계단 함수라 서로 다른 후보가 같은 값으로 자주 묶이고, 그러면 \"왜 이것을 골랐는가\"에 다시 답할 수 없습니다 |\n| ③ 균등 구간으로 미리 잘라 두고 그 경계만 씁니다 | 후보 수가 데이터 크기와 무관해져 큰 표에서 계산이 빨라집니다. 대신 경계가 데이터와 무관한 자리에 고정되어, 12건짜리 표에서는 정답 경계가 구간 안쪽에 숨습니다 |\n| ④ 자식 크기로 가중한 불순도 | 후보마다 연속적인 점수가 나와 순서가 생기고, 자식이 몇 건인지가 점수에 그대로 반영됩니다. 대신 나온 숫자가 업무 단위가 아니라 **후보끼리 견줄 때만 뜻이 있습니다** |\n\n**④를 고릅니다.** 요청이 \"후보를 어떻게 비교했는가를 한 화면에\"였으므로 필요한 것은 최고 점수 하나가 아니라 **줄 세우기**이고, ②는 그 줄을 자주 뭉갭니다. ③은 후보 자체를 데이터에서 떼어 놓습니다. ④가 치르는 값인 \"숫자가 업무 단위가 아니다\"는 실제 불편이라, 아래 셀은 점수만 찍지 않고 `gain`을 함께 찍어 **부모보다 얼마나 나아졌는가**를 같이 보이게 했습니다.\n\n**Gini와 entropy 중 무엇을 쓰느냐는 이 판단에 거의 영향이 없습니다.** 둘은 같은 모양의 곡선이고 최저점도 대개 같은 자리입니다. 실제로 갈리는 선택은 ①과 ④ 사이입니다 — 경계를 업무가 정하는가, 데이터가 정하는가. 아래 두 셀 중 뒤엣것이 그 \"거의 영향이 없다\"를 말이 아니라 출력으로 확인합니다."
+    },
+    {
+      "id": "nb-gini-entropy-splits-structure",
+      "type": "markdown",
+      "source": "### 구조 — 후보 스캔이 앉는 자리\n\n이 절의 산출물은 모델이 아니라 **심의 자료 한 장**입니다. 그래서 코드가 앉는 자리도 학습 경로가 아니라 리포트 경로입니다.\n\n```text\nproject/\n├─ src/\n│   ├─ train.py\n│   └─ report/\n│       └─ split_scan.py          # 후보 11개의 점수를 표와 그림으로 냅니다\n└─ reports/2026-07-31/\n    ├─ split_scan.csv             # cutoff · gini · entropy · gain\n    └─ split_scan.png\n```\n\n스캔 한 번의 계산 순서입니다.\n\n```text\n정렬된 balance ──► 이웃 중간점 11개 ──► 후보마다:\n                                          왼쪽 자식 불순도 × (왼쪽 건수 / 전체)\n                                        + 오른쪽 자식 불순도 × (오른쪽 건수 / 전체)\n                                          │\n                                          └─► parent - weighted = gain\n                                                    ▼\n                                              gain 최대 후보 = 이 노드의 질문\n```\n\n가운데 두 줄의 `× (건수 / 전체)`가 이 절 전체입니다. 이 곱이 없으면 **한 건짜리 완벽하게 순수한 자식**이 언제나 이깁니다 — 정렬된 표의 양 끝은 항상 순수하기 때문입니다."
+    },
+    {
+      "id": "nb-gini-entropy-splits-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 후보 정의와 가중 방식을 비우지 않습니다\n\n이 절의 프롬프트에서 비면 안 되는 두 칸은 **후보 정의**와 **가중 방식**입니다. 후보를 비우면 도구는 균등 구간을 쓰고, 가중을 비우면 자식 크기를 무시한 단순 평균을 씁니다. 둘 다 실행은 성공하고 표도 예쁘게 나옵니다.\n\n```text\n단일 수치 열의 분기 후보 스캔 코드를 작성해 주세요.\n\n- 후보: 정렬된 값의 이웃 중간점만. 균등 구간(linspace)을 쓰지 않습니다.\n- 점수: Gini 와 entropy 를 모두 계산하고, 자식은 건수 비율로 가중합니다.\n- gain = parent - weighted 를 함께 냅니다.\n\n요구\n- parent 불순도를 먼저 한 줄 출력합니다.\n- 후보 전부를 표로 출력합니다. 상위 몇 개만 자르지 않습니다.\n- 최저점이 여러 개면 그 사실이 표에서 보이게 둡니다.\n\n금지\n- 자식 불순도를 단순 평균하지 않습니다.\n- 정확도로 후보를 고르지 않습니다.\n- 최저점을 하나만 출력하고 나머지를 버리지 않습니다.\n```\n\n### 작업 기록은 이 단계에 만들지 않습니다\n\n이 스캔은 sklearn이 내부에서 하는 계산을 심의에 보이려고 **한 번 되짚는 자리**입니다. 다음 절부터 후보 스캔은 `DecisionTreeClassifier` 안으로 들어가고 우리 코드에는 `weighted_gini` 배열 자체가 남지 않습니다. 그리고 여기서 정할 것이라고는 후보를 어떻게 만드느냐 하나인데, 그 규칙은 아래 셀이 그대로 들고 있습니다 — `cutoffs = (balance[:-1] + balance[1:]) / 2.0` 한 줄이 \"정렬된 이웃 값의 중간점\"이고, 12건이므로 후보는 11개입니다. 코드가 이미 말하는 것을 `.md`로 한 번 더 적으면 두 곳이 갈리는 날 어느 쪽이 정본인지 아무도 모릅니다. 위 구조 그림에 `docs/` 경로가 없는 것은 빠뜨린 것이 아닙니다.\n\n동률을 놓치지 않는 일도 문서가 아니라 **표를 자르지 않는 것**으로 됩니다. 아래 셀이 후보 열한 줄을 전부 찍는 이유가 그것입니다.\n\n**아래 셀** — 12건 fixture에서 이웃 중간점 11개를 후보로 만들어 후보마다 가중 Gini·entropy·gain을 한 줄씩 찍고, 마지막에 최저점 하나를 고릅니다. 두 척도의 곡선도 함께 그려 최저점이 같은 자리인지 봅니다."
     },
     {
       "id": "ml-06-02-impurity",
@@ -98,37 +190,140 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\ny = np.array([0,0,0,1,1,1])\ndef impurity(a):\n    p = np.bincount(a, minlength=2) / len(a)\n    return 1 - (p*p).sum(), -sum(x*np.log2(x) for x in p if x)\n\nfor cutoff in (2,3,4):\n    left, right = y[:cutoff], y[cutoff:]\n    gini = len(left)/len(y)*impurity(left)[0] + len(right)/len(y)*impurity(right)[0]\n    entropy = len(left)/len(y)*impurity(left)[1] + len(right)/len(y)*impurity(right)[1]\n    print(cutoff, f\"gini={gini:.3f}\", f\"entropy={entropy:.3f}\")",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\n\n# balance 오름차순으로 정렬한 12건입니다. y는 접촉 성공 여부입니다.\nbalance = np.array([100, 150, 200, 300, 500, 700, 900, 1100, 1200, 1500, 1700, 1800])\ny = np.array([0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1])\n\n\ndef impurity(labels):\n    \"\"\"한 노드의 Gini와 entropy를 클래스 비율만으로 계산합니다.\"\"\"\n    p = np.bincount(labels, minlength=2) / len(labels)\n    gini = 1.0 - (p * p).sum()\n    entropy = -sum(x * np.log2(x) for x in p if x > 0)\n    return gini, entropy\n\n\n# 후보 임계값은 정렬된 이웃 값의 중간점입니다. 12건이면 후보는 11개뿐입니다.\ncutoffs = (balance[:-1] + balance[1:]) / 2.0\nparent_gini, parent_entropy = impurity(y)\nprint(f\"parent gini={parent_gini:.3f} entropy={parent_entropy:.3f}\")\n\nweighted_gini, weighted_entropy = [], []\nfor k in range(1, len(y)):\n    left, right = y[:k], y[k:]\n    # 자식은 크기로 가중합니다 — 한 건짜리 순수한 자식이 열한 건짜리 자식을 이기지 못하게 합니다.\n    w_left, w_right = len(left) / len(y), len(right) / len(y)\n    weighted_gini.append(w_left * impurity(left)[0] + w_right * impurity(right)[0])\n    weighted_entropy.append(w_left * impurity(left)[1] + w_right * impurity(right)[1])\n    print(f\"cutoff={cutoffs[k - 1]:>6.1f} gini={weighted_gini[-1]:.3f} \"\n          f\"entropy={weighted_entropy[-1]:.3f} gain={parent_gini - weighted_gini[-1]:.3f}\")\n\nbest = int(np.argmin(weighted_gini))\nprint(f\"best cutoff={cutoffs[best]:.1f} gain={parent_gini - weighted_gini[best]:.3f}\")\n\n# 표 열한 줄보다 곡선이 빠릅니다 — 두 척도의 최저점이 같은 자리인지 봅니다.\nfig, ax = plt.subplots(figsize=(6.8, 3.4))\nax.plot(cutoffs, weighted_gini, \"o-\", color=\"tab:blue\", label=\"weighted gini\")\nax.plot(cutoffs, weighted_entropy, \"s-\", color=\"tab:orange\", label=\"weighted entropy\")\nax.axvline(cutoffs[best], color=\"gray\", linewidth=0.8, linestyle=\"--\")\nax.set_xlabel(\"cutoff on balance\")\nax.set_ylabel(\"weighted child impurity\")\nax.set_ylim(0.0, 1.18)\nax.legend(loc=\"upper center\", ncol=2)\nplt.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "def impurity(a):\n    p = np.bincount(a, minlength=2) / len(a)\n    return 1 - (p*p).sum(), -sum(x*np.log2(x) for x in p if x)"
+                  "answer": "cutoffs = (balance[:-1] + balance[1:]) / 2.0\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "    left, right = y[:cutoff], y[cutoff:]"
-                },
-                {
-                  "id": "s3",
-                  "answer": "    gini = len(left)/len(y)*impurity(left)[0] + len(right)/len(y)*impurity(right)[0]\n    entropy = len(left)/len(y)*impurity(left)[1] + len(right)/len(y)*impurity(right)[1]\n    print(cutoff, f\"gini={gini:.3f}\", f\"entropy={entropy:.3f}\")"
+                  "answer": "    w_left, w_right = len(left) / len(y), len(right) / len(y)\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "def impurity(a):\n    p = np.bincount(a, minlength=2) / len(a)\n    return 1 - (p*p).sum(), -sum(x*np.log2(x) for x in p if x)",
-                  "    left, right = y[:cutoff], y[cutoff:]",
-                  "    gini = len(left)/len(y)*impurity(left)[0] + len(right)/len(y)*impurity(right)[0]\n    entropy = len(left)/len(y)*impurity(left)[1] + len(right)/len(y)*impurity(right)[1]\n    print(cutoff, f\"gini={gini:.3f}\", f\"entropy={entropy:.3f}\")"
+                  "cutoffs = (balance[:-1] + balance[1:]) / 2.0\n",
+                  "    w_left, w_right = len(left) / len(y), len(right) / len(y)\n"
                 ]
               },
-              "static_output": "2 gini=0.250 entropy=0.541\n3 gini=0.000 entropy=-0.000\n4 gini=0.250 entropy=0.541",
+              "static_output": "parent gini=0.500 entropy=1.000\ncutoff= 125.0 gini=0.455 entropy=0.911 gain=0.045\ncutoff= 175.0 gini=0.400 entropy=0.809 gain=0.100\ncutoff= 250.0 gini=0.333 entropy=0.689 gain=0.167\ncutoff= 400.0 gini=0.250 entropy=0.541 gain=0.250\ncutoff= 600.0 gini=0.143 entropy=0.345 gain=0.357\ncutoff= 800.0 gini=0.278 entropy=0.650 gain=0.222\ncutoff=1000.0 gini=0.143 entropy=0.345 gain=0.357\ncutoff=1150.0 gini=0.250 entropy=0.541 gain=0.250\ncutoff=1350.0 gini=0.333 entropy=0.689 gain=0.167\ncutoff=1600.0 gini=0.400 entropy=0.809 gain=0.100\ncutoff=1750.0 gini=0.455 entropy=0.911 gain=0.045\nbest cutoff=600.0 gain=0.357\n[matplotlib figure] 가로축이 balance cutoff, 세로축이 가중 자식 불순도인 꺾은선 둘입니다. 파란 원이 weighted gini, 주황 사각이 weighted entropy이며 두 곡선의 골짜기가 cutoff 600과 1000 두 자리에서 같은 높이로 내려앉습니다. 회색 점선이 600을 표시합니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "parent gini=0.500 entropy=1.000\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "cutoff",
+                    "weighted gini",
+                    "weighted entropy",
+                    "gini gain"
+                  ],
+                  "rows": [
+                    [
+                      "125.0",
+                      "0.455",
+                      "0.911",
+                      "0.045"
+                    ],
+                    [
+                      "175.0",
+                      "0.400",
+                      "0.809",
+                      "0.100"
+                    ],
+                    [
+                      "250.0",
+                      "0.333",
+                      "0.689",
+                      "0.167"
+                    ],
+                    [
+                      "400.0",
+                      "0.250",
+                      "0.541",
+                      "0.250"
+                    ],
+                    [
+                      "600.0",
+                      "0.143",
+                      "0.345",
+                      "0.357"
+                    ],
+                    [
+                      "800.0",
+                      "0.278",
+                      "0.650",
+                      "0.222"
+                    ],
+                    [
+                      "1000.0",
+                      "0.143",
+                      "0.345",
+                      "0.357"
+                    ],
+                    [
+                      "1150.0",
+                      "0.250",
+                      "0.541",
+                      "0.250"
+                    ],
+                    [
+                      "1350.0",
+                      "0.333",
+                      "0.689",
+                      "0.167"
+                    ],
+                    [
+                      "1600.0",
+                      "0.400",
+                      "0.809",
+                      "0.100"
+                    ],
+                    [
+                      "1750.0",
+                      "0.455",
+                      "0.911",
+                      "0.045"
+                    ]
+                  ],
+                  "dtypes": [
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "cutoff 600.0과 1000.0이 gini 0.143·gain 0.357로 정확히 동률입니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "best cutoff=600.0 gain=0.357\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-06-02-impurity/numpy-1.webp",
+                  "alt": "balance cutoff 11개에 대한 가중 자식 불순도 꺾은선 그림입니다. weighted gini와 weighted entropy 두 곡선이 cutoff 600과 1000에서 같은 높이의 골짜기를 만듭니다.",
+                  "width": 1360,
+                  "height": 680,
+                  "source": "src/ml-06-02-impurity.py",
+                  "caption": "골짜기가 하나가 아닙니다. cutoff 600과 1000이 정확히 같은 점수라 argmin이 앞의 것을 돌려줬을 뿐입니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "자식 크기 비율을 곱합니다."
+                "후보는 정렬된 이웃 값의 중간점이고, 자식은 건수 비율로 가중합니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-gini-entropy-splits-bridge",
+      "type": "markdown",
+      "source": "### 손으로 센 결과와 sklearn이 고른 결과를 맞춰 봅니다\n\n위 스캔에서 최저점은 `cutoff=600.0`, `gain=0.357`이었습니다. 그런데 표를 한 줄만 더 내려가 보면 `cutoff=1000.0`도 **정확히 같은 `gini=0.143`, 같은 `gain=0.357`**입니다. 그림에서도 골짜기가 두 개로 보입니다. 즉 이 데이터에서 최선의 질문은 **하나가 아니라 둘**이고, `np.argmin`이 앞의 것을 돌려줬을 뿐입니다.\n\n이 사실이 다음 셀의 주제입니다. 점수가 같은 후보들 사이에서 무엇이 결정을 내리는지, 그리고 `criterion`을 바꾸면 그 결정이 달라지는지를 봅니다.\n\n다음 셀은 **같은 12건을 그대로 씁니다.** 다만 손계산 대신 `DecisionTreeClassifier`에게 같은 스캔을 시키고, 마지막에는 `balance`를 그대로 복제한 열을 하나 더 붙여 동률을 인위적으로 만듭니다. 그래서 마지막 세 줄의 fixture는 열이 하나가 아니라 둘입니다.\n\n**아래 셀** — 같은 12건에 `criterion`만 `gini`/`entropy`로 바꿔 학습해 루트 임계값·잎 수·train 점수를 견주고, 이어서 `balance`를 그대로 복제한 열을 붙여 이득이 완전히 동률인 상황을 만든 뒤 seed를 셋 바꿔 가며 어느 열이 뽑히는지 찍습니다."
     },
     {
       "id": "ml-06-02-criterion",
@@ -141,37 +336,130 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.tree import DecisionTreeClassifier\n\nX = np.array([[0],[1],[2],[3],[4],[5]])\ny = np.array([0,0,0,1,1,1])\nfor criterion in (\"gini\", \"entropy\"):\n    model = DecisionTreeClassifier(criterion=criterion, max_depth=1, random_state=42).fit(X, y)\n    print(criterion, f\"threshold={model.tree_.threshold[0]:.1f}\", f\"nodes={model.tree_.node_count}\", model.predict([[1.5],[4.5]]).tolist())",
+              "full_solution": "import numpy as np\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 앞 셀과 같은 12건입니다. 이번에는 손계산 대신 sklearn이 같은 스캔을 하게 둡니다.\nbalance = np.array([100, 150, 200, 300, 500, 700, 900, 1100, 1200, 1500, 1700, 1800]).reshape(-1, 1)\ny = np.array([0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1])\n\nfor criterion in (\"gini\", \"entropy\"):\n    # 바꾸는 것은 criterion 하나뿐입니다. 나머지는 전부 고정합니다.\n    model = DecisionTreeClassifier(criterion=criterion, max_depth=2, random_state=42).fit(balance, y)\n    print(f\"{criterion:<8} root={model.tree_.threshold[0]:.1f} \"\n          f\"leaves={model.get_n_leaves()} train={model.score(balance, y):.3f}\")\n\n# balance를 그대로 복제한 열을 하나 더 붙입니다 — 두 열의 이득이 완전히 동률입니다.\ntied = np.hstack([balance, balance])\nfor seed in (0, 1, 2):\n    model = DecisionTreeClassifier(max_depth=1, random_state=seed).fit(tied, y)\n    print(f\"seed={seed} feature={model.tree_.feature[0]} threshold={model.tree_.threshold[0]:.1f} \"\n          f\"train={model.score(tied, y):.3f}\")\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "X = np.array([[0],[1],[2],[3],[4],[5]])\ny = np.array([0,0,0,1,1,1])"
+                  "answer": "    model = DecisionTreeClassifier(criterion=criterion, max_depth=2, random_state=42).fit(balance, y)\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "    model = DecisionTreeClassifier(criterion=criterion, max_depth=1, random_state=42).fit(X, y)"
-                },
-                {
-                  "id": "s3",
-                  "answer": "    print(criterion, f\"threshold={model.tree_.threshold[0]:.1f}\", f\"nodes={model.tree_.node_count}\", model.predict([[1.5],[4.5]]).tolist())"
+                  "answer": "tied = np.hstack([balance, balance])\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "X = np.array([[0],[1],[2],[3],[4],[5]])\ny = np.array([0,0,0,1,1,1])",
-                  "    model = DecisionTreeClassifier(criterion=criterion, max_depth=1, random_state=42).fit(X, y)",
-                  "    print(criterion, f\"threshold={model.tree_.threshold[0]:.1f}\", f\"nodes={model.tree_.node_count}\", model.predict([[1.5],[4.5]]).tolist())"
+                  "    model = DecisionTreeClassifier(criterion=criterion, max_depth=2, random_state=42).fit(balance, y)\n",
+                  "tied = np.hstack([balance, balance])\n"
                 ]
               },
-              "static_output": "gini threshold=2.5 nodes=3 [0, 1]\nentropy threshold=2.5 nodes=3 [0, 1]",
+              "static_output": "gini     root=600.0 leaves=3 train=0.917\nentropy  root=600.0 leaves=3 train=0.917\nseed=0 feature=1 threshold=600.0 train=0.917\nseed=1 feature=1 threshold=600.0 train=0.917\nseed=2 feature=0 threshold=600.0 train=0.917",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "criterion",
+                    "root threshold",
+                    "leaves",
+                    "train"
+                  ],
+                  "rows": [
+                    [
+                      "gini",
+                      "600.0",
+                      "3",
+                      "0.917"
+                    ],
+                    [
+                      "entropy",
+                      "600.0",
+                      "3",
+                      "0.917"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "int64",
+                    "float64"
+                  ],
+                  "caption": "criterion을 바꿔도 같은 임계값·같은 크기·같은 점수입니다."
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "random_state",
+                    "chosen feature",
+                    "threshold",
+                    "train"
+                  ],
+                  "rows": [
+                    [
+                      "0",
+                      "1",
+                      "600.0",
+                      "0.917"
+                    ],
+                    [
+                      "1",
+                      "1",
+                      "600.0",
+                      "0.917"
+                    ],
+                    [
+                      "2",
+                      "0",
+                      "600.0",
+                      "0.917"
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "int64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "완전히 동률인 두 열에서는 seed가 어느 열을 고를지 정합니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "criterion만 바꿔 같은 분기를 얻습니다."
+                "criterion만 바꿔 같은 분기가 나오는지 보고, 동률은 열을 복제해 만듭니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-gini-entropy-splits-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**첫 셀에서 위험을 지는 줄은 후보를 만드는 줄과 가중을 거는 줄, 둘입니다.**\n\n- `cutoffs = (balance[:-1] + balance[1:]) / 2.0` — 이웃 중간점인지 봅니다. 여기에 `np.linspace(...)`가 들어가면 실행도 되고 표도 열한 줄로 나오는데, 정답 경계 `600`이 후보 목록에 아예 없을 수 있습니다.\n- `w_left, w_right = len(left) / len(y), len(right) / len(y)` — 이 두 값이 다음 줄의 곱셈에 그대로 쓰이는지 봅니다. 이 곱이 빠지고 단순 평균이 되면 **정렬된 표의 첫 후보가 언제나 최적으로 나옵니다.** 양 끝의 한 건짜리 자식은 항상 순수하기 때문입니다.\n- `p = np.bincount(labels, minlength=2) / len(labels)` — `minlength=2`가 지워지면 한 클래스만 남은 자식에서 배열 길이가 1이 되고, 뒤쪽 인덱싱이 오류 없이 어긋납니다.\n\n**출력에서 먼저 볼 값은 첫 줄의 `parent gini=0.500`입니다.** 라벨이 `0` 여섯 · `1` 여섯이므로 이 값은 정확히 `0.500`이어야 합니다. 이 한 줄이 어긋나면 아래 열한 줄의 `gain`은 전부 잘못된 기준에서 뺀 값이고, 그런데도 표는 똑같이 예쁘게 나옵니다.\n\n**그 다음은 세로로 읽습니다.** `cutoff=600.0`과 `cutoff=1000.0`이 `gini=0.143`·`gain=0.357`로 **소수 셋째 자리까지 같은 값**입니다. 마지막 줄의 `best cutoff=600.0`은 둘 중 나은 쪽이 아니라 `np.argmin`이 앞의 것을 돌려준 결과입니다. 이 동률을 표에 남겨 두는 것이 무엇을 지키는지는 아래 실수 표 마지막 줄에서 이어집니다.\n\n**둘째 셀에서 볼 줄은 `tied = np.hstack([balance, balance])`입니다.** 같은 배열을 두 번 쌓아 두 열의 이득을 완전한 동률로 만드는 자리이고, 이 줄이 없으면 뒤의 seed 실험은 아무것도 보여 주지 않습니다.\n\n**그 출력의 판정은 `feature` 열입니다.** `seed=0 feature=1` · `seed=1 feature=1` · `seed=2 feature=0` — seed 하나에서만 다른 열이 뽑힙니다. 그런데 `threshold`는 셋 다 `600.0`이고 `train`도 셋 다 `0.917`입니다. **갈리는 것은 경계가 아니라 어느 열이 그 경계를 갖느냐**이고, 점수만 보고 있으면 이 변화는 영영 보이지 않습니다. 규칙 텍스트를 심의 자료로 쓰는 이 챕터에서는 그 한 글자가 문서 전체를 바꿉니다.\n\n`gini root=600.0`과 `entropy root=600.0`이 같은 자리인 것도 함께 봅니다 — 위 셀에서 손으로 센 최저점과 sklearn이 고른 경계가 같습니다. 후보 판단에서 \"Gini냐 entropy냐는 거의 영향이 없다\"고 적었던 문장이 여기서 출력으로 확인됩니다.\n\n이 절의 `criterion`은 조정 대상처럼 보이지만 이미 둘째 셀이 끝까지 바꿔 본 값입니다. `gini`와 `entropy`가 같은 `root=600.0`·같은 `leaves=3`·같은 `train=0.917`을 냈고, **바꿔도 아무것도 움직이지 않는다는 것 자체가 이 셀의 답**입니다. 따로 조정 표를 만들 자리가 남아 있지 않습니다."
+    },
+    {
+      "id": "nb-gini-entropy-splits-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 자식을 단순 평균 | `(imp(left)[0] + imp(right)[0]) / 2` | 한 건짜리 순수한 자식이 항상 이깁니다. 정렬된 표의 첫 후보가 늘 최적으로 나옵니다 |\n| 후보를 균등 구간으로 생성 | `np.linspace(balance.min(), balance.max(), 20)` | 정답 경계가 구간 사이에 있으면 영영 후보에 오르지 않습니다 |\n| `bincount`에 `minlength` 생략 | `np.bincount(labels) / len(labels)` | 한 클래스만 있는 자식에서 배열 길이가 1이 되어 뒤쪽 인덱싱이 조용히 어긋납니다 |\n| `log2(0)` 방어 없음 | `-sum(p * np.log2(p))` | `RuntimeWarning: divide by zero` 뒤 순수한 노드의 entropy가 `nan`이 됩니다 |\n| 최저점을 하나로 단정 | `best = int(np.argmin(scores))` 뒤 곧바로 보고 | 위 표처럼 동률이 있어도 표에서 사라집니다. 재학습 때 다른 후보가 뽑혀도 원인을 못 찾습니다 |\n| gain을 절대 크기로 비교 | `if gain > 0.3: print(\"좋은 분기\")` | `gain`은 parent 불순도에 종속됩니다. 깊은 노드에서는 같은 기준이 무의미해집니다 |\n\n마지막에서 두 번째가 이 셀이 보여 주는 그 상황입니다. `argmin`은 오류를 내지 않고 앞의 것을 돌려줍니다. **동률을 발견하는 유일한 방법은 표를 자르지 않고 다 보는 것입니다.**\n\n동률을 표에 남겨 두는 것이 실제로 무엇을 지키는지도 적어 둡니다. 위 셀에서 동률인 후보는 `600.0`과 `1000.0` 둘입니다. 이 사실이 심의 자료에 함께 남아 있으면 다음 분기에 트리가 `1000` 쪽을 골라 규칙 문장이 통째로 바뀌어도 \"왜 갑자기\"가 아니라 **\"예고돼 있던 동률\"**이 됩니다. 최저점 한 줄만 보고했다면 같은 변화가 원인 불명의 사고로 올라옵니다."
+    },
+    {
+      "id": "nb-growth-depth-pruning-situation",
+      "type": "markdown",
+      "source": "## 8.3 실습 — train 1.000짜리 트리를 심의 가능한 크기로 줄입니다\n\n### 상황 — 학습 점수는 완벽한데 현장 성적이 없습니다\n\n첫 모델을 돌린 팀원이 보고합니다. **\"학습 정확도 1.000 나왔습니다.\"** 그런데 트리를 열어 보니 노드가 47개이고 깊이가 7입니다. 심의 자료에 넣을 수 없는 크기이고, 무엇보다 \"새 고객에게 얼마나 맞는가\"라는 질문에는 아직 아무 답도 없습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 240행 · 6열 합성 fixture(`make_classification`, `random_state=42`) |\n| 신호 | 실제로 정보가 있는 열은 3개, 나머지 3개는 소음입니다 |\n| 라벨 소음 | `flip_y=0.08` — 8% 정도는 라벨 자체가 뒤집혀 있습니다 |\n| 분할 | train 168 · test 72. 후보 비교는 train 안에서 5-fold 교차검증으로 합니다 |\n| 제약 | 심의에 올릴 트리는 사람이 한 화면에서 읽을 수 있어야 합니다 |\n\n**요청** — \"깊이를 얼마로 둘지, 가지를 얼마나 자를지를 **고른 근거와 함께** 주세요. 후보마다 크기와 점수를 나란히 볼 수 있어야 하고, **무엇으로 골랐는지가 코드에서 보여야** 합니다. 지난 프로젝트에서 test 점수를 보고 후보를 되돌리다가 배포 후 성적이 5%p 내려앉은 적이 있습니다.\"\n\n마지막 문장이 이 절의 제약입니다. **표에 test가 보이는 것과 test로 고르는 것은 다릅니다.** 이 절은 그 둘을 코드 구조로 갈라 둡니다."
+    },
+    {
+      "id": "nb-growth-depth-pruning-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n`train 1.000`을 고치는 방법은 하나가 아닙니다. 그리고 요청에 붙어 있던 \"test를 보고 되돌렸다가 5%p 내려앉았다\"는 문장이 후보를 하나 더 좁힙니다 — 이번에 정해야 하는 것은 값이 아니라 **그 값을 무엇으로 고르는가**입니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 데이터를 더 모읍니다 | **부분적으로만 맞습니다.** 240행은 확실히 적고, 표본이 늘면 깊은 트리도 덜 외웁니다. 대신 이번 fixture의 `flip_y=0.08`은 데이터를 늘려도 사라지지 않는 라벨 소음이고, 무엇보다 데이터가 도착할 때까지 이번 주 심의 자료가 없습니다 |\n| ② `max_depth`를 팀 관례로 3에 고정합니다 | 즉시 끝나고, 관례 값은 대체로 잘 맞습니다. 대신 근거가 남지 않아 다음 데이터에서 3이 틀렸을 때 아무도 그 사실을 모릅니다 |\n| ③ 앙상블로 바꿉니다 | 과적합만 놓고 보면 이쪽이 강하고 대개 점수도 높습니다. 대신 이 장의 산출물은 **사람이 읽는 규칙**이고, 100그루는 심의 자료가 되지 않습니다 |\n| ④ train 교차검증으로 고른 성장 제약 + cost-complexity pruning | 근거가 표로 남고 크기와 점수를 같은 화면에서 견줄 수 있습니다. 대신 후보마다 5-fold를 돌려 학습이 다섯 배로 늘고, 240행에서는 cv 점수 자체도 흔들립니다 |\n\n**④를 고릅니다.** 요청이 \"고른 근거와 함께\"였으므로 ②는 요청의 뒤 절반을 비웁니다. ①은 이번 주에 답이 나오지 않고, ③은 산출물의 성격을 바꿉니다. ④가 치르는 값인 \"학습이 다섯 배\"는 240행에서는 몇 초라 문제가 되지 않지만, 표가 커지면 이 비용이 먼저 걸립니다 — 그때는 후보 수를 줄이지 fold 수를 줄이지 않습니다.\n\n②를 버리는 이유를 한 번 더 적어 둡니다. 관례 값이 **틀렸다**는 뜻이 아닙니다. 버리는 이유는 **틀렸을 때 알 방법이 없다**는 것입니다. 후보 표 한 장이 하는 일이 정확히 그것입니다.\n\n③도 접어 두는 것이지 버리는 것이 아닙니다. 예측 성능이 목표가 되는 순간 ③이 정답이 되고, 그 자리는 이 장 다음에 옵니다."
+    },
+    {
+      "id": "nb-growth-depth-pruning-structure",
+      "type": "markdown",
+      "source": "### 구조 — 고르는 눈금과 보고하는 눈금을 코드로 갈라 둡니다\n\n이 절에서 폴더보다 먼저 정해야 하는 것은 **어느 숫자가 선택에 들어가는가**입니다.\n\n```text\n전체 240\n   │\n   ├─ test 72 ──────────────► 표에 함께 찍습니다. 다만 argmax 에는 들어가지 않습니다\n   │\n   └─ train 168\n        └─ 5-fold CV ──────► 후보를 고르는 유일한 배열 (cv_means)\n```\n\n코드에서 이 규율은 **배열 이름**으로 강제됩니다. `cv_means`는 리스트로 모으고 `argmax`에 넘기지만, test 점수는 **어떤 리스트에도 담기지 않고 그 자리에서 출력만 됩니다.** 담을 리스트가 없으면 나중에 마음이 흔들려도 되돌릴 대상이 없습니다.\n\n```text\nproject/\n├─ src/\n│   ├─ split.py          # 두 갈래를 한 곳에서만 만듭니다\n│   ├─ tune_depth.py     # cross_val_score 로 비교\n│   ├─ tune_alpha.py     # 같은 분할, 레버만 다름\n│   └─ report/\n│       └─ pareto.py     # 노드 수 대 점수 산점도\n├─ docs/decisions/\n│   └─ tree-size-selection.md   # 무엇으로 골랐는지가 남는 자리\n└─ reports/2026-07-31/\n    ├─ depth_scan.csv\n    └─ alpha_scan.csv\n```\n\n`split.py`를 따로 두는 이유가 있습니다. **분할을 두 곳에서 만들면 두 실험이 서로 다른 train을 보게 되고**, 그러면 `depth_scan.csv`와 `alpha_scan.csv`의 cv 점수를 나란히 놓을 수 없습니다. 이 절의 두 셀이 같은 분할 코드를 글자 그대로 반복하는 것은 그 이유입니다."
+    },
+    {
+      "id": "nb-growth-depth-pruning-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 무엇으로 고르고, 그 값이 어디에 담기는가\n\n이 절의 프롬프트에서 비우면 안 되는 두 칸은 **무엇으로 고르는가**와 **그 값이 코드 어디에 담기는가**입니다. 이 둘을 비우면 도구는 거의 항상 후보마다 test를 재서 그중 최고를 고르는 코드를 씁니다 — 요청에 적힌 5%p 사고가 그대로 돌아옵니다.\n\n```text\n결정트리의 max_depth 와 ccp_alpha 를 고르는 코드를 작성해 주세요.\n\n- 분할: train / test 두 갈래. 후보 비교는 train 안 5-fold 교차검증으로 합니다.\n- 후보: max_depth [1, 3, None] / ccp_alpha [0.00, 0.01, 0.03]\n- 동점이면 더 단순한 쪽(얕은 깊이·큰 alpha)을 택합니다.\n\n요구\n- 후보별 node 수·leaf 수·train·cv·test 를 한 표로 출력합니다.\n- 선택은 cv 배열에서만 뽑고, 그 사실이 코드 한 줄에서 보이게 합니다.\n- test 점수는 표에만 찍고 리스트로 모으지 않습니다.\n\n금지\n- test 점수를 argmax·max·sorted 의 입력으로 쓰지 않습니다.\n- test 점수가 더 좋다는 이유로 선택을 되돌리지 않습니다.\n- 후보 표를 상위 몇 개로 잘라 출력하지 않습니다.\n```\n\n세 번째 요구가 이 프롬프트의 핵심입니다. **담을 리스트가 없으면 고를 수도 없습니다.** 규율을 사람의 결심이 아니라 코드 구조에 맡기는 방법입니다.\n\n### 이 단계가 남기는 작업 기록\n\n요청에 이미 사고가 하나 적혀 있었습니다 — test를 보고 후보를 되돌렸다가 배포 후 5%p. 그 사고는 코드가 아니라 **절차**에서 났고, 절차는 다음 사람의 화면에 보이지 않습니다. 그래서 이 단계는 `docs/decisions/tree-size-selection.md`를 남깁니다. 다섯 항목 중 무게가 실리는 곳은 **실험 과정**입니다 — 여기서는 무엇을 어떤 순서로 돌렸는가가 곧 \"고른 근거\"이기 때문입니다.\n\n```markdown\n# 트리 크기 선택 — 2026-07-31\n\n## 상황\n- 240행 · 6열 합성 fixture. 정보가 있는 열 3 · 소음 열 3 · flip_y=0.08(라벨 자체가 8% 뒤집힘).\n- train 168 / test 72. 후보 비교는 train 안 5-fold 교차검증.\n- 제약: 심의에 올릴 트리는 사람이 한 화면에서 읽을 수 있어야 합니다.\n\n## 실험 과정\n1. split.py 로 분할을 한 번만 만들고 두 실험이 같은 파일을 읽게 함\n2. max_depth [1, 3, None] → nodes 3 / 15 / 47, cv 0.715 / 0.809 / 0.756 → depth=3\n3. 같은 분할에 ccp_alpha [0.00, 0.01, 0.03] → alpha=0.00 줄이 위 depth=None 트리와 같음\n   (nodes 47, cv 0.756). 두 표가 같은 168행에서 잰 값이라는 증거로 이 줄을 씁니다.\n4. alpha=0.03 채택 → leaves 24 → 5, cv 0.815, test 0.875\n5. 선택 규율을 코드로 강제할 방법을 검토 → 아래 \"하지 말아야 할 것\"의 셋째 줄\n\n## 후보에 있던 것\n데이터 추가 수집 / max_depth 를 팀 관례 3으로 고정 / 앙상블 전환 / train CV + pruning\n\n## 고른 것과 그 이유\n- train 교차검증으로 고른 성장 제약 + cost-complexity pruning. 요청이 \"고른 근거와 함께\"였습니다.\n- 팀 관례 3을 버린 이유는 그 값이 틀려서가 아니라 **틀렸을 때 알 방법이 없어서**입니다.\n- 앙상블은 버린 것이 아니라 접어 둔 것입니다. 예측 성능이 목표가 되면 그쪽이 정답입니다.\n- 치르는 값: 후보마다 5-fold라 학습이 다섯 배. 표가 커지면 fold 수가 아니라 후보 수를 줄입니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- test 점수를 argmax·max·sorted 의 입력으로 쓰지 않습니다. 답이 같아도 절차는 다릅니다.\n- test 점수를 리스트로 모으지 않습니다. 담을 리스트가 없으면 마음이 흔들려도 되돌릴 대상이 없습니다.\n- **누수를 이름으로 판정하지 않습니다.** \"for 문 안에 X_test 라는 이름이 보이면 실패\"라는 규칙을\n  이 챕터 답안에 대 보니 세 곳에서 울었습니다 — 이 절 두 셀의 test= 보고, 그리고 8.5의\n  for idx in X_test.index[:2]. 셋 다 누수가 아니라 보고입니다. 막을 대상은 이름의 등장이 아니라\n  **holdout 값이 선택에 흘러드는 경로**이고, 보고와 선택을 구분하지 못하는 규칙은 곧 꺼집니다.\n- max_depth 와 ccp_alpha 를 한 번에 탐색하지 않습니다. 어느 레버가 효과를 냈는지 분리되지 않습니다.\n- 후보 목록을 복잡한 것부터 나열하지 않습니다. argmax 는 동점에서 앞의 것을 돌려주므로\n  [1, 3, None] 순서 자체가 \"동점이면 단순한 쪽\" 규칙입니다.\n```\n\n동점에서 어느 쪽을 택할지까지 이 문서가 정하지는 않습니다. 잎 24개와 5개가 비슷한 점수일 때 무엇이 나은지는 심의 비용을 아는 사람이 정하고, 그 사람이 정한 결과가 다음 판의 이 문서에 적힙니다.\n\n**아래 셀** — 240행을 train 168 / test 72로 나눈 뒤 `max_depth`를 `1`·`3`·`None`으로 바꿔 가며 노드 수와 train·cv·test를 한 줄씩 찍고, 마지막에 `cv_means`에서만 깊이를 고릅니다. 후보 세 개의 세 점수를 막대로도 그립니다."
     },
     {
       "id": "ml-06-03-depth",
@@ -184,37 +472,93 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.metrics import accuracy_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nX, y = make_classification(n_samples=240, n_features=6, n_informative=3, n_redundant=0, flip_y=.08, class_sep=.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.3, stratify=y, random_state=42)\nfor depth in (1, 3, None):\n    model = DecisionTreeClassifier(max_depth=depth, random_state=42).fit(X_train, y_train)\n    print(str(depth), model.tree_.node_count, f\"{accuracy_score(y_train, model.predict(X_train)):.3f}\", f\"{accuracy_score(y_test, model.predict(X_test)):.3f}\")",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.model_selection import cross_val_score, train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nX, y = make_classification(n_samples=240, n_features=6, n_informative=3, n_redundant=0,\n                           flip_y=0.08, class_sep=0.8, random_state=42)\n# test는 마지막 보고용입니다. 후보를 고르는 데는 쓰지 않습니다.\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.3, stratify=y, random_state=42)\n\ndepths = [1, 3, None]\ntrain_scores, cv_means, test_scores, node_counts = [], [], [], []\nfor depth in depths:\n    model = DecisionTreeClassifier(max_depth=depth, random_state=42).fit(X_train, y_train)\n    # 고르는 근거는 train 안에서 만든 5-fold 교차검증입니다.\n    cv = cross_val_score(DecisionTreeClassifier(max_depth=depth, random_state=42),\n                         X_train, y_train, cv=5).mean()\n    train_scores.append(model.score(X_train, y_train))\n    cv_means.append(cv)\n    test_scores.append(model.score(X_test, y_test))\n    node_counts.append(model.tree_.node_count)\n    print(f\"depth={str(depth):<4} nodes={model.tree_.node_count:>2} \"\n          f\"train={train_scores[-1]:.3f} cv={cv:.3f} test={test_scores[-1]:.3f}\")\n\n# 선택은 cv_means 에서만 뽑습니다. test_scores 는 이 줄에 들어오지 않습니다.\nbest_depth = depths[int(np.argmax(cv_means))]\nprint(f\"chosen depth={best_depth} by cv={max(cv_means):.3f}\")\nprint(f\"train-test gap at depth=None {train_scores[-1] - test_scores[-1]:.3f}\")\n\npos = np.arange(len(depths))\nfig, ax = plt.subplots(figsize=(6.8, 3.4))\nax.bar(pos - 0.26, train_scores, width=0.25, color=\"tab:blue\", label=\"train\")\nax.bar(pos, cv_means, width=0.25, color=\"tab:orange\", label=\"cv (train 5-fold)\")\nax.bar(pos + 0.26, test_scores, width=0.25, color=\"tab:green\", label=\"test\")\nax.set_xticks(pos)\nax.set_xticklabels([f\"depth={d}\\nnodes={n}\" for d, n in zip(depths, node_counts)])\nax.set_ylabel(\"accuracy\")\nax.set_ylim(0, 1.25)\nax.legend(loc=\"upper center\", ncol=3)\nplt.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "X, y = make_classification(n_samples=240, n_features=6, n_informative=3, n_redundant=0, flip_y=.08, class_sep=.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.3, stratify=y, random_state=42)"
+                  "answer": "    cv = cross_val_score(DecisionTreeClassifier(max_depth=depth, random_state=42),\n                         X_train, y_train, cv=5).mean()\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "    model = DecisionTreeClassifier(max_depth=depth, random_state=42).fit(X_train, y_train)"
-                },
-                {
-                  "id": "s3",
-                  "answer": "    print(str(depth), model.tree_.node_count, f\"{accuracy_score(y_train, model.predict(X_train)):.3f}\", f\"{accuracy_score(y_test, model.predict(X_test)):.3f}\")"
+                  "answer": "best_depth = depths[int(np.argmax(cv_means))]\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "X, y = make_classification(n_samples=240, n_features=6, n_informative=3, n_redundant=0, flip_y=.08, class_sep=.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.3, stratify=y, random_state=42)",
-                  "    model = DecisionTreeClassifier(max_depth=depth, random_state=42).fit(X_train, y_train)",
-                  "    print(str(depth), model.tree_.node_count, f\"{accuracy_score(y_train, model.predict(X_train)):.3f}\", f\"{accuracy_score(y_test, model.predict(X_test)):.3f}\")"
+                  "    cv = cross_val_score(DecisionTreeClassifier(max_depth=depth, random_state=42),\n                         X_train, y_train, cv=5).mean()\n",
+                  "best_depth = depths[int(np.argmax(cv_means))]\n"
                 ]
               },
-              "static_output": "1 3 0.762 0.764\n3 15 0.899 0.833\nNone 47 1.000 0.833",
+              "static_output": "depth=1    nodes= 3 train=0.762 cv=0.715 test=0.764\ndepth=3    nodes=15 train=0.899 cv=0.809 test=0.833\ndepth=None nodes=47 train=1.000 cv=0.756 test=0.833\nchosen depth=3 by cv=0.809\ntrain-test gap at depth=None 0.167\n[matplotlib figure] 후보 세 개(depth=1 nodes=3 · depth=3 nodes=15 · depth=None nodes=47)마다 train·cv·test 막대를 나란히 세운 그림입니다. 파란 train은 오른쪽으로 갈수록 1.000까지 올라가는데, 주황 cv는 가운데 depth=3에서 0.809로 가장 높고 depth=None에서 0.756으로 다시 내려갑니다. 초록 test는 0.764·0.833·0.833입니다.",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "max_depth",
+                    "nodes",
+                    "train",
+                    "cv (train 5-fold)",
+                    "test"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "3",
+                      "0.762",
+                      "0.715",
+                      "0.764"
+                    ],
+                    [
+                      "3",
+                      "15",
+                      "0.899",
+                      "0.809",
+                      "0.833"
+                    ],
+                    [
+                      "None",
+                      "47",
+                      "1.000",
+                      "0.756",
+                      "0.833"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "int64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "노드 47개짜리 depth=None은 cv 0.756으로 노드 15개짜리 depth=3의 0.809보다 낮습니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "chosen depth=3 by cv=0.809\ntrain-test gap at depth=None 0.167\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-06-03-depth/sklearn-1.webp",
+                  "alt": "depth=1·3·None 세 후보의 train·cv·test 정확도를 묶음 막대로 비교한 그림입니다. train만 단조 증가하고 cv는 가운데 후보에서 가장 높습니다.",
+                  "width": 1360,
+                  "height": 680,
+                  "source": "src/ml-06-03-depth.py",
+                  "caption": "train만 보면 오른쪽이 최고입니다. cv를 보면 가운데가 최고이고, 노드는 15개뿐입니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "train 1.0과 test의 격차를 보고합니다."
+                "고르는 근거는 cv_means 하나입니다. test 점수는 표에만 찍고 리스트로 모으지 않습니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-growth-depth-pruning-bridge",
+      "type": "markdown",
+      "source": "### 같은 분할에 레버만 바꿔 봅니다\n\n위 표가 준 그림은 교과서적입니다. 깊이를 풀면 train은 `1.000`까지 올라가는데 cv는 `0.756`으로 오히려 **깊이 3의 `0.809`보다 낮습니다.** 노드 수는 15개에서 47개로 세 배 늘었는데 얻은 것이 없습니다. train과 test의 격차도 깊이 무제한에서 `0.167`까지 벌어집니다 — 외운 만큼 그대로 손해입니다. 그래서 고른 값은 `depth=3`이고, **그 선택에 test는 한 번도 들어가지 않았습니다.**\n\n다만 깊이 제한에는 성질이 하나 있습니다. **트리 전체에 같은 한도를 겁니다.** 어떤 가지는 깊이 5까지 갈 근거가 충분하고 어떤 가지는 깊이 2에서 이미 소음을 외우고 있어도, `max_depth`는 둘을 구분하지 못합니다.\n\n다음 셀은 **같은 240행, 같은 2:1 분할, 같은 `random_state`**를 그대로 씁니다. 바꾸는 것은 레버 하나뿐입니다 — 미리 막는 대신 끝까지 키운 뒤 약한 가지부터 잘라 냅니다. 그래서 두 셀의 cv 점수는 **같은 168행에서 잰 값이라 직접 견줄 수 있습니다.** 위 표의 `depth=None` 줄과 아래 표의 `alpha=0.00` 줄은 사실 **같은 트리**입니다(노드 47개, cv `0.756`). 아래 표는 그 트리에서 가지를 잘라 나간 기록입니다.\n\n**아래 셀** — 같은 240행·같은 분할에 `ccp_alpha`를 `0.00`·`0.01`·`0.03`으로 올려 가며 노드 수·잎 수·깊이·cv·test를 한 줄씩 찍고, 마지막에 `cv_means`에서만 alpha를 골라 최종 트리의 잎 수와 test를 출력합니다."
     },
     {
       "id": "ml-06-03-prune",
@@ -227,37 +571,114 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nX, y = make_classification(n_samples=240, n_features=6, n_informative=3, n_redundant=0, flip_y=.08, class_sep=.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.3, stratify=y, random_state=42)\nfor alpha in (0.0, 0.01, 0.03):\n    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha).fit(X_train, y_train)\n    print(f\"{alpha:.2f}\", f\"nodes={model.tree_.node_count}\", f\"depth={model.tree_.max_depth}\", f\"test={model.score(X_test, y_test):.3f}\")",
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.model_selection import cross_val_score, train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 앞 셀과 같은 데이터·같은 분할입니다. 바꾸는 레버만 다릅니다.\nX, y = make_classification(n_samples=240, n_features=6, n_informative=3, n_redundant=0,\n                           flip_y=0.08, class_sep=0.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.3, stratify=y, random_state=42)\n\n# 깊이로 미리 막는 대신 끝까지 키운 뒤 잎 하나의 임대료(alpha)를 올려 약한 가지부터 잘라 냅니다.\nalphas = [0.00, 0.01, 0.03]\ncv_means = []\nfor alpha in alphas:\n    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha).fit(X_train, y_train)\n    cv = cross_val_score(DecisionTreeClassifier(random_state=42, ccp_alpha=alpha),\n                         X_train, y_train, cv=5).mean()\n    cv_means.append(cv)\n    print(f\"alpha={alpha:.2f} nodes={model.tree_.node_count:>2} leaves={model.get_n_leaves():>2} \"\n          f\"depth={model.tree_.max_depth} cv={cv:.3f} test={model.score(X_test, y_test):.3f}\")\n\n# 여기에도 test_scores 라는 배열이 없습니다. 고르는 근거는 cv_means 하나입니다.\nbest_alpha = alphas[int(np.argmax(cv_means))]\nfinal = DecisionTreeClassifier(random_state=42, ccp_alpha=best_alpha).fit(X_train, y_train)\nprint(f\"chosen alpha={best_alpha:.2f} by cv={max(cv_means):.3f}\")\nprint(f\"final leaves={final.get_n_leaves()} test={final.score(X_test, y_test):.3f}\")\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "X, y = make_classification(n_samples=240, n_features=6, n_informative=3, n_redundant=0, flip_y=.08, class_sep=.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.3, stratify=y, random_state=42)"
+                  "answer": "    cv = cross_val_score(DecisionTreeClassifier(random_state=42, ccp_alpha=alpha),\n                         X_train, y_train, cv=5).mean()\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha).fit(X_train, y_train)"
-                },
-                {
-                  "id": "s3",
-                  "answer": "    print(f\"{alpha:.2f}\", f\"nodes={model.tree_.node_count}\", f\"depth={model.tree_.max_depth}\", f\"test={model.score(X_test, y_test):.3f}\")"
+                  "answer": "best_alpha = alphas[int(np.argmax(cv_means))]\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "X, y = make_classification(n_samples=240, n_features=6, n_informative=3, n_redundant=0, flip_y=.08, class_sep=.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.3, stratify=y, random_state=42)",
-                  "    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha).fit(X_train, y_train)",
-                  "    print(f\"{alpha:.2f}\", f\"nodes={model.tree_.node_count}\", f\"depth={model.tree_.max_depth}\", f\"test={model.score(X_test, y_test):.3f}\")"
+                  "    cv = cross_val_score(DecisionTreeClassifier(random_state=42, ccp_alpha=alpha),\n                         X_train, y_train, cv=5).mean()\n",
+                  "best_alpha = alphas[int(np.argmax(cv_means))]\n"
                 ]
               },
-              "static_output": "0.00 nodes=47 depth=7 test=0.833\n0.01 nodes=27 depth=5 test=0.819\n0.03 nodes=9 depth=3 test=0.875",
+              "static_output": "alpha=0.00 nodes=47 leaves=24 depth=7 cv=0.756 test=0.833\nalpha=0.01 nodes=27 leaves=14 depth=5 cv=0.792 test=0.819\nalpha=0.03 nodes= 9 leaves= 5 depth=3 cv=0.815 test=0.875\nchosen alpha=0.03 by cv=0.815\nfinal leaves=5 test=0.875",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "ccp_alpha",
+                    "nodes",
+                    "leaves",
+                    "depth",
+                    "cv (train 5-fold)",
+                    "test"
+                  ],
+                  "rows": [
+                    [
+                      "0.00",
+                      "47",
+                      "24",
+                      "7",
+                      "0.756",
+                      "0.833"
+                    ],
+                    [
+                      "0.01",
+                      "27",
+                      "14",
+                      "5",
+                      "0.792",
+                      "0.819"
+                    ],
+                    [
+                      "0.03",
+                      "9",
+                      "5",
+                      "3",
+                      "0.815",
+                      "0.875"
+                    ]
+                  ],
+                  "dtypes": [
+                    "float64",
+                    "int64",
+                    "int64",
+                    "int64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "크기는 47→27→9로 단조롭게 줄지만 test는 0.833→0.819→0.875로 가운데에서 한 번 내려앉습니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "chosen alpha=0.03 by cv=0.815\nfinal leaves=5 test=0.875\n"
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "alpha가 늘면 트리가 작아집니다."
+                "같은 분할을 그대로 두고 레버만 ccp_alpha로 바꿉니다. 선택은 cv에서만 뽑습니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-growth-depth-pruning-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**두 셀 모두 위험은 선택 한 줄에 몰려 있습니다.**\n\n- `best_depth = depths[int(np.argmax(cv_means))]` / `best_alpha = alphas[int(np.argmax(cv_means))]` — `argmax`의 인자 이름을 봅니다. 여기에 `test_scores`가 들어가도 출력 형식은 한 글자도 달라지지 않습니다.\n- `cv = cross_val_score(DecisionTreeClassifier(...), X_train, y_train, cv=5).mean()` — 데이터 인자 둘이 모두 `_train`인지 봅니다. `X_test, y_test`가 들어가면 이름은 교차검증인데 실체는 holdout 반복 사용입니다.\n- 둘째 셀에는 **`test_scores`라는 리스트가 아예 없습니다.** test 점수는 `print` 안에서 `model.score(X_test, y_test)`로 즉석 계산되고 그 자리에서 사라집니다. 담을 리스트가 없으면 나중에 마음이 흔들려도 되돌릴 대상이 없다는 것이 이 구조의 요점이고, 리뷰에서 볼 것은 \"무엇이 있는가\"가 아니라 **무엇이 없는가**입니다.\n\n**출력에서 과적합을 말해 주는 것은 `train=1.000`이 아니라 cv 두 값의 대소입니다.** `depth=3`의 `cv=0.809`가 `depth=None`의 `cv=0.756`보다 높습니다. 노드가 15개에서 47개로 세 배 늘었는데 새 데이터 추정치는 오히려 내려갔다는 뜻이고, `train=1.000`은 그 자체로는 아무 증거도 아닙니다.\n\n**그 다음이 이 절에서 제일 중요한 대조입니다.** test 열을 보면 `0.764` · `0.833` · `0.833`입니다. 만약 `argmax`에 `test_scores`를 넣었다면 앞의 `0.833`인 `depth=3`이 뽑혀 **똑같은 답이 나옵니다.** 답이 같다고 절차가 같은 것은 아닙니다. `chosen depth=3 by cv=0.809`에서 뒤에 붙은 `by cv=`가, 우연히 답이 겹칠 때에도 근거가 무엇이었는지를 출력에 박아 두는 자리입니다.\n\n**두 표를 이어 주는 값은 `alpha=0.00 nodes=47 ... cv=0.756` 줄입니다.** 위 표의 `depth=None` 줄과 노드 수·cv가 글자 그대로 같습니다. 같은 240행을 같은 seed로 갈랐다는 증거이고, 이 줄이 어긋나 있으면 두 표를 나란히 놓고 이야기할 수 없습니다. 분할 코드를 두 셀이 글자 그대로 반복하는 이유가 이 한 줄에 있습니다.\n\n마지막으로 `chosen alpha=0.03 by cv=0.815` 아래의 `final leaves=5 test=0.875`를 봅니다. 잎이 24개에서 5개로 줄었는데 test가 `0.833`에서 `0.875`로 올랐습니다. **이 `0.875`는 보고할 숫자이지 고른 근거가 아닙니다** — 근거는 그 위의 `cv=0.815` 하나뿐입니다.\n\n이 절만은 조정 파트를 따로 두지 않습니다. 절 전체가 이미 하이퍼파라미터 조정이기 때문입니다 — 첫 셀의 `max_depth` 세 값과 둘째 셀의 `ccp_alpha` 세 값이 각각 그 비교표이고, 무엇을 얻고 무엇을 잃었는지도 `nodes`·`leaves` 열과 `by cv=` 표기로 출력에 이미 박혀 있습니다."
+    },
+    {
+      "id": "nb-growth-depth-pruning-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| test 점수로 후보를 고름 | `best = depths[int(np.argmax(test_scores))]` | **오류가 없습니다.** 보고할 test 점수가 이미 선택에 쓰여 낙관 편향되고, 배포 후에 그만큼 내려앉습니다 |\n| test를 보고 선택을 되돌림 | `best = None  # test 에서 더 좋았음` | 같은 사고인데 커밋 로그에는 \"튜닝 개선\"으로 남습니다 |\n| cv를 test로 대신함 | `cross_val_score(model, X_test, y_test, cv=5)` | 이름은 교차검증인데 실체는 holdout 반복 사용입니다 |\n| 분할을 두 파일에서 각각 만듦 | `tune_depth.py`와 `tune_alpha.py`가 각자 `train_test_split(...)` 호출 | 두 표의 cv 점수를 나란히 놓을 수 없게 됩니다. 표는 멀쩡해 보입니다 |\n| 크기를 보고하지 않음 | `print(f\"cv={cv:.3f}\")`만 출력 | 위 표에서 노드 15개와 47개가 사라집니다. 47개가 cv `0.756`으로 더 나쁘다는 사실이 안 보입니다 |\n| `ccp_alpha`를 깊이와 함께 조정 | `DecisionTreeClassifier(max_depth=3, ccp_alpha=0.02)`로 한 번에 탐색 | 어느 레버가 효과를 냈는지 분리되지 않습니다. 다음 데이터에서 재현이 안 됩니다 |\n| 동점에서 큰 쪽을 택함 | 후보 목록을 `[None, 3, 1]`처럼 복잡한 것부터 나열 | `np.argmax`는 동점에서 앞의 것을 돌려주므로, 같은 점수인데 노드가 세 배인 트리가 뽑힙니다 |\n\n마지막 줄은 코드 한 줄이 아니라 **후보 목록의 순서**가 만드는 사고입니다. 위 셀이 `[1, 3, None]`처럼 단순한 것부터 나열한 것은 그 자체로 \"동점이면 단순한 쪽\" 규칙입니다."
+    },
+    {
+      "id": "nb-missing-categorical-instability-situation",
+      "type": "markdown",
+      "source": "## 8.4 실습 — 빈칸과 처음 보는 직업이 들어와도 응답합니다\n\n### 상황 — 서빙에서 500이 났습니다\n\n배포 사흘째 아침, 온라인 추론 API가 하루에 수십 건씩 실패합니다. 로그를 열어 보니 두 종류입니다.\n\n```text\nValueError: Input X contains NaN.\nValueError: Found unknown categories ['artist'] in column 0 during transform\n```\n\n원인은 단순합니다. 학습 표에는 `job`이 세 종류(`admin`·`service`·`tech`)뿐이었고, 실제 요청에는 빈칸도 오고 새 직업도 옵니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 사전 접촉 12건 |\n| 열 | `job`(범주, 결측 2건) · `age`(수치, 결측 2건) · `prior`(수치) |\n| 학습 시 `job` 값 | `admin` · `service` · `tech` 셋뿐 |\n| 요청 배치 | `known` · `missing_age` · `unknown_job` · `missing_job` 네 종류 |\n| 소비처 | 온라인 추론 API — **실패 대신 답을 돌려줘야** 하는 경로입니다 |\n\n**요청** — \"빈칸과 처음 보는 값이 와도 **예외 없이** 답이 나가게 해 주세요. 그리고 그 답이 어떤 벡터로 만들어졌는지 함께 보여 주세요. 조용히 이상한 값을 채워 넣는 것이 제일 무섭습니다.\"\n\n마지막 문장이 이 절의 진짜 요구입니다. **응답하는 것과 옳게 응답하는 것은 다릅니다.**"
+    },
+    {
+      "id": "nb-missing-categorical-instability-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"오류를 없애 달라\"는 요청만 보면 훨씬 짧은 해법이 여럿 있습니다. 그런데 요청의 마지막 문장이 \"조용히 이상한 값을 채워 넣는 것이 제일 무섭다\"였습니다. 그러면 고르는 기준이 **예외가 사라지는가**가 아니라 **처리했다는 사실이 남는가**로 바뀝니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 결측 행을 버립니다 (`dropna`) | 학습 표를 정리할 때는 유효하고 실제로 그렇게 하는 팀도 많습니다. 대신 서빙에서 버릴 행은 곧 답을 기다리는 고객이고, 결측이 특정 채널에 몰려 있으면 그 채널이 통째로 사라집니다 |\n| ② 결측을 `-1` 같은 센티널로 채웁니다 | **부분적으로만 맞습니다.** 트리는 임계값 비교만 하므로 `-1`은 실제로 \"빈칸 전용 가지\"를 만들어 낼 수 있고, 대치값이 만드는 가짜 중앙값 봉우리도 없습니다. **선형 모델이었다면 논외지만 트리에서는 진지한 선택지입니다.** 대신 `age`의 `-1`을 나이로 읽는 하류 리포트를 전부 같이 고쳐야 합니다 |\n| ③ 서빙에서 unknown을 최빈 범주로 바꿉니다 | 한 줄이고 오류도 답도 즉시 해결됩니다. 대신 `artist` 요청이 `admin`으로 조용히 둔갑하고, 요청자는 자기 직업으로 판정받았다고 믿습니다 |\n| ④ 대치 + one-hot + 트리를 하나의 Pipeline으로 | 대치값과 범주 사전이 학습 시점에 고정되고 서빙은 `transform`만 받습니다. unknown은 all-zero 벡터로 남아 자국이 보입니다. 대신 학습·서빙이 한 객체로 묶여 전처리만 따로 바꿀 수 없습니다 |\n\n**④를 고릅니다.** ①은 서빙 쪽을 비워 두고, ③은 요청의 마지막 문장과 정면으로 어긋납니다. ②와 ④ 사이가 진짜 갈림길이었고, 판단을 가른 것은 알고리즘이 아니라 **이미 배포된 리포트의 수**였습니다. 하류 소비자가 정리돼 있는 팀이라면 ②가 더 정직합니다.\n\n한 가지는 미리 말해 둡니다. ④도 완전하지 않습니다. `handle_unknown=\"ignore\"`는 예외를 막을 뿐 **\"모르는 값이 왔다\"는 사실을 모델에게 알려 주지 않습니다.** 아래 첫 셀에서 그 대가가 확률 하나로 드러납니다."
+    },
+    {
+      "id": "nb-missing-categorical-instability-structure",
+      "type": "markdown",
+      "source": "### 구조 — fit 경계가 곧 배포 경계입니다\n\n이 절의 구조는 폴더보다 **fit이 일어나는 자리**가 중요합니다. 그 자리가 한 곳이 아니면 나머지 설계는 의미가 없습니다.\n\n```text\n학습 (하루 1회)                        서빙 (요청마다)\n  train 표\n    │ fit                                요청 행\n    ├─ SimpleImputer(median)  ──┐          │ transform 만\n    ├─ SimpleImputer(most_freq) ├─ 저장 ──►├─ 같은 대치값\n    ├─ OneHotEncoder(ignore)  ──┤          ├─ 같은 범주 사전\n    └─ DecisionTreeClassifier ──┘          └─► 예측 + 벡터\n```\n\n정책은 코드가 아니라 파일에 적어 두고 코드가 그 파일을 읽게 합니다.\n\n```yaml\n# configs/preprocess.yaml — 리뷰에서 제일 먼저 읽는 파일입니다\nnumeric:\n  columns: [age, prior]\n  strategy: median            # mean 이 아닙니다. 기본값에 맡기지 않습니다\ncategorical:\n  columns: [job]\n  strategy: most_frequent\n  encoder: one_hot\n  handle_unknown: ignore      # 예외 대신 all-zero\n  known_categories: [admin, service, tech]\nserving:\n  required_fixtures: [known, missing_age, unknown_job, missing_job]\n  block_on_new_category: false   # true 로 바꾸면 사람 심의 큐로 보냅니다\n```\n\n이 파일 옆에 `docs/decisions/serving-preprocess.md`가 함께 섭니다. yaml은 정책이 무엇인지만 말하고, **왜 센티널이 아니라 이 구성인지**는 말하지 않기 때문입니다.\n\n`known_categories`를 파일에 적어 두는 이유는 **서빙 쪽이 범주 목록을 다시 만들지 못하게** 하기 위해서입니다. 두 곳에서 목록을 만들면 정렬 순서 하나로 열이 뒤바뀌고, 그때 값·타입·합계 검사는 전부 통과합니다."
+    },
+    {
+      "id": "nb-missing-categorical-instability-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — fit 범위·unknown 정책·확인할 fixture\n\n이 절의 프롬프트에서 비면 안 되는 것은 **fit 범위**·**unknown 정책**·**확인할 fixture 목록** 셋입니다. 셋 다 적어야 도구가 서빙 쪽에서 통계를 다시 계산하는 코드를 만들지 않습니다.\n\n```text\n사전 접촉 표(job, age, prior)의 전처리 + 결정트리 파이프라인을 작성해 주세요.\n\n- 수치 결측: median. 범주 결측: most_frequent. 둘 다 train 에서만 fit 합니다.\n- 범주: OneHotEncoder(handle_unknown=\"ignore\")\n- 학습·서빙을 하나의 Pipeline 으로 묶습니다.\n\n요구\n- get_feature_names_out() 을 먼저 출력합니다.\n- known / missing_age / unknown_job / missing_job 네 fixture 를 한 배치로 통과시키고,\n  각 행의 변환 벡터와 예측 확률을 함께 출력합니다.\n- 저장된 대치값(statistics_)을 출력에 포함합니다.\n\n금지\n- 서빙 경로에서 fit·fit_transform 을 호출하지 않습니다.\n- unknown 범주를 최빈값이나 빈 문자열로 대체하지 않습니다.\n- 결측 행을 dropna 로 제거하지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n위 계약 파일은 **무엇을 하는지**를 적어 두었지만 **왜 그것인지**는 적지 못합니다. 그리고 이 절에서 다음 사람이 되돌리기 가장 쉬운 것이 그 \"왜\"입니다 — 트리 모델에 `-1` 센티널을 쓰지 않을 이유가 코드 어디에도 없어 보이기 때문입니다. `docs/decisions/serving-preprocess.md`가 그 자리를 채웁니다. 무게는 **고른 것과 그 이유**에 실립니다.\n\n```markdown\n# 사전 접촉 전처리·서빙 정책 — 2026-07-31\n\n## 상황\n- 학습 표 12건. job(범주, 결측 2) · age(수치, 결측 2) · prior(수치).\n- 학습 시 job 값은 admin·service·tech 셋뿐. 요청에는 빈칸도 처음 보는 직업도 옵니다.\n- 소비처: 온라인 추론 API. 실패가 아니라 답을 돌려줘야 하는 경로입니다.\n\n## 실험 과정\n1. 배포 사흘째 로그의 실패 두 종류 확인 — Input X contains NaN / unknown categories ['artist']\n2. 대치 + one-hot(handle_unknown=\"ignore\") + 트리를 하나의 Pipeline 으로 fit\n3. known·missing_age·unknown_job·missing_job 네 fixture 를 한 배치로 통과 → 예외 0건\n4. 그런데 unknown_job 행이 p=1.000. 예외는 사라졌고 문제는 남았습니다.\n\n## 후보에 있던 것\n결측 행 제거(dropna) / 센티널(-1) 채움 / 서빙에서 unknown 을 최빈 범주로 치환 /\n대치 + one-hot + 트리를 한 Pipeline 으로\n\n## 고른 것과 그 이유\n- Pipeline. 대치값과 범주 사전이 학습 시점에 고정되고 서빙은 transform 만 받습니다.\n- **갈림길은 센티널 대 Pipeline 이었고, 판단을 가른 것은 알고리즘이 아니라 이미 배포된 하류\n  리포트의 수입니다.** 트리는 임계값 비교만 하므로 -1 은 실제로 \"빈칸 전용 가지\"를 만들어 낼 수\n  있고, 대치값이 만드는 가짜 중앙값 봉우리도 없습니다. 하류 소비자가 정리돼 있는 팀이라면 그쪽이\n  더 정직합니다. 우리는 age 의 -1 을 나이로 읽는 리포트를 전부 같이 고쳐야 해서 접었습니다.\n  **그 사정이 바뀌면 이 결정도 다시 엽니다.**\n- 치르는 값: 학습·서빙이 한 객체로 묶여 전처리만 따로 교체할 수 없습니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- 서빙 경로에서 fit·fit_transform 을 부르지 않습니다. 같은 사람이 오전과 오후에 다른 벡터를\n  받고, 오류는 나지 않습니다. 저장된 age 대치값 44.0 이 요청 배치에서 41.5 로 바뀌어도 표는\n  똑같이 예쁘게 찍힙니다.\n- 범주 목록을 서빙에서 다시 만들지 않습니다(sorted(df[\"job\"].unique()) 금지). 정렬 순서 하나로\n  열이 뒤바뀌는데 값은 0과 1, 합도 1이라 어떤 범위 검사도 통과합니다. 목록의 정본은 이 계약입니다.\n- unknown 을 최빈값이나 빈 문자열로 대체하지 않습니다. artist 요청이 admin 으로 판정받고\n  로그에도 admin 으로 남습니다.\n- **all-zero 벡터로 나간 예측을 그대로 자동 승인에 넘기지 않습니다.** handle_unknown=\"ignore\"\n  는 예외를 막아 줄 뿐 \"모르는 값이 왔다\"를 알려 주지 않으므로 unknown_category 표시는 우리가\n  응답에 실어 붙입니다.\n- 결측률·unknown률은 채널별로 봅니다. 전체가 3%여도 한 채널만 40%면 그 채널 고객이 통째로\n  중앙값 판정을 받고 있습니다.\n```\n\n마지막 줄이 이 문서의 한계도 같이 보여 줍니다. **결측이 왜 생겼는가**는 여기에 적을 수 없습니다 — 원천 시스템을 아는 사람이 봐야 하고, 그 사람이 답을 찾으면 그때 이 문서의 상황 항목이 갱신됩니다.\n\n**아래 셀** — 결측이 섞인 12건으로 대치 + one-hot + 트리를 하나의 `Pipeline`으로 fit해 출력 열 이름과 저장된 `age` 대치값을 찍고, `known`·`missing_age`·`unknown_job`·`missing_job` 네 요청을 한 배치로 통과시켜 행마다 변환 벡터와 예측 확률을 출력합니다."
     },
     {
       "id": "ml-06-04-pipeline",
@@ -270,37 +691,79 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import OneHotEncoder\nfrom sklearn.tree import DecisionTreeClassifier\n\ndf = pd.DataFrame({\"job\": [\"admin\",\"tech\",None,\"admin\",\"service\",\"tech\"], \"age\": [30,np.nan,41,52,36,47], \"prior\": [0,1,0,2,1,3]})\ny = np.array([0,0,0,1,0,1])\npre = ColumnTransformer([(\"num\", SimpleImputer(strategy=\"median\"), [\"age\",\"prior\"]), (\"cat\", make_pipeline(SimpleImputer(strategy=\"most_frequent\"), OneHotEncoder(handle_unknown=\"ignore\")), [\"job\"])])\nmodel = make_pipeline(pre, DecisionTreeClassifier(max_depth=2, random_state=42)).fit(df, y)\nnew = pd.DataFrame({\"job\": [\"unknown\",None], \"age\": [45,np.nan], \"prior\": [2,0]})\nprint(model.predict(new).tolist())\nprint(model.predict_proba(new).round(3).tolist())",
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import OneHotEncoder\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 사전 접촉 표 12건입니다. job에 빈칸이 있고 age에도 결측이 섞여 있습니다.\ndf = pd.DataFrame({\n    \"job\": [\"admin\", \"tech\", None, \"admin\", \"service\", \"tech\",\n            \"admin\", \"service\", \"tech\", None, \"admin\", \"service\"],\n    \"age\": [30, np.nan, 41, 52, 36, 47, 28, np.nan, 55, 33, 49, 60],\n    \"prior\": [0, 1, 0, 2, 1, 3, 0, 1, 2, 0, 3, 2],\n})\ny = np.array([0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1])\n\n# 수치는 중앙값, 범주는 최빈값으로 채운 뒤 one-hot입니다.\n# handle_unknown=\"ignore\"는 처음 보는 직업을 예외 대신 all-zero 벡터로 받습니다.\npre = ColumnTransformer([\n    (\"num\", SimpleImputer(strategy=\"median\"), [\"age\", \"prior\"]),\n    (\"cat\", make_pipeline(SimpleImputer(strategy=\"most_frequent\"),\n                          OneHotEncoder(handle_unknown=\"ignore\")), [\"job\"]),\n])\n# 대치값과 범주 사전은 fit 시점의 train에서만 정해집니다 — 요청 배치는 transform만 받습니다.\nmodel = make_pipeline(pre, DecisionTreeClassifier(max_depth=2, random_state=42)).fit(df, y)\n\nprint(\"features\", model[:-1].get_feature_names_out().tolist())\nprint(\"age median\", float(model[0].named_transformers_[\"num\"].statistics_[0]))\n\n# known · 결측 · 처음 보는 범주 세 종류를 한 배치에 담아 한 번에 통과시킵니다.\nrequests = pd.DataFrame({\n    \"job\": [\"admin\", \"tech\", \"artist\", None],\n    \"age\": [45.0, np.nan, 38.0, np.nan],\n    \"prior\": [2, 0, 3, 1],\n}, index=[\"known\", \"missing_age\", \"unknown_job\", \"missing_job\"])\nvectors = model[:-1].transform(requests)\nproba = model.predict_proba(requests)[:, 1]\nfor name, vec, p in zip(requests.index, vectors, proba):\n    print(f\"{name:<12} vector={np.asarray(vec).round(1).tolist()} p={p:.3f}\")\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "df = pd.DataFrame({\"job\": [\"admin\",\"tech\",None,\"admin\",\"service\",\"tech\"], \"age\": [30,np.nan,41,52,36,47], \"prior\": [0,1,0,2,1,3]})\ny = np.array([0,0,0,1,0,1])"
+                  "answer": "    (\"cat\", make_pipeline(SimpleImputer(strategy=\"most_frequent\"),\n                          OneHotEncoder(handle_unknown=\"ignore\")), [\"job\"]),\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "pre = ColumnTransformer([(\"num\", SimpleImputer(strategy=\"median\"), [\"age\",\"prior\"]), (\"cat\", make_pipeline(SimpleImputer(strategy=\"most_frequent\"), OneHotEncoder(handle_unknown=\"ignore\")), [\"job\"])])\nmodel = make_pipeline(pre, DecisionTreeClassifier(max_depth=2, random_state=42)).fit(df, y)"
-                },
-                {
-                  "id": "s3",
-                  "answer": "new = pd.DataFrame({\"job\": [\"unknown\",None], \"age\": [45,np.nan], \"prior\": [2,0]})\nprint(model.predict(new).tolist())\nprint(model.predict_proba(new).round(3).tolist())"
+                  "answer": "vectors = model[:-1].transform(requests)\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "df = pd.DataFrame({\"job\": [\"admin\",\"tech\",None,\"admin\",\"service\",\"tech\"], \"age\": [30,np.nan,41,52,36,47], \"prior\": [0,1,0,2,1,3]})\ny = np.array([0,0,0,1,0,1])",
-                  "pre = ColumnTransformer([(\"num\", SimpleImputer(strategy=\"median\"), [\"age\",\"prior\"]), (\"cat\", make_pipeline(SimpleImputer(strategy=\"most_frequent\"), OneHotEncoder(handle_unknown=\"ignore\")), [\"job\"])])\nmodel = make_pipeline(pre, DecisionTreeClassifier(max_depth=2, random_state=42)).fit(df, y)",
-                  "new = pd.DataFrame({\"job\": [\"unknown\",None], \"age\": [45,np.nan], \"prior\": [2,0]})\nprint(model.predict(new).tolist())\nprint(model.predict_proba(new).round(3).tolist())"
+                  "    (\"cat\", make_pipeline(SimpleImputer(strategy=\"most_frequent\"),\n                          OneHotEncoder(handle_unknown=\"ignore\")), [\"job\"]),\n",
+                  "vectors = model[:-1].transform(requests)\n"
                 ]
               },
-              "static_output": "[1, 0]\n[[0.0, 1.0], [1.0, 0.0]]",
+              "static_output": "features ['num__age', 'num__prior', 'cat__job_admin', 'cat__job_service', 'cat__job_tech']\nage median 44.0\nknown        vector=[45.0, 2.0, 1.0, 0.0, 0.0] p=1.000\nmissing_age  vector=[44.0, 0.0, 0.0, 0.0, 1.0] p=0.000\nunknown_job  vector=[38.0, 3.0, 0.0, 0.0, 0.0] p=1.000\nmissing_job  vector=[44.0, 1.0, 1.0, 0.0, 0.0] p=0.000",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "features ['num__age', 'num__prior', 'cat__job_admin', 'cat__job_service', 'cat__job_tech']\nage median 44.0\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "요청",
+                    "변환 벡터",
+                    "p(접촉 권장)"
+                  ],
+                  "rows": [
+                    [
+                      "known",
+                      "[45.0, 2.0, 1.0, 0.0, 0.0]",
+                      "1.000"
+                    ],
+                    [
+                      "missing_age",
+                      "[44.0, 0.0, 0.0, 0.0, 1.0]",
+                      "0.000"
+                    ],
+                    [
+                      "unknown_job",
+                      "[38.0, 3.0, 0.0, 0.0, 0.0]",
+                      "1.000"
+                    ],
+                    [
+                      "missing_job",
+                      "[44.0, 1.0, 1.0, 0.0, 0.0]",
+                      "0.000"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "object",
+                    "float64"
+                  ],
+                  "caption": "unknown_job은 뒤 세 칸이 전부 0인 채로 p=1.000을 받았습니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "unknown은 one-hot 모든 0으로 처리됩니다."
+                "대치값과 범주 사전은 fit 시점에 고정되고 요청 배치는 transform만 받습니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-missing-categorical-instability-bridge",
+      "type": "markdown",
+      "source": "### 이제 데이터를 바꾸지 않고 라벨 하나만 고칩니다\n\n위 셀은 요청의 앞쪽을 끝냈습니다. 네 종류가 전부 예외 없이 통과했고, 벡터를 보면 무슨 일이 있었는지도 보입니다 — `missing_age`의 첫 칸이 `44.0`(train 중앙값)으로 채워졌고, `unknown_job`의 뒤 세 칸은 `[0.0, 0.0, 0.0]`으로 **어느 직업에도 속하지 않은 채** 남았습니다.\n\n그런데 그 `unknown_job` 행의 예측 확률이 `p=1.000`입니다. **직업을 전혀 모르는 요청에 모델이 만점짜리 확신을 냈습니다.** 오류는 없습니다. 이것이 `handle_unknown=\"ignore\"`가 치르는 대가입니다 — 모르는 값이 \"없는 값\"과 구별되지 않습니다.\n\n여기서 축을 하나 더 틉니다. 지금까지는 **들어오는 데이터**가 흔들릴 때 무슨 일이 나는지를 봤습니다. 다음 셀은 반대쪽입니다 — **학습 데이터가 한 칸 바뀔 때 트리 자체가 얼마나 흔들리는가.**\n\n다음 셀의 fixture는 **위와 전혀 다릅니다.** 12행 `job` 표가 아니라 열 하나·행 여덟짜리 최소 데이터이고, 결측도 범주도 없습니다. 원인을 라벨 한 칸으로 좁히기 위해 일부러 그렇게 줄였습니다. **위의 `p=1.000`과 아래 숫자를 견주지 마십시오 — 다른 데이터입니다.**\n\n**아래 셀** — 열 하나·행 여덟짜리 최소 fixture에서 index 3의 라벨만 `0`에서 `1`로 바꿔 두 트리를 학습하고, 루트 규칙과 잎 수, 두 모델의 예측 일치율, 루트 임계값이 어디로 옮겨 갔는지를 찍습니다. 두 트리를 나란히 그린 그림도 함께 냅니다."
     },
     {
       "id": "ml-06-04-instability",
@@ -313,37 +776,103 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.tree import DecisionTreeClassifier, export_text\n\nX = np.arange(8).reshape(-1, 1)\ny_original = np.array([0,0,0,0,1,1,1,1])\ny_changed = y_original.copy()\ny_changed[3] = 1\nfor name, y in ((\"original\", y_original), (\"one_row_changed\", y_changed)):\n    model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\n    print(name, export_text(model, feature_names=[\"x\"], decimals=1).splitlines()[0])",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nfrom sklearn.tree import DecisionTreeClassifier, export_text, plot_tree\n\n# 열은 하나, 행은 여덟입니다. 원인을 하나로 좁히려고 일부러 최소 크기로 만들었습니다.\nX = np.arange(8).reshape(-1, 1)\ny_original = np.array([0, 0, 0, 0, 1, 1, 1, 1])\n\n# 실제로 일어나는 일입니다 — 지난달 캠페인 한 건의 결과 라벨이 뒤늦게 정정됩니다.\ny_changed = y_original.copy()\ny_changed[3] = 1\n\nmodels = {}\nfor name, labels in ((\"original\", y_original), (\"one_row_changed\", y_changed)):\n    model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, labels)\n    models[name] = model\n    root = export_text(model, feature_names=[\"x\"], decimals=1).splitlines()[0]\n    print(f\"{name:<16} root={root.strip('|- ')} leaves={model.get_n_leaves()}\")\n\n# 구조가 바뀌어도 예측은 거의 그대로일 수 있습니다. 둘을 따로 재야 하는 이유입니다.\npred_a = models[\"original\"].predict(X)\npred_b = models[\"one_row_changed\"].predict(X)\nprint(f\"prediction agreement={np.mean(pred_a == pred_b):.3f}\")\nprint(f\"root threshold moved {models['original'].tree_.threshold[0]:.1f}\"\n      f\" -> {models['one_row_changed'].tree_.threshold[0]:.1f}\")\n\nfig, axes = plt.subplots(1, 2, figsize=(9.6, 3.6))\nfor ax, (name, model) in zip(axes, models.items()):\n    plot_tree(model, feature_names=[\"x\"], class_names=[\"0\", \"1\"],\n              filled=True, rounded=True, fontsize=7, ax=ax)\n    ax.set_title(name, fontsize=10)\nplt.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "X = np.arange(8).reshape(-1, 1)\ny_original = np.array([0,0,0,0,1,1,1,1])"
+                  "answer": "y_changed = y_original.copy()\ny_changed[3] = 1\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "y_changed = y_original.copy()\ny_changed[3] = 1"
-                },
-                {
-                  "id": "s3",
-                  "answer": "for name, y in ((\"original\", y_original), (\"one_row_changed\", y_changed)):\n    model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\n    print(name, export_text(model, feature_names=[\"x\"], decimals=1).splitlines()[0])"
+                  "answer": "print(f\"prediction agreement={np.mean(pred_a == pred_b):.3f}\")\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "X = np.arange(8).reshape(-1, 1)\ny_original = np.array([0,0,0,0,1,1,1,1])",
-                  "y_changed = y_original.copy()\ny_changed[3] = 1",
-                  "for name, y in ((\"original\", y_original), (\"one_row_changed\", y_changed)):\n    model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\n    print(name, export_text(model, feature_names=[\"x\"], decimals=1).splitlines()[0])"
+                  "y_changed = y_original.copy()\ny_changed[3] = 1\n",
+                  "print(f\"prediction agreement={np.mean(pred_a == pred_b):.3f}\")\n"
                 ]
               },
-              "static_output": "original |--- x <= 3.5\none_row_changed |--- x <= 2.5",
+              "static_output": "original         root=x <= 3.5 leaves=2\none_row_changed  root=x <= 2.5 leaves=2\nprediction agreement=0.875\nroot threshold moved 3.5 -> 2.5\n[matplotlib figure] 같은 데이터에서 라벨 한 칸만 바꿔 학습한 트리 둘을 나란히 그린 그림입니다. 왼쪽 original의 루트는 x <= 3.5이고 잎이 4건씩 갈리며, 오른쪽 one_row_changed의 루트는 x <= 2.5로 옮겨 가 잎이 3건과 5건으로 갈립니다.",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "학습 데이터",
+                    "루트 질문",
+                    "leaves"
+                  ],
+                  "rows": [
+                    [
+                      "original",
+                      "x <= 3.5",
+                      "2"
+                    ],
+                    [
+                      "one_row_changed",
+                      "x <= 2.5",
+                      "2"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "object",
+                    "int64"
+                  ],
+                  "caption": "라벨 한 칸이 루트 임계를 3.5에서 2.5로 옮겼습니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "prediction agreement=0.875\nroot threshold moved 3.5 -> 2.5\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-06-04-instability/sklearn-1.webp",
+                  "alt": "라벨 한 칸만 다른 두 학습 데이터로 만든 트리를 나란히 놓은 그림입니다. 루트 질문이 x <= 3.5에서 x <= 2.5로 옮겨 갑니다.",
+                  "width": 1920,
+                  "height": 720,
+                  "source": "src/ml-06-04-instability.py",
+                  "caption": "라벨 한 칸이 루트 질문을 옮겼습니다. 예측 일치율은 0.875로 남는데 규칙 문장은 완전히 달라집니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "index 3의 라벨만 바꿉니다."
+                "index 3의 라벨 하나만 바꿔 루트 임계가 어디로 움직이는지 봅니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-missing-categorical-instability-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**첫 셀에서 위험을 지는 줄은 셋입니다.**\n\n- `OneHotEncoder(handle_unknown=\"ignore\")` — 인자가 **적혀 있는지**만 봅니다. 지우면 기본값은 `\"error\"`이고, 그것이 배포 사흘째 아침의 `ValueError`입니다.\n- `model = make_pipeline(pre, DecisionTreeClassifier(...)).fit(df, y)` — `fit`이 붙은 줄이 이 하나뿐인지 봅니다. 아래쪽 요청 배치는 `model[:-1].transform(requests)`와 `model.predict_proba(requests)`로 **`transform`만** 받습니다. 이 자리에 `fit_transform`이 끼면 같은 사람이 오전과 오후에 다른 벡터를 받고, 오류는 나지 않습니다.\n- `ColumnTransformer([(\"num\", ..., [\"age\", \"prior\"]), (\"cat\", ..., [\"job\"])])` — 이 목록의 순서가 곧 출력 열의 순서입니다. 서빙 쪽에서 열 목록을 다시 만들면 값은 여전히 0과 1이고 합도 1이라 어떤 범위 검사도 통과한 채 열만 뒤바뀝니다.\n\n**출력에서 대치값이 옳게 옮겨 갔음을 말해 주는 것은 `44.0`입니다.** 둘째 줄의 `age median 44.0`과 `missing_age`·`missing_job` 행 벡터의 첫 칸 `44.0`이 같은 숫자입니다. train 12건에서 나온 중앙값이 요청 배치에 그대로 적용됐다는 뜻입니다. 만약 서빙 쪽에서 통계를 다시 계산했다면 이 칸은 요청 4행의 관측값 `45`와 `38`만으로 계산한 `41.5`가 됐을 것이고, **그때도 표는 똑같이 예쁘게 찍힙니다.** 그래서 이 칸은 형식이 아니라 값으로 대조합니다.\n\n`features ['num__age', 'num__prior', 'cat__job_admin', 'cat__job_service', 'cat__job_tech']`는 이름보다 **순서**를 봅니다. 이 다섯 개의 순서가 저장된 계약과 같아야 서빙이 같은 벡터를 만듭니다.\n\n**그리고 이 셀이 실제로 보여 주려던 것은 `unknown_job` 한 줄입니다.** 벡터가 `[38.0, 3.0, 0.0, 0.0, 0.0]`으로 뒤 세 칸이 전부 `0`입니다 — 어느 직업에도 속하지 않았다는 표시가 벡터에 남았습니다. 그런데 같은 줄의 `p=1.000`입니다. **직업을 전혀 모르는 요청에 모델이 만점짜리 확신을 냈고, 예외는 하나도 없었습니다.** 네 행이 모두 통과했다는 사실은 요청의 앞 절반만 답한 것이고, 뒤 절반은 이 확률을 어떻게 다룰지에 있습니다.\n\n**둘째 셀에서는 두 줄을 반드시 같이 읽습니다.** `root threshold moved 3.5 -> 2.5`와 `prediction agreement=0.875`입니다. 루트 질문이 통째로 바뀌었는데 여덟 건 중 일곱 건의 예측은 그대로입니다. **예측만 보고 있으면 아무 일도 일어나지 않은 것으로 보입니다.** 규칙 텍스트를 심의 자료로 내는 이 챕터에서는 바뀐 쪽이 산출물이므로, 구조와 예측을 따로 재는 이 두 줄이 함께 있어야 합니다.\n\n두 셀 모두 fit 인자를 바꿔 봐도 화면이 그대로입니다. 첫 셀은 `max_depth`를 `1`부터 `None`까지 바꿔도, 잎 하나의 최소 크기를 걸어 봐도 네 요청의 확률이 `p=1.000`·`p=0.000`·`p=1.000`·`p=0.000` 그대로입니다. 이 트리가 `job` 쪽 세 칸을 **애초에 한 번도 쓰지 않고** 수치 열 하나로만 갈리기 때문이고, 그래서 `unknown_job`의 `p=1.000`은 fit 인자로는 손댈 수 없습니다. 둘째 셀도 어느 값에서나 루트가 `3.5`에서 `2.5`로 옮겨 갑니다. 여기서 고칠 것은 인자가 아니라 **대치 여부와 unknown 여부를 벡터에 남기는 열**입니다."
+    },
+    {
+      "id": "nb-missing-categorical-instability-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| `handle_unknown` 미지정 | `OneHotEncoder()` | 서빙에서 `ValueError: Found unknown categories ['artist']` — **요청 전체가 실패합니다** |\n| 서빙에서 통계 재계산 | `serve.py` 안의 `pre.fit_transform(request_batch)` | 같은 사람이 오전과 오후에 다른 벡터를 받습니다. 오류는 없습니다 |\n| 범주 목록을 서빙에서 다시 만듦 | `cols = sorted(df[\"job\"].unique())` | **무증상입니다.** 값은 0과 1, 합도 1이라 어떤 범위 검사도 통과하고 열만 뒤바뀝니다 |\n| unknown을 최빈값으로 치환 | `df[\"job\"] = df[\"job\"].fillna(\"admin\")` 뒤 unknown도 같은 처리 | `artist` 요청이 `admin`으로 판정받습니다. 로그에도 `admin`으로 남습니다 |\n| `strategy` 미지정 | `SimpleImputer()` — 기본값은 `mean`입니다 | 극단값 한 건이 채움값을 끌어올립니다. 경고도 없습니다 |\n| 대치 여부를 표시하지 않음 | `df[\"age\"].fillna(median)` | 채운 `44`와 관측된 `44`가 영영 구분되지 않습니다. 위 셀의 `missing_job` 행이 그 상태입니다 |\n| unknown 확신도를 그대로 신뢰 | `if proba > 0.9: auto_approve(request)` | 위 셀의 `unknown_job`이 `p=1.000`을 받습니다. **직업을 모르는 요청이 자동 승인됩니다** |\n\n마지막 줄이 이 셀에서 실제로 일어난 일입니다. 파이프라인은 자기 일을 다 했고 예외도 없었습니다. **막아야 할 것은 예외가 아니라 근거 없는 확신입니다.**"
+    },
+    {
+      "id": "nb-interpretability-importance-bias-situation",
+      "type": "markdown",
+      "source": "## 8.5 실습 — 중요도 표를 보고서에 올리기 전에 검사합니다\n\n### 상황 — 2위가 고객 번호입니다\n\n분기 보고서 초안이 돌아왔습니다. \"모델이 가장 중요하게 본 요인\" 표가 이렇게 적혀 있습니다.\n\n```text\n1. signal     0.50\n2. noise_id   0.50\n```\n\n`noise_id`는 고객마다 다른 고유 ID 번호입니다. 아무 뜻도 없습니다. 그런데 표에서는 실제 신호와 **거의 같은 크기**로 앉아 있고, 이 표가 그대로 나가면 다음 회의에서 \"고객 번호가 왜 중요한가\"라는 질문이 나옵니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 500행 합성 fixture(`default_rng(42)`) |\n| `signal` | 값이 `0`/`1` 둘뿐인 실제 신호 |\n| `noise_id` | `0`부터 `499`까지 전부 다른 값 — 정보 0 |\n| 라벨 소음 | 500건 중 80건의 라벨을 뒤집었습니다 |\n| 분할 | train 325 · holdout 175 |\n| 소비처 | 분기 보고서 표 한 장 |\n\n**요청** — \"이 표를 그대로 내도 되는지 판정해 주세요. 안 된다면 **왜 안 되는지 숫자로** 보여 주세요. '중요도는 원래 그렇습니다' 같은 설명은 회의에서 통하지 않습니다.\"\n\n`noise_id`를 그냥 지우면 이번 표는 깨끗해집니다. 그러나 다음 분기에 같은 성질의 열이 다시 들어옵니다. 필요한 것은 삭제가 아니라 **판정 방법**입니다."
+    },
+    {
+      "id": "nb-interpretability-importance-bias-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n`noise_id`를 지우면 이번 표는 깨끗해집니다. 그러니 이 자리에서 정할 것은 이번 표가 아니라 **다음 분기에 같은 성질의 열이 들어왔을 때 무엇으로 판정할 것인가**입니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① `feature_importances_` 순위를 그대로 씁니다 | 이미 학습된 모델에서 공짜로 나오고 계산 비용이 0입니다. 대신 MDI는 train에서 분기가 줄인 불순도의 합이라, 후보 경계가 499개인 열은 1개인 열보다 **고를 기회 자체가 많습니다.** 표의 `0.50`은 성능이 아니라 그 기회의 흔적입니다 |\n| ② 고카디널리티 열을 전부 미리 지웁니다 | **부분적으로만 맞습니다.** ID류 열은 실제로 지우는 것이 맞고, 지우면 이번 표는 즉시 깨끗해집니다. 대신 경계선이 문제입니다 — 우편번호·기기 ID·판매자 코드는 고유값이 많으면서 진짜 신호일 수도 있고, 카디널리티만으로 자르면 그 열들이 같이 사라집니다 |\n| ③ 상관계수 표로 대체합니다 | 계산이 간단하고 회의에서 익숙한 표입니다. 대신 선형 상관은 트리가 실제로 쓴 비선형 경계를 반영하지 않아, 다른 질문에 답하는 표를 같은 자리에 놓게 됩니다 |\n| ④ holdout permutation importance를 나란히 놓습니다 | \"이 열을 망가뜨리면 **새 데이터에서** 점수가 얼마나 떨어지는가\"를 직접 잽니다. 대신 열 수 × `n_repeats`만큼 예측을 다시 돌려야 하고, 섞을 때마다 값이 달라져 표준편차를 같이 봐야 합니다 |\n\n**①을 버리는 대신 ④를 나란히 둡니다.** ①을 표에서 빼지 않는 이유가 있습니다 — 두 지표가 **다른 것을 말한다는 사실 자체**가 이번 보고의 내용이기 때문입니다. `noise_id`가 MDI에서 2위인데 permutation에서 바닥이라는 대비가 없으면 \"그 열은 원래 안 중요합니다\"라는 주장만 남고 근거가 없습니다.\n\n②를 폄하하지 않겠습니다. 실무에서는 ②와 ④를 **같이** 씁니다. ④가 하는 일은 \"지워도 되는 열\"과 \"고유값이 많지만 남겨야 하는 열\"을 구분해 주는 것입니다. 그 구분 없이 ②만 돌리면 언젠가 진짜 신호를 지우게 됩니다.\n\n한 가지는 선을 그어 둡니다. **permutation importance도 인과가 아닙니다.** \"이 열이 예측에 기여한다\"와 \"이 열을 바꾸면 결과가 바뀐다\"는 다른 문장이고, 후자는 개입 실험이 필요합니다."
+    },
+    {
+      "id": "nb-interpretability-importance-bias-structure",
+      "type": "markdown",
+      "source": "### 구조 — 중요도가 보고서에 도달하기까지\n\n이 절의 산출물은 모델이 아니라 **보고서에 실릴 표**입니다. 그래서 게이트가 학습 뒤가 아니라 **리포트 생성 앞**에 앉습니다.\n\n```text\nmodel.joblib ──┐\n               ├─► importance_report.py ──► gate ──► reports/importance.md\nholdout 175 ───┘                            │\n                                            └─ MDI 단독이면 생성 거부\n```\n\n```text\nproject/\n├─ src/\n│   ├─ report/\n│   │   ├─ importance_report.py   # MDI 와 permutation 을 항상 같이 계산합니다\n│   │   └─ checks.py\n│   └─ notebooks/                 # 대조·탐색용. 게이트 대상이 아닙니다\n├─ docs/decisions/\n│   └─ importance-reporting.md   # 이 판정 방법이 왜 이것인지\n└─ reports/2026-07-31/\n    ├─ importance.csv             # feature · mdi · perm_mean · perm_std\n    └─ importance.md\n```\n\n`src/report/`와 `src/notebooks/`를 나눠 둔 것이 이 구조의 요점입니다. **같은 규칙을 두 곳에 똑같이 걸면 탐색이 불가능해집니다.** 노트북에서는 MDI만 찍어 보는 것이 정상이고, 보고서에서는 그것이 사고입니다. 게이트의 범위는 폴더로 정합니다.\n\n`perm_std`가 열에 들어 있는 것도 우연이 아닙니다. permutation은 섞을 때마다 값이 달라지므로 **평균 하나만 적으면 순위가 안정적인지 알 수 없습니다.**"
+    },
+    {
+      "id": "nb-interpretability-importance-bias-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — 어느 세트에서 재는가, 무엇과 함께 내는가\n\n이 절의 프롬프트에서 비면 안 되는 것은 **어느 세트에서 재는가**와 **무엇과 함께 내는가**입니다. 이 둘이 없으면 도구는 거의 항상 `feature_importances_` 한 줄을 정렬해 돌려줍니다 — 지금 반려된 그 표입니다.\n\n```text\n결정트리의 특징 중요도 보고 코드를 작성해 주세요.\n\n- MDI(feature_importances_)와 holdout permutation importance 를 모두 계산합니다.\n- permutation 은 test 세트에서, n_repeats=20, random_state 고정으로 계산합니다.\n- 출력 열: feature, mdi, perm_mean, perm_std\n\n요구\n- 두 지표를 같은 표에 나란히 둡니다.\n- 순위가 뒤바뀌는 feature 가 있으면 그 사실을 표시합니다.\n- 모델의 holdout 점수를 함께 출력합니다.\n\n금지\n- MDI 만 단독으로 보고하지 않습니다.\n- permutation 을 train 세트에서 계산하지 않습니다.\n- 중요도를 \"이 요인이 전환을 일으킨다\"는 인과 문장으로 옮기지 않습니다.\n- 상위 N개만 남기고 나머지를 잘라 내지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n이번 표는 `noise_id`를 지우면 깨끗해집니다. 그런데 다음 분기에 같은 성질의 열이 다시 들어오고, 그때 이 저장소에 남아 있는 것은 **깨끗해진 표**뿐입니다 — 왜 그 열이 문제였는지는 어디에도 없습니다. `docs/decisions/importance-reporting.md`가 그 판정 방법을 들고 있습니다. 무게는 **상황**과 **하지 말아야 할 것** 양 끝에 실립니다. 이 절에서는 데이터의 성질이 곧 판정 방법의 근거이기 때문입니다.\n\n```markdown\n# 중요도 보고 판정 방법 — 2026-07-31\n\n## 상황\n- 500행 합성 fixture. signal 은 0/1 두 값, noise_id 는 0~499 전부 다른 고유 ID(정보 0).\n- 500건 중 80건의 라벨을 뒤집었습니다. 그래서 완벽한 모델의 정확도 상한도 0.840 입니다.\n- train 325 / holdout 175. 소비처는 분기 보고서 표 한 장.\n- **이 표의 성질이 판정 방법을 정합니다.** 후보 경계가 499개인 열은 1개인 열보다 분기로 뽑힐\n  기회 자체가 많고, MDI 는 train 에서 그 기회의 흔적을 중요도로 적습니다.\n\n## 실험 과정\n1. 반려된 초안 재현 — MDI 만으로 signal 0.501 · noise_id 0.499. 사실상 동률.\n2. 같은 모델에 holdout permutation importance(n_repeats=20, random_state 고정) 병기\n   → signal 0.236 · noise_id 0.041. test accuracy 0.766 대비 낙폭으로 읽습니다.\n3. max_depth 를 4 · 2 로 걸어 재측정 → noise_id 의 mdi 가 0.124 · 0.029 로 내려앉음\n\n## 후보에 있던 것\nMDI 순위 그대로 사용 / 고카디널리티 열 일괄 삭제 / 상관계수 표로 대체 /\nholdout permutation 을 나란히 병기\n\n## 고른 것과 그 이유\n- MDI 를 빼지 않고 permutation 을 **나란히** 둡니다. 두 지표가 다른 것을 말한다는 사실 자체가\n  이번 보고의 내용이기 때문입니다. 대비가 없으면 \"그 열은 원래 안 중요합니다\"라는 주장만 남습니다.\n- 고카디널리티 일괄 삭제는 폐기가 아니라 병행입니다. permutation 이 \"지워도 되는 열\"과\n  \"고유값이 많지만 남겨야 하는 열\"(우편번호·기기 ID·판매자 코드)을 갈라 줍니다.\n- 치르는 값: 열 수 × n_repeats 만큼 예측을 다시 돌리고, 섞을 때마다 값이 달라집니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **보고 코드에서 MDI 를 단독으로 내지 않습니다.** 판정은 permutation 이 합니다.\n- permutation 을 train 에서 계산하지 않습니다. 외운 열이 그대로 중요해져 MDI 와 같은 답이\n  나오고, 그러면 \"permutation 도 했습니다\"라는 문장이 참인 채로 보고가 틀립니다.\n- perm_std 를 버리지 않습니다. 평균만 적으면 순위가 안정적인지 알 수 없습니다.\n- 상위 N개만 남기지 않습니다. 순위가 흔들리는 열이 5위 밖에 있으면 영영 안 보입니다.\n- **global {'signal': 0.971, 'noise_id': 0.029} 을 슬라이드로 옮기지 않습니다.** permutation 으로\n  검증되지 않은 train 구조 숫자이고, 게다가 max_depth=2 트리의 성질입니다. 같은 데이터에서도\n  트리 설정이 바뀌면 중요도 숫자가 바뀝니다.\n- 중요도를 \"이 요인이 전환을 견인\" 같은 인과 문장으로 옮기지 않습니다.\n- 이 규칙의 범위는 보고 코드(src/report/)입니다. 탐색 노트북에서 MDI 만 찍어 보는 것은\n  정상이고, 범위 없는 규칙은 첫날 탐색 코드에서 걸려 그날 꺼집니다.\n```\n\n마지막 줄은 아래 둘째 셀을 두고 적은 것입니다. 그 셀은 `feature_importances_`를 permutation 없이 단독으로 찍는데, 보고가 아니라 global과 local을 대조하는 실습이라 그렇습니다. 위 구조에서 `src/notebooks/` 자리입니다.\n\n이 문서가 판정하지 못하는 것도 분명합니다. **어떤 열이 민감 정보의 proxy인지**는 여기 적히지 않습니다 — 우편번호가 소득과 거주 지역을 대신하고 있는지는 데이터를 아는 사람이 심의합니다.\n\n**아래 셀** — 500행 fixture에서 `signal`과 고유 ID `noise_id` 두 열로 트리를 학습해 MDI와 holdout permutation importance를 한 줄씩 나란히 찍고, 두 지표를 가로 막대로도 그립니다."
     },
     {
       "id": "ml-06-05-importance",
@@ -356,37 +885,78 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nrng = np.random.default_rng(42); n = 500\nsignal = rng.integers(0, 2, n); noise_id = np.arange(n); y = signal.copy()\ny[rng.choice(n, 80, replace=False)] ^= 1\nX = pd.DataFrame({\"signal\": signal, \"noise_id\": noise_id})\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.35, stratify=y, random_state=42)\nmodel = DecisionTreeClassifier(random_state=42).fit(X_train, y_train)\nperm = permutation_importance(model, X_test, y_test, n_repeats=20, random_state=42, scoring=\"accuracy\")\nfor i, column in enumerate(X.columns): print(column, f\"mdi={model.feature_importances_[i]:.3f}\", f\"perm={perm.importances_mean[i]:.3f}\")\nprint(\"test\", f\"{model.score(X_test, y_test):.3f}\")",
+              "full_solution": "import matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nrng = np.random.default_rng(42)\nn = 500\n# signal은 실제 신호이고, noise_id는 500개가 전부 다른 고유 ID 번호입니다.\nsignal = rng.integers(0, 2, n)\nnoise_id = np.arange(n)\ny = signal.copy()\n# 라벨 80건을 뒤집습니다 — 신호가 완벽하지 않은 현실을 만들기 위한 소음입니다.\ny[rng.choice(n, 80, replace=False)] ^= 1\nX = pd.DataFrame({\"signal\": signal, \"noise_id\": noise_id})\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=42)\n\nmodel = DecisionTreeClassifier(random_state=42).fit(X_train, y_train)\n# MDI는 train에서 분기가 줄인 불순도의 합입니다 — 모델을 다시 돌리지 않습니다.\nmdi = model.feature_importances_\n# permutation은 holdout에서 열을 섞고 점수가 얼마나 내려가는지 잽니다.\nperm = permutation_importance(model, X_test, y_test, n_repeats=20,\n                              random_state=42, scoring=\"accuracy\")\n\nfor i, column in enumerate(X.columns):\n    print(f\"{column:<14} mdi={mdi[i]:.3f} perm={perm.importances_mean[i]:.3f}\")\nprint(f\"test accuracy={model.score(X_test, y_test):.3f}\")\n\norder = np.arange(len(X.columns))\nfig, ax = plt.subplots(figsize=(6.8, 3.0))\nax.barh(order + 0.2, mdi, height=0.35, color=\"tab:blue\", label=\"MDI (train)\")\nax.barh(order - 0.2, perm.importances_mean, height=0.35, color=\"tab:orange\",\n        label=\"permutation (holdout)\")\nax.set_yticks(order)\nax.set_yticklabels(X.columns)\nax.set_xlabel(\"importance\")\nax.set_ylim(-0.6, 1.9)\nax.axvline(0.0, color=\"gray\", linewidth=0.8)\nax.legend(loc=\"upper right\")\nplt.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "rng = np.random.default_rng(42); n = 500\nsignal = rng.integers(0, 2, n); noise_id = np.arange(n); y = signal.copy()\ny[rng.choice(n, 80, replace=False)] ^= 1\nX = pd.DataFrame({\"signal\": signal, \"noise_id\": noise_id})\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.35, stratify=y, random_state=42)"
+                  "answer": "mdi = model.feature_importances_\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "model = DecisionTreeClassifier(random_state=42).fit(X_train, y_train)\nperm = permutation_importance(model, X_test, y_test, n_repeats=20, random_state=42, scoring=\"accuracy\")"
-                },
-                {
-                  "id": "s3",
-                  "answer": "for i, column in enumerate(X.columns): print(column, f\"mdi={model.feature_importances_[i]:.3f}\", f\"perm={perm.importances_mean[i]:.3f}\")\nprint(\"test\", f\"{model.score(X_test, y_test):.3f}\")"
+                  "answer": "perm = permutation_importance(model, X_test, y_test, n_repeats=20,\n                              random_state=42, scoring=\"accuracy\")\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "rng = np.random.default_rng(42); n = 500\nsignal = rng.integers(0, 2, n); noise_id = np.arange(n); y = signal.copy()\ny[rng.choice(n, 80, replace=False)] ^= 1\nX = pd.DataFrame({\"signal\": signal, \"noise_id\": noise_id})\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.35, stratify=y, random_state=42)",
-                  "model = DecisionTreeClassifier(random_state=42).fit(X_train, y_train)\nperm = permutation_importance(model, X_test, y_test, n_repeats=20, random_state=42, scoring=\"accuracy\")",
-                  "for i, column in enumerate(X.columns): print(column, f\"mdi={model.feature_importances_[i]:.3f}\", f\"perm={perm.importances_mean[i]:.3f}\")\nprint(\"test\", f\"{model.score(X_test, y_test):.3f}\")"
+                  "mdi = model.feature_importances_\n",
+                  "perm = permutation_importance(model, X_test, y_test, n_repeats=20,\n                              random_state=42, scoring=\"accuracy\")\n"
                 ]
               },
-              "static_output": "signal mdi=0.501 perm=0.236\nnoise_id mdi=0.499 perm=0.041\ntest 0.766",
+              "static_output": "signal         mdi=0.501 perm=0.236\nnoise_id       mdi=0.499 perm=0.041\ntest accuracy=0.766\n[matplotlib figure] 두 특징의 중요도를 가로 막대로 나란히 놓은 그림입니다. 파란 MDI 막대는 signal과 noise_id가 거의 같은 길이(0.5 부근)인데, 주황 permutation 막대는 signal이 0.236, noise_id가 0.041로 여섯 배 가까이 차이 납니다.",
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "feature",
+                    "MDI (train)",
+                    "permutation (holdout)"
+                  ],
+                  "rows": [
+                    [
+                      "signal",
+                      "0.501",
+                      "0.236"
+                    ],
+                    [
+                      "noise_id",
+                      "0.499",
+                      "0.041"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "MDI로는 0.501 대 0.499로 동률인데 permutation으로는 0.236 대 0.041입니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "test accuracy=0.766\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-06-05-importance/sklearn-1.webp",
+                  "alt": "signal과 noise_id의 MDI와 permutation importance를 비교한 가로 막대 그림입니다. MDI는 거의 같고 permutation은 크게 다릅니다.",
+                  "width": 1360,
+                  "height": 600,
+                  "source": "src/ml-06-05-importance.py",
+                  "caption": "MDI로는 동률이고 permutation으로는 여섯 배 차이입니다. 두 눈금이 다른 것을 재고 있습니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "permutation은 holdout에서 계산합니다."
+                "MDI는 train 구조, permutation은 holdout 성능에서 계산합니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-interpretability-importance-bias-bridge",
+      "type": "markdown",
+      "source": "### 전역 순위 한 줄이 무엇을 못 하는지 봅니다\n\n위 셀의 판정은 분명합니다. MDI는 `signal 0.501` · `noise_id 0.499`로 사실상 동률인데, holdout permutation은 `0.236` 대 `0.041`입니다. **고객 번호를 통째로 섞어도 정확도는 4%p밖에 떨어지지 않습니다.** 보고서의 \"2위 0.50\"은 성능 기여가 아니라 train에서 경계를 고를 기회가 많았다는 흔적이었습니다. 그림에서 파란 막대 둘은 나란한데 주황 막대 둘은 여섯 배 차이가 나는 것이 그 이야기입니다.\n\n이제 회의의 다음 질문으로 넘어갑니다. **\"그러면 이 고객은 왜 접촉 대상입니까.\"** 위의 두 숫자로는 답할 수 없습니다. 그것은 트리 전체의 요약이지 한 행의 계산이 아닙니다.\n\n다음 셀은 **같은 500행 fixture, 같은 분할**을 그대로 씁니다. 다만 심의 자료용으로 `max_depth=2` 트리를 **새로 학습합니다.** 그래서 MDI 값이 위와 달라집니다 — 위는 깊이 제한 없는 트리의 `0.501/0.499`이고, 아래는 깊이 2 트리의 값입니다. **같은 데이터에서도 트리 설정이 바뀌면 중요도 숫자가 바뀝니다.** 두 숫자를 견주지 말고, 그 차이 자체를 이 절의 결론 중 하나로 읽으십시오.\n\n**아래 셀** — 같은 500행·같은 분할에 심의용으로 `max_depth=2` 트리를 새로 학습해 전역 중요도 한 줄을 찍고, 이어서 holdout 두 건이 실제로 지나간 노드 목록을 행마다 출력합니다."
     },
     {
       "id": "ml-06-05-global-local",
@@ -399,37 +969,103 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\nrng = np.random.default_rng(42); n = 500\nsignal = rng.integers(0, 2, n); noise_id = np.arange(n); y = signal.copy()\ny[rng.choice(n, 80, replace=False)] ^= 1\nX = pd.DataFrame({\"signal\": signal, \"noise_id\": noise_id})\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.35, stratify=y, random_state=42)\nmodel = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)\nprint(\"global\", dict(zip(X.columns, model.feature_importances_.round(3))))\nfor idx in X_test.index[:2]:\n    row = X.loc[[idx]]\n    print(int(idx), \"pred\", int(model.predict(row)[0]), \"path\", model.decision_path(row).indices.tolist())",
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 앞 셀과 같은 fixture입니다. 다만 심의용으로 깊이를 2로 묶은 트리를 따로 학습합니다.\nrng = np.random.default_rng(42)\nn = 500\nsignal = rng.integers(0, 2, n)\nnoise_id = np.arange(n)\ny = signal.copy()\ny[rng.choice(n, 80, replace=False)] ^= 1\nX = pd.DataFrame({\"signal\": signal, \"noise_id\": noise_id})\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=42)\nmodel = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)\n\n# global — 트리 전체가 어느 열에 얼마나 기댔는지의 요약 한 줄입니다.\nprint(\"global\", {c: round(float(v), 3) for c, v in zip(X.columns, model.feature_importances_)})\n\n# local — 특정 두 건이 실제로 지나간 노드입니다. 위 한 줄로는 복원되지 않습니다.\nfor idx in X_test.index[:2]:\n    row = X.loc[[idx]]\n    path = model.decision_path(row).indices.tolist()\n    print(f\"id={int(idx)} signal={int(row.iloc[0]['signal'])} \"\n          f\"pred={int(model.predict(row)[0])} path={path}\")\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "rng = np.random.default_rng(42); n = 500\nsignal = rng.integers(0, 2, n); noise_id = np.arange(n); y = signal.copy()\ny[rng.choice(n, 80, replace=False)] ^= 1\nX = pd.DataFrame({\"signal\": signal, \"noise_id\": noise_id})\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.35, stratify=y, random_state=42)"
+                  "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)"
-                },
-                {
-                  "id": "s3",
-                  "answer": "print(\"global\", dict(zip(X.columns, model.feature_importances_.round(3))))\nfor idx in X_test.index[:2]:\n    row = X.loc[[idx]]\n    print(int(idx), \"pred\", int(model.predict(row)[0]), \"path\", model.decision_path(row).indices.tolist())"
+                  "answer": "    path = model.decision_path(row).indices.tolist()\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "rng = np.random.default_rng(42); n = 500\nsignal = rng.integers(0, 2, n); noise_id = np.arange(n); y = signal.copy()\ny[rng.choice(n, 80, replace=False)] ^= 1\nX = pd.DataFrame({\"signal\": signal, \"noise_id\": noise_id})\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.35, stratify=y, random_state=42)",
-                  "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)",
-                  "print(\"global\", dict(zip(X.columns, model.feature_importances_.round(3))))\nfor idx in X_test.index[:2]:\n    row = X.loc[[idx]]\n    print(int(idx), \"pred\", int(model.predict(row)[0]), \"path\", model.decision_path(row).indices.tolist())"
+                  "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)\n",
+                  "    path = model.decision_path(row).indices.tolist()\n"
                 ]
               },
-              "static_output": "global {'signal': np.float64(0.971), 'noise_id': np.float64(0.029)}\n246 pred 1 path [0, 4, 5]\n443 pred 0 path [0, 1, 3]",
+              "static_output": "global {'signal': 0.971, 'noise_id': 0.029}\nid=246 signal=1 pred=1 path=[0, 4, 5]\nid=443 signal=0 pred=0 path=[0, 1, 3]",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "global {'signal': 0.971, 'noise_id': 0.029}\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "id",
+                    "signal",
+                    "pred",
+                    "decision path"
+                  ],
+                  "rows": [
+                    [
+                      "246",
+                      "1",
+                      "1",
+                      "[0, 4, 5]"
+                    ],
+                    [
+                      "443",
+                      "0",
+                      "0",
+                      "[0, 1, 3]"
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "int64",
+                    "int64",
+                    "object"
+                  ],
+                  "caption": "위 한 줄로는 이 두 행이 지나간 노드를 복원할 수 없습니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "global은 트리 전체, path는 행 하나입니다."
+                "global은 트리 전체 요약, path는 행 하나의 계산입니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-interpretability-importance-bias-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**첫 셀에서 위험을 지는 줄은 permutation을 부르는 줄입니다.**\n\n- `perm = permutation_importance(model, X_test, y_test, n_repeats=20, random_state=42, scoring=\"accuracy\")` — 데이터 인자 둘이 `_test`인지 봅니다. `_train`으로 바뀌면 외운 열이 그대로 중요해져 MDI와 거의 같은 답이 나오고, 그러면 \"permutation도 했습니다\"라는 문장이 **참인 채로** 보고가 틀립니다. `n_repeats`를 지우면 기본값 `5`로 떨어져 값이 실행마다 흔들리는데 표에는 소수 셋째 자리까지 적힙니다.\n- `mdi = model.feature_importances_` — 이 줄은 모델을 다시 돌리지 않습니다. 비용이 0이라는 것이 MDI가 기본값이 되는 이유이고, 그래서 아무도 막지 않으면 이 줄만 혼자 보고서로 나갑니다.\n- `y[rng.choice(n, 80, replace=False)] ^= 1` — fixture를 만드는 줄이지만 함께 봅니다. 이 소음이 없으면 `signal`이 완벽해져 트리가 `noise_id`를 쓸 자리가 사라지고, 이 절이 보이려던 편향 자체가 화면에서 없어집니다.\n\n**출력에서 판정을 내려 주는 값은 `noise_id`의 `perm=0.041`입니다.** MDI는 `signal 0.501` · `noise_id 0.499`로 사실상 동률인데, 고객 번호 열을 통째로 섞어도 holdout 정확도는 4%p밖에 떨어지지 않습니다. 보고서의 \"2위 0.50\"이 성능 기여가 아니라 train에서 경계를 고를 기회가 많았다는 흔적이라는 것이 이 한 숫자에 있습니다.\n\n`test accuracy=0.766`을 같이 봐야 `signal`의 `perm=0.236`도 읽힙니다. `0.766`에서 `0.236`을 잃으면 `0.53` — 동전 던지기 근처입니다. **permutation 값은 절대 크기가 아니라 모델 점수에 대한 낙폭으로 읽습니다.**\n\n**둘째 셀에서 먼저 볼 것은 숫자가 바뀌었다는 사실입니다.** `global {'signal': 0.971, 'noise_id': 0.029}`는 같은 데이터·같은 분할인데 위의 `0.501/0.499`와 다릅니다. 달라진 것은 `max_depth=2` 하나입니다. **중요도 숫자는 데이터의 성질이 아니라 그 트리의 성질입니다.** 그러니 \"이 열의 중요도는 얼마입니다\"라는 문장은 어떤 트리에서 잰 값인지를 함께 적지 않으면 성립하지 않습니다.\n\n그리고 `id=246 ... path=[0, 4, 5]`와 `id=443 ... path=[0, 1, 3]` 두 줄이 위 한 줄로 복원되지 않는다는 것을 봅니다. 두 행이 공유하는 노드는 루트 `0` 하나뿐입니다. **전역 요약과 한 행의 계산은 서로 대신하지 못합니다** — 회의에서 \"그러면 이 고객은 왜 접촉 대상입니까\"가 나왔을 때 필요한 것은 아래 두 줄이지 위 한 줄이 아닙니다.\n\n한 가지는 이 셀에 대해 정직하게 적어 둡니다. **`0.971`은 permutation으로 검증되지 않은 train 구조 숫자입니다.** 이 셀은 보고가 아니라 대조 실습이라 그대로 두었지만, 그 숫자를 슬라이드로 옮기는 순간 위 셀에서 반려한 그 표가 됩니다."
+    },
+    {
+      "id": "nb-interpretability-importance-bias-tuning",
+      "type": "markdown",
+      "source": "### 하이퍼파라미터 조정 — 깊이를 낮추면 test는 오르고 설명의 해상도는 줄어듭니다\n\n한 번 학습해서 나온 값은 보고할 결과가 아니라 **다음 실험의 입력**입니다. 설정을 바꿔 두세 번 더 재 보고 나서야 그 숫자가 이 데이터에서 낼 수 있는 최선인지, 아니면 인자 하나를 비워 둔 대가인지 갈립니다. 첫 셀의 `test accuracy=0.766`은 그 확인을 요구하는 값입니다 — 그냥 낮은 것이 아니라 **얼마나 낮은지 계산할 수 있기** 때문입니다. fixture를 만드는 줄이 `y[rng.choice(n, 80, replace=False)] ^= 1`이니 500건 중 80건의 라벨이 뒤집혀 있고, `signal`을 완벽하게 쓰는 모델도 `1 - 80/500 = 0.840`을 넘을 수 없습니다. `0.766`은 그 상한보다 `0.074` 낮습니다. 같은 화면 둘째 줄의 `mdi=0.499`가 그 `0.074`가 어디로 샜는지 말해 줍니다 — 트리가 줄인 불순도의 절반이 고유 ID를 쪼개는 분기에서 나왔습니다.\n\n**조정할 인자가 앉을 줄은 이것인데, 그 자리가 비어 있습니다.**\n\n```python\nmodel = DecisionTreeClassifier(random_state=42).fit(X_train, y_train)\n```\n\n`max_depth`가 적혀 있지 않으니 기본값 `None`이고, 잎이 순수해질 때까지 자랍니다. 500개가 전부 다른 고유 ID 앞에서 그 말은 \"원하는 만큼 외워도 된다\"와 같습니다. 같은 fixture·같은 분할에서 이 괄호 안에만 값을 넣어 세 번 다시 재 봤습니다.\n\n| `max_depth` | test 정확도 | `noise_id`의 mdi / perm | holdout 175건이 밟은 서로 다른 경로 |\n|---|---|---|---|\n| `None` — 지금 셀 | 0.766 | 0.499 / 0.041 | 46가지 |\n| `4` | 0.800 | 0.124 / 0.004 | 11가지 |\n| `2` | 0.811 | 0.029 / 0.003 | 4가지 |\n\n가로로 읽으면 이 절의 두 문제가 **인자 하나로 같이** 움직입니다. test가 `0.766`에서 `0.811`로 — 175건 중 8건이 더 맞는 쪽으로 — 오르는 동안, MDI에서 거짓 2위를 차지하던 `noise_id`의 `0.499`가 `0.029`로 내려앉습니다. 깊이 `2` 줄의 `0.029`는 낯익은 숫자입니다 — 둘째 셀의 `global {'signal': 0.971, 'noise_id': 0.029}`가 바로 그 값이고, 같은 설정이니 같아야 맞습니다. 위에서 \"`0.971`은 permutation으로 검증되지 않은 train 구조 숫자\"라고 남겨 둔 자리도 이 표의 `perm 0.003` 칸이 뒤늦게 채웁니다.\n\n**그러면 더 낮출수록 좋은가 — 한 칸 더 내려 봤습니다.** `max_depth=1`은 test `0.817`, `noise_id`가 mdi·perm 모두 정확히 `0.000`입니다. 숫자만 늘어놓으면 전부 이깁니다. 그런데 `0.811`에서 `0.817`은 test 175건 중 **1건**이고, 경로는 `2가지`로 줄어듭니다.\n\n**설정에 넣는 값은 `max_depth=2`이고, 치르는 것은 설명의 해상도입니다.** 서로 다른 경로가 46가지에서 4가지로 줄었습니다. 이 절의 둘째 셀이 답하려던 질문이 \"그러면 이 고객은 왜 접촉 대상입니까\"였는데, 깊이 2 트리가 holdout 175건에 줄 수 있는 서로 다른 답은 넷뿐입니다. 깊이 `1`까지 내리면 둘이 되고, 그때는 한 행의 경로가 전역 요약 한 줄과 같은 말이 되어 이 절이 세우려던 대조 자체가 사라집니다. 그리고 `0.811`은 여전히 상한 `0.840`에 못 미칩니다 — 깊이는 외운 부분을 걷어낼 뿐, 없는 신호를 만들어 주지는 않습니다.\n\n한 가지는 순서를 정확히 해 둡니다. 둘째 셀이 `max_depth=2`를 쓴 이유는 원래 **심의 가독성**이었습니다. 이 표는 그 선택이 holdout에서도 유리했다는 것을 뒤늦게 확인해 준 것이고, 근거가 둘이 된 것이지 하나가 다른 하나를 대신한 것이 아닙니다.\n\n표의 숫자는 전부 `outputs/tuning/interpretability-importance-bias.py`가 그대로 찍습니다."
+    },
+    {
+      "id": "nb-interpretability-importance-bias-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| MDI 단독 보고 | `sorted(zip(cols, model.feature_importances_), reverse=True)` | 위 표처럼 `noise_id`가 2위로 올라옵니다. 오류도 경고도 없습니다 |\n| permutation을 train에서 계산 | `permutation_importance(model, X_train, y_train, ...)` | 외운 열이 그대로 중요해집니다. MDI와 같은 답이 나와 \"교차검증했다\"는 착각을 줍니다 |\n| `n_repeats` 기본값 사용 | `permutation_importance(model, X_test, y_test)` — 기본 `n_repeats=5` | 값이 실행마다 흔들리는데 표에는 소수 셋째 자리까지 적힙니다 |\n| 표준편차를 버림 | `perm.importances_mean` 만 저장 | 평균이 비슷한 두 열의 순위가 분기마다 뒤집혀도 원인을 못 찾습니다 |\n| 중요도를 인과로 옮김 | `f\"{name}이(가) 전환을 {v:.0%} 견인\"` | 보고서가 \"고객 번호가 전환을 50% 견인\"이라고 말하게 됩니다 |\n| 고유값 많은 열을 무조건 삭제 | `X = X.drop(columns=[c for c in X if X[c].nunique() > 100])` | `noise_id`와 함께 우편번호·판매자 코드도 사라집니다 |\n| 상위 N개만 표에 남김 | `importance.head(5)` | 순위가 흔들리는 열이 5위 밖에 있으면 불안정성이 영영 안 보입니다 |\n\n두 번째가 가장 찾기 어렵습니다. **코드는 정상이고, 결과도 그럴듯하고, \"permutation도 했습니다\"라는 문장까지 참입니다.** 틀린 것은 세트 하나입니다."
+    },
+    {
+      "id": "nb-policy-tree-review-situation",
+      "type": "markdown",
+      "source": "## 8.6 실습 — 정책 문구로 승격하기 전에 예산과 로그를 봅니다\n\n### 상황 — 트리를 사내 규정 문서에 넣자는 제안이 올라왔습니다\n\n여섯 달 동안 모델을 돌려 본 현업 팀이 제안합니다. **\"어차피 규칙이 짧으니 아예 접촉 기준 문서에 적어 버립시다.\"** 모델 호출 없이 담당자가 표를 보고 판단하면 시스템도 단순해집니다.\n\n읽기 쉬운 것은 맞습니다. 그런데 규정 문서에 들어가는 순간 이 규칙은 **모델이 아니라 제도**가 됩니다. 롤백도, 이의 제기도, 재학습도 코드가 아니라 절차가 됩니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 표 | 사전 접촉 12건 |\n| allowlist | `age` · `prior_contacts` · `balance` — 통화 **전에** 알 수 있는 열만 |\n| 금지 열 | `duration` — 통화가 끝나야 아는 값. 넣으면 점수가 오르고 명단은 못 만듭니다 |\n| 가독성 예산 | 깊이 ≤ 3 · 잎 ≤ 6 · 잎당 최소 2건 |\n| 서빙 로그 | 어제 하루치 12건. 캠페인 결과 라벨은 **몇 주 뒤** 도착합니다 |\n\n**요청** — \"규정 문서에 넣어도 되는지 판정해 주세요. 그리고 넣은 뒤에 **뭐가 잘못돼 가는지 무엇으로 알 수 있는지**도 같이 알려 주세요. 결과가 몇 주 뒤에 온다는데, 그때까지 눈감고 있을 수는 없습니다.\"\n\n뒤쪽 요청이 이 절의 무게중심입니다. **승격 심사와 승격 이후의 감시는 같이 설계해야 합니다.**"
+    },
+    {
+      "id": "nb-policy-tree-review-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 견주고 무엇을 골랐습니까\n\n\"짧은 트리를 만들어 달라\"로 들리지만, 규정 문서에 들어가는 순간 산출물의 **지위**가 바뀝니다. 모델은 갈아 끼우면 되고 규정은 개정해야 합니다. 그래서 이 자리에서 견준 것은 알고리즘이 아니라 \"문서에 적힐 문장이 어디서 오는가\"입니다. 넷을 견주었습니다.\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| ① 예측 모델을 그대로 정책으로 복사합니다 | 추가 작업이 없고 모델과 문서가 자동으로 같습니다. 대신 그 모델이 통과한 게이트는 성능 게이트뿐이고, 정책은 사용 가능성·공정성·복구 절차를 함께 통과해야 하는 **다른 artifact**입니다 |\n| ② 큰 트리를 학습한 뒤 사람이 상위 몇 줄만 옮겨 적습니다 | 성능을 내려놓지 않고 문서도 짧아집니다. 대신 두 번째 분기부터 조건이 누적되는데 요약문은 그것을 잃어, 설명이 아니라 **다른 규칙**이 만들어집니다 |\n| ③ 성능 좋은 앙상블을 두고 정책 문구는 사후 설명으로 만듭니다 | **부분적으로만 맞습니다.** 접촉 **순위**를 매기는 일이라면 이쪽이 낫습니다 — 성능이 높고 설명은 참고 자료로만 쓰면 됩니다. 대신 이번 요청은 규정 문서였고, 규정은 판정 그 자체여야 합니다 |\n| ④ 가독성 예산을 fit 설정에 박고 그 결과를 심의합니다 | 학습된 트리와 문서의 규칙이 같은 대상이 되어 요약 과정도, 어긋날 자리도 없습니다. 대신 예산이 성능을 먼저 깎고, 그 손해를 심의에 그대로 들고 가야 합니다 |\n\n**④를 고릅니다.** 갈린 지점은 성능이 아니라 **문서에 적힌 문장과 모델의 판정이 같은 대상인가**였습니다. ①은 게이트를 건너뛰고 ②는 두 판정을 만듭니다. ③은 판정과 설명을 분리하는데, 규정에서는 그 분리가 곧 \"규정이 판정이 아니게 되는 것\"입니다.\n\n③을 접어 두는 판단은 **요청의 성격이 뒤집히면 같이 뒤집힙니다.** 규정이 아니라 우선순위 큐라면 ③이 정답입니다. 여기서 갈린 것은 알고리즘이 아니라 산출물의 지위입니다.\n\n②를 특히 경계합니다. 가장 흔하고, 가장 선의로 일어나며, 오류가 전혀 나지 않습니다."
+    },
+    {
+      "id": "nb-policy-tree-review-structure",
+      "type": "markdown",
+      "source": "### 구조 — 승격 게이트와 감시가 한 파일에 붙어 있습니다\n\n정책 트리는 예측 모델과 **다른 경로**를 지납니다.\n\n```text\n예측 모델 ──► 성능 게이트 ──► 배포\n    │\n    └─► [정책 승격 요청]\n           │\n           ├─ feature allowlist 검사      (duration 이 있으면 즉시 중단)\n           ├─ 가독성 예산 검사            (depth · leaves · 잎당 건수)\n           ├─ 안정성 검사                 (재표본 루트 일치율)\n           ├─ 5직무 독립 서명             (현업·법무·안전·데이터·운영)\n           └─► policy/2026-07-31/         ← 새 artifact. 모델 파일이 아닙니다\n                 ├─ rules.txt\n                 ├─ approvals.json\n                 ├─ rollback.md           # 되돌리는 절차와 담당자\n                 ├─ monitors.yaml         # 라벨 전에 볼 지표\n                 └─ decisions.md          # 무엇을 고르지 않았고 무엇을 하면 안 되는가\n```\n\n`rollback.md`가 승인 폴더 안에 있는 것이 이 구조의 요점입니다. **되돌리는 방법이 없는 규칙은 승인하지 않습니다.** 규정 문서에 들어간 규칙은 코드처럼 되돌릴 수 없으므로, 되돌리는 절차 자체가 승인 조건이 됩니다.\n\n감시 쪽은 이렇게 앉습니다.\n\n```text\n서빙 로그 ──► 잎 점유율 · override율 · invalid율 ──► 기준선과 대조\n                                                      │\n   승인 시점 스냅샷 (baseline) ───────────────────────┘\n```\n\n기준선을 승인 시점에 함께 저장하는 이유는 단순합니다. **비교 대상이 없으면 오늘의 숫자는 아무것도 말하지 않습니다.**"
+    },
+    {
+      "id": "nb-policy-tree-review-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트 — allowlist·예산·출력할 근거를 계약으로 넘깁니다\n\n정책 트리 프롬프트는 **allowlist**·**예산**·**출력할 근거** 셋을 계약으로 넘겨야 합니다. \"짧게 만들어 달라\"만 적으면 도구는 `max_depth=3` 한 줄을 넣고 끝냅니다 — 예산은 들어갔는데 그 예산을 지켰다는 근거는 화면에 없습니다.\n\n```text\n사전 접촉 정책 트리 후보를 만들고 승격 심사용 근거를 출력해 주세요.\n\n계약\n- 사용 가능 열: age, prior_contacts, balance 만. 목록을 코드에서 단언합니다.\n- duration 은 존재해서는 안 됩니다.\n- 가독성 예산: max_depth <= 3, leaves <= 6, 잎당 최소 2건\n- export_text 는 decimals 를 줄이지 않습니다.\n\n요구\n- 예산 항목마다 실측값·기준·통과 여부를 각각 출력합니다.\n- 규칙 텍스트의 임계값이 tree_.threshold 와 같은지 확인하는 코드를 포함합니다.\n- 잎 번호를 출력해 서빙 로그와 대조할 수 있게 합니다.\n\n금지\n- 예산을 통과시키려고 학습 데이터를 바꾸지 않습니다.\n- 큰 트리에서 상위 몇 줄만 옮겨 적지 않습니다.\n- 예산 통과를 승인으로 표현하지 않습니다.\n```\n\n### 이 단계가 남기는 작업 기록\n\n이 절은 여섯 달에 한 번 열립니다. 자주 하는 일이라 기록이 필요한 것이 아니라, **드물게 하는 일이라 아무도 기억하지 못해서** 필요한 자리입니다. 게다가 여기서 정한 값들은 코드가 아니라 다섯 직무의 서명이 붙은 한도라, 다음 사람이 성능을 보고 조용히 올리면 서명이 가리키던 대상이 사라집니다. `policy/2026-07-31/decisions.md`가 승인 폴더 안에 함께 섭니다. 무게는 **하지 말아야 할 것**에 실립니다.\n\n```markdown\n# 사전 접촉 정책 트리 승격 — 2026-07-31\n\n## 상황\n- 12건 표. 사용 가능 열은 age · prior_contacts · balance 셋뿐(통화 전에 알 수 있는 값).\n- 가독성 예산: 깊이 <= 3 · 잎 <= 6 · 잎당 최소 2건. 심의가 서명한 한도입니다.\n- 캠페인 결과 라벨은 몇 주 뒤 도착합니다. 오늘 볼 수 있는 것은 입력과 구조뿐입니다.\n\n## 실험 과정\n1. allowlist 를 assert 로 걸고 예산을 fit 인자로 넘겨 학습\n2. 예산 실측 — depth 2/3 · leaves 3/6 · smallest_leaf 2/2. 셋째가 한도에 딱 걸쳐 있습니다.\n3. 규칙 텍스트를 decimals=1 로 출력 → prior_contacts <= 0.5 와 age <= 30.5.\n   같은 트리의 tree_.threshold 를 따로 읽어 보면 내부 노드가 [0.5, 30.5] 로 같습니다.\n   **다만 그 대조는 셀 안에 없습니다** — 지금은 사람이 눈으로 맞춘 것이고,\n   위 프롬프트가 요구한 \"텍스트와 tree_.threshold 가 같은지 확인하는 코드\"는\n   아직 넣지 않았습니다(만들 것).\n4. 승인 시점 잎 점유율을 baseline 으로 저장 → 다음 날 로그와 대조(leaf 3 -0.25 / leaf 4 +0.25)\n\n## 후보에 있던 것\n예측 모델을 그대로 정책으로 복사 / 큰 트리에서 상위 몇 줄만 옮겨 적기 /\n앙상블 + 사후 설명 문구 / 가독성 예산을 fit 설정에 박고 심의\n\n## 고른 것과 그 이유\n- 예산을 fit 설정에 박습니다. 학습된 트리와 문서의 규칙이 같은 대상이 되어 어긋날 자리가 없습니다.\n- **요청의 성격이 뒤집히면 이 결정도 뒤집힙니다.** 규정 문서가 아니라 접촉 우선순위 큐라면\n  앙상블 + 사후 설명이 정답입니다. 갈린 것은 알고리즘이 아니라 산출물의 지위입니다.\n- 치르는 값: 예산이 성능을 먼저 깎습니다. 그 손해를 심의에 그대로 들고 갑니다.\n\n## 고르지 않은 것과 하지 말아야 할 것\n- **BUDGET 의 세 값을 성능을 보고 올리지 않습니다.** 심의가 서명한 한도이고, 올리는 순간\n  예산이라는 말의 뜻이 없어집니다.\n- **min_samples_leaf 를 빼지 않습니다.** 빼면 트리가 깊이 3 · 잎 4개로 자라 smallest_leaf 가\n  1이 되고 예산 세 줄 중 하나가 그대로 떨어집니다. 값을 바꾸면 통과하던 검사가 깨진다는 것이\n  이 인자가 조정 대상이 아니라는 증거입니다.\n- **정책 문구에서 decimals 를 줄이지 않습니다.** decimals=0 으로 되돌리면 age <= 30.5 가\n  문서에 30 으로 적히고 만 서른 살 고객의 판정이 뒤집힙니다. 8.1 텍스트와 정확히 반대 자리입니다.\n- allowlist 를 주석으로만 두지 않습니다. duration 은 요청 schema 에 존재해서도 안 됩니다.\n- 큰 트리에서 상위 몇 줄만 옮겨 적지 않습니다. 두 번째 분기부터 조건이 누적되는데 요약문은\n  그것을 잃어, 모델과 문서가 다른 판정을 냅니다.\n- 예산 통과를 승인으로 표기하지 않습니다. 규칙 둘째 줄 age <= 30.5 는 다섯 직무의 서명이\n  필요한 문장이고, 서명이 없으면 예산을 다 넘겨도 승격은 멈춥니다.\n- 되돌리는 방법이 없는 규칙은 승인하지 않습니다. rollback.md 가 없으면 승인 폴더가\n  완성되지 않고, monitors.yaml 이 없으면 다음 날 숫자에 견줄 대상이 없습니다.\n```\n\n**임계값이 tree_.threshold 와 같은지**는 이 문서가 다시 정하지 않습니다. 8.1의 기록이 \"로그에 적을 임계값은 텍스트가 아니라 `tree_.threshold`에서 읽는다\"로 이미 못 박아 두었고, 이 절에서 필요한 것은 새 규칙이 아니라 **그 규칙을 정책 artifact에도 겨누는 것**입니다. 같은 규칙을 두 문서에 각각 적으면 둘이 갈리는 날 어느 쪽이 정본인지 아무도 모릅니다.\n\n**아래 셀** — 허용된 세 열만 담은 12건 표에 `assert`로 allowlist를 걸고, 가독성 예산을 fit 인자로 넘겨 정책 트리를 학습한 뒤 규칙 텍스트와 함께 깊이·잎 수·최소 잎 건수를 **항목마다 실측값·기준·통과 여부로** 출력합니다."
     },
     {
       "id": "ml-06-06-policy-tree",
@@ -442,37 +1078,83 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.tree import DecisionTreeClassifier, export_text\n\nX = pd.DataFrame({\"age\": [24,32,41,54,29,47,58,36], \"prior_contacts\": [0,1,0,2,1,3,2,0], \"balance\": [200,500,150,1300,700,1700,1100,300]})\ny = np.array([0,0,0,1,0,1,1,0])\nmodel = DecisionTreeClassifier(max_depth=2, min_samples_leaf=2, random_state=42).fit(X, y)\nprint(export_text(model, feature_names=list(X.columns), decimals=0).strip())\nprint(\"leaves\", model.get_n_leaves(), \"depth\", model.get_depth())",
+              "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.tree import DecisionTreeClassifier, export_text\n\n# 정책 트리에 쓸 수 있는 열만 담은 표입니다. duration은 통화가 끝나야 아는 값이라 없습니다.\nALLOWED = [\"age\", \"prior_contacts\", \"balance\"]\nX = pd.DataFrame({\n    \"age\": [24, 32, 41, 54, 29, 47, 58, 36, 44, 27, 51, 39],\n    \"prior_contacts\": [0, 2, 0, 3, 1, 2, 0, 1, 0, 2, 3, 1],\n    \"balance\": [150, 200, 250, 300, 400, 500, 700, 900, 1100, 1300, 1600, 1800],\n})\ny = np.array([0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1])\n\n# allowlist는 주석이 아니라 실행되는 줄이어야 심의에서 근거가 됩니다.\nassert list(X.columns) == ALLOWED, f\"허용되지 않은 열: {set(X.columns) - set(ALLOWED)}\"\n\n# 가독성 예산을 성능 조정이 아니라 fit 설정으로 먼저 박아 둡니다.\nBUDGET = {\"max_depth\": 3, \"max_leaves\": 6, \"min_leaf_rows\": 2}\nmodel = DecisionTreeClassifier(max_depth=BUDGET[\"max_depth\"],\n                               min_samples_leaf=BUDGET[\"min_leaf_rows\"],\n                               random_state=42).fit(X, y)\n# 정책 문구가 될 텍스트라 decimals를 줄이지 않습니다 — 1.5를 2로 반올림하면 규칙이 달라집니다.\nprint(export_text(model, feature_names=ALLOWED, decimals=1).strip())\n\ndepth, leaves = model.get_depth(), int(model.get_n_leaves())\nsmallest_leaf = int(model.tree_.n_node_samples[model.tree_.children_left == -1].min())\nprint(f\"depth={depth} budget={BUDGET['max_depth']} pass={depth <= BUDGET['max_depth']}\")\nprint(f\"leaves={leaves} budget={BUDGET['max_leaves']} pass={leaves <= BUDGET['max_leaves']}\")\nprint(f\"smallest_leaf={smallest_leaf} budget={BUDGET['min_leaf_rows']} \"\n      f\"pass={smallest_leaf >= BUDGET['min_leaf_rows']}\")\nprint(f\"train accuracy={model.score(X, y):.3f}\")\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "X = pd.DataFrame({\"age\": [24,32,41,54,29,47,58,36], \"prior_contacts\": [0,1,0,2,1,3,2,0], \"balance\": [200,500,150,1300,700,1700,1100,300]})\ny = np.array([0,0,0,1,0,1,1,0])"
+                  "answer": "assert list(X.columns) == ALLOWED, f\"허용되지 않은 열: {set(X.columns) - set(ALLOWED)}\"\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "model = DecisionTreeClassifier(max_depth=2, min_samples_leaf=2, random_state=42).fit(X, y)"
-                },
-                {
-                  "id": "s3",
-                  "answer": "print(export_text(model, feature_names=list(X.columns), decimals=0).strip())\nprint(\"leaves\", model.get_n_leaves(), \"depth\", model.get_depth())"
+                  "answer": "print(export_text(model, feature_names=ALLOWED, decimals=1).strip())\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "X = pd.DataFrame({\"age\": [24,32,41,54,29,47,58,36], \"prior_contacts\": [0,1,0,2,1,3,2,0], \"balance\": [200,500,150,1300,700,1700,1100,300]})\ny = np.array([0,0,0,1,0,1,1,0])",
-                  "model = DecisionTreeClassifier(max_depth=2, min_samples_leaf=2, random_state=42).fit(X, y)",
-                  "print(export_text(model, feature_names=list(X.columns), decimals=0).strip())\nprint(\"leaves\", model.get_n_leaves(), \"depth\", model.get_depth())"
+                  "assert list(X.columns) == ALLOWED, f\"허용되지 않은 열: {set(X.columns) - set(ALLOWED)}\"\n",
+                  "print(export_text(model, feature_names=ALLOWED, decimals=1).strip())\n"
                 ]
               },
-              "static_output": "|--- prior_contacts <= 2\n|   |--- class: 0\n|--- prior_contacts >  2\n|   |--- class: 1\nleaves 2 depth 1",
+              "static_output": "|--- prior_contacts <= 0.5\n|   |--- class: 0\n|--- prior_contacts >  0.5\n|   |--- age <= 30.5\n|   |   |--- class: 0\n|   |--- age >  30.5\n|   |   |--- class: 1\ndepth=2 budget=3 pass=True\nleaves=3 budget=6 pass=True\nsmallest_leaf=2 budget=2 pass=True\ntrain accuracy=0.917",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "|--- prior_contacts <= 0.5\n|   |--- class: 0\n|--- prior_contacts >  0.5\n|   |--- age <= 30.5\n|   |   |--- class: 0\n|   |--- age >  30.5\n|   |   |--- class: 1\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "예산 항목",
+                    "실측",
+                    "기준",
+                    "통과"
+                  ],
+                  "rows": [
+                    [
+                      "depth",
+                      "2",
+                      "3",
+                      "True"
+                    ],
+                    [
+                      "leaves",
+                      "3",
+                      "6",
+                      "True"
+                    ],
+                    [
+                      "smallest_leaf",
+                      "2",
+                      "2",
+                      "True"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "int64",
+                    "int64",
+                    "bool"
+                  ],
+                  "caption": "셋 다 통과입니다. 통과는 심의의 입장권이지 승인이 아닙니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "train accuracy=0.917\n"
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "가독성 예산을 fit 설정에 명시합니다."
+                "allowlist와 가독성 예산을 주석이 아니라 실행되는 줄로 겁니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-policy-tree-review-bridge",
+      "type": "markdown",
+      "source": "### 승인한 다음 날 아침에 볼 것\n\n위 셀은 승격 심사의 기계적인 부분을 통과했습니다. allowlist 단언이 실행됐고, 깊이 2·잎 3개·최소 잎 2건으로 예산 셋을 모두 넘었습니다. train 정확도 `0.917`은 12건짜리 표에서 나온 값이라 성능 근거로 쓸 수 없지만, 이 절의 판정 대상도 아닙니다.\n\n기계 검사가 통과했다고 심의가 끝난 것은 아닙니다. 규칙의 두 번째 줄이 **`age <= 30.5`**입니다. 나이로 접촉 여부를 가르는 문장이 규정 문서에 들어가는 것은 코드가 판정할 문제가 아닙니다 — 법무와 현업이 서명해야 하는 자리이고, 서명이 없으면 예산을 다 통과해도 승격은 멈춥니다. **가독성 예산은 심의의 입장권이지 합격증이 아닙니다.**\n\n이제 승인 이후로 넘어갑니다. 다음 셀의 데이터는 **위와 완전히 다릅니다.** 학습에 쓴 12행 표가 아니라 **어제 하루치 서빙 로그 6건**이고, 열도 라벨도 다릅니다(캠페인 결과는 아직 없습니다). 이어지는 것은 `leaf` 열의 번호뿐입니다 — 위에서 만든 그 트리의 잎 `1`(접촉 안 함) · `3`(젊은 층 제외) · `4`(접촉 권장)입니다. **위의 `0.917`과 아래 숫자를 견주지 마십시오. 아래에는 정확도가 아예 없습니다.**\n\n**아래 셀** — 어제 하루치 서빙 로그 6건에서 override율·invalid율·입력 나이 평균을 찍고, 승인 시점에 저장해 둔 잎 점유율 기준선과 오늘 값을 잎마다 견주어 이동폭을 출력합니다. 두 점유율을 짝지은 막대 그림도 함께 냅니다."
     },
     {
       "id": "ml-06-06-monitor",
@@ -485,37 +1167,97 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import pandas as pd\n\nlogs = pd.DataFrame({\"prediction\": [0,1,1,0,1,0], \"human_override\": [0,0,1,0,1,0], \"missing_required\": [0,0,0,1,0,0], \"age\": [31,44,52,29,61,38]})\nprint(\"requests\", len(logs))\nprint(\"override_rate\", f\"{logs['human_override'].mean():.3f}\")\nprint(\"invalid_rate\", f\"{logs['missing_required'].mean():.3f}\")\nprint(\"age_mean\", f\"{logs['age'].mean():.1f}\")",
+              "full_solution": "import matplotlib.pyplot as plt\nimport pandas as pd\n\n# 어제 하루치 서빙 로그입니다. 캠페인 결과 라벨은 몇 주 뒤에야 돌아옵니다.\n# leaf 는 위 정책 트리의 잎 번호입니다 — 1(접촉 안 함) · 3(젊은 층 제외) · 4(접촉 권장).\nlogs = pd.DataFrame({\n    \"leaf\": [1, 4, 4, 3, 4, 1],\n    \"prediction\": [0, 1, 1, 0, 1, 0],\n    \"human_override\": [0, 0, 1, 0, 1, 0],\n    \"missing_required\": [0, 0, 0, 1, 0, 0],\n    \"age\": [31, 44, 52, 29, 61, 38],\n})\n# 승인 시점의 잎 점유율입니다. 오늘 값과 견줄 기준선이라 artifact에 저장해 둡니다.\nbaseline = pd.Series({1: 0.33, 3: 0.42, 4: 0.25})\n\nprint(\"requests\", len(logs))\nprint(\"override_rate\", f\"{logs['human_override'].mean():.3f}\")\nprint(\"invalid_rate\", f\"{logs['missing_required'].mean():.3f}\")\nprint(\"age_mean\", f\"{logs['age'].mean():.1f}\")\n\n# 라벨이 없어도 오늘 볼 수 있는 구조 지표입니다.\ntoday = logs[\"leaf\"].value_counts(normalize=True).reindex(baseline.index).fillna(0.0)\nfor leaf in baseline.index:\n    print(f\"leaf {leaf} baseline={baseline[leaf]:.2f} today={today[leaf]:.2f} \"\n          f\"shift={today[leaf] - baseline[leaf]:+.2f}\")\nprint(\"max_shift\", f\"{float((today - baseline).abs().max()):.2f}\")\n\nfig, ax = plt.subplots(figsize=(6.4, 3.2))\npositions = range(len(baseline))\nax.bar([p - 0.2 for p in positions], baseline.values, width=0.4, color=\"tab:blue\", label=\"baseline\")\nax.bar([p + 0.2 for p in positions], today.values, width=0.4, color=\"tab:orange\", label=\"today\")\nax.set_xticks(list(positions))\nax.set_xticklabels([f\"leaf {i}\" for i in baseline.index])\nax.set_ylabel(\"share of requests\")\nax.set_ylim(0, 0.72)\nax.legend(loc=\"upper left\")\nplt.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "logs = pd.DataFrame({\"prediction\": [0,1,1,0,1,0], \"human_override\": [0,0,1,0,1,0], \"missing_required\": [0,0,0,1,0,0], \"age\": [31,44,52,29,61,38]})"
+                  "answer": "baseline = pd.Series({1: 0.33, 3: 0.42, 4: 0.25})\n"
                 },
                 {
                   "id": "s2",
-                  "answer": "print(\"requests\", len(logs))\nprint(\"override_rate\", f\"{logs['human_override'].mean():.3f}\")\nprint(\"invalid_rate\", f\"{logs['missing_required'].mean():.3f}\")"
-                },
-                {
-                  "id": "s3",
-                  "answer": "print(\"age_mean\", f\"{logs['age'].mean():.1f}\")"
+                  "answer": "today = logs[\"leaf\"].value_counts(normalize=True).reindex(baseline.index).fillna(0.0)\n"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "logs = pd.DataFrame({\"prediction\": [0,1,1,0,1,0], \"human_override\": [0,0,1,0,1,0], \"missing_required\": [0,0,0,1,0,0], \"age\": [31,44,52,29,61,38]})",
-                  "print(\"requests\", len(logs))\nprint(\"override_rate\", f\"{logs['human_override'].mean():.3f}\")\nprint(\"invalid_rate\", f\"{logs['missing_required'].mean():.3f}\")",
-                  "print(\"age_mean\", f\"{logs['age'].mean():.1f}\")"
+                  "baseline = pd.Series({1: 0.33, 3: 0.42, 4: 0.25})\n",
+                  "today = logs[\"leaf\"].value_counts(normalize=True).reindex(baseline.index).fillna(0.0)\n"
                 ]
               },
-              "static_output": "requests 6\noverride_rate 0.333\ninvalid_rate 0.167\nage_mean 42.5",
+              "static_output": "requests 6\noverride_rate 0.333\ninvalid_rate 0.167\nage_mean 42.5\nleaf 1 baseline=0.33 today=0.33 shift=+0.00\nleaf 3 baseline=0.42 today=0.17 shift=-0.25\nleaf 4 baseline=0.25 today=0.50 shift=+0.25\nmax_shift 0.25\n[matplotlib figure] 잎 1·3·4의 요청 점유율을 baseline(파랑)과 today(주황) 막대로 짝지어 놓은 그림입니다. 잎 1은 0.33 그대로인데 잎 3은 0.42에서 0.17로 내려가고 잎 4는 0.25에서 0.50으로 올라가, 접촉 권장 잎으로 요청이 몰리고 있음이 보입니다.",
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "requests 6\noverride_rate 0.333\ninvalid_rate 0.167\nage_mean 42.5\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "leaf",
+                    "baseline",
+                    "today",
+                    "shift"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "0.33",
+                      "0.33",
+                      "+0.00"
+                    ],
+                    [
+                      "3",
+                      "0.42",
+                      "0.17",
+                      "-0.25"
+                    ],
+                    [
+                      "4",
+                      "0.25",
+                      "0.50",
+                      "+0.25"
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "잎 4(접촉 권장)로 요청이 몰렸습니다. 결과 라벨 없이도 오늘 보이는 신호입니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "max_shift 0.25\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-06-06-monitor/pandas-1.webp",
+                  "alt": "잎 1·3·4의 요청 점유율을 승인 시점 baseline과 오늘 값으로 비교한 막대 그림입니다. 잎 4의 점유율이 두 배로 올라가 있습니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-06-06-monitor.py",
+                  "caption": "결과 라벨이 도착하기 몇 주 전에도 이 이동은 오늘 볼 수 있습니다."
+                }
+              ],
               "reveal_on_complete": true,
               "hints": [
-                "outcome 전에 볼 수 있는 입력·사람 지표입니다."
+                "라벨이 오기 전에 볼 수 있는 것은 입력·사람·경로 지표입니다."
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-policy-tree-review-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 코드에서 볼 줄, 출력에서 볼 값\n\n**첫 셀에서 위험을 지는 줄은 셋입니다.**\n\n- `assert list(X.columns) == ALLOWED, f\"허용되지 않은 열: {set(X.columns) - set(ALLOWED)}\"` — 이 줄이 주석이 아니라 실행되는 문장인지, 그리고 비교가 `list ==`인지 봅니다. `set` 비교나 `issubset`으로 느슨해지면 열이 하나 늘어난 것도, 순서가 바뀐 것도 통과합니다.\n- `print(export_text(model, feature_names=ALLOWED, decimals=1).strip())` — `decimals`가 여기서는 줄어들면 안 됩니다. 8.1과 정확히 반대 자리입니다. 8.1 텍스트는 구조를 눈에 익히는 자리라 접힌 값을 그대로 두었지만, **이 텍스트는 규정 문서의 문면이 됩니다.** `decimals=0`으로 되돌리면 아래 규칙의 `age <= 30.5`가 `age <= 30`으로 적히고, 만 서른 살 고객의 판정이 뒤집힙니다.\n- `smallest_leaf = int(model.tree_.n_node_samples[model.tree_.children_left == -1].min())` — 잎을 고르는 마스크가 `children_left == -1`인지 봅니다. 마스크가 틀리면 내부 노드의 표본 수가 섞여 들어와 최소 잎이 실제보다 커 보이고, 예산 검사가 통과한 채로 잘못 통과합니다.\n\n**출력에서 볼 것은 예산 세 줄의 형태 자체입니다.** `depth=2 budget=3 pass=True` · `leaves=3 budget=6 pass=True` · `smallest_leaf=2 budget=2 pass=True` — 항목마다 실측값과 기준이 나란히 찍혀 있습니다. 이것을 `pass=True` 한 줄로 접으면 **어느 항목이 아슬아슬한지가 사라집니다.** 실제로 셋째 줄은 `2`와 `2`로 딱 걸쳐 있습니다. 잎 하나가 한 건만 줄어도 떨어지는 상태이고, 그 사실은 접힌 요약에서는 보이지 않습니다.\n\n`train accuracy=0.917`은 **판정에 쓰지 않습니다.** 12행짜리 표에서 나온 값이라 성능 근거가 되지 못하고, 이 절의 게이트 어디에도 들어가지 않습니다. 출력에 있는데 판정에 안 쓰이는 숫자가 있다는 것 자체를 기억해 둡니다 — 표에 있으면 언젠가 누가 씁니다.\n\n**그리고 기계가 통과시킨 다음 사람이 멈춰야 하는 자리가 규칙 텍스트 둘째 줄 `age <= 30.5`입니다.** 예산 셋을 다 넘겼고 오류도 없습니다. 나이로 접촉 여부를 가르는 문장이 규정 문서에 들어가도 되는지는 코드가 판정할 문제가 아닙니다. **가독성 예산은 심의의 입장권이지 합격증이 아닙니다.**\n\n**둘째 셀 출력에서 먼저 볼 것은 정확도가 없다는 사실입니다.** 캠페인 결과 라벨이 몇 주 뒤에 오므로 오늘 볼 수 있는 것은 입력과 구조뿐입니다. `invalid_rate 0.167`은 6건 중 1건이 필수 값 없이 들어왔다는 뜻이고, `override_rate 0.333`은 담당자가 세 건 중 하나를 뒤집었다는 뜻입니다. 둘 다 라벨보다 먼저 도착하는 신호입니다.\n\n**구조 쪽 판정은 `shift` 세 줄을 세로로 읽어야 나옵니다.** `leaf 1 shift=+0.00` · `leaf 3 shift=-0.25` · `leaf 4 shift=+0.25`. 잎 3에서 빠진 만큼이 정확히 잎 4로 갔습니다 — 요청이 줄어든 것이 아니라 **접촉 권장 쪽으로 옮겨 간 것**입니다. `max_shift 0.25` 한 줄만 보면 \"무언가 0.25만큼 움직였다\"까지밖에 알 수 없고, 어디에서 어디로 갔는지는 세 줄을 같이 봐야 나옵니다.\n\n여기서 출력이 답하지 못하는 것도 분명히 해 둡니다. **왜 옮겨 갔는지는 이 숫자들이 말해 주지 않습니다.** 프로모션 때문일 수도, upstream schema 고장 때문일 수도 있습니다. 6건이라는 표본 크기도 그 자체로 경고입니다. 다음 단계는 재학습이 아니라 프로모션 일정과 schema 변경 로그를 먼저 대조하는 것입니다.\n\n`BUDGET`의 세 값은 조정할 하이퍼파라미터가 아니라 심의가 서명한 한도입니다. 성능을 보고 올리는 순간 예산이라는 말의 뜻이 없어지고, 실제로 `min_samples_leaf`를 빼 보면 트리가 깊이 3·잎 4개로 자라 `smallest_leaf`가 `1`이 되면서 예산 세 줄 중 하나가 그대로 떨어집니다. **값을 바꾸면 통과하던 검사가 깨진다는 것이 여기가 조정 대상이 아니라는 증거입니다.**"
+    },
+    {
+      "id": "nb-policy-tree-review-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 정책 문구에서 임계값을 반올림 | `export_text(model, feature_names=cols, decimals=0)` | 실제 경계 `1.5`가 문서에 `<= 2`로 적힙니다. `prior_contacts == 2`인 고객이 **반대쪽으로 분류됩니다** |\n| allowlist가 주석으로만 존재 | `# duration 은 쓰지 않습니다` | 다음 사람이 열을 추가해도 아무것도 막지 않습니다 |\n| 예산을 사후 확인으로만 둠 | 학습 후 `if model.get_depth() > 3: print(\"경고\")` | 경고를 보고 데이터를 손보게 됩니다. 예산은 fit 인자로 들어가야 합니다 |\n| 큰 트리를 사람이 요약 | `rules.txt`에 상위 3줄만 붙여넣기 | 두 번째 분기부터 조건이 누적되는데 요약문은 그것을 잃습니다. 모델과 문서가 다른 판정을 냅니다 |\n| 잎 번호를 로그에 안 남김 | `log = {\"pred\": int(pred)}` | 어느 규칙으로 그 답이 나왔는지 사후에 복원할 수 없습니다 |\n| 결과 라벨만 모니터링 | `weekly_accuracy(labels)` | 라벨이 몇 주 뒤에 옵니다. 그 사이 입력이 바뀌어도 아무 신호가 없습니다 |\n| 예산 통과를 승인으로 표기 | `if all(budget_pass): approve()` | 위 셀의 `age <= 30.5`가 자동 승인됩니다 |\n\n첫 줄이 8.1에서 예고한 그 사고입니다. 8.1 셀은 `decimals=0`이어도 규칙이 우연히 맞았습니다 — 임계값이 `0.5`였고 파이썬 `round(0.5)`가 `0`으로 내려가 `<=` 판정이 유지됐기 때문입니다. **`1.5`였다면 `round(1.5)`는 `2`로 올라가고 규칙이 뒤집힙니다.** 우연히 맞는 것과 맞는 것은 다릅니다.\n\n같은 검사를 이 절 셀에 돌리면 지금은 걸리지 않습니다 — `decimals=1`이라 텍스트의 `[0.5, 30.5]`가 실제 `tree_.threshold`와 같습니다. 그런데 **`decimals=0`으로 되돌리는 순간 텍스트는 `[0.0, 30.0]`이 되고**, `30.5`가 `30`으로 내려가면서 만 서른 살 고객의 판정이 뒤집힙니다. 8.1 셀과 이 절 셀의 차이는 인자 하나이고, 갈리는 것은 그 텍스트가 화면으로 가느냐 규정 문서로 가느냐입니다.\n\n마지막 줄에 대해서도 한 줄 더 적어 둡니다. 입력 지표가 움직였을 때 곧바로 재학습으로 넘어가면 원인이 가려집니다. 지표는 \"무언가 달라졌다\"까지만 말하고, 무엇이 달라졌는지는 프로모션 일정과 schema 변경 로그가 답합니다."
     }
   ]
 }

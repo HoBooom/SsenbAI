@@ -1,0 +1,276 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>요청의 네 조각 — 빈칸을 누가 채우는가</title>
+<!-- Purpose: 같은 한 줄 요청에 세 칸이 비어 있을 때 그 칸을 **누가** 채우는지에 따라 결과의 뜻이
+     달라진다. AI가 채우면 코드는 돌아가지만 매출의 정의가 바뀌고, 사람이 확인한 사실과 정책으로
+     채우면 마지막 칸이 그대로 테스트가 된다.
+     Data: 교육용 고정 값(슬롯 4 · 상태 3). 난수 없음. Seed: n/a.
+     경로 A — 자유 배치 도식(슬롯 카드 + 고정폭 요청/코드 프레임 + 연결 화살표).
+     축·눈금·곡선이 없으므로 경로 C(플롯) 아님. programming 트랙 §3 "고정폭 텍스트 프레임"에 해당.
+
+     [v3.1 이관 2026-07-30] 레거시 type:"frames"(matplotlib webp 3장,
+     src/request-blanks-states.v2-frames.py.bak)에서 자체완결 HTML로 옮겼다.
+     보존(visualization-standard §9 "보존한다" 열): 슬롯 4칸과 그 순서 · 상태 3개와 각 상태의 값 ·
+     세 칸이 비는 구성 · `AI가 추측함` 표시 · 검증 기준 칸에서 assert 로 이어지는 화살표 ·
+     assert 세 문장의 문면(노트북 nb-s2-checks 와 결속).
+
+     다시 본 것(§9 "다시 본다" 열) — 각각 근거. **레거시 진단은 frames/*.webp 3장을 실제로 열어서 했다**
+     (1절에서 소스만 읽고 오진한 선례가 있다):
+       ① 라벨 한국어화(2026-07-28 전환). 영어 원문은 data-en 에 전건 보존.
+          슬롯 이름을 GOAL/CURRENT STATE/CONSTRAINTS/CHECK → 목표/현재 상태/제약/검증 기준으로
+          바꿔 **개념 본문 표의 행 이름과 글자 단위로 일치**시켰다. 레거시의 CHECK 는 본문이
+          "검증 기준"이라 부르는 것과 이름이 달라 학습자가 대응을 스스로 만들어야 했다.
+       ② **색 규약을 화면에 올렸다.** 레거시 프레임 3장을 열어 확인한 사실: 파랑/주황이 실제로
+          쓰이고 주황 칸 옆에 "<- guessed by AI" 가 붙지만, **그 색이 무엇을 뜻하는지 말하는 범례가
+          세 프레임 어디에도 없다.** 판정 문장은 상단 제목에만 있고("AI never stops at a blank
+          -- it guesses" 등) 그것은 상태 서술이지 색 규약이 아니다.
+
+          > **[R1 검증 [중대] 반영 2026-07-30 — 1차 범례가 자기 화면에서 거짓이었다]**
+          > 1차에는 1절의 축(파랑 = 근거가 코드·테스트 안 / 주황 = 근거가 코드 밖)을 그대로 얹었다.
+          > **틀렸다.** 색을 결정하는 것은 `.slot.set/.guess/.blank` = **채움 상태**이지 근거의
+          > 위치가 아니다. 그래서 `목표` 가 세 상태 전부 파랑이고(`goal-only` 의 값은
+          > `월별 매출을 어떻게든`인데도), `human-filled` 에서 업무 정책인 `제약` 이 파랑이 되며,
+          > `현재 상태` 는 근거 위치가 그대로인 채 주황→파랑으로 바뀐다. 1절이 `목적`·`데이터 의미`·
+          > `권한`·`승인` 을 **주황**으로 칠하며 "코드를 아무리 읽어도 답이 나오지 않습니다"라고
+          > 못 박은 바로 그 개념을, 2절이 파랑으로 칠하고 "근거가 코드와 테스트 안"이라 선언한 셈이다.
+          > 학습자에게 남는 결론은 "요청에 적어 넣으면 목표와 정책의 근거가 코드 안으로 들어온다"이고,
+          > 그것은 이 절의 마지막 소제목과 착지가 정확히 막으려는 오개념이다.
+          >
+          > **원인 — 축을 잘못 골랐다.** 이 자산에서 "근거가 어디 있는가"는 변수가 아니라 **상수**다.
+          > 네 조각은 전부 코드 밖에 근거가 있어서 사람이 채워야 하는 것들이고, 변하는 것은
+          > "누가 채웠는가"뿐이다. 그래서 근거의 위치는 `.axis` 상시 문장으로 올리고
+          > (`네 조각은 모두 근거가 코드 밖에 있습니다` — 1절의 가르침을 부정이 아니라 승계한다),
+          > 범례는 실제로 변하는 축만 말한다(`사람이 쓴 칸` / `AI가 추측으로 채운 칸` / `아직 빈칸`).
+          > 이제 화면의 어떤 문장도 거짓이 아니고, 주황이 절을 넘어 다른 개념을 가리키지도 않는다.
+          >
+          > **이 오류의 성격**: 1차에 주석으로 "주황이 절을 넘어 다른 개념이 되면 안 된다"고
+          > 정확히 적어 놓고 **주황 쪽만 검사했다.** 파랑이 같은 규칙을 깨는 것은 보지 않았다.
+          > 색 규약은 **양방향으로** 본다.
+       ③ `AI가 추측함` 표시를 슬롯 **안**에 둔다. v2 자가검수 이력(notes.md §3)에서
+          "request-blanks-states/ai-guess — guessed 라벨이 상자 밖으로 넘침 → 상자 안 우측 정렬로 이동"이
+          걸렸던 자리다. HTML 에서는 정렬이 아니라 슬롯 내부 요소로 두어 폭과 무관하게 넘치지 않는다.
+       ④ 1280x720 래스터 → 폭 반응형. 레거시는 이미지라 좁은 폭에서 11pt 고정폭 글자가 함께 줄어
+          읽히지 않았다. 배치는 전 폭에서 동일한 세로 스택이고, 550px 이하에서 글자·여백만 줄인다
+          (2열을 1열로 접는 설계는 1절에서 좁은 폭 문서 높이를 1,009px 까지 키워 폐기했다).
+       ⑤ 레거시 goal-only/ai-guess 프레임은 캔버스 좌하단 약 절반이 빈 공간이다(human-filled 의
+          assert 3줄 자리). HTML 에서는 그 자리를 코드 패널로 **모든 상태에 예약**하고 내용만 바꾼다
+          — 다음 상태의 답(assert 코드)은 보이지 않고, 상태 간 높이 점프도 생기지 않는다(§5). -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-mono:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:11.5px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+.req{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);
+padding:9px 11px;margin-bottom:10px;min-height:78px}
+.req .k{font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--viz-muted);margin-bottom:4px}
+.req .t{font-family:var(--viz-mono);font-size:12px;font-weight:700;line-height:1.5;
+color:var(--viz-ink);white-space:pre-line}
+.axis{margin:0 0 7px;font-size:11.5px;font-weight:700;line-height:1.35;color:var(--viz-ink-70)}
+.slot{border:2px solid var(--viz-faint);border-radius:var(--viz-radius-panel);padding:7px 10px;
+margin-bottom:6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.slot .nm{font-size:12px;font-weight:900;flex:0 0 auto}
+.slot .vl{font-family:var(--viz-mono);font-size:11.5px;font-weight:700;line-height:1.35;flex:1 1 120px}
+.slot .tag{font-size:10.5px;font-weight:800;flex:0 0 auto;white-space:nowrap}
+.slot.blank{border-style:dashed;border-color:var(--viz-faint)}
+.slot.blank .nm,.slot.blank .vl{color:var(--viz-faint)}
+.slot.set{border-color:var(--viz-primary);background:var(--viz-primary-soft)}
+.slot.set .nm{color:var(--viz-primary-deep)}
+.slot.set .vl{color:var(--viz-ink)}
+.slot.guess{border-color:var(--viz-orange);background:var(--viz-orange-soft)}
+.slot.guess .nm,.slot.guess .vl,.slot.guess .tag{color:var(--viz-orange)}
+.wire{height:16px;display:flex;align-items:center;justify-content:center;
+font-size:13px;font-weight:900;color:var(--viz-primary);visibility:hidden}
+.wire.on{visibility:visible}
+.code{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);
+padding:9px 11px;min-height:74px}
+.code .t{font-family:var(--viz-mono);font-size:11px;font-weight:700;line-height:1.6;
+color:var(--viz-ink);white-space:pre-line;word-break:break-word}
+.code .t.dim{font-family:var(--viz-font);font-size:11.5px;font-weight:700;color:var(--viz-muted);white-space:normal}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13.5px;font-weight:900;line-height:1.3}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+/* 좁은 폭에서는 글자·여백만 줄인다. 배치(세로 순서·슬롯 4칸·연결 화살표)는 전 폭에서 같다 —
+   max_height_px 는 고정 높이라 좁은 폭의 최대치가 모든 폭의 높이가 되므로, 열을 접었다 폈다 하면
+   넓은 폭에 큰 빈칸이 남는다(1절에서 381px 차이로 실측됨). */
+@media (max-width:550px){
+  body{padding:9px 9px 12px}
+  h1{font-size:15px;margin-bottom:7px}
+  .steps{gap:5px;margin-bottom:8px}
+  .steps button{font-size:11px;padding:5px 8px}
+  .legend{font-size:10.5px;gap:7px;margin-bottom:6px;line-height:1.3}
+  .stage{padding:7px}
+  .req{padding:6px 8px;margin-bottom:7px;min-height:70px}
+  .req .k{font-size:10px;margin-bottom:3px}
+  .req .t{font-size:10.5px;line-height:1.4}
+  .axis{font-size:10.5px;margin-bottom:6px;line-height:1.3}
+  .slot{padding:5px 7px;margin-bottom:4px;gap:5px;border-width:1.6px}
+  .slot .nm{font-size:10.5px}
+  .slot .vl{font-size:10px;line-height:1.3;flex-basis:100%}
+  .slot .tag{font-size:9.5px}
+  .wire{height:13px}
+  .code{padding:6px 8px;min-height:62px}
+  .code .t{font-size:9.5px;line-height:1.5}
+  .code .t.dim{font-size:10px;line-height:1.4}
+  .readout{grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}
+  .cell{padding:5px 7px}
+  .cell .k{font-size:10px;margin-bottom:2px}
+  .cell .v{font-size:11.5px}
+  .note{font-size:11px;margin-top:7px;line-height:1.45}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · coding in the AI era">1장 · AI 시대의 코딩 방식</p>
+<h1 data-en="The four parts of a request — who fills the blanks">요청의 네 조각 — 빈칸을 누가 채우는가</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="요청의 빈칸을 보는 세 가지 상태"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-primary)"></span><span data-en="written by the person">사람이 쓴 칸</span></span>
+  <span><span class="sq" style="background:var(--viz-orange)"></span><span data-en="filled by AI as a guess">AI가 추측으로 채운 칸</span></span>
+  <span><span class="sq" style="background:var(--viz-faint)"></span><span data-en="still blank">아직 빈칸</span></span>
+</div>
+
+<div class="stage">
+  <div class="req">
+    <div class="k" data-en="THE REQUEST YOU SENT">보낸 요청</div>
+    <div class="t" id="req"></div>
+  </div>
+  <!-- 이 자산에서 "근거가 어디 있는가"는 변수가 아니라 **상수**다. 네 조각은 전부 코드 밖에 근거가
+       있어서 사람이 채워야 하는 것들이고, 변하는 것은 "누가 채웠는가"뿐이다. 그래서 근거의 위치는
+       상시 문장으로 두고, 색은 실제로 변하는 축(채움 상태)만 나른다. -->
+  <p class="axis" data-en="all four sit outside the code — reading the code will not answer them">네 조각은 모두 근거가 코드 밖에 있습니다 — 코드를 읽어서는 답이 나오지 않습니다</p>
+  <div id="slots"></div>
+  <div class="wire" id="wire" aria-hidden="true">&#8595;</div>
+  <div class="code"><div class="t" id="code"></div></div>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="who filled the blanks">빈칸을 채운 쪽</div>
+    <div class="v" id="who">-</div></div>
+  <div class="cell"><div class="k" data-en="slots filled by an AI guess">AI가 추측으로 채운 칸</div>
+    <div class="v" id="left">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "diagram",
+  "fixture": {},
+  "claims": []
+}</script>
+
+<script id="viz-math-js">/* 순수 도식 — 계산으로 얻는 값이 화면에 없다. */
+var VIZMATH={};
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  /* 슬롯 이름은 개념 본문 표의 행 이름과 글자 단위로 같다(목표/현재 상태/제약/검증 기준). */
+  var SLOTS=[['목표','goal'],['현재 상태','current state'],['제약','constraints'],['검증 기준','check']];
+
+  /* 값은 레거시 frames 와 같은 것을 한국어로 옮긴 것이다(데이터 무변경).
+     '?' 세 개가 goal-only 의 빈칸이고, 게이트가 그 개수를 세어 본문 주장과 대조한다. */
+  var VALUES={
+    'goal-only':   [['월별 매출을 어떻게든','monthly sales, somehow'],
+                    ['?','?'],['?','?'],['?','?']],
+    'ai-guess':    [['월별 매출을 어떻게든','monthly sales, somehow'],
+                    ['날짜 열은 date 일 것','date column is date'],
+                    ['환불도 양수로 더함','refunds added as plus'],
+                    ['없음','none']],
+    'human-filled':[['month, net_sales 두 열','month / net_sales table'],
+                    ['ordered_at·amount 가 문자열','ordered_at / amount are str'],
+                    ['원본 보존, 환불은 음수','keep raw, refund = minus'],
+                    ['월 수·총합·중복 없음','month count, total, unique id']]
+  };
+
+  var ASSERTS='assert len(monthly) == usable["month"].nunique()\n'
+            + 'assert monthly["net_sales"].sum() == expected_total\n'
+            + 'assert clean["order_id"].is_unique';
+
+  var STATES=[
+    {id:'goal-only', label:'한 줄 요청', en:'One line',
+     req:'"주문 데이터로 월별 매출\n 좀 뽑아 주세요"',
+     reqEn:'"pull monthly sales\n from the order data"',
+     fill:['set','blank','blank','blank'],
+     who:'아직 아무도', left:'없음 — 세 칸이 아직 빈칸',
+     code:'검증 기준이 비어 있어 만들 수 있는 테스트가 없습니다.', codeDim:true,
+     wire:false,
+     story:'사람이 쓴 칸은 목표 하나뿐이고 세 칸이 비어 있습니다. 빈칸은 사라지지 않습니다 — 누군가는 채웁니다.'},
+    {id:'ai-guess', label:'AI가 빈칸을 채움', en:'AI fills the blanks',
+     req:'"주문 데이터로 월별 매출\n 좀 뽑아 주세요"',
+     reqEn:'"pull monthly sales\n from the order data"',
+     fill:['set','guess','guess','guess'],
+     who:'AI', left:'세 칸',
+     code:'검증 기준이 비어 있어 만들 수 있는 테스트가 없습니다.', codeDim:true,
+     wire:false,
+     /* 여기서 색이 나르는 것은 "누가 채웠는가"뿐이다. "코드 밖에 근거가 있다"는 상시 문장이
+        네 칸 전부에 대해 말하므로, 주황을 "AI"로, 파랑을 "코드 안"으로 읽을 여지가 없다.
+        AI 가 열 이름을 모른다는 사실을 이 상태에서 말해 첫 주황 칸의 값과 결속시킨다. */
+     story:'요청은 그대로인데 세 칸이 채워졌습니다. AI는 우리 열 이름도 환불 부호도 모르지만 빈칸에서 멈추지 않습니다. 환불을 양수로 더한 순간 코드는 실행되어도 매출의 뜻이 달라집니다.'},
+    {id:'human-filled', label:'사실과 정책으로 채움', en:'Facts and policy',
+     req:'"month, net_sales 표를 만들고,\n 취소는 제외하고,\n 환불은 음수로 반영하고,\n 제외한 행 수를 알려 주세요"',
+     reqEn:'"build month / net_sales,\n drop cancelled,\n refunded counts negative,\n report excluded rows"',
+     fill:['set','set','set','set'],
+     who:'사람', left:'없음',
+     code:ASSERTS, codeDim:false,
+     wire:true,
+     story:'사람이 확인한 사실과 정한 정책으로 네 칸이 찼습니다. 검증 기준 칸의 문장은 그대로 테스트가 됩니다.'}
+  ];
+
+  var TAG=['AI가 추측함','guessed by AI'];
+
+  function render(si){
+    var st=STATES[si], vals=VALUES[st.id];
+    document.getElementById('req').textContent=st.req;
+    document.getElementById('req').setAttribute('data-en', st.reqEn);
+    document.getElementById('slots').innerHTML=SLOTS.map(function(s,i){
+      var cls=st.fill[i], tag='';
+      if(cls==='guess') tag='<span class="tag" data-en="'+TAG[1]+'">'+TAG[0]+'</span>';
+      return '<div class="slot '+cls+'">'
+           + '<span class="nm" data-en="'+s[1]+'">'+s[0]+'</span>'
+           + '<span class="vl" data-en="'+vals[i][1]+'">'+vals[i][0]+'</span>'+tag+'</div>';
+    }).join('');
+    document.getElementById('wire').className='wire'+(st.wire?' on':'');
+    var c=document.getElementById('code');
+    c.className='t'+(st.codeDim?' dim':'');
+    c.textContent=st.code;
+    document.getElementById('who').textContent=st.who;
+    document.getElementById('left').textContent=st.left;
+    document.getElementById('story').textContent=st.story;
+    var btns=document.querySelectorAll('#tabs button');
+    for(var b=0;b<btns.length;b++) btns[b].setAttribute('aria-pressed', b===si?'true':'false');
+  }
+
+  var tabs=document.getElementById('tabs');
+  STATES.forEach(function(s,i){
+    var b=document.createElement('button');
+    b.textContent=s.label; b.setAttribute('data-en',s.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

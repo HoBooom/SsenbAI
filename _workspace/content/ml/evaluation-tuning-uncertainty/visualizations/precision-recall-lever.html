@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Precision-recall lever</title>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>정밀도-재현율 지레</title>
 <!-- Purpose: moving one threshold trades precision against recall on a fixed 200-case fixture (score >= t rule).
      Data: deterministic LCG fixture, seed 987654321 (scores) + 13579 (jitter). No network, no Math.random/Date. -->
 <style>
@@ -30,30 +30,30 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .ctl .val{font-variant-numeric:tabular-nums;font-weight:900;color:var(--viz-primary-deep);min-width:48px;text-align:right;font-size:13px}
 @media (max-width:560px){.readout{grid-template-columns:repeat(2,1fr)}}
 </style></head><body>
-<div class="steps" id="tabs" role="group" aria-label="threshold scenarios"></div>
+<div class="steps" id="tabs" role="group" aria-label="threshold 시나리오"></div>
 <div class="legend">
- <span><span class="sw" style="background:var(--viz-primary)"></span>churner, contacted (TP)</span>
- <span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>churner, missed (FN)</span>
- <span><span class="sw" style="background:var(--viz-orange)"></span>loyal, contacted (FP)</span>
- <span><span class="sw" style="background:var(--viz-faint)"></span>loyal, left alone (TN)</span>
+ <span data-en="churner, contacted (TP)"><span class="sw" style="background:var(--viz-primary)"></span>이탈 고객, 연락함 (TP)</span>
+ <span data-en="churner, missed (FN)"><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>이탈 고객, 놓침 (FN)</span>
+ <span data-en="loyal, contacted (FP)"><span class="sw" style="background:var(--viz-orange)"></span>유지 고객, 연락함 (FP)</span>
+ <span data-en="loyal, left alone (TN)"><span class="sw" style="background:var(--viz-faint)"></span>유지 고객, 연락 안 함 (TN)</span>
 </div>
 <div class="stage">
- <svg id="svg" viewBox="0 0 1000 158" role="img" aria-label="200 customers on a score axis; the vertical gate marks the contact threshold">
+ <svg id="svg" viewBox="0 0 1000 158" role="img" aria-label="score 축 위의 고객 200명. 세로 수문이 연락 threshold를 표시합니다">
   <g id="marks"></g>
   <line id="gate" x1="500" y1="16" x2="500" y2="112" stroke="var(--viz-ink)" stroke-width="3"></line>
   <text id="gatelab" x="500" y="11" text-anchor="middle" font-size="12" font-weight="800" fill="var(--viz-ink)">t = 0.50</text>
   <text x="20" y="132" font-size="11.5" fill="var(--viz-muted)">score 0</text>
   <text x="980" y="132" font-size="11.5" fill="var(--viz-muted)" text-anchor="end">score 1</text>
-  <text x="500" y="150" font-size="11.5" fill="var(--viz-muted)" text-anchor="middle">contact everyone with score &#8805; t (right of the gate)</text>
+  <text x="500" y="150" font-size="11.5" fill="var(--viz-muted)" text-anchor="middle" data-en="contact everyone with score &#8805; t (right of the gate)">score &#8805; t 인 사람 전원에게 연락합니다 (수문 오른쪽)</text>
  </svg>
- <div class="ctl"><label for="th">threshold t</label><input id="th" type="range" min="0" max="1" step="0.01" value="0.50" aria-label="threshold"><span class="val" id="thv">0.50</span></div>
- <div class="ctl"><label for="cap">daily capacity</label><input id="cap" type="range" min="10" max="200" step="5" value="80" aria-label="daily contact capacity"><span class="val" id="capv">80</span></div>
+ <div class="ctl"><label for="th" data-en="threshold t">threshold t</label><input id="th" type="range" min="0" max="1" step="0.01" value="0.50" aria-label="threshold"><span class="val" id="thv">0.50</span></div>
+ <div class="ctl"><label for="cap" data-en="daily capacity">일일 처리 용량</label><input id="cap" type="range" min="10" max="200" step="5" value="80" aria-label="하루 연락 처리 용량"><span class="val" id="capv">80</span></div>
 </div>
 <div class="readout">
- <div class="cell"><div class="k">contacted (pred +)</div><div class="v" id="pp">-</div></div>
- <div class="cell"><div class="k">precision</div><div class="v" id="prec">-</div></div>
- <div class="cell"><div class="k">recall</div><div class="v" id="rec">-</div></div>
- <div class="cell"><div class="k">cost = FP&#183;2 + FN&#183;7</div><div class="v" id="cost">-</div></div>
+ <div class="cell"><div class="k" data-en="contacted (pred +)">연락 대상 (pred +)</div><div class="v" id="pp">-</div></div>
+ <div class="cell"><div class="k" data-en="precision">정밀도(precision)</div><div class="v" id="prec">-</div></div>
+ <div class="cell"><div class="k" data-en="recall">재현율(recall)</div><div class="v" id="rec">-</div></div>
+ <div class="cell"><div class="k" data-en="cost = FP&#183;2 + FN&#183;7">비용 = FP&#183;2 + FN&#183;7</div><div class="v" id="cost">-</div></div>
 </div>
 <p class="note" id="story"></p>
 <script>(function(){
@@ -71,12 +71,13 @@ for(var k=0;k<data.length;k++){var d=data[k],px=x0+(x1-x0)*d.s,py=yTop+(yBot-yTo
 var gate=document.getElementById('gate'),gatelab=document.getElementById('gatelab');
 var th=document.getElementById('th'),thv=document.getElementById('thv');
 var cap=document.getElementById('cap'),capv=document.getElementById('capv');
-var SCN=[["recall first",0.25,120,"Low gate: almost every churner is contacted (high recall) but many loyal customers too - precision drops and the list blows past capacity."],
- ["balanced",0.50,120,"Middle gate: the default trade. Compare precision, recall and cost with the two extremes."],
- ["precision first",0.75,120,"High gate: nearly everyone contacted is a real churner (high precision) but most churners slip through - FN cost of 7 per miss piles up."],
- ["tight capacity",0.50,60,"Same gate, half the capacity: the contacted count now exceeds what the team can call. Capacity, not accuracy, forces the threshold up."]];
+/* 각 항목: [한국어 라벨, t, capacity, 한국어 해설, 영어 라벨(보존), 영어 해설(보존)] */
+var SCN=[["재현율 우선",0.25,120,"수문을 낮추면 이탈 고객은 거의 모두 연락하지만(재현율 높음) 유지 고객도 대량으로 섞입니다 — 정밀도가 떨어지고 명단이 용량을 넘깁니다.","recall first","Low gate: almost every churner is contacted (high recall) but many loyal customers too - precision drops and the list blows past capacity."],
+ ["균형",0.50,120,"가운데 수문은 기본 맞바꿈입니다. 양 극단과 정밀도·재현율·비용을 비교해 보십시오.","balanced","Middle gate: the default trade. Compare precision, recall and cost with the two extremes."],
+ ["정밀도 우선",0.75,120,"수문을 높이면 연락한 사람은 거의 모두 실제 이탈 고객이지만(정밀도 높음) 대부분의 이탈 고객이 빠져나갑니다 — 놓칠 때마다 붙는 FN 비용 7이 쌓입니다.","precision first","High gate: nearly everyone contacted is a real churner (high precision) but most churners slip through - FN cost of 7 per miss piles up."],
+ ["용량 빠듯",0.50,60,"같은 수문, 절반의 용량입니다. 연락 대상 수가 팀이 전화할 수 있는 양을 넘습니다. threshold를 밀어 올리는 것은 정확도가 아니라 용량입니다.","tight capacity","Same gate, half the capacity: the contacted count now exceeds what the team can call. Capacity, not accuracy, forces the threshold up."]];
 var tabs=document.getElementById('tabs');
-SCN.forEach(function(sc,i){var b=document.createElement('button');b.textContent=sc[0];
+SCN.forEach(function(sc,i){var b=document.createElement('button');b.textContent=sc[0];b.setAttribute('data-en',sc[4]);
  b.onclick=function(){th.value=sc[1];cap.value=sc[2];
   tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});
   update(sc[3]);};tabs.appendChild(b);});
@@ -104,7 +105,9 @@ function update(msg){
  document.getElementById('prec').textContent=fmt(prec);
  document.getElementById('rec').textContent=fmt(rec);
  document.getElementById('cost').textContent=cost;
- document.getElementById('story').textContent=(msg||'Drag the threshold: every step trades misses (FN) against wasted contacts (FP). There is no free direction - only the cost line can say which side hurts more.')+(pp>c?' Contacted count exceeds capacity ('+pp+' > '+c+').':'');
+ var storyEl=document.getElementById('story');
+ storyEl.setAttribute('data-en','Drag the threshold: every step trades misses (FN) against wasted contacts (FP). There is no free direction - only the cost line can say which side hurts more.');
+ storyEl.textContent=(msg||'threshold를 움직여 보십시오. 한 칸을 옮기는 일은 언제나 놓침(FN)과 헛된 연락(FP)을 맞바꾸는 일입니다. 공짜로 좋아지는 방향은 없고, 어느 쪽이 더 아픈지는 비용 줄만 말해 줄 수 있습니다.')+(pp>c?' 연락 대상 수가 용량을 넘었습니다 ('+pp+' > '+c+').':'');
 }
 th.addEventListener('input',function(){clearTabs();update();});
 cap.addEventListener('input',function(){clearTabs();update();});

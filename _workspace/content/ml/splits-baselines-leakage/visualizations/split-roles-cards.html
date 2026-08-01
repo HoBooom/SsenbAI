@@ -1,6 +1,7 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
 <!-- purpose: walk through the three split rooms (train=fit, validation=choose, test=report) and show why test-leak actions are blocked | data: inline fixture | deterministic -->
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Split roles: fit, choose, report</title><style>
+<!-- lang: 자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 data-en 속성과 JS의 *_en 키로 보존한다 -->
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>분할의 역할: 맞추기, 고르기, 보고하기</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -30,77 +31,81 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 #room-val.on{border-color:var(--viz-orange);background:var(--viz-orange-soft)}
 #room-test.on{border-color:var(--viz-yellow);background:var(--viz-cream)}
 .room.leaked{opacity:1;border:1px dashed var(--viz-accent);background:var(--viz-accent-soft)}
-.rh{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
-.tag{font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 6px;border-radius:3px;color:var(--viz-paper)}
+.rh{display:flex;align-items:baseline;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.tag{font-size:10.5px;font-weight:800;letter-spacing:.03em;padding:2px 6px;border-radius:3px;color:var(--viz-paper);white-space:nowrap}
 .tag-train{background:var(--viz-primary)}
 .tag-val{background:var(--viz-orange)}
 .tag-test{background:var(--viz-yellow);color:var(--viz-ink)}
-.verb{font-size:12.5px;font-weight:800}
+.verb{font-size:12.5px;font-weight:800;white-space:nowrap}
 .chips{display:flex;flex-direction:column;gap:4px}
 .chip{font-size:11.5px;font-weight:600;border:1px solid var(--viz-faint);border-radius:3px;padding:3px 6px;background:var(--viz-paper)}
 .hint{font-size:10.5px;color:var(--viz-muted);margin-top:6px}
 .fbar{display:flex;align-items:center;gap:8px;margin-top:8px;border:1px dashed var(--viz-faint);border-radius:4px;
 padding:7px 9px;opacity:.5;transition:all .25s;flex-wrap:wrap}
 .fbar.on{opacity:1;border-color:var(--viz-accent);background:var(--viz-accent-soft)}
-.fx{font-size:10.5px;font-weight:800;letter-spacing:.05em;color:var(--viz-accent)}
+.fx{font-size:10.5px;font-weight:800;letter-spacing:.05em;color:var(--viz-accent);white-space:nowrap}
 .fchip{font-family:ui-monospace,Menlo,monospace;font-size:11px;font-weight:600;border:1px solid var(--viz-accent);
 color:var(--viz-accent);border-radius:3px;padding:3px 6px;background:var(--viz-paper)}
 .fwhy{font-size:10.5px;color:var(--viz-muted)}
 .readout{grid-template-columns:repeat(3,1fr)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Split-role walkthrough">
-  <button id="s0" aria-pressed="true">1 &middot; Fit</button>
-  <button id="s1" aria-pressed="false">2 &middot; Choose</button>
-  <button id="s2" aria-pressed="false">3 &middot; Report</button>
-  <button id="s3" aria-pressed="false">4 &middot; Leak attempt</button>
+<div class="steps" role="group" aria-label="분할 역할 단계별 안내">
+  <button id="s0" data-en="1 &middot; Fit" aria-pressed="true">1 &middot; 맞추기</button>
+  <button id="s1" data-en="2 &middot; Choose" aria-pressed="false">2 &middot; 고르기</button>
+  <button id="s2" data-en="3 &middot; Report" aria-pressed="false">3 &middot; 보고하기</button>
+  <button id="s3" data-en="4 &middot; Leak attempt" aria-pressed="false">4 &middot; 누수 시도</button>
 </div>
 
 <div class="stage">
   <div class="rooms">
     <div class="room" id="room-train">
-      <div class="rh"><span class="tag tag-train">TRAIN</span><span class="verb">fit</span></div>
-      <div class="chips"><span class="chip">fit model coefficients</span><span class="chip">fit the scaler</span></div>
-      <div class="hint">parameters are learned here only</div>
+      <div class="rh"><span class="tag tag-train" data-en="TRAIN">학습(train)</span><span class="verb" data-en="fit">맞추기</span></div>
+      <div class="chips"><span class="chip" data-en="fit model coefficients">모델 계수를 맞춥니다</span><span class="chip" data-en="fit the scaler">스케일러를 맞춥니다</span></div>
+      <div class="hint" data-en="parameters are learned here only">파라미터는 여기서만 학습됩니다</div>
     </div>
     <div class="room" id="room-val">
-      <div class="rh"><span class="tag tag-val">VALIDATION</span><span class="verb">choose</span></div>
-      <div class="chips"><span class="chip">compare C = 0.1 / 1 / 10</span><span class="chip">pick the threshold</span></div>
-      <div class="hint">settings are chosen here only</div>
+      <div class="rh"><span class="tag tag-val" data-en="VALIDATION">검증(validation)</span><span class="verb" data-en="choose">고르기</span></div>
+      <div class="chips"><span class="chip" data-en="compare C = 0.1 / 1 / 10">C = 0.1 / 1 / 10 비교</span><span class="chip" data-en="pick the threshold">임계값 선택</span></div>
+      <div class="hint" data-en="settings are chosen here only">설정은 여기서만 고릅니다</div>
     </div>
     <div class="room" id="room-test">
-      <div class="rh"><span class="tag tag-test">TEST</span><span class="verb">report</span></div>
-      <div class="chips"><span class="chip">final score, reported once</span></div>
-      <div class="hint">one look, at the very end</div>
+      <div class="rh"><span class="tag tag-test" data-en="TEST">테스트(test)</span><span class="verb" data-en="report">보고하기</span></div>
+      <div class="chips"><span class="chip" data-en="final score, reported once">최종 점수, 한 번만 보고</span></div>
+      <div class="hint" data-en="one look, at the very end">맨 마지막에 한 번만 봅니다</div>
     </div>
   </div>
   <div class="fbar" id="fbar">
-    <span class="fx">BLOCKED</span>
+    <span class="fx" data-en="BLOCKED">차단</span>
     <span class="fchip">scaler.fit(test)</span>
-    <span class="fchip">pick C by test score</span>
-    <span class="fwhy">both let test data shape the model</span>
+    <span class="fchip" data-en="pick C by test score">테스트 점수로 C 선택</span>
+    <span class="fwhy" data-en="both let test data shape the model">둘 다 테스트 데이터가 모델을 주무르게 합니다</span>
   </div>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">ACTIVE ROOM</div><div class="v" id="r-room">train</div></div>
-  <div class="cell"><div class="k">DECISION MADE</div><div class="v" id="r-dec">fit</div></div>
-  <div class="cell"><div class="k">PASSES ALLOWED</div><div class="v" id="r-pass">unlimited</div></div>
+  <div class="cell"><div class="k" data-en="ACTIVE ROOM">현재 방</div><div class="v" id="r-room">학습</div></div>
+  <div class="cell"><div class="k" data-en="DECISION MADE">여기서 하는 결정</div><div class="v" id="r-dec">맞추기</div></div>
+  <div class="cell"><div class="k" data-en="PASSES ALLOWED">허용 통과 횟수</div><div class="v" id="r-pass">무제한</div></div>
 </div>
 
-<p class="note" id="note">Model coefficients and the scaler are fitted on train rows only. This room can be revisited as often as needed &mdash; nothing seen here touches validation or test.</p>
+<p class="note" id="note">모델 계수와 스케일러는 학습 행만으로 맞춥니다. 이 방은 필요한 만큼 몇 번이든 다시 들어와도 됩니다 &mdash; 여기서 본 것은 검증이나 테스트를 건드리지 않습니다.</p>
 
 <script>
 (function(){
   var S = [
-    {room:"train", cells:["train","fit","unlimited"],
-     note:"Model coefficients and the scaler are fitted on train rows only. This room can be revisited as often as needed — nothing seen here touches validation or test."},
-    {room:"val", cells:["validation","choose","many"],
-     note:"Candidate settings (C, the threshold) are compared on validation scores. Many passes are fine, but every choice made here slowly tunes the model to this room — which is exactly why a third room is kept."},
-    {room:"test", cells:["test","report","1"],
-     note:"Test is opened once, at the very end, to report the final score. Because no fitting and no choosing ever used these rows, that one number is an honest estimate of new-data performance."},
-    {room:"leak", cells:["—","blocked","0"],
-     note:"scaler.fit(test) and picking C by test score both let test information shape the model. Do either and the reported score stops being an estimate of new data — it becomes a score on data the model already peeked at."}
+    {room:"train", cells:["학습","맞추기","무제한"], cells_en:["train","fit","unlimited"],
+     note:"모델 계수와 스케일러는 학습 행만으로 맞춥니다. 이 방은 필요한 만큼 몇 번이든 다시 들어와도 됩니다 — 여기서 본 것은 검증이나 테스트를 건드리지 않습니다.",
+     note_en:"Model coefficients and the scaler are fitted on train rows only. This room can be revisited as often as needed — nothing seen here touches validation or test."},
+    {room:"val", cells:["검증","고르기","여러 번"], cells_en:["validation","choose","many"],
+     note:"후보 설정(C, 임계값)은 검증 점수로 비교합니다. 여러 번 통과해도 괜찮지만, 여기서 내리는 모든 선택이 모델을 이 방에 조금씩 맞춰 갑니다 — 그래서 세 번째 방을 따로 남겨 둡니다.",
+     note_en:"Candidate settings (C, the threshold) are compared on validation scores. Many passes are fine, but every choice made here slowly tunes the model to this room — which is exactly why a third room is kept."},
+    {room:"test", cells:["테스트","보고하기","1"], cells_en:["test","report","1"],
+     note:"테스트는 맨 마지막에 한 번만 열어 최종 점수를 보고합니다. 이 행들로는 맞추기도 고르기도 한 적이 없으므로, 그 한 숫자가 새로운 데이터 성능의 정직한 추정치가 됩니다.",
+     note_en:"Test is opened once, at the very end, to report the final score. Because no fitting and no choosing ever used these rows, that one number is an honest estimate of new-data performance."},
+    {room:"leak", cells:["—","차단","0"], cells_en:["—","blocked","0"],
+     note:"scaler.fit(test)와 테스트 점수로 C를 고르는 일은 둘 다 테스트 정보가 모델을 주무르게 만듭니다. 하나라도 하면 보고한 점수는 새 데이터의 추정치가 아니라, 모델이 이미 엿본 데이터에서 받은 점수가 됩니다.",
+     note_en:"scaler.fit(test) and picking C by test score both let test information shape the model. Do either and the reported score stops being an estimate of new data — it becomes a score on data the model already peeked at."}
   ];
   var btns=[document.getElementById("s0"),document.getElementById("s1"),document.getElementById("s2"),document.getElementById("s3")];
   var rooms={train:document.getElementById("room-train"),val:document.getElementById("room-val"),test:document.getElementById("room-test")};

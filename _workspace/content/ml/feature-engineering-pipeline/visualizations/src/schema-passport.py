@@ -17,8 +17,22 @@ from tableframe import (  # noqa: E402
     INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, CANVAS,
 )
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
+
 VIZ_ID = "schema-passport"
 OUT = Path(__file__).parent.parent / "frames" / VIZ_ID
+
+# 필드 키는 내부 식별자(영문 고정), 화면 라벨만 L()로 전환한다.
+FIELD_LABEL = {
+    "dtype": L("dtype", "dtype"),
+    "range": L("범위", "range"),
+    "timezone": L("timezone", "timezone"),
+    "availability": L("가용성", "availability"),
+    "owner": L("데이터 오너", "owner"),
+    "status": L("판정", "status"),
+}
+V_MISSING = L("없음", "MISSING")
 
 CARDS = {
     "age": {
@@ -37,7 +51,7 @@ CARDS = {
     "event_time": {
         "col": "event_time",
         "rows": [("dtype", "datetime"), ("range", "2019..2024"),
-                 ("timezone", "naive"), ("availability", "MISSING"),
+                 ("timezone", "naive"), ("availability", V_MISSING),
                  ("owner", "ok"), ("status", "FAIL")],
         "fail": {"timezone", "availability", "status"},
     },
@@ -48,10 +62,13 @@ STATE_TO_KEY = {"age": "age", "job": "job", "event-time": "event_time"}
 ORDER = ["age", "job", "event_time"]
 
 
+HEADER = [L("필드", "field"), L("값", "value")]
+
+
 def draw_active(ax, key):
     card = CARDS[key]
-    header = ["field", "value"]
-    rows = [[f, v] for f, v in card["rows"]]
+    header = HEADER
+    rows = [[FIELD_LABEL[f], v] for f, v in card["rows"]]
     style = {}
     for i, (f, v) in enumerate(card["rows"]):
         if f in card["fail"]:
@@ -67,9 +84,10 @@ def draw_active(ax, key):
 
 def draw_faint(ax, key, y_top):
     card = CARDS[key]
-    header = ["field", "value"]
+    header = HEADER
     d = dict(card["rows"])
-    rows = [["dtype", d["dtype"]], ["status", d["status"]]]
+    rows = [[FIELD_LABEL["dtype"], d["dtype"]],
+            [FIELD_LABEL["status"], d["status"]]]
     table(ax, 60, y_top, header, rows, col_w=[13, 20], row_h=5.4, fs=12,
           label=card["col"], dim=True)
 
@@ -78,18 +96,21 @@ def render(state):
     key = STATE_TO_KEY[state]
     others = [k for k in ORDER if k != key]
     fig, ax = canvas()
-    title(ax, "Column schema passport")
+    title(ax, L("열 schema 여권", "Column schema passport"))
     draw_active(ax, key)
     draw_faint(ax, others[0], 76)
     draw_faint(ax, others[1], 42)
-    note(ax, 6, 87, "active card = PRIMARY, others folded (FAINT)",
+    note(ax, 6, 87, L("펼친 카드가 활성, 나머지는 접힘",
+                      "active card = PRIMARY, others folded (FAINT)"),
          color=MUTED, size=13)
     if key == "event_time":
         note(ax, 6, 9,
-             "datetime dtype ok, but naive tz + missing availability -> FAIL",
+             L("datetime dtype은 맞지만 naive tz + 가용성 없음 -> FAIL",
+               "datetime dtype ok, but naive tz + missing availability -> FAIL"),
              color=ORANGE, size=14)
     else:
-        note(ax, 6, 9, "all required fields present -> PASS",
+        note(ax, 6, 9, L("필수 필드가 모두 있습니다 -> PASS",
+                         "all required fields present -> PASS"),
              color=PRIMARY, size=14)
     save(fig, OUT, state)
 

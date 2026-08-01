@@ -1,6 +1,6 @@
 """V3 (4.2) five-row-mse-table. actual -> pred -> residual -> squared -> mean, per UCI row.
 Single state static table. MSE 30.990, RMSE 5.567."""
-from _lrviz import new_fig, blank, save1280, out_dir_for, box, txt, title, INK, PRIMARY, ORANGE, MUTED, FAINT, PRIMARY_FILL
+from _lrviz import new_fig, blank, save1280, out_dir_for, box, txt, title, L, INK, PRIMARY, ORANGE, MUTED, FAINT, PRIMARY_FILL
 
 OUT = out_dir_for("five-row-mse-table")
 rows = [1, 45, 90, 135, 179]
@@ -9,13 +9,15 @@ pred = [72.0, 45.0, 44.0, 68.0, 70.0]
 res = [7.986, -3.457, -4.700, 3.299, 6.801]
 sq = [63.778, 11.951, 22.089, 10.882, 46.25]
 
-cols = ["UCI row", "actual", "pred", "residual", "squared"]
+cols = [L("UCI 행", "UCI row"), L("실제값", "actual"), L("예측값", "pred"),
+        L("잔차", "residual"), L("제곱", "squared")]
 xw = [18, 22, 22, 24, 22]
 
 
 def render():
     fig, ax = new_fig(); blank(ax)
-    title(ax, "actual -> pred -> residual -> squared -> mean")
+    title(ax, L("실제값 → 예측값 → 잔차 → 제곱 → 평균",
+                "actual -> pred -> residual -> squared -> mean"))
     x0, top, rh = 10, 56, 8.0
     # header
     cx = x0
@@ -38,9 +40,14 @@ def render():
     # footer
     yf = top - 6 * rh - 2
     box(ax, x0, yf, sum(xw), rh, face="#ffffff", edge=PRIMARY, lw=2.6)
-    txt(ax, x0 + sum(xw) / 2, yf + rh / 2, "mean squared error = 30.990   ->   RMSE = 5.567",
+    txt(ax, x0 + sum(xw) / 2, yf + rh / 2,
+        L("평균제곱오차 MSE = 30.990   →   RMSE = 5.567",
+          "mean squared error = 30.990   ->   RMSE = 5.567"),
         fs=18, color=PRIMARY, weight="bold")
-    txt(ax, 64, 6, "row 1 has the largest absolute residual and the largest square", fs=15, color=MUTED)
+    # 각주는 합계 상자(y 6..14)와 겹치지 않도록 상자 아래로 내린다.
+    txt(ax, 64, 2, L("1행이 절댓값 잔차도 가장 크고 제곱도 가장 큽니다",
+                     "row 1 has the largest absolute residual and the largest square"),
+        fs=15, color=MUTED)
     save1280(fig, OUT, "table")
 
 

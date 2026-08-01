@@ -19,7 +19,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 from tableframe import (  # noqa: E402
     canvas, title, note, box, save,
     INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, FAINT, CANVAS,
+    MONO,
 )
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 VIZ_ID = "schema-e2e-parity-signal"
 OUT = Path(__file__).parent.parent / "frames" / VIZ_ID
@@ -47,13 +51,14 @@ def light(ax, x, y, ok):
 
 def render(state):
     fig, ax = canvas()
-    title(ax, "End-to-end parity: step hashes per rail")
+    title(ax, L("E2E parity: 레일별 단계 hash",
+                "End-to-end parity: step hashes per rail"))
 
     # approved reference header row
-    note(ax, 6, 84, "approved", color=MUTED, size=13)
+    note(ax, 6, 84, L("승인본", "approved"), color=MUTED, size=13)
     for st in STEPS:
         box(ax, COLX[st], 80, CW, 8, st + ":" + APPROVED[st], face=CANVAS,
-            edge=MUTED, tcol=MUTED, fs=12, lw=1.8, family="DejaVu Sans Mono")
+            edge=MUTED, tcol=MUTED, fs=12, lw=1.8, family=MONO)
 
     for rail, y in RAIL_Y.items():
         active = (rail == state)
@@ -71,7 +76,7 @@ def render(state):
             else:
                 face, edge, tcol, lw = CANVAS, FAINT, MUTED, 1.8
             box(ax, COLX[st], y, CW, CH, st + ":" + h[st], face=face, edge=edge,
-                tcol=tcol, fs=12, lw=lw, family="DejaVu Sans Mono")
+                tcol=tcol, fs=12, lw=lw, family=MONO)
         light(ax, 90, y + CH / 2, rail_ok)
         tag = "PASS" if rail_ok else "FAIL"
         note(ax, 90, y - 2.0, tag, color=PRIMARY if rail_ok else ORANGE,
@@ -79,11 +84,15 @@ def render(state):
 
     if state == "online":
         note(ax, 6, 12,
-             "prediction class matches, but vector hash differs -> parity FAIL",
+             L("prediction 클래스는 같지만 vector hash가 다릅니다 -> 정합 FAIL",
+               "prediction class matches, but vector hash differs -> parity FAIL"),
              color=ORANGE, size=14)
-        note(ax, 6, 6, "same class != same vector", color=ORANGE, size=15)
+        note(ax, 6, 6, L("같은 클래스 != 같은 벡터", "same class != same vector"),
+             color=ORANGE, size=15)
     else:
-        note(ax, 6, 9, "raw / vector / prediction all match approved -> PASS",
+        note(ax, 6, 9,
+             L("raw / vector / prediction 모두 승인본과 일치 -> PASS",
+               "raw / vector / prediction all match approved -> PASS"),
              color=PRIMARY, size=14)
 
     save(fig, OUT, state)

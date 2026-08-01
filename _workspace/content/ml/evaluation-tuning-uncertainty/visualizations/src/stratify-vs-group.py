@@ -5,6 +5,7 @@
 표현: 12행(4고객x3행)을 두 fold 열에 배치 — 채움=class, 태그=customer.
       stratified는 c1이 두 fold에 걸침(ORANGE), grouped는 고객 단위로 격리.
 출처: scikit-learn StratifiedKFold / GroupKFold APIs.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 실행: /Users/hobongs/Desktop/SsenbAI/tools/viz/.venv/bin/python stratify-vs-group.py
 """
 from pathlib import Path
@@ -12,12 +13,15 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tableframe import (  # noqa: E402
-    canvas, title, note, table, save, Rectangle,
+    canvas, title, note, table, save, Rectangle, L,
     CANVAS, INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, MONO, SANS,
 )
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "stratify-vs-group"
 STATES = ["stratified", "grouped"]
+
+# 상태 버튼 라벨(index.json)과 같은 어휘를 프레임 안에서도 쓴다.
+STATE_LABEL = {"stratified": L("층화", "stratified"), "grouped": L("그룹", "grouped")}
 
 CLASSES = [1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1]  # per row
 CUST = [r // 3 for r in range(12)]              # 0..3 => c1..c4
@@ -33,7 +37,9 @@ HILITE_CUST = 0  # c1 splits under stratified
 
 def draw(state):
     fig, ax = canvas()
-    title(ax, f"Stratify vs group split: class ratio and entity isolation ({state})")
+    title(ax, L("층화 분리와 그룹 분리: 클래스 비율과 대상 격리 (%s)",
+                "Stratify vs group split: class ratio and entity isolation (%s)")
+          % STATE_LABEL[state], size=17)
 
     assign = ASSIGN[state]
     cols = {"A": [r for r in range(12) if assign[r] == "A"],
@@ -64,17 +70,23 @@ def draw(state):
                     va="center", fontsize=9.0, color=MUTED, fontfamily=MONO, zorder=3)
 
     # legend / split note (right of the two columns)
-    note(ax, 70.0, 66.0, "fill: y=1 blue / y=0 white", color=MUTED, size=12, ha="left")
-    note(ax, 70.0, 60.5, "border: customer id", color=MUTED, size=12, ha="left")
+    note(ax, 70.0, 66.0, L("채움: y=1 파랑 / y=0 흰색", "fill: y=1 blue / y=0 white"),
+         color=MUTED, size=12, ha="left")
+    note(ax, 70.0, 60.5, L("테두리: 고객 id", "border: customer id"), color=MUTED,
+         size=12, ha="left")
     if state == "stratified":
-        note(ax, 70.0, 52.0, "c1 crosses Fold A", color=ORANGE, size=12.5, ha="left")
-        note(ax, 70.0, 47.0, "and Fold B (entity leak)", color=ORANGE, size=12.5, ha="left")
+        note(ax, 70.0, 52.0, L("c1이 Fold A와 Fold B에", "c1 crosses Fold A"),
+             color=ORANGE, size=12.5, ha="left")
+        note(ax, 70.0, 47.0, L("걸칩니다(대상 누수)", "and Fold B (entity leak)"),
+             color=ORANGE, size=12.5, ha="left")
     else:
-        note(ax, 70.0, 52.0, "each customer stays", color=PRIMARY, size=12.5, ha="left")
-        note(ax, 70.0, 47.0, "inside one fold (isolated)", color=PRIMARY, size=12.5, ha="left")
+        note(ax, 70.0, 52.0, L("각 고객이 한 fold 안에", "each customer stays"),
+             color=PRIMARY, size=12.5, ha="left")
+        note(ax, 70.0, 47.0, L("온전히 머무릅니다(격리)", "inside one fold (isolated)"),
+             color=PRIMARY, size=12.5, ha="left")
 
     # table (below the columns, full width available)
-    header = ["fold", "y=0", "y=1", "customers"]
+    header = ["fold", "y=0", "y=1", L("고객", "customers")]
     trows, style = [], {}
     for fi, fold in enumerate(["A", "B"]):
         rws = cols[fold]
@@ -83,11 +95,13 @@ def draw(state):
         custs = " ".join(f"c{c + 1}" for c in sorted({CUST[r] for r in rws}))
         trows.append([f"F{fold}", str(c0), str(c1), custs])
     table(ax, 9.0, 34.0, header, trows, col_w=[9, 8, 8, 24], row_h=6.4, fs=12.5,
-          cell_style=style, label="per-fold composition")
+          cell_style=style, label=L("fold별 구성", "per-fold composition"))
 
-    note(ax, 62.0, 24.0, "class balance == entity isolation ?  NO",
+    note(ax, 62.0, 24.0, L("클래스 균형 == 대상 격리 ?  아니오",
+                           "class balance == entity isolation ?  NO"),
          color=INK, size=12.5, ha="left")
-    note(ax, 9.0, 8.0, "class balance and entity isolation are different axes",
+    note(ax, 9.0, 8.0, L("클래스 균형과 대상 격리는 서로 다른 축입니다",
+                         "class balance and entity isolation are different axes"),
          color=INK, size=13.5, ha="left")
     save(fig, OUT, state)
 

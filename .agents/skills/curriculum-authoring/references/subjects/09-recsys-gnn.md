@@ -1,53 +1,36 @@
-# 과목 가이드 ⑨: 추천·GNN (subject.v1 — 2026-07-12 확정)
+# Subject Guide ⑨: RecSys·GNN (subject.v1)
 
-> 이 과목 레슨 저작 시 필독. 공통 규격은 curriculum-authoring SKILL.md §2a·`docs/content-schema.md` 정본.
+Read before authoring. Common specs: SKILL.md §5 + `docs/content-schema.md`.
 
-## 1. 과목 목표·독자
+## Goal & reader
+The principles of personalization (matrix factorization, embeddings) + practical recommender-system structure sense.
 
-"개인화"의 원리(행렬분해·임베딩)와 추천 시스템의 실무 구조 감각.
+## Stack profile
+- Practice: `numpy` (MF) · `pandas` (behavior-log handling — links to ①) · `pytorch` (embedding training).
+- Principle cells (owned): **matrix factorization (user×item → latent factors) · embedding dot product = preference score.**
+- Specialist libraries: **PyG/implicit NOT adopted** (confirmed — weight outweighs utility; branch stays thin). Not in the stack enum.
+- Tabs banned. Execution fully STATIC.
 
-## 2. 스택 프로파일
+## Cells
+User-item matrix construction (pandas pivot from behavior logs) · MF update step (numpy: error → latent-factor update) · embedding training loop (pytorch: lookup → dot → loss → update) · Top-K generation (score → sort → **exclude already-consumed items** — the missing-exclusion block makes a good problem).
 
-| 항목 | 값 |
-|------|-----|
-| 실무 스택 | `numpy`(행렬분해) · `pandas`(행동 로그 처리 — ①과목 연결) · `pytorch`(임베딩 학습) |
-| 원리 셀(소유) | **행렬분해(사용자×아이템→잠재 요인)·임베딩 내적=선호 점수(⑨ 소유)** |
-| 탭 병기 | 금지 |
-| 전문 라이브러리 | **PyG/implicit 채택 안 함**(확정 — 무게 대비 효용 낮음, 브랜치는 얇게). 스택 enum에 없음 |
-| 실행 계층 | 전면 STATIC |
+## Outputs
+Recommendation lists = table · similarity matrices = table · training logs = stream. Measured, seed/data fixed.
 
-## 3. 셀 구성 표준 + 대표 셀
+## Distractor veins (medium)
+Missing consumed-item exclusion · popularity-score summing without normalization (popularity bias intact) · looking up users absent from train (cold start unhandled).
 
-- 사용자-아이템 행렬 구성: pandas pivot(행동 로그 → 상호작용 행렬).
-- MF 갱신 스텝 조립(numpy): 오차 계산 → 잠재 요인 갱신.
-- 임베딩 학습 루프(pytorch): 임베딩 조회 → 내적 → 손실 → 갱신.
-- Top-K 추천 생성: 점수 계산 → 정렬 → 이미 소비한 아이템 제외(제외 블록 누락이 좋은 문제).
+## Assessment points
+`data_eval_judgment`: popularity bias (recommendations = bestsellers only), offline precision@K vs online outcome gaps. `pipeline_judgment`: cold-start fallbacks (content-based vs popularity), retraining cadence.
 
-## 4. 출력 규격
+## Production Lens
+**Batch-inference recommender architecture** (strategy-named) — "precompute all users nightly" (batch vs realtime). General ops practice → ⑩.
 
-추천 목록 = table, 유사도 행렬 = table, 학습 로그 = stream. 실측 재현 규칙(시드·데이터 고정).
+## Graph links
+MF → math (linear algebra; multi-view). Embeddings ↔ ④⑤. Behavior logs → ①. GNN starts as concept-level intro (graph = relational data); depth deferred.
 
-## 5. 오답 블록 소재
+## Rejection causes
+Unadopted libraries (PyG/implicit) · popularity-bias pattern in an answer · unreproducible recommendations.
 
-소비 아이템 제외 누락, 정규화 없는 인기 점수 합산(인기 편향 그대로), train에 없는 사용자 조회(콜드스타트 무처리).
-
-## 6. 판단 문제 포인트
-
-- `data_eval_judgment`: 인기 편향(추천이 베스트셀러만), 오프라인 지표(precision@K)와 온라인 성과의 괴리.
-- `pipeline_judgment`: 콜드스타트 대응 선택(콘텐츠 기반 폴백 vs 인기 폴백), 재학습 주기 판단.
-
-## 7. Production Lens
-
-**추천시스템 배치 추론 구조**(전략 명시) — "매일 밤 전체 유저 추천을 미리 계산"하는 아키텍처(배치 vs 실시간). 일반론 실습은 ⑩ 소관.
-
-## 8. 개념 그래프 연결
-
-행렬분해 → 수학(선형대수) 참조(멀티뷰). 임베딩 → ④⑤와 상호 참조. 행동 로그 처리 → ① 참조. GNN은 개념 소개 수준(그래프=관계 데이터)으로 시작, 심화는 확장 시 별도 결정.
-
-## 9. 검수 체크(반려 사유)
-
-미채택 라이브러리(PyG/implicit) 사용 · 인기 편향 패턴이 정답에 · 재현 불가 추천 결과.
-
-## 10. 시점
-
-후순위 브랜치(v1 이후). 진단 태그 커버리지 제약 적용.
+## Timing
+Post-v1 branch. Diagnostic-tag coverage constraint applies.

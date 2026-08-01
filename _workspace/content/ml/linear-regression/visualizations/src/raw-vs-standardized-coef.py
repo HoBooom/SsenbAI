@@ -1,7 +1,7 @@
 """4.5 V3 raw-vs-standardized-coef. Two axes for cement/water/age: raw coefficients
 (business units) and standardized coefficients (per-std-dev). States raw / standardized
 emphasise each axis. raw [0.1178,-0.6456,0.2276]; std [12.3678,-12.5924,8.4675]."""
-from _lrviz import new_fig, blank, save1280, out_dir_for, box, txt, title, \
+from _lrviz import new_fig, blank, save1280, out_dir_for, box, txt, title, L, \
     INK, PRIMARY, ORANGE, MUTED, FAINT
 
 OUT = out_dir_for("raw-vs-standardized-coef")
@@ -31,12 +31,18 @@ def axis_panel(ax, y0, vals, vmax, label, hot):
 
 def render(sid):
     fig, ax = new_fig(); blank(ax)
-    title(ax, "raw units vs standardized : two different questions")
-    axis_panel(ax, 44, RAW, 0.66, "RAW coef (MPa per business unit)  -  units differ",
+    title(ax, L("원단위 vs 표준화 : 서로 다른 두 질문",
+                "raw units vs standardized : two different questions"))
+    axis_panel(ax, 44, RAW, 0.66,
+               L("원단위 계수 (업무 단위당 MPa)  —  단위가 서로 다릅니다",
+                 "RAW coef (MPa per business unit)  -  units differ"),
                sid == "raw")
-    axis_panel(ax, 16, STD, 13.0, "STANDARDIZED coef (MPa per 1 std dev)  -  comparable",
+    axis_panel(ax, 16, STD, 13.0,
+               L("표준화 계수 (표준편차 1당 MPa)  —  비교 가능합니다",
+                 "STANDARDIZED coef (MPa per 1 std dev)  -  comparable"),
                sid == "standardized")
-    txt(ax, 64, 2.5, "raw |water| looks large by unit ; standardized ranking (water > cement > age) answers a different question",
+    txt(ax, 64, 2.5, L("원단위에서는 |water| 가 커 보입니다 ; 표준화 순위(water > cement > age)는 다른 질문에 답합니다",
+                       "raw |water| looks large by unit ; standardized ranking (water > cement > age) answers a different question"),
         fs=12.5, color=MUTED)
     save1280(fig, OUT, sid)
 

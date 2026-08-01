@@ -7,13 +7,14 @@
       활성 시나리오는 INK 선 + PRIMARY square marker, 나머지는 FAINT로 흐리게.
       각 곡선의 최소점(0.7 / 0.5 / 0.3)에 ORANGE marker를 얹는다.
 출처: precision-recall과 prevalence의 정의. 고정 비용 곡선(예시).
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 실행: /Users/hobongs/Desktop/SsenbAI/tools/viz/.venv/bin/python prevalence-shift-cost.py
 """
 from pathlib import Path
 
-from tableframe import (FAINT, INK, MUTED, ORANGE, PRIMARY, PRIMARY_FILL,
-                        canvas, note, save, table, title)
+from tableframe import (FAINT, INK, MONO, MUTED, ORANGE, PRIMARY, PRIMARY_FILL,
+                        SANS, L, canvas, note, save, table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "prevalence-shift-cost"
 
@@ -44,10 +45,12 @@ def cy(c):
 def render(state):
     fig, ax = canvas()
     active = CURVE[state]
-    title(ax, f"Prevalence shift moves the optimal threshold ({active['prev']})",
-          y=93.0, size=17)
+    title(ax, L("유병률이 이동하면 최적 threshold도 이동합니다 (%s)",
+                "Prevalence shift moves the optimal threshold (%s)") % active["prev"],
+          y=93.0, size=16.5)
     note(ax, 50, 85.5,
-         "same score ranking, re-weighted by population prevalence",
+         L("같은 score 순위를 모집단 유병률로 다시 가중합니다",
+           "same score ranking, re-weighted by population prevalence"),
          color=MUTED, size=13, ha="center")
 
     # 축
@@ -55,15 +58,15 @@ def render(state):
     ax.plot([CX0, CX0], [CY0, CY1], color=INK, lw=2.2, zorder=2)
     for t in T:
         ax.text(tx(t), CY0 - 3.6, f"{t:.1f}", ha="center", va="center", fontsize=11,
-                color=MUTED, fontfamily="DejaVu Sans Mono", zorder=3)
+                color=MUTED, fontfamily=MONO, zorder=3)
     for c in (20, 30, 40, 50, 60):
         ax.plot([CX0 - 1.0, CX0], [cy(c), cy(c)], color=INK, lw=1.4, zorder=2)
         ax.text(CX0 - 2.4, cy(c), str(c), ha="right", va="center", fontsize=11,
-                color=MUTED, fontfamily="DejaVu Sans Mono", zorder=3)
+                color=MUTED, fontfamily=MONO, zorder=3)
     ax.text((CX0 + CX1) / 2, CY0 - 7.6, "threshold t", ha="center", va="center",
-            fontsize=13, color=INK, fontfamily="DejaVu Sans", fontweight="bold")
-    ax.text(CX0 - 6.5, (CY0 + CY1) / 2, "cost", ha="center", va="center",
-            fontsize=13, color=INK, fontfamily="DejaVu Sans", fontweight="bold",
+            fontsize=13, color=INK, fontfamily=SANS, fontweight="bold")
+    ax.text(CX0 - 6.5, (CY0 + CY1) / 2, L("비용", "cost"), ha="center", va="center",
+            fontsize=13, color=INK, fontfamily=SANS, fontweight="bold",
             rotation=90)
 
     # 비활성 곡선 (FAINT)
@@ -75,7 +78,7 @@ def render(state):
         ys = [cy(c) for c in d["cost"]]
         ax.plot(xs, ys, color=FAINT, lw=2.0, zorder=2)
         ax.text(xs[-1] + 1.0, ys[-1], d["prev"], ha="left", va="center", fontsize=10.5,
-                color=MUTED, fontfamily="DejaVu Sans Mono", zorder=3)
+                color=MUTED, fontfamily=MONO, zorder=3)
 
     # 활성 곡선 (INK 선 + PRIMARY square marker)
     xs = [tx(t) for t in T]
@@ -89,12 +92,13 @@ def render(state):
     bt, bc = T[bi], active["cost"][bi]
     ax.plot([tx(bt)], [cy(bc)], marker="s", markersize=15, color=ORANGE,
             markeredgecolor=INK, markeredgewidth=1.4, zorder=6)
-    ax.text(tx(bt), cy(bc) + 8.0, f"best t={bt:.1f}\ncost={bc}", ha="center",
-            va="center", fontsize=11.5, color=ORANGE, fontfamily="DejaVu Sans",
+    ax.text(tx(bt), cy(bc) + 8.0,
+            L("최적 t=%.1f\n비용=%d", "best t=%.1f\ncost=%d") % (bt, bc), ha="center",
+            va="center", fontsize=11.5, color=ORANGE, fontfamily=SANS,
             fontweight="bold", zorder=6)
 
     # 표 (prevalence, best t, min cost)
-    header = ["prev", "best t", "cost"]
+    header = [L("유병률", "prev"), L("최적 t", "best t"), L("비용", "cost")]
     rows = []
     hi = None
     for k, name in enumerate(ORDER):
@@ -104,10 +108,12 @@ def render(state):
             hi = k
     style = {(hi, c): (PRIMARY_FILL, PRIMARY, PRIMARY, "bold") for c in range(3)}
     table(ax, 70.0, 74.0, header, rows, col_w=[9, 11, 9], row_h=5.6, fs=12,
-          cell_style=style, label="prevalence / best t / cost")
+          cell_style=style, label=L("유병률 / 최적 t / 비용",
+                                    "prevalence / best t / cost"))
 
     note(ax, 45, 8.0,
-         "Higher prevalence -> more churners -> optimal threshold shifts lower.",
+         L("유병률이 높을수록 이탈자가 많아지고 최적 threshold는 낮아집니다",
+           "Higher prevalence -> more churners -> optimal threshold shifts lower."),
          color=INK, size=12.5, ha="center")
     save(fig, OUT, state)
 

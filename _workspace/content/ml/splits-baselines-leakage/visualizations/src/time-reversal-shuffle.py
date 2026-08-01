@@ -6,10 +6,13 @@
 - ordered : 앞 9개월(M01..M09)=TRAIN, 뒤 3개월(M10..M12)=TEST → train.max < test.min (OK).
 - shuffled: 고정 셔플로 M11,M12가 TRAIN에, M02,M03가 TEST에 섞임 → train.max > test.min (REVERSED).
 디자인: tools/viz/DESIGN.md — 각진 셀·고대비 굵은 잉크 테두리·정사각·가운데 정렬·강조 위계.
-프레임 안 한글 없음(ASCII·숫자·수식만). 1280x720 고정, bbox_inches 미사용.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다. 1280x720 고정, bbox_inches 미사용.
 실행: python3 time-reversal-shuffle.py  → ../frames/time-reversal-shuffle/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -17,7 +20,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -37,14 +43,18 @@ SPLITS = {
         "train": [1, 2, 3, 4, 5, 6, 7, 8, 9],
         "test": [10, 11, 12],
         "bad": set(),
-        "note": r"train.max = M09  $<$  test.min = M10    (OK)",
+        "title": L("순서 유지  분할", "ORDERED  SPLIT"),
+        "note": L(r"train.max = M09  $<$  test.min = M10    (정상)",
+                  r"train.max = M09  $<$  test.min = M10    (OK)"),
         "note_col": PRIMARY,
     },
     "shuffled": {
         "train": [4, 11, 1, 7, 12, 5, 9, 8, 6],
         "test": [2, 10, 3],
         "bad": {11, 12, 2, 3},          # 미래가 train으로 / 과거가 test로
-        "note": r"train.max = M12  $>$  test.min = M02    (REVERSED)",
+        "title": L("무작위 섞기  분할", "SHUFFLED  SPLIT"),
+        "note": L(r"train.max = M12  $>$  test.min = M02    (역전)",
+                  r"train.max = M12  $>$  test.min = M02    (REVERSED)"),
         "note_col": ORANGE,
     },
 }
@@ -81,15 +91,16 @@ def render(state):
     y_train, y_test = 5.95, 3.35
 
     # 제목
-    ax.text(8.0, 8.45, f"{state.upper()}  SPLIT", ha="center", va="center",
+    ax.text(8.0, 8.45, cfg["title"], ha="center", va="center",
             fontsize=23, color=INK, fontweight="bold")
-    ax.text(8.0, 7.75, "12 monthly demand cards  (M01 = earliest, M12 = latest)",
+    ax.text(8.0, 7.75, L("월별 수요 카드 12개  (M01 = 가장 이른 달, M12 = 가장 늦은 달)",
+                         "12 monthly demand cards  (M01 = earliest, M12 = latest)"),
             ha="center", va="center", fontsize=13.5, color=MUTED, fontweight="bold")
 
     # 행 라벨
-    ax.text(2.15, y_train, "TRAIN", ha="right", va="center", fontsize=16,
+    ax.text(2.15, y_train, L("학습(train)", "TRAIN"), ha="right", va="center", fontsize=16,
             color=PRIMARY, fontweight="bold")
-    ax.text(2.15, y_test, "TEST", ha="right", va="center", fontsize=16,
+    ax.text(2.15, y_test, L("테스트(test)", "TEST"), ha="right", va="center", fontsize=16,
             color=ORANGE, fontweight="bold")
 
     for i, m in enumerate(cfg["train"]):

@@ -1,5 +1,5 @@
 <!DOCTYPE html><!-- purpose: trace each stored field backward to a business decision and purpose, so fields with no surviving justification become delete candidates | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Minimization tree — no purpose, no field</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -25,56 +25,56 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .readout{grid-template-columns:repeat(4,1fr)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Toggle business decisions on or off">
-  <button id="btn-d1" aria-pressed="true">Identify at-risk students</button>
-  <button id="btn-d2" aria-pressed="true">Schedule counseling slots</button>
-  <button id="btn-d3" aria-pressed="true">Send progress alerts</button>
+<div class="steps" role="group" aria-label="업무 목적을 켜고 끄기">
+  <button id="btn-d1" aria-pressed="true" data-en="Identify at-risk students">위험 학생 식별</button>
+  <button id="btn-d2" aria-pressed="true" data-en="Schedule counseling slots">상담 일정 배정</button>
+  <button id="btn-d3" aria-pressed="true" data-en="Send progress alerts">진도 알림 발송</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>justified path</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>delete candidate</span>
-  <span><span class="sw" style="background:var(--viz-faint)"></span>inactive</span>
+  <span data-en="justified path"><span class="sw" style="background:var(--viz-primary)"></span>근거 있는 경로</span>
+  <span data-en="delete candidate"><span class="sw" style="background:var(--viz-accent)"></span>삭제 후보</span>
+  <span data-en="inactive"><span class="sw" style="background:var(--viz-faint)"></span>비활성</span>
 </div>
 
 <div class="stage">
-  <svg id="viz" viewBox="0 0 700 296" role="img" aria-label="Tree tracing purpose to decisions to information needs to fields with retention; fields losing all decision links become delete candidates"></svg>
+  <svg id="viz" viewBox="0 0 700 296" role="img" aria-label="목적에서 결정, 필요 정보, 필드와 보존 기간까지 이어지는 트리입니다. 결정과의 연결이 모두 끊긴 필드는 삭제 후보로 바뀝니다."></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">DECISIONS ON</div><div class="v" id="r-dec">–</div></div>
-  <div class="cell"><div class="k">FIELDS KEPT</div><div class="v" id="r-keep">–</div></div>
-  <div class="cell"><div class="k">DELETE CANDIDATES</div><div class="v" id="r-del">–</div></div>
-  <div class="cell"><div class="k">NEVER JUSTIFIED</div><div class="v">1</div></div>
+  <div class="cell"><div class="k" data-en="DECISIONS ON">켠 결정</div><div class="v" id="r-dec">–</div></div>
+  <div class="cell"><div class="k" data-en="FIELDS KEPT">보존 필드</div><div class="v" id="r-keep">–</div></div>
+  <div class="cell"><div class="k" data-en="DELETE CANDIDATES">삭제 후보</div><div class="v" id="r-del">–</div></div>
+  <div class="cell"><div class="k" data-en="NEVER JUSTIFIED">근거 없음</div><div class="v">1</div></div>
 </div>
 
 <p class="note" id="note"></p>
 
 <script>
 var NS='http://www.w3.org/2000/svg';
-var GOAL={label1:'Tutoring',label2:'prioritization',x:6,y:120,w:96,h:52};
+var GOAL={label1:'학습 지도',label1_en:'Tutoring',label2:'우선순위',label2_en:'prioritization',x:6,y:120,w:96,h:52};
 var DEC=[
-  {id:'D1',label:'Identify at-risk',y:36},
-  {id:'D2',label:'Schedule slots',y:126},
-  {id:'D3',label:'Progress alerts',y:216}
+  {id:'D1',label:'위험 학생 식별',label_en:'Identify at-risk',y:36},
+  {id:'D2',label:'상담 일정 배정',label_en:'Schedule slots',y:126},
+  {id:'D3',label:'진도 알림',    label_en:'Progress alerts',y:216}
 ];
 var DEC_X=136,DEC_W=124,DEC_H=40;
 var INFO=[
-  {id:'I1',label:'Achievement',y:36,dec:['D1']},
-  {id:'I2',label:'Study pattern',y:126,dec:['D1','D2']},
-  {id:'I3',label:'Contact channel',y:216,dec:['D3']}
+  {id:'I1',label:'성취도',   label_en:'Achievement',y:36,dec:['D1']},
+  {id:'I2',label:'학습 패턴',label_en:'Study pattern',y:126,dec:['D1','D2']},
+  {id:'I3',label:'연락 채널',label_en:'Contact channel',y:216,dec:['D3']}
 ];
 var INFO_X=294,INFO_W=112,INFO_H=40;
 var FIELD_X=440,FIELD_W=140,FIELD_H=26,RET_X=590;
 var FIELDS=[
-  {name:'quiz_score',    info:'I1',dec:['D1'],     ret:'keep 1 yr'},
-  {name:'attendance',    info:'I1',dec:['D1'],     ret:'keep 1 yr'},
-  {name:'education',     info:'I1',dec:['D1'],     ret:'end of term'},
-  {name:'hours_per_week',info:'I2',dec:['D1','D2'],ret:'keep 6 mo'},
-  {name:'login_time',    info:'I2',dec:['D2'],     ret:'keep 90 d'},
-  {name:'email',         info:'I3',dec:['D3'],     ret:'while enrolled'},
-  {name:'phone',         info:'I3',dec:['D3'],     ret:'while enrolled'},
-  {name:'race',          info:null,dec:[],         ret:'no basis'}
+  {name:'quiz_score',    info:'I1',dec:['D1'],     ret:'1년 보존',   ret_en:'keep 1 yr'},
+  {name:'attendance',    info:'I1',dec:['D1'],     ret:'1년 보존',   ret_en:'keep 1 yr'},
+  {name:'education',     info:'I1',dec:['D1'],     ret:'학기 말까지',ret_en:'end of term'},
+  {name:'hours_per_week',info:'I2',dec:['D1','D2'],ret:'6개월 보존', ret_en:'keep 6 mo'},
+  {name:'login_time',    info:'I2',dec:['D2'],     ret:'90일 보존',  ret_en:'keep 90 d'},
+  {name:'email',         info:'I3',dec:['D3'],     ret:'재학 중',    ret_en:'while enrolled'},
+  {name:'phone',         info:'I3',dec:['D3'],     ret:'재학 중',    ret_en:'while enrolled'},
+  {name:'race',          info:null,dec:[],         ret:'근거 없음',  ret_en:'no basis'}
 ];
 var decOn={D1:true,D2:true,D3:true};
 
@@ -114,18 +114,20 @@ function render(){
   // purpose node
   svg.appendChild(el('rect',{x:GOAL.x,y:GOAL.y,width:GOAL.w,height:GOAL.h,rx:3,
     fill:'var(--viz-primary-soft)',stroke:'var(--viz-primary)','stroke-width':1.4}));
-  svg.appendChild(el('text',{x:GOAL.x+GOAL.w/2,y:GOAL.y+15,'text-anchor':'middle','font-size':8.5,'font-weight':700,fill:'var(--viz-primary-deep)'},'PURPOSE'));
-  svg.appendChild(el('text',{x:GOAL.x+GOAL.w/2,y:GOAL.y+30,'text-anchor':'middle','font-size':10.5,fill:'var(--viz-ink)'},GOAL.label1));
-  svg.appendChild(el('text',{x:GOAL.x+GOAL.w/2,y:GOAL.y+43,'text-anchor':'middle','font-size':10.5,fill:'var(--viz-ink)'},GOAL.label2));
+  svg.appendChild(el('text',{x:GOAL.x+GOAL.w/2,y:GOAL.y+15,'text-anchor':'middle','font-size':8.5,'font-weight':700,'data-en':'PURPOSE',fill:'var(--viz-primary-deep)'},'업무 목적'));
+  svg.appendChild(el('text',{x:GOAL.x+GOAL.w/2,y:GOAL.y+30,'text-anchor':'middle','font-size':10.5,'data-en':GOAL.label1_en,fill:'var(--viz-ink)'},GOAL.label1));
+  svg.appendChild(el('text',{x:GOAL.x+GOAL.w/2,y:GOAL.y+43,'text-anchor':'middle','font-size':10.5,'data-en':GOAL.label2_en,fill:'var(--viz-ink)'},GOAL.label2));
 
   // decision nodes
   for(var di=0;di<DEC.length;di++){
     var don=decOn[DEC[di].id];
     svg.appendChild(el('rect',{x:DEC_X,y:DEC[di].y,width:DEC_W,height:DEC_H,rx:3,
       fill:don?'var(--viz-paper)':'var(--viz-cream)',stroke:don?ON:'var(--viz-hairline)','stroke-width':1.2}));
-    svg.appendChild(el('text',{x:DEC_X+DEC_W/2,y:DEC[di].y+15,'text-anchor':'middle','font-size':8,fill:'var(--viz-muted)'},'DECISION'));
+    svg.appendChild(el('text',{x:DEC_X+DEC_W/2,y:DEC[di].y+15,'text-anchor':'middle','font-size':8,'data-en':'DECISION',fill:'var(--viz-muted)'},'결정'));
+    // en: DEC[di].label_en + (don ? '' : ' (off)')
     svg.appendChild(el('text',{x:DEC_X+DEC_W/2,y:DEC[di].y+30,'text-anchor':'middle','font-size':10.5,
-      fill:don?'var(--viz-ink)':'var(--viz-muted)'},DEC[di].label+(don?'':' (off)')));
+      'data-en':DEC[di].label_en+(don?'':' (off)'),
+      fill:don?'var(--viz-ink)':'var(--viz-muted)'},DEC[di].label+(don?'':' (꺼짐)')));
   }
 
   // information nodes
@@ -133,9 +135,9 @@ function render(){
     var ion=infoActive(INFO[ii]);
     svg.appendChild(el('rect',{x:INFO_X,y:INFO[ii].y,width:INFO_W,height:INFO_H,rx:3,
       fill:'var(--viz-paper)',stroke:ion?ON:'var(--viz-hairline)','stroke-width':1.1}));
-    svg.appendChild(el('text',{x:INFO_X+INFO_W/2,y:INFO[ii].y+15,'text-anchor':'middle','font-size':8,fill:'var(--viz-muted)'},'INFO NEEDED'));
+    svg.appendChild(el('text',{x:INFO_X+INFO_W/2,y:INFO[ii].y+15,'text-anchor':'middle','font-size':8,'data-en':'INFO NEEDED',fill:'var(--viz-muted)'},'필요 정보'));
     svg.appendChild(el('text',{x:INFO_X+INFO_W/2,y:INFO[ii].y+30,'text-anchor':'middle','font-size':10.5,
-      fill:ion?'var(--viz-ink)':'var(--viz-muted)'},INFO[ii].label));
+      'data-en':INFO[ii].label_en,fill:ion?'var(--viz-ink)':'var(--viz-muted)'},INFO[ii].label));
   }
 
   // fields + retention
@@ -149,7 +151,8 @@ function render(){
     svg.appendChild(el('text',{x:FIELD_X+8,y:y+17,'font-family':'ui-monospace,Menlo,monospace','font-size':10.5,
       fill:act?'var(--viz-ink)':'var(--viz-muted)'},ff.name));
     svg.appendChild(el('text',{x:RET_X,y:y+17,'font-size':9.5,'font-weight':act?400:700,
-      fill:act?'var(--viz-teal)':'var(--viz-accent)'},act?ff.ret:'delete candidate'));
+      'data-en':act?ff.ret_en:'delete candidate',
+      fill:act?'var(--viz-teal)':'var(--viz-accent)'},act?ff.ret:'삭제 후보'));
   }
 
   var decCount=(decOn.D1?1:0)+(decOn.D2?1:0)+(decOn.D3?1:0);
@@ -159,11 +162,14 @@ function render(){
 
   var note;
   if(decCount===3){
-    note='All three decisions are live, yet race is still a delete candidate: no decision needs it, and "it might improve model accuracy" is not a retention basis. Every kept field carries a retention period inherited from its decision.';
+    // en: All three decisions are live, yet race is still a delete candidate: no decision needs it, and "it might improve model accuracy" is not a retention basis. Every kept field carries a retention period inherited from its decision.
+    note='세 결정이 모두 켜져 있어도 race는 여전히 삭제 후보입니다. 어떤 결정도 이 필드를 필요로 하지 않고, "모델 정확도가 올라갈 수 있다"는 말은 보존 근거가 아닙니다. 보존되는 필드는 모두 자기 결정에서 물려받은 보존 기간을 함께 지닙니다.';
   }else if(decCount===0){
-    note='With every decision switched off, no field has a justification path and all 8 are delete candidates. Minimization runs backward: fields only exist while a decision needs them.';
+    // en: With every decision switched off, no field has a justification path and all 8 are delete candidates. Minimization runs backward: fields only exist while a decision needs them.
+    note='모든 결정을 끄면 어떤 필드에도 근거 경로가 남지 않아 8개 전부가 삭제 후보가 됩니다. 최소화는 거꾸로 작동합니다. 필드는 어떤 결정이 그것을 필요로 하는 동안에만 존재합니다.';
   }else{
-    note='Switching a decision off severs the trace lines behind it; fields whose only justification ran through that decision turn into delete candidates ('+delCount+' now). Note hours_per_week survives while either at-risk identification or scheduling stays on — it has two justification paths.';
+    // en: Switching a decision off severs the trace lines behind it; fields whose only justification ran through that decision turn into delete candidates (N now). Note hours_per_week survives while either at-risk identification or scheduling stays on — it has two justification paths.
+    note='결정 하나를 끄면 그 뒤의 역추적 선이 끊어지고, 그 결정을 통해서만 근거를 얻던 필드가 삭제 후보로 바뀝니다(지금 '+delCount+'개). hours_per_week는 위험 학생 식별과 상담 일정 배정 중 하나만 켜져 있어도 살아남는데, 근거 경로가 두 개이기 때문입니다.';
   }
   document.getElementById('note').textContent=note;
 }

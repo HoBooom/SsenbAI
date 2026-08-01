@@ -1,0 +1,221 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>승인 전 루프 — 읽기·검토·테스트·되묻기</title>
+<!-- Purpose: AI 초안은 승인된 코드가 아니고, 읽기·검토·테스트·되묻기는 한 번씩 지나가는
+     체크박스가 아니라 수정 diff 를 거쳐 다시 돌아오는 한 바퀴다.
+     Data: 교육용 고정 항목(칸 6개 · 상태 3개). 난수 없음. Seed: n/a.
+     경로 A — 자유 배치 도식(번호 칸 + 되돌아가는 띠). 플롯이 아니므로 경로 C 아님.
+
+     [v3.1 이관 2026-07-30] 레거시 type:"frames"(matplotlib webp 3장,
+     src/approval-loop-states.v2-frames.py.bak)에서 자체완결 HTML 로 옮겼다.
+     **진단은 frames/approval-loop-states/{draft,loop,fail}.webp 3장을 실제로 열어서 했다**
+     (소스만 읽고 오진한 1절 사고의 재발 방지).
+
+     보존(visualization-standard §9 "보존한다"): 칸 6개와 그 뜻 · 상태 3개(draft/loop/fail)와
+     그 학습 의도 · 실패가 되묻기로 되돌아온다는 논지 · 되돌아가는 고리.
+
+     다시 본 것(§9 "다시 본다"):
+       ① 라벨을 한국어로(2026-07-28 전환). 영어 원문은 data-en 에 보존.
+       ② **칸 문면을 본문 네 동작에 맞췄다.** 레거시는 MARK RISK/ASK OWNER 였는데 본문은
+          `검토`·`되묻기`다. 본문이 넷을 세는데 그림은 여섯 칸이고 그중 둘이 다른 이름이라
+          학습자가 칸을 세면 4 와 6 이 맞지 않았다(defect-taxonomy ② 사례 A 와 같은 구조).
+          이제 ②~⑤ 가 본문의 네 동작과 글자 그대로 같고, ① 과 ⑥ 은 그 앞뒤의 들고 남이다.
+       ③ **되돌아가는 화살표의 도착지를 화면과 해설에서 일치시켰다.** 레거시는 코드가
+          i -> (i+1) % 6 이라 FIX DIFF 가 **AI DRAFT** 로 갔는데(webp 로 확인), 소스 docstring 과
+          index.json alt · 본문 해설은 모두 "다시 읽기로 돌아온다"고 적어 화면과 어긋났다
+          (defect-taxonomy ① 본문 주장이 그림에서 거짓). 실제로 옳은 것은 화면 쪽이다 —
+          수정 요청을 보내면 오는 것은 새 **초안**이다. 그래서 ⑥ -> ① 로 그리고 해설도 그렇게 쓴다.
+       ④ **색 축을 신뢰 축으로 다시 잡았다**(BRIEF §6-2). 아래 [색] 주석 참조.
+       ⑤ 캔버스 16:9 고정 -> 폭 반응형. 레거시는 1280x720 이미지라 좁은 폭에서 글자가 함께 줄었다.
+          칸 배치는 250~840px 전 폭에서 3열 2행으로 **바뀌지 않는다** — 폭에 따라 읽는 규칙이
+          달라지지 않게 했다(§6-3). 590px 이하에서는 글자·여백만 줄인다.
+       ⑥ 레거시 draft 상태의 흐린 다섯 칸은 그대로 뒀다. §5 "다음 상태의 답 미노출"이 겨냥하는
+          것은 학습자가 **예측해야 하는** 값인데, 여기서 여섯 칸의 이름은 바로 위 본문 표가 이미
+          말한다. 흐린 칸이 하는 일은 "초안은 여섯 중 하나일 뿐"을 세게 하는 것이라 감추지 않았다.
+
+     [색] 이 자산의 색을 결정하는 코드 경로는 CSS `.c.hot / .c.done / .c.off` 와 그것을 붙이는
+     JS `STATES[i].c` 배열 하나뿐이다. 그 배열이 나르는 변수는 **"이 칸이 지금 사람의 확인을
+     기다리는가"**이고, 세 상태에서 여섯 칸이 모두 값을 바꾼다(상수를 색으로 나르지 않는다 — §6-2 ②).
+       주황 = 사람이 확인해야 하는 것   파랑 = 확인이 끝난 단계   흐림 = 아직 하지 않은 단계
+     BRIEF §6-2 의 신뢰 축(파랑=확인된 것 / 주황=사람이 확인해야 하는 것)과 같은 방향이다.
+     레거시는 AI DRAFT 를 draft 상태에서 **파랑**으로 칠했는데, 2절이 `AI 가 추측으로 채운 칸`을
+     주황으로 가르쳤으므로 문자열은 달라도 **같은 개념을 반대 색**으로 뒤집는 것이었다(결함 ⑥은
+     "문자열은 달라도 같은 개념이면 충돌"을 명시한다). 새 자산은 ① 을 주황으로 시작한다.
+     양방향 검사(§6-2 ③) — 파랑 쪽도 봤다: 1절 파랑 = 근거가 코드·테스트 안(기계로 확인 가능),
+     2절 파랑 = 사람이 써서 확정됨, 여기 파랑 = 확인이 끝난 단계. 셋 다 "확인된 것"이다.
+     `.back` 띠에도 같은 3단계만 쓴다 — 1절 자산은 되돌아가는 띠가 주황이지만 그것은 그 자산에서
+     `다음 요청`이 사람 몫이기 때문이고, 여기서 되돌아오는 것은 AI 의 새 초안이다.
+     한 자산 안에서 색 문법은 이 하나뿐이다(결함 ⑥ 운용 규율 ①). -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+.axis{margin:0 0 10px;font-size:12px;font-weight:800;line-height:1.4;color:var(--viz-ink);
+border-left:3px solid var(--viz-ink);padding-left:9px}
+.ring{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.c{border:2px solid var(--viz-faint);border-radius:var(--viz-radius-panel);padding:7px 8px;
+background:var(--viz-paper);line-height:1.25}
+.c .n{display:block;font-size:10px;font-weight:800;color:var(--viz-muted);margin-bottom:2px}
+.c .t{display:block;font-size:12.5px;font-weight:900}
+.c .s{display:block;font-size:10.5px;font-weight:700;color:var(--viz-muted);margin-top:2px}
+.c.off,.c.off .n,.c.off .t,.c.off .s{color:var(--viz-faint)}
+.c.off{border-color:var(--viz-faint);background:var(--viz-paper)}
+.c.done{border-color:var(--viz-primary);background:var(--viz-primary-soft)}
+.c.done .t,.c.done .n{color:var(--viz-primary-deep)}
+.c.done .s{color:var(--viz-primary-deep)}
+.c.hot{border-color:var(--viz-orange);background:var(--viz-orange-soft)}
+.c.hot .t,.c.hot .n,.c.hot .s{color:var(--viz-orange)}
+.back{margin-top:8px;border-left:3px solid var(--viz-faint);padding:6px 0 6px 9px}
+.back .t{font-size:12px;font-weight:900;color:var(--viz-faint);line-height:1.3;letter-spacing:.02em}
+.back .s{font-size:11.5px;font-weight:700;color:var(--viz-faint);line-height:1.35;margin-top:2px}
+.back.done{border-left-color:var(--viz-primary)}
+.back.done .t,.back.done .s{color:var(--viz-primary-deep)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13.5px;font-weight:900;line-height:1.3}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+/* 좁은 폭에서만 압축 — max_height_px 는 고정 높이라 좁은 폭의 최대치가 모든 폭의 높이가 된다.
+   3열 2행 배치는 250px 에서도 유지한다(폭에 따라 읽는 규칙이 달라지지 않게 — §6-3).
+   칸 라벨이 짧아 250px 에서도 3열이 읽히므로 글자·여백만 줄인다. */
+@media (max-width:590px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .steps{gap:6px}
+  .steps button{font-size:11.5px;padding:6px 9px}
+  .legend{font-size:11px;gap:9px;margin-bottom:7px}
+  .stage{padding:8px}
+  .axis{font-size:11px;margin-bottom:8px;padding-left:7px}
+  .ring{gap:4px}
+  .c{padding:5px 5px;border-width:1.6px}
+  .c .n{font-size:9px;margin-bottom:1px}
+  .c .t{font-size:11px}
+  .c .s{font-size:9.5px}
+  .back{margin-top:6px;padding:5px 0 5px 7px}
+  .back .t{font-size:11px}
+  .back .s{font-size:10.5px}
+  .readout{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .cell{padding:6px 8px}
+  .cell .k{font-size:10.5px}
+  .cell .v{font-size:12px}
+  .note{font-size:11.5px;margin-top:8px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · coding in the AI era">1장 · AI 시대의 코딩 방식</p>
+<h1 data-en="The loop before approval: read, review, test, ask">승인 전 루프 — 읽기·검토·테스트·되묻기</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="승인 전 루프를 보는 세 가지 상태"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-orange)"></span><span data-en="waiting for a human check">사람이 확인해야 하는 것</span></span>
+  <span><span class="sq" style="background:var(--viz-primary)"></span><span data-en="checked, evidence left">확인이 끝난 단계</span></span>
+  <span><span class="sq" style="background:var(--viz-faint)"></span><span data-en="not done yet">아직 하지 않은 단계</span></span>
+</div>
+
+<div class="stage">
+  <p class="axis" data-en="an AI draft is not approved code until one full turn is done">AI 초안은 한 바퀴를 돌기 전까지 승인된 코드가 아닙니다</p>
+  <div class="ring" id="ring"></div>
+  <div class="back" id="back">
+    <div class="t" data-en="1 to 6, then back to 1">① → ② → ③ → ④ → ⑤ → ⑥ → 다시 ①</div>
+    <div class="s" data-en="a fix request brings a new draft, and reading starts again at 2">수정 요청을 보내면 새 초안이 오고, ② 읽기부터 다시 시작합니다</div>
+  </div>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="who has to check now">지금 사람이 확인할 곳</div>
+    <div class="v" id="whom">-</div></div>
+  <div class="cell"><div class="k" data-en="can it be approved">승인해도 되는가</div>
+    <div class="v" id="ok">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "diagram",
+  "fixture": {},
+  "claims": []
+}</script>
+
+<script id="viz-math-js">/* 순수 도식 — 계산으로 얻는 값이 화면에 없다. */
+var VIZMATH={};
+if(typeof module!=="undefined")module.exports=VIZMATH;
+</script>
+
+<script>(function(){
+  /* 여섯 칸 — ②~⑤ 는 본문 네 동작(읽기·검토·테스트·되묻기)과 글자 그대로 같고,
+     ① 과 ⑥ 은 네 동작 앞뒤로 들고 나는 것이다. */
+  var CELLS=[
+    ['①','AI 초안','코드가 도착함','AI draft','code arrives'],
+    ['②','읽기','한 문장으로 번역','read','say it in one line'],
+    ['③','검토','행·값이 바뀌는 곳','review','where rows and values change'],
+    ['④','테스트','가장 작은 반례','test','smallest counterexample'],
+    ['⑤','되묻기','코드로 못 정하는 것','ask','what code cannot decide'],
+    ['⑥','수정 diff','좁게, 근거를 붙여','fix diff','narrow, evidence-based']
+  ];
+  document.getElementById('ring').innerHTML=CELLS.map(function(c){
+    return '<div class="c"><span class="n">'+c[0]+'</span>'+
+           '<span class="t" data-en="'+c[3]+'">'+c[1]+'</span>'+
+           '<span class="s" data-en="'+c[4]+'">'+c[2]+'</span></div>';
+  }).join('');
+
+  /* c[] 가 이 자산에서 색을 결정하는 유일한 배열이다.
+     'hot' = 사람이 확인해야 하는 것 · 'done' = 확인이 끝난 단계 · 'off' = 아직 하지 않은 단계.
+     여섯 칸이 세 상태에서 모두 값을 바꾼다 — 상수를 색으로 나르지 않는다(BRIEF §6-2 ②). */
+  var STATES=[
+    {id:'draft', label:'AI 초안만', en:'AI draft only',
+     c:['hot','off','off','off','off','off'], back:'off',
+     whom:'① AI 초안', ok:'아니요 — 아직 아무도 읽지 않았습니다',
+     story:'코드는 도착했지만 아직 아무도 읽지 않았습니다. 지금 확인된 것은 하나도 없고, 여섯 칸 중 다섯은 시작조차 되지 않았습니다.'},
+    {id:'loop', label:'검토 한 바퀴', en:'One full turn',
+     c:['done','done','done','done','done','done'], back:'done',
+     whom:'없습니다 — 한 바퀴가 끝났습니다', ok:'예 — 이번 바퀴가 남긴 근거만큼',
+     story:'읽기·검토·테스트·되묻기가 각각 증거를 남기고 수정 diff 까지 왔습니다. 사람의 확인을 기다리는 칸이 하나도 없을 때에만 승인합니다.'},
+    {id:'fail', label:'테스트 실패', en:'A failing test',
+     c:['done','done','done','done','hot','off'], back:'off',
+     whom:'⑤ 되묻기 — 실패가 연 질문', ok:'아니요 — 답을 받기 전까지',
+     story:'테스트 실패는 루프 밖의 사고가 아니라 되묻기로 들어오는 입력입니다. 실패 자체는 관찰된 사실이라 ④ 는 확인이 끝난 칸이고, 사람이 확인해야 하는 것은 실패가 연 질문 — 그래서 주황은 ⑤ 에 있습니다.'}
+  ];
+
+  function render(si){
+    var st=STATES[si], cs=document.querySelectorAll('#ring .c');
+    for(var i=0;i<cs.length;i++) cs[i].className='c '+st.c[i];
+    document.getElementById('back').className='back '+st.back;
+    document.getElementById('whom').textContent=st.whom;
+    document.getElementById('ok').textContent=st.ok;
+    document.getElementById('story').textContent=st.story;
+    var btns=document.querySelectorAll('#tabs button');
+    for(var b=0;b<btns.length;b++) btns[b].setAttribute('aria-pressed', b===si?'true':'false');
+  }
+
+  var tabs=document.getElementById('tabs');
+  STATES.forEach(function(s,i){
+    var b=document.createElement('button');
+    b.textContent=s.label; b.setAttribute('data-en',s.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

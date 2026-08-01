@@ -6,6 +6,7 @@
 표현: 30일 시계열에 missing/below/above rate 3선과 8% 임계선(FAINT)을 그리고,
       post-deploy 상태에서 day15 배포 후 above_rate(ORANGE)가 임계선을 넘는다.
 출처: 운영 모니터링 고정 fixture(결정론 하드코딩 배열).
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 import math
 import os
@@ -15,6 +16,9 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
 from tableframe import (FAINT, INK, MUTED, ORANGE, PRIMARY, canvas, note, save,
                         title)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 VIZ_ID = "numeric-ops-distribution-dashboard"
 OUT = Path(__file__).resolve().parent.parent / "frames" / VIZ_ID
@@ -56,17 +60,18 @@ def frame_base(ax):
         y = py(r)
         ax.plot([11, 12], [y, y], color=INK, lw=2.0, zorder=2)
         note(ax, 9.5, y, f"{r}", color=MUTED, size=11, ha="right", weight="normal")
-    note(ax, 4.5, py(9), "rate %", color=MUTED, size=12, ha="center", weight="normal")
+    note(ax, 4.5, py(9), L("비율 %", "rate %"), color=MUTED, size=12, ha="center", weight="normal")
     # x ticks 1,15,30
     for d in (1, 15, 30):
         x = px(d)
         ax.plot([x, x], [19, 20], color=INK, lw=2.0, zorder=2)
         note(ax, x, 16.5, f"{d}", color=MUTED, size=11, ha="center", weight="normal")
-    note(ax, 52, 12.5, "day", color=MUTED, size=12, ha="center", weight="normal")
+    note(ax, 52, 12.5, L("일", "day"), color=MUTED, size=12, ha="center", weight="normal")
     # threshold line (FAINT)
     yt = py(THRESH)
     ax.plot([12, 92], [yt, yt], color=FAINT, lw=2.2, linestyle=(0, (6, 4)), zorder=1)
-    note(ax, 90, yt + 2.4, "8% threshold", color=MUTED, size=11.5, ha="right", weight="normal")
+    note(ax, 90, yt + 2.4, L("8% 기준값", "8% threshold"), color=MUTED, size=11.5, ha="right",
+         weight="normal")
 
 
 def line(ax, series, color, lw=2.6, ls="-"):
@@ -77,7 +82,7 @@ def line(ax, series, color, lw=2.6, ls="-"):
 
 def draw_stable():
     fig, ax = canvas()
-    title(ax, "Distribution monitor: 30 days stable")
+    title(ax, L("분포 모니터: 30일 안정 구간", "Distribution monitor: 30 days stable"))
     frame_base(ax)
     line(ax, MISSING_STABLE, PRIMARY, lw=2.8)
     line(ax, BELOW_STABLE, MUTED, lw=2.2)
@@ -90,12 +95,13 @@ def draw_stable():
 
 def draw_post_deploy():
     fig, ax = canvas()
-    title(ax, "Distribution monitor: above_rate drifts after deploy")
+    title(ax, L("분포 모니터: 배포 후 above_rate 이동",
+                "Distribution monitor: above_rate drifts after deploy"))
     frame_base(ax)
     # deploy marker at day 15
     xd = px(15)
     ax.plot([xd, xd], [20, 84], color=INK, lw=2.0, linestyle=(0, (3, 3)), zorder=3)
-    note(ax, xd, 86, "deploy", color=INK, size=12.5, ha="center")
+    note(ax, xd, 86, L("배포", "deploy"), color=INK, size=12.5, ha="center")
 
     line(ax, MISSING_PD, MUTED, lw=2.2)
     line(ax, BELOW_PD, MUTED, lw=2.2, ls=(0, (4, 3)))

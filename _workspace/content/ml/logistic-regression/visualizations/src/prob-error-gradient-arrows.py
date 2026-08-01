@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from matplotlib.patches import FancyArrowPatch
 from PIL import Image
@@ -25,13 +25,13 @@ def render(state):
         if abs(tx - target) < 1e-9:
             continue  # target label occupies this slot
         ax.text(tx, LY - 0.11, f"{tx:.1f}", ha="center", va="top", fontsize=14, color=MUTED)
-    ax.text(0.5, LY - 0.28, "probability  $p$", ha="center", va="top",
+    ax.text(0.5, LY - 0.28, L("확률  $p$", "probability  $p$"), ha="center", va="top",
             fontsize=17, color=INK)
 
     # target marker
     ax.scatter([target], [LY], s=260, marker="*", color=INK, zorder=6,
                edgecolor=INK, linewidth=1.0)
-    ax.text(target, LY - 0.11, f"target $y={y}$",
+    ax.text(target, LY - 0.11, L(f"목표 $y={y}$", f"target $y={y}$"),
             ha="center", va="top", fontsize=14, color=INK, fontweight="bold")
 
     ps = [0.1, 0.5, 0.9]
@@ -66,13 +66,16 @@ def render(state):
         ax.text(pv, yl - 0.045, f"$p={pv}$", ha="center", va="top",
                 fontsize=13, color=MUTED, zorder=5)
 
-    title = (r"$y=1$:  gradient $p-y$ pulls $p$ toward 1"
+    title = (L(r"$y=1$:  gradient $p-y$가 $p$를 1 쪽으로 당깁니다",
+               r"$y=1$:  gradient $p-y$ pulls $p$ toward 1")
              if y == 1 else
-             r"$y=0$:  gradient $p-y$ pulls $p$ toward 0")
+             L(r"$y=0$:  gradient $p-y$가 $p$를 0 쪽으로 당깁니다",
+               r"$y=0$:  gradient $p-y$ pulls $p$ toward 0"))
     ax.text(0.5, 1.0, title, ha="center", va="top", fontsize=19,
             color=INK, fontweight="bold", transform=ax.transAxes)
     ax.text(0.5, 0.905,
-            "Arrow length $= |p-y|$: the more confidently wrong, the larger the correction.",
+            L("화살표 길이 $= |p-y|$: 확신을 갖고 틀릴수록 교정량이 커집니다.",
+              "Arrow length $= |p-y|$: the more confidently wrong, the larger the correction."),
             ha="center", va="top", fontsize=15, color=MUTED, transform=ax.transAxes)
 
     p_out = OUT / "frames" / VID / f"{state}.webp"

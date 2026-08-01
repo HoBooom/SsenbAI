@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Vote flip as k grows</title>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>k가 커질 때 뒤집히는 투표</title>
 <!-- Purpose: show how the kNN vote among the k nearest neighbours can flip the predicted class as k grows. Data: fixed distance-ordered fixture labels M M B B B B B M B (deterministic, no randomness). -->
 <style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
@@ -25,22 +25,22 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
 .legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
 </style></head><body>
-<div class="steps" id="tabs" role="group" aria-label="number of neighbours k"></div>
-<div class="legend"><span><span class="sw" style="background:var(--viz-orange)"></span>class M</span>
-<span><span class="sq" style="background:var(--viz-primary)"></span>class B</span>
-<span><span class="sq" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>counted window</span></div>
-<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="nine neighbours ordered by distance with a window over the k counted votes">
+<div class="steps" id="tabs" role="group" aria-label="이웃 수 k"></div>
+<div class="legend"><span><span class="sw" style="background:var(--viz-orange)"></span><span data-en="class M">클래스 M</span></span>
+<span><span class="sq" style="background:var(--viz-primary)"></span><span data-en="class B">클래스 B</span></span>
+<span><span class="sq" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span><span data-en="counted window">세는 구간</span></span></div>
+<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="거리 순으로 늘어선 이웃 9개와 k개의 표를 세는 구간">
 <line x1="30" y1="140" x2="676" y2="140" stroke="var(--viz-hairline)" stroke-width="2"/>
-<text x="30" y="172" font-size="11.5" font-weight="700" fill="var(--viz-muted)">near</text>
-<text x="676" y="172" font-size="11.5" font-weight="700" fill="var(--viz-muted)" text-anchor="end">far</text>
+<text x="30" y="172" font-size="11.5" font-weight="700" fill="var(--viz-muted)" data-en="near">가까움</text>
+<text x="676" y="172" font-size="11.5" font-weight="700" fill="var(--viz-muted)" text-anchor="end" data-en="far">멂</text>
 <rect id="win" x="24" y="52" width="70" height="100" rx="3" fill="var(--viz-primary-soft)" opacity="0.55"
  stroke="var(--viz-primary)" stroke-width="2"/>
 <g id="nb"></g>
 </svg></div>
 <div class="readout">
-<div class="cell"><div class="k">M votes</div><div class="v" id="vm" style="color:var(--viz-orange)">-</div></div>
-<div class="cell"><div class="k">B votes</div><div class="v" id="vb" style="color:var(--viz-primary)">-</div></div>
-<div class="cell"><div class="k">prediction</div><div class="v" id="pred">-</div></div>
+<div class="cell"><div class="k" data-en="M votes">M 표</div><div class="v" id="vm" style="color:var(--viz-orange)">-</div></div>
+<div class="cell"><div class="k" data-en="B votes">B 표</div><div class="v" id="vb" style="color:var(--viz-primary)">-</div></div>
+<div class="cell"><div class="k" data-en="prediction">예측</div><div class="v" id="pred">-</div></div>
 </div>
 <p class="note" id="story"></p>
 <script>(function(){
@@ -74,8 +74,8 @@ function render(k){
  var p=document.getElementById('pred');p.textContent=winner;
  p.style.color=winner==='M'?'var(--viz-orange)':'var(--viz-primary)';
  document.getElementById('story').textContent=
-  k===1?'k = 1 copies the single nearest neighbour: the closest point is M, so the prediction is M - fast to flip on noise.'
-  :k===3?'k = 3 still lets the two nearest M votes win 2 to 1. Small k listens mostly to the local neighbourhood.'
-  :'With k = '+k+' the farther B majority outvotes the two near M points ('+m+' vs '+b+') and the prediction flips to B. k is a smoothing dial, not a detail.';}
+  k===1?'k = 1은 가장 가까운 이웃 하나를 그대로 베낍니다. 최근접 점이 M이므로 예측도 M이고, 잡음 한 점에 쉽게 뒤집힙니다.'
+  :k===3?'k = 3에서도 가까운 M 두 표가 2 대 1로 이깁니다. k가 작으면 대체로 국소 이웃만 듣습니다.'
+  :'k = '+k+'가 되면 더 멀리 있는 B 다수가 가까운 M 두 점을 표에서 누르고('+m+' 대 '+b+') 예측이 B로 뒤집힙니다. k는 세부 설정이 아니라 경계를 매끄럽게 만드는 하이퍼파라미터입니다.';}
 tabs.querySelectorAll('button')[0].setAttribute('aria-pressed','true');
 render(1);})();</script></body></html>

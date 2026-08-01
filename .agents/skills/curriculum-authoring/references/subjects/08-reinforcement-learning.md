@@ -1,51 +1,35 @@
-# 과목 가이드 ⑧: 강화학습 (subject.v1 — 2026-07-12 확정)
+# Subject Guide ⑧: Reinforcement Learning (subject.v1)
 
-> 이 과목 레슨 저작 시 필독. 공통 규격은 curriculum-authoring SKILL.md §2a·`docs/content-schema.md` 정본.
+Read before authoring. Common specs: SKILL.md §5 + `docs/content-schema.md`.
 
-## 1. 과목 목표·독자
+## Goal & reader
+Internalizing the "learn from reward" paradigm. **The principle-weight exception subject** — scratch (numpy gridworld) IS the practice body; the "deterministic concepts only" scratch rule is explicitly relaxed here.
 
-"보상으로 배운다"는 패러다임의 체화. **원리 비중 예외 과목** — 스크래치(numpy 그리드월드)가 실습의 본체다. "결정적 개념만 스크래치" 원칙의 명시적 예외로, 원리 셀을 넓게 허용한다.
+## Stack profile
+- Practice: `numpy` (gridworld — principle and centerpiece) · `gymnasium` (environment-interface entry level).
+- Principle cells (owned): **Q-learning update · Bellman backup · ε-greedy** — exceptionally allowed subject-wide.
+- Tabs banned. Execution fully STATIC.
 
-## 2. 스택 프로파일
+## Cells
+Q-table update step assembly: `Q[s,a] += α(r + γ·max Q[s'] − Q[s,a])` — term order and discount position are the problem · episode-loop assembly (observe → ε-greedy action → reward → update → termination check) · gymnasium env loop (`reset → step → done`).
 
-| 항목 | 값 |
-|------|-----|
-| 실무 스택 | `numpy`(그리드월드 — 원리이자 중심) · `gymnasium`(환경 인터페이스 진입 수준) |
-| 원리 셀(소유) | **Q-learning 갱신식·벨만 백업·ε-greedy(⑧ 소유)** — 예외적으로 과목 전반에 원리 셀 허용 |
-| 탭 병기 | 금지 |
-| 실행 계층 | 전면 STATIC |
+## Outputs
+Episode-return logs = stream (rising tendency, realistic range) · Q-table = table · **policy-arrow visualization reuses the frames mechanism** (episode/policy states via buttons — individual frames committed, no GIF, source .py committed).
 
-## 3. 셀 구성 표준 + 대표 셀
+## Distractor veins (medium)
+`max` replaced by current-policy action (Q-learning↔SARSA confusion) · discount γ misplaced · greedy-only without exploration · bootstrapping from terminal states.
 
-- Q-테이블 갱신 한 스텝 조립: `Q[s,a] += α(r + γ·max Q[s'] − Q[s,a])` — 항 순서·감가율 위치가 문제.
-- 에피소드 루프 조립: 상태 관측 → 행동 선택(ε-greedy) → 보상 수령 → 갱신 → 종료 판정.
-- gymnasium env 루프: `reset → step → done 처리` 인터페이스 조립.
+## Assessment points
+`data_eval_judgment`: reward-design traps (reward hacking via shortcut rewards), return-curve reading. `pipeline_judgment`: exploration/exploitation trade-offs, risks of real-world deployment without a simulator.
 
-## 4. 출력 규격
+## Production Lens
+None.
 
-에피소드 리턴 로그 = stream(상승 경향, 현실 범위), Q-테이블 = table, **정책 화살표 시각화 = frames 재사용**(에피소드 진행/정책 변화를 상태 버튼으로 — 기존 frames 메커니즘·규칙 그대로: 개별 프레임 커밋, GIF 금지, 소스 .py 커밋).
+## Graph links
+Expectation/convergence → math (probability). Function approximation (DQN intro) → ④.
 
-## 5. 오답 블록 소재
+## Rejection causes
+Q-learning/SARSA confusion in an answer (critical) · frames-rule violations (GIF, uncommitted source) · stacks heavier than gymnasium (SB3 etc. — outside the enum).
 
-max를 현재 정책 행동으로 대체(Q-learning↔SARSA 혼동), 감가율 γ 위치 오류, 탐험 없는 greedy 고정, 종료 상태에서 부트스트랩.
-
-## 6. 판단 문제 포인트
-
-- `data_eval_judgment`: 보상 설계 함정(reward hacking — 지름길 보상), 리턴 곡선 해석.
-- `pipeline_judgment`: 탐험/활용 트레이드오프 상황 판단, 시뮬레이터 없는 실환경 적용의 위험.
-
-## 7. Production Lens
-
-없음.
-
-## 8. 개념 그래프 연결
-
-기댓값·수렴 → 수학(확률) 참조. 함수근사(DQN 개념 소개 시) → ④ 참조.
-
-## 9. 검수 체크(반려 사유)
-
-Q-learning/SARSA 혼동이 정답에(치명) · frames 규칙 위반(GIF·소스 미커밋) · gymnasium 이상의 무거운 스택(SB3 등 — 스택 enum 밖).
-
-## 10. 시점
-
-후순위 브랜치(v1 이후). 진단 태그 커버리지 제약 적용.
+## Timing
+Post-v1 branch. Diagnostic-tag coverage constraint applies.

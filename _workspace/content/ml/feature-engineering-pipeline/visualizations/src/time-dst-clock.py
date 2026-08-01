@@ -8,6 +8,7 @@
      로컬 시각을 키로 썼을 때의 충돌: fall-back 은 중복 로컬(ORANGE 두 행),
      spring-forward 는 결측 로컬(dashed gap).
 출처: DST / timezone key correctness (feature-engineering-pipeline 레슨).
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 import sys
 from pathlib import Path
@@ -15,6 +16,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tableframe as tb  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 VIZ_ID = "time-dst-clock"
 OUT = Path(__file__).resolve().parent.parent / "frames" / VIZ_ID
@@ -58,22 +62,27 @@ def render(state):
     fig, ax = tb.canvas()
 
     if state == "fall-back":
-        tb.title(ax, "DST fall-back: UTC stays monotonic, local hour REPEATS")
+        tb.title(ax, L("DST 가을 전환(fall-back): UTC는 단조 증가, 로컬 시각은 반복됩니다",
+                       "DST fall-back: UTC stays monotonic, local hour REPEATS"))
         left, right = FB_LEFT, FB_RIGHT
         lstyle = {(1, 2): ORA, (2, 2): ORA}          # duplicated local 01:00
         rstyle = {(1, 0): ORA, (2, 0): ORA}
-        rlabel = "keyed by local hour (ambiguous)"
-        msg = "local 01:00 maps to two UTC instants -> ambiguous key (orange)"
+        rlabel = L("로컬 시각을 키로 (모호)", "keyed by local hour (ambiguous)")
+        msg = L("로컬 01:00이 두 UTC 시각에 대응 -> 모호한 키(주황)",
+                "local 01:00 maps to two UTC instants -> ambiguous key (orange)")
     else:
-        tb.title(ax, "DST spring-forward: UTC stays monotonic, local hour SKIPS")
+        tb.title(ax, L("DST 봄 전환(spring-forward): UTC는 단조 증가, 로컬 시각은 건너뜁니다",
+                       "DST spring-forward: UTC stays monotonic, local hour SKIPS"))
         left, right = SF_LEFT, SF_RIGHT
         lstyle = {}
         rstyle = {(2, 0): ORA, (2, 1): ORA}          # missing local 02:00
-        rlabel = "keyed by local hour (missing)"
-        msg = "local 02:00 never occurs -> missing key (dashed gap)"
+        rlabel = L("로컬 시각을 키로 (결측)", "keyed by local hour (missing)")
+        msg = L("로컬 02:00은 존재하지 않습니다 -> 결측 키(점선 구간)",
+                "local 02:00 never occurs -> missing key (dashed gap)")
 
     tb.table(ax, 8, 78, ["utc", "offset", "local"], left, [17, 18, 17],
-             row_h=8.0, fs=13.5, cell_style=lstyle, label="event log (UTC key, safe)",
+             row_h=8.0, fs=13.5, cell_style=lstyle,
+             label=L("이벤트 로그 (UTC 키, 안전)", "event log (UTC key, safe)"),
              label_color=tb.PRIMARY)
     # UTC column emphasis (monotonic, safe key)
     ax.add_patch(Rectangle((8, 78 - 8.0 * (len(left) + 1)), 17, 8.0 * (len(left) + 1),
@@ -91,9 +100,11 @@ def render(state):
         cy = y_top - row_h * (2 + 2) + row_h / 2  # center of missing row's utc cell
         ax.plot([62 + 17, 62 + 34], [cy, cy], color=tb.ORANGE, lw=3.0,
                 linestyle=(0, (4, 3)), zorder=6)
-        tb.note(ax, 62 + 17 + 8.5, cy + 3.4, "gap", size=11, color=tb.ORANGE, ha="center")
+        tb.note(ax, 62 + 17 + 8.5, cy + 2.5, L("누락", "gap"), size=11,
+                color=tb.ORANGE, ha="center")
 
-    tb.note(ax, 50, 12.0, "UTC is monotonic and unique -> use it as the join key",
+    tb.note(ax, 50, 12.0, L("UTC는 단조 증가하고 유일합니다 -> 조인 키로 사용하십시오",
+                            "UTC is monotonic and unique -> use it as the join key"),
             size=13.5, color=tb.PRIMARY, ha="center")
     tb.note(ax, 50, 6.8, msg, size=12.5, color=tb.ORANGE, ha="center")
     tb.save(fig, OUT, state)

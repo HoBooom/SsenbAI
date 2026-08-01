@@ -7,9 +7,10 @@ final report. A battery-style gauge counts the budget down 1 -> 0 -> -1(over),
 warning flags accumulate.
 
 States: stage-1 / stage-2 / stage-3 / stage-4.
-DESIGN.md: angular (miter) rectangles, high-contrast INK borders, ASCII/mathtext
-only (NO Hangul in any plotted label), signal never carried by color alone
-(numeric readouts + "!" boxes + "OVER" text).
+DESIGN.md: angular (miter) rectangles, high-contrast INK borders, signal never
+carried by color alone (numeric readouts + "!" boxes + over-budget text).
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
 
 Canvas: 16 x 9 data units in an axes filling the full 1280x720 figure, so every
 state shares fixed xlim/ylim and never resizes. Run:
@@ -17,13 +18,18 @@ state shares fixed xlim/ylim and never resizes. Run:
 """
 from pathlib import Path
 
+import sys
+
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -37,25 +43,28 @@ OUT = Path(__file__).resolve().parent.parent / "frames" / "test-budget-gauge"
 # 4 timeline stops
 STOP_X = [2.0, 6.0, 10.0, 14.0]
 STOP_Y = 6.7
-STOP_TITLE = ["START", "VIEW #1", "CHANGE", "VIEW #2"]
+STOP_TITLE = [L("시작", "START"), L("확인 #1", "VIEW #1"),
+              L("변경", "CHANGE"), L("확인 #2", "VIEW #2")]
 STOP_SUB = [r"$test$ sealed", "read score", "a feature", "read score"]
 
 # per-state config
 STATES = {
     "stage-1": dict(active=0, budget="1 / 1", gauge=1.0, over=False,
-                    head="BUDGET  1 / 1", note=r"$test$ sealed",
+                    head=L("예산  1 / 1", "BUDGET  1 / 1"), note=r"$test$ sealed",
                     warns=[]),
     "stage-2": dict(active=1, budget="0 / 1", gauge=0.0, over=False,
-                    head="VIEW test #1", note="score seen",
-                    warns=["score seen"]),
+                    head=L("테스트 확인 #1", "VIEW test #1"), note="score seen",
+                    warns=[L("점수를 봤음", "score seen")]),
     "stage-3": dict(active=2, budget="0 / 1", gauge=0.0, over=False,
-                    head="CHANGE feature", note="test now used for tuning",
-                    warns=["score seen", "test now used for tuning",
-                           "not a clean final score"]),
+                    head=L("특징 변경", "CHANGE feature"), note="test now used for tuning",
+                    warns=[L("점수를 봤음", "score seen"),
+                           L("이제 테스트를 튜닝에 사용함", "test now used for tuning"),
+                           L("깨끗한 최종 점수가 아님", "not a clean final score")]),
     "stage-4": dict(active=3, budget="-1 / 1", gauge=-1.0, over=True,
-                    head="VIEW test #2", note="over budget",
-                    warns=["score seen", "test used for tuning",
-                           "cannot report as final"]),
+                    head=L("테스트 확인 #2", "VIEW test #2"), note="over budget",
+                    warns=[L("점수를 봤음", "score seen"),
+                           L("테스트를 튜닝에 사용함", "test used for tuning"),
+                           L("최종 결과로 보고할 수 없음", "cannot report as final")]),
 }
 
 
@@ -79,7 +88,8 @@ def render(state):
     ax.set_facecolor(CANVAS)
 
     # ---- title ----
-    ax.text(8.0, 8.45, "TEST BUDGET  =  one shot", ha="center", va="center",
+    ax.text(8.0, 8.45, L("테스트 예산  =  한 번만", "TEST BUDGET  =  one shot"),
+            ha="center", va="center",
             fontsize=24, color=INK, fontweight="bold")
 
     # ---- timeline baseline ----
@@ -127,10 +137,10 @@ def render(state):
         ax.add_patch(Rectangle((inx, iny), inw, inh, facecolor=ORANGE_FILL,
                                edgecolor=ORANGE, linewidth=2.4, zorder=3,
                                joinstyle="miter", hatch="//"))
-        ax.text(bx + bw / 2, by + bh / 2, "OVER", ha="center", va="center",
+        ax.text(bx + bw / 2, by + bh / 2, L("예산 초과", "OVER"), ha="center", va="center",
                 fontsize=22, color=ORANGE, fontweight="bold", zorder=4)
     else:  # empty
-        ax.text(bx + bw / 2, by + bh / 2, "empty", ha="center", va="center",
+        ax.text(bx + bw / 2, by + bh / 2, L("비었음", "empty"), ha="center", va="center",
                 fontsize=17, color=MUTED, fontweight="bold", zorder=4)
 
     # readout above battery
@@ -138,7 +148,7 @@ def render(state):
     ax.text(8.0, 5.35, cfg["head"], ha="center", va="center", fontsize=20,
             color=head_color, fontweight="bold")
     # numeric budget under battery
-    ax.text(8.0, 2.95, "budget " + cfg["budget"], ha="center", va="center",
+    ax.text(8.0, 2.95, L("예산 %s", "budget %s") % cfg["budget"], ha="center", va="center",
             fontsize=18, color=head_color, fontweight="bold")
 
     # ---- warning stack ----
@@ -148,7 +158,8 @@ def render(state):
         warn_box(ax, 4.6, wy[k], w, strong=strong)
 
     if not cfg["warns"]:
-        ax.text(8.0, 1.5, r"clean: $test$ untouched", ha="center", va="center",
+        ax.text(8.0, 1.5, L(r"깨끗함: $test$ 를 건드리지 않음", r"clean: $test$ untouched"),
+                ha="center", va="center",
                 fontsize=16.5, color=MUTED, fontweight="bold")
 
     ax.set_xlim(0, 16)

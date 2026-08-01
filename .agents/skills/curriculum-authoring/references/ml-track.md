@@ -1,139 +1,65 @@
-# 기계학습 트랙 저작 표준 (ml-track) — v2 2026-07-24 전면 고도화 반영
+# ML Track Standard (ml-track) — v2 (2026-07-24, user-confirmed)
 
-> **v2 개정(2026-07-24, 사용자 확정)**: 정본 학습자료가 `/Users/hobongs/Desktop/ssenbai_학습자료/기계학습/`
-> (18장·113절·Flow 1,169·시각 설계 622·실습 226)로 교체됐다. 이에 따라:
-> 1. **목차 = 18장 113절**(§2의 구 10장 표는 폐기 — curriculum.json ml 트랙이 정본).
-> 2. **코드 실습 = 단일 구성**: easy/medium/hard 변형·distractor 폐지. 자료가 명세한
->    `full_solution`·`slots`·`block_split`·`static_output`을 **`variants.easy` 단일 키**로 담는다
->    (플랫폼 폴백·졸업 바 숨김 지원 2026-07-24 — resolveVariant·ProblemView). hints 선택,
->    `reveal_on_complete: false`. 블록 계약(인라인 blocks==slot answers·앵커 유일·문서 순서 /
->    전체 재구성 1슬롯 join==full)은 그대로 유효하다.
-> 3. **훅 라벨 변경**: 절 시작은 `어디에 쓰이나요?`(자료 규칙 — 기존 `AI 어디에 쓰이나요?` 대체).
->    TL;DR·왜 배우나요?는 자료 절 구성에 따르되 자료에 없으면 창작하지 않는다.
-> 4. **시각자료 전량 렌더(사용자 확정)**: 각 절의 설계안 5~6개를 **전부** 실제 렌더한다
->    (설계 명세의 삽입 위치·이해 목표·표현·고정/변화·관찰·재현·접근성·출처를 따름).
->    **[개정 2026-07-27 — DESIGN v3 §1]** 2D는 정적/조작 구분 없이 **자체완결 HTML**(SVG/CSS/vanilla JS, tokens·MathML — content-schema §6.2),
->    **3D면 plotly 자동 회전 HTML**(DESIGN v2 §5·plotly3d.py). 숫자가 나오면 `mathcheck` 통과 필수. `frames`(webp) 신규 등록 금지 — **[v3.1] 단 막대·축·곡선·산점·등고선 등 수치 플롯은 `tools/viz/mplsvg.py`로 matplotlib을 그려 토큰화 SVG를 HTML에 심는다(경로 C, DESIGN §4.5). 손좌표 SVG로 그린 플롯은 반려.**
-> 5. **assessment 문항 제외**(자료 정책 — 후속 단계 별도 제작). 기존 10장 퀴즈는 폐기.
-> 6. 데이터는 자료의 장별 데이터·라이선스 결정을 그대로 따른다(예: 4장 California 행 재배포
->    보류 → Concrete 대체). 자료 밖 데이터 임의 채택 금지.
-> 아래 v1 본문(§3~§9b)은 서사·데이터·viz·검수 원칙으로서 계속 유효하되, 변형·훅·목차 관련
-> 조항은 위 v2가 우선한다.
+Load for every `ml.*` lesson. Common specs: SKILL.md + `docs/content-schema.md`; subject depth: `subjects/03-machine-learning.md`; inherits math-track §2/§2b (structure, hook, rhythm), visualization-standard §6 (state paragraphs), programming-data-track §4 (code comments/annotations) · §5 (AI-dialogue format).
 
-> ML 트랙(`ml.*`) 레슨 저작 시 필독. 공통 규격은 `curriculum-authoring` SKILL.md·`docs/content-schema.md`,
-> 과목 심화는 `references/subjects/03-machine-learning.md`(스택·셀 표준·오답 광맥·검수 사유)가 정본이다.
-> math-track §2(본문 구성·훅·TL;DR·구분선 리듬)·visualization-standard §6(상태 해설 문단 분리)와
-> programming-data-track §4(코드·출력·흐름 주석·타입 어노테이션)·§5(AI 협업 대화 표현)를 그대로 상속한다.
+## v2 overrides (take precedence below)
 
-## 목차
-1. 트랙 정체성 — 무엇을 소유하는가
-2. 확정 목차와 레슨 슬러그
-3. 개념 서사 표준 — 수식 6단계·활용 상태·역사 서사
-4. 실제 데이터 표준 — 출처·라이선스·내장 방식
-5. 파이프라인 범위 규칙
-6. 시각자료 — 공통 표준(visualization-standard.md) + ML 고유 규율
-7. 실습 셀 구성 — 원리 셀과 실무 셀
-8. 2026 AI 협업 통합
-9. 퀴즈(assessment) 표준
-10. 검수 체크(반려 사유)
+1. **Canonical source material** = `/Users/hobongs/Desktop/ssenbai_학습자료/기계학습/` (18 chapters · 113 sections). TOC canon = curriculum.json ml track (the old 10-chapter table is dead).
+2. **Single-variant practice cells**: easy/medium/hard variants and distractors abolished for this track. Author the material's `full_solution`·`slots`·`block_split`·`static_output` under the **single `variants.easy` key** (platform fallback + graduation-bar hiding shipped 2026-07-24). `hints` optional, `reveal_on_complete: false`. Block contracts stay in force (inline blocks == slot answers · unique anchors · document order / full-reconstruction: 1 slot, join == full_solution).
+3. **Hook label**: sections open with `어디에 쓰이나요?` (replaces `AI 어디에 쓰이나요?`). TL;DR/왜 배우나요? follow the material — don't invent lines the material lacks.
+4. **Render ALL designed visuals** (user-confirmed): every section's 5–6 designed visuals get built, following each design's placement/goal/representation/fixed-vs-varying/observation/reproducibility/accessibility/source spec. 2D = self-contained HTML; numeric plots = path C (`mplsvg.py`); hand-coordinate SVG plots rejected; 3D = plotly auto-rotate; `mathcheck` exit 0 when numbers appear; no new `frames`.
+5. **No assessment items** in this phase (material policy; separate later stage).
+6. **Data follows the material's per-chapter data/license decisions** (e.g. ch.4 California rows withheld → Concrete substitute). No data outside the material.
 
-## 1. 트랙 정체성 — 무엇을 소유하는가
+## 1. Track identity — ownership
 
-- 소유: **"학습이라는 문제" 자체** — 일반화·과적합·평가·검증·모델 선택·leakage, 그리고 현업 ML 워크플로(전처리→학습→평가→개선→운영)의 판단.
-- 비소유(참조 연결): 미분·경사하강·확률 원리는 수학 트랙, python·numpy·pandas·SQL 기초와 검증 습관은 프로그래밍 트랙. **재강의 금지** — `related_lessons`(lesson.json, content-schema §2)로 연결하고 본문에는 한 문장 다리만 둔다.
-- 신경망(MLP·autograd·학습 루프 심화)은 딥러닝 과목 소관 — 9장 말미 "신경망으로 가는 다리" 예고만 허용.
+- Owns: **"learning as a problem"** — generalization, overfitting, evaluation, validation, model selection, leakage, and practitioner ML-workflow judgment (preprocess→train→evaluate→improve→operate).
+- Does not own (link, don't re-teach): calculus/gradient/probability principles → math track; python/numpy/pandas/SQL and verification habits → programming track. Connect via `related_lessons` + one bridging sentence. Neural nets belong to the DL subject (only a "bridge" teaser at ch.9's end).
 
-## 2. 확정 목차와 레슨 슬러그 (2026-07-23 사용자 승인)
+## 2. Concept narrative standards
 
-| 챕터 | slug | 제목 | 활용 상태 축 |
-|---|---|---|---|
-| 1 | `learning-from-data` | 학습이라는 문제 — 규칙 작성에서 데이터 학습으로 | 개념 장 |
-| 2 | `first-pipeline` | 첫 파이프라인 — 문제 정의부터 기준 모델까지 | 활발 |
-| 3 | `linear-regression` | 선형 회귀 — 손실·경사하강·해석 | 활발(기준·해석) |
-| 4 | `logistic-regression` | 로지스틱 회귀와 분류의 언어 | 활발(기준·스코어카드) |
-| 5 | `evaluation-validation` | 평가와 검증 — 지표 선택·교차검증·leakage | 활발(전 모델 공통) |
-| 6 | `trees-and-ensembles` | 결정트리에서 앙상블로 — RF·그래디언트 부스팅 | 활발(정형 주력) |
-| 7 | `xgboost-pipeline` | XGBoost 실무 파이프라인 — 이탈 예측 종단 | 활발(전략 예시) |
-| 8 | `unsupervised-learning` | 비지도 학습 — 군집·차원축소·이상 탐지 | 활발(조건 명시) |
-| 9 | `model-genealogy` | 계보와 선택 — kNN·나이브 베이즈·SVM은 어디로 갔나 | 역사·제한적 |
-| 10 | `ml-in-production` | 운영 관점 — 배포·모니터링·드리프트, 그리고 2026 | 활발(범위 조절) |
+- **Formula 6-step (hard rule)** — any section introducing a formula follows: ① problem & intuition → ② geometric/visual meaning (visual block) → ③ formula + symbol meanings (formula block, symbol table) → ④ small hand-computable numeric example → ⑤ code/real-data application → ⑥ common misconceptions & judgment criteria. Formula-only exposition is rejected.
+- **Usage-status declaration (chapter intro)** — right after the ch.1-section hook, declare the technique's current standing: `활발히 사용` / `조건부 사용(조건 명시)` / `역사적·교육적`, with 2–4 sentences of grounds (domains, data scale, cost, interpretability, ops). Verify with WebSearch at authoring time; record sources in notes.md. "Old ⇒ unused" assertions are rejected.
+- **History narrative** (ch.9 + where relevant): prior approach → arrival → what it solved → its limits → successors → current position. Never reduce evolution to a performance ranking — compare data needs, train/infer cost, interpretability, implementation difficulty, latency, maintainability (table encouraged).
+- **Fact vs interpretation** — performance/usage claims need sources; author interpretation is marked ("~로 볼 수 있습니다").
 
-레벨 배치: L1(1·2) L2(3·4·5) L3(6·7) L4(8·9) L5(10). 장당 6절, 섹션 id·순서는 curriculum.json
-`sub_topics[].section_id`가 정본. 구 스텁 중 `linear-regression`·`logistic-regression`은 slug 승계,
-나머지(python-numpy-foundations·tensors-autograd·mlp-from-scratch·training-loop-optimization·evaluation-metrics)는 폐지.
+## 3. Real-data standard
 
-## 3. 개념 서사 표준
+Fully STATIC and self-contained, but embed **verified small extracts of public datasets** as in-cell generation code. Approved: Online Retail II (CC BY 4.0), Palmer Penguins (CC0), California Housing (sklearn), UCI Adult (CC BY 4.0), Bike Sharing (CC BY 4.0). New datasets: record source/license/scale/traits/quality-issues/PII risk in notes.md. Extracts must be **actual rows** (tens–hundreds; invented values banned; extraction script+seed in notes.md). The chapter's data-introducing section carries a data card (source, license, extract vs full scale, known quality issues). All metrics are seed-fixed measured values with a reproduction command in notes.md — plausible invented numbers are rejected.
 
-**수식 6단계(하드 규칙)** — 수식이 등장하는 절은 반드시 이 순서로 전개한다:
-① 해결하려는 문제와 직관 → ② 기하학적·시각적 의미(visual 블록) → ③ 핵심 수식과 각 기호의 의미(formula 블록, 기호 표) → ④ 간단한 수치 예시(손 계산 가능한 규모) → ⑤ 코드·실제 데이터 적용(노트북 셀 연결) → ⑥ 학습자가 자주 하는 오해와 판단 기준. 수식만으로 설명하는 절은 반려.
+## 4. Pipeline scope
 
-**활용 상태 선언(장 도입)** — 각 장 1절 훅 직후에 그 모델·기법의 현재 위치를 선언한다: `활발히 사용` / `조건부 사용(조건 명시)` / `역사적·교육적`. 판단 근거(활용 분야·데이터 규모·성능·계산 비용·해석 가능성·운영 환경)를 2~4문장으로 쓰고, **저작 시 WebSearch로 최신 근거를 확인**해 notes.md에 출처를 기록한다. 오래됐다는 이유만으로 "안 쓰인다"고 단정하면 반려.
+The full 12-step flow completes only in ch.7 and ch.10; other chapters go only as far as their goal needs. Each step pairs code with **the practitioner's decision and why** (options, trade-offs). Ch.10 general-ops depth belongs to subject ⑩ (no duplicate authoring).
 
-**역사 서사(9장 + 해당 절)** — `이전 접근 → 등장 → 해결한 문제 → 드러난 한계 → 후속 모델 → 현재 위치` 구조를 쓰고, 변천을 성능 순위로 축소하지 않는다 — 데이터 요구량·학습/추론 비용·해석 가능성·구현 난이도·지연시간·유지보수성을 함께 비교(표 권장).
+## 5. Visuals — ML-specific rules
 
-**사실·해석 구분** — 성능 수치·활용 현황은 출처 있는 사실만, 저작자 해석은 "~로 볼 수 있습니다" 류로 구분 표기.
+- **Only track where continuous controls are allowed** — and only when continuous cause-effect IS the learning point (threshold ↔ confusion-matrix sync, decision boundary, GD steps, tree splits). Static comparison → state buttons. Determinism always.
+- **Observation spec (hard rule)**: `visual.body_md` states ① what this makes the learner understand ② what varies ③ what to observe; include control instructions.
+- Numbers bind to the body — fixtures hardcoded in the asset must match body commentary.
+- Metrics/importances as plots → path C (sorted bars, learning curves, ROC, calibration); confusion matrix/contract tables → path A number grids. Chart images as cell outputs stay banned (numeric output instead).
 
-## 4. 실제 데이터 표준
+## 6. Practice cells (subjects/03 is canon)
 
-전면 STATIC·자기완결 원칙은 유지하되, **공개 데이터의 소형 추출본을 실측·검증해 셀 내 생성 코드로 내장**한다(프로그래밍 트랙 Online Retail II 방식).
+- Stacks: `sklearn` (primary) + `xgboost`; principle cells only `numpy`. **Re-implementing sklearn in numpy = rejection**; no tab pairing; no tree scratch implementations ("read the split logic" cells instead).
+- Standard rhythm: concept (principle) → principle cell (numpy one step) → concept (practice uses libraries) → practice cell (sklearn) → practice cell (pipeline).
+- Flow comments + type annotations (programming-data-track §4) from the start.
+- Flow-style notebooks allowed (data-embedding first cell, later cells inherit state; verify by concatenated execution).
+- Outputs: measured metric numbers; confusion matrix = table; feature importance = numbers.
 
-- 확정 후보: Online Retail II(CC BY 4.0 — 2·7장, 프로그래밍 트랙과 연속), Palmer Penguins(CC0 — 1장), California Housing(공개, sklearn 내장 — 3장), UCI Adult(CC BY 4.0 — 4·6장), Bike Sharing(CC BY 4.0 — 필요 시). 다른 데이터 채택 시 출처·라이선스·규모·주요 특성·품질 문제·개인정보 위험을 확인하고 notes.md에 기록.
-- 추출본은 원 데이터의 **실제 행 값**이어야 한다(행 수십~수백 규모). 지어낸 값 삽입 금지. 추출 방법(스크립트·시드)을 notes.md에 남긴다.
-- 장 1절(또는 데이터 등장 절)에 데이터 카드(text 블록): 출처·라이선스·전체 규모 대비 추출 규모·알려진 품질 문제.
-- 성능 수치는 전부 시드 고정 실측(재현 커맨드 notes.md) — 그럴듯한 임의 수치는 반려(subjects/03 §4). 비현실 정확도 게이트 유지.
+## 7. 2026 AI collaboration
 
-## 5. 파이프라인 범위 규칙
+Not a standalone trend section — placed at real problem-solving points (format per programming-data-track §5). Minimum: ch.5 "find leakage in AI-written training code," ch.7 "tuning request + result verification," ch.10 "automate vs human-judge + data leak/bias/copyright/security risks." Generalize product names ("AI 코딩 도구").
 
-원칙의 12단계 전체 흐름(문제 정의→…→비용·윤리)은 **7장과 10장에서 완결**한다. 다른 장은 그 장의 학습 목표에 필요한 단계까지만 — 억지로 전체 배포 시스템을 붙이지 않는다. 각 단계에는 코드 나열이 아니라 **실무자가 내리는 결정과 이유**(선택지·트레이드오프)를 text 블록으로 병기한다. 10장 일반론 심화는 ⑩배포·운영 과목 소관(중복 저작 금지, subjects/03 §7).
+## 8. Concept-tag ledger (canonical until a separate dictionary lands)
 
-## 6. 시각자료 — 공통 표준 + ML 트랙 고유 규율
+Mint kebab-case `ml.{slug}`; leader merges after authoring. Ledger: anomaly-detection bagging baseline-comparison baseline-model batch-inference churn-definition class-imbalance cluster-selection clustering coefficient-interpretation confusion-matrix cross-entropy cross-validation data-drift data-leakage decision-boundary decision-tree early-stopping eda-for-modeling ensemble-selection error-analysis feature-importance feature-scaling generalization gradient-boosting gradient-descent imbalanced-metrics impurity information-gain kmeans knn label-delay learning-rate model-monitoring model-selection model-serving mse naive-bayes odds-ratio overfitting pca pipeline pr-auc precision-recall preprocessing-fit-transform probability-output problem-definition problem-types psi random-forest realtime-inference regularization representation-learning responsible-ai retraining roc-pr sigmoid silhouette supervised-learning svm threshold threshold-tuning train-test-split train-val-split training-serving-skew unsupervised-evaluation validation-gate xgboost
 
-**저작 표준 전체는 [visualization-standard.md](visualization-standard.md)가 정본이다**(전 트랙 공통 —
-설계-우선 · 경로 A/B/C 선택 · 디자인 스펙 · 상태 설계 · 상태 해설 문단 분리 · 워크플로 · 검수 체크).
-먼저 그 문서를 읽고, 아래 ML 고유 항목만 추가 적용한다.
+## 9. Review checklist (rejection causes)
 
-- **연속 조작(슬라이더·자유 입력)이 허용되는 유일한 트랙이다** — 단, **연속적 조작-반응이 학습 포인트
-  그 자체일 때만**(분류 threshold ↔ 혼동행렬/precision·recall 동기 변화, 결정경계 관찰, 경사하강 스텝,
-  트리 분기 탐색). 정적 비교로 충분하면 상태 버튼을 쓴다. 결정론은 그대로 유지된다(같은 값 → 같은 화면).
-- **관찰 명세(하드 규칙)**: visual 블록 `body_md`에 ① 이 자료가 무엇을 이해시키는가 ② 어떤 요소가
-  변하는가 ③ 학습자가 무엇을 관찰해야 하는가를 반드시 서술한다. 조작 안내(버튼·슬라이더)도 본문에 쓴다.
-- **수치가 본문과 결속된다** — 데이터·계수는 파일 안 fixture로 하드코딩하고 본문 해설의 수치와 일치시킨다.
-- **지표·중요도는 플롯이면 경로 C**(정렬 막대·학습곡선·ROC·보정곡선), **혼동행렬·계약표는 경로 A**
-  (숫자 격자). 실습 셀 출력으로서의 차트 이미지는 여전히 금지(§7 — 수치 출력으로).
-- 2026-07-27 이전에 한글 라벨로 저작된 interactive 자산은 유예(재저작 시 영문으로 이관).
+subjects/03 §9 (sklearn-in-numpy, tab pairing, unreproducible metrics, leakage in answer blocks, tree scratch) + inherited math/programming rules, plus: formula 6-step violations (formula-only, no numeric example) · missing/unsourced usage-status declaration · history reduced to rankings · invented data values or unverified licenses · non-deterministic SVG interactions, external refs, missing observation spec · full deployment pipeline forced into chapters that don't need it · re-teaching math/programming track material (§1).
 
-## 7. 실습 셀 구성 — 원리 셀과 실무 셀 (subjects/03 §2~§3 정본)
+### Pilot rulings (2026-07-23, override §2–§6 where conflicting)
 
-- 스택: `sklearn`(주)+`xgboost`, 원리 셀만 `numpy`. **sklearn을 numpy로 재현하는 저작 금지(반려)**, 탭 병기 금지, 트리 스크래치 구현 금지("분기 로직 읽기"로 대체).
-- 표준 리듬: 개념(원리) → 원리 셀(numpy 한 스텝) → 개념(현업은 라이브러리로) → 실무 셀(sklearn) → 실무 셀(파이프라인). 원리 셀은 easy·medium 2변형 허용(hard 생략 가능), 실무 셀은 3변형.
-- 흐름 주석·타입 어노테이션(programming-data-track §4, 2026-07-23) 처음부터 적용.
-- medium distractor는 실무 실수 광맥을 쓴다: split 전 scaler fit(leakage), test로 조기종료, 불균형에 accuracy, test에 `fit_transform`. **leakage 패턴이 정답 블록에 들어가면 치명 반려.**
-- 출력: 지표 수치 실측, confusion matrix는 표, feature importance는 수치 출력(차트 이미지 금지).
-- 블록 계약(전 트랙 공통): 인라인 `blocks==슬롯 answers`·슬롯 문서 등장 순서·앵커 유일(`count==1`), hard 1슬롯 `answer==full_solution`·`''.join(blocks)==full_solution`(빈 줄 포함).
-
-## 8. 2026 AI 협업 통합
-
-프롬프트 사용법을 별도 유행 요소로 삽입하지 않는다 — 각 장의 실제 문제 해결 지점에 배치한다(표현 표준은 programming-data-track §5). 최소 배치: 5장 "AI가 짠 학습 코드에서 leakage 찾기", 7장 "튜닝 요청과 결과 검증", 10장 "자동화할 작업 vs 사람이 판단할 작업 구분 + 데이터 유출·편향·저작권·보안 위험". 도구 제품명은 일반화("AI 코딩 도구").
-
-## 9. 퀴즈(assessment) 표준
-
-장당 4~6문항(`assessment.json`, content-schema §10). 소재는 판단 문제 우선(subjects/03 §6): leakage 발견, 지표 선택(불균형→precision/recall/F1), split 전략(시계열에 랜덤 split), train 98%/val 61% 다음 행동, AI 생성 코드 결함 발견. 정답 해설에 "왜 다른 선택지가 틀렸는가"를 포함.
-
-## 9b. 파일럿(3장) 확정 사항 — 2026-07-23 리더 보정 (§3~§9보다 우선)
-
-1. **워크플로 절 visual 면제**: sklearn 파이프라인 조립·계수 해석처럼 코드-출력-해설 리듬이 주인 절은 visual 0이 정당하다(수식 6단계의 ② 시각 단계는 "수식이 등장하는 절"에만 요구). 기계 배치 금지 원칙 유지.
-2. **원리 셀(role=scratch) 범위**: 경사하강 한 스텝·손실 계산에 더해 **forward 선형 결합 등 "학습 메커니즘의 원리"를 드러내는 numpy 셀**을 허용한다. 기준은 "sklearn API의 재현이 아니라 메커니즘의 노출"인가. easy·medium 2변형(hard 생략).
-3. **흐름형 노트북 허용**: 데이터 내장 셀을 장 첫 셀에 두고 이후 셀이 상태를 이어받는 프로그래밍 트랙식 흐름형을 허용한다(연속 실행 실측 검증 필수, 재내장 반복 금지).
-4. **concept 태그 정규 사전**: 별도 사전 파일 확정 전까지 이 문서의 태그 대장이 정본이다. kebab-case 영문 `ml.{slug}`로 주조하고 저작 후 리더가 대장에 통합한다. assessment `usage`는 사전 확정 전 `lesson_quiz`만.
-   - 대장(전 10장 통합, 2026-07-23): `ml.anomaly-detection` `ml.bagging` `ml.baseline-comparison` `ml.baseline-model` `ml.batch-inference` `ml.churn-definition` `ml.class-imbalance` `ml.cluster-selection` `ml.clustering` `ml.coefficient-interpretation` `ml.confusion-matrix` `ml.cross-entropy` `ml.cross-validation` `ml.data-drift` `ml.data-leakage` `ml.decision-boundary` `ml.decision-tree` `ml.early-stopping` `ml.eda-for-modeling` `ml.ensemble-selection` `ml.error-analysis` `ml.feature-importance` `ml.feature-scaling` `ml.generalization` `ml.gradient-boosting` `ml.gradient-descent` `ml.imbalanced-metrics` `ml.impurity` `ml.information-gain` `ml.kmeans` `ml.knn` `ml.label-delay` `ml.learning-rate` `ml.model-monitoring` `ml.model-selection` `ml.model-serving` `ml.mse` `ml.naive-bayes` `ml.odds-ratio` `ml.overfitting` `ml.pca` `ml.pipeline` `ml.pr-auc` `ml.precision-recall` `ml.preprocessing-fit-transform` `ml.probability-output` `ml.problem-definition` `ml.problem-types` `ml.psi` `ml.random-forest` `ml.realtime-inference` `ml.regularization` `ml.representation-learning` `ml.responsible-ai` `ml.retraining` `ml.roc-pr` `ml.sigmoid` `ml.silhouette` `ml.supervised-learning` `ml.svm` `ml.threshold` `ml.threshold-tuning` `ml.train-test-split` `ml.train-val-split` `ml.training-serving-skew` `ml.unsupervised-evaluation` `ml.validation-gate` `ml.xgboost`
-
-## 10. 검수 체크(반려 사유)
-
-subjects/03 §9(sklearn numpy 재현·탭 병기·재현 불가 수치·정답 블록 leakage·트리 스크래치) + math·programming 상속 규칙 위반에 더해:
-- 수식 6단계 서사 위반(수식만으로 설명·수치 예시 부재)
-- 활용 상태 선언 부재 또는 근거·출처 없는 단정
-- 역사 서사를 성능 순위로 축소
-- 지어낸 데이터 값·미확인 라이선스 데이터 사용
-- SVG 인터랙션의 비결정론(Math.random·Date)·외부 참조·관찰 명세 부재
-- 필요 없는 장에 전체 배포 파이프라인 강제 적용
-- 수학·프로그래밍 트랙 재강의(§1 비소유 위반)
+1. Workflow sections (pipeline assembly, coefficient reading) may have 0 visuals — the 6-step's visual stage binds only to formula-introducing sections.
+2. Scratch scope: beyond GD-step/loss, any numpy cell exposing **the learning mechanism itself** (e.g. forward linear combination) qualifies; test = "mechanism exposure, not sklearn API reproduction."
+3. Flow-style notebooks allowed (see §6).

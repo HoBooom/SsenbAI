@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: show that a label audit needs two separate lanes (random sample for population estimates, risk-based sample for problem discovery) whose error rates must never be merged | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Audit two lanes</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -24,73 +24,78 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
 .legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
 </style></head><body>
-<div class="steps" role="group" aria-label="Risk condition for the targeted lane">
-  <button data-k="src" aria-pressed="true">Risk: new sources</button>
-  <button data-k="dis" aria-pressed="false">Risk: disagreements</button>
-  <button data-k="rare" aria-pressed="false">Risk: rare class</button>
+<div class="steps" role="group" aria-label="위험 기반 레인의 위험 조건">
+  <button data-k="src" aria-pressed="true" data-en="Risk: new sources">위험: 새 출처</button>
+  <button data-k="dis" aria-pressed="false" data-en="Risk: disagreements">위험: 불일치</button>
+  <button data-k="rare" aria-pressed="false" data-en="Risk: rare class">위험: 희귀 클래스</button>
 </div>
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>Random lane: population estimate</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>Risk lane: problem discovery only</span>
+  <span data-en="Random lane: population estimate"><span class="sw" style="background:var(--viz-primary)"></span>무작위 레인: 모집단 추정</span>
+  <span data-en="Risk lane: problem discovery only"><span class="sw" style="background:var(--viz-accent)"></span>위험 레인: 문제 발견 전용</span>
 </div>
 <div class="stage">
   <svg id="viz" viewBox="0 0 700 252" role="img"
-    aria-label="Population of 1000 items splitting into a random audit lane and a risk-based audit lane that feed two separate reports with a do-not-merge divider"></svg>
+    aria-label="1,000건 모집단이 무작위 audit 레인과 위험 기반 audit 레인으로 갈라져 서로 다른 두 보고서로 들어가고, 두 보고서 사이에는 합산 금지 점선이 놓여 있습니다"></svg>
 </div>
 <div class="readout">
-  <div class="cell"><div class="k">RANDOM LANE ERROR</div><div class="v" style="color:var(--viz-teal)">4.0%</div></div>
-  <div class="cell"><div class="k">RISK LANE ERROR</div><div class="v" id="rRisk" style="color:var(--viz-accent)">30.0%</div></div>
-  <div class="cell"><div class="k">NAIVE MERGED RATE</div><div class="v" id="rMix" style="color:var(--viz-muted)">12.7%</div></div>
+  <div class="cell"><div class="k" data-en="RANDOM LANE ERROR">무작위 레인 오류율</div><div class="v" style="color:var(--viz-teal)">4.0%</div></div>
+  <div class="cell"><div class="k" data-en="RISK LANE ERROR">위험 레인 오류율</div><div class="v" id="rRisk" style="color:var(--viz-accent)">30.0%</div></div>
+  <div class="cell"><div class="k" data-en="NAIVE MERGED RATE">단순 합산 오류율</div><div class="v" id="rMix" style="color:var(--viz-muted)">12.7%</div></div>
 </div>
 <p class="note" id="note"></p>
 <script>
 var NS='http://www.w3.org/2000/svg';
 var RISK={
- src:{rule:'items from new sources first',n:50,err:30.0,
-  note:'The risk lane over-samples new sources and finds a 30.0% error rate: excellent for discovering broken labels, meaningless as a population number. Naively pooling both lanes would report 12.7% and triple the true 4.0% estimate.'},
- dis:{rule:'annotator-disagreement items',n:40,err:45.0,
-  note:'Targeting disagreement items yields a 45.0% error rate: nearly half of disputed labels are wrong, so this lane feeds the fix queue. Pooling would report 15.7%: report the two lanes separately, always.'},
- rare:{rule:'rare-class predictions',n:30,err:25.0,
-  note:'Rare-class items error at 25.0%: the random lane barely samples them, which is exactly why the targeted lane exists. Discovery findings (report B) never adjust the population estimate in report A.'}
+ src:{rule:'새 출처 항목 우선',rule_en:'items from new sources first',n:50,err:30.0,
+  note:'위험 레인은 새 출처를 과대 표집해 30.0% 오류율을 찾아냅니다 — 깨진 label을 발견하는 데는 탁월하지만 모집단 수치로는 의미가 없습니다. 두 레인을 무심히 합치면 12.7%로 보고되어 참값 4.0% 추정치의 세 배가 됩니다.',
+  note_en:'The risk lane over-samples new sources and finds a 30.0% error rate: excellent for discovering broken labels, meaningless as a population number. Naively pooling both lanes would report 12.7% and triple the true 4.0% estimate.'},
+ dis:{rule:'annotator 불일치 항목',rule_en:'annotator-disagreement items',n:40,err:45.0,
+  note:'불일치 항목을 겨냥하면 오류율이 45.0%로 나옵니다 — 불일치 label의 절반 가까이가 틀렸으므로 이 레인은 수정 대기열로 갑니다. 합치면 15.7%가 되니, 두 레인은 언제나 따로 보고합니다.',
+  note_en:'Targeting disagreement items yields a 45.0% error rate: nearly half of disputed labels are wrong, so this lane feeds the fix queue. Pooling would report 15.7%: report the two lanes separately, always.'},
+ rare:{rule:'희귀 클래스 예측',rule_en:'rare-class predictions',n:30,err:25.0,
+  note:'희귀 클래스 항목의 오류율은 25.0%입니다 — 무작위 레인은 이 항목을 거의 뽑지 못하는데, 그것이 바로 위험 기반 레인이 존재하는 이유입니다. 발견 결과(보고서 B)는 보고서 A의 모집단 추정치를 절대 보정하지 않습니다.',
+  note_en:'Rare-class items error at 25.0%: the random lane barely samples them, which is exactly why the targeted lane exists. Discovery findings (report B) never adjust the population estimate in report A.'}
 };
 var cur='src';
 var svg=document.getElementById('viz');
 function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
 function box(x,y,w,h,stroke,fill){svg.appendChild(el('rect',{x:x,y:y,width:w,height:h,rx:3,fill:fill||'none',stroke:stroke,'stroke-width':1.3}));}
-function txt(x,y,s,size,fill,weight,anchor){svg.appendChild(el('text',{x:x,y:y,'font-size':size,fill:fill,'font-weight':weight||400,'text-anchor':anchor||'start'},s));}
+function txt(x,y,s,size,fill,weight,anchor,en){svg.appendChild(el('text',{x:x,y:y,'font-size':size,fill:fill,'font-weight':weight||400,'text-anchor':anchor||'start','data-en':en||''},s));}
 function draw(){
  svg.innerHTML='';
  var r=RISK[cur];
  // population
  box(16,96,140,62,'var(--viz-ink)','var(--viz-cream)');
- txt(86,121,'population',12,'var(--viz-ink)',700,'middle');
+ txt(86,121,'모집단',12,'var(--viz-ink)',700,'middle','population');
  txt(86,142,'N = 1,000',13,'var(--viz-ink)',800,'middle');
  // split paths
  svg.appendChild(el('path',{d:'M156 127 C220 127, 230 62, 292 62',stroke:'var(--viz-primary)','stroke-width':1.5,fill:'none'}));
  svg.appendChild(el('path',{d:'M156 127 C220 127, 230 192, 292 192',stroke:'var(--viz-accent)','stroke-width':1.5,fill:'none'}));
  // random lane
  box(292,30,196,66,'var(--viz-primary)','var(--viz-primary-soft)');
- txt(304,50,'random lane',12,'var(--viz-ink)',700);
- txt(304,66,'n = 100 (fixed), weight 1/10',10.5,'var(--viz-muted)');
- txt(304,84,'error 4.0% = population estimate',11,'var(--viz-primary-deep)',700);
+ txt(304,50,'무작위 레인',12,'var(--viz-ink)',700,undefined,'random lane');
+ txt(304,66,'n = 100 (고정), 가중 1/10',10.5,'var(--viz-muted)',undefined,undefined,'n = 100 (fixed), weight 1/10');
+ txt(304,84,'오류율 4.0% = 모집단 추정치',11,'var(--viz-primary-deep)',700,undefined,'error 4.0% = population estimate');
  // risk lane
  box(292,158,196,66,'var(--viz-accent)','var(--viz-accent-soft)');
- txt(304,178,'risk-based lane',12,'var(--viz-ink)',700);
- txt(304,194,'n = '+r.n+', rule: '+r.rule,10.5,'var(--viz-muted)');
- txt(304,212,'error '+r.err.toFixed(1)+'% = discovery only',11,'var(--viz-accent)',700);
+ txt(304,178,'위험 기반 레인',12,'var(--viz-ink)',700,undefined,'risk-based lane');
+ // en: 'n = '+r.n+', rule: '+r.rule_en
+ txt(304,194,'n = '+r.n+', 규칙: '+r.rule,10.5,'var(--viz-muted)',undefined,undefined,'n = '+r.n+', rule: '+r.rule_en);
+ // en: 'error '+r.err.toFixed(1)+'% = discovery only'
+ txt(304,212,'오류율 '+r.err.toFixed(1)+'% = 발견 전용',11,'var(--viz-accent)',700,undefined,'error '+r.err.toFixed(1)+'% = discovery only');
  // arrows to reports
  svg.appendChild(el('line',{x1:488,y1:63,x2:524,y2:63,stroke:'var(--viz-muted)','stroke-width':1.2}));
  svg.appendChild(el('line',{x1:488,y1:191,x2:524,y2:191,stroke:'var(--viz-muted)','stroke-width':1.2}));
  // reports
  box(524,36,160,54,'var(--viz-hairline)');
- txt(534,56,'report A',11,'var(--viz-ink)',700);
- txt(534,74,'population error estimate',10,'var(--viz-muted)');
+ txt(534,56,'보고서 A',11,'var(--viz-ink)',700,undefined,'report A');
+ txt(534,74,'모집단 오류율 추정',10,'var(--viz-muted)',undefined,undefined,'population error estimate');
  box(524,164,160,54,'var(--viz-hairline)');
- txt(534,184,'report B',11,'var(--viz-ink)',700);
- txt(534,202,'issues found (not an estimate)',10,'var(--viz-muted)');
+ txt(534,184,'보고서 B',11,'var(--viz-ink)',700,undefined,'report B');
+ txt(534,202,'발견된 문제(추정치 아님)',10,'var(--viz-muted)',undefined,undefined,'issues found (not an estimate)');
  // do-not-merge divider
  svg.appendChild(el('line',{x1:604,y1:98,x2:604,y2:156,stroke:'var(--viz-accent)','stroke-width':1.4,'stroke-dasharray':'4 3'}));
- txt(604,132,'never merge',9.5,'var(--viz-accent)',700,'middle');
+ txt(604,132,'합산 금지',9.5,'var(--viz-accent)',700,'middle','never merge');
 }
 function render(){
  draw();

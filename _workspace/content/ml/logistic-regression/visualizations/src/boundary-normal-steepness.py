@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 from matplotlib.patches import FancyArrowPatch
@@ -56,15 +56,18 @@ def render(state):
     cb.set_label("$p=\\sigma(k(x_1-x_2))$", fontsize=16, color=INK)
     cb.ax.tick_params(labelsize=13)
 
-    band = "wide" if k < 1 else "narrow"
-    ax.set_title("Same boundary, different confidence steepness",
+    band = L("넓은", "wide") if k < 1 else L("좁은", "narrow")
+    ax.set_title(L("같은 경계, 다른 확신 기울기",
+                   "Same boundary, different confidence steepness"),
                  fontsize=20, color=INK, fontweight="bold", pad=12)
     ax.text(-2.85, 2.55,
-            "$\\|w\\| = %.1f$   $\\Rightarrow$   %s transition band" % (k, band),
+            L("$\\|w\\| = %.1f$   $\\Rightarrow$   %s 전이 구간",
+              "$\\|w\\| = %.1f$   $\\Rightarrow$   %s transition band") % (k, band),
             fontsize=23, fontweight="bold", color=INK,
             bbox=dict(boxstyle="round,pad=0.35", fc="white", ec=INK, lw=1.6), zorder=8)
     ax.text(-2.85, -2.75,
-            "dashed lines mark $0.27<p<0.73$   (band half-width $=1/\\|w\\|=%.2f$)" % d,
+            L("점선은 $0.27<p<0.73$ 구간입니다   (구간 반폭 $=1/\\|w\\|=%.2f$)",
+              "dashed lines mark $0.27<p<0.73$   (band half-width $=1/\\|w\\|=%.2f$)") % d,
             fontsize=15, color=INK, zorder=8)
 
     p = OUT / "frames" / VID / f"{state}.webp"

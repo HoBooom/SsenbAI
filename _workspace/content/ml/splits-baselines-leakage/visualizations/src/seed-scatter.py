@@ -8,11 +8,15 @@ measured accuracy per seed 0..9:
   mean 0.958, std 0.012, range 0.937 .. 0.979
 - all-seeds : 10점 전부 + mean 0.958 선 + +/-0.012 band  (정직한 보고).
 - best-only : 0.979 한 점만 강조, 분포는 회색, ORANGE "cherry-picked - misleading" 경고.
-축/스케일 공통 고정. 프레임 안 한글 없음(ASCII·숫자·수식만).
+축/스케일 공통 고정.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
 1280x720 고정, bbox_inches 미사용.
 실행: .venv/bin/python seed-scatter.py  → ../frames/seed-scatter/{state}.webp
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -20,7 +24,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -60,14 +67,18 @@ def render(state):
 
     # 제목
     if best:
-        ax.text(8.0, 8.45, "Cherry-picking the best seed", ha="center", va="center",
+        ax.text(8.0, 8.45, L("가장 좋은 seed만 골라내기", "Cherry-picking the best seed"),
+                ha="center", va="center",
                 fontsize=22, color=ORANGE, fontweight="bold")
-        ax.text(8.0, 7.82, "reporting only 0.979 hides the spread",
+        ax.text(8.0, 7.82, L("0.979만 보고하면 퍼짐이 숨습니다",
+                             "reporting only 0.979 hides the spread"),
                 ha="center", va="center", fontsize=13.5, color=MUTED, fontweight="bold")
     else:
-        ax.text(8.0, 8.45, "One score is one sample from a distribution",
+        ax.text(8.0, 8.45, L("점수 하나는 분포에서 뽑은 표본 하나입니다",
+                             "One score is one sample from a distribution"),
                 ha="center", va="center", fontsize=22, color=INK, fontweight="bold")
-        ax.text(8.0, 7.82, "fixed: data / model        varies: split & forest seed 0..9",
+        ax.text(8.0, 7.82, L("고정: 데이터 / 모델        변함: 분할·forest seed 0..9",
+                             "fixed: data / model        varies: split & forest seed 0..9"),
                 ha="center", va="center", fontsize=13.5, color=MUTED, fontweight="bold")
 
     ytop, ybot = yrow(0) + 0.35, yrow(9) - 0.35
@@ -91,7 +102,8 @@ def render(state):
         ax.text(mx(a), ybot - 0.6, f"{a:.2f}", ha="center", va="center",
                 fontsize=12, color=MUTED, fontweight="bold")
         a = round(a + 0.01, 2)
-    ax.text((PX0 + PX1) / 2, ybot - 0.98, "test accuracy", ha="center", va="center",
+    ax.text((PX0 + PX1) / 2, ybot - 0.98, L("테스트 정확도", "test accuracy"),
+            ha="center", va="center",
             fontsize=13.5, color=INK, fontweight="bold")
 
     # points
@@ -122,13 +134,15 @@ def render(state):
 
     # side summary / verdict
     if not best:
-        ax.text(mx(MEAN), ytop + 0.35, "mean 0.958", ha="center", va="bottom",
-                fontsize=15, color=PRIMARY, fontweight="bold")
+        ax.text(mx(MEAN), ytop + 0.35, L("평균 0.958", "mean 0.958"), ha="center",
+                va="bottom", fontsize=15, color=PRIMARY, fontweight="bold")
         ax.text(8.0, 0.42,
-                "report the range 0.937 - 0.979  and mean 0.958  (+/- std 0.012)",
+                L("범위 0.937 - 0.979와 평균 0.958을 보고합니다  (+/- std 0.012)",
+                  "report the range 0.937 - 0.979  and mean 0.958  (+/- std 0.012)"),
                 ha="center", va="center", fontsize=15.5, color=INK, fontweight="bold")
     else:
-        ax.text(8.0, 0.42, "cherry-picked  -  misleading",
+        ax.text(8.0, 0.42, L("유리한 것만 골라냄  -  오해를 유발합니다",
+                             "cherry-picked  -  misleading"),
                 ha="center", va="center", fontsize=20, color=ORANGE, fontweight="bold")
 
     OUT.mkdir(parents=True, exist_ok=True)

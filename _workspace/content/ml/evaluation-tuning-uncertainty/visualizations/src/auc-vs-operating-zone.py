@@ -12,13 +12,11 @@
 상태: cap-1(1%) / cap-5(5%, 기본) / cap-10(10%).
 실행: tools/viz/.venv/bin/python auc-vs-operating-zone.py
 """
-from tableframe import (CANVAS, FAINT, INK, MONO, MUTED, ORANGE, ORANGE_FILL,
-                        PRIMARY, PRIMARY_FILL, Path, Rectangle, canvas, note,
-                        save, table, title)
+from tableframe import (CANVAS, FAINT, INK, L, MONO, MUTED, ORANGE, ORANGE_FILL,
+                        PRIMARY, PRIMARY_FILL, Path, Rectangle, SANS, canvas,
+                        note, save, table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "auc-vs-operating-zone"
-
-SANS = "DejaVu Sans"
 
 # ROC 곡선(FPR, TPR). A는 전체 면적이 크고, B는 좌측(저 FPR)에서 더 높다 -> 교차.
 CURVE_A = [(0.0, 0.0), (0.02, 0.20), (0.05, 0.35), (0.10, 0.50), (0.20, 0.70),
@@ -71,7 +69,8 @@ def curve(ax, pts, color, lw, z):
 def draw(state):
     st = STATES[state]
     fig, ax = canvas()
-    title(ax, "full AUC rank can differ from the operating-zone rank")
+    title(ax, L("전체 AUC 순위와 운영 구간 순위는 다를 수 있습니다",
+                "full AUC rank can differ from the operating-zone rank"))
     frame_axes(ax)
 
     # 운영 구간 음영(좌측 slice)
@@ -81,7 +80,8 @@ def draw(state):
     ax.plot([px(st["cap"]), px(st["cap"])], [PY0, PY0 + PHY], color=ORANGE,
             linewidth=1.8, linestyle=(0, (3, 2)), zorder=3)
     ax.text(px(st["cap"]) + 0.8, py(1.0) - 2.0,
-            f"operating window\n(top {st['cap_s']})", ha="left", va="top",
+            L("운영 구간\n(top %s)", "operating window\n(top %s)") % st["cap_s"],
+            ha="left", va="top",
             fontsize=10.5, color=ORANGE, fontfamily=MONO, fontweight="bold",
             zorder=5)
 
@@ -95,15 +95,16 @@ def draw(state):
             zorder=5)
 
     # 우측: 전체 AUC 요약 + 표
-    note(ax, 56.0, 78.0, "full ROC-AUC", MUTED, 12.5)
+    note(ax, 56.0, 78.0, L("전체 ROC-AUC", "full ROC-AUC"), MUTED, 12.5)
     ax.text(56.0, 73.0, "A = 0.90", ha="left", va="center", fontsize=15,
             color=PRIMARY, fontfamily=MONO, fontweight="bold", zorder=5)
     ax.text(78.0, 73.0, "B = 0.88", ha="left", va="center", fontsize=15,
             color=ORANGE, fontfamily=MONO, fontweight="bold", zorder=5)
-    ax.text(56.0, 68.5, "A wins the whole area", ha="left", va="center",
+    ax.text(56.0, 68.5, L("전체 면적은 A가 승", "A wins the whole area"),
+            ha="left", va="center",
             fontsize=12, color=INK, fontfamily=MONO, fontweight="bold", zorder=5)
 
-    header = ["capacity", "A top-k", "B top-k", "win"]
+    header = [L("용량", "capacity"), "A top-k", "B top-k", L("승", "win")]
     rows = [[STATES[s]["cap_s"], STATES[s]["a"], STATES[s]["b"],
              STATES[s]["win"]] for s in ORDER]
     cell_style = {}
@@ -120,17 +121,19 @@ def draw(state):
 
     win = st["win"]
     wcol = PRIMARY if win == "A" else ORANGE
-    ax.text(56.0, 30.0, f"at top {st['cap_s']}:  candidate {win} wins",
+    ax.text(56.0, 30.0,
+            L("top %s에서는 후보 %s가 승", "at top %s:  candidate %s wins")
+            % (st["cap_s"], win),
             ha="left", va="center", fontsize=13.5, color=wcol, fontfamily=SANS,
             fontweight="bold", zorder=5)
     msg = [
-        "the shaded left slice is",
-        "all you will ever act on.",
-        "score the models THERE,",
-        "not by the whole AUC.",
+        L("음영 처리된 왼쪽 구간이", "the shaded left slice is"),
+        L("실제로 손대는 전부입니다.", "all you will ever act on."),
+        L("모델은 바로 그곳에서 채점하고,", "score the models THERE,"),
+        L("전체 AUC로 채점하지 않습니다.", "not by the whole AUC."),
     ]
     for i, line in enumerate(msg):
-        strong = "THERE" in line
+        strong = (i == 2)
         ax.text(56.0, 24.0 - i * 4.4, line, ha="left", va="center", fontsize=12,
                 color=INK if strong else MUTED, fontfamily=MONO,
                 fontweight="bold" if strong else "normal", zorder=4)

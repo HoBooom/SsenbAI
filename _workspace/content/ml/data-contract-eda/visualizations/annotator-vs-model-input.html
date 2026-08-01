@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: compare what the annotator sees with what the model receives to show undecidable labels (too little context) and future-information leakage (too much) | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Annotator screen vs model input</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -24,61 +24,64 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
 .legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
 </style></head><body>
-<div class="steps" role="group" aria-label="Context shown to the annotator">
-  <button data-k="min" aria-pressed="false">Minimal context</button>
-  <button data-k="suf" aria-pressed="true">Sufficient context</button>
-  <button data-k="over" aria-pressed="false">Excess context</button>
+<div class="steps" role="group" aria-label="annotator에게 보여 주는 문맥 preset">
+  <button data-k="min" aria-pressed="false" data-en="Minimal context">최소 문맥</button>
+  <button data-k="suf" aria-pressed="true" data-en="Sufficient context">충분한 문맥</button>
+  <button data-k="over" aria-pressed="false" data-en="Excess context">과다 문맥</button>
 </div>
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>Shared: annotator and model</span>
-  <span><span class="sw" style="background:var(--viz-muted)"></span>Human-only judgment context</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>Post-hoc info: never a model feature</span>
+  <span data-en="Shared: annotator and model"><span class="sw" style="background:var(--viz-primary)"></span>annotator·모델 공통</span>
+  <span data-en="Human-only judgment context"><span class="sw" style="background:var(--viz-muted)"></span>사람 판단 전용 문맥</span>
+  <span data-en="Post-hoc info: never a model feature"><span class="sw" style="background:var(--viz-accent)"></span>사후 정보: 모델 특징 금지</span>
 </div>
 <div class="stage">
   <svg id="viz" viewBox="0 0 700 268" role="img"
-    aria-label="Annotator screen fields on the left connected to the model input schema on the right; a post-hoc field is blocked from reaching the model"></svg>
+    aria-label="왼쪽 annotator 화면의 필드가 오른쪽 모델 입력 schema로 연결됩니다. 사후 정보 필드는 모델까지 가는 경로가 차단되어 있습니다"></svg>
 </div>
 <div class="readout">
-  <div class="cell"><div class="k">FIELDS SHOWN TO ANNOTATOR</div><div class="v" id="rN">3 / 4</div></div>
-  <div class="cell"><div class="k">LABEL DECIDABLE</div><div class="v" id="rD">YES</div></div>
-  <div class="cell"><div class="k">LEAKAGE RISK</div><div class="v" id="rL">NONE</div></div>
+  <div class="cell"><div class="k" data-en="FIELDS SHOWN TO ANNOTATOR">annotator에게 보인 필드</div><div class="v" id="rN">3 / 4</div></div>
+  <div class="cell"><div class="k" data-en="LABEL DECIDABLE">label 확정 가능</div><div class="v" id="rD" data-en="YES">가능</div></div>
+  <div class="cell"><div class="k" data-en="LEAKAGE RISK">누수 위험</div><div class="v" id="rL" data-en="NONE">없음</div></div>
 </div>
 <p class="note" id="note"></p>
 <script>
 var NS='http://www.w3.org/2000/svg';
 var FIELDS=[
- {key:'body',name:'message body',kind:'both',y:64},
- {key:'sender',name:'sender status',kind:'both',y:112},
- {key:'consent',name:'consent flag',kind:'human',y:160},
- {key:'report',name:'post-hoc user report',kind:'forbidden',y:208}
+ {key:'body',name:'메시지 본문',name_en:'message body',kind:'both',y:64},
+ {key:'sender',name:'발신자 상태',name_en:'sender status',kind:'both',y:112},
+ {key:'consent',name:'동의 플래그',name_en:'consent flag',kind:'human',y:160},
+ {key:'report',name:'사후 사용자 신고',name_en:'post-hoc user report',kind:'forbidden',y:208}
 ];
 var PRESET={min:['body'],suf:['body','sender','consent'],over:['body','sender','consent','report']};
-var KIND={both:{c:'var(--viz-primary)',tag:'shared'},
- human:{c:'var(--viz-muted)',tag:'human only'},
- forbidden:{c:'var(--viz-accent)',tag:'post-hoc'}};
+var KIND={both:{c:'var(--viz-primary)',tag:'공통',tag_en:'shared'},
+ human:{c:'var(--viz-muted)',tag:'사람 전용',tag_en:'human only'},
+ forbidden:{c:'var(--viz-accent)',tag:'사후',tag_en:'post-hoc'}};
 var RY={body:64,sender:112};
 var STATES={
- min:{n:'1 / 4',d:'NO',dc:'var(--viz-accent)',l:'NONE',lc:'var(--viz-ink)',
-  note:'With only the message body, the annotator cannot tell a requested notification from unsolicited marketing: the label is undecidable and labels become irreproducible guesses. Add the judgment context before labeling starts.'},
- suf:{n:'3 / 4',d:'YES',dc:'var(--viz-teal)',l:'NONE',lc:'var(--viz-ink)',
-  note:'Body, sender status and the consent flag are enough to decide the label. The consent flag stays human-only: it justifies the label but is not copied into the model input, so there is no leakage.'},
- over:{n:'4 / 4',d:'YES',dc:'var(--viz-teal)',l:'HIGH',lc:'var(--viz-accent)',
-  note:'The post-hoc user report is legitimate labeling evidence, but it did not exist at prediction time. The moment it is copied into the model input schema it becomes future-information leakage: block that path.'}
+ min:{n:'1 / 4',d:'불가',d_en:'NO',dc:'var(--viz-accent)',l:'없음',l_en:'NONE',lc:'var(--viz-ink)',
+  note:'메시지 본문만 있으면 annotator는 사용자가 요청한 알림과 원치 않는 광고를 구분할 수 없습니다. label을 확정할 수 없고, 남는 label은 재현 불가능한 추측이 됩니다. labeling을 시작하기 전에 판단 문맥을 먼저 넣어야 합니다.',
+  note_en:'With only the message body, the annotator cannot tell a requested notification from unsolicited marketing: the label is undecidable and labels become irreproducible guesses. Add the judgment context before labeling starts.'},
+ suf:{n:'3 / 4',d:'가능',d_en:'YES',dc:'var(--viz-teal)',l:'없음',l_en:'NONE',lc:'var(--viz-ink)',
+  note:'본문·발신자 상태·동의 플래그가 있으면 label을 확정할 수 있습니다. 동의 플래그는 사람 전용으로 남습니다. label의 근거는 되지만 모델 입력으로 복사되지 않으므로 누수가 없습니다.',
+  note_en:'Body, sender status and the consent flag are enough to decide the label. The consent flag stays human-only: it justifies the label but is not copied into the model input, so there is no leakage.'},
+ over:{n:'4 / 4',d:'가능',d_en:'YES',dc:'var(--viz-teal)',l:'높음',l_en:'HIGH',lc:'var(--viz-accent)',
+  note:'사후 사용자 신고는 정당한 labeling 근거이지만 예측 시점에는 존재하지 않았습니다. 이 값을 모델 입력 schema로 복사하는 순간 미래 정보 누수가 됩니다. 그 경로를 차단해야 합니다.',
+  note_en:'The post-hoc user report is legitimate labeling evidence, but it did not exist at prediction time. The moment it is copied into the model input schema it becomes future-information leakage: block that path.'}
 };
 var svg=document.getElementById('viz');
 function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
-function fieldBox(x,y,w,name,kind){
+function fieldBox(x,y,w,name,kind,nameEn){
  var g=document.createDocumentFragment();
  g.appendChild(el('rect',{x:x,y:y,width:w,height:34,rx:3,fill:'var(--viz-paper)',stroke:KIND[kind].c,'stroke-width':1.4}));
- g.appendChild(el('text',{x:x+10,y:y+21,'font-size':11.5,'font-weight':600,fill:'var(--viz-ink)'},name));
- g.appendChild(el('text',{x:x+w-8,y:y+21,'text-anchor':'end','font-size':9.5,fill:KIND[kind].c},KIND[kind].tag));
+ g.appendChild(el('text',{x:x+10,y:y+21,'font-size':11.5,'font-weight':600,fill:'var(--viz-ink)','data-en':nameEn||''},name));
+ g.appendChild(el('text',{x:x+w-8,y:y+21,'text-anchor':'end','font-size':9.5,fill:KIND[kind].c,'data-en':KIND[kind].tag_en},KIND[kind].tag));
  return g;
 }
 function render(k){
  svg.innerHTML='';
  var shown=PRESET[k];
- svg.appendChild(el('text',{x:150,y:20,'text-anchor':'middle','font-size':12.5,'font-weight':700,fill:'var(--viz-ink)'},'Annotator screen'));
- svg.appendChild(el('text',{x:570,y:20,'text-anchor':'middle','font-size':12.5,'font-weight':700,fill:'var(--viz-ink)'},'Model input schema'));
+ svg.appendChild(el('text',{x:150,y:20,'text-anchor':'middle','font-size':12.5,'font-weight':700,fill:'var(--viz-ink)','data-en':'Annotator screen'},'annotator 화면'));
+ svg.appendChild(el('text',{x:570,y:20,'text-anchor':'middle','font-size':12.5,'font-weight':700,fill:'var(--viz-ink)','data-en':'Model input schema'},'모델 입력 schema'));
  svg.appendChild(el('rect',{x:30,y:32,width:240,height:226,rx:3,fill:'none',stroke:'var(--viz-hairline)'}));
  svg.appendChild(el('rect',{x:450,y:32,width:240,height:130,rx:3,fill:'none',stroke:'var(--viz-hairline)'}));
  FIELDS.forEach(function(f){
@@ -89,26 +92,26 @@ function render(k){
    svg.appendChild(el('path',{d:'M250 '+y1+' C340 '+y1+', 360 '+y2+', 470 '+y2,stroke:'var(--viz-primary)','stroke-width':1.6,fill:'none'}));
   }else if(f.kind==='human'){
    svg.appendChild(el('path',{d:'M250 '+y1+' h64',stroke:'var(--viz-muted)','stroke-width':1.4,'stroke-dasharray':'5 3',fill:'none'}));
-   svg.appendChild(el('text',{x:320,y:y1+4,'font-size':9.5,fill:'var(--viz-muted)'},'human judgment only'));
+   svg.appendChild(el('text',{x:320,y:y1+4,'font-size':9.5,fill:'var(--viz-muted)','data-en':'human judgment only'},'사람 판단 전용'));
   }else{
    svg.appendChild(el('path',{d:'M250 '+y1+' C340 '+y1+', 360 226, 470 226',stroke:'var(--viz-accent)','stroke-width':1.6,'stroke-dasharray':'4 3',fill:'none'}));
    svg.appendChild(el('line',{x1:348,y1:y1-9,x2:368,y2:y1+9,stroke:'var(--viz-accent)','stroke-width':2}));
    svg.appendChild(el('line',{x1:368,y1:y1-9,x2:348,y2:y1+9,stroke:'var(--viz-accent)','stroke-width':2}));
-   svg.appendChild(el('text',{x:382,y:224,'font-size':10,'font-weight':700,fill:'var(--viz-accent)'},'leakage: blocked'));
+   svg.appendChild(el('text',{x:382,y:224,'font-size':10,'font-weight':700,fill:'var(--viz-accent)','data-en':'leakage: blocked'},'누수: 차단'));
   }
  });
  FIELDS.forEach(function(f){
   if(shown.indexOf(f.key)<0)return;
-  svg.appendChild(fieldBox(50,f.y,200,f.name,f.kind));
+  svg.appendChild(fieldBox(50,f.y,200,f.name,f.kind,f.name_en));
  });
- svg.appendChild(fieldBox(470,RY.body,200,'message body','both'));
- svg.appendChild(fieldBox(470,RY.sender,200,'sender status','both'));
- svg.appendChild(el('text',{x:470,y:186,'font-size':10,fill:'var(--viz-muted)'},'only fields available at prediction time'));
+ svg.appendChild(fieldBox(470,RY.body,200,'메시지 본문','both','message body'));
+ svg.appendChild(fieldBox(470,RY.sender,200,'발신자 상태','both','sender status'));
+ svg.appendChild(el('text',{x:470,y:186,'font-size':10,fill:'var(--viz-muted)','data-en':'only fields available at prediction time'},'예측 시점에 존재하는 필드만'));
  var st=STATES[k];
  document.getElementById('rN').textContent=st.n;
- var d=document.getElementById('rD');d.textContent=st.d;d.style.color=st.dc;
- var l=document.getElementById('rL');l.textContent=st.l;l.style.color=st.lc;
- document.getElementById('note').textContent=st.note;
+ var d=document.getElementById('rD');d.textContent=st.d;d.setAttribute('data-en',st.d_en);d.style.color=st.dc;
+ var l=document.getElementById('rL');l.textContent=st.l;l.setAttribute('data-en',st.l_en);l.style.color=st.lc;
+ var nt=document.getElementById('note');nt.textContent=st.note;nt.setAttribute('data-en',st.note_en);
  document.querySelectorAll('.steps button').forEach(function(b){
   b.setAttribute('aria-pressed',b.getAttribute('data-k')===k?'true':'false');
  });

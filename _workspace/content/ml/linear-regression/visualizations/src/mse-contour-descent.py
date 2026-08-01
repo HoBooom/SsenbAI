@@ -2,7 +2,7 @@
 Current point moves step0/step1/step5 along b=0 with gradient (uphill) and -gradient
 (downhill) arrows. loss 1.0000 -> 0.9015 -> ... -> 0.8470. Min at (r,0), r=corr."""
 import numpy as np
-from _lrviz import new_fig, save1280, out_dir_for, INK, PRIMARY, ORANGE, MUTED, FAINT, GREEN
+from _lrviz import new_fig, save1280, out_dir_for, L, INK, PRIMARY, ORANGE, MUTED, FAINT, GREEN
 
 x = np.array([540.0, 427.5, 439.0, 362.6, 286.3, 166.09, 212.0, 295.71])
 y = np.array([79.986111, 41.542997, 39.300132, 71.298713,
@@ -34,7 +34,7 @@ def render(sid, step):
     ax.contour(GW, GB, Z, levels=LEVELS, colors=[FAINT], linewidths=1.6, zorder=1)
     ax.scatter([r], [0], marker="*", s=520, color=GREEN, edgecolor=INK,
                linewidth=1.2, zorder=6)
-    ax.annotate("minimum (w=%.3f)" % r, (r, 0), textcoords="offset points",
+    ax.annotate(L("최솟값 (w=%.3f)", "minimum (w=%.3f)") % r, (r, 0), textcoords="offset points",
                 xytext=(6, 12), fontsize=15, color=GREEN, fontweight="bold")
     # path so far
     px = W[:step + 1]
@@ -45,22 +45,25 @@ def render(sid, step):
     # gradient (uphill) and -gradient (downhill) arrows
     g = 2 * (cur - r)
     d = np.sign(g) if g != 0 else -1.0
-    L = 0.16
+    ARROW_LEN = 0.16
     if step != 5:
-        ax.annotate("", xy=(cur + d * L, 0), xytext=(cur, 0),
+        ax.annotate("", xy=(cur + d * ARROW_LEN, 0), xytext=(cur, 0),
                     arrowprops=dict(arrowstyle="-|>", color=ORANGE, lw=2.6))
-        ax.annotate("gradient (uphill)", (cur + d * L, 0), textcoords="offset points",
+        ax.annotate(L("경사 방향 (오르막)", "gradient (uphill)"), (cur + d * ARROW_LEN, 0),
+                    textcoords="offset points",
                     xytext=(4, -18), fontsize=13, color=ORANGE)
-        ax.annotate("", xy=(cur - d * L, 0), xytext=(cur, 0),
+        ax.annotate("", xy=(cur - d * ARROW_LEN, 0), xytext=(cur, 0),
                     arrowprops=dict(arrowstyle="-|>", color=PRIMARY, lw=2.6))
-        ax.annotate("-grad step (downhill)", (cur - d * L, 0), textcoords="offset points",
-                    xytext=(-150, 14), fontsize=13, color=PRIMARY)
-    ax.text(0.5, 0.955, "step %d :  w=%.4f  b=0.0000  loss=%.4f"
+        ax.annotate(L("-경사 스텝 (내리막)", "-grad step (downhill)"), (cur - d * ARROW_LEN, 0),
+                    textcoords="offset points",
+                    xytext=(-128, 14), fontsize=13, color=PRIMARY)
+    ax.text(0.5, 0.955, L("스텝 %d :  w=%.4f  b=0.0000  손실=%.4f",
+                          "step %d :  w=%.4f  b=0.0000  loss=%.4f")
             % (step, cur, loss(cur)), transform=ax.transAxes, ha="center",
             fontsize=21, color=INK, fontweight="bold")
     ax.set_xlim(-0.25, 0.85); ax.set_ylim(-0.5, 0.5)
-    ax.set_xlabel("w  (standardized cement coefficient)", fontsize=17, color=INK)
-    ax.set_ylabel("b  (intercept)", fontsize=17, color=INK)
+    ax.set_xlabel(L("w  (표준화된 cement 계수)", "w  (standardized cement coefficient)"), fontsize=17, color=INK)
+    ax.set_ylabel(L("b  (절편)", "b  (intercept)"), fontsize=17, color=INK)
     ax.tick_params(labelsize=13, colors=INK)
     for sp in ax.spines.values():
         sp.set_color(INK); sp.set_linewidth(1.6)

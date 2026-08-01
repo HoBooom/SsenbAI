@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: walk a label through its lifecycle state machine (unlabeled to approved) and show that a guideline change sends even approved labels back to disputed | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Label state machine</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -26,24 +26,25 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .steps button.reset{border-color:var(--viz-muted);color:var(--viz-muted)}
 .steps button.reset:hover{background:var(--viz-muted);color:var(--viz-paper)}
 </style></head><body>
-<div class="steps" role="group" aria-label="Label lifecycle events">
-  <button id="e-agree" aria-label="Apply event: agree">Event: agree</button>
-  <button id="e-hold" aria-label="Apply event: hold">Event: hold</button>
-  <button id="e-guide" aria-label="Apply event: guideline change">Event: guideline change</button>
-  <button id="e-reset" class="reset" aria-label="Reset to unlabeled">Reset</button>
+<div class="steps" role="group" aria-label="label 생애주기 이벤트">
+  <button id="e-agree" aria-label="이벤트 적용: 합의" data-en="Event: agree">이벤트: 합의</button>
+  <button id="e-hold" aria-label="이벤트 적용: 보류" data-en="Event: hold">이벤트: 보류</button>
+  <button id="e-guide" aria-label="이벤트 적용: guideline 변경" data-en="Event: guideline change">이벤트: guideline 변경</button>
+  <button id="e-reset" class="reset" aria-label="unlabeled 상태로 초기화" data-en="Reset">초기화</button>
 </div>
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>Current state</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>Guideline change: re-review path</span>
+  <span data-en="Current state"><span class="sw" style="background:var(--viz-primary)"></span>현재 상태</span>
+  <span data-en="Guideline change: re-review path"><span class="sw" style="background:var(--viz-accent)"></span>guideline 변경: 재검수 경로</span>
+  <span style="color:var(--viz-muted)">unlabeled 미부여 · proposed 제안 · disputed 불일치 · adjudicated 재심 · approved 확정</span>
 </div>
 <div class="stage">
   <svg id="viz" viewBox="0 0 700 192" role="img"
-    aria-label="Five label states from unlabeled to approved with forward transitions and a dashed backward edge from approved to disputed on guideline change"></svg>
+    aria-label="unlabeled에서 approved까지 다섯 label 상태와 전진 전이, 그리고 guideline 변경 시 approved에서 disputed로 되돌아가는 점선 화살표"></svg>
 </div>
 <div class="readout">
-  <div class="cell"><div class="k">CURRENT STATE</div><div class="v" id="rState" style="font-size:16px">unlabeled</div></div>
-  <div class="cell"><div class="k">LAST EVENT</div><div class="v" id="rEvent" style="font-size:16px">&mdash;</div></div>
-  <div class="cell"><div class="k">EVENTS APPLIED</div><div class="v" id="rCount">0</div></div>
+  <div class="cell"><div class="k" data-en="CURRENT STATE">현재 상태</div><div class="v" id="rState" style="font-size:16px">unlabeled</div></div>
+  <div class="cell"><div class="k" data-en="LAST EVENT">마지막 이벤트</div><div class="v" id="rEvent" style="font-size:16px">&mdash;</div></div>
+  <div class="cell"><div class="k" data-en="EVENTS APPLIED">적용 이벤트 수</div><div class="v" id="rCount">0</div></div>
 </div>
 <p class="note" id="note"></p>
 <script>
@@ -59,19 +60,27 @@ var TRANS={
  approved:{agree:'approved',hold:'approved',guide:'disputed'}
 };
 var MSG={
+ unlabeled:'아직 제안이 없습니다. 첫 이벤트(합의든 보류든)가 제안을 접수합니다 — label은 즉시 확정되는 값이 아니라 과정입니다.',
+ proposed:'annotator가 label을 제안했습니다. 합의는 재심으로 보내고, 보류는 검수 대상 불일치로 표시합니다.',
+ disputed:'annotator들이 서로 다르게 판단했거나 항목이 보류 상태입니다. 합의 이벤트로 검수자가 재심해야 다음 단계로 갈 수 있습니다 — 다수결만으로는 불일치가 닫히지 않습니다.',
+ adjudicated:'재심자가 판정했습니다. 합의 한 번 더로 사람 승인이 기록되고 label이 approved가 됩니다.',
+ approved:'label이 확정되어 학습에 쓸 수 있습니다. 다만 점선 화살표를 보십시오 — guideline이 바뀌면 approved label도 재검수를 위해 disputed로 돌아갑니다.'
+};
+var MSG_EN={
  unlabeled:'No proposal exists yet. Any first event (agree or hold) files a proposal: a label is a process, not an instant value.',
  proposed:'An annotator proposed a label. Agree sends it to adjudication; hold marks it disputed for review.',
  disputed:'Annotators disagree or the item is on hold. A reviewer must adjudicate (agree) before it can move on: majority vote alone does not close a dispute.',
  adjudicated:'The adjudicator has ruled. One more agree records human approval and the label becomes approved.',
  approved:'The label is approved and usable for training. But watch the dashed edge: a guideline change sends even approved labels back to disputed for re-review.'
 };
-var EV_NAME={agree:'agree',hold:'hold',guide:'guideline'};
+var EV_NAME={agree:'합의',hold:'보류',guide:'guideline 변경'};
+var EV_NAME_EN={agree:'agree',hold:'hold',guide:'guideline'};
 var cur='unlabeled',count=0,lastEv=null;
 var svg=document.getElementById('viz');
 function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
-function arrow(x1,x2,label){
+function arrow(x1,x2,label,labelEn){
  svg.appendChild(el('line',{x1:x1,y1:96,x2:x2,y2:96,stroke:'var(--viz-muted)','stroke-width':1.3,'marker-end':'url(#ar)'}));
- svg.appendChild(el('text',{x:(x1+x2)/2,y:88,'text-anchor':'middle','font-size':9.5,fill:'var(--viz-muted)'},label));
+ svg.appendChild(el('text',{x:(x1+x2)/2,y:88,'text-anchor':'middle','font-size':9.5,fill:'var(--viz-muted)','data-en':labelEn},label));
 }
 function draw(){
  svg.innerHTML='';
@@ -81,18 +90,18 @@ function draw(){
  var m2=el('marker',{id:'arb',markerWidth:8,markerHeight:8,refX:6,refY:3,orient:'auto'});
  m2.appendChild(el('path',{d:'M0,0 L6,3 L0,6 Z',fill:'var(--viz-accent)'}));
  defs.appendChild(m);defs.appendChild(m2);svg.appendChild(defs);
- arrow(CX.unlabeled+W.unlabeled/2,CX.proposed-W.proposed/2-4,'propose');
- arrow(CX.proposed+W.proposed/2,CX.disputed-W.disputed/2-4,'hold');
- arrow(CX.disputed+W.disputed/2,CX.adjudicated-W.adjudicated/2-4,'adjudicate');
- arrow(CX.adjudicated+W.adjudicated/2,CX.approved-W.approved/2-4,'approve');
+ arrow(CX.unlabeled+W.unlabeled/2,CX.proposed-W.proposed/2-4,'제안','propose');
+ arrow(CX.proposed+W.proposed/2,CX.disputed-W.disputed/2-4,'보류','hold');
+ arrow(CX.disputed+W.disputed/2,CX.adjudicated-W.adjudicated/2-4,'재심','adjudicate');
+ arrow(CX.adjudicated+W.adjudicated/2,CX.approved-W.approved/2-4,'승인','approve');
  // skip edge proposed -> adjudicated (agree)
  svg.appendChild(el('path',{d:'M'+CX.proposed+' 74 C'+CX.proposed+' 34, '+CX.adjudicated+' 34, '+CX.adjudicated+' 70',
   stroke:'var(--viz-muted)','stroke-width':1.2,fill:'none','marker-end':'url(#ar)'}));
- svg.appendChild(el('text',{x:(CX.proposed+CX.adjudicated)/2,y:32,'text-anchor':'middle','font-size':9.5,fill:'var(--viz-muted)'},'agree (no dispute)'));
+ svg.appendChild(el('text',{x:(CX.proposed+CX.adjudicated)/2,y:32,'text-anchor':'middle','font-size':9.5,fill:'var(--viz-muted)','data-en':'agree (no dispute)'},'합의(불일치 없음)'));
  // back edge approved -> disputed (guideline change)
  svg.appendChild(el('path',{d:'M'+CX.approved+' 118 C'+CX.approved+' 172, '+CX.disputed+' 172, '+CX.disputed+' 122',
   stroke:'var(--viz-accent)','stroke-width':1.4,fill:'none','stroke-dasharray':'5 3','marker-end':'url(#arb)'}));
- svg.appendChild(el('text',{x:(CX.approved+CX.disputed)/2,y:170,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'var(--viz-accent)'},'guideline change: re-review'));
+ svg.appendChild(el('text',{x:(CX.approved+CX.disputed)/2,y:170,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'var(--viz-accent)','data-en':'guideline change: re-review'},'guideline 변경: 재검수'));
  STATES.forEach(function(st){
   var x=CX[st],w=W[st],on=st===cur;
   svg.appendChild(el('rect',{x:x-w/2,y:74,width:w,height:44,rx:3,
@@ -113,7 +122,8 @@ function apply(ev){
  var next=TRANS[cur][ev];
  var reverted=(ev==='guide'&&cur==='approved'&&next==='disputed');
  cur=next;lastEv=ev;count+=1;
- update(reverted?' This is the transition teams forget to record: guideline_version must be part of the label.':'');
+ // en: ' This is the transition teams forget to record: guideline_version must be part of the label.'
+ update(reverted?' 팀이 기록을 빠뜨리는 전이가 바로 이것입니다 — guideline_version이 label의 일부여야 합니다.':'');
 }
 document.getElementById('e-agree').onclick=function(){apply('agree');};
 document.getElementById('e-hold').onclick=function(){apply('hold');};

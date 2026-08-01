@@ -1,253 +1,142 @@
-# 시각자료 저작 표준 (전 트랙 공통) — DESIGN v3.1
+# Visualization Authoring Standard (all tracks) — DESIGN v3.1
 
-**모든 트랙(math·ml·programming·nlp·cv)의 시각자료 저작은 이 문서를 따른다.** 트랙 레퍼런스
-(`math-track.md`·`ml-track.md`·`programming-data-track.md`)에는 **그 트랙에서만 다른 것**만 남는다.
+Canonical for every track (math·ml·programming·nlp·cv). Track refs keep only track-specific deltas. Design canon: `tools/viz/DESIGN.md` v3.1 · registration schema: `docs/content-schema.md` §6.2 · review gates: `content-pipeline/references/quality-gates.md`.
 
-- 디자인 정본: `tools/viz/DESIGN.md` (v3.1) — 팔레트·기하·도구 결정의 최종 근거
-- 규범 정의: `docs/content-schema.md` §6.2 — `index.json` 등록 형식
-- 검수 게이트: `content-pipeline/references/quality-gates.md` 15-1·15-4
+## 1. Design-first — answer before building
 
-> **이 문서가 트랙 중립인 이유.** 2026-07-27까지 시각자료 표준이 `math-track §4~§5`에 들어 있었고
-> ml·programming이 그것을 "상속한다"고 선언하는 구조였다. 그래서 (1) 수학과 무관한 트랙이 수학
-> 문서를 읽어야 했고 (2) nlp·cv처럼 트랙 레퍼런스가 없는 과목은 표준에 **닿을 경로가 아예 없었다**.
-> 시각자료 규율은 과목이 아니라 매체의 문제이므로 공통 문서로 승격했다.
+The sole purpose is that the learner understands the concept; polish is a means. Record in `notes.md` before making anything:
 
-## 목차
+1. **Difficulty scan of the whole section** — one section ≠ one visual. Several if needed, zero if not. Note where and why learners get stuck.
+2. **Representation choice + rationale** (§3 mapping).
+3. **Storyboard** — what appears in what order, which misconception it kills, and after which flow text block it sits.
+4. **Decision after observation** — what can the learner *judge* after seeing this? No answer → decoration → don't build.
 
-- [1. 설계-우선 — 만들기 전에 답할 것](#1-설계-우선--만들기-전에-답할-것)
-- [2. 경로 선택 — 무엇으로 그리는가 (v3.1 핵심)](#2-경로-선택--무엇으로-그리는가-v31-핵심)
-- [3. 표현 유형 → 형태 매핑 (공통 + 트랙별)](#3-표현-유형--형태-매핑-공통--트랙별)
-- [4. 디자인 스펙](#4-디자인-스펙)
-- [5. 상태 설계 원칙](#5-상태-설계-원칙)
-- [6. 상태 해설의 문단 분리](#6-상태-해설의-문단-분리)
-- [7. 저작 워크플로](#7-저작-워크플로)
-- [8. 검증·등록·검수 체크](#8-검증등록검수-체크)
-- [9. 레거시 frames → v3.1 이관 기준](#9-레거시-frames--v31-이관-기준)
+`index.json` may hold multiple viz per `bound_section`; built-but-unplaced candidates stay registered (hidden) for re-placement.
 
-## 1. 설계-우선 — 만들기 전에 답할 것
+## 2. Path selection — what draws it (v3.1 core)
 
-시각자료의 유일한 목적은 **학습자가 개념을 명확히 이해하는 것**이다. 화려함·모션·미학은 수단이다.
-이미지를 만들기 전에 `notes.md`에 다음을 남긴다.
+**Output is always one self-contained `visualizations/{viz_id}.html`** (no inline HTML strings). You only choose the drawing tool:
 
-1. **난점 스캔(섹션 전체)** — **한 섹션 = 한 시각자료가 아니다.** 필요하면 여러 개, 필요 없으면 0개.
-   지점마다 "학습자가 어디서·왜 막히는가"를 적는다.
-2. **표현 선택 + 근거** — 그 난점을 푸는 가장 명확한 표현이 무엇이고 왜인가(§3 매핑).
-3. **스토리보드** — 무엇을 어떤 순서로 보여주고 어떤 오해를 없애는가. flow의 **어느 text 블록 뒤**에
-   놓을지까지 정한다.
-4. **관찰 뒤의 결정** — 학습자가 이걸 보고 **무엇을 판단할 수 있는가**. 여기에 답 못 하면 장식이므로
-   제작하지 않는다(DESIGN §7).
-
-**섹션당 다중 시각자료**: `index.json`은 한 `bound_section`에 여러 viz를 담을 수 있다. 만들되 배치하지
-않은 후보는 `index.json`에 남겨 숨김으로 두어 재배치 여지를 남긴다.
-
-## 2. 경로 선택 — 무엇으로 그리는가 (v3.1 핵심)
-
-**출력은 어느 경로든 `visualizations/{viz_id}.html` 자체완결 파일 하나다.** 고르는 것은 "그리는 도구"뿐이다.
-
-| 경로 | 쓰는 때 | 도구 | 커밋물 |
+| Path | When | Tool | Commit |
 |---|---|---|---|
-| **A. 직접 저작** | 박스&화살표·영수증·행렬 격자·터미널/diff 프레임·상태 비교·조작형 — **자유 배치가 본질** | `tools/viz/template2d.html` 복사 | `.html` |
-| **B. 계산형 생성** | 좌표만 계산하면 되는 단순 도형(수식 단계·손계산 스텝) | `tools/viz/svgkit.py` | `src/{viz_id}.py` + `.html` |
-| **C. 플롯 생성** | **막대·축·눈금·곡선·산점·등고선·분포·회귀선·히트맵** | **`tools/viz/mplsvg.py`** | `src/{viz_id}.py` + `.html` |
-| **3D** | 곡면·공간·기하 | `tools/viz/plotly3d.py` | `.html` (자동 회전) |
+| **A. Direct** | box-and-arrow, receipts, matrix grids, terminal/diff frames, state comparisons, interactive — free layout is the essence | copy `tools/viz/template2d.html` | `.html` |
+| **B. Computed** | simple shapes where only coordinates need computing | `tools/viz/svgkit.py` | `src/{viz_id}.py` + `.html` |
+| **C. Plot** | **bars, axes, ticks, curves, scatter, contours, distributions, regression lines, heatmaps** | **`tools/viz/mplsvg.py`** | `src/{viz_id}.py` + `.html` |
+| **3D** | surfaces, spaces | `tools/viz/plotly3d.py` | `.html` (auto-rotate) |
 
-**경로 C를 쓰는 이유.** 축 정렬·눈금 간격·라벨 겹침 회피를 손좌표로 재발명하면 반드시 품질이 무너진다
-(실제로 v3 이관 파일럿에서 축 없는 막대·라벨 겹침으로 이관 전보다 나빠졌다). matplotlib이 그리고
-`mplsvg`가 **SVG로 뽑아 팔레트를 `--viz-*` 토큰으로 치환**하므로, HTML 자산의 성질(토큰 반응·벡터·
-텍스트 접근성·diff·재렌더 불요)은 하나도 잃지 않는다.
+Why path C: hand-reinventing axis alignment/tick spacing/label collision always degrades quality (v3 pilot regressed: axis-less bars, overlapping labels). matplotlib draws; `mplsvg` exports SVG with palette swapped to `--viz-*` tokens — nothing of the HTML asset's nature (token-reactive, vector, accessible text, diffable) is lost.
 
-- **금지 대상은 matplotlib이 아니라 webp `frames` 산출이다.** `type:"frames"`는 동결 레거시로 신규 등록
-  하지 않는다(렌더러는 유지). `vizstyle.py`·Manim은 레거시 재렌더 전용.
-- **경로 C 규율** — 색은 `mplsvg.P.*` 상수만(매핑에 없는 색이 남으면 **생성이 실패**한다). 다상태는
-  `states=[...]`로 넘기면 step 버튼(`aria-pressed`)이 자동 생성된다. **재실행 시 동일 출력**이어야 한다.
-- **A와 C를 한 자산에서 섞지 않는다.** 플롯 위 주석·화살표는 matplotlib `annotate`로 그린다 —
-  좌표계가 둘로 갈리면 반응형에서 어긋난다.
+- **The ban targets webp `frames` output, not matplotlib.** `type:"frames"` is frozen legacy — no new registrations (renderer stays). `vizstyle.py`/Manim are legacy re-render only.
+- Path C rules: colors only via `mplsvg.P.*` constants (unmapped colors **fail generation**); multi-state via `states=[...]` (auto step buttons with `aria-pressed`); re-running must reproduce identical output.
+- **Never mix A and C in one asset** — annotate plots with matplotlib `annotate`; two coordinate systems diverge responsively.
 
-**경로 C의 흔한 실패 모드 세 가지**(파일럿에서 실제로 걸린 것):
+Path C real failure modes: (1) **default matplotlib colors sneak in** via color-less calls (`marker="o"` → `#1f77b4`) and fail generation — specify every color as `P.*`; (2) **per-state `viewBox` drift** — `bbox_inches="tight"` crops to ink, so state-varying titles/outside-axes annotations shake the canvas; keep annotations inside axes limits, no per-state `title`, and check `grep -o 'viewBox="[^"]*"' {id}.html | sort -u` is one line; (3) **axis scale crushing the learning point** (wide ranges flatten dips) — consider log/split axes and record the rationale in notes.md.
 
-1. **matplotlib 기본색이 몰래 들어온다** — `ax.plot(..., marker="o")`처럼 색을 명시하지 않은 호출은
-   기본 사이클 색(`#1f77b4`)을 물고 들어와 **생성이 실패**한다. 선·마커·채움·텍스트 **모든 색 인자를
-   `P.*`로 명시**한다. 실패 메시지에 남은 hex가 그대로 찍히므로 그걸로 추적한다.
-2. **상태마다 `viewBox`가 달라진다** — `bbox_inches="tight"`가 잉크 경계로 크롭하므로, 상태별로
-   제목·축 밖 주석을 다르게 두면 캔버스 크기가 흔들려 §4의 "모든 상태 동일 `viewBox`" 규율을 깬다.
-   **주석은 전부 axes limits 안에 두고, 상태별 `title`을 쓰지 않는다**(제목은 HTML `h1`이 담당).
-   저작 후 `grep -o 'viewBox="[^"]*"' {viz_id}.html | sort -u`가 **한 줄**인지 확인한다.
-3. **축 스케일이 학습 포인트를 뭉갠다** — 값 범위가 넓으면(예: 0.02~1.85) 선형 축에서 저점·굴곡이
-   화면 높이 몇 %로 사라진다. 로그 눈금·구간 분할을 검토하고, 바꿨으면 `notes.md`에 근거를 남긴다(§9).
+## 3. Representation mapping (common + per track)
 
-## 3. 표현 유형 → 형태 매핑 (공통 + 트랙별)
+Two principles: ① geometric/vector intuition is NOT the default — in AI contexts what matters is usually "how values combine," not "how space bends"; ② magnitude = monochrome shading (rainbow/viridis banned).
 
-**공통 원칙 두 가지.** ① 기하·벡터 직관을 기본값으로 삼지 않는다 — AI 맥락에서 중요한 건 대개
-"공간이 어떻게 휘나"가 아니라 "값이 어떻게 조합되나"다. ② 값의 크기는 **단색조 음영**으로 — 무지개·
-viridis 등 다색 컬러맵 금지.
-
-| 트랙 | 개념 유형 | 표현 | 경로 |
+| Track | Concept type | Representation | Path |
 |---|---|---|---|
-| 공통 | 계산 구조(행렬곱·가중합·집계) | 숫자 격자 + 원소가 채워지는 과정 | A |
-| 공통 | 데이터 흐름·아키텍처·파이프라인 | 박스-화살표 다이어그램 | A |
-| 공통 | 분포·산점·오차·학습곡선 | 히스토그램·산점도·곡선 | **C** |
-| 공통 | 3D 곡면·공간 | 자동 회전 표면 | 3D |
-| math | 텐서의 shape·축 | 실제 값이 든 2D/2.5D 숫자 블록(추상 화살표 아님) | A |
-| math | 기하 변환(각도·거리·방향) | 벡터·평면·각도 호 — **정말 최선일 때만** | A |
-| ml | 결정경계·임곗값 스캔 | 경계선 + 지표 동기 변화 | C(+A 주석) |
-| ml | 혼동행렬·중요도 | 숫자 격자 / 정렬 막대 | A / **C** |
-| programming | 터미널·로그·traceback | 고정폭 텍스트 프레임 + 읽기 순서 강조 | A |
-| programming | diff·커밋 그래프 | 2열 diff·그래프 다이어그램 | A |
-| programming | DataFrame·SQL 결과·JOIN | 숫자 격자(두 표 → 결과 표 상태 전환) | A |
-| nlp | 토큰화·부분단어 분해 | 문자열이 토큰 칸으로 쪼개지는 격자 | A |
-| nlp | 어텐션 가중치 | 토큰×토큰 히트맵(단색조) | **C** |
-| nlp | 임베딩 근접도 | 산점 + 이웃 강조 | **C** |
-| cv | 이미지 텐서 shape·채널 | 채널별 숫자 블록 스택 | A |
-| cv | 컨볼루션·풀링 | 커널이 미끄러지며 값이 채워지는 격자(상태) | A |
-| cv | 증강 전후·IoU | 격자 비교 / 박스 겹침 | A |
+| common | computation structure (matmul, weighted sum, aggregation) | number grid + cells filling in | A |
+| common | data flow / architecture / pipeline | box-arrow diagram | A |
+| common | distribution / scatter / error / learning curve | histogram·scatter·curve | **C** |
+| common | 3D surface/space | auto-rotating surface | 3D |
+| math | tensor shape/axes | real values in 2D/2.5D number blocks (not abstract arrows) | A |
+| math | geometric transforms (angle/distance/direction) | vectors/planes/arcs — **only when truly best** | A |
+| ml | decision boundary / threshold scan | boundary + synced metrics | C(+A annotations) |
+| ml | confusion matrix / importances | number grid / sorted bars | A / **C** |
+| programming | terminal·log·traceback | monospace text frame + reading-order emphasis | A |
+| programming | diff / commit graph | 2-column diff · graph diagram | A |
+| programming | DataFrame·SQL results·JOIN | number grid (two tables → result, states) | A |
+| nlp | tokenization / subwords | string splitting into token boxes | A |
+| nlp | attention weights | token×token heatmap (monochrome) | **C** |
+| nlp | embedding proximity | scatter + highlighted neighbors | **C** |
+| cv | image tensor shape/channels | stacked per-channel number blocks | A |
+| cv | convolution/pooling | kernel sliding, values filling (states) | A |
+| cv | augmentation before/after · IoU | grid comparison / box overlap | A |
 
-트랙 레퍼런스에 더 구체적인 매핑이 있으면 그쪽이 우선한다(이 표는 기본값이다).
+Track refs override this table where more specific.
 
-## 4. 디자인 스펙
+## 4. Design spec
 
-정본은 `tools/viz/DESIGN.md` §2·§3. 저작 시 반드시 지키는 것:
+Canon: `tools/viz/DESIGN.md` §2·§3. Hard requirements:
 
-- **자산 안 텍스트는 한국어**(2026-07-28 전환 — 구 "영문 전용" 규율 폐기) — 라벨·범례·버튼·
-  readout을 본문과 같은 언어로 읽게 한다. 전문 용어는 `정밀도(precision)`처럼 **영문 병기**.
-  라벨은 여전히 짧게(구 단위), 긴 해설은 `visual.body_md`의 몫이다.
-  **영어 원문은 숨겨서 보존**한다(글로벌 버전용, 폐기 아님) —
-  파이썬 생성은 `from fonts import L` → `L("손실", "loss")`(기본 ko, `VIZ_LANG=en`이면 영어 재생성),
-  손저작 HTML은 `<text data-en="w small">기울기 작음</text>`,
-  상태 라벨·alt는 `index.json`의 `label_en`·`alt_en`.
-  matplotlib 계열은 첫 줄에서 `use_korean_font()`(vizstyle·mplsvg는 자동 호출) — 글자 폭을 재서
-  배치를 정하므로 한글 글리프 폰트가 없으면 라벨이 겹치거나 □로 나온다.
-- **수식은 MathML**(`<math>`) — 이미지도 LaTeX 문자열도 유니코드 근사도 아니다. 긴 유도는 본문 몫이고,
-  자산 안 수식은 **그림의 라벨**이다.
-- **색은 토큰만** — `:root`의 `--viz-*`만 사용, `:root` 밖 인라인 hex 금지(게이트가 잡는다).
-  의미=색 고정(train=primary, test=yellow, 사기=magenta, 정상=teal, 결과·주목=accent).
-  단 **선(line) 계열에서 test/validation은 yellow 대신 `--viz-orange`**를 쓴다 — yellow는 백지 대비가
-  낮아 주 계열 선에 부적합하다(tokens.css 정의상 '보조'). yellow는 막대·영역 채움에만.
-- **각진 형태** — 버튼·칩 3px, 패널 4px, SVG `rx`≤3. pill·타원 금지(데이터 점 제외).
-- **강조 위계** — 무대(격자·축)는 faint로 물러나고, 개념은 primary, **결과·주목은 accent 한 곳만**.
-- **가운데 정렬 + 상태 간 동일 `viewBox`** — 버튼을 눌러도 그림이 흔들리면 안 된다(레이아웃 점프 즉시 반려).
-- **결정론** — `Math.random`·`Date.now`·`new Date` 금지. 같은 입력이면 언제 열어도 같은 그림.
-- **접근성** — `<svg role="img" aria-label>`, 상태 버튼 `aria-pressed`, 숫자는 `tabular-nums`.
-  SVG 안 글자는 실제 `<text>`(경로로 굽지 않는다).
+- **Text inside assets is Korean** (2026-07-28; old English-only rule dead). Technical terms get English in parentheses (`정밀도(precision)`). Labels stay short; long explanation belongs in `visual.body_md`. **English originals preserved hidden** for a future global version: Python generation via `from fonts import L` → `L("손실", "loss")` (`VIZ_LANG=en` regenerates English); hand-authored HTML via `data-en` attributes; state labels/alt via `label_en`/`alt_en` in index.json. matplotlib paths call `use_korean_font()` (auto in vizstyle/mplsvg) — without Korean glyphs, labels overlap or render as □.
+- **Formulas are MathML** (`<math>`) — not images, not LaTeX strings, not unicode approximations. Long derivations belong to the body; in-asset math is a figure label.
+- **Colors: tokens only** — `--viz-*` in `:root`; inline hex outside `:root` is gate-rejected. Meaning=color fixed (train=primary, test=yellow, fraud=magenta, normal=teal, result/attention=accent). Exception: for **line** series, test/validation uses `--viz-orange` (yellow is low-contrast on paper; yellow only for bars/fills).
+- **Angular geometry** — buttons/chips 3px, panels 4px, SVG `rx`≤3; no pills/ellipses (data points exempt).
+- **Emphasis hierarchy** — stage (grid/axes) recedes faint; concept = primary; **result/attention = accent in one place only**.
+- **Centered + identical `viewBox` across states** — layout jump on button press is an instant rejection.
+- **Determinism** — no `Math.random`/`Date.now`/`new Date`.
+- **Accessibility** — `<svg role="img" aria-label>`, state buttons `aria-pressed`, `tabular-nums`; SVG text is real `<text>`, not paths.
+- Sandbox: iframe `sandbox="allow-scripts"` only (no `allow-same-origin`); **no external network/CDN** — everything inline.
 
-## 5. 상태 설계 원칙
+## 5. State design
 
-- **상태 버튼을 두는 기준**: 비교·전환·겹침이 학습 포인트일 때만. 정적 그림으로 충분하면 상태 1개(버튼 없음).
-- **2~4개 권장** — 5개 이상 필요하면 개념을 쪼개거나 자료를 나눌 신호다.
-- **임의 순서로 점프·복귀 가능해야 한다.** 하나의 긴 GIF·자동재생 시퀀스로 묶으면 하드 반려.
-- 전환의 "움직임" 자체가 직관을 줄 때만 CSS 트랜지션(150~250ms). `prefers-reduced-motion`에서 전환만
-  끄되 **상태 자체는 항상 도달 가능**해야 한다.
-- 각 상태에 `label`(짧고 상태를 명확히 말하는 구)과 한 줄 story를 저작한다.
-- **다음 상태의 답을 미리 보여주지 않는다.** `opacity`로 흐리게 두면 읽혀버린다 — `visibility:hidden`으로
-  완전히 감춘다(파일럿에서 실제로 잡힌 결함).
+- Buttons only when comparison/transition/overlay IS the learning point; otherwise one state, no buttons.
+- 2–4 states recommended; needing 5+ signals a split.
+- **Arbitrary jump and return required.** One long GIF/autoplay sequence = hard rejection.
+- CSS transitions (150–250ms) only when motion itself carries intuition; `prefers-reduced-motion` disables transitions but every state stays reachable.
+- Each state gets a short `label` + one-line story.
+- **Never pre-show the next state's answer** — `opacity` still reads; use `visibility:hidden` (real pilot defect).
+- Continuous controls (sliders/free input): banned in math·programming·nlp·cv (discretize to finite states); **ML only**, and only when continuous cause-effect is the learning point. Determinism holds regardless.
 
-**연속 조작(슬라이더·자유 입력)의 트랙별 차이** — math·programming·nlp·cv는 **금지**(유한 상태로
-이산화). ml만 허용하되 **연속적 조작-반응이 학습 포인트 그 자체일 때만**(threshold ↔ 혼동행렬 동기
-변화 등). 어느 경우든 결정론은 유지된다(같은 값 → 같은 화면).
+## 6. State commentary — one paragraph per state
 
-## 6. 상태 해설의 문단 분리
+For multi-state assets, `visual.body_md` = intro paragraph (axes, colors, what's compared) then **one paragraph per state**, led by `**[label]**` at paragraph start (label matches the button text verbatim). Mid-sentence references (`반면 **[Scaled]** 상태에서는`) don't split paragraphs. No state commentary inside the intro. **One viz = one visual block** — wanting per-state placement means the viz should be split.
 
-상태가 2개 이상인 자료의 `visual.body_md`는 **상태 하나당 한 문단**으로 쓴다. 여러 상태 설명이 한 문단에
-붙어 있으면 지금 보는 상태의 해설이 어디서 시작해 끝나는지 학습자가 짚을 수 없다.
+## 7. Workflow
 
-```
-{도입 문단 — 축·색·무엇을 비교하는지}
-
-**[상태 A 라벨]** {그 상태에서 화면이 어떻게 보이는지 + 왜 그런지}
-
-**[상태 B 라벨]** {…}
-
-**[상태 C 라벨]** {… + 상태들을 관통하는 마무리는 마지막 문단에}
-```
-
-- `**[라벨]**`은 반드시 문단 첫머리에(앞에 `\n\n`). 라벨은 자산 버튼의 `label`과 **글자 그대로 일치**시킨다.
-- 문장 중간의 상태 **참조**(`반면 **[Scaled]** 상태에서는`)나 나열은 문단을 쪼개지 않는다.
-- 도입 문단에 상태 해설을 섞지 않는다.
-- **한 viz는 visual 블록 하나로만 배치한다.** 상태별로 배치를 나누고 싶으면 그것은 viz를 쪼갤 신호다.
-
-## 7. 저작 워크플로
-
-**0단계 — 경로부터 고른다(§2).** 플롯이면 C, 자유 배치 도식이면 A.
+**Step 0 — choose the path (§2).**
 
 ```bash
-# 경로 A — 템플릿 복사 후 SVG 저작
-cp tools/viz/template2d.html _workspace/content/{track}/{slug}/visualizations/{viz_id}.html
-
-# 경로 B·C — 소스를 실행해 .html 생성(소스 .py도 함께 커밋)
-tools/viz/.venv/bin/python _workspace/content/{track}/{slug}/visualizations/src/{viz_id}.py
+cp tools/viz/template2d.html _workspace/content/{track}/{slug}/visualizations/{viz_id}.html   # path A
+tools/viz/.venv/bin/python _workspace/content/{track}/{slug}/visualizations/src/{viz_id}.py   # paths B·C
 ```
 
-**경로 C 최소 골격** — `states`는 `(state_id, 버튼 라벨, aria 라벨, draw_fn)` 4튜플이고, `draw_fn`은
-`(ax, state)`를 받는다. `note`는 **HTML 원문**으로 들어가므로 MathML을 넣는 자리다.
+Path C minimal skeleton — `states` = 4-tuples `(state_id, button label, aria label, draw_fn)`; `draw_fn(ax, state)`; `note` is raw HTML (MathML goes here):
 
 ```python
-import os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                "..", "..", "..", "..", "..", "..", "tools", "viz"))
-from mplsvg import P, write2d_mpl, L       # P.* = 토큰으로 치환될 팔레트 상수, L = 언어 라벨
-
+from mplsvg import P, write2d_mpl, L
 def draw_a(ax, state):
-    ax.plot(xs, ys, color=P.PRIMARY, linewidth=2.4)   # 색은 반드시 명시
-    ax.set_ylabel(L("손실", "loss"), fontsize=10, color=P.MUTED)   # L = 한국어 기본·영어 보존
-
-write2d_mpl(OUT, title="…", purpose="한 문장 목적",
-            kicker="section kicker", h1="제목",
-            states=[("curves", L("두 곡선","both curves"), "aria 서술…", draw_a)],
-            legend=[(L("훈련","train"), "var(--viz-primary)")],
-            readout=[(L("최적 차수","best degree"), "6")],
-            note='<math display="inline">…</math> &#8212; 한 줄 해설',
-            math=MATH, math_js=MATH_JS, w=7.0, h=3.3, seed="n/a")
+    ax.plot(xs, ys, color=P.PRIMARY, linewidth=2.4)          # every color explicit
+    ax.set_ylabel(L("손실", "loss"), fontsize=10, color=P.MUTED)
+write2d_mpl(OUT, title="…", purpose="one-sentence purpose", kicker="…", h1="제목",
+            states=[("curves", L("두 곡선","both curves"), "aria …", draw_a)],
+            legend=[(L("훈련","train"), "var(--viz-primary)")], readout=[(L("최적 차수","best degree"), "6")],
+            note='<math display="inline">…</math> — one-line note', math=MATH, math_js=MATH_JS,
+            w=7.0, h=3.3, seed="n/a")
 ```
 
-1. **그리기** — 하나의 `<svg viewBox>` 안에(경로 A는 JS로 상태 갱신, 경로 C는 `states=[...]`).
-2. **숫자가 있으면 수학 선언** — 계산을 **순수 함수**로 `<script id="viz-math-js">`에 분리하고
-   (전역 `VIZMATH` + `module.exports`), `<script type="application/json" id="viz-math">`에 `fixture`와
-   `claims[]`를 선언한다. 각 claim은 `js`(자산 함수 호출)와 `ref`(sympy 식)를 갖는다.
-   - **`ref`는 JS를 옮겨 적는 것이 아니라 정의로부터 독립 재유도한다.** 아니면 같은 실수를 두 번 하는
-     것이라 교차검증이 무의미해진다 — 검수의 핵심 항목.
-   - 계산 결과가 없는 순수 도식은 `{"kind":"diagram","fixture":{},"claims":[]}`.
-3. **수학 검증** — `python3 tools/viz/mathcheck.py <경로>` exit 0 필수.
-4. **등록·동기화** — `index.json`에 `type:"interactive"` + `asset` + `sandbox`(§6.2) → `python3
-   scripts/sync-viz-assets.py`. 프론트엔드 변경 없음(`VisualizationFrame`이 처리).
-5. **눈으로 확인** — 상태 버튼을 모두 눌러 콘솔 에러 0·레이아웃 점프 없음·MathML 조판 정상·
-   다음 상태 답 노출 없음. 자동 검사가 못 잡는 결함은 여기서만 걸린다.
-
-`index.json` 등록 형식:
+1. Draw inside one `<svg viewBox>` (path A: JS state updates; path C: `states=[...]`).
+2. **If numbers appear on screen, declare math**: pure functions in `<script id="viz-math-js">` (global `VIZMATH` + `module.exports`) and `<script type="application/json" id="viz-math">` with `fixture` + `claims[]`, each claim having `js` (calls the asset function) and `ref` (sympy). **`ref` must be re-derived from the definition, not transcribed from the JS** — otherwise the cross-check is meaningless. Pure diagrams: `{"kind":"diagram","fixture":{},"claims":[]}`.
+3. `python3 tools/viz/mathcheck.py <path>` exit 0 — hard gate.
+4. Register in `index.json` and run `python3 scripts/sync-viz-assets.py`:
 
 ```json
-{ "id": "{viz_id}", "title": "{한국어 제목}", "type": "interactive",
+{ "id": "{viz_id}", "title": "{Korean title}", "type": "interactive",
   "bound_section": "{section_id}", "asset": "{viz_id}.html",
   "sandbox": { "iframe_attrs": "allow-scripts",
     "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
     "max_height_px": 600 } }
 ```
 
-## 8. 검증·등록·검수 체크
+5. **Eyeball it**: click every state — 0 console errors, no layout jump, MathML renders, no next-state answer leaks. Only human eyes catch these.
 
-- [ ] `notes.md`에 설계-우선 4항목(§1) — 특히 "관찰 뒤 어떤 결정"
-- [ ] **경로 선택이 맞는가(§2)** — 플롯을 손좌표 SVG로 그렸으면 반려(경로 C로), 자유 배치 도식을
-      matplotlib으로 억지 배치해도 반려(경로 A로)
-- [ ] 라벨이 한국어(전문 용어는 영문 병기) · 영어 원문이 `L()`/`data-en`/`*_en`에 보존 · 인라인 hex 0 · 외부 `http(s)://` 참조 0
-- [ ] 모든 상태 동일 `viewBox` · 레이아웃 점프 없음 · 다음 상태 답 미노출
-- [ ] `aria-label`/`aria-pressed` · 결정론(`Math.random`·`Date.now` 0)
-- [ ] **`mathcheck` exit 0** — `ref`가 JS 전사가 아닌 정의 재유도인지 육안 확인
-- [ ] 생성 경로(B·C)는 `src/{viz_id}.py` **재실행 결과가 커밋된 `.html`과 동일**
-- [ ] `body_md`가 상태당 한 문단(§6) · 라벨이 버튼과 글자 그대로 일치
-- [ ] 본문 해설의 수치와 자산 수치 일치
+## 8. Verification & review checklist
 
-## 9. 레거시 frames → v3.1 이관 기준
+- [ ] notes.md has the four design-first items (§1), especially "decision after observation"
+- [ ] Path is right (§2) — hand-coordinate SVG plot → reject to C; matplotlib-forced free diagram → reject to A
+- [ ] Korean labels (terms with English gloss) · English preserved in `L()`/`data-en`/`*_en` · 0 inline hex · 0 external `http(s)://`
+- [ ] Identical `viewBox` across states · no layout jump · no next-answer leak
+- [ ] `aria-label`/`aria-pressed` · determinism (0 `Math.random`/`Date.now`)
+- [ ] `mathcheck` exit 0 — and `ref` visually confirmed as re-derivation, not transcription
+- [ ] Paths B·C: re-running `src/{viz_id}.py` reproduces the committed `.html` byte-identical
+- [ ] `body_md` one paragraph per state (§6), labels verbatim-match buttons
+- [ ] Numbers in body commentary match asset numbers
+- [ ] `sandbox.max_height_px` holds the measured render height (it is a FIXED height — under-declaring clips silently; measure narrow and wide widths with all states clicked)
 
-`type:"frames"`(webp) 자산은 **절 단위로** 이관한다(일괄 변환 없음 — DESIGN §9). 그 절을 개정·재저작할 때
-묶인 자산을 함께 옮긴다. 이관할 때 무엇을 보존하고 무엇을 다시 볼지는 다음으로 가른다.
+## 9. Legacy frames → v3.1 migration
 
-| | 대상 |
-|---|---|
-| **보존한다** | 데이터(fixture 값·seed) · 상태 구성과 개수 · 학습 의도(무엇을 비교·관찰시키는가) |
-| **다시 본다** | 축 스케일·눈금 · 색 배정(v3.1 의미색) · 주석·라벨 배치 · 캔버스 비율 |
-
-- 원본의 표현이 학습 포인트를 뭉개고 있으면(축 스케일이 굴곡을 뭉갬, 라벨 겹침 등) **고치는 것이 맞다** —
-  이관은 복사가 아니라 재저작이다. 단 **데이터를 바꾸지 말고**, 표현을 바꾼 근거를 `notes.md`에 남긴다.
-- 상태를 늘리거나 줄이는 것은 이관 범위가 아니다 — 필요하다면 별도 개정으로 다루고 검수를 받는다.
-- **레거시 소스를 지우지 않는다.** `src/{viz_id}.py`는 `src/{viz_id}.v2-frames.py.bak`으로 복사해 남기고,
-  `frames/{viz_id}/*.webp`도 그대로 둔 채 `index.json` 참조만 새 `.html`로 교체한다(리뷰 이력 보존).
-- 이관 후 `python3 scripts/sync-viz-assets.py`로 프론트 미러를 갱신하고, 화면 반영이 필요하면
-  backend 재시드(`cd backend && .venv/bin/python scripts/seed.py`)까지 수행한다.
+Migrate `type:"frames"` (webp) assets **per section**, when that section is being revised (no bulk conversion). Preserve: data (fixture values, seed), state set/count, learning intent. Re-examine: axis scales/ticks, color assignment (v3.1 semantic colors), annotation/label placement, canvas ratio. If the old representation crushed the learning point, fixing it is correct — migration is re-authoring, not copying; never change the data, and record representation changes in notes.md. Adding/removing states is out of migration scope (separate revision + review). **Never delete legacy sources**: copy `src/{id}.py` → `src/{id}.v2-frames.py.bak`, keep `frames/*.webp`, swap only the `index.json` reference. Afterwards run `python3 scripts/sync-viz-assets.py`; for on-screen effect also reseed backend (`cd backend && .venv/bin/python scripts/seed.py`).

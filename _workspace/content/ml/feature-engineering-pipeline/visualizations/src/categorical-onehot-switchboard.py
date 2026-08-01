@@ -6,6 +6,7 @@
 표현: [admin, service, tech] 순서가 고정된 전구판에서 상태마다 한 열만 채운 원(on)을,
       나머지는 빈 원(off)으로 두고 결과 벡터를 함께 보인다.
 출처: feature-engineering-pipeline / categorical-encoding 섹션.
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 from pathlib import Path
 import sys
@@ -16,6 +17,9 @@ matplotlib.use("Agg")
 from matplotlib.patches import Rectangle, Circle  # noqa: E402
 import tableframe as T  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
+
 VIZ_ID = "categorical-onehot-switchboard"
 OUT = Path(__file__).resolve().parent.parent / "frames" / VIZ_ID
 COLS = ["admin", "service", "tech"]
@@ -23,7 +27,8 @@ COLS = ["admin", "service", "tech"]
 
 def render(state):
     fig, ax = T.canvas()
-    T.title(ax, "one-hot switchboard : exactly one column is lit")
+    T.title(ax, L("one-hot 스위치판 : 정확히 한 열만 켜집니다",
+                  "one-hot switchboard : exactly one column is lit"))
     on_idx = COLS.index(state)
     vec = [1 if i == on_idx else 0 for i in range(3)]
 
@@ -31,7 +36,7 @@ def render(state):
     bx, by, bw, bh = 14, 40, 72, 34
     ax.add_patch(Rectangle((bx, by), bw, bh, facecolor=T.CANVAS, edgecolor=T.INK,
                            linewidth=2.6, zorder=2, joinstyle="miter"))
-    ax.text(bx + bw / 2, by + bh + 3.2, "fixed column order",
+    ax.text(bx + bw / 2, by + bh + 3.2, L("열 순서 고정", "fixed column order"),
             ha="center", va="center", fontsize=12.5, color=T.MUTED,
             fontfamily=T.MONO, zorder=4)
 
@@ -53,13 +58,14 @@ def render(state):
                             facecolor=T.PRIMARY if on else T.CANVAS,
                             edgecolor=T.PRIMARY if on else T.FAINT,
                             linewidth=3.0 if on else 2.2, zorder=3))
-        ax.text(cx, by + 5.0, "on" if on else "off", ha="center", va="center",
+        ax.text(cx, by + 5.0, L("켜짐", "on") if on else L("꺼짐", "off"),
+                ha="center", va="center",
                 fontsize=12.5, color=T.PRIMARY if on else T.FAINT,
                 fontfamily=T.MONO, fontweight="bold", zorder=4)
 
     # result vector
     vy = 20
-    ax.text(24, vy + 3.5, "vector", ha="right", va="center", fontsize=14,
+    ax.text(24, vy + 3.5, L("벡터", "vector"), ha="right", va="center", fontsize=14,
             color=T.MUTED, fontfamily=T.SANS, fontweight="bold", zorder=4)
     vx0 = 30
     cw = 12
@@ -76,7 +82,7 @@ def render(state):
         ax.text(cx0 + (cw - 2) / 2, vy + 3.5, str(v), ha="center", va="center",
                 fontsize=17, color=T.PRIMARY if on else T.INK, fontfamily=T.MONO,
                 fontweight="bold", zorder=4)
-    ax.text(vx0 + 3 * cw - 1.5, vy + 3.5, "]", ha="center", va="center", fontsize=26,
+    ax.text(vx0 + 3 * cw + 0.5, vy + 3.5, "]", ha="center", va="center", fontsize=26,
             color=T.INK, fontfamily=T.MONO, zorder=4)
     T.save(fig, OUT, state)
 

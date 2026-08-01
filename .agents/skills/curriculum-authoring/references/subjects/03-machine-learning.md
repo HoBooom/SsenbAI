@@ -1,61 +1,37 @@
-# 과목 가이드 ③: 머신러닝 (subject.v1 — 2026-07-12 확정)
+# Subject Guide ③: Machine Learning (subject.v1)
 
-> 이 과목 레슨 저작 시 필독. 공통 규격은 curriculum-authoring SKILL.md §2a·`docs/content-schema.md` 정본.
+Read before authoring. Common specs: SKILL.md §5 + `docs/content-schema.md`. Track standard: `ml-track.md` (v2 — note its single-variant override for `ml.*` lessons).
 
-## 1. 과목 목표·독자
+## Goal & reader
+Understanding "learning as a problem" + internalizing the practitioner workflow (preprocess→train→evaluate→improve). **Home turf of diagnostic judgment items** — the strategy doc's flagship example (train 98% / val 61%) belongs here. Personas A/B's core gap.
 
-"학습이라는 문제"의 이해 + 현업 ML 워크플로(전처리→학습→평가→개선)의 체화. **진단·판단 문제의 본진** — 전략 문서의 대표 진단 예시(train 98%/val 61%)가 이 과목 소관. 페르소나 A(취준)·B(GPT 독학)의 핵심 격차가 여기서 드러난다.
+## Stack profile
+- Practice: `sklearn` (primary) + `xgboost`.
+- Principle cells (owned): **gradient-descent step · loss computation (numpy)**. Tree families: no scratch — "read the split logic" cells instead.
+- Tabs: **banned** — principle vs practice cells have different goals (no cell-level 1:1). **Reproducing sklearn in numpy = rejection.**
+- Execution fully STATIC.
 
-## 2. 스택 프로파일
+## Cells
+Standard rhythm: concept (principle) → principle cell (numpy one step) → concept (practice uses libraries) → practice cell (sklearn) → practice cell (pipeline).
+Representative: `ColumnTransformer`+`Pipeline` assembly · **train_test_split → fit → transform ordering** ("fit preprocessing on train only" — the invariant IS the problem) · CV setup · XGBoost params + early stopping (eval_set = val) · GD update assembly (`w -= lr * grad`).
 
-| 항목 | 값 |
-|------|-----|
-| 실무 스택 | `sklearn`(주) + `xgboost` |
-| 원리 셀(소유) | **경사하강 한 스텝·손실 계산(③ 소유, numpy)**. 트리 계열은 스크래치 금지 — "분기 로직 읽기" 셀로 대체 |
-| 탭 병기 | **금지** — 원리 셀(왜 되는지)과 실무 셀(현업 도구)은 학습 목표가 달라 셀 단위 1:1이 성립하지 않음. **sklearn을 numpy로 재현하는 저작 금지(반려)** |
-| 실행 계층 | 전면 STATIC |
+## Outputs
+Metrics = **measured, seed-fixed, reproduction command required** (plausible invented numbers rejected) · confusion matrix = table · feature importance = numbers. Realistic-range gate applies.
 
-## 3. 셀 구성 표준 + 대표 셀
+## Distractor veins (medium) — richest in the program
+Scaler fit **before** split (leakage) · early stopping / tuning on test · accuracy on imbalanced data · `fit_transform` on test. Practice mistakes ARE the distractors — reuse the same veins for error cells (fix it) and items (spot it). **Leakage in an answer block = critical rejection.**
 
-순차 배치 확정. 표준 흐름: 개념(경사하강) → 원리 셀(numpy 한 스텝 조립) → 개념(현업은 라이브러리로) → 실무 셀(sklearn) → 실무 셀(파이프라인).
+## Assessment points
+`next_prompt_choice`: the flagship train-98/val-61 scenario. `data_eval_judgment`: leakage, metric choice under imbalance, random split on time series. `ai_code_verification`: flaws in GPT training code. Expect this subject's tags to dominate the diagnostic bank.
 
-대표 셀 예시:
-- `ColumnTransformer`+`Pipeline` 조립(수치 스케일링·범주 인코딩 분기).
-- **train_test_split → fit → transform 순서 재구성** — "전처리 fit은 train에만"이라는 실무 불변식이 문제 그 자체.
-- 교차검증 구성, XGBoost 파라미터 + 조기종료(eval_set은 val으로).
-- 원리 셀: 경사하강 갱신식 조립(`w -= lr * grad`) — easy·medium 2변형 허용(hard 생략 가능, 공통 변형 정책).
+## Production Lens
+**XGBoost credit-scoring/churn pipeline** (strategy-named) — feature pipeline + batch inference. Preview of ⑩; general ops practice belongs to ⑩ (no duplication).
 
-## 4. 출력 규격
+## Graph links
+GD/loss → math (calculus·optimization; multi-view). Evaluation/validation ← referenced by ④⑤⑥.
 
-지표 수치 = **실측 재현 규칙 필수**(시드 고정 실행값 + 재현 스크립트/커맨드 — 그럴듯한 임의 수치 반려), confusion matrix = table, feature importance = chart. 현실 범위 게이트(비현실 정확도 금지) 유지.
+## Rejection causes
+sklearn-in-numpy · tab pairing · unreproducible metrics · leakage in answer blocks (critical) · tree scratch implementations.
 
-## 5. 오답 블록 소재 (medium distractors) — 이 과목이 최고 광맥
-
-- split **전에** scaler를 fit하는 블록 (leakage)
-- test set으로 조기종료·하이퍼파라미터 튜닝하는 블록
-- 불균형 데이터에 accuracy로 평가하는 블록
-- `fit_transform`을 test에 쓰는 블록
-실무 실수가 그대로 distractor가 된다 — 에러 셀(`intentional_error`)과 검증 문항으로도 같은 소재 재활용(셀=고치기, 문항=발견).
-
-## 6. 판단 문제 포인트
-
-- `next_prompt_choice`: **전략 대표 예시 소관** — train 98%/val 61% 상황의 다음 프롬프트.
-- `data_eval_judgment`: leakage 발견, 지표 선택(불균형→precision/recall/F1), split 전략(시계열에 랜덤 split).
-- `ai_code_verification`: GPT의 그럴듯한 학습 코드에서 결함 발견.
-진단 뱅크(MVP Beta 20~30문항)에서 이 과목 태그 비중 최대 예상 — 커버리지 설계 시 참조.
-
-## 7. Production Lens
-
-**XGBoost 신용평가/이탈예측 파이프라인**(전략 명시 예시) — 피처 파이프라인·배치 추론 구조. 이 과목 PL은 ⑩배포·운영의 사례 미리보기이며 일반론 실습은 ⑩ 소관(중복 저작 금지).
-
-## 8. 개념 그래프 연결
-
-경사하강·손실 → 수학(미분·최적화) 참조(멀티뷰 대상: 왼쪽 ML ↔ 오른쪽 수학). 평가·검증 개념 → ④⑤⑥이 역참조.
-
-## 9. 검수 체크(반려 사유)
-
-sklearn의 numpy 재현 · 탭 병기 · 재현 불가능한 지표 수치 · leakage 패턴이 정답 블록에 들어간 경우(치명) · 트리 스크래치 구현.
-
-## 10. 시점
-
-**MVP Beta(2026.08) 범위** — MVP 15개 중 ⑩(학습이라는 문제)·⑪(선형·로지스틱 회귀)·⑫(평가와 검증)·⑬(XGBoost·LightGBM). **주의: 게이트 단언 1(구현 배열) 개정이 이 과목 저작의 선행 조건.**
+## Timing
+MVP Beta (2026.08): ⑩ learning-as-problem · ⑪ linear/logistic · ⑫ evaluation/validation · ⑬ XGBoost/LightGBM.

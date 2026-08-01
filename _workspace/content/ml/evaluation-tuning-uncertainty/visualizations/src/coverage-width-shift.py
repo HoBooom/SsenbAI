@@ -7,14 +7,15 @@
       nominal·wider-alpha·shifted-slice 상태를 전환한다. slice별 표를 제공한다.
 출처: UCI Concrete(archive.ics.uci.edu/dataset/165). 고정 synthetic fixture·split.
 결정론: coverage 0.90/0.95/0.72, width 118/150/118 등 하드코딩. RNG 없음.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 실행: /Users/hobongs/Desktop/SsenbAI/tools/viz/.venv/bin/python coverage-width-shift.py
 """
 from pathlib import Path
 
 from tableframe import (CANVAS, FAINT, INK, MUTED, ORANGE, PRIMARY,
-                        PRIMARY_FILL, Rectangle, canvas, note, save, table,
-                        title)
+                        PRIMARY_FILL, SANS, L, Rectangle, canvas, note, save,
+                        table, title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "coverage-width-shift"
 
@@ -25,17 +26,20 @@ CAL_LO, CAL_HI = 1.0, 8.0
 # 각 상태: halfwidth(data), 점 목록 (x, resid), 표 값
 STATES = {
     "nominal": dict(
-        title="nominal: alpha=0.10, in-range points, coverage ~0.90",
+        title=L("기본 alpha: alpha=0.10, 범위 안의 점, coverage ~0.90",
+                "nominal: alpha=0.10, in-range points, coverage ~0.90"),
         hw=59.0, xr=(1.0, 8.0), n=20, n_out=2,
         cov="0.90", width="118", viol="0",
     ),
     "wider-alpha": dict(
-        title="wider-alpha: alpha=0.05, wider interval, higher coverage",
+        title=L("alpha 확대: alpha=0.05, 더 넓은 구간, 더 높은 coverage",
+                "wider-alpha: alpha=0.05, wider interval, higher coverage"),
         hw=75.0, xr=(1.0, 8.0), n=20, n_out=1,
         cov="0.95", width="150", viol="0",
     ),
     "shifted-slice": dict(
-        title="shifted-slice: inputs outside calibration range, coverage drops",
+        title=L("이동한 slice: 보정 범위 밖의 입력, coverage 하락",
+                "shifted-slice: inputs outside calibration range, coverage drops"),
         hw=59.0, xr=(8.5, 11.5), n=25, n_out=7,
         cov="0.72", width="118", viol="25",
     ),
@@ -84,23 +88,24 @@ def render(state, cfg):
     fig, ax = canvas()
     title(ax, cfg["title"], y=93.0, size=16.5)
     note(ax, 50, 85.5,
-         "ribbon = prediction interval ; blue = covered ; orange = not covered",
+         L("띠 = 예측 구간 · 파랑 = 구간이 덮음 · 주황 = 덮지 못함",
+           "ribbon = prediction interval ; blue = covered ; orange = not covered"),
          color=MUTED, size=12, ha="center")
 
     # 축
     ax.plot([PX0, PX0], [PY0, PY1], color=INK, lw=2.0, zorder=3)
     ax.plot([PX0, PX1], [PY0, PY0], color=INK, lw=2.0, zorder=3)
-    note(ax, (PX0 + PX1) / 2, PY0 - 4.0, "input x", color=MUTED, size=12,
+    note(ax, (PX0 + PX1) / 2, PY0 - 4.0, L("입력 x", "input x"), color=MUTED, size=12,
          ha="center")
     ax.text(PX0 - 3.2, (PY0 + PY1) / 2, "y", ha="center", va="center",
-            fontsize=12, color=MUTED, fontfamily="DejaVu Sans", rotation=0, zorder=3)
+            fontsize=12, color=MUTED, fontfamily=SANS, rotation=0, zorder=3)
 
     # calibration 범위 음영 (x in [1,8])
     ax.add_patch(Rectangle((PX(CAL_LO), PY0), PX(CAL_HI) - PX(CAL_LO), PY1 - PY0,
                            facecolor="#f2f4f7", edgecolor="none", zorder=1))
-    ax.text((PX(CAL_LO) + PX(CAL_HI)) / 2, PY1 - 2.5, "calibration range",
+    ax.text((PX(CAL_LO) + PX(CAL_HI)) / 2, PY1 - 2.5, L("보정 범위", "calibration range"),
             ha="center", va="center", fontsize=11, color=MUTED,
-            fontfamily="DejaVu Sans", zorder=2)
+            fontfamily=SANS, zorder=2)
 
     # ribbon (예측 구간) — 예측선 +/- hw
     hw = cfg["hw"]
@@ -126,11 +131,11 @@ def render(state, cfg):
                    edgecolor=col_e, linewidths=1.8, zorder=5)
 
     # 표
-    header = ["slice", "n", "coverage", "width", "viol"]
+    header = ["slice", "n", "coverage", L("폭", "width"), L("위반", "viol")]
     rows = [
-        ["nominal", "20", "0.90", "118", "0"],
-        ["wider-a", "20", "0.95", "150", "0"],
-        ["shifted", "25", "0.72", "118", "25"],
+        [L("기본", "nominal"), "20", "0.90", "118", "0"],
+        [L("alpha↑", "wider-a"), "20", "0.95", "150", "0"],
+        [L("이동", "shifted"), "25", "0.72", "118", "25"],
     ]
     ridx = {"nominal": 0, "wider-alpha": 1, "shifted-slice": 2}[state]
     hl = (ORANGE_FILL_local(), ORANGE, ORANGE, "bold") if state == "shifted-slice" \
@@ -139,13 +144,14 @@ def render(state, cfg):
     for cc in range(5):
         style[(ridx, cc)] = hl
     table(ax, 60.0, 70.0, header, rows, col_w=[10, 5, 10, 7, 7], row_h=6.4,
-          fs=11, cell_style=style, label="slice coverage / width")
+          fs=11, cell_style=style, label=L("slice별 coverage / 폭", "slice coverage / width"))
 
     note(ax, 62.0, 30.0, "alpha=0.05" if state == "wider-alpha" else "alpha=0.10",
          color=INK, size=12.5, ha="left")
 
     note(ax, 50, 5.0,
-         "coverage can collapse outside the calibration range",
+         L("보정 범위를 벗어나면 coverage가 무너질 수 있습니다",
+           "coverage can collapse outside the calibration range"),
          color=INK, size=14, ha="center")
     save(fig, OUT, state)
 

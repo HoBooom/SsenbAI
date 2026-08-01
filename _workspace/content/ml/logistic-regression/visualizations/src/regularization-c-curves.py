@@ -2,7 +2,7 @@ import sys; from pathlib import Path
 sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 from PIL import Image
 from matplotlib.patches import Rectangle
@@ -66,7 +66,7 @@ def render(state):
                            edgecolor=MUTED, lw=1.6, zorder=6))
     ax.add_patch(Rectangle((bx0, by0), bw * frac, bh, facecolor=PRIMARY_FILL,
                            edgecolor=PRIMARY, lw=2.0, zorder=6))
-    ax.text(bx0, by0 + bh + 0.05, "coef magnitude", ha="left", va="bottom",
+    ax.text(bx0, by0 + bh + 0.05, L("계수 크기", "coef magnitude"), ha="left", va="bottom",
             fontsize=13, color=MUTED)
     ax.text(bx0 + bw + 0.12, by0 + bh / 2, f"$|w|={abs(coef):.2f}$",
             ha="left", va="center", fontsize=15, color=INK, fontweight="bold")
@@ -77,11 +77,13 @@ def render(state):
             ha="right", va="bottom", fontsize=22, color=PRIMARY, fontweight="bold",
             linespacing=1.4)
 
-    ax.set_title("Regularization strength C  -  larger C means steeper curve, larger $|w|$",
+    ax.set_title(L("정규화 강도 C  —  C가 클수록 곡선이 가팔라지고 $|w|$가 커집니다",
+                   "Regularization strength C  -  larger C means steeper curve, larger $|w|$"),
                  fontsize=20, color=INK, fontweight="bold", pad=12)
     fig.subplots_adjust(bottom=0.16)
     fig.text(0.5, 0.035,
-             "Steeper is not automatically better calibrated confidence.",
+             L("가파르다고 해서 확신이 더 잘 보정되는 것은 아닙니다.",
+               "Steeper is not automatically better calibrated confidence."),
              ha="center", va="center", fontsize=14, color=INK)
 
     p_out = OUT / "frames" / VID / f"{state}.webp"

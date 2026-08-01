@@ -1,12 +1,12 @@
 """6.3 V1 · depth-region-mosaic — deeper trees carve space into smaller rectangles.
 Deterministic 2D synthetic set (fixed seed); DecisionTree at depth 1, 3, unlimited.
-Axis-parallel decision regions shaded. Three states. ASCII text only.
+max_depth 는 API 인자이므로 원문 유지.
 """
 import numpy as np
 from sklearn.datasets import make_classification
 from sklearn.tree import DecisionTreeClassifier
 from matplotlib.colors import ListedColormap
-from _dtviz import plot, save, INK, PRIMARY, PRIMARY_FILL, ORANGE, MUTED
+from _dtviz import plot, save, L, INK, PRIMARY, PRIMARY_FILL, ORANGE, MUTED
 
 X, y = make_classification(n_samples=120, n_features=2, n_informative=2, n_redundant=0,
                            n_clusters_per_class=1, flip_y=0.10, class_sep=1.0, random_state=7)
@@ -27,11 +27,13 @@ def _state(depth, sid):
         ax.scatter(pts[:, 0], pts[:, 1], s=55, marker=mk, zorder=3, linewidth=1.4,
                    facecolor=("white" if cls == 0 else PRIMARY),
                    edgecolor=(INK if cls == 0 else PRIMARY))
-    dtxt = "unlimited" if depth is None else f"{depth}"
-    ax.set_title(f"max_depth = {dtxt}   ->   leaves = {m.get_n_leaves()},  nodes = {m.tree_.node_count}",
+    dtxt = L("무제한", "unlimited") if depth is None else f"{depth}"
+    ax.set_title(L("max_depth = %s   →   잎(leaf) %d개,  노드 %d개",
+                   "max_depth = %s   ->   leaves = %d,  nodes = %d")
+                 % (dtxt, m.get_n_leaves(), m.tree_.node_count),
                  fontsize=16, color=INK)
-    ax.set_xlabel("feature 1", fontsize=16, color=INK)
-    ax.set_ylabel("feature 2", fontsize=16, color=INK)
+    ax.set_xlabel(L("특성 1", "feature 1"), fontsize=16, color=INK)
+    ax.set_ylabel(L("특성 2", "feature 2"), fontsize=16, color=INK)
     ax.set_xlim(x_min, x_max)
     ax.set_ylim(y_min, y_max)
     save(fig, "depth-region-mosaic", sid)

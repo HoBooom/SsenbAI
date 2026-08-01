@@ -14,10 +14,14 @@ Numbers measured on this venv (NON-stratified three-way split:
   seed-7 : n=341/114/114  pos=0.592/0.711/0.649
 
 States: seed-42 / seed-1 / seed-7. ORANGE flags a ratio that drifts far from
-the others (seed-7 VAL 0.711). DESIGN.md: angular, high-contrast, ASCII only.
+the others (seed-7 VAL 0.711). DESIGN.md: angular, high-contrast.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en)의 두 번째 인자로 보존하며
+VIZ_LANG=en으로 재실행하면 영어 자산이 나온다.
 Fixed 16x9 canvas -> identical layout across states, only numbers change.
 """
 from pathlib import Path
+
+import sys
 
 import matplotlib
 
@@ -25,7 +29,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L, use_korean_font  # noqa: E402
+
+use_korean_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"
@@ -36,7 +43,7 @@ MUTED = "#787774"; FAINT = "#D3D1CB"
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "split-audit-panel"
 
-LABELS = ["TRAIN", "VAL", "TEST"]
+LABELS = [L("학습", "TRAIN"), L("검증", "VAL"), L("테스트", "TEST")]
 # fixtures: (seed_label, [n...], [pos...], drift_index or None)
 DATA = {
     "seed-42": (r"$seed=42$", [341, 114, 114], [0.633, 0.614, 0.623], None),
@@ -57,7 +64,7 @@ def render(state):
     ax.set_facecolor(CANVAS)
 
     # header
-    ax.text(8.0, 8.35, "SPLIT AUDIT", ha="center", va="center", fontsize=25,
+    ax.text(8.0, 8.35, L("분할 점검", "SPLIT AUDIT"), ha="center", va="center", fontsize=25,
             color=INK, fontweight="bold")
     ax.text(8.0, 7.45, head, ha="center", va="center", fontsize=20,
             color=MUTED, fontweight="bold")
@@ -90,7 +97,7 @@ def render(state):
                 fontsize=27, color=INK, fontweight="bold")
 
         # pos ratio
-        ax.text(cx, CARD_Y + 1.15, "pos ratio =", ha="center", va="center",
+        ax.text(cx, CARD_Y + 1.15, L("양성 비율 =", "pos ratio ="), ha="center", va="center",
                 fontsize=15, color=MUTED, fontweight="bold")
         pr_tc = ORANGE if hot else INK
         ax.text(cx, CARD_Y + 0.55, f"{pos[k]:.3f}", ha="center", va="center",
@@ -104,11 +111,12 @@ def render(state):
                                    linewidth=2.4, zorder=4, joinstyle="miter"))
             ax.text(cx - 0.6, fy, "!", ha="center", va="center",
                     fontsize=17, color=ORANGE, fontweight="bold", zorder=5)
-            ax.text(cx - 0.05, fy, "drift", ha="left", va="center",
+            ax.text(cx - 0.05, fy, L("흔들림", "drift"), ha="left", va="center",
                     fontsize=15, color=ORANGE, fontweight="bold", zorder=5)
 
     # footer note
-    ax.text(8.0, 1.3, r"same $n$  341/114/114  —  watch $pos$ $ratio$ drift",
+    ax.text(8.0, 1.3, L(r"$n$은 같음  341/114/114  —  양성 비율의 흔들림을 보십시오",
+                        r"same $n$  341/114/114  —  watch $pos$ $ratio$ drift"),
             ha="center", va="center", fontsize=16, color=MUTED, fontweight="bold")
 
     ax.set_xlim(0, 16)

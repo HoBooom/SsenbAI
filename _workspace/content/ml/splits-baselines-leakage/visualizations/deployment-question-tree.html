@@ -1,6 +1,7 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
 <!-- purpose: route four deployment scenarios through the question tree (new rows / new entities / future time) to the matching split: random-stratified, group, or time | data: inline fixture | deterministic -->
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Deployment question tree</title><style>
+<!-- lang: 자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 data-en 속성과 JS의 *_en 키로 보존한다 -->
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>배포 질문 트리</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -11,7 +12,7 @@
 font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
 .steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s;white-space:nowrap}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
 .stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
@@ -39,81 +40,89 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .branch.active .leaf text{fill:var(--viz-accent)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Example deployment scenarios">
-  <button data-i="0" aria-pressed="true">Rare defect flags</button>
-  <button data-i="1" aria-pressed="false">Repeat visits per patient</button>
-  <button data-i="2" aria-pressed="false">Brand-new customers</button>
-  <button data-i="3" aria-pressed="false">Same customer, next week</button>
+<div class="steps" role="group" aria-label="배포 상황 예시">
+  <button data-i="0" data-en="Rare defect flags" aria-pressed="true">희귀 불량 표시</button>
+  <button data-i="1" data-en="Repeat visits per patient" aria-pressed="false">환자별 반복 방문</button>
+  <button data-i="2" data-en="Brand-new customers" aria-pressed="false">완전히 새로운 고객</button>
+  <button data-i="3" data-en="Same customer, next week" aria-pressed="false">같은 고객, 다음 주</button>
 </div>
 
 <div class="stage">
   <svg viewBox="0 0 700 210" role="img"
-       aria-label="Decision tree: what does deployment meet? New independent rows lead to random or stratified split, new entities to group split, future time to time split">
+       aria-label="의사결정 트리: 배포는 무엇을 만나는가. 서로 독립인 새 행은 무작위 또는 계층화 분할로, 새로운 대상은 그룹 분할로, 미래 시점은 시간 분할로 이어집니다">
     <g>
       <rect x="230" y="6" width="240" height="38" rx="3" fill="var(--viz-ink)"/>
-      <text x="350" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="var(--viz-paper)">What does deployment meet?</text>
+      <text x="350" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="var(--viz-paper)" data-en="What does deployment meet?">배포는 무엇을 만나나요?</text>
     </g>
     <g class="branch" id="b1">
       <path class="edge" d="M350,44 C270,62 160,58 115,74"/>
       <g class="node">
         <rect x="15" y="76" width="200" height="46" rx="3"/>
-        <text class="q" x="115" y="95" text-anchor="middle">New independent rows</text>
-        <text class="sub" x="115" y="112" text-anchor="middle">rows unrelated to each other</text>
+        <text class="q" x="115" y="95" text-anchor="middle" data-en="New independent rows">서로 독립인 새 행</text>
+        <text class="sub" x="115" y="112" text-anchor="middle" data-en="rows unrelated to each other">행끼리 서로 관련이 없습니다</text>
       </g>
       <line class="edge" x1="115" y1="122" x2="115" y2="158"/>
       <g class="leaf">
         <rect x="25" y="160" width="180" height="42" rx="3"/>
-        <text x="115" y="186" text-anchor="middle">random / stratified</text>
+        <text x="115" y="186" text-anchor="middle" data-en="random / stratified">무작위 / 계층화</text>
       </g>
     </g>
     <g class="branch" id="b2">
       <path class="edge" d="M350,44 L350,74"/>
       <g class="node">
         <rect x="250" y="76" width="200" height="46" rx="3"/>
-        <text class="q" x="350" y="95" text-anchor="middle">New entities</text>
-        <text class="sub" x="350" y="112" text-anchor="middle">same person or device repeats</text>
+        <text class="q" x="350" y="95" text-anchor="middle" data-en="New entities">새로운 대상</text>
+        <text class="sub" x="350" y="112" text-anchor="middle" data-en="same person or device repeats">같은 사람·기기가 반복됩니다</text>
       </g>
       <line class="edge" x1="350" y1="122" x2="350" y2="158"/>
       <g class="leaf">
         <rect x="260" y="160" width="180" height="42" rx="3"/>
-        <text x="350" y="186" text-anchor="middle">group split</text>
+        <text x="350" y="186" text-anchor="middle" data-en="group split">그룹 분할</text>
       </g>
     </g>
     <g class="branch" id="b3">
       <path class="edge" d="M350,44 C430,62 540,58 585,74"/>
       <g class="node">
         <rect x="485" y="76" width="200" height="46" rx="3"/>
-        <text class="q" x="585" y="95" text-anchor="middle">Future time</text>
-        <text class="sub" x="585" y="112" text-anchor="middle">time order matters</text>
+        <text class="q" x="585" y="95" text-anchor="middle" data-en="Future time">미래 시점</text>
+        <text class="sub" x="585" y="112" text-anchor="middle" data-en="time order matters">시간 순서가 중요합니다</text>
       </g>
       <line class="edge" x1="585" y1="122" x2="585" y2="158"/>
       <g class="leaf">
         <rect x="495" y="160" width="180" height="42" rx="3"/>
-        <text x="585" y="186" text-anchor="middle">time split</text>
+        <text x="585" y="186" text-anchor="middle" data-en="time split">시간 분할</text>
       </g>
     </g>
   </svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">DEPLOYMENT MEETS</div><div class="v small" id="r-meets">New rows</div></div>
-  <div class="cell"><div class="k">SPLIT CHOICE</div><div class="v small" id="r-split">stratified</div></div>
-  <div class="cell"><div class="k">RULE</div><div class="v small" id="r-rule">keep rare class share equal</div></div>
+  <div class="cell"><div class="k" data-en="DEPLOYMENT MEETS">배포가 만나는 것</div><div class="v small" id="r-meets">새 행</div></div>
+  <div class="cell"><div class="k" data-en="SPLIT CHOICE">분할 선택</div><div class="v small" id="r-split">계층화</div></div>
+  <div class="cell"><div class="k" data-en="RULE">규칙</div><div class="v small" id="r-rule">희귀 클래스 비율을 같게 유지</div></div>
 </div>
 
-<p class="note" id="note">Each inspected product is an independent row, but defects are rare: a plain random split can starve one side of the rare class, so stratify to keep the label share equal across splits.</p>
+<p class="note" id="note">검사하는 제품 하나하나는 서로 독립인 행이지만 불량은 드뭅니다. 그냥 무작위로 나누면 한쪽에 희귀 클래스가 거의 없을 수 있으므로, 계층화로 라벨 비율을 양쪽에 같게 유지합니다.</p>
 
 <script>
 (function(){
   var S=[
-    {b:"b1", meets:"New rows", split:"stratified", rule:"keep rare class share equal",
-     note:"Each inspected product is an independent row, but defects are rare: a plain random split can starve one side of the rare class, so stratify to keep the label share equal across splits."},
-    {b:"b2", meets:"New entities", split:"group", rule:"one patient, one side only",
-     note:"The same patient appears in many rows. Split by patient id so all of a patient's rows stay on one side — otherwise the model memorizes patients instead of learning medicine."},
-    {b:"b2", meets:"New entities", split:"group", rule:"split by customer id",
-     note:"Deployment meets customers the model has never seen, so evaluation must too: group by customer id. A row-level random split would leak each customer's habits into training."},
-    {b:"b3", meets:"Future time", split:"time", rule:"train on past, test on future",
-     note:"Same customer data as the previous scenario, different question: now deployment meets a future date, not a new person. Cut by time — train on the past, evaluate on the future."}
+    {b:"b1", meets:"새 행", split:"계층화", rule:"희귀 클래스 비율을 같게 유지",
+     meets_en:"New rows", split_en:"stratified", rule_en:"keep rare class share equal",
+     note:"검사하는 제품 하나하나는 서로 독립인 행이지만 불량은 드뭅니다. 그냥 무작위로 나누면 한쪽에 희귀 클래스가 거의 없을 수 있으므로, 계층화로 라벨 비율을 양쪽에 같게 유지합니다.",
+     note_en:"Each inspected product is an independent row, but defects are rare: a plain random split can starve one side of the rare class, so stratify to keep the label share equal across splits."},
+    {b:"b2", meets:"새로운 대상", split:"그룹", rule:"한 환자는 한쪽에만",
+     meets_en:"New entities", split_en:"group", rule_en:"one patient, one side only",
+     note:"같은 환자가 여러 행에 등장합니다. 환자 id로 나눠 한 환자의 모든 행이 한쪽에만 남게 하십시오 — 그러지 않으면 모델은 의학이 아니라 환자를 외웁니다.",
+     note_en:"The same patient appears in many rows. Split by patient id so all of a patient's rows stay on one side — otherwise the model memorizes patients instead of learning medicine."},
+    {b:"b2", meets:"새로운 대상", split:"그룹", rule:"고객 id로 분할",
+     meets_en:"New entities", split_en:"group", rule_en:"split by customer id",
+     note:"배포는 모델이 한 번도 본 적 없는 고객을 만나므로 평가도 그래야 합니다: 고객 id로 그룹을 나누십시오. 행 단위 무작위 분할은 각 고객의 습관을 학습으로 흘려보냅니다.",
+     note_en:"Deployment meets customers the model has never seen, so evaluation must too: group by customer id. A row-level random split would leak each customer's habits into training."},
+    {b:"b3", meets:"미래 시점", split:"시간", rule:"과거로 학습, 미래로 테스트",
+     meets_en:"Future time", split_en:"time", rule_en:"train on past, test on future",
+     note:"앞 상황과 같은 고객 데이터인데 질문이 다릅니다: 이제 배포가 만나는 것은 새로운 사람이 아니라 미래의 날짜입니다. 시간으로 자르십시오 — 과거로 학습하고 미래로 평가합니다.",
+     note_en:"Same customer data as the previous scenario, different question: now deployment meets a future date, not a new person. Cut by time — train on the past, evaluate on the future."}
   ];
   var btns=Array.prototype.slice.call(document.querySelectorAll(".steps button"));
   var branches={b1:document.getElementById("b1"),b2:document.getElementById("b2"),b3:document.getElementById("b3")};

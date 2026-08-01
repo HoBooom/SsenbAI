@@ -1,16 +1,26 @@
 """Shared render utilities for ml/linear-regression frames.
 Guarantees exactly 1280x720 webp (figsize 12.8x7.2, dpi 100, NO bbox_inches tight).
-Frame-internal text is ASCII / mathtext only (no Korean) per frames rules.
+자산 안 텍스트는 한국어가 기본이다(tools/viz/DESIGN.md §3-1). 영어 원문은 버리지 않고
+L(ko, en)의 두 번째 인자로 보존하며, VIZ_LANG=en 으로 재실행하면 영어 자산이 복원된다.
+이 모듈이 use_korean_font()를 대신 호출하므로 각 자산 소스는 `from _lrviz import ..., L`
+만 하면 된다. 폰트를 개별 텍스트에 명시(fontfamily=)하면 등록이 무력화되니 쓰지 않는다.
 Palette from tools/viz/vizstyle (Paper & Ink)."""
 import sys
 from pathlib import Path
-sys.path.insert(0, "/Users/hobongs/Desktop/SsenbAI/tools/viz")
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, FancyArrowPatch, Circle, Polygon, FancyBboxPatch
 import numpy as np
 from vizstyle import CANVAS, INK, PRIMARY, PRIMARY_FILL, ORANGE, ORANGE_FILL, MUTED, FAINT
+from fonts import L, use_korean_font  # noqa: F401  자산 소스가 L을 그대로 쓴다
+
+use_korean_font()
+plt.rcParams["axes.unicode_minus"] = False
+
+# 한글 글리프가 없는 monospace 대신, 코드/체크섬 리터럴에 쓸 폴백 리스트.
+MONO = ["DejaVu Sans Mono", "Menlo", "Courier New", plt.rcParams["font.family"][0]]
 
 GREEN = "#1f9d55"   # pass marker (used sparingly; always paired with text)
 RED = ORANGE        # fail / negative emphasis reuse

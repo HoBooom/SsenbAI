@@ -551,6 +551,11 @@ AI 컴파일러 도입 시 셀에 `classification`(REAL|SIMULATE|HYBRID|DETERMIN
 
 v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제 HTML이 전 트랙 표준이다.
 
+**[개정 2026-07-30 — CSP 소유권 계약] `sandbox`에서 저작자가 적는 것은 `max_height_px` 하나다.**
+`csp`·`iframe_attrs`·`design_tokens`는 렌더러 소유이거나 무시되는 필드이며 신규 저작에 적지 않는다.
+기존 자산의 해당 필드는 무해한 잔여로 남기고 일괄 제거하지 않는다. 규약 전문은 §6.3, 계약 근거는
+`_workspace/contracts/viz-sandbox-csp.md`.
+
 ```jsonc
 {
   "schema_version": "viz.v1",
@@ -563,11 +568,8 @@ v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제
       "bound_section": "conv-operation",         // concept §3 섹션 id
       "params": { "max_kernel": 7 },
       "sandbox": {
-        "iframe_attrs": "allow-scripts",         // allow-same-origin 금지 → 부모 접근 불가
-        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
-        "max_height_px": 480
-      },
-      "design_tokens": "inherit"                 // 부모가 Apple 토큰을 CSS 변수로 주입
+        "max_height_px": 480                     // 고정 높이(최댓값 아님 — §6.3)
+      }
     }
   ]
 }
@@ -575,8 +577,8 @@ v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제
 
 샌드박스·디자인 제약(`tools/viz/DESIGN.md` / 수학 트랙 시각자료 표준 정합 — UI용 `design.md`와 별도):
 - iframe `sandbox="allow-scripts"`만(no `allow-same-origin`, no top-navigation). **외부 네트워크 호출 금지**(자체완결).
-- 부모가 학습 시각자료 토큰을 CSS 커스텀 속성으로 주입: `--color-primary:#0066cc`, `--canvas:#ffffff`, `--ink:#1d1d1f`. viz는 **인라인 hex 금지**, 토큰만 사용하며 `tools/viz/DESIGN.md` 팔레트를 따른다.
-- 품질 게이트가 에셋의 `sandbox` 선언 존재와 외부 `http(s)://` 페치 부재를 검사한다.
+- viz는 **인라인 hex 금지**, `var(--viz-*)` 토큰만 사용하며 `tools/viz/DESIGN.md` 팔레트를 따른다.
+- 품질 게이트가 에셋의 `sandbox` 선언 존재와 외부 `http(s)://` 페치 부재를 검사한다(§8-3).
 
 ### 6.1 `type:"frames"` — 사전 렌더 프레임 상태 시각자료 [**동결 레거시 · 신규 등록 금지 (2026-07-27 DESIGN v3)**]
 
@@ -636,24 +638,79 @@ v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제
   "bound_section": "line-and-hyperplane",
   "asset": "weighted-sum-receipt.html",     // visualizations/ 바로 아래
   "sandbox": {
-    "iframe_attrs": "allow-scripts",
-    "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
-    "max_height_px": 600                    // 렌더 높이 실측값 + 여유
+    "max_height_px": 600                    // 고정 높이 — 실측값(§6.3). csp·iframe_attrs는 적지 않는다
   }
 }
 ```
 
 규칙(전문은 `tools/viz/DESIGN.md` §4·§5):
 
-- **자체완결**: 외부 `http(s)://` 요청 0. 폰트·스크립트·이미지 모두 인라인. 예외는 MathML/SVG 네임스페이스(`www.w3.org`)뿐.
-- **토큰만 사용**: `tokens.css` 내용을 `:root`로 인라인 복사하되 값을 고치지 않는다. `:root` 블록 밖 **inline hex 금지** — `var(--viz-*)`만 쓴다(부모가 iframe에 토큰을 주입해 덮어쓴다).
+- **자체완결**: 외부 `http(s)://` 요청 0. 스크립트·이미지는 인라인. 예외는 MathML/SVG 네임스페이스(`www.w3.org`)뿐. **웹폰트는 자산이 싣지 않는다** — 렌더러가 주입한다(§6.3-3).
+- **토큰만 사용**: `tokens.css` 내용을 `:root`로 인라인 복사하되 값을 고치지 않는다. `:root` 블록 밖 **inline hex 금지** — `var(--viz-*)`만 쓴다. **[정정 2026-07-30]** 이 `:root` 복사본은 iframe 밖에서 파일을 직접 열 때의 **폴백**이다. 현재 렌더러는 `--color-*` 계열만 주입하고 `--viz-*`는 주입하지 않으므로, 색 토큰은 사실상 자산의 이 복사본이 최종값이다(구 문면 "부모가 iframe에 토큰을 주입해 덮어쓴다"는 실제 동작과 달라 폐기 — 색 토큰 주입 방향은 미결, `_workspace/contracts/viz-sandbox-csp.md` §8-2). 폰트 토큰(`--viz-font`·`--viz-mono`)은 예외로 **렌더러 주입이 이긴다**(§6.3-3).
 - **수식은 MathML**. 이미지로 굽지 않는다(텍스트·검색·스크린리더·확대 보존).
-- **자산 안 텍스트는 영문·숫자·수식만.** 한글 해설은 `concept.json`의 `visual.body_md` 몫이다.
+- **자산 안 텍스트는 한국어** [개정 2026-07-28 — 구 "영문·숫자·수식만" 규율 폐기]. 라벨·범례·버튼·readout을 본문과 같은 언어로 읽게 한다. 전문 용어는 `정밀도(precision)`처럼 영문 병기. 라벨은 짧게(구 단위), 긴 해설은 여전히 `concept.json`의 `visual.body_md` 몫이다. **영어 원문은 숨겨서 보존**한다(글로벌 버전용) — 파이썬 생성은 `L("손실", "loss")`, 손저작 HTML은 `<text data-en="loss">손실</text>`, 상태 라벨·alt는 `index.json`의 `label_en`·`alt_en`. 저작 규율 정본은 `curriculum-authoring/references/visualization-standard.md` §4다.
 - **상태**는 유한 개 버튼(`<button aria-pressed>`)으로 표현한다. 정적 도식이면 버튼 블록을 두지 않는다. 상태 2~4개 권장.
 - **결정론**: `Math.random()`·`Date.now()`·`new Date()` 금지(diff·리뷰 재현성).
 - **수학 정확도 선언 필수**: `<script type="application/json" id="viz-math">` 블록. 수치가 하나라도 있으면 `kind:"numeric"` + `claims[]`, 순수 도식이면 `kind:"diagram"` + `claims:[]`. 수치 자산은 DOM을 건드리지 않는 순수 함수 블록 `<script id="viz-math-js">`를 함께 둔다. 검증은 `python3 tools/viz/mathcheck.py <경로>` — 자산의 JS를 node로 단독 실행한 값과 `claims[].ref`(sympy로 정의에서 다시 세운 식)가 허용오차 안에서 일치해야 통과한다(게이트 15-4).
 - 파일 레이아웃: `visualizations/{viz_id}.html` · 생성 경로일 때만 `visualizations/src/{viz_id}.py`(`tools/viz/svgkit.py` 사용).
 - 뼈대는 `tools/viz/template2d.html`을 복사해 시작한다.
+
+### 6.3 `sandbox` — CSP·높이·폰트의 소유권 [신설 2026-07-30, 계약 `_workspace/contracts/viz-sandbox-csp.md`]
+
+`type:"interactive"|"plot"|"animation"` 자산은 `sandbox="allow-scripts"` + `srcDoc` iframe으로
+렌더된다(`type:"frames"`는 iframe을 쓰지 않으므로 이 절의 대상이 아니다 — §6.1). 이 iframe은
+`allow-same-origin`이 없어 **opaque origin**이며, 그래서 부모 문서의 CSS·`@font-face`·오리진 권한이
+**하나도 상속되지 않는다.** 이 절은 그 결과로 무엇을 렌더러가 책임지고 무엇을 저작자가 적는지를
+정한다.
+
+**저작자가 적는 것은 `max_height_px` 하나다.**
+
+| 필드 | 소유 | 신규 저작 |
+|---|---|---|
+| `max_height_px` | 저작자 | **적는다**(생략 시 480) |
+| `csp` | **렌더러** | **적지 않는다** — 아래 (1) |
+| `iframe_attrs` | 렌더러 | 적지 않는다 — 렌더러가 `allow-scripts`로 하드코딩하며 자산 값을 읽지 않는다 |
+| `design_tokens`(항목 직속) | — | 적지 않는다 — 읽는 코드가 없다. 116건에 `"inherit"`로 남아 있으나 무시된다 |
+
+`sandbox` 블록 자체는 계속 필수다(게이트 §8-3). `max_height_px`만 담아도 통과한다.
+
+**(1) `csp`는 deprecated — 렌더러 단독 소유다.**
+유효 CSP는 렌더러가 계산해 srcDoc `<head>` 최상단 `<meta http-equiv="Content-Security-Policy">`로
+집행한다. base는 `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src <오리진>`이며,
+`font-src` 오리진 목록은 배포 토폴로지에 달려 있어 저작자가 알 수 없다. **자산의 `csp` 값은 읽지
+않는다** — 병합하지도, 좁힘을 허용하지도 않는다. 기존 자산 136건의 `csp`는 무해한 잔여 필드로
+남으며 일괄 제거하지 않는다(해당 레슨을 다른 사유로 손댈 때 함께 정리).
+자산이 base보다 넓은 권한을 필요로 하면(현재 0건) 렌더러 쪽 허용 목록으로 확장하고 계약을
+개정한다 — 자산에 자유 문자열로 되돌리지 않는다.
+
+> 근거: 이 필드는 136건 전부에 선언돼 있었으나 렌더러가 한 번도 읽지 않아 **집행된 적이 없고**,
+> 값이 그 자산에 맞는지 검사하는 게이트도 없다. 검증되지 않는 보안 정책 입력을 유효 정책에
+> 병합하지 않는다.
+
+**(2) `max_height_px`는 최댓값이 아니라 고정 높이다.**
+렌더러가 `style={{height: max_height_px}}`로 적용한다(`max-height`가 **아니다**). opaque origin이라
+iframe이 콘텐츠 높이를 자동 측정할 수 없기 때문이다. 따라서:
+
+- 자산이 이보다 크면 **잘린다**(내부 스크롤 — 학습자가 못 볼 수 있다).
+- 자산이 이보다 작으면 아래에 **빈 공간이 남는다**.
+- 저작자는 실제 렌더 높이를 **실측해 적는다**. "넉넉하게 크게" 잡는 것은 해결책이 아니다.
+
+(이름이 `max_`로 시작해 반복적으로 상한으로 오해됐다. 필드명은 호환을 위해 유지한다.)
+
+**(3) 폰트는 렌더러 보장 사항이다.**
+opaque origin iframe에는 부모의 `@font-face`가 상속되지 않는다. 렌더러가 (i) srcDoc에 `@font-face`를
+주입하고 (ii) 그 오리진을 CSP `font-src`에 넣고 (iii) 그 오리진이 CORS 헤더를 보내도록 보장한다 —
+셋 중 하나라도 빠지면 열람자 OS 로컬 폰트로 폴백해 렌더 높이가 흔들린다(고정 높이라 잘림으로
+이어진다). 자산이 할 일은 하나뿐이다:
+
+- 본문 텍스트는 `font-family: var(--viz-font)`, 등폭은 `var(--viz-mono)`. **폰트 패밀리 이름을
+  자산이 직접 적지 않는다.**
+- 자산 `:root`의 `--viz-font` 값은 iframe 밖에서 파일을 직접 열 때만 쓰이는 **폴백**이다.
+  최종 값은 렌더러가 정하며, 렌더러 주입이 자산 `:root`를 이긴다.
+
+> **미해결(2026-07-30)**: `--viz-mono`는 `tools/viz/tokens.css`·`template2d.html` 어디에도 정의가
+> 없는데 9개 자산이 이미 사용 중이다. 렌더러 주입 대상에 포함되면 자산 변경 없이 해결된다.
+> 그때까지 신규 자산은 `var(--viz-mono, ui-monospace, Menlo, monospace)`처럼 폴백을 함께 적는다.
 
 ---
 

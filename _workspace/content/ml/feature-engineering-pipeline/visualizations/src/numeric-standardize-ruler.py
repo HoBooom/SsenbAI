@@ -6,6 +6,7 @@
 표현: age/hours 두 수평 축에 mean/std 눈금을 찍고, 선택 행의 z 위치를 두 축에
       PRIMARY 점으로 표시. 아래 표에서 해당 행을 강조.
 출처: 고정 train stats age mean=40 std=10, hours mean=45 std=10 및 행 A/B/C fixture.
+자산 텍스트는 한국어 기본(tools/viz/DESIGN.md §3-1) — 영어 원문은 L(ko, en)에 보존.
 """
 import os
 import sys
@@ -14,6 +15,9 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
 from tableframe import (FAINT, INK, MUTED, PRIMARY, PRIMARY_FILL, canvas, note,
                         save, table, title)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools" / "viz"))
+from fonts import L  # noqa: E402
 
 VIZ_ID = "numeric-standardize-ruler"
 OUT = Path(__file__).resolve().parent.parent / "frames" / VIZ_ID
@@ -50,7 +54,7 @@ def axis(ax, y, name, stats, ticks):
 
 def draw(active):
     fig, ax = canvas()
-    title(ax, "Standardization: raw units  ->  z-score")
+    title(ax, L("표준화: 원 단위  ->  z-score", "Standardization: raw units  ->  z-score"))
 
     axis(ax, AGE_Y, "age", "mean=40  std=10", AGE_TICKS)
     axis(ax, HRS_Y, "hours", "mean=45  std=10", HRS_TICKS)
@@ -78,7 +82,8 @@ def draw(active):
     table(ax, tx, 34, header, rows, col_w, cell_style=style)
 
     note(ax, 50, 4.5,
-         "z=1.0 means +10 years on age but +10 hours on hours (different units)",
+         L("z=1.0은 age에서 +10년, hours에서 +10시간 — 원 단위가 다릅니다",
+           "z=1.0 means +10 years on age but +10 hours on hours (different units)"),
          color=MUTED, size=12.5, ha="center", weight="normal")
 
     save(fig, OUT, active)

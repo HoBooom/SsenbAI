@@ -3,7 +3,8 @@
 - **트랙/레벨**: ml / L1, slug `splits-baselines-leakage`, status `in_review`(발행 아님, 사람 검수 대기).
 - **정본 자료**: `/Users/hobongs/Desktop/ssenbai_학습자료/기계학습/chapters/03_분할_기준선_누수/` (읽기 전용). 6개 절 md + README.
 - **구성**: concept.json(6 섹션, `body.flow` [text/visual] 블록) + notebook.json(12 실습, 단일 `easy` 구성) + visualizations(31 자료: 25 frames + 6 결정론 SVG) + lesson.json + notes.md. assessment/applied/golden 미저작(v2 정책).
-- **개념 본문 = 자료 Flow 시퀀스 이관**: 각 절의 훅(`어디에 쓰이나요?`)·TL;DR·Flow 산문·`한 줄 정리`를 순서대로 flow 블록으로 옮기고, 각 시각자료 설계(VN)를 자료의 삽입 위치에 visual 블록으로 배치했습니다. 훅 문면은 자료 그대로입니다.
+- **개념 본문 = 자료 Flow 시퀀스 이관**: 각 절의 훅(`어디에 쓰이나요?`)·Flow 산문·`한 줄 정리`를 순서대로 flow 블록으로 옮기고, 각 시각자료 설계(VN)를 자료의 삽입 위치에 visual 블록으로 배치했습니다.
+- **2026-07-30 카드뉴스 전환**: 절당 블록을 27~30 → 53~59로 잘게 쪼개고 설명을 개조식으로 바꿨습니다. 자료의 TL;DR 블록은 삭제하고 그 내용을 본문 개조식·`한 줄 정리`로 분산 보존했습니다(6개 절 전부 대조 확인). 절 훅은 자료 문면 대신 숫자가 붙은 실패 장면으로 재작성했고, 절당 `쉽게 풀어보기 — <질문>` 접기 5~6개(`default_open: false`, 깊이 1)를 신설해 "왜 그런가"를 담았습니다. 접기를 열지 않고 본문만 읽어도 각 절 학습 목표에 도달합니다.
 
 ## 데이터 카드 (provenance)
 
@@ -65,3 +66,170 @@ fixture 수치를 실제 도메인 성능으로 해석하지 않습니다(본문
 ## 2026-07-24 v2 표준 개정
 
 DESIGN.md v2(2026-07-24)에 맞춰 개정했다: 인터랙티브 HTML 6종(split-roles-cards·two-stage-split-ratio·deployment-question-tree·cutoff-timeline·target-copy-detour·extrapolation-fan)을 v2 스켈레톤(토큰 :root·영문 전용·step 버튼 유한 상태·readout 카드·결정론 fixture)으로 전부 재작성하고, frames 25종을 v2 팔레트로 재렌더했다(구팔레트 hex 치환 포함). 3장 md에는 '주경로와 심화' 콜아웃이 없어 concept.json 본문은 변경하지 않았다. index.json sandbox(allow-scripts, default-src 'none' CSP)는 기존 값 검증 완료. playwright pageerror 0·외부 요청 0·seed 게이트 통과. content_version 1→2.
+
+## 2026-07-31 「코드로 이해하기」 전면 고도화 (notebook.json)
+
+**지시**: 실습 영역을 단순 코드 실행이 아니라 실무 역량을 올리는 영역으로. 문제 상황·데이터 상황 → 왜 이 접근(버린 대안 포함) → 아키텍처·파이프라인·폴더 → 주석 달린 코드 → 시각화된 결과 → 프롬프트·자주 하는 실수 → 하네스화.
+
+**규율 정본**: `curriculum-authoring/references/notebook-authoring.md`(7파트 셀 그룹) · `_workspace/contracts/notebook-cell-outputs.md` §2 (`outputs[]`).
+
+- **셀 12 → 45** (markdown **33 신설**, code 12 유지). 기존 코드 셀 id는 하나도 바꾸지 않았고 `concept.json`은 `binds_cells`만 갱신했다(본문·visual·접기 무변경). 렌더 순서는 `SectionView.tsx`가 `binds_cells` 배열 순서를 따르므로 markdown/code를 그 배열에서 교대 배치했다.
+- **파트 6·7의 출처**: 3장 개념에는 하네스 소제목이 0곳이라 이전할 삭제분이 없다. 프롬프트·실수·하네스는 **각 절의 실제 사고 장면에서 새로 도출**했다 — 1절 test 반복 열람, 2절 group 무시·`groups=` 누락·ID를 feature로, 3절 `sort_values` 누락·`gap=0`, 4절 baseline 누수(기준선이 *높아지는* 방향)·지표 사후 선택, 5절 `SELECT *`·`fit_transform` 위치, 6절 최고 seed 보고·raw estimator 곡선. 하네스는 `split_index.json`·`assert_group_disjoint`·`time_audit`·`baselines.yaml`+`test_index_hash`·`feature_contract.csv`·실험 리포트 템플릿.
+- **코드 셀 재작성**: 12셀 모두 `print` 나열을 **감사 DataFrame**으로 바꾸고 "왜"를 설명하는 주석을 넣었다. `static_output`은 `tools/viz/.venv`(sklearn 1.9.0 / pandas 3.0.3)에서 **전량 실측**했고 개념 본문 수치와 일치한다(341/114/114·0.628/0.623/0.632, 0.629/0.500, 0.567/1.000, 91·227·455 gap 0.022/0.014/0.009, 0.958±0.012 / 0.937~0.979). 학습곡선 gap은 반올림 전 값끼리 빼야 자료의 0.022/0.009가 나온다(먼저 반올림하면 0.021/0.008).
+- **`outputs[]` 첫 사용**: table 11 · image 3 · stream 6. `static_output`은 전 변형에서 그대로 필수 유지(평문 폴백·스크린리더·골든 기준).
+- **이미지 3장**: `ml-03-03-time-series-split`(fold 타임라인 1400×560) · `ml-03-06-learning-curve`(1200×720) · `ml-03-06-seed-variability`(1200×640). 재현 소스 `outputs/src/*.py`(Agg·고정 figsize/dpi=200·`facecolor="white"`·`bbox_inches` 미사용·시드 고정). **라스터 안 텍스트는 영문**이다 — 계약 §5.2가 셀 출력 라스터를 "학습자의 주피터가 실제로 만들 그림"으로 규정하므로, 한글 폰트 설정이 없는 환경에서 두부가 될 라벨을 넣지 않았다. 뜻은 한글 `alt`·`caption`이 싣는다(개념 `visualizations/`의 한글 원칙과 적용 대상이 다르다).
+- **파트 생략**: 7파트는 6개 절 모두 유지했다. 코드 셀 사이의 연결 markdown(bridge)은 두 번째 셀이 **데이터·모드를 바꾸는 3개 절에만** 두었다(2절 20행→고객 12행, 4절 WDBC→배송 8건, 5절 재현→계약 검사). 1·3·6절은 구조 셀이 실습 ①②를 이미 지정해 bridge가 중복이라 넣지 않았다.
+- **2026-07-31 채점 반영(FAIL 0 · 3건 보완)**: ① 1절 `grep -c "y_test"`가 같은 그룹의 모범 답안(분할 줄 + 최종 보고 줄 = 2회)에서 오탐 나는 것을 확인해 `grep -c "accuracy_score(y_test"`(모범 답안 1회)로 좁히고, 왜 이름이 아니라 평가 호출을 세는지를 본문에 남겼다. 같은 유형 점검에서 3절 `time_audit` ③④·`is_monotonic_increasing`, 4절 `test_index_hash` 단언이 실습 fixture에는 없는 열을 가리킬 수 있어 **적용 범위를 명시**했다(오탐이 아니라 KeyError 유형). ② 이미지 3셀 `static_output` 끝에 `[matplotlib figure] …` 한 줄 추가 — 계약 §2.1의 폴백·스크린리더·골든 경로에서 그림이 사라지지 않게 한다(2장 형태 정본). ③ 6절 `mean=0.958`이 상황의 "후보 A 0.958"과 같은 숫자라 A/B 비교로 오독될 여지를 `구조` 셀의 "아래 두 셀이 재현하지 않는 것" 문단으로 해소 — 셀은 **후보 A 하나**만 돌려 결론의 오른쪽 항(흔들림 0.012)만 만들고, 왼쪽 항(차이 0.003)은 B로 한 번 더 돌려야 나온다는 점을 명시(수치 무변경).
+- **검증**: `validate_concept.py` 통과 · 백엔드 `_validate_outputs`(V17~V23) 위반 0 · `block_split.blocks == [slot answers]`·유일 연속 부분문자열·문서 순서 전량 통과 · `binds_cells` 총집합 == 셀 id 집합(45, 중복 0) · 선언 `width/height` == 실제 webp 픽셀 · `sync-viz-assets.py`로 `frontend/public/content/ml/splits-baselines-leakage/outputs/` 3파일 반영 · 프론트 미러(`frontend/src/content/...`) 동기화.
+
+## 2026-08-01 「코드로 이해하기」 사고 흐름 재구성 (notebook.json)
+
+**지시**: 실습 그룹을 "문제 → 후보와 판단 → 구조 → 프롬프트와 하네스화 판단 → 코드 → 읽는 법 → 실수 → (하네스)"의 **한 줄기 사고 흐름**으로 다시 놓는다. 코드 셀이 맨몸으로 시작하지 않게 직전 markdown이 리드인 한 줄로 끝난다. 형태 정본은 4장 `feature-engineering-pipeline/notebook.json`(파일럿).
+
+- **셀 45 → 58.** 신설 15(`-prompt` 6 · `-reading` 6 · `-bridge` 3), 삭제 2(`-harness` 1·4절). 코드 셀 12개의 `full_solution`·`slots`·`block_split`·`static_output`·`outputs`는 **한 바이트도 건드리지 않았다**(실측 대조본과 diff 0 확인). `concept.json`은 `binds_cells` 6줄만 갱신.
+- **절 내 순서(전 절 동일)**: `situation → approach → structure → prompt → code① → bridge → code② → reading → pitfalls → (harness)`.
+- **`-prompt` 신설**: 기존 `-pitfalls` 셀 앞머리에 있던 「이 상황에서 쓸 프롬프트」를 그대로 떼어 옮기고(문면 무변경), 뒤에 **하네스화 판단**과 코드① 리드인을 붙였다. `-pitfalls`는 「자주 하는 실수」 표부터 시작한다.
+- **하네스화 판단 — "안 한다" 2절.**
+  - **1절(안 한다)**: 배타성 assert는 `train_test_split`이 구조로 보장해 *실패할 수 없고*, 비율 임계 0.05는 근거 없이 고른 숫자이며, 실제로 사고가 난 "test 열람 횟수"는 코드가 셀 수 없다(파일의 호출 횟수 ≠ 사람이 본 횟수). 굳히는 것은 검사가 아니라 기록 두 장(`split_index.json`·`test_open_log.md`)이고, 구조 트리에 `checks/`가 없는 것이 그 판단의 결과다. 실패할 수 있는 배타성 검사는 **2절에서 대상(개체)을 얻는다**고 명시.
+  - **4절(안 한다)**: 임계값 20은 계산 결과가 아니라 물류팀 인터뷰의 서명값이고(하네스가 정하면 baseline이 아니라 작은 모델이 된다), `test_index_hash` 대조는 이 절 실습에 대조할 객체가 없으며(②는 분할 없음, ①은 견줄 후보 없음), "넘었는가" 판정은 월 건수·유지비로 사람이 읽어야 한다. 굳히는 것은 등록부 `configs/baselines.yaml` 한 장. 삭제한 하네스 셀의 살릴 사실(근거 출처·버전·규칙 변경 이력)은 이 판단 문단으로 이관했다.
+  - **3절(부분)**: 시간 계약 ①② 부등식만 지금 굳히고 ③④는 `available_at`·`label_resolved_at` 열이 없어 미룬다 → **5절 feature 계약서에서 켠다**고 양쪽(`3절 -prompt`·`3절 -harness`·`5절 -prompt`)에 명시.
+  - 2·5·6절은 굳힌다. 6절은 "검사가 아니라 리포트 빈칸을 굳히고, 기계가 할 수 있는 것은 선언 seed 집합 == 보고 seed 집합 하나"로 범위를 좁혔다.
+- **`-bridge` 3절 신설(1·3·6)**: 직전 라운드에 "구조 셀이 실습 ①②를 지정하니 중복"이라 뺐던 판단을 뒤집었다 — 두 코드 셀 사이에 앞 출력의 실제 값을 인용하고 축을 트는 셀이 없으면 두 실행이 한 흐름으로 읽힌다. 1절은 데이터·분할 동일(축만 전환: 나누기→지키기), 3절은 **fixture가 바뀌므로**(날짜 10행 프레임 → 정수 12행 배열, 정렬 책임 이동) 필수, 6절도 모델·프로토콜이 바뀌어(LogReg 5-fold → RF 25% 홀드아웃 ×10) "두 점수를 서로 빼지 말 것"을 못박았다.
+- **`-reading` 신설 6**: 코드에서 위험을 지는 줄을 **인용**하고, 출력에서 잘 끝났음을 말해 주는 **실제 찍힌 값**을 지목한다. 예 — 2절 `groups=df["customer"]`(빼면 즉시 터지지만 `groups=df["row"]`는 조용히 무작위와 같아짐) + `test_pos 0→1`·`overlap ACD→-`, 그리고 대가로 `test_customers`가 `C` 한 명이 된 사실. 3절 `TimeSeriesSplit(..., gap=1)` + fold 1의 `0..4 / 5 / 6..7`에서 **5가 어느 쪽에도 없는 것**. 6절 `curve["gap"]`이 `.round(3)` 앞인지 + `std=0.012` 대 후보 차이 0.003 → 판정은 "보류".
+- **`-approach` 재작성**: 「왜 이 접근입니까 — 검토하고 버린 대안」을 「후보와 판단」으로 바꾸고, 판단 열을 **이 상황에서 치르는 값**으로 통일했다. 누가 봐도 나쁜 선택지는 후보에서 뺐다 — 1절 ①은 "test로 튜닝"(증상 그 자체)에서 "test는 마지막 한 번만"으로 고쳐 **부분적으로 맞는** 후보가 되게 했고, 2절 ①(규제)은 가설 자체의 자연스러움을 먼저 인정한 뒤 값을 적었다.
+- **검증**: `binds_cells` 총집합 == 셀 id 집합(58, 중복 0, 각 셀 1개 절) · 12개 코드 셀 직전 markdown이 모두 `**아래 셀** —`로 끝남 · `block_split.blocks == [slot answers]`·유일 부분문자열·문서 순서 전량 통과 · `static_output` 전 셀 비어 있지 않음 · `validate_concept.py` 게이트 통과 · 하네스화 판정 ↔ `-harness` 셀 존재 ↔ 구조 트리 `checks/` 경로 3자 일치 · 프론트 미러 동기화.
+
+
+## 3차 — 채점 반려분 수정 (markdown 전용)
+
+**FAIL 2 · 3.3 `time_audit`의 "①·②만 돌아갑니다"가 거짓이었다.** 함수가 네 검사를 단일 dict 리터럴에 즉시 평가해 이 절 fixture에서는 `KeyError: 'label_resolved_at'`으로 **아무것도 돌지 않았다**(실행 확인). 함수를 `strict=False` 분기 구조로 고쳐 ①·②만 계산하게 했고, 같은 fixture에서 `{'order': True, 'gap': True}`가 나오는 것과 `strict=True`에서 `KeyError`가 나는 것을 둘 다 돌려 확인한 뒤 그 결과를 문면에 적었다. `-prompt`가 약속한 "의도된 부분 적용 · 켜는 조건"을 함수 주석에 실제로 넣었다. `-harness` 표의 실행 위치도 "fold 생성 직후"에서 "날짜 열이 있는 train/valid 프레임"으로 정정했다(실습 ②의 정수 인덱스 배열에는 걸리지 않는다).
+
+**연쇄 · 유예-회수 장부를 정직하게 닫았다.** `available_at`은 5절 계약서가 실제로 만들므로 ③의 회수는 참이다. `label_resolved_at`은 5절 계약서(`feature`·`available_at`·`target_relation`·`deployable`)에도, 이 장 어느 코드 셀에도 없다. 그래서 **③만 회수, ④는 이 장에서 켜지지 않음**을 3.3 `-prompt`·3.3 `-harness`·3.5 `-prompt` 세 곳에 같은 내용으로 적었다. 기계 검사: `scripts/check_deferral_ledger.py`.
+
+**warning 처리.**
+- 3.6 `-structure` — 트리에 `src/checks/report_audit.py`를 추가해 `-harness`의 assert 둘이 놓일 자리를 만들었다. 코드 세 셀보다 먼저 나오던 `mean=0.958`/`std 0.012`/`0.003` 삼중값을 지우고 "B는 이 노트북 어디에서도 학습되지 않는다"는 사실만 남겼다(같은 값의 4중 반복 해소).
+- 3.1 `-approach` — "그 폭은 6절에서 잽니다"는 6절이 다른 프로토콜(143행 test)을 재므로 교차참조를 걷고 "이 절이 재지 않는다"로 바꿨다.
+- 3.4 — 삭제된 `-harness`의 잔여 사실(등록부·`test_index_hash` 부착 시점)을 `-prompt` 판단 문단에서 떼어 `-pitfalls` 말미의 소제목(`### 검사를 만들지 않은 대신 남기는 것`) 아래로 옮겼다.
+
+**형식화 압력.** `-reading` 6개의 동일 제목·동일 도입, `-prompt` 2개의 "…맡길 때 먼저 실어야 하는 것은" 틀을 절마다 다르게 바꿨다.
+
+
+## 손잡이 돌리기(`-tuning`) 신설 라운드 (2026-08-01)
+
+브리프: `scratchpad/TUNING-BRIEF.md`. 표준: `notebook-authoring.md` §손잡이 돌리기. 형태 정본은
+8장 `nb-interpretability-importance-bias-tuning`. **6개 절 중 1개만 자격을 통과했다.**
+
+### 판정표 — 후보를 전부 그 절 fixture로 직접 돌려 봤다
+
+| 절 | 후보 | 실측 | 판정 |
+|---|---|---|---|
+| 3.1 | `C`, `max_iter` | `C`는 셀 안에서 이미 3설정 비교(0.939·0.974·0.991). `max_iter`는 100~5000에서 세 점수 전부 동일 | 안 넣음 — 중복 + 수렴 가드 |
+| 3.2 | `test_size` | 20행에서 0.2·0.25·0.3 전부 `test_pos`가 1로 동일 | 안 넣음 — 판정 칸이 안 움직임 |
+| 3.3 | `n_splits`, `gap` | `n_splits=5`면 첫 fold train이 행 0 하나. `gap`은 label horizon이 서명 | 안 넣음 — 프로토콜 |
+| 3.4 | 규칙 임계값 20, dummy strategy | 임계 15에서 acc·f1 둘 다 1.000(8행 암기). uniform·prior 추가해도 0.629~0.517 범위 | 안 넣음 — 돌리는 순간 baseline이 모델이 됨 |
+| 3.5 | `C`, 누수 열 잡음 | `C` 0.001~100에서 delta 0.433 불변. 잡음 0.01→1.0은 1.000→0.733이지만 그건 fixture 약화 | 안 넣음 — 학습 손잡이 없음 |
+| 3.6 | `max_depth`, `n_estimators` | `1`/`4`/`None` → mean 0.929·0.958·0.966, std 0.009·0.012·0.014, 노드 240·1702·2696. `n_estimators` 5~300은 0.952~0.958로 std 안에서 제자리 | **신설** |
+
+`alpha`는 후보가 아니었다 — 이 장의 `alpha`는 전부 matplotlib 투명도이고 하이퍼파라미터가 없다.
+
+### 신설 셀 — `nb-generalization-diagnostics-tuning`
+
+- 자리: `-reading` 다음, `-pitfalls` 앞. `concept.json`은 `binds_cells` 한 줄만 추가.
+- 손잡이 줄: 반복문 안 `RandomForestClassifier(n_estimators=80, max_depth=4, random_state=seed, n_jobs=1)`.
+  네 인자 중 `random_state`는 이 셀이 재는 **축**, `n_jobs`는 재현성 설정이라 손잡이가 둘뿐임을 명시.
+- 교환의 모양: **아래로는 판정 가능한 크기(−0.029 > std 0.009), 위로는 판정 불가능한 크기(+0.008 < std 0.014).**
+  절의 하네스 규칙 `차이 > std`를 손잡이 자신에게 적용한 형태라 절의 주제와 어긋나지 않는다.
+- 넷째 열(같은 seed 짝비교)은 손잡이가 아니라 **비교 방식**을 바꿔 얻은 열이다 — `None`이 10번 중
+  5승 5무 0패. "이득이 없다"가 아니라 "10번으로는 우세라 부를 수 없다"가 정확한 결론이고,
+  표를 본 뒤 seed를 늘리는 것은 이 절이 ②로 버린 선택과 같은 모양이라는 경고를 붙였다.
+- 치르는 값: 실제로 있었을지 모르는 +0.008 포기, 반대로 `None`을 고르면 노드 1702→2696.
+
+### 재현·검증
+
+```bash
+tools/viz/.venv/bin/python _workspace/content/ml/splits-baselines-leakage/outputs/tuning/generalization-diagnostics.py
+python3 scripts/check_tuning_tables.py splits-baselines-leakage   # ok (23 values)
+```
+
+`check_prose_citations.py` 0 · `validate_concept.py` 게이트 통과 · `binds_cells` 총집합 == 셀 id 집합(59, 중복 0) ·
+코드 셀 12개 백업 대비 **완전 동일**(dict 비교) · 코드 셀 직전 markdown 전부 `**아래 셀** —` 유지 ·
+`check_risk_lines.py` 일관 · 프론트 미러 동기화.
+
+### 안 넣은 절의 근거를 `-reading` 말미에 남겼다
+
+3.1~3.5 다섯 `-reading` 끝에 "왜 손잡이가 없는가" 한 문단씩(전부 실측 문장). 5개 문면을 서로 다르게
+썼다 — 중복(3.1) / 판정 칸 불변(3.2) / 프로토콜(3.3) / **돌리면 baseline이 아니게 됨**(3.4) /
+누수는 조정 대상이 아님(3.5). 3.4가 이 장에서 가장 값이 큰 탈락이다.
+
+---
+
+## 작업 기록(`.md`) 재정의 + `-tuning` 개명 라운드 (2026-08-01)
+
+브리프: `scratchpad/RECORD-TUNING-BRIEF.md`. 표준: `notebook-authoring.md`
+§`작업 기록 — the .md a coding agent reads`·§`하이퍼파라미터 조정 (-tuning)`.
+형태 정본은 8장 `decision-trees/notebook.json`(파일럿).
+
+**셀 59 → 55.** 삭제 4(`-harness` — 3.2·3.3·3.5·3.6). 코드 셀 12개는 dict 비교로
+**백업과 완전 동일**. `concept.json`은 `binds_cells` 4줄만 갱신.
+
+### ① `-tuning` 개명·재작성 (`nb-generalization-diagnostics-tuning`)
+
+- 제목 `### 손잡이 돌리기 — …` → **`### 하이퍼파라미터 조정 — 아래로는 판정 가능한 하락,
+  위로는 판정 불가능한 상승`**. 본문의 "손잡이" 비유를 전부 제거하고 "조정할 인자 / 탐색 대상 /
+  설정 파일에 넣는 값"으로 바꿨다.
+- 여는 문장을 실무 시각으로 다시 썼다 — "기본 설정으로 한 번 돌린 숫자를 그대로 회의에 들고 가는
+  일은 실무에서 거의 없습니다. 인자를 몇 개 바꿔 다시 재고 나란히 놓아 본 뒤에야 …".
+  8장의 여는 문장("한 번 학습해서 나온 값은 다음 실험의 입력")과 겹치지 않는다.
+- 마무리를 "설정 파일에 넣는 값은 `max_depth=4`"로 닫고, 이 절의 요청("무엇을 배포할지")의 말로
+  이유를 적었다.
+- **표·수치·재현 스크립트는 무변경.** `check_tuning_tables.py` ok(23 values).
+  삭제한 `-harness`를 가리키던 "하네스 칸의 판정 규칙"만 "보고 템플릿의 판정 규칙"으로 정정.
+- 3.1~3.5 `-reading` 말미의 "왜 없는가" 다섯 문단도 "하이퍼파라미터 조정 파트"로 개명(문면은
+  여전히 다섯 개가 서로 다르다).
+
+### ② 하네스 → 작업 기록 `.md`
+
+판단 축이 **CI 검사 → 의사결정 기록**으로 바뀌어 이전 라운드의 "안 만든다" 결론(3.1·3.4)을
+승계하지 않았다. 갈림은 하나 — **이 결정이 이미 계약 파일에 실려 있는가.**
+
+| 절 | 기록 | 파일 | 무게가 실린 항목 |
+|---|---|---|---|
+| 3.1 | 만든다 | `docs/decisions/wdbc-split-protocol.md` | **실험 과정** — "test를 오늘 처음 열었다"는 코드가 증명할 수 없다 |
+| 3.2 | 만든다 | `docs/decisions/exam-split-unit.md` | **상황** — 3,000행이 300명이라는 사실 하나가 방법을 정한다 |
+| 3.3 | 만든다 | `docs/decisions/bike-backtest-time-contract.md` | **하지 말아야 할 것** — 꺼 둔 ③·④를 켜진 것처럼 적지 않는다 |
+| 3.4 | 만든다 | `docs/decisions/delivery-baselines.md` | **고른 것과 그 이유** — 20은 물류팀 인터뷰의 서명값 |
+| 3.5 | 만든다 | `docs/decisions/churn-feature-contract.md` | **후보에 있던 것** — 상관·중요도·이름규칙 셋이 전부 이 표에서 틀린다 |
+| 3.6 | **안 만든다** | — | 결정이 `configs/experiment.yaml`(실험 **전** 커밋)과 `reports/model_report.md`에 이미 실려 있다 |
+
+- 3.6은 "문서를 하나 더 만들면 두 곳이 갈리는 날 정본이 없어진다"로 닫고, `-structure` 트리에
+  `docs/` 경로를 두지 않았다(대신 `reports/model_report.md`를 트리에 올렸다). 삭제한 `-harness`의
+  보고 템플릿은 그 자리에서 살아 있고, `min_meaningful_delta`를 사람이 채운다는 규율도 유지.
+- 3.1~3.5는 `-structure` 트리에 각각 `docs/decisions/…​.md`를 신설해 **파트 3↔파트 4 경로 일치**.
+- 삭제한 `-harness` 4개의 살릴 사실 행선지: 3.2 `assert_group_disjoint`·정책 3줄 → 기록의 실험
+  과정·하지 말아야 할 것 + `-pitfalls` 말미(배타성은 `assert`, 나머지 둘은 순서 문제). 3.3
+  `time_audit`의 `strict` 분기·켜는 조건 → 기록의 하지 말아야 할 것 첫 두 줄. 3.5 계약서 스키마·
+  `owner` 예외·문화 한 줄("점수가 떨어지는 것은 성과") → 기록. 3.6 보고 템플릿 → `-prompt`,
+  seed 집합 대조 assert → `-pitfalls` 말미.
+- 3.4 `-pitfalls`의 `### 검사를 만들지 않은 대신 남기는 것` 소제목은 기록과 중복이라 한 문장으로
+  줄였다.
+
+### 유예 선언 보존
+
+3.3의 **④ `label_resolved_at`은 이 장에서 회수되지 않는다**를 기록의 "하지 말아야 할 것"
+첫 줄에 그대로 옮겼고, 3.5 `-prompt` 첫 문단의 "③은 여기서 켜지고 ④는 여기서도 켜지지 않는다"도
+유지했다. `check_deferral_ledger.py` consistent.
+
+### 검증
+
+```bash
+grep -c "손잡이" notebook.json        # 0
+grep -c "하네스로 굳" notebook.json    # 0   ("하네스" 자체가 0회)
+python3 scripts/check_deferral_ledger.py      # consistent
+python3 scripts/check_tuning_tables.py splits-baselines-leakage   # ok (23 values)
+python3 scripts/check_prose_citations.py .../notebook.json        # 0
+python3 scripts/check_risk_lines.py                               # all consistent
+python3 scratchpad/validate_concept.py .../concept.json           # 게이트 통과
+```
+
+`binds_cells` 총집합 == 셀 id 집합(55, 중복 0, 각 셀 1개 절) · 코드 셀 12개 직전 markdown 전부
+`**아래 셀** —`로 끝남 · 코드 셀 백업 대비 완전 동일 · 프론트 미러 동기화.

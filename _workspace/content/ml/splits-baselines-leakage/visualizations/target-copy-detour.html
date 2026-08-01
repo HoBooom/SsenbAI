@@ -1,6 +1,7 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
 <!-- purpose: show which features are safe at prediction time and which are disguised copies of the target that detour back through the post-outcome DB into the feature table | data: inline fixture | deterministic -->
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Target-copy detour</title><style>
+<!-- lang: 자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 data-en 속성과 JS의 *_en 키로 보존한다. 특징 이름(age, prior_contacts, refund_amount, final_status)은 식별자이므로 원문 유지 -->
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>타깃 복사 우회 경로</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -11,7 +12,7 @@
 font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
 .steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
-background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s;white-space:nowrap}
 .steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
 .stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
 svg{width:100%;height:auto;display:block;overflow:visible}
@@ -39,7 +40,7 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .onum{font-size:10.5px;font-weight:600;fill:var(--viz-muted)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Feature cards">
+<div class="steps" role="group" aria-label="특징 카드">
   <button data-i="0" aria-pressed="true">age</button>
   <button data-i="1" aria-pressed="false">prior_contacts</button>
   <button data-i="2" aria-pressed="false">refund_amount</button>
@@ -47,28 +48,28 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>safe path 4 &rarr; 1</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>leak detour 3 &rarr; 4 &rarr; 1</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="safe path 4 &rarr; 1">안전 경로 4 &rarr; 1</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="leak detour 3 &rarr; 4 &rarr; 1">누수 우회 3 &rarr; 4 &rarr; 1</span></span>
 </div>
 
 <div class="stage">
   <svg viewBox="0 0 700 226" role="img"
-       aria-label="Event cycle: prediction request, then outcome, then post-outcome DB, then feature table, back to prediction request. Safe features use only the feature-table-to-request arrow; after-outcome features detour through the post-outcome DB">
+       aria-label="사건 순환: 예측 요청 → 결과 발생 → 결과 후 DB → 특징 테이블 → 다시 예측 요청. 안전한 특징은 특징 테이블에서 요청으로 가는 화살표만 쓰고, 결과 이후에 생기는 특징은 결과 후 DB를 거쳐 우회합니다">
     <g class="nd">
       <rect x="55" y="16" width="200" height="46" rx="3"/>
-      <text x="155" y="44" text-anchor="middle">1 &middot; prediction request</text>
+      <text x="155" y="44" text-anchor="middle" data-en="1 &middot; prediction request">1 &middot; 예측 요청</text>
     </g>
     <g class="nd">
       <rect x="445" y="16" width="200" height="46" rx="3"/>
-      <text x="545" y="44" text-anchor="middle">2 &middot; outcome occurs</text>
+      <text x="545" y="44" text-anchor="middle" data-en="2 &middot; outcome occurs">2 &middot; 결과 발생</text>
     </g>
     <g class="nd" id="nd3">
       <rect x="445" y="160" width="200" height="46" rx="3"/>
-      <text x="545" y="188" text-anchor="middle">3 &middot; post-outcome DB</text>
+      <text x="545" y="188" text-anchor="middle" data-en="3 &middot; post-outcome DB">3 &middot; 결과 후 DB</text>
     </g>
     <g class="nd">
       <rect x="55" y="160" width="200" height="46" rx="3"/>
-      <text x="155" y="188" text-anchor="middle">4 &middot; feature table</text>
+      <text x="155" y="188" text-anchor="middle" data-en="4 &middot; feature table">4 &middot; 특징 테이블</text>
     </g>
 
     <g class="arrow" id="a1">
@@ -88,33 +89,39 @@ svg{width:100%;height:auto;display:block;overflow:visible}
       <polygon points="155,64 149,76 161,76"/>
     </g>
 
-    <text class="onum" x="342" y="30" text-anchor="middle">time moves forward</text>
-    <text class="onum" x="560" y="108">outcome recorded</text>
-    <text class="onum" x="356" y="200" text-anchor="middle">write-back</text>
-    <text class="onum" x="168" y="120">features served</text>
+    <text class="onum" x="342" y="30" text-anchor="middle" data-en="time moves forward">시간은 앞으로 흐름</text>
+    <text class="onum" x="560" y="108" data-en="outcome recorded">결과 기록</text>
+    <text class="onum" x="356" y="200" text-anchor="middle" data-en="write-back">되쓰기</text>
+    <text class="onum" x="168" y="120" data-en="features served">특징 제공</text>
   </svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">FEATURE</div><div class="v mono" id="r-feat">age</div></div>
-  <div class="cell"><div class="k">CREATED</div><div class="v small" id="r-when">before request</div></div>
-  <div class="cell"><div class="k">VERDICT</div><div class="v small ok" id="r-verdict">SAFE</div></div>
+  <div class="cell"><div class="k" data-en="FEATURE">특징</div><div class="v mono" id="r-feat">age</div></div>
+  <div class="cell"><div class="k" data-en="CREATED">생성 시점</div><div class="v small" id="r-when">요청 전</div></div>
+  <div class="cell"><div class="k" data-en="VERDICT">판정</div><div class="v small ok" id="r-verdict">안전</div></div>
 </div>
 
-<p class="note" id="note">age is already fixed before the prediction request. It flows only 4 &rarr; 1 (feature table &rarr; request): everything the model sees exists at prediction time &mdash; safe.</p>
+<p class="note" id="note">age는 예측 요청 전에 이미 값이 정해져 있습니다. 4 &rarr; 1(특징 테이블 &rarr; 요청) 경로만 타므로, 모델이 보는 모든 값이 예측 시점에 존재합니다 &mdash; 안전합니다.</p>
 
 <script>
 (function(){
   var S=[
-    {name:"age", when:"before request", safe:true,
-     note:"age is already fixed before the prediction request. It flows only 4 → 1 (feature table → request): everything the model sees exists at prediction time — safe."},
-    {name:"prior_contacts", when:"before request", safe:true,
-     note:"prior_contacts counts events strictly before the request, so it also takes only the 4 → 1 path. Recomputing it at prediction time yields the same value the model trained on."},
-    {name:"refund_amount", when:"after outcome", safe:false,
-     note:"refund_amount is written to the post-outcome DB only after the outcome exists. When it detours 3 → 4 → 1 back into the feature table, the model trains on a disguised copy of the answer — leakage."},
-    {name:"final_status", when:"after outcome", safe:false,
-     note:"final_status is essentially the label itself, recorded downstream of the outcome. The 3 → 4 → 1 detour makes offline scores near-perfect and deployment scores collapse: at request time the value cannot exist."}
+    {name:"age", when:"요청 전", when_en:"before request", safe:true,
+     note:"age는 예측 요청 전에 이미 값이 정해져 있습니다. 4 → 1(특징 테이블 → 요청) 경로만 타므로, 모델이 보는 모든 값이 예측 시점에 존재합니다 — 안전합니다.",
+     note_en:"age is already fixed before the prediction request. It flows only 4 → 1 (feature table → request): everything the model sees exists at prediction time — safe."},
+    {name:"prior_contacts", when:"요청 전", when_en:"before request", safe:true,
+     note:"prior_contacts는 요청 시점보다 엄격히 앞선 사건만 셉니다. 그래서 이 특징도 4 → 1 경로만 탑니다. 예측 시점에 다시 계산해도 모델이 학습할 때와 같은 값이 나옵니다.",
+     note_en:"prior_contacts counts events strictly before the request, so it also takes only the 4 → 1 path. Recomputing it at prediction time yields the same value the model trained on."},
+    {name:"refund_amount", when:"결과 후", when_en:"after outcome", safe:false,
+     note:"refund_amount는 결과가 생긴 다음에야 결과 후 DB에 기록됩니다. 이 값이 3 → 4 → 1로 우회해 특징 테이블로 돌아오면, 모델은 정답을 변장시킨 복사본으로 학습합니다 — 누수입니다.",
+     note_en:"refund_amount is written to the post-outcome DB only after the outcome exists. When it detours 3 → 4 → 1 back into the feature table, the model trains on a disguised copy of the answer — leakage."},
+    {name:"final_status", when:"결과 후", when_en:"after outcome", safe:false,
+     note:"final_status는 사실상 라벨 자체이며, 결과보다 뒤에서 기록됩니다. 3 → 4 → 1 우회는 오프라인 점수를 거의 완벽하게 만들고 배포 점수를 무너뜨립니다: 요청 시점에는 그 값이 존재할 수 없습니다.",
+     note_en:"final_status is essentially the label itself, recorded downstream of the outcome. The 3 → 4 → 1 detour makes offline scores near-perfect and deployment scores collapse: at request time the value cannot exist."}
   ];
+  // 판정 라벨 — 영어 원문은 *_EN에 보존(DESIGN §3-1)
+  var VERDICT={safe:"안전", leak:"누수"}, VERDICT_EN={safe:"SAFE", leak:"LEAK"};
   var btns=Array.prototype.slice.call(document.querySelectorAll(".steps button"));
   var a3=document.getElementById("a3"),a4=document.getElementById("a4"),nd3=document.getElementById("nd3");
   var rF=document.getElementById("r-feat"),rW=document.getElementById("r-when"),
@@ -126,7 +133,7 @@ svg{width:100%;height:auto;display:block;overflow:visible}
     if(s.safe){ a4.classList.add("safe"); }
     else { a3.classList.add("leak"); a4.classList.add("leak"); nd3.classList.add("hot"); }
     rF.textContent=s.name; rW.textContent=s.when;
-    rV.textContent=s.safe ? "SAFE" : "LEAK";
+    rV.textContent=s.safe ? VERDICT.safe : VERDICT.leak;
     rV.className="v small "+(s.safe ? "ok" : "bad");
     note.textContent=s.note;
   }

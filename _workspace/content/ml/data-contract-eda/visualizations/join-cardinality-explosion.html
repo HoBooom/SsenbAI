@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- purpose: show how a duplicated join key turns an N:1 join into N:M, multiplying output rows and double-counting revenue | data: inline fixture | deterministic -->
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="ko"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/><title>Join cardinality — row explosion</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
@@ -28,25 +28,25 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .v.ok{color:var(--viz-teal)}
 </style></head><body>
 
-<div class="steps" role="group" aria-label="Right-side key uniqueness">
-  <button id="b-off" aria-pressed="true" onclick="setMode('off')">Right key unique — N:1</button>
-  <button id="b-on" aria-pressed="false" onclick="setMode('on')">Right key duplicated — N:M</button>
+<div class="steps" role="group" aria-label="오른쪽 키의 유일성 선택">
+  <button id="b-off" aria-pressed="true" onclick="setMode('off')" data-en="Right key unique — N:1">오른쪽 키 유일 — 다대일(N:1)</button>
+  <button id="b-on" aria-pressed="false" onclick="setMode('on')" data-en="Right key duplicated — N:M">오른쪽 키 중복 — 다대다(N:M)</button>
 </div>
 
 <div class="legend">
-  <span><span class="sw" style="background:var(--viz-primary)"></span>clean 1-to-1 match</span>
-  <span><span class="sw" style="background:var(--viz-accent)"></span>duplicated key — row multiplies</span>
+  <span><span class="sw" style="background:var(--viz-primary)"></span><span data-en="clean 1-to-1 match">1대1로 깨끗하게 대응</span></span>
+  <span><span class="sw" style="background:var(--viz-accent)"></span><span data-en="duplicated key — row multiplies">중복 키 — 행이 배로 늘어남</span></span>
 </div>
 
 <div class="stage">
-  <svg id="svg" viewBox="0 0 700 208" role="img" aria-label="Orders on the left joined to customers on the right on cust_id; duplicated customer keys multiply matched order rows"></svg>
+  <svg id="svg" viewBox="0 0 700 208" role="img" aria-label="왼쪽 주문과 오른쪽 고객을 cust_id로 조인합니다. 오른쪽 고객 키가 중복되면 대응된 주문 행이 배로 늘어납니다"></svg>
 </div>
 
 <div class="readout">
-  <div class="cell"><div class="k">ORDERS IN</div><div class="v" id="r-lin"></div></div>
-  <div class="cell"><div class="k">CUSTOMERS IN</div><div class="v" id="r-rin"></div></div>
-  <div class="cell"><div class="k">ROWS OUT</div><div class="v" id="r-out"></div></div>
-  <div class="cell"><div class="k">REVENUE &Sigma; (TRUE 180)</div><div class="v" id="r-rev"></div></div>
+  <div class="cell"><div class="k" data-en="ORDERS IN">입력 주문</div><div class="v" id="r-lin"></div></div>
+  <div class="cell"><div class="k" data-en="CUSTOMERS IN">입력 고객</div><div class="v" id="r-rin"></div></div>
+  <div class="cell"><div class="k" data-en="ROWS OUT">출력 행</div><div class="v" id="r-out"></div></div>
+  <div class="cell"><div class="k" data-en="REVENUE &Sigma; (TRUE 180)">매출 &Sigma;(참값 180)</div><div class="v" id="r-rev"></div></div>
 </div>
 
 <p class="note" id="note"></p>
@@ -61,6 +61,9 @@ var CUSTS={
   off:[{cust:'C1',city:'Seoul'},{cust:'C2',city:'Busan'},{cust:'C3',city:'Daegu'}],
   on:[{cust:'C1',city:'Seoul'},{cust:'C1',city:'Incheon'},{cust:'C2',city:'Busan'},{cust:'C3',city:'Daegu'}]};
 var NOTES={
+  off:'주문마다 대응되는 고객 행이 정확히 하나여서 조인이 다대일(N:1)입니다 — 3행이 들어가 3행이 나오고 매출은 180 그대로입니다. 행 수와 합계가 보존되며, 보강 조인마다 바로 이것을 단정해 확인해야 합니다.',
+  on:'이제 C1이 오른쪽에 두 번 있어 O1이 2행과 대응됩니다: 1 × 2 = 2행이 출력되고 O1의 매출 100이 두 번 합산됩니다(Σ = 280, 참값 180). 조인하기 전에 오른쪽 키의 유일성을 확인하거나 먼저 중복을 제거해야 합니다.'};
+var NOTES_EN={
   off:'Every order finds exactly one customer row, so the join is N:1 — 3 rows in, 3 rows out, revenue stays 180. Row count and sums are preserved; assert exactly this after every enrichment join.',
   on:'C1 now appears twice on the right, so O1 matches 2 rows: 1 × 2 = 2 output rows, and its 100 of revenue is counted twice (Σ = 280, true 180). Check key uniqueness on the right side before joining, or deduplicate it first.'};
 var current='off';
@@ -79,10 +82,11 @@ function draw(){
   var custs=CUSTS[current];
   var LX=30,LW=185,RX=485,RW=185,BH=28,GAP=10;
   // headers
-  svg.appendChild(el('text',{x:LX,y:20,'font-size':12,'font-weight':700},
-    'orders — '+ORDERS.length+' rows'));
-  svg.appendChild(el('text',{x:RX,y:20,'font-size':12,'font-weight':700},
-    'customers — '+custs.length+' rows'));
+  // en: 'orders — '+ORDERS.length+' rows' / 'customers — '+custs.length+' rows'
+  svg.appendChild(el('text',{x:LX,y:20,'font-size':12,'font-weight':700,
+    'data-en':'orders — '+ORDERS.length+' rows'},'주문(orders) — '+ORDERS.length+'행'));
+  svg.appendChild(el('text',{x:RX,y:20,'font-size':12,'font-weight':700,
+    'data-en':'customers — '+custs.length+' rows'},'고객(customers) — '+custs.length+'행'));
   svg.appendChild(el('text',{x:350,y:20,'font-size':11,'text-anchor':'middle',
     'font-family':'ui-monospace,Menlo,monospace',fill:'var(--viz-muted)'},'JOIN ON cust_id'));
   // left rows
@@ -126,10 +130,14 @@ function draw(){
   var boomAll=(current==='on');
   svg.appendChild(el('line',{x1:LX,y1:186,x2:670,y2:186,
     stroke:'var(--viz-hairline)','stroke-width':1}));
+  // en: 'output: 4 rows (C1: 1 × 2 = 2) · revenue 280 — O1 double-counted'
+  //     'output: 3 rows · revenue 180 — rows and sums preserved'
   svg.appendChild(el('text',{x:LX,y:203,'font-size':11.5,'font-weight':700,
+    'data-en':boomAll?'output: 4 rows (C1: 1 × 2 = 2) · revenue 280 — O1 double-counted'
+                     :'output: 3 rows · revenue 180 — rows and sums preserved',
     fill:boomAll?'var(--viz-accent)':'var(--viz-teal)'},
-    boomAll?'output: 4 rows (C1: 1 × 2 = 2) · revenue 280 — O1 double-counted'
-           :'output: 3 rows · revenue 180 — rows and sums preserved'));
+    boomAll?'출력: 4행 (C1: 1 × 2 = 2) · 매출 280 — O1이 두 번 합산됨'
+           :'출력: 3행 · 매출 180 — 행 수와 합계 보존'));
 }
 
 function render(){

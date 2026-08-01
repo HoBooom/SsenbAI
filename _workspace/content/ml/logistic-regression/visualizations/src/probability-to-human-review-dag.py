@@ -3,7 +3,7 @@ sys.path.insert(0,"/Users/hobongs/Desktop/SsenbAI/tools/viz")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Rectangle, FancyArrowPatch
-from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL
+from vizstyle import CANVAS, INK, PRIMARY, MUTED, FAINT, ORANGE, PRIMARY_FILL, ORANGE_FILL, L
 OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/logistic-regression/visualizations")
 
 VID = "probability-to-human-review-dag"
@@ -24,16 +24,18 @@ def arrow(ax, a, b, color=INK, lw=2.0):
 fig, ax = plt.subplots(figsize=(12.8, 7.2), dpi=100)
 fig.patch.set_facecolor(CANVAS); ax.set_facecolor(CANVAS); ax.axis("off")
 ax.set_xlim(0, 16); ax.set_ylim(0, 9)
-ax.text(8, 8.4, "Probability to action : model probability is separate from policy, human, rollback",
+ax.text(8, 8.4, L("확률에서 행동으로 : 모델 확률은 정책·사람·롤백과 별개입니다",
+                  "Probability to action : model probability is separate from policy, human, rollback"),
         ha="center", va="center", fontsize=17, color=INK, fontweight="bold")
 
 y = 5.7
-n1 = box(ax, 2.0, y, 2.4, 1.0, "schema\ngateway")
-n2 = box(ax, 5.0, y, 2.0, 1.0, "model", active=True, face=PRIMARY_FILL, edge=PRIMARY)
+n1 = box(ax, 2.0, y, 2.4, 1.0, L("schema\n관문", "schema\ngateway"))
+n2 = box(ax, 5.0, y, 2.0, 1.0, L("모델", "model"), active=True, face=PRIMARY_FILL, edge=PRIMARY)
 n3 = box(ax, 8.0, y, 2.2, 1.0, "calibrator", active=True, face=PRIMARY_FILL, edge=PRIMARY)
-n4 = box(ax, 11.3, y, 2.9, 1.15, "policy\n(threshold /\ncapacity / abstain)", fs=11)
-n5 = box(ax, 14.4, y, 2.3, 1.0, "human\nreview")
-n6 = box(ax, 14.4, 2.9, 2.3, 1.0, "action")
+n4 = box(ax, 11.3, y, 2.9, 1.15, L("정책\n(threshold /\ncapacity / 보류)",
+                                   "policy\n(threshold /\ncapacity / abstain)"), fs=11)
+n5 = box(ax, 14.4, y, 2.3, 1.0, L("사람\n검토", "human\nreview"))
+n6 = box(ax, 14.4, 2.9, 2.3, 1.0, L("행동", "action"))
 
 for a, b in [(n1,n2),(n2,n3),(n3,n4),(n4,n5)]:
     arrow(ax, a, b)
@@ -48,17 +50,18 @@ ax.plot([14.4, 2.0], [1.1, 1.1], color=fb, lw=2.0, linestyle=fbls, zorder=1)
 ax.add_patch(FancyArrowPatch((2.0, 1.1), (2.0, y-0.5), arrowstyle="-|>",
              mutation_scale=18, color=fb, lw=2.0, linestyle=fbls, zorder=1,
              shrinkA=0, shrinkB=0))
-ax.text(8.0, 1.1, "feedback / monitoring", ha="center", va="center", fontsize=13,
+ax.text(8.0, 1.1, L("피드백 / 모니터링", "feedback / monitoring"),
+        ha="center", va="center", fontsize=13,
         color=MUTED, fontweight="bold",
         bbox=dict(boxstyle="square,pad=0.3", facecolor="#ffffff", edgecolor="none"))
 
 # three outcomes near policy / human review
 OUT_CARDS = [
-    (11.4, 4.0, "auto pass", PRIMARY, PRIMARY_FILL),
-    (11.4, 3.1, "review", INK, "#ffffff"),
-    (11.4, 2.2, "hold", ORANGE, ORANGE_FILL),
+    (11.4, 4.0, L("자동 통과", "auto pass"), PRIMARY, PRIMARY_FILL),
+    (11.4, 3.1, L("검토", "review"), INK, "#ffffff"),
+    (11.4, 2.2, L("보류", "hold"), ORANGE, ORANGE_FILL),
 ]
-ax.text(11.4, 4.7, "possible outcomes", ha="center", va="center", fontsize=12,
+ax.text(11.4, 4.7, L("가능한 결과", "possible outcomes"), ha="center", va="center", fontsize=12,
         color=MUTED, fontweight="bold")
 for cx, cy, txt, col, fill in OUT_CARDS:
     w, h = 2.6, 0.7
@@ -67,7 +70,8 @@ for cx, cy, txt, col, fill in OUT_CARDS:
     ax.text(cx, cy, txt, ha="center", va="center", fontsize=13, color=col,
             fontweight="bold", zorder=4)
 
-ax.text(4.6, 3.3, "a valid model can still be HELD\nby policy or a saturated queue",
+ax.text(4.6, 3.3, L("정상인 모델도 정책이나 포화된 대기열 때문에\n보류될 수 있습니다",
+                    "a valid model can still be HELD\nby policy or a saturated queue"),
         ha="center", va="center", fontsize=13.5, color=INK, fontweight="bold",
         bbox=dict(boxstyle="square,pad=0.5", facecolor=ORANGE_FILL, edgecolor=ORANGE, linewidth=1.8))
 

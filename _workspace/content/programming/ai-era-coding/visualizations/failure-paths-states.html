@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>자신 있는 오답 — 다섯 주장을 무엇이 판정하는가</title>
+<!-- Purpose: 한 답변 안에 서로 다른 다섯 주장이 들어 있고, 실행은 그중 둘만 판정한다.
+     나머지 셋은 정상 출력이 나거나 아무 값도 만들지 않아서 사람이 증거를 붙여야 닫힌다.
+     Data: 본문 표 다섯 줄(주장·확인 방법) + 이익률 두 값 0.250 / 0.130(nb-s4-margin 고정 출력).
+     난수 없음. Seed: n/a.
+     경로 A — 자유 배치 도식(주장 칸 + 상태별 관찰). 플롯이 아니므로 경로 C 아님.
+
+     [v3.1 이관 2026-07-30] 레거시 type:"frames"(matplotlib webp 3장,
+     src/failure-paths-states.v2-frames.py.bak)에서 자체완결 HTML 로 옮겼다.
+     **진단은 frames/failure-paths-states/{answer,fast-fail,silent}.webp 3장을 실제로 열어서 했다**
+     (소스만 읽고 오진한 1절 사고의 재발 방지).
+
+     보존(visualization-standard §9 "보존한다"): 상태 3개와 그 학습 의도
+     (① 하나의 매끄러운 답변 → ② 실행이 잡아 주는 것 → ③ 실행이 못 잡는 것) ·
+     0.250 / 0.130 이라는 데이터 · "즉시 에러 나는 경로와 조용히 숫자가 나오는 경로를 가른다"는 논지.
+
+     다시 본 것(§9 "다시 본다"):
+       ① 라벨을 한국어로(2026-07-28 전환). 영어 원문은 data-en 에 보존.
+       ② **갈래를 넷에서 다섯으로 맞췄다.** 이 절은 `실패 1`~`실패 5` 다섯 소제목과
+          다섯 줄짜리 주장/증거 표를 세우고, nb-s4-evidence 는 "다섯 증거 유형"을 부른다.
+          그런데 레거시 화면은 네 갈래뿐이고 성능 주장이 없어서, 학습자가 칸을 세면
+          5 와 4 가 맞지 않았다(defect-taxonomy ② 사례 A 와 같은 구조).
+          이제 다섯 칸의 주장 문면이 본문 표 1열과 **글자 그대로** 같고,
+          `사람이 확인한 뒤` 상태의 관찰 문면이 표 3열(확인 방법)을 그대로 담는다.
+       ③ **본문이 화면에 대해 하던 거짓 주장을 없앴다.** 레거시 해설은 AI 답변 상자가
+          "가운데에 놓입니다"라고 했는데 webp 로 보면 상자는 화면 맨 왼쪽에 있다
+          (소스 x=3.0, 주석도 "중앙(왼쪽)"이라 스스로 어긋나 있었다 — defect ①).
+          새 자산은 배치를 참조하지 않아도 읽히게 상시 문장 한 줄로 대신한다.
+       ④ **색 축을 신뢰 축으로 뒤집었다**(BRIEF §6-2). 아래 [색] 주석 참조.
+       ⑤ 캔버스 16:9 고정 -> 폭 반응형. 레거시는 1280x720 이미지라 좁은 폭에서 글자가 함께 줄었다.
+          다섯 칸은 250~840px 전 폭에서 **세로로 하나씩 쌓이는 배치가 바뀌지 않는다** —
+          폭에 따라 읽는 규칙이 달라지지 않게 했다(§6-3). 590px 이하에서는 글자·여백만 줄인다.
+
+     [색] 이 자산의 색을 결정하는 코드 경로는 CSS `.r.hot / .r.done` 와 그것을 붙이는
+     JS `STATES[i].c` 배열 하나뿐이다(render() 의 `rs[i].className='r '+st.c[i]`).
+     그 배열이 나르는 변수는 **"이 주장이 지금도 사람의 확인을 기다리는가"**이고,
+     다섯 칸이 세 상태에서 모두 값을 바꾼다(상수를 색으로 나르지 않는다 — §6-2 ②).
+       주황 = 사람이 확인해야 하는 주장   파랑 = 확인이 끝난 주장
+     BRIEF §6-2 의 신뢰 축(파랑=확인된 것 / 주황=사람이 확인해야 하는 것)과 같은 방향이다.
+     **레거시는 이 축이 정확히 반대였다.** webp 로 확인한 바: fast-fail 상태의 두 갈래
+     (NAME EXISTS / SCHEMA MATCHES)가 **주황**인데 그 화면의 캡션은 "the run stops and names
+     the problem" — 기계가 판정해 주는 쪽이다. silent 상태의 두 갈래는 **파랑**인데 캡션은
+     "the run finishes and you must decide" — 사람이 판정해야 하는 쪽이다. 즉 레거시는
+     `기계가 확인해 준 것`을 주황으로, `사람이 확인해야 하는 것`을 파랑으로 칠했다.
+     1·2·3절이 세운 축과 문자열은 달라도 **같은 개념을 반대 색**으로 뒤집는 것이다
+     (결함 ⑥은 "문자열은 달라도 같은 개념이면 충돌"을 명시한다).
+     양방향 검사(§6-2 ③) — 파랑 쪽도 봤다: 1절 파랑 = 근거가 코드·테스트 안(기계로 확인 가능),
+     2절 파랑 = 사람이 써서 확정됨, 3절 파랑 = 확인이 끝난 단계, 여기 파랑 = 확인이 끝난 주장.
+     넷 다 "확인된 것"이다. 주황 쪽: 1절 = 근거가 코드 밖, 2절 = AI 추측, 3절 = ① AI 초안·
+     실패가 연 질문, 여기 = 아직 증거가 없는 주장. 넷 다 "사람이 확인해야 하는 것"이다.
+     **3절과 칸의 성격이 다른 점은 상시 문장이 받는다** — 3절 칸은 사람이 하는 *동작*이고
+     여기 칸은 AI 가 한 *주장*이다. 그래서 3절 `fail` 상태에서 ④ 테스트가 파랑인 것과
+     여기 `실행해 본 뒤` 상태에서 ③ 이 주황인 것은 충돌하지 않는다(관찰이 끝난 동작 vs
+     아직 증거가 없는 주장). 한 자산 안에서 색 문법은 hot/done 이 하나뿐이다(결함 ⑥ 운용 규율 ①). -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+.axis{margin:0 0 10px;font-size:12px;font-weight:800;line-height:1.4;color:var(--viz-ink);
+border-left:3px solid var(--viz-ink);padding-left:9px}
+.rows{display:block}
+.r{display:block;border:2px solid var(--viz-faint);border-radius:var(--viz-radius-panel);
+padding:7px 9px;background:var(--viz-paper);line-height:1.3;margin-bottom:6px}
+.r:last-child{margin-bottom:0}
+.r .n{display:block;font-size:11.5px;font-weight:800;color:var(--viz-muted);margin-bottom:2px;letter-spacing:.02em}
+.r .cl{display:block;font-size:12.5px;font-weight:900}
+.r .ob{display:block;font-size:11px;font-weight:700;margin-top:3px}
+.r.done{border-color:var(--viz-primary);background:var(--viz-primary-soft)}
+.r.done .n,.r.done .cl,.r.done .ob{color:var(--viz-primary-deep)}
+.r.hot{border-color:var(--viz-orange);background:var(--viz-orange-soft)}
+.r.hot .n,.r.hot .cl,.r.hot .ob{color:var(--viz-orange)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13.5px;font-weight:900;line-height:1.3}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+/* 좁은 폭에서만 압축 — max_height_px 는 고정 높이라 좁은 폭의 최대치가 모든 폭의 높이가 된다.
+   다섯 칸이 세로로 쌓이는 배치는 250px 에서도 바뀌지 않는다(폭에 따라 읽는 규칙이
+   달라지지 않게 — §6-3). 글자·여백만 줄인다. */
+@media (max-width:590px){
+  body{padding:10px 10px 14px}
+  h1{font-size:15px;margin-bottom:8px}
+  .steps{gap:6px}
+  .steps button{font-size:11.5px;padding:6px 9px}
+  .legend{font-size:11px;gap:9px;margin-bottom:7px}
+  .stage{padding:8px}
+  .axis{font-size:11px;margin-bottom:8px;padding-left:7px}
+  .r{padding:5px 6px;border-width:1.6px;margin-bottom:4px}
+  .r .n{font-size:10.5px;margin-bottom:1px}
+  .r .cl{font-size:11px}
+  .r .ob{font-size:10px;margin-top:2px}
+  .readout{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .cell{padding:6px 8px}
+  .cell .k{font-size:10.5px}
+  .cell .v{font-size:12px}
+  .note{font-size:11.5px;margin-top:8px}
+}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+</style></head><body>
+
+<p class="kicker" data-en="ch.1 · coding in the AI era">1장 · AI 시대의 코딩 방식</p>
+<h1 data-en="One confident answer, five claims: what settles each one">자신 있는 오답 — 다섯 주장을 무엇이 판정하는가</h1>
+
+<div class="steps" id="tabs" role="group" aria-label="한 답변 속 다섯 주장을 보는 세 가지 상태"></div>
+
+<div class="legend">
+  <span><span class="sq" style="background:var(--viz-orange)"></span><span data-en="waiting for a human check">사람이 확인해야 하는 주장</span></span>
+  <span><span class="sq" style="background:var(--viz-primary)"></span><span data-en="checked, evidence left">확인이 끝난 주장</span></span>
+</div>
+
+<div class="stage">
+  <p class="axis" data-en="one answer carries five different claims; the tone is the same in all five, only the evidence differs">한 답변이 서로 다른 다섯 주장을 담고 있습니다. 말투는 다섯 곳에서 모두 같고, 갈리는 것은 무엇이 판정해 주는가입니다</p>
+  <div class="rows" id="rows"></div>
+</div>
+
+<div class="readout">
+  <div class="cell"><div class="k" data-en="claims still waiting for a human">아직 사람이 확인해야 하는 주장</div>
+    <div class="v" id="left">-</div></div>
+  <div class="cell"><div class="k" data-en="can the answer be used as is">이 답변을 그대로 써도 되는가</div>
+    <div class="v" id="ok">-</div></div>
+</div>
+
+<p class="note" id="story"></p>
+
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "usable": [
+      {"sku": "P01", "net_sales": 100, "cost": 60},
+      {"sku": "P02", "net_sales": 900, "cost": 810}
+    ]
+  },
+  "claims": [
+    {
+      "id": "row_mean_margin",
+      "js": "VIZMATH.rowMeanMargin(usable)",
+      "ref": "sum([Rational(r['net_sales'] - r['cost'], r['net_sales']) for r in usable]) / len(usable)",
+      "in_asset": "0.250"
+    },
+    {
+      "id": "aggregate_margin",
+      "js": "VIZMATH.aggregateMargin(usable)",
+      "ref": "Rational(sum([r['net_sales'] for r in usable]) - sum([r['cost'] for r in usable]), sum([r['net_sales'] for r in usable]))",
+      "in_asset": "0.130"
+    }
+  ]
+}</script>
+
+<script id="viz-math-js">/* 화면의 0.250 / 0.130 을 만드는 두 정의. nb-s4-margin 의 static_output 과 같은 값이다.
+   ref 는 이 코드를 옮겨 적지 않고 정의(행별 이익률의 평균 / 총매출 기준 이익률)에서 다시 세운다. */
+var VIZMATH = {
+  rowMeanMargin: function (rows) {
+    var s = 0;
+    for (var i = 0; i < rows.length; i++) s += (rows[i].net_sales - rows[i].cost) / rows[i].net_sales;
+    return s / rows.length;
+  },
+  aggregateMargin: function (rows) {
+    var ts = 0, tc = 0;
+    for (var i = 0; i < rows.length; i++) { ts += rows[i].net_sales; tc += rows[i].cost; }
+    return (ts - tc) / ts;
+  }
+};
+if (typeof module !== "undefined") module.exports = VIZMATH;
+</script>
+
+<script>(function(){
+  /* 다섯 칸 — 주장 문면은 본문 표 1열과 글자 그대로 같다.
+     `사람이 확인한 뒤` 상태의 관찰 문면에는 표 3열(확인 방법)이 그대로 들어간다. */
+  var ROWS=[
+    ['①','이 함수가 존재합니다','the function exists'],
+    ['②','이 열을 사용하면 됩니다','this column is the one to use'],
+    ['③','이 계산이 평균 이익률입니다','this is the average margin'],
+    ['④','현재 프로젝트에서 동작합니다','it works in this project'],
+    ['⑤','더 빠릅니다','it is faster']
+  ];
+  document.getElementById('rows').innerHTML=ROWS.map(function(r){
+    return '<div class="r"><span class="n">'+r[0]+'</span>'+
+           '<span class="cl" data-en="'+r[2]+'">'+r[1]+'</span>'+
+           '<span class="ob"></span></div>';
+  }).join('');
+
+  /* c[] 가 이 자산에서 색을 결정하는 유일한 배열이다.
+     'hot' = 사람이 확인해야 하는 주장 · 'done' = 확인이 끝난 주장.
+     다섯 칸이 세 상태에서 모두 값을 바꾼다 — 상수를 색으로 나르지 않는다(BRIEF §6-2 ②). */
+  var STATES=[
+    {id:'answer', label:'답을 받은 직후', en:'Just received',
+     c:['hot','hot','hot','hot','hot'],
+     o:['아직 확인하지 않았습니다','아직 확인하지 않았습니다','아직 확인하지 않았습니다',
+        '아직 확인하지 않았습니다','아직 확인하지 않았습니다'],
+     oen:['not checked yet','not checked yet','not checked yet','not checked yet','not checked yet'],
+     left:'다섯 — ①②③④⑤', ok:'아니요 — 아직 아무것도 확인하지 않았습니다',
+     story:'답변은 하나인데 그 안에는 서로 다른 다섯 주장이 들어 있습니다. 말투로는 다섯을 가를 수 없으므로, 지금은 다섯 모두 사람이 확인해야 하는 주장입니다.'},
+    {id:'run', label:'실행해 본 뒤', en:'After one run',
+     c:['done','done','hot','hot','hot'],
+     o:['실행하면 AttributeError 로 즉시 갈립니다','실행하면 KeyError 로 즉시 갈립니다',
+        '0.250 과 0.130 이 모두 정상 출력됩니다','이 환경에서는 통과했습니다',
+        '실행은 빠르기를 재 주지 않습니다'],
+     oen:['running splits it at once with AttributeError','running splits it at once with KeyError',
+          'both 0.250 and 0.130 print normally','it passed in this environment',
+          'running does not measure speed'],
+     left:'셋 — ③④⑤', ok:'아니요 — 셋이 남았습니다',
+     story:'실행은 다섯 중 둘만 판정합니다. ① 과 ② 는 그 자리에서 에러로 결론이 나지만, ③ 은 두 값이 모두 정상 출력되고 ④ 는 이 환경의 결과일 뿐이며 ⑤ 는 실행이 아무 값도 만들지 않습니다.'},
+    {id:'human', label:'사람이 확인한 뒤', en:'After a human check',
+     c:['done','done','done','done','done'],
+     o:['최소 실행, 공식 문서로 확인했습니다','열 이름·타입 출력으로 확인했습니다',
+        '손계산 가능한 반례로 정의를 골랐습니다','잠금 파일, 테스트로 확인했습니다',
+        '반복 측정, 전후 비교로 확인했습니다'],
+     oen:['checked by a minimal run and the official docs','checked by printing column names and types',
+          'the definition was chosen against a hand-checkable counterexample',
+          'checked against the lock file and the named tests',
+          'checked by repeated measurement and a before/after comparison'],
+     left:'없음', ok:'예 — 다섯 주장 모두 증거가 있습니다',
+     story:'③ 은 업무 정의로, ④ 는 잠금 파일과 지정 테스트로, ⑤ 는 같은 입력의 반복 측정으로 닫힙니다. 다섯 주장에 각각 다른 증거가 붙었을 때 비로소 답변 전체를 쓸 수 있습니다.'}
+  ];
+
+  function render(si){
+    var st=STATES[si], rs=document.querySelectorAll('#rows .r');
+    for(var i=0;i<rs.length;i++){
+      rs[i].className='r '+st.c[i];
+      var ob=rs[i].querySelector('.ob');
+      ob.textContent=st.o[i];
+      ob.setAttribute('data-en', st.oen[i]);
+    }
+    document.getElementById('left').textContent=st.left;
+    document.getElementById('ok').textContent=st.ok;
+    document.getElementById('story').textContent=st.story;
+    var btns=document.querySelectorAll('#tabs button');
+    for(var b=0;b<btns.length;b++) btns[b].setAttribute('aria-pressed', b===si?'true':'false');
+  }
+
+  var tabs=document.getElementById('tabs');
+  STATES.forEach(function(s,i){
+    var b=document.createElement('button');
+    b.textContent=s.label; b.setAttribute('data-en',s.en);
+    b.setAttribute('aria-pressed', i===0?'true':'false');
+    b.onclick=function(){ render(i); };
+    tabs.appendChild(b);
+  });
+  render(0);
+})();</script>
+</body></html>

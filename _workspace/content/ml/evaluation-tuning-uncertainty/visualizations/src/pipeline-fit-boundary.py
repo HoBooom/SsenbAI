@@ -6,6 +6,7 @@
 표현: imputer->scaler->selector->model 4단계 상자 + 행 범위 막대. fold-a/fold-b에서
       fit 범위(train)와 val 범위가 다르며 val은 어떤 fit에도 들어가지 않는다.
 출처: scikit-learn Pipeline / GridSearchCV documentation. 행 배정 고정.
+자산 텍스트는 한국어 기본(DESIGN §3-1) — 영어 원문은 L(ko, en) 두 번째 인자로 보존.
 
 실행: /Users/hobongs/Desktop/SsenbAI/tools/viz/.venv/bin/python pipeline-fit-boundary.py
 """
@@ -13,8 +14,8 @@ from pathlib import Path
 
 from matplotlib.patches import Rectangle
 
-from tableframe import (FAINT, INK, MUTED, ORANGE, ORANGE_FILL, PRIMARY,
-                        PRIMARY_FILL, arrow, box, canvas, note, save, table,
+from tableframe import (FAINT, INK, MONO, MUTED, ORANGE, ORANGE_FILL, PRIMARY,
+                        PRIMARY_FILL, L, arrow, box, canvas, note, save, table,
                         title)
 
 OUT = Path(__file__).resolve().parent.parent / "frames" / "pipeline-fit-boundary"
@@ -32,9 +33,11 @@ N_ROWS = 12
 def render(state):
     d = FOLDS[state]
     fig, ax = canvas()
-    title(ax, "pipeline re-fit on inner-train only; validation never enters a fit",
+    title(ax, L("파이프라인은 inner train에서만 다시 fit되고, validation은 어떤 fit에도 들어가지 않습니다",
+                "pipeline re-fit on inner-train only; validation never enters a fit"),
           y=93.0, size=16)
-    note(ax, 50, 85.8, f"inner fold = {state},  candidate C = {d['C']}",
+    note(ax, 50, 85.8, L("inner fold = %s · 후보 C = %s",
+                          "inner fold = %s,  candidate C = %s") % (state, d["C"]),
          color=MUTED, size=13, ha="center")
 
     # 4단계 상자 + 화살표
@@ -49,7 +52,8 @@ def render(state):
         if i < 3:
             arrow(ax, (xs[i] + bw, by + bh / 2), (xs[i + 1], by + bh / 2),
                   color=INK, lw=2.4)
-    note(ax, 50, 58.0, "all four stages are fit on the SAME inner-train rows",
+    note(ax, 50, 58.0, L("네 단계 모두 같은 inner train 행에서 fit됩니다",
+                         "all four stages are fit on the SAME inner-train rows"),
          color=INK, size=12.5, ha="center")
 
     # 행 범위 막대
@@ -71,26 +75,31 @@ def render(state):
                                joinstyle="miter"))
         ax.text(x + cellw / 2, bar_y + bar_h / 2, f"r{r}", ha="center",
                 va="center", fontsize=10, color=tcol,
-                fontfamily="DejaVu Sans Mono", fontweight="bold", zorder=4)
+                fontfamily=MONO, fontweight="bold", zorder=4)
 
     # 범위 라벨
     fit_cx = bar_x0 + ((fit_lo - 1) + fit_hi) / 2 * cellw
     val_cx = bar_x0 + ((val_lo - 1) + val_hi) / 2 * cellw
     note(ax, fit_cx, bar_y + bar_h + 3.0,
-         f"fit scope: rows {fit_lo}-{fit_hi}", color=PRIMARY, size=12,
+         L("fit 범위: 행 %d-%d", "fit scope: rows %d-%d") % (fit_lo, fit_hi),
+         color=PRIMARY, size=12,
          ha="center")
     note(ax, val_cx, bar_y - 3.4,
-         f"val rows {val_lo}-{val_hi} (never fit)", color=MUTED, size=11.5,
+         L("val 행 %d-%d (fit에 절대 안 들어감)", "val rows %d-%d (never fit)")
+         % (val_lo, val_hi), color=MUTED, size=11.5,
          ha="center")
 
     # 표: 단계별 fit 행 범위
-    header = ["stage", "fit rows", "sees val stats?"]
-    rows = [[s, f"{fit_lo}-{fit_hi}", "no"] for s in STAGES]
+    header = [L("단계", "stage"), L("fit 행", "fit rows"),
+              L("val 통계를 봄?", "sees val stats?")]
+    rows = [[s, f"{fit_lo}-{fit_hi}", L("아니오", "no")] for s in STAGES]
     table(ax, 26.0, 30.0, header, rows, col_w=[16, 16, 18], row_h=4.4, fs=11.5,
-          label="every stage fit on inner-train rows only")
+          label=L("모든 단계가 inner train 행만으로 fit",
+                  "every stage fit on inner-train rows only"))
 
     note(ax, 50, 3.4,
-         "every preprocessing param is learned inside the inner train",
+         L("모든 전처리 parameter는 inner train 안에서 학습됩니다",
+           "every preprocessing param is learned inside the inner train"),
          color=INK, size=13, ha="center")
     save(fig, OUT, state)
 

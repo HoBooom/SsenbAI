@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Score river and the threshold gate</title>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>score의 강과 threshold 수문</title>
 <!-- Purpose: a threshold is a gate on the sorted score river - moving it flips verdicts one case at a time (score >= t).
      Data: deterministic LCG fixture of 40 cases, seed 24681357. No network, no Math.random/Date. -->
 <style>
@@ -30,27 +30,27 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .ctl .val{font-variant-numeric:tabular-nums;font-weight:900;color:var(--viz-primary-deep);min-width:48px;text-align:right;font-size:13px}
 @media (max-width:560px){.readout{grid-template-columns:repeat(3,1fr)}}
 </style></head><body>
-<div class="steps" id="tabs" role="group" aria-label="threshold presets"></div>
+<div class="steps" id="tabs" role="group" aria-label="threshold 사전 설정"></div>
 <div class="legend">
- <span><span class="sw" style="background:var(--viz-primary)"></span>true positive flagged (TP)</span>
- <span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>positive missed (FN)</span>
- <span><span class="sw" style="background:var(--viz-orange)"></span>false alarm (FP)</span>
- <span><span class="sw" style="background:var(--viz-paper);border:1px solid var(--viz-ink)"></span>negative passed (TN)</span>
+ <span data-en="true positive flagged (TP)"><span class="sw" style="background:var(--viz-primary)"></span>실제 양성을 잡음 (TP)</span>
+ <span data-en="positive missed (FN)"><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>양성을 놓침 (FN)</span>
+ <span data-en="false alarm (FP)"><span class="sw" style="background:var(--viz-orange)"></span>헛경보 (FP)</span>
+ <span data-en="negative passed (TN)"><span class="sw" style="background:var(--viz-paper);border:1px solid var(--viz-ink)"></span>음성을 통과시킴 (TN)</span>
 </div>
 <div class="stage">
- <svg viewBox="0 0 1000 178" role="img" aria-label="40 cases lined up by score with a movable threshold gate; tall bars are true positives">
+ <svg viewBox="0 0 1000 178" role="img" aria-label="score 순으로 늘어선 40건과 움직이는 threshold 수문. 높은 막대가 실제 양성입니다">
   <line x1="20" y1="150" x2="980" y2="150" stroke="var(--viz-ink)" stroke-width="2"></line>
   <g id="marks"></g>
   <line id="gate" x1="500" y1="18" x2="500" y2="150" stroke="var(--viz-ink)" stroke-width="3"></line>
   <text id="gatelab" x="500" y="13" text-anchor="middle" font-size="12" font-weight="800" fill="var(--viz-ink)">t = 0.50</text>
   <text x="20" y="168" font-size="11.5" fill="var(--viz-muted)">score 0</text>
   <text x="980" y="168" font-size="11.5" fill="var(--viz-muted)" text-anchor="end">score 1</text>
-  <text x="500" y="168" font-size="11.5" fill="var(--viz-muted)" text-anchor="middle">flag everything with score &#8805; t</text>
+  <text x="500" y="168" font-size="11.5" fill="var(--viz-muted)" text-anchor="middle" data-en="flag everything with score &#8805; t">score &#8805; t 인 건을 모두 표시합니다</text>
  </svg>
- <div class="ctl"><label for="th">threshold t</label><input id="th" type="range" min="0" max="1" step="0.01" value="0.50" aria-label="threshold"><span class="val" id="thv">0.50</span></div>
+ <div class="ctl"><label for="th" data-en="threshold t">threshold t</label><input id="th" type="range" min="0" max="1" step="0.01" value="0.50" aria-label="threshold"><span class="val" id="thv">0.50</span></div>
 </div>
 <div class="readout">
- <div class="cell"><div class="k">flagged</div><div class="v" id="pos">-</div></div>
+ <div class="cell"><div class="k" data-en="flagged">표시한 건수</div><div class="v" id="pos">-</div></div>
  <div class="cell"><div class="k">TP</div><div class="v" id="tp">-</div></div>
  <div class="cell"><div class="k">FP</div><div class="v" id="fp">-</div></div>
  <div class="cell"><div class="k">FN</div><div class="v" id="fn">-</div></div>
@@ -70,11 +70,12 @@ for(var k=0;k<data.length;k++){var d=data[k],px=x0+(x1-x0)*d.s,h=d.y===1?28:16;
  marks.appendChild(r);rects.push({el:r,d:d});}
 var gate=document.getElementById('gate'),gatelab=document.getElementById('gatelab');
 var th=document.getElementById('th'),thv=document.getElementById('thv');
-var SCN=[["low gate t=0.30",0.30,"Low gate: the flagged set is wide - few positives escape (small FN) but false alarms (orange) pour in."],
- ["middle gate t=0.50",0.50,"Middle gate: watch a single bar cross the line as you nudge t - each verdict flips one case at a time."],
- ["high gate t=0.70",0.70,"High gate: false alarms nearly vanish, but the pale-blue missed positives left of the gate are the price."]];
+/* 각 항목: [한국어 라벨, t, 한국어 해설, 영어 라벨(보존), 영어 해설(보존)] */
+var SCN=[["낮은 수문 t=0.30",0.30,"수문을 낮추면 표시 집합이 넓어집니다. 빠져나가는 양성은 적지만(FN 작음) 헛경보(주황)가 쏟아집니다.","low gate t=0.30","Low gate: the flagged set is wide - few positives escape (small FN) but false alarms (orange) pour in."],
+ ["가운데 수문 t=0.50",0.50,"t를 조금씩 밀면 막대 하나가 선을 넘는 순간이 보입니다. 판정은 한 건씩 뒤집힙니다.","middle gate t=0.50","Middle gate: watch a single bar cross the line as you nudge t - each verdict flips one case at a time."],
+ ["높은 수문 t=0.70",0.70,"수문을 높이면 헛경보는 거의 사라지지만, 수문 왼쪽에 남은 연한 파랑(놓친 양성)이 그 대가입니다.","high gate t=0.70","High gate: false alarms nearly vanish, but the pale-blue missed positives left of the gate are the price."]];
 var tabs=document.getElementById('tabs');
-SCN.forEach(function(sc,i){var b=document.createElement('button');b.textContent=sc[0];
+SCN.forEach(function(sc,i){var b=document.createElement('button');b.textContent=sc[0];b.setAttribute('data-en',sc[3]);
  b.onclick=function(){th.value=sc[1];
   tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});
   update(sc[2]);};tabs.appendChild(b);});
@@ -96,7 +97,9 @@ function update(msg){
  document.getElementById('fp').textContent=FP;
  document.getElementById('fn').textContent=FN;
  document.getElementById('tn').textContent=TN;
- document.getElementById('story').textContent=msg||'The model only orders the river; the gate position is a business decision. TP+FP+FN+TN always equals 40 - the gate never creates or destroys cases, it only reroutes them.';
+ var storyEl=document.getElementById('story');
+ storyEl.setAttribute('data-en','The model only orders the river; the gate position is a business decision. TP+FP+FN+TN always equals 40 - the gate never creates or destroys cases, it only reroutes them.');
+ storyEl.textContent=msg||'모델은 강의 순서만 정합니다. 수문의 위치는 업무 결정입니다. TP+FP+FN+TN은 항상 40입니다 — 수문은 건을 만들거나 없애지 않고 갈 곳만 바꿉니다.';
 }
 th.addEventListener('input',function(){clearTabs();update();});
 update(SCN[1][2]);
