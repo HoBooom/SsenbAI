@@ -87,7 +87,7 @@ A gate "working" is proven by **rejected versions failing**, not by the current 
 
 What the critic checks and the improver self-checks after writing. All from real rejections; details and cases in **`references/defect-taxonomy.md`**:
 
-1. Body claims false in the figure · 2. List-version mismatch across body/asset/cell · 3. Quoted string absent from screen · 4. Decision-driving variable not on screen · 5. Fixed-height decl clipped at narrow widths · 6. Same string different colors across assets · 7. Unsourced frequency/superlative claims · 8. Order claimed where none exists · 9. Asset-pair interactions (check all N(N−1)/2 pairs) · 10. "Applied" not actually applied (§7)
+1. Body claims false in the figure · 2. List-version mismatch across body/asset/cell · 3. Quoted string absent from screen · 4. Decision-driving variable not on screen · 5. Responsive height/asset size creates whitespace, clipping, or internal scroll · 6. Same string different colors across assets · 7. Unsourced frequency/superlative claims · 8. Order claimed where none exists · 9. Asset-pair interactions (check all N(N−1)/2 pairs) · 10. "Applied" not actually applied (§7)
 
 ## 9. Relationship to track standards
 

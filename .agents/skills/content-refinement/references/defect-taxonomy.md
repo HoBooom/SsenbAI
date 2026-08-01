@@ -26,11 +26,11 @@ If the value that flips the conclusion lives only in the fixture, the figure ann
 Case: router showed score 0.27 vs threshold 0.35, so FAQ should win — but the path went to LLM because a third input (`faq` presence) existed only in the fixture. The learner's options reduce to "I misunderstood / the figure breaks its own rule / memorize it."
 Check: in each state, is the *reason* the conclusion changes readable on screen?
 
-## 5. Fixed-height declaration clipped at narrow widths
+## 5. Responsive height and asset-size whitespace, clipping, or internal scroll
 
-`max_height_px` is a **fixed height**, not a max (`VisualizationFrame` sets `style={{height: maxH}}`). Under-declared → silent bottom clipping, no console error, no scrollbar.
-Measure: concept pane can go down to `0.30 × (viewport − 40px)` ≈ 260–295px with cells (`ResizableSplit MIN_RATIO=0.3`); 772px fixed without cells. SVG grows when wide, HTML grids grow when narrow — **measure both ends**, with every state clicked (a 5-path sample missed the true max by 15px).
-Case: one asset measured 791px at 250px width vs 707px at 840px (84px spread); another clipped 190px including the label the body told readers to count.
+`max_height_px` is an SSR/loading hint. After load, `VisualizationFrame` receives the sandbox document's measured `body` height and resizes the iframe. Matching the declaration alone no longer proves quality: a fixed-height stage, `min-width`, or a large blank raster/SVG canvas can still produce internal scroll or a tiny drawing surrounded by whitespace.
+Measure: the concept pane can go down to `0.30 × (viewport − 40px)` ≈ 260–295px with cells (`ResizableSplit MIN_RATIO=0.3`); 772px fixed without cells. At both ends and in every state, check `body.scrollWidth == body.clientWidth`, iframe outer height ≈ `body.scrollHeight`, and page horizontal overflow = 0. Inspect the actual ink bounding box too — overflow metrics cannot catch whitespace baked into an image.
+Legacy case: before auto-height, one asset measured 791px at 250px vs 707px at 840px and another clipped 190px. The same learning loss now tends to reappear inside authored fixed stages, minimum widths, and padded raster canvases.
 
 ## 6. Same string, different colors across assets
 

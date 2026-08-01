@@ -122,6 +122,8 @@ write2d_mpl(OUT, title="…", purpose="one-sentence purpose", kicker="…", h1="
     "max_height_px": 600 } }
 ```
 
+`max_height_px` is an SSR/loading hint. After load, `VisualizationFrame` resizes to the asset body's measured height. Do not reserve whitespace with an oversized hint or compress content to fit it. In every state, measure zero horizontal body scroll, iframe outer height ≈ `body.scrollHeight`, and zero page overflow.
+
 5. **Eyeball it**: click every state — 0 console errors, no layout jump, MathML renders, no next-state answer leaks. Only human eyes catch these.
 
 ## 8. Verification & review checklist
@@ -135,7 +137,7 @@ write2d_mpl(OUT, title="…", purpose="one-sentence purpose", kicker="…", h1="
 - [ ] Paths B·C: re-running `src/{viz_id}.py` reproduces the committed `.html` byte-identical
 - [ ] `body_md` one paragraph per state (§6), labels verbatim-match buttons
 - [ ] Numbers in body commentary match asset numbers
-- [ ] `sandbox.max_height_px` holds the measured render height (it is a FIXED height — under-declaring clips silently; measure narrow and wide widths with all states clicked)
+- [ ] `sandbox.max_height_px` is a reasonable loading hint; after load, narrow and wide widths across all states have no body/page overflow, internal scroll, or baked-in blank canvas
 
 ## 9. Legacy frames → v3.1 migration
 

@@ -1,0 +1,88 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>독립 방향과 차원</title>
+<!-- Purpose: line plane space span comparison | Data: embedded deterministic fixture | Seed: n/a --><style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.viz-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.steps{margin:4px 0}.rotation-controls{display:flex;gap:6px;flex:0 0 auto}
+.rotation-controls button{width:38px;height:34px;border:1px solid var(--viz-hairline);border-radius:3px;background:var(--viz-paper);color:var(--viz-ink);font-weight:800;font-size:17px;cursor:pointer}
+.stage{padding:2px}.scene{display:block;width:100%;max-width:760px;height:auto;margin:auto}
+.grid-line{stroke:var(--viz-hairline);stroke-width:1.1;fill:none}.axis{stroke:var(--viz-ink);stroke-width:2.3;fill:none}.basis{stroke:var(--viz-primary);stroke-width:3.2;fill:none}.basis.alt{stroke:var(--viz-orange)}.basis.third{stroke:var(--viz-accent)}
+.plane{fill:var(--viz-primary-soft);fill-opacity:.48;stroke:var(--viz-primary);stroke-width:1.7}.curve{stroke:var(--viz-primary);stroke-width:2.7;fill:none}.curve.alt{stroke:var(--viz-orange)}
+.guide{stroke:var(--viz-orange);stroke-width:1.7;stroke-dasharray:6 4;fill:none}.point{fill:var(--viz-primary);stroke:var(--viz-primary-deep);stroke-width:1.5}
+.scene text{font-family:var(--viz-font);font-size:18px;fill:var(--viz-ink);font-weight:800;paint-order:stroke;stroke:var(--viz-paper);stroke-width:3px;stroke-linejoin:round}.scene .axis-label{font-size:17px}.scene .vector-label{font-size:19px}.story{margin:2px 0 0;text-align:center;color:var(--viz-ink);font-size:13px;min-height:20px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:480px){body{padding:8px}.steps button{font-size:11px;padding:6px 7px}.scene text{font-size:25px}.scene .axis-label{font-size:25px}.scene .vector-label{font-size:26px}.rotation-controls button{width:34px;height:31px}.note,.story{font-size:12px}}
+</style></head><body>
+<p class="kicker">고급 선형대수</p><h1>독립인 방향 수가 공간의 차원을 만듭니다</h1><div class="viz-head"><div class="steps" role="group" aria-label="figure state"><button type="button" data-s="line" data-story="b₁의 배수는 한 직선만 채웁니다." data-alt="한 독립 방향이 만드는 직선" aria-pressed="true">한 방향 — 직선</button><button type="button" data-s="plane" data-story="b₁과 b₂의 조합은 한 평면을 채웁니다." data-alt="두 독립 방향이 만드는 평면" aria-pressed="false">두 방향 — 평면</button><button type="button" data-s="space" data-story="평면 밖 b₃까지 더해야 R3 전체를 표현합니다." data-alt="세 독립 방향이 만드는 3차원 공간" aria-pressed="false">세 방향 — 공간</button></div><div class="rotation-controls"><button id="rotation-play" type="button" aria-label="3D 회전 재생">▶</button><button id="rotation-reset" type="button" aria-label="원래 보기">↻</button></div></div>
+<div class="stage"><svg id="rotation-stage" class="scene" viewBox="0 0 760 420" role="img"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="var(--viz-ink)"/></marker></defs><g id="scene-layers"></g></svg></div>
+<p id="scene-story" class="story"></p><p class="note">같은 직선 위 벡터를 여러 개 세어도 차원은 늘지 않습니다. 독립인 방향의 수를 셉니다.</p><p id="rotation-status" class="sr" aria-live="polite"></p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"dimensions": [1, 2, 3], "b1": [2.3, 0.4, 0.1], "b2": [-0.5, 2.1, 0.2], "normal": [-0.13, -0.51, 5.03]}, "claims": [{"id": "d3", "shown_as": "세 독립 방향의 차원", "js": "VIZMATH.val(dimensions[2])", "ref": "Integer(dimensions[2])", "value": 3, "tol": 1e-08, "in_asset": false}, {"id": "b1_plane", "shown_as": "b1과 평면 법선의 내적", "js": "VIZMATH.dot(b1,normal)", "ref": "Matrix(b1).dot(Matrix(normal))", "value": 0, "tol": 1e-08, "in_asset": false}, {"id": "b2_plane", "shown_as": "b2와 평면 법선의 내적", "js": "VIZMATH.dot(b2,normal)", "ref": "Matrix(b2).dot(Matrix(normal))", "value": 0, "tol": 1e-08, "in_asset": false}]}</script><script id="viz-math-js">var VIZMATH=(function(){function val(x){return x}function ratio(a,b){return a/b}function dot(a,b){return a.reduce(function(s,v,i){return s+v*b[i]},0)}return{val:val,ratio:ratio,dot:dot};})();if(typeof module!=="undefined")module.exports=VIZMATH;</script><script>(function(){
+'use strict';var DATA={"line":[{"kind":"path","cls":"grid-line","points":[[-3,-3,0],[-3,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,-3,0],[3,-3,0]]},{"kind":"path","cls":"grid-line","points":[[-2,-3,0],[-2,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,-2,0],[3,-2,0]]},{"kind":"path","cls":"grid-line","points":[[-1,-3,0],[-1,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,-1,0],[3,-1,0]]},{"kind":"path","cls":"grid-line","points":[[0,-3,0],[0,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,0,0],[3,0,0]]},{"kind":"path","cls":"grid-line","points":[[1,-3,0],[1,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,1,0],[3,1,0]]},{"kind":"path","cls":"grid-line","points":[[2,-3,0],[2,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,2,0],[3,2,0]]},{"kind":"path","cls":"grid-line","points":[[3,-3,0],[3,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,3,0],[3,3,0]]},{"kind":"vector","cls":"axis","points":[[0,0,0],[3.25,0,0]]},{"kind":"vector","cls":"axis","points":[[0,0,0],[0,3.25,0]]},{"kind":"vector","cls":"axis","points":[[0,0,0],[0,0,3.25]]},{"kind":"label","cls":"axis-label","point":[3.25,0,0],"text":"x","dx":18,"dy":10},{"kind":"label","cls":"axis-label","point":[0,3.25,0],"text":"y","dx":16,"dy":-10},{"kind":"label","cls":"axis-label","point":[0,0,3.25],"text":"z","dx":18,"dy":-12},{"kind":"path","cls":"guide","points":[[-3.0,-0.5217391304347827,-0.13043478260869568],[3.0,0.5217391304347827,0.13043478260869568]]},{"kind":"vector","cls":"basis","points":[[0,0,0],[2.3,0.4,0.1]]},{"kind":"label","cls":"vector-label","point":[2.3,0.4,0.1],"text":"b₁","dx":16,"dy":-12}],"plane":[{"kind":"path","cls":"grid-line","points":[[-3,-3,0],[-3,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,-3,0],[3,-3,0]]},{"kind":"path","cls":"grid-line","points":[[-2,-3,0],[-2,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,-2,0],[3,-2,0]]},{"kind":"path","cls":"grid-line","points":[[-1,-3,0],[-1,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,-1,0],[3,-1,0]]},{"kind":"path","cls":"grid-line","points":[[0,-3,0],[0,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,0,0],[3,0,0]]},{"kind":"path","cls":"grid-line","points":[[1,-3,0],[1,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,1,0],[3,1,0]]},{"kind":"path","cls":"grid-line","points":[[2,-3,0],[2,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,2,0],[3,2,0]]},{"kind":"path","cls":"grid-line","points":[[3,-3,0],[3,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,3,0],[3,3,0]]},{"kind":"vector","cls":"axis","points":[[0,0,0],[3.25,0,0]]},{"kind":"vector","cls":"axis","points":[[0,0,0],[0,3.25,0]]},{"kind":"vector","cls":"axis","points":[[0,0,0],[0,0,3.25]]},{"kind":"label","cls":"axis-label","point":[3.25,0,0],"text":"x","dx":18,"dy":10},{"kind":"label","cls":"axis-label","point":[0,3.25,0],"text":"y","dx":16,"dy":-10},{"kind":"label","cls":"axis-label","point":[0,0,3.25],"text":"z","dx":18,"dy":-12},{"kind":"polygon","cls":"plane","points":[[-1.7999999999999998,-2.5,-0.30000000000000004],[2.8,-1.7000000000000002,-0.1],[1.7999999999999998,2.5,0.30000000000000004],[-2.8,1.7000000000000002,0.1]]},{"kind":"vector","cls":"basis","points":[[0,0,0],[2.3,0.4,0.1]]},{"kind":"vector","cls":"basis alt","points":[[0,0,0],[-0.5,2.1,0.2]]},{"kind":"label","cls":"vector-label","point":[2.3,0.4,0.1],"text":"b₁","dx":16,"dy":-12},{"kind":"label","cls":"vector-label","point":[-0.5,2.1,0.2],"text":"b₂","dx":-18,"dy":-14}],"space":[{"kind":"path","cls":"grid-line","points":[[-3,-3,0],[-3,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,-3,0],[3,-3,0]]},{"kind":"path","cls":"grid-line","points":[[-2,-3,0],[-2,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,-2,0],[3,-2,0]]},{"kind":"path","cls":"grid-line","points":[[-1,-3,0],[-1,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,-1,0],[3,-1,0]]},{"kind":"path","cls":"grid-line","points":[[0,-3,0],[0,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,0,0],[3,0,0]]},{"kind":"path","cls":"grid-line","points":[[1,-3,0],[1,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,1,0],[3,1,0]]},{"kind":"path","cls":"grid-line","points":[[2,-3,0],[2,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,2,0],[3,2,0]]},{"kind":"path","cls":"grid-line","points":[[3,-3,0],[3,3,0]]},{"kind":"path","cls":"grid-line","points":[[-3,3,0],[3,3,0]]},{"kind":"vector","cls":"axis","points":[[0,0,0],[3.25,0,0]]},{"kind":"vector","cls":"axis","points":[[0,0,0],[0,3.25,0]]},{"kind":"vector","cls":"axis","points":[[0,0,0],[0,0,3.25]]},{"kind":"label","cls":"axis-label","point":[3.25,0,0],"text":"x","dx":18,"dy":10},{"kind":"label","cls":"axis-label","point":[0,3.25,0],"text":"y","dx":16,"dy":-10},{"kind":"label","cls":"axis-label","point":[0,0,3.25],"text":"z","dx":18,"dy":-12},{"kind":"polygon","cls":"plane","points":[[-1.7999999999999998,-2.5,-0.30000000000000004],[2.8,-1.7000000000000002,-0.1],[1.7999999999999998,2.5,0.30000000000000004],[-2.8,1.7000000000000002,0.1]]},{"kind":"vector","cls":"basis","points":[[0,0,0],[2.3,0.4,0.1]]},{"kind":"vector","cls":"basis alt","points":[[0,0,0],[-0.5,2.1,0.2]]},{"kind":"label","cls":"vector-label","point":[2.3,0.4,0.1],"text":"b₁","dx":16,"dy":-12},{"kind":"label","cls":"vector-label","point":[-0.5,2.1,0.2],"text":"b₂","dx":-18,"dy":-14},{"kind":"vector","cls":"basis third","points":[[0,0,0],[0.2,-0.3,2.4]]},{"kind":"label","cls":"vector-label","point":[0.2,-0.3,2.4],"text":"b₃","dx":-28,"dy":22},{"kind":"point","point":[1.6,1.4,1.8],"r":6},{"kind":"path","cls":"guide","points":[[1.6,1.4,0],[1.6,1.4,1.8]]}]},START=-48*Math.PI/180,ELEV=24*Math.PI/180,TURN=20000;
+var NS='http://www.w3.org/2000/svg',scene=document.getElementById('rotation-stage'),layers=document.getElementById('scene-layers'),play=document.getElementById('rotation-play'),reset=document.getElementById('rotation-reset'),story=document.getElementById('scene-story'),buttons=document.querySelectorAll('.steps button[data-s]');
+var objects=[],state='',az=START,running=false,elapsed=0,last=null,raf=0;
+function node(tag,attrs){var n=document.createElementNS(NS,tag);Object.keys(attrs).forEach(function(k){n.setAttribute(k,attrs[k]);});layers.appendChild(n);return n;}
+function project(p,a){var ca=Math.cos(a),sa=Math.sin(a),ce=Math.cos(ELEV),se=Math.sin(ELEV),x=p[0]/3.4,y=p[1]/3.4,z=p[2]/3.4,h=ca*x-sa*y,d=sa*x+ca*y,v=-se*d+ce*z,depth=ce*d+se*z,q=1/(1+.12*depth);return[380+215*h*q,210-165*v*q,depth];}
+function pathData(points){return points.map(function(p,i){var q=project(p,az);return(i?'L':'M')+q[0].toFixed(2)+' '+q[1].toFixed(2);}).join(' ');}
+function polyData(points){return points.map(function(p){var q=project(p,az);return q[0].toFixed(2)+','+q[1].toFixed(2);}).join(' ');}
+function add(o){var n;if(o.kind==='path'||o.kind==='vector'){n=node('path',{'class':o.cls||'curve','vector-effect':'non-scaling-stroke'});if(o.kind==='vector')n.setAttribute('marker-end','url(#arrow)');objects.push({kind:'path',node:n,points:o.points});}
+else if(o.kind==='polygon'){n=node('polygon',{'class':o.cls||'plane','vector-effect':'non-scaling-stroke'});objects.push({kind:'polygon',node:n,points:o.points});}
+else if(o.kind==='point'){n=node('circle',{'class':o.cls||'point',r:o.r||5,'vector-effect':'non-scaling-stroke'});objects.push({kind:'point',node:n,point:o.point});}
+else if(o.kind==='label'){n=node('text',{'class':o.cls||'vector-label','text-anchor':'middle',dx:o.dx||0,dy:o.dy||0});n.textContent=o.text;objects.push({kind:'text',node:n,point:o.point});}}
+function render(){objects.forEach(function(o){if(o.kind==='path')o.node.setAttribute('d',pathData(o.points));else if(o.kind==='polygon')o.node.setAttribute('points',polyData(o.points));else{var q=project(o.point,az);o.node.setAttribute(o.kind==='point'?'cx':'x',q[0].toFixed(2));o.node.setAttribute(o.kind==='point'?'cy':'y',q[1].toFixed(2));}});scene.setAttribute('data-azimuth',az.toFixed(8));scene.setAttribute('data-running',running?'true':'false');}
+function stop(msg){if(raf)cancelAnimationFrame(raf);raf=0;last=null;running=false;play.textContent='▶';play.setAttribute('aria-label','3D 회전 재생');if(msg)document.getElementById('rotation-status').textContent=msg;render();}
+function original(msg){stop(msg||'원래 보기');elapsed=0;az=START;render();}
+function build(id){state=id;objects=[];layers.replaceChildren();DATA[id].forEach(add);var b=[].find.call(buttons,function(x){return x.dataset.s===id});scene.setAttribute('aria-label',b.dataset.alt);story.textContent=b.dataset.story;original('선택한 상태의 원래 보기입니다.');}
+function frame(t){if(!running)return;if(last===null)last=t;else elapsed+=t-last;last=t;var p=Math.min(elapsed/TURN,1);az=START+2*Math.PI*p;render();if(p<1)raf=requestAnimationFrame(frame);else original('한 바퀴가 끝나 원래 보기에서 정지했습니다.');}
+play.onclick=function(){if(running){stop('현재 각도에서 일시정지했습니다.');return;}running=true;play.textContent='Ⅱ';play.setAttribute('aria-label','3D 회전 일시정지');document.getElementById('rotation-status').textContent='현재 각도에서 회전을 이어갑니다.';raf=requestAnimationFrame(frame);};
+reset.onclick=function(){original('원래 보기로 돌아왔습니다.');};buttons.forEach(function(b){b.onclick=function(){buttons.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});build(b.dataset.s);};});
+build(buttons[0].dataset.s);window.__VIZ_ROTATION_TEST__={scene:scene,getState:function(){return{state:state,azimuth:az,running:running,nodeCount:objects.length};}};
+})();</script></body></html>

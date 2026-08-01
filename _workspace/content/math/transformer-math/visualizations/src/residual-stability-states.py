@@ -1,110 +1,61 @@
 #!/usr/bin/env python3
-"""residual-stability-states — residual 유무에 따른 활성화 안정성 2상태 프레임 렌더.
-
-상태:
-  without-residual : residual 없이 선형층을 깊게 쌓으면 활성화 norm이
-                     층마다 불안정하게 폭발/소실한다(경로가 제각기 흩어짐).
-  with-residual    : residual + layer norm 을 넣으면 층을 아무리 쌓아도
-                     활성화 norm이 좁은 띠 안에서 안정적으로 유지된다.
-
-x축 = 층 번호, y축 = 활성화 norm(로그 스케일 — 폭발/소실 폭이 크므로).
-실제 계산 기반(고정 시드 랜덤 선형층 스택 시뮬레이션 — 가짜 데이터 아님).
-
-렌더 도구: matplotlib (단순 플롯 — math-track.md §5 renderer 허용).
-실행: python3 residual-stability-states.py
-       → ../frames/residual-stability-states/{state}.webp
-한글 텍스트 없음(렌더 이미지에는 영문 라벨만).
-"""
+"""Path C: isolate a residual update without mixing in layer norm."""
+import sys
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+ROOT = Path(__file__).resolve().parents[6]
+sys.path.insert(0, str(ROOT / "tools" / "viz"))
 import numpy as np
+from mplsvg import L, P, write2d_mpl
+from frame_geometry import lock_frame_geometry
 
-# SsenbAI math viz 팔레트 (design.md / apple-design-system 정합 — math-track.md §5)
-CANVAS = "#ffffff"
-INK = "#1d1d1f"
-PRIMARY = "#0066cc"
-MUTED = "#86868b"
+OUT=str(Path(__file__).resolve().parent.parent/"residual-stability-states.html")
+D=16; N=40; PATHS=5; SEED=7; ALPHA=0.1
 
-OUT = Path(__file__).resolve().parent.parent / "frames" / "residual-stability-states"
+def run(residual):
+    rng=np.random.default_rng(SEED); out=[]
+    for _ in range(PATHS):
+        h=rng.standard_normal(D); h=h/np.linalg.norm(h)*np.sqrt(D); row=[np.linalg.norm(h)]
+        for _ in range(N):
+            W=rng.standard_normal((D,D))*(1.06/np.sqrt(D))
+            f=ALPHA*(W@h)
+            h=h+f if residual else f
+            row.append(np.linalg.norm(h))
+        out.append(row)
+    return np.array(out)
 
-D = 16          # 활성화 벡터 차원(hidden size)
-N_LAYERS = 40   # 쌓는 층 수
-N_PATHS = 5     # 서로 다른 초기값/가중치 시드로 여러 경로를 겹쳐 흩어짐을 보인다
-SEED = 7
+PLAIN=run(False); RESIDUAL=run(True)
+def draw(ax,data):
+    xs=np.arange(N+1); ax.axhline(np.sqrt(D),color=P.MUTED,linewidth=1,linestyle="--")
+    for row in data: ax.plot(xs,row,color=P.PRIMARY,linewidth=1.8,alpha=.7)
+    ax.set_yscale("log"); ax.set_ylim(1e-40,1e1); ax.set_xlim(0,N)
+    ax.set_xlabel(L("층 번호","layer index"),color=P.MUTED); ax.set_ylabel(L("활성화 norm (log)","activation norm (log)"),color=P.MUTED)
+    ax.tick_params(colors=P.MUTED); ax.grid(axis="y",which="both",color=P.HAIRLINE,linewidth=.7)
+    ax.spines[["top","right"]].set_visible(False); ax.spines[["left","bottom"]].set_color(P.FAINT)
+def draw_plain(ax,_state): draw(ax,PLAIN)
+def draw_residual(ax,_state): draw(ax,RESIDUAL)
 
+MATH={"kind":"numeric","fixture":{"d":16,"paths":5,"layers":40,"alpha":ALPHA},"claims":[
+ {"id":"start_norm","js":"VIZMATH.start(d)","ref":"sqrt(d)","value":4,"in_asset":"4"},
+ {"id":"path_count","js":"paths","ref":"paths","value":5,"in_asset":"5"}]}
+MATH_JS="var VIZMATH={start:function(d){return Math.sqrt(d)}};"
 
-def layer_norm(x: np.ndarray) -> np.ndarray:
-    return (x - x.mean()) / (x.std() + 1e-8)
+doc=write2d_mpl(OUT,title="residual 경로 비교",purpose="같은 sublayer 함수에서 항등 경로의 유무만 비교",
+ h1="같은 F(h)에서 +h 항만 바꿔 비교합니다",states=[
+ ("without-residual",L("residual 없음","without residual"),"h 다음 값을 같은 F(h)만으로 갱신한 5경로",draw_plain),
+ ("with-residual",L("residual만 추가","residual only"),"같은 F(h)에 항등 경로 h만 더한 5경로",draw_residual)],
+ readout=[(L("고정 조건","fixed conditions"),"seed 7 · dim 16 · 40 layers"),(L("공통 하위층","shared sublayer"),"F(h) = 0.1 W h")],
+ note="입력 h:(16,), 출력은 40층 뒤 h:(16,)이며 다음 LayerNorm으로 전달됩니다. 두 상태는 같은 초기값·가중치·F(h)=0.1Wh를 쓰고 residual 상태에서만 +h를 더합니다. 따라서 곡선 차이는 +h에만 귀속되지만, 이 비교만으로 gradient 안정성 전체를 결론낼 수는 없습니다.",math=MATH,math_js=MATH_JS,w=7.2,h=3.5,seed="7")
 
-
-def run_paths(residual: bool) -> np.ndarray:
-    """각 경로의 층별 활성화 norm 궤적을 계산한다. shape=(N_PATHS, N_LAYERS+1)."""
-    rng = np.random.default_rng(SEED)
-    # gain*sqrt(D)≈1 근처에서 로그-norm이 랜덤워크처럼 크게 흩어진다(폭발·소실 공존).
-    sigma = 1.06 / np.sqrt(D)
-    norms = np.zeros((N_PATHS, N_LAYERS + 1))
-    for p in range(N_PATHS):
-        h = rng.standard_normal(D)
-        h = h / np.linalg.norm(h) * np.sqrt(D)  # 모든 경로 같은 출발 norm(=sqrt(D))
-        norms[p, 0] = np.linalg.norm(h)
-        for L in range(1, N_LAYERS + 1):
-            W = rng.standard_normal((D, D)) * sigma
-            f = W @ h  # 하위층(선형 변환)
-            if residual:
-                h = layer_norm(h + f)  # residual + layer norm
-            else:
-                h = f                  # residual 없음 — 변환 결과가 곧 다음 입력
-            norms[p, L] = np.linalg.norm(h)
-    return norms
-
-
-def render(state: str, residual: bool, title: str) -> None:
-    norms = run_paths(residual)
-    xs = np.arange(N_LAYERS + 1)
-
-    fig, ax = plt.subplots(figsize=(12.8, 7.2), dpi=100)
-    fig.patch.set_facecolor(CANVAS)
-    ax.set_facecolor(CANVAS)
-
-    # 출발 norm 기준선
-    ax.axhline(np.sqrt(D), color=MUTED, linewidth=1.0, linestyle="--", zorder=1)
-    ax.text(N_LAYERS * 0.80, np.sqrt(D) * 0.45, "start norm",
-            color=MUTED, fontsize=11)
-
-    for p in range(N_PATHS):
-        ax.plot(xs, norms[p], color=PRIMARY, linewidth=2.0,
-                alpha=0.55, marker="o", markersize=4, zorder=2)
-
-    ax.text(0.03, 0.95, title, transform=ax.transAxes, fontsize=21,
-            color=PRIMARY, fontweight="bold", va="top")
-    ax.text(0.03, 0.88, f"{N_PATHS} paths, {N_LAYERS} layers, hidden dim = {D}",
-            transform=ax.transAxes, fontsize=13, color=MUTED, va="top")
-
-    ax.set_yscale("log")
-    ax.set_ylim(1e-2, 1e4)   # 두 상태 공통 축 — 버튼 전환 시 대비가 드러난다
-    ax.set_xlim(0, N_LAYERS)
-    ax.set_xlabel("layer index", fontsize=14, color=INK)
-    ax.set_ylabel("activation norm  (log scale)", fontsize=14, color=INK)
-    for spine in ["top", "right"]:
-        ax.spines[spine].set_visible(False)
-    for spine in ["left", "bottom"]:
-        ax.spines[spine].set_color(MUTED)
-    ax.tick_params(colors=MUTED, labelsize=11)
-    ax.grid(True, which="both", axis="y", color=MUTED, alpha=0.15, linewidth=0.6)
-
-    OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{state}.webp", format="webp", bbox_inches="tight",
-                facecolor=CANVAS, dpi=100)
-    plt.close(fig)
-    final = norms[:, -1]
-    print(f"rendered {state}.webp  final norms = "
-          f"[{', '.join(f'{v:.3g}' for v in final)}]")
-
-
-if __name__ == "__main__":
-    render("without-residual", residual=False, title="without residual")
-    render("with-residual", residual=True, title="with residual + layer norm")
+RESPONSIVE="""
+.stage,.frame{min-width:0;max-width:100%;overflow:hidden}
+.stage svg{min-width:0;max-width:100%;overflow:hidden}
+@media(max-width:430px){
+  body{padding-left:10px;padding-right:10px}
+  .readout{grid-template-columns:1fr}
+  .cell .v{font-size:16px}
+  .note{overflow-wrap:anywhere}
+}
+"""
+Path(OUT).write_text(doc.replace("</style>",RESPONSIVE+"</style>",1),encoding="utf-8")
+lock_frame_geometry(OUT, 7.2, 3.5)

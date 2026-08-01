@@ -1,0 +1,185 @@
+{
+  "id": "ai-link-llm-vit-recsys-graph",
+  "title": "AI 연결: LLM·ViT·추천·그래프",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Vaswani2017-attention",
+      "Dosovitskiy2021-vit",
+      "Kang2018-sasrec",
+      "Velickovic2018-gat"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — attention 공식 자체는 도메인을 가리지 않으므로, 트랜스포머를 새 분야에 옮기는 일의 본질은 수식을 바꾸는 것이 아니라 그 분야의 데이터를 의미 있는 벡터 토큰으로 설계하는 것입니다. 토큰만 정해지면 뒤의 계산은 그대로 재사용됩니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 트랜스포머 수식을 문장 안에서만 이해하면 현대 AI의 절반만 본 것입니다. 같은 attention 엔진이 이미지, 추천, 그래프, 멀티모달 모델에서 어떻게 재사용되는지 알아야 실무 구조를 읽을 수 있습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — LLM은 단어 조각을, ViT는 이미지 패치를, 추천 모델은 사용자의 행동 기록을, 그래프 모델은 이웃 노드를 토큰처럼 바꿔 attention에 넣습니다. 입력의 이름은 달라도 핵심 계산은 같습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 지금까지 조립한 블록을 한 번에 봅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "공용 문장은 token id에서 $X:(6,d)$가 된 뒤 Transformer block을 반복해 문맥 행렬 $H:(6,d)$가 됩니다. block 안에는 MHA와 FFN 두 sublayer가 있고, 각각 residual과 layer norm 경계를 가집니다. MHA는 여러 head의 scaled attention을 포함하며 별도 attention 뒤에 다시 직렬로 붙는 단계가 아닙니다. LLM은 마지막 prefix 행을 vocabulary logits로 바꿔 다음 토큰까지 선택합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "transformer-block-pipeline-states",
+        "caption": "다섯 절이 하나의 계산 파이프라인입니다",
+        "body_md": "네 상태에서 같은 구조의 강조 위치만 바뀝니다. embedding과 위치 더하기는 반복 밖에서 $X$를 한 번 만들고, MHA 안에는 QKV·head별 attention·concat/$W^O$가 들어갑니다. MHA 뒤 첫 residual/norm, FFN 뒤 둘째 residual/norm까지가 한 block이며, 그 출력 $H:(6,d)$가 다음 block 또는 task head로 갑니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 변하지 않는 한 줄: attention 공식"
+      },
+      {
+        "type": "text",
+        "body_md": "다시 핵심 공식을 보겠습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\text{Attention}(Q,K,V)=\\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V",
+        "note": "§3에서 조립한 attention 계산은 네 분야에서 재사용되는 공통 핵심 연산입니다",
+        "plain": "관련도로 점수를 매기고, 그 비율로 값들을 섞는다",
+        "vars": [
+          {
+            "sym": "Q",
+            "meaning": "질문 벡터들 — 지금 무엇을 찾고 있는가"
+          },
+          {
+            "sym": "K",
+            "meaning": "열쇠 벡터들 — 각 대상이 무엇을 담고 있는가"
+          },
+          {
+            "sym": "V",
+            "meaning": "값 벡터들 — 실제로 가져올 내용"
+          },
+          {
+            "sym": "d_k",
+            "meaning": "Key 벡터의 차원 — 점수 크기를 안정시키는 스케일"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "이 공식에는 \"단어\"라는 말이 없습니다. $Q$, $K$, $V$가 벡터 행렬이면 됩니다. 그래서 도메인이 바뀔 때 변하는 부분은 주로 앞단입니다. 무엇을 토큰으로 볼 것인가, 그 토큰을 어떤 벡터로 만들 것인가, 위치나 구조 정보를 어떻게 넣을 것인가가 바뀝니다. 하지만 일단 Q, K, V가 만들어지면 관련도 점수, softmax, Value 가중합은 그대로입니다.\n\n새로운 문제에서 \"트랜스포머를 쓸 수 있을까?\"라는 질문은 사실 \"이 데이터를 의미 있는 토큰들의 집합 또는 순서로 바꿀 수 있을까?\"라는 질문입니다. 바꿀 수 있다면 attention은 후보가 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 도메인이 바뀌어도 attention 공식은 그대로이고, 바뀌는 것은 원본 데이터를 어떤 벡터 토큰으로 만들지입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### LLM: 단어 조각이 서로를 참고합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "앞 절에서 causal 범위와 `it→cat` 관계까지 확인했으므로 여기서는 중복된 attention 표를 반복하지 않습니다. prefix `[cat][ate][fish][then][it]`이 block stack을 지나면 마지막 문맥 행 $h_{it}$이 남습니다. unembedding은 $logits=h_{it}W_U+b$로 이 행을 vocabulary 후보 점수로 바꾸고, softmax는 후보 확률을 만듭니다."
+      },
+      {
+        "type": "visual",
+        "viz": "llm-causal-attention-states",
+        "caption": "문맥 행이 unembedding과 softmax를 거쳐 다음 토큰이 됩니다",
+        "body_md": "**[① 문장과 prefix]**에서 전체 문장 중 앞의 다섯 토큰을 입력으로, `slept`를 다음 토큰 목표로 둡니다. **[② block을 지난 문맥 행]**에서 각 위치는 $H$의 한 행이 되고 마지막 prefix 행은 $h_{it}$입니다.\n\n**[③ unembedding logits]**은 $h_{it}W_U+b$로 vocabulary 후보 열을 만들고, **[④ softmax와 다음 토큰]**은 합 1의 확률에서 가장 큰 `slept`를 선택해 prefix 뒤에 붙입니다. unembedding은 embedding의 단순 역함수라는 뜻이 아니며, 가중치 공유 여부는 모델 구현에 따라 다릅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### ViT: 이미지를 패치 문장으로 바꿉니다"
+      },
+      {
+        "type": "text",
+        "body_md": "이미지는 문장이 아닌데 트랜스포머가 어떻게 볼까요? Vision Transformer, 줄여서 **ViT**는 이미지를 작은 패치로 자릅니다. 224×224 이미지를 16×16 패치로 자르면 196개의 패치가 생깁니다. 각 패치를 펼쳐 벡터로 만들고 선형변환을 거쳐 patch embedding을 만듭니다. 이제 이미지 하나는 \"196개 토큰으로 이루어진 문장\"처럼 표현됩니다.\n\n위치 정보도 필요합니다. 왼쪽 위 패치와 오른쪽 아래 패치는 픽셀 값이 비슷해도 이미지 안 위치가 다릅니다. 그래서 ViT는 패치 위치 embedding을 더합니다. 그 뒤에는 자연어와 같은 attention 공식이 작동합니다. 어떤 패치는 멀리 떨어진 다른 패치를 참고할 수 있습니다. 예를 들어 강아지 얼굴 패치와 몸통 패치가 이미지 안에서 떨어져 있어도 attention은 둘을 연결할 수 있습니다.\n\nCNN은 가까운 픽셀 이웃을 지역적으로 보며 출발하는 반면, ViT는 패치 토큰들 사이의 전역 관계를 일찍부터 볼 수 있습니다. 대신 좋은 성능을 내려면 많은 데이터와 적절한 학습 전략이 필요합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "vit-patch-states",
+        "caption": "이미지도 토큰화하면 attention에 들어갑니다",
+        "body_md": "**[① patch grid]**에서 4×4 공간을 16개 패치로 나누고, **[② grid → sequence]**에서 $(16,d)$ token strip으로 펼칩니다. **[③ 위치 더하기]**는 원래 2D 출처를 넣고, **[④ 패치 attention]**은 query patch 15가 떨어진 패치들의 Value를 함께 모으는 모습을 보여 줍니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 추천: 시청 기록은 아이템 문장입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "추천 시스템에서도 비슷한 생각을 씁니다. 사용자가 본 영화, 클릭한 상품, 들은 음악을 시간 순서대로 늘어놓으면 하나의 시퀀스가 됩니다. 각 아이템을 embedding하고, 최근 행동과 오래전 행동 사이의 관련도를 attention으로 계산할 수 있습니다. 예를 들어 사용자가 최근에 SF 드라마를 여러 편 봤다면, 다음 추천을 만들 때 그 아이템들의 Value가 강하게 섞일 수 있습니다.\n\n여기서 토큰은 단어가 아니라 아이템입니다. 위치는 문장 위치가 아니라 행동 순서입니다. causal mask를 쓰면 과거 행동만 보고 다음 행동을 예측하는 학습이 됩니다. LLM에서 다음 단어를 맞히는 것과 추천에서 다음 아이템을 맞히는 것은 겉모습이 다르지만, 수학 구조는 닮아 있습니다. \"이전 토큰들로 다음 토큰을 예측한다\"는 점이 같습니다.\n\n추천 실무에서는 사용자 특징, 시간 간격, 카테고리 같은 부가 정보가 붙을 수 있습니다. 하지만 핵심은 \"어떤 과거 행동이 현재 예측에 중요한가\"를 가중치로 배우는 것입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "recsys-sequence-states",
+        "caption": "토큰 = 아이템, 위치 = 행동 순서",
+        "body_md": "**[① item timeline]**은 다섯 행동과 `next?`를 시간 순서로 놓고, **[② item → vector token]**은 item id와 위치를 $(6,d)$ 표현으로 바꿉니다. **[③ 다음 아이템 예측]**에서 next Query가 history Value를 합 1의 비율로 섞어 다음 item scoring에 넘깁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 그래프: 모든 노드를 보지 않고 이웃을 봅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "그래프 데이터는 순서가 아니라 노드와 엣지로 연결됩니다. 그래프 attention은 현재 노드의 Query와 연결된 이웃들의 Key를 비교하고, 중요한 이웃의 Value를 더 많이 섞어 현재 노드 표현을 갱신합니다.\n\n자연어와 가장 다른 점은 **볼 수 있는 대상을 엣지가 정한다**는 것입니다. 연결되지 않은 노드는 마스크하고, 연결된 이웃 안에서 softmax 비율을 만듭니다. 분자에서는 원자가 노드, 결합이 엣지가 되어 주변 원자 중 어떤 정보가 중요한지 학습할 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "graph-neighbor-attention-states",
+        "caption": "그래프에서는 엣지가 attention의 가시 범위를 만듭니다.",
+        "body_md": "**[① 이웃 범위]**에서 query 노드 E는 엣지로 연결된 A·C·D만 볼 수 있고, 비이웃 B는 직접 참고하지 못합니다.\n\n**[② 이웃별 weight]**에서는 같은 세 엣지에 0.25·0.50·0.25가 붙고 합이 1이 됩니다. **[③ 이웃 Value 집계]**에서는 그 비율로 $V_A,V_C,V_D$를 섞어 E의 새 표현을 만듭니다. 문장의 causal mask가 시간 순서를 쓰는 것과 달리, 그래프 mask는 연결 구조를 사용합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 실무 엔지니어의 판단 기준"
+      },
+      {
+        "type": "text",
+        "body_md": "트랜스포머를 어떤 문제에 적용할 때 엔지니어는 먼저 토큰화를 설계합니다. 자연어는 단어 조각, 이미지는 패치, 추천은 아이템 id와 시간 정보, 그래프는 이웃 노드가 출발점입니다. 이 앞단 설계가 나쁘면 attention 공식이 아무리 좋아도 좋은 표현을 얻기 어렵습니다.\n\n두 번째 판단은 계산량입니다. attention은 토큰 수가 $n$일 때 점수 행렬이 $n \\times n$입니다. 토큰이 두 배가 되면 attention 점수 칸은 네 배가 됩니다. 그래서 긴 문맥, 고해상도 이미지, 큰 그래프에서는 sparse attention, window attention, retrieval, neighbor sampling 같은 기법을 함께 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "- 트랜스포머는 자연어 전용 모델이 아닙니다. 벡터 토큰과 관계 계산이 필요한 여러 도메인에 적용됩니다.\n- 이미지에 트랜스포머를 쓴다고 픽셀 하나하나를 항상 토큰으로 쓰는 것은 아닙니다. 보통 패치 단위로 묶습니다.\n- 추천에서 attention을 쓴다고 사용자의 모든 행동이 똑같이 중요해지는 것은 아닙니다. attention weight가 중요한 행동을 더 크게 반영합니다.\n- 그래프 attention은 모든 노드를 항상 다 보는 것이 아닙니다. 보통 이웃 구조나 마스크로 볼 수 있는 대상을 제한합니다.\n- 도메인이 달라도 공식이 같다는 말은 전처리도 같다는 뜻이 아닙니다. 토큰화와 구조 정보 설계는 도메인마다 다릅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "트랜스포머의 힘은 하나의 수식을 여러 도메인에 복사해 붙이는 데서 끝나지 않습니다. 핵심은 각 도메인의 데이터를 의미 있는 벡터 토큰으로 바꾸고, 토큰 사이의 관계를 attention으로 학습하게 하는 설계입니다. LLM의 단어 조각, ViT의 이미지 패치, 추천의 아이템 기록, 그래프의 이웃 노드는 모두 \"서로를 참고해 표현을 갱신하는 벡터들\"이라는 공통 구조로 만납니다."
+      }
+    ]
+  }
+}

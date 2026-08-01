@@ -1,0 +1,206 @@
+{
+  "id": "lr-schedule-and-clipping",
+  "title": "learning rate schedule과 gradient clipping — 보폭의 시간표와 안전장치",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Pascanu2013-difficulty-rnn",
+      "Loshchilov2017-sgdr",
+      "Goyal2017-large-minibatch"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 학습률은 한 번 정하고 끝나는 상수가 아니라 시간표입니다 — warmup이 초반 폭주를 막고 cosine decay가 후반 안착을 돕습니다. gradient clipping은 방향은 그대로 두고 길이만 잘라 돌발적으로 큰 걸음을 막습니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — optimizer를 잘 골라도 보폭을 언제 키우고 언제 줄일지 모르면 초반에 폭주하거나 후반에 최저점 근처를 계속 지나칩니다. 스케줄은 보폭의 시간표이고 clipping은 갑작스러운 큰 걸음을 막는 안전장치입니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — GPT, BERT, diffusion, 강화학습 설정에서 warmup 후 cosine decay와 gradient clipping은 매우 흔합니다. loss spike나 `nan`이 생기면 엔지니어가 먼저 확인하는 설정입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 고정 학습률의 한계"
+      },
+      {
+        "type": "text",
+        "body_md": "경사하강법과 AdamW를 배웠다면 \"좋은 학습률 하나만 찾으면 되지 않을까?\"라고 생각할 수 있습니다. 하지만 학습 초반, 중반, 후반은 서로 다른 상황입니다. 초반의 모델은 파라미터가 거의 무작위로 초기화되어 있습니다. 손실 지형에서 어디에 서 있는지도 불안정하고, gradient도 크게 흔들릴 수 있습니다. 이때 처음부터 큰 학습률을 쓰면 모델이 이상한 방향으로 크게 튀며 학습이 망가질 수 있습니다.\n\n중반에는 어느 정도 안정된 방향을 찾았으므로 더 큰 보폭으로 빠르게 내려가도 됩니다. 후반에는 이미 좋은 지점 근처에 와 있으므로 보폭을 줄여야 합니다. 보폭이 계속 크면 최저점 주변을 좌우로 지나칠 뿐 정착하지 못합니다. 따라서 학습률은 훈련 내내 같은 값이 아니라, 시간에 따라 달라지는 값으로 보는 편이 자연스럽습니다.\n\n**learning rate schedule(학습률 스케줄)**은 스텝 $t$에 따라 학습률 $\\eta_t$를 정하는 규칙입니다. 수학적으로는 \"시간을 입력하면 그 시점의 보폭을 출력하는 함수\"입니다. 코드에서는 이 함수를 직접 매번 계산하기도 하지만, 보통은 scheduler 객체가 관리합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lr-schedule-shape-states",
+        "caption": "학습률 곡선의 모양이 도착점을 바꿉니다",
+        "body_md": "위 그림은 두 가지 보폭 계획을 나란히 보여줍니다. 왼쪽 패널이 스텝마다의 학습률 $\\eta_t$이고, 오른쪽 패널이 바로 그 학습률로 $L(w)=w^2$를 실제로 최적화한 경로입니다.\n\n**[일정한 보폭]** 상태에서는 학습률이 끝까지 그대로라, 골짜기 근처에서 매번 같은 크기로 성큼 내디뎌 최저점을 좌우로 넘나들기만 하고 좀처럼 안착하지 못합니다 — 끝점이 $w \\approx 1.32$로 여전히 바닥에서 떨어져 있습니다.\n\n**[warmup + cosine decay]** 상태에서는 처음엔 작은 걸음으로 조심스럽게 출발했다가(warmup), 중반에 큰 걸음으로 빠르게 내려오고, 끝으로 갈수록 걸음이 잘게 줄며 골짜기 바닥($w \\approx 0$)에 정확히 안착합니다. 학습률 스케줄이 단순한 장식이 아니라 도착 안정성을 바꾸는 설정임이 그대로 보입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### warmup은 초반 준비운동입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "**warmup(웜업)**은 학습 초반에 학습률을 아주 작게 시작해 목표 학습률까지 서서히 올리는 구간입니다. 운동을 시작할 때 갑자기 전력질주하지 않고 천천히 몸을 푸는 것과 대응됩니다. 이 비유에서 몸이 덜 풀린 상태는 무작위 초기 파라미터와 불안정한 gradient이고, 서서히 속도를 올리는 과정은 학습률을 작은 값에서 시작해 키우는 과정입니다.\n\n대형 모델에서는 warmup이 특히 중요합니다. 모델이 크면 파라미터가 많고, 초반 gradient가 층마다 매우 다르게 흔들릴 수 있습니다. 이때 큰 학습률을 바로 적용하면 특정 층의 파라미터가 지나치게 크게 바뀌며 학습이 불안정해집니다. warmup은 초반 몇 백 또는 몇 천 스텝 동안 모델이 안정적인 방향을 잡을 시간을 줍니다.\n\n이 절의 코드와 그림은 스텝을 `0, 1, 2, ...`처럼 **0부터 셉니다**. warmup 스텝 수를 $T_w$, 최대 학습률을 $\\eta_{\\max}$라고 하면 $0 \\le t < T_w$인 동안 첫 호출부터 $(t+1)/T_w$만큼 올립니다. 예를 들어 $T_w=5$이면 step 0은 최대값의 $1/5$, step 4는 $5/5$입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — warmup은 초반 불안정한 gradient에 큰 보폭을 바로 적용하지 않기 위한 준비 구간입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### cosine decay는 후반 안착을 돕습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "warmup이 끝난 뒤에는 학습률을 점점 줄입니다. 가장 널리 쓰이는 방식 중 하나가 **cosine decay(코사인 감소)**입니다. 코사인 곡선은 처음에는 비교적 완만하게 내려가고, 끝에 가까워질수록 부드럽게 0에 접근합니다. 갑자기 꺾이는 schedule보다 변화가 매끄러워 optimizer가 안정적으로 따라가기 좋습니다. warmup과 cosine decay를 합친 대표 식은 다음과 같습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\eta_t=\\eta_{\\max}\\frac{t+1}{T_w},\\qquad 0\\le t<T_w",
+        "vars": [
+          {
+            "sym": "\\eta_t",
+            "meaning": "0부터 세는 step $t$에서 사용할 학습률"
+          },
+          {
+            "sym": "\\eta_{\\max}",
+            "meaning": "warmup이 끝날 때 도달하는 최대 학습률"
+          },
+          {
+            "sym": "T_w",
+            "meaning": "warmup 스텝 수"
+          }
+        ],
+        "note": "step 0에서 $1/T_w$만큼 시작해 step $T_w-1$에서 최대값에 도달",
+        "plain": "warmup의 현재 순번을 전체 warmup 길이로 나눠 보폭을 선형으로 키움"
+      },
+      {
+        "type": "formula",
+        "katex": "p_t=\\frac{t-T_w}{T-T_w},\\qquad T_w\\le t<T",
+        "vars": [
+          {
+            "sym": "T",
+            "meaning": "전체 학습 스텝 수"
+          },
+          {
+            "sym": "p_t",
+            "meaning": "cosine 구간을 0에서 1 사이로 나타낸 진행률"
+          }
+        ],
+        "note": "warmup이 끝난 직후 $p_t=0$에서 시작",
+        "plain": "warmup 뒤 얼마나 진행했는지를 0에서 1 사이 수로 바꿈"
+      },
+      {
+        "type": "formula",
+        "katex": "\\eta_t=\\frac{\\eta_{\\max}}{2}\\left(1+\\cos(\\pi p_t)\\right)",
+        "vars": [
+          {
+            "sym": "p_t",
+            "meaning": "바로 위에서 구한 cosine 구간 진행률"
+          }
+        ],
+        "note": "$p_t=0$일 때 최대값이고, 1에 가까워질수록 0 근처로 감소",
+        "plain": "진행률을 코사인 곡선에 넣어 보폭을 부드럽게 낮춤"
+      },
+      {
+        "type": "text",
+        "body_md": "왜 후반에 줄여야 할까요? 최저점 근처에서는 gradient도 작고, 좋은 지점 사이의 차이도 섬세합니다. 계속 큰 보폭으로 움직이면 최저점 근처를 건너뛰며 흔들립니다. 반대로 학습률을 줄이면 큰 방향 탐색에서 작은 정밀 조정으로 역할이 바뀝니다. 대형 모델 설정표에서 \"warmup 2000 steps, cosine schedule\"이 자주 등장하는 이유입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### schedule을 코드로 확인합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "다음 코드는 warmup 후 cosine decay를 작은 함수로 직접 구현합니다. 실제 실무에서는 PyTorch나 Hugging Face의 scheduler를 쓰지만, 계산이 어떻게 생겼는지 보는 데는 직접 구현이 가장 정직합니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\ndef lr_at(step, warmup, total, peak):\n    if step < warmup:\n        return peak * (step + 1) / warmup\n    progress = (step - warmup) / (total - warmup)\n    return 0.5 * peak * (1 + np.cos(np.pi * progress))\n\nfor s in [0, 2, 4, 15, 29]:\n    print(f\"step {s:2d}: lr = {lr_at(s, warmup=5, total=30, peak=0.48):.4f}\")",
+        "explanation_md": "이 코드는 스텝을 0부터 셉니다. 따라서 step 0은 $0.48\\times(0+1)/5=0.096$, step 4는 $0.48\\times(4+1)/5=0.48$로 바로 위 warmup 식과 같습니다. step 5부터는 cosine 식의 $t-T_w$가 0에서 시작합니다. 코드의 `step`은 수식의 $t$, `warmup`은 $T_w$, `total`은 $T$, `peak`는 $\\eta_{\\max}$입니다. 수학의 함수 $\\eta_t$가 코드에서는 `lr_at(...)` 함수로 표현됩니다. 프레임워크에서는 scheduler 객체가 이 함수를 내부 상태로 관리하며 매 스텝 학습률을 바꿉니다.",
+        "static_output": "step  0: lr = 0.0960\nstep  2: lr = 0.2880\nstep  4: lr = 0.4800\nstep 15: lr = 0.3142\nstep 29: lr = 0.0019"
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### gradient clipping은 큰 걸음의 길이를 자릅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "스케줄은 평상시 보폭 계획입니다. 하지만 학습 중에는 돌발 상황이 생깁니다. 특정 미니배치가 매우 어렵거나, 모델 내부 값이 커지거나, 긴 시퀀스를 처리하다가 gradient가 갑자기 폭발할 수 있습니다. 이때 gradient가 너무 크면 한 번의 갱신이 그동안 쌓아 온 학습을 망칠 수 있습니다. **gradient clipping(기울기 자르기)**은 이 위험을 줄이는 안전장치입니다.\n\n핵심은 방향을 바꾸지 않고 길이만 줄이는 것입니다. gradient 벡터를 $g$, 그 길이를 $\\lVert g \\rVert$, 허용할 최대 길이를 $c$라고 하면 clipping은 다음처럼 쓸 수 있습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "g \\leftarrow g \\cdot \\min\\left(1, \\frac{c}{\\lVert g \\rVert}\\right)",
+        "vars": [
+          {
+            "sym": "g",
+            "meaning": "gradient 벡터"
+          },
+          {
+            "sym": "\\lVert g \\rVert",
+            "meaning": "gradient 벡터의 길이 (L2 norm)"
+          },
+          {
+            "sym": "c",
+            "meaning": "허용할 최대 길이 (max_norm)"
+          }
+        ],
+        "note": "$\\lVert g \\rVert \\le c$면 그대로 통과, 넘으면 벡터 전체에 같은 비율을 곱해 길이만 $c$로 축소",
+        "plain": "너무 큰 걸음은 방향은 그대로 두고 길이만 잘라냄"
+      },
+      {
+        "type": "text",
+        "body_md": "만약 $\\lVert g \\rVert \\le c$이면 $\\frac{c}{\\lVert g \\rVert}$가 1보다 크므로 $\\min(1, \\cdot)$는 1입니다. gradient는 그대로 지나갑니다. 반대로 $\\lVert g \\rVert > c$이면 $\\frac{c}{\\lVert g \\rVert}$가 1보다 작고, gradient 전체를 그 비율만큼 줄입니다. 벡터 전체에 같은 숫자를 곱하므로 방향은 유지되고 길이만 $c$로 줄어듭니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\ndef clip_grad(grad, max_norm):\n    norm = np.linalg.norm(grad)\n    if norm > max_norm:\n        grad = grad * (max_norm / norm)\n    return grad\n\ng_calm = np.array([0.6, -0.8])\ng_cliff = np.array([6.0, -8.0])\n\nprint(\"calm :\", clip_grad(g_calm, 1.0), \"-> norm\", round(float(np.linalg.norm(clip_grad(g_calm, 1.0))), 4))\nprint(\"cliff:\", clip_grad(g_cliff, 1.0), \"-> norm\", round(float(np.linalg.norm(clip_grad(g_cliff, 1.0))), 4))",
+        "explanation_md": "`clip_grad`는 다음 공식을 그대로 구현합니다.\n\n$$g \\leftarrow g \\cdot \\min\\left(1, \\frac{c}{\\lVert g \\rVert}\\right)$$\n\n`g_cliff`는 길이가 10인 큰 gradient입니다. clipping 뒤에는 `[0.6, -0.8]`이 되어 길이가 1로 줄어듭니다. 방향은 같습니다.\n\nPyTorch의 `clip_grad_norm_`도 이 아이디어를 모델의 모든 파라미터 gradient에 적용합니다. 여기서는 `max_norm=1.0`을 사용합니다.",
+        "static_output": "calm : [ 0.6 -0.8] -> norm 1.0\ncliff: [ 0.6 -0.8] -> norm 1.0"
+      },
+      {
+        "type": "visual",
+        "viz": "grad-clip-vector-states",
+        "caption": "방향은 그대로, 길이만 자릅니다",
+        "body_md": "방금 코드의 두 벡터를 원점 기준 화살표로 비교해 보세요. 점선 원이 허용 한계 $c=1.0$입니다.\n\n**[평상시 기울기]** 상태의 $g=[0.6, -0.8]$은 길이가 정확히 1.0이라 한계를 넘지 않으니 그대로 통과합니다.\n\n**[절벽 — 폭발한 기울기]** 상태의 $g=[6.0, -8.0]$은 길이가 10.0으로, 이대로 한 걸음을 걸으면 걸음이 아니라 순간이동이 됩니다.\n\n**[clipping 뒤]** 상태를 보면 잘린 벡터가 원래의 큰 벡터(옅은 화살표)와 **정확히 같은 선 위에** 놓여 있습니다 — 모든 성분에 같은 비율 $0.1$을 곱했으므로 방향은 조금도 변하지 않고 길이만 1.0으로 줄었습니다. clipping이 방향을 왜곡한다는 오해가 이 겹침 하나로 풀립니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "첫째, \"schedule은 학습률을 예쁘게 꾸미는 부가 기능\"이라고 오해할 수 있습니다. schedule은 초반 안정성과 후반 안착을 직접 바꾸는 핵심 설정입니다.\n\n둘째, \"warmup은 학습을 느리게 하니 빼는 편이 좋다\"고 생각할 수 있습니다. 초반 몇 스텝을 아끼려다 전체 학습이 발산하면 더 큰 비용을 치릅니다. 특히 대형 모델에서는 warmup이 안전장치입니다.\n\n셋째, \"gradient clipping은 방향을 왜곡한다\"고 생각하기 쉽습니다. norm clipping은 모든 성분에 같은 비율을 곱하므로 방향은 유지하고 길이만 제한합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "학습률은 한 번 정하고 끝나는 상수가 아니라 시간에 따라 조절되는 보폭입니다. warmup은 초반 폭주를 막고, cosine decay는 후반 정밀 안착을 돕습니다. gradient clipping은 예외적으로 큰 gradient가 학습을 망치지 않도록 길이를 제한합니다. 다음 절에서는 손실을 낮추는 것만으로는 부족한 이유, 즉 모델이 훈련 데이터를 과하게 외우지 않게 막는 regularization을 배웁니다."
+      }
+    ]
+  }
+}

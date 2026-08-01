@@ -1,0 +1,183 @@
+{
+  "id": "ai-connections",
+  "title": "AI 연결 — LLM fine-tuning부터 diffusion까지 보는 옵티마이저의 실전",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Brown2020-gpt3",
+      "Hu2022-lora",
+      "Ho2020-ddpm",
+      "Schulman2017-ppo",
+      "Loshchilov2019-adamw",
+      "Kingma2015-adam"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 겉모습이 다른 모델들도 결국 같은 학습 루프 하나를 공유하므로, 설정표의 숫자들은 외울 목록이 아니라 그 루프의 각 위험에 대응하는 다이얼로 읽힙니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 개별 공식을 따로 아는 것만으로는 실전 학습을 설계할 수 없습니다. 실제 모델 학습에서는 여러 최적화 기법이 한 루프로 조립됩니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — LLM fine-tuning, 이미지 생성 모델 학습, 강화학습, 추천 모델 학습은 모두 \"예측 → 손실 또는 보상 계산 → gradient → 파라미터 갱신\"이라는 공통 구조를 가집니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 모든 학습은 같은 네 박자로 움직입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "딥러닝 모델은 겉모습이 다양합니다. 언어 모델은 다음 토큰을 예측하고, diffusion 모델은 노이즈를 예측하며, 추천 모델은 사용자가 좋아할 항목을 점수화합니다. 강화학습 에이전트는 행동을 골라 보상을 얻습니다. 그러나 학습의 내부 구조는 놀랄 만큼 비슷합니다. 먼저 모델이 예측하거나 행동합니다. 그 결과가 얼마나 좋은지 손실 또는 보상으로 숫자화합니다. 그 숫자를 기준으로 gradient를 구합니다. 마지막으로 optimizer가 파라미터를 갱신합니다.\n\n앞 절들의 조각을 이 루프에 꽂아 보면 역할이 분명해집니다. mini-batch는 매번 전체 데이터를 보지 않고 작은 묶음으로 손실을 계산하게 합니다. AdamW는 gradient를 사용해 파라미터를 안정적으로 갱신합니다. learning rate schedule은 학습 초반과 후반의 보폭을 다르게 정합니다. gradient clipping은 비정상적으로 큰 gradient를 막습니다. weight decay는 모델이 훈련 데이터를 과하게 외우지 않게 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "training-loop-anatomy-states",
+        "caption": "네 박자 루프에 각 기법이 붙는 자리",
+        "body_md": "위 그림의 버튼을 순서대로 눌러 보세요.\n\n**[네 박자 루프]** 상태는 예측 → 손실/보상 → 기울기 → `optimizer.step()` 갱신이라는 공통 뼈대를 보여 줍니다.\n\n**[+ mini-batch]** 상태에서는 `batch_size`가 데이터 묶음과 손실 계산에 붙습니다.\n\n**[+ gradient clipping]** 상태에서는 `loss.backward()` 뒤, `optimizer.step()` 전에 gradient norm을 제한합니다.\n\n**[+ optimizer와 scheduler]** 상태에서는 AdamW와 decoupled weight decay가 `optimizer.step()`에서 작동하고, schedule은 별도 `scheduler.step()` 호출로 다음 학습률을 정합니다. 두 객체의 상태와 호출을 한 칸으로 합치지 않는 것이 핵심입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### LLM fine-tuning은 좋은 위치에서 조심스럽게 움직입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "**LLM fine-tuning(대형 언어 모델 미세조정)**은 이미 사전학습된 모델을 특정 데이터나 목적에 맞게 조금 더 학습시키는 과정입니다. 사전학습된 모델은 이미 언어의 일반적인 패턴을 많이 배운 상태입니다. 따라서 완전히 처음부터 내려가는 것이 아니라, 이미 꽤 좋은 위치에서 출발해 내가 원하는 작업에 맞게 조금 이동하는 것입니다.\n\n이 상황에서는 학습률을 크게 잡으면 위험합니다. 큰 보폭은 특정 데이터에는 빨리 맞을 수 있지만, 모델이 원래 알고 있던 넓은 언어 능력을 망가뜨릴 수 있습니다. 이를 **catastrophic forgetting(파국적 망각)**이라고 부릅니다. 그래서 fine-tuning에서는 사전학습보다 작은 학습률을 쓰는 경우가 많고, warmup도 짧게 두거나 매우 조심스럽게 설정합니다.\n\nLoRA 같은 parameter-efficient fine-tuning에서는 전체 파라미터를 모두 바꾸지 않고 작은 어댑터 파라미터만 학습합니다. 이때도 optimizer는 여전히 AdamW를 자주 사용하고, batch size와 learning rate, weight decay를 조절합니다. 달라지는 것은 \"어떤 파라미터를 학습 대상으로 삼는가\"이지, gradient 기반 갱신이라는 원리는 같습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — fine-tuning은 이미 좋은 위치에서 출발하므로, 작은 학습률과 안정적인 schedule로 조심스럽게 이동합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### diffusion 모델도 결국 노이즈 예측 손실을 낮춥니다"
+      },
+      {
+        "type": "text",
+        "body_md": "**diffusion(확산) 모델**은 이미지 생성에서 자주 쓰입니다. 학습할 때는 원본 이미지에 노이즈를 섞고, 모델이 그 노이즈를 맞히도록 훈련합니다. 처음 들으면 경사하강법과 거리가 멀어 보일 수 있습니다. 하지만 내부를 보면 익숙한 구조가 그대로 나옵니다. 모델이 노이즈를 예측하고, 실제 노이즈와 예측 노이즈의 차이로 손실을 만들고, 그 손실의 gradient를 계산하고, optimizer로 파라미터를 갱신합니다.\n\ndiffusion 모델은 보통 큰 모델과 큰 데이터로 학습되므로 AdamW, warmup, cosine schedule, gradient clipping 같은 설정이 중요합니다. 특히 생성 모델은 학습이 불안정하면 샘플 품질이 크게 흔들릴 수 있습니다. 너무 큰 학습률은 손실을 튀게 만들고, regularization이 부족하면 데이터의 특정 패턴에 과하게 맞을 수 있습니다. 반대로 schedule이 잘 잡히면 초반에는 빠르게 큰 방향을 배우고, 후반에는 세밀한 노이즈 예측을 다듬습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "diffusion-training-flow-states",
+        "caption": "노이즈를 섞고, 맞히게 하고, 틀린 만큼 고칩니다",
+        "body_md": "위 그림의 버튼으로 diffusion 학습의 세 단계를 따라가 보세요.\n\n**[1. 노이즈 섞기]** 상태에서는 깨끗한 이미지 $x_0$에 우리가 직접 만든 노이즈 $\\epsilon$을 더해 노이즈 낀 이미지 $x_t$를 만듭니다 — 정답 노이즈를 우리가 알고 있다는 점이 핵심입니다.\n\n**[2. 모델이 노이즈 예측]** 상태에서는 모델이 $x_t$만 보고 어떤 노이즈가 섞였는지($\\hat{\\epsilon}$)를 맞혀 봅니다.\n\n**[3. 손실 → 갱신]** 상태를 보면 그다음은 완전히 익숙한 루프입니다 — 실제 노이즈와 예측 노이즈의 차이로 손실 $\\lVert \\epsilon - \\hat{\\epsilon} \\rVert^2$을 만들고, gradient를 구해, AdamW로 한 걸음 갱신합니다. \"이미지 생성\"이라는 신비해 보이는 능력도 학습 단계에서는 평범한 손실 최소화라는 것이 이 세 장면의 요점입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 강화학습은 부호가 바뀐 사촌입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "강화학습은 손실을 낮추는 supervised learning과 조금 다르게 보입니다. 에이전트가 행동하고, 환경에서 보상을 받으며, 더 높은 보상을 얻는 방향으로 정책을 바꿉니다. 여기서는 목표가 \"손실 최소화\"가 아니라 \"보상 최대화\"입니다. 하지만 gradient를 이용해 파라미터를 움직인다는 점은 같습니다. 손실을 낮출 때는 gradient의 반대 방향으로 갑니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\theta_{\\text{new}} = \\theta_{\\text{old}} - \\eta \\nabla L(\\theta)",
+        "vars": [
+          {
+            "sym": "\\theta",
+            "meaning": "모델 또는 정책의 파라미터"
+          },
+          {
+            "sym": "\\eta",
+            "meaning": "학습률"
+          },
+          {
+            "sym": "\\nabla L(\\theta)",
+            "meaning": "손실이 증가하는 방향"
+          }
+        ],
+        "note": "손실 최소화 — gradient를 빼서 내려감",
+        "plain": "손실은 올라가는 방향의 반대로 걷기"
+      },
+      {
+        "type": "text",
+        "body_md": "보상을 높일 때는 보상 함수 $J(\\theta)$의 gradient 방향으로 갑니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\theta_{\\text{new}} = \\theta_{\\text{old}} + \\eta \\nabla J(\\theta)",
+        "vars": [
+          {
+            "sym": "J(\\theta)",
+            "meaning": "보상 함수 — 클수록 좋음"
+          },
+          {
+            "sym": "\\nabla J(\\theta)",
+            "meaning": "보상이 증가하는 방향"
+          }
+        ],
+        "note": "보상 최대화 — gradient를 더해서 올라감",
+        "plain": "보상은 올라가는 방향 그대로 걷기"
+      },
+      {
+        "type": "text",
+        "body_md": "따라서 손실은 빼고, 보상은 더합니다. 부호는 다르지만 \"현재 위치에서 기울기를 보고 한 걸음 움직인다\"는 구조는 같습니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "lr = 0.3\n\nw = 5.0\nfor _ in range(3):\n    grad = 2 * w\n    w = w - lr * grad\nprint(f\"하강: w = {w:.3f}\")\n\nw = 1.0\nfor _ in range(3):\n    grad = -2 * (w - 3)\n    w = w + lr * grad\nprint(f\"상승: w = {w:.3f}\")",
+        "explanation_md": "첫 루프는 $L(w)=w^2$를 낮추므로 `w - lr * grad`로 최저점 $w=0$에 가까워집니다. 둘째 루프는 $J(w)=-(w-3)^2$라는 보상을 높이므로 `w + lr * grad`로 최대점 $w=3$에 가까워집니다 — 두 루프의 차이는 부호 하나뿐입니다. 강화학습의 실제 알고리즘은 보상 추정, 정책 확률, 안정화 기법 때문에 더 복잡하지만, 부호가 바뀐 gradient 기반 갱신이라는 큰 구조는 유지됩니다.",
+        "static_output": "하강: w = 0.320\n상승: w = 2.872"
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 손실을 줄이면 gradient를 빼고, 보상을 키우면 gradient를 더합니다. 방향의 부호만 다를 뿐 한 걸음의 원리는 같습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 설정표를 읽는 연습"
+      },
+      {
+        "type": "text",
+        "body_md": "이제 다음과 같은 학습 설정을 읽을 수 있습니다.\n\n```yaml\nbatch_size: 256\nlr: 3e-4\noptimizer: AdamW\nwarmup_steps: 2000\nschedule: cosine\ngrad_clip: 1.0\nweight_decay: 0.1\nepochs: 3\n```\n\n`batch_size: 256`은 한 번의 iteration에서 데이터 256개로 gradient를 어림한다는 뜻입니다. 전체 데이터를 한 번 도는 것이 epoch이고, 여기서는 전체 데이터를 3번 훑습니다. `lr: 3e-4`는 기본 보폭입니다. `optimizer: AdamW`는 방향 기억, 파라미터별 보폭 조절, 분리된 weight decay를 쓰겠다는 뜻입니다. `warmup_steps: 2000`은 초반 2000스텝 동안 학습률을 서서히 올린다는 뜻입니다. `schedule: cosine`은 그 뒤 학습률을 코사인 곡선으로 낮춘다는 뜻입니다. `grad_clip: 1.0`은 gradient norm이 1보다 크면 길이를 제한한다는 뜻입니다. `weight_decay: 0.1`은 가중치가 과하게 커지지 않도록 regularization을 걸겠다는 뜻입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "config-to-loop-map",
+        "caption": "설정표의 모든 줄은 루프 안에 제자리가 있습니다",
+        "body_md": "위 그림은 설정을 **한 연산 칸에 억지로 끼우지 않고** 작동 위치와 실행 범위로 나눕니다.\n\n- `batch_size` → 데이터 묶음과 손실 계산\n- `grad_clip` → `backward` 뒤, optimizer 갱신 전\n- `lr`·`optimizer`·`weight_decay` → `optimizer.step()`\n- `warmup_steps`·`schedule` → 별도 `scheduler.step()`\n\n`epochs: 3`은 예측 한 칸의 설정이 아닙니다. 다음 내부 iteration 전체를 데이터셋 세 바퀴 동안 감싸는 **바깥 반복 범위**입니다.\n\n1. 예측 → 손실\n2. `backward` → clipping\n3. `optimizer.step()` → `scheduler.step()`\n\n이렇게 범위와 연산 위치를 구분해야 2절의 iteration/epoch 정의와 실제 코드가 일치합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "실무에서는 이 값들을 한 번에 모두 바꾸지 않습니다. loss가 폭주하면 먼저 학습률과 clipping을 봅니다. 훈련 손실은 잘 내려가는데 검증 성능이 나쁘면 weight decay, dropout, 데이터 증강을 봅니다. GPU 메모리가 부족하면 batch size를 줄이거나 gradient accumulation을 씁니다. fine-tuning에서 기존 능력이 망가지면 학습률을 낮추거나 학습할 파라미터 범위를 줄입니다. 이렇게 증상을 보고 어떤 다이얼을 만질지 판단하는 것이 최적화 감각입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "첫째, \"LLM, diffusion, 강화학습은 완전히 다른 학습 원리\"라고 오해할 수 있습니다. 손실이나 보상을 정의하는 방식은 다르지만, gradient 기반 파라미터 갱신이라는 중심 루프는 같습니다.\n\n둘째, \"AdamW를 쓰면 schedule과 clipping은 필요 없다\"고 생각하기 쉽습니다. AdamW는 보폭을 적응적으로 조절하지만, 전체 학습률의 시간표와 큰 gradient 안전장치는 여전히 중요합니다.\n\n셋째, \"설정표 값은 정답처럼 외워야 한다\"고 생각할 수 있습니다. 값 자체보다 각 항목이 어떤 문제를 해결하는지 이해해야 새 모델과 새 데이터에 맞게 조정할 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "최적화는 AI 학습의 운전 기술입니다. 경사하강법은 기본 걸음, SGD는 데이터를 조금씩 보며 걷는 방식, AdamW는 현대적인 걸음 조절기, schedule은 보폭의 시간표, clipping은 안전장치, regularization은 외우기를 막는 브레이크입니다. 이 조각들이 함께 작동할 때 실전 모델 학습이 안정적으로 굴러갑니다. 이제 설정표의 숫자들은 낯선 주문이 아니라, 학습 루프의 각 위험을 다루기 위한 구체적인 선택으로 읽힙니다. 다음 장에서는 미니배치 추정, diffusion sampling, 정책의 행동 선택처럼 학습에 남는 불확실성을 확률과 통계의 언어로 다룹니다."
+      }
+    ]
+  }
+}

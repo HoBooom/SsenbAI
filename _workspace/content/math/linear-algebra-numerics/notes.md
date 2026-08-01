@@ -120,3 +120,22 @@
 - **독립 검수 교정**: `matrix_rank`의 허용오차 기반 numerical rank와 특이값 분포로 별도 판단하는 effective rank를 구분. 3D 설명은 'rank가 3→2로 변함'이 아니라 '3차원 입력을 받는 바닥 투영의 rank가 2'로 교정. 행렬식은 부호 있는 넓이 배율(절댓값=넓이 배율, 부호=평면 방향 보존·반전), LoRA 변화량은 rank가 최대 $r$, 유효 rank 저하는 표현 붕괴의 신호 중 하나로 범위를 한정.
 - **3D 프레임 재검수·재렌더**: 구 843×696 crop과 주황·금색 보조색을 폐기. Manim 소스를 최신 화이트·잉크 `#1d1d1f`·단일 블루 `#0066cc` 팔레트로 교정하고 A=blue/B=ink·S=blue로 구분, 라벨 겹침을 정리. 세 상태 union crop+동일 scale 후 1280×720 WebP로 중앙 패딩하는 재현 가능한 `--postprocess` 경로를 소스에 추가해 index의 `aspect_ratio:16:9`와 일치시킴.
 - **검증**: concept.json JSON 파싱·flow 전용 구조·KaTeX 3공식·Python AST·코드 stdout↔static_output 바이트 일치, 3프레임 1280×720·source/index/public 미러 정합, 전체 seed 왕복 `deep-diff=0`, frontend `tsc --noEmit`, 로컬 섹션 페이지 200, 독립 content-reviewer 재심 **PASS**. 사람 최종 검수 준비 상태이며 status는 `in_review` 유지(발행 아님).
+
+## 2026-07-31 챕터 2 개선·시각자료 v3.1 이관
+
+- 6개 절을 선채점해 broadcasting 판본, 실제 부동소수점 소실, 조건수의 상대오차 척도, CPU/GPU 설명을 교정했습니다. 기존 rank 절 본문과 수치 fixture는 보호했습니다.
+- 노출 시각자료 9개를 자체완결 HTML로 이관했습니다. 계산 구조는 직접 저작하고 조건수·기하 플롯은 matplotlib→토큰 SVG로 생성했습니다.
+- 전치 해설 위치·rank 상태 선노출·조건수 높이·상태 점프를 재검증에서 해소했으며, 최종 `critic-round2.md` PASS입니다.
+
+## 2026-07-31 2.4 +1 직관·rank 3D 회전 후속 개선
+
+- `precision-loss-states`의 주 메시지를 촘촘/성긴 눈금 비교에서 **같은 `+1`의 서로 다른 저장 결과**로 바꿨습니다. 첫 상태는 `3 + 1 → 4`와 `10^16 + 1 → 10^16`을 입력→정확한 후보→float64 저장 순서로 직접 비교하고, ULP=2·ties-to-even은 두 번째 상태의 원인 설명으로 내렸습니다.
+- `rank-collapse-states`에는 우상단 재생·정지와 현재 상태의 8초 유한 360° 회전을 추가했습니다. 자동재생은 없고 정지는 현재 각도를 유지하며, 명시적 재생은 `prefers-reduced-motion` 환경에서도 동작합니다.
+- 360px 실제 제품 화면, 8초 자동 종료, 상태 전환, 결정론, mathcheck를 재검증했고 `visual-critic-precision-plus1-r2.md`와 `visual-critic-rank-rotation-r1.md`가 PASS했습니다.
+
+## 2026-07-31 2.4 시각자료 숨김·rank 회전 제어 최종 개정
+
+- 사용자 결정에 따라 §2.4의 `precision-loss-states` visual 블록을 본문 flow에서 제거했습니다. 자산과 index 항목은 삭제하지 않고 숨김 후보로 보존했습니다. 화면에는 `3 + 1 → 4`, `10^16 + 1 → 10^16`, ULP=2, 저장 가수 LSB에 따른 ties-to-even 원인을 텍스트로 완결했습니다.
+- `rank-collapse-states`는 정지 화면과 재생 화면을 교체하던 구조를 폐기하고, 처음부터 보이는 하나의 SVG 장면의 좌표만 갱신하도록 재작성했습니다. 축·viewBox·장면 노드·높이는 회전 전후 동일합니다.
+- 회전 제어는 우상단의 단일 `▶/Ⅱ` 토글과 인접한 `↻` 리셋, 정확히 두 버튼으로 통일했습니다. 회전은 현재 상태를 20초 동안 한 바퀴 돌고 원래 보기에서 정지하며, 일시정지는 현재 각도를 유지하고 이어재생은 그 각도에서 계속됩니다. 상태 전환과 리셋은 최초 각도·정지 상태로 돌아갑니다.
+- 독립 검증 R6에서 §2.4의 ties-to-even 인과와 숨긴 그림 인용 잔재를 발견해 교정했고, R7에서 본문·rank 제어 모두 PASS했습니다. 제품 화면에서 §2.4 iframe 0개, rank의 동일 viewBox·동일 노드 수, pause/resume/reset을 다시 확인했습니다.

@@ -185,12 +185,11 @@ Google Fonts(`fonts.gstatic.com`)는 3번을 이미 만족하지만 1·2번은 �
 계약: **렌더러의 폰트 토큰 주입은 자산 문서보다 뒤에 놓이거나(권장) 그와 동등한 우선순위 수단으로
 자산의 `:root` 값을 덮어써야 한다.** 콘텐츠 122건을 고치는 방식으로 해결하지 않는다.
 
-### 4.5 파급 — `max_height_px` 재조정은 별건이다
+### 4.5 파급 — 폰트 변경 뒤 높이 재보고를 확인한다
 
-폰트가 결정론적으로 바뀌면 **자산 렌더 높이가 바뀐다.** 136건의 `max_height_px`는 "열람자 OS
-로컬 폰트"라는 비결정 조건에서 눈으로 맞춘 값이다. 폰트 고정 후 잘림·과잉 여백이 생길 수 있다.
-
-이 계약은 그 값을 바꾸지 않는다. **콘텐츠 파일 변경이므로 리더가 판단·배정한다**(§8-1).
+폰트가 결정론적으로 바뀌면 **자산 렌더 높이가 바뀐다.** 렌더러는 로딩 힌트
+`max_height_px`에서 시작한 뒤 iframe body가 보고한 실제 높이로 조절한다. 폰트 로드 뒤
+`ResizeObserver` 재보고가 일어나며, 내부 가로 스크롤과 레이아웃 점프가 없는지 확인한다.
 
 ---
 
@@ -200,7 +199,7 @@ Google Fonts(`fonts.gstatic.com`)는 3번을 이미 만족하지만 1·2번은 �
 "sandbox": {
   "iframe_attrs": "allow-scripts",   // 규범적이지만 값은 사실상 고정. 렌더러가 하드코딩한다.
   "csp": "…",                        // [deprecated 2026-07-30] 무시됨. 유효 CSP는 렌더러 소유.
-  "max_height_px": 480               // 고정 높이(최댓값 아님). 자산이 이 높이에 맞춰야 한다.
+  "max_height_px": 480               // SSR·로딩 중 높이 힌트. 로드 후 body 실측값으로 조절된다.
 }
 ```
 
@@ -208,7 +207,7 @@ Google Fonts(`fonts.gstatic.com`)는 3번을 이미 만족하지만 1·2번은 �
 |---|---|---|---|
 | `iframe_attrs` | 렌더러 | `allow-scripts`만. `allow-same-origin` 영구 금지 | 적어도 되고 안 적어도 된다(무시) |
 | `csp` | **렌더러** | 유효 CSP는 §3.1 base. 자산 값은 읽지 않음 | **적지 않는다** |
-| `max_height_px` | 저작자 | iframe의 **고정 픽셀 높이** | **적는다**(생략 시 480) |
+| `max_height_px` | 저작자 | SSR·로딩 중 iframe 높이 힌트 | **적는다**(생략 시 480) |
 
 - **`sandbox` 블록 자체는 계속 필수다** — 게이트 §8-3이 존재를 검사한다. `max_height_px`만 담아도
   된다.
@@ -216,23 +215,24 @@ Google Fonts(`fonts.gstatic.com`)는 3번을 이미 만족하지만 1·2번은 �
   리터럴로 적는다. `csp`와 같은 종류의 선언-미집행이지만, 값이 렌더러 하드코딩과 일치하므로
   실질 위험은 없다. 소유권은 동일하게 렌더러다.
 
-### 5.1 `max_height_px`는 최댓값이 아니다 — 고정 높이다
+### 5.1 `max_height_px`는 SSR·로딩 중 높이 힌트다
 
 ```tsx
-// VisualizationFrame.tsx:36,44
+// VisualizationFrame.tsx (요약)
 const maxH = item.sandbox?.max_height_px ?? 480;
-<iframe … style={{ height: `${maxH}px` }} />
+const [frameHeight, setFrameHeight] = useState(maxH);
+<iframe … style={{ height: `${frameHeight}px` }} />
 ```
 
-`max-height`가 아니라 `height`다. 결과:
+첫 렌더는 힌트 높이를 쓰고, 자산 문서 안의 보고기가 `body` 높이를 `postMessage`하면 부모가
+`frameHeight`를 바꾼다. 부모는 iframe DOM을 직접 읽지 않으므로 opaque origin 계약을 깨지 않는다.
 
-- 자산이 이보다 **크면 잘린다**(iframe 내부 스크롤 — 학습자가 못 볼 수 있다).
-- 자산이 이보다 **작으면 빈 공간이 남는다**.
-- iframe은 콘텐츠에 맞춰 늘어나지 않는다(opaque origin이라 높이 자동 측정 불가).
+- 힌트가 실제 높이와 달라도 로드 후 공백·잘림이 유지되지 않는다.
+- 자산 내부 고정 높이, `min-width`, 래스터·SVG 자체 여백은 별개다. 이들은 보고되는 body 자체를
+  부풀리거나 내부 가로 스크롤을 만들므로 자산 검수에서 제거한다.
+- 보고 메시지는 해당 iframe의 `contentWindow`와 인스턴스 토큰을 함께 확인한다.
 
-이름이 `max_`로 시작해 저작자가 반복적으로 "상한"으로 오해했다. 스키마 문면을 §7에서 교정한다.
-**필드명 자체는 바꾸지 않는다** — 136건 콘텐츠 + 타입 + 게이트를 동시에 건드리는 breaking rename이고,
-문면 교정으로 오해는 제거된다.
+필드명은 136건 콘텐츠 + 타입 + 게이트 호환을 위해 유지한다.
 
 ---
 
@@ -250,7 +250,9 @@ const maxH = item.sandbox?.max_height_px ?? 480;
    **이기도록** 배치한다(§4.4).
 5. `next.config.ts` — `/fonts/*`에 CORS 응답 헤더 추가(§4.2-3).
 6. `types.ts` — `VizSandbox.csp`에 deprecated 주석. **필드는 삭제하지 않는다**(§2).
-7. **검증**: 개발·프로덕션 양쪽 오리진에서 iframe 내부 `document.fonts.check(...)`가 true이고,
+7. `VisualizationFrame.tsx` — 자산 body 높이를 보고받아 iframe 높이를 조절하되,
+   메시지 source·인스턴스 token을 모두 검증한다(§5.1).
+8. **검증**: 개발·프로덕션 양쪽 오리진에서 iframe 내부 `document.fonts.check(...)`가 true이고,
    콘솔에 CSP violation이 0인지 확인. `lr-schedule`(스크립트 0)·Plotly 3D 자산·MathML 자산 7건을
    표본에 포함한다.
 
@@ -263,7 +265,7 @@ const maxH = item.sandbox?.max_height_px ?? 480;
 §6 도입부 · §6.2에 다음을 반영했다(2026-07-30 개정).
 
 - `sandbox.csp` deprecated·렌더러 단독 소유 선언, 신규 저작 시 미기재.
-- `max_height_px` = 고정 높이 명시(최댓값 아님).
+- `max_height_px` = SSR·로딩 중 높이 힌트(로드 후 body 실측값으로 자동 조절).
 - 폰트 = 렌더러 보장 사항, 자산은 `var(--viz-font)`만 사용.
 - "부모가 iframe에 토큰을 주입해 덮어쓴다"는 기존 문면을 실제 동작에 맞게 교정(§8-2).
 
@@ -276,7 +278,7 @@ const maxH = item.sandbox?.max_height_px ?? 480;
 | # | 대상 | 내용 |
 |---|---|---|
 | 1 | `visualizations/index.json` 136건의 `sandbox.csp` | 죽은 필드로 남는다. **지금 지울 필요 없다.** 해당 레슨을 다른 사유로 손댈 때 함께 제거하는 편승 정리를 권한다(일괄 변경은 개선 루프와 충돌). |
-| 2 | 136건의 `max_height_px` | §4.5 — 폰트 고정 후 실측 재조정 필요. 개선 루프 안에서 절 단위로 처리하는 게 자연스럽다. |
+| 2 | 136건의 `max_height_px` | 호환용 로딩 힌트로 유지. 절 단위 검수에서는 값보다 body 가로 overflow·자산 자체 여백을 확인한다. |
 | 3 | `math/optimization` `lr-schedule` | csp 비표준(무해, 위 1과 함께 정리). 별도로 이 자산은 `<script>`가 0개라 `viz-math`/`viz-math-js` 블록이 없다 — 게이트 §8-15-4(mathcheck)를 통과하는지 확인 대상. **이 계약 범위 밖.** |
 
 ### 8-2. 토큰 주입 네임스페이스 불일치 — 별건, 결정 필요

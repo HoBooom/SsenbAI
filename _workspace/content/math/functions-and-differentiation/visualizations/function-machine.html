@@ -1,0 +1,70 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>함수 기계 — 입력→규칙→출력</title><!-- Purpose: 계산의 순서와 책임 경로를 판단한다. Data: legacy fixture. Seed: n/a --><style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}.frame{display:none}.frame.on{display:block}.box{fill:var(--viz-paper);stroke:var(--viz-ink);stroke-width:2}.box.hot{fill:var(--viz-primary-soft);stroke:var(--viz-primary);stroke-width:3}text{font:700 15px var(--viz-font);fill:var(--viz-ink)}.story{font-size:18px;fill:var(--viz-primary)}.arrow{fill:none;stroke:var(--viz-ink);stroke-width:2.4}</style></head><body><p class="kicker">함수와 미분</p><h1>함수 기계 — 입력→규칙→출력</h1><div class="stage"><div class="frame on" data-s="machine"><svg role="img" aria-label="입력 3과 5가 규칙 상자 f(x)=2x+1을 지나 각각 출력 7과 11이 되는 데이터 흐름 다이어그램" viewBox="0 0 740 350"><defs><marker id="m-machine" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--viz-ink)"/></marker></defs><rect class="box hot" x="30.0" y="90" width="130.0" height="64"/><text data-en="입력 3" x="95.0" y="128" text-anchor="middle">입력 3</text><path class="arrow" marker-end="url(#m-machine)" d="M160.0,122 H297.0"/><rect class="box hot" x="305.0" y="90" width="130.0" height="64"/><text data-en="f(x)=2x+1" x="370.0" y="128" text-anchor="middle">f(x)=2x+1</text><path class="arrow" marker-end="url(#m-machine)" d="M435.0,122 H572.0"/><rect class="box hot" x="580.0" y="90" width="130.0" height="64"/><text data-en="출력 7" x="645.0" y="128" text-anchor="middle">출력 7</text><rect class="box hot" x="30.0" y="210" width="130.0" height="64"/><text data-en="입력 5" x="95.0" y="248" text-anchor="middle">입력 5</text><path class="arrow" marker-end="url(#m-machine)" d="M160.0,242 H297.0"/><rect class="box hot" x="305.0" y="210" width="130.0" height="64"/><text data-en="f(x)=2x+1" x="370.0" y="248" text-anchor="middle">f(x)=2x+1</text><path class="arrow" marker-end="url(#m-machine)" d="M435.0,242 H572.0"/><rect class="box hot" x="580.0" y="210" width="130.0" height="64"/><text data-en="출력 11" x="645.0" y="248" text-anchor="middle">출력 11</text><text class="story" x="370" y="315" text-anchor="middle">machine</text></svg></div></div><p class="note">화살표를 따라가며 어떤 값이 다음 계산의 입력이 되는지 확인합니다.</p><script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"a": 2, "x": 3, "b": 1}, "claims": [{"id": "output-3", "shown_as": "3을 넣은 출력", "js": "VIZMATH.affine(a,x,b)", "ref": "a*x+b", "value": 7, "tol": 1e-08, "in_asset": "출력 7"}]}</script><script id="viz-math-js">var VIZMATH=(function(){
+function affine(a,x,b){return a*x+b;}
+function mul(a,b){return a*b;}
+function derivativeSquare(x){return 2*x;}
+function secantSquare(x,h){return ((x+h)*(x+h)-x*x)/h;}
+function softmax(z,i){var e=z.map(Math.exp),s=e.reduce(function(a,b){return a+b},0);return e[i]/s;}
+function gradientBowl(x,y){return [2*x,2*y];}
+function quadBowl(ax,x,ay,y){return ax*x*x+ay*y*y;}
+function networkScore(x1,x2){return 4*x2-4*Math.abs(x1)+0.4;}
+function tangentSurface(x,y){return Math.sin(1.2*x)*Math.cos(1.2*y);}
+function slope3(w1,w2,w3){var t=[0,0,0];for(var i=0;i<3;i++)for(var j=0;j<3;j++)t[j]+=w3[i]*w2[i][j];return t[0]*w1[0]+t[1]*w1[1]+t[2]*w1[2];}
+function backpropW1(x,w2){return x*w2;}
+function rowsCols(m,n){return [m,n];}
+return {affine:affine,mul:mul,derivativeSquare:derivativeSquare,secantSquare:secantSquare,
+softmax:softmax,gradientBowl:gradientBowl,quadBowl:quadBowl,slope3:slope3,
+networkScore:networkScore,tangentSurface:tangentSurface,
+backpropW1:backpropW1,rowsCols:rowsCols};})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script><script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame');bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false')});fs.forEach(function(f){f.classList.toggle('on',f.dataset.s===b.dataset.s)})}})})();</script></body></html>

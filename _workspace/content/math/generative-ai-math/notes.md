@@ -80,3 +80,37 @@ conversion-spec(2026-07-18 리더 배포)에 따라 6개 절 전체를 개선 md
 ## 2026-07-19 "스스로 확인하기" 섹션 폐지
 
 사용자 결정. 개선본 이관 때 md에서 따라온 `### 스스로 확인하기`(자가 점검 질문 목록)를 전 섹션에서 제거했다. 소제목 블록 + 질문 목록 블록 + 앞선 구분선을 함께 지워 구분선 중복 없이 [본문 → 흔한 오해 → 마무리] 리듬을 유지한다. 개념 본문은 읽기 흐름 중심으로 두고, 확인 문항은 별도 assessment(문항 뱅크) 소관으로 분리한다는 방침.
+
+## 2026-08-01 챕터 9 개선·frames → HTML 이관
+
+- canonical `concept.json`은 수정하지 않고 `_workspace/refine/math-generative-ai-math/sections/`의 6개 staging에서만 본문을 개선했습니다.
+- 기존 webp와 frame 생성 소스는 보존했습니다. 각 구 소스는 같은 이름의 `.v2-frames.py.bak`에 남기고, 현행 `.py`는 공통 결정론 생성기 `_v31.py`를 호출해 같은 ID의 HTML을 재생성합니다.
+- 플롯 12개는 경로 C(`mplsvg`), 자유 배치 도식 4개는 경로 A(직접 HTML)입니다. 정사각 데이터 좌표가 필요한 플롯은 16:9 안에 축소하지 않고 자산 자체를 세로가 충분한 비율로 구성했습니다.
+
+### 설계-우선 4질문과 보존 fixture
+
+| viz | 경로 | 막히는 지점 | 비교·관찰 | 관찰 뒤 판단 | 보존 fixture·상태 |
+|---|---|---|---|---|---|
+| `data-manifold-states` | C | 생성=무작위 조합 오해 | 전체 산점→얇은 띠→새 별 | 분포 위에서 뽑아야 함 | seed 1, 380점, 3상태 |
+| `latent-to-data-mapping-states` | C | 같은 점의 비선형 이동 추적 | 잠재 구름↔decode 결과 | 단순 $z$를 복잡한 $x$로 펼침 | seed 0, 400점, 2상태 |
+| `vae-pipeline-states` | A | 인코더 출력=점 오해 | encode→sample→decode 요소 누적 | 인코더는 분포를 출력 | 고정 배치, 3상태 |
+| `vae-reparam-states` | C | 직접 샘플과 노이즈 이동 관계 | 분포만↔$\epsilon$ 이동 | 무작위성 분리 뒤 미분 가능 | $\mu=(2.4,1.0)$, $\sigma=(1.2,0.6)$, seed 0, 2상태 |
+| `gan-two-player-states` | A | GAN을 단일 모델로 봄 | G 경로→D 채점→교대 루프 | 두 네트워크를 번갈아 업데이트 | 고정 배치, 3상태 |
+| `gan-convergence-states` | C | 한 샘플 품질과 분포 겹침 혼동 | early→mid→late 밀도·$D^*$ | 목표는 분포 겹침과 $D=0.5$ | 실제 $N(4,1)$, 생성 평균 0/2.5/3.95, 3상태 |
+| `gan-mode-collapse-states` | C | 그럴듯한 한 종류=좋은 생성 오해 | 세 mode 덮기↔가운데만 반복 | 다양성까지 확인 | mode -3/0/3, seed 9, 2상태 |
+| `diffusion-forward-noising-states` | C | 시간별 원본·노이즈 비중 | t 0/200/600/999 | $t$마다 다른 학습 문제 | linear beta, seed 0, 500점, 4상태 |
+| `noise-schedule-curves-states` | C | schedule을 이름으로만 암기 | linear↔cosine $\bar\alpha_t$ | 정보 소실 속도를 비교 | T=1000, s=.008, 2상태 |
+| `diffusion-reverse-denoise-states` | C | 예측 노이즈와 상태 이동 혼동 | t 999→600→200→0 | 화살표는 예측값 자체가 아닌 다음 표시 상태까지 순이동 | linear beta, seed 11, 500점, 4상태 |
+| `score-field-states` | C | score를 숫자 하나로 봄 | 단일↔혼합 가우시안 방향 | 정규화 화살표는 방향만 읽음 | $\sigma=1$, 봉우리 0 또는 ±1.8, 2상태 |
+| `score-noise-levels-states` | C | score를 고정 지도라 봄 | $\sigma_t$ .2/1.0/2.2 | 모델에 시간 입력이 필요 | $\sigma_0=.7$, 봉우리 ±1.8, 3상태 |
+| `sde-ode-paths-states` | C | SDE/ODE=노이즈 on/off 오해 | 역시간 SDE 경로 3개↔probability-flow ODE 1개 | score 계수와 무작위항을 함께 확인 | $\mu=(1.2,-.3)$, $\sigma=(1.15,.62)$, seed 21/22/23, 2상태 |
+| `generative-common-map` | A | 모델 이름이 파편화됨 | learn→model distribution→sample | 새 모델을 학습/샘플링 변화로 분해 | 고정 지도, 1상태 |
+| `next-token-temperature-states` | C | LLM=정답 토큰 고르기 오해 | T 1/.5/2 확률 막대 | 일관성·다양성 균형 판단 | p=.6/.3/.1, 3상태 |
+| `modality-shapes` | A | 데이터 형식마다 수학도 별개라 봄 | 토큰·픽셀·파형·프레임 | 모두 $x\sim p(x)$ 표본 | 고정 4패널, 1상태 |
+
+### 본문 개선 보호 기록
+
+- §9.4: reverse 그림 화살표를 sampler가 만든 **상태 간 순이동**으로 바로잡고 `t=200` 해설을 독립 문단으로 분리했습니다. forward 제곱근의 두 번째 계산은 `왜 계수에 제곱근이 붙나요? — 분산을 나누는 계산` 접기로 이동했습니다.
+- §9.5: `score-field-states`가 정규화 화살표임을 명시해 길이 해석을 금지했습니다. 역시간 SDE와 probability-flow ODE의 score 계수·무작위항 차이를 본문과 식으로 복원하고, 가우시안 미분 유도는 구체적 제목의 접기로 이동했습니다.
+- §9.6: 고정 출력은 `흐립니다` 3회, `좋습니다` 2회라고 정확히 읽습니다. 원래 확률 0.6과 작은 표본 빈도가 다를 수 있음을 설명했습니다.
+- 6개 code 블록은 학습 포인트 주석만 추가했고 `static_output`은 바꾸지 않았습니다. 전부 실제 실행 결과와 문자 단위로 일치합니다.

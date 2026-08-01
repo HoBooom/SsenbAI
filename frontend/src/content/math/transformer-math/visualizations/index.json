@@ -2,93 +2,51 @@
   "schema_version": "viz.v1",
   "items": [
     {
+      "id": "sentence-attention-overview-states",
+      "title": "문장 → Query/Key 비교 → Value 가중합",
+      "type": "interactive",
+      "bound_section": "embedding-and-positional-encoding",
+      "asset": "sentence-attention-overview-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
+      }
+    },
+    {
       "id": "positional-encoding-frequency-states",
       "title": "positional encoding 주파수 — 낮은 차원(고주파) vs 높은 차원(저주파) vs 겹침",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "embedding-and-positional-encoding",
-      "frames": {
-        "default_state": "high-freq",
-        "aspect_ratio": "16:9",
-        "source": "src/positional-encoding-frequency-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "high-freq",
-            "label": "low dim index — 고주파",
-            "frame": "frames/positional-encoding-frequency-states/high-freq.webp",
-            "alt": "차원 인덱스 i=0의 PE 사인파 — 파장이 약 6칸으로 위치마다 값이 빠르게 진동하는 고주파 곡선"
-          },
-          {
-            "id": "low-freq",
-            "label": "high dim index — 저주파",
-            "frame": "frames/positional-encoding-frequency-states/low-freq.webp",
-            "alt": "차원 인덱스 i=12의 PE 사인파 — 파장이 약 200칸이라 50칸을 가도 4분의 1 주기만 도는, 천천히 변하는 저주파 곡선"
-          },
-          {
-            "id": "combined",
-            "label": "여러 차원 겹침 — 위치별 지문",
-            "frame": "frames/positional-encoding-frequency-states/combined.webp",
-            "alt": "고주파·중주파·저주파 파형을 한 그림에 겹치고 위치 12에 세로 점선을 그은 모습 — 각 파형이 그 위치에서 찍는 값의 묶음이 다른 위치와 겹치지 않는 고유한 지문임을 보여주는 그림"
-          }
-        ]
+      "asset": "positional-encoding-frequency-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "qkv-projection-states",
-      "title": "Q·K·V 투영 — 하나의 토큰이 세 역할로 갈라지기",
-      "type": "frames",
+      "title": "Q·K·V 투영 — 행벡터 x와 오른쪽 가중치",
+      "type": "interactive",
       "bound_section": "qkv",
-      "frames": {
-        "default_state": "query",
-        "aspect_ratio": "16:9",
-        "source": "src/qkv-projection-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "query",
-            "label": "Q — 질문 벡터로 투영",
-            "frame": "frames/qkv-projection-states/query.webp",
-            "alt": "검은 입력 벡터 x에 W_Q를 곱해 위쪽을 가리키는 파란 Query 벡터가 나오고, 고르지 않은 K·V 투영은 회색 점선으로 흐리게 표시된 그림"
-          },
-          {
-            "id": "key",
-            "label": "K — 열쇠 벡터로 투영",
-            "frame": "frames/qkv-projection-states/key.webp",
-            "alt": "같은 검은 입력 벡터 x에 W_K를 곱해 왼쪽 위를 가리키는 파란 Key 벡터가 나오고, 나머지 Q·V 투영은 회색 점선으로 흐리게 표시된 그림"
-          },
-          {
-            "id": "value",
-            "label": "V — 값 벡터로 투영",
-            "frame": "frames/qkv-projection-states/value.webp",
-            "alt": "같은 검은 입력 벡터 x에 W_V를 곱해 오른쪽 아래를 가리키는 파란 Value 벡터가 나오고, 나머지 Q·K 투영은 회색 점선으로 흐리게 표시된 그림"
-          }
-        ]
+      "asset": "qkv-projection-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "attention-scaling-states",
-      "title": "스케일링 유무에 따른 attention weight 분포",
-      "type": "frames",
+      "title": "스케일링은 softmax 포화를 완화하지만 균등화를 보장하지 않음",
+      "type": "interactive",
       "bound_section": "scaled-dot-product-attention",
-      "frames": {
-        "default_state": "scaled",
-        "aspect_ratio": "16:9",
-        "source": "src/attention-scaling-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "unscaled",
-            "label": "No scaling",
-            "frame": "frames/attention-scaling-states/unscaled.webp",
-            "alt": "스케일링을 하지 않아 점수 분산이 커서 softmax가 한 토큰(tok3)에 90.1%를 몰아준 뾰족한 attention weight 막대그래프"
-          },
-          {
-            "id": "scaled",
-            "label": "Scaled by 1/√d",
-            "frame": "frames/attention-scaling-states/scaled.webp",
-            "alt": "같은 점수를 √d로 나눠 분산을 안정시켜 여섯 토큰에 고르게(최대 29.1%) 분산된 부드러운 attention weight 막대그래프"
-          }
-        ]
+      "asset": "attention-scaling-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
@@ -119,496 +77,230 @@
     },
     {
       "id": "residual-stability-states",
-      "title": "residual 유무에 따른 활성화 안정성",
-      "type": "frames",
+      "title": "같은 가중치에서 residual update만 격리한 비교",
+      "type": "interactive",
       "bound_section": "residual-and-layer-norm",
-      "frames": {
-        "default_state": "without-residual",
-        "aspect_ratio": "16:9",
-        "source": "src/residual-stability-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "without-residual",
-            "label": "without residual",
-            "frame": "frames/residual-stability-states/without-residual.webp",
-            "alt": "residual 없이 40개 선형층을 쌓으면 5개 경로의 활성화 norm이 로그 스케일에서 제각기 흩어지며 폭발·소실해 불안정하게 요동친다"
-          },
-          {
-            "id": "with-residual",
-            "label": "with residual + layer norm",
-            "frame": "frames/residual-stability-states/with-residual.webp",
-            "alt": "residual과 layer norm을 넣으면 40개 층을 지나도 5개 경로의 활성화 norm이 출발선 근처 좁은 띠에 평평하게 유지된다"
-          }
-        ]
+      "asset": "residual-stability-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "embedding-lookup-states",
       "title": "embedding 룩업 — 토큰 번호는 테이블의 주소",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "embedding-and-positional-encoding",
-      "frames": {
-        "default_state": "tokens-to-ids",
-        "aspect_ratio": "16:9",
-        "source": "src/embedding-lookup-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "tokens-to-ids",
-            "label": "① 토큰 → 번호",
-            "frame": "frames/embedding-lookup-states/tokens-to-ids.webp",
-            "alt": "문장 'the cat the'의 세 토큰이 정수 id 2, 4, 2로 바뀌는 표 — 같은 토큰은 같은 번호를 받고, 번호의 크기에는 의미가 없음을 보여주는 그림"
-          },
-          {
-            "id": "table-lookup",
-            "label": "② 번호 → 행 룩업",
-            "frame": "frames/embedding-lookup-states/table-lookup.webp",
-            "alt": "토큰 id 2, 4, 2가 5행 4열 embedding 테이블의 2번·4번 행을 화살표로 가리키고 해당 행이 파란색·주황색으로 강조된 그림"
-          },
-          {
-            "id": "stacked",
-            "label": "③ 행렬로 쌓기",
-            "frame": "frames/embedding-lookup-states/stacked.webp",
-            "alt": "꺼낸 행들이 문장 순서대로 쌓여 3x4 행렬이 되고, 같은 토큰이었던 pos 0 행과 pos 2 행이 완전히 동일함을 화살표로 표시한 그림"
-          }
-        ]
+      "asset": "embedding-lookup-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "position-added-input-states",
       "title": "positional encoding 덧셈 — 같은 토큰이 다른 입력이 되기까지",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "embedding-and-positional-encoding",
-      "frames": {
-        "default_state": "same-embedding",
-        "aspect_ratio": "16:9",
-        "source": "src/position-added-input-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "same-embedding",
-            "label": "같은 토큰, 같은 벡터",
-            "frame": "frames/position-added-input-states/same-embedding.webp",
-            "alt": "위치 0과 위치 2에 놓인 토큰 id 2가 완전히 같은 embedding 벡터 [0.5, -0.2, 0.8, 0.1]을 갖는 모습"
-          },
-          {
-            "id": "pe-added",
-            "label": "위치를 더한 뒤",
-            "frame": "frames/position-added-input-states/pe-added.webp",
-            "alt": "두 위치에 서로 다른 PE 벡터가 더해져 최종 입력 벡터가 [0.5, 0.8, 0.8, 1.1]과 [1.409, -0.616, 0.82, 1.1]로 갈라지는 행렬 덧셈 그림"
-          }
-        ]
+      "asset": "position-added-input-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
+      }
+    },
+    {
+      "id": "embedding-position-vector-states",
+      "title": "embedding 의미공간과 위치 벡터 덧셈 — 설명용 2D 투영",
+      "type": "interactive",
+      "bound_section": "embedding-and-positional-encoding",
+      "asset": "embedding-position-vector-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "qkv-matmul-grid",
       "title": "Q·K·V 손계산 격자 — 같은 X, 세 가중치, 세 결과",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "qkv",
-      "frames": {
-        "default_state": "grid",
-        "aspect_ratio": "16:9",
-        "source": "src/qkv-matmul-grid.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "grid",
-            "label": "숫자 격자",
-            "frame": "frames/qkv-matmul-grid/grid.webp",
-            "alt": "같은 2x2 입력 X=[[1,2],[0,1]]에 서로 다른 가중치 W_Q, W_K, W_V를 곱해 Q=[[3,2],[1,1]], K=[[2,1],[1,0]], V=[[2,2],[0,1]] 세 행렬이 나오는 숫자 격자"
-          }
-        ]
+      "asset": "qkv-matmul-grid.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "fused-qkv-states",
       "title": "세 번의 투영 vs 한 번의 묶음 투영",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "qkv",
-      "frames": {
-        "default_state": "separate",
-        "aspect_ratio": "16:9",
-        "source": "src/fused-qkv-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "separate",
-            "label": "수학: 세 갈래 투영",
-            "frame": "frames/fused-qkv-states/separate.webp",
-            "alt": "입력 X가 W_Q, W_K, W_V 세 상자로 갈라져 Q, K, V가 나오는 세 갈래 구조 — 행렬곱 세 번"
-          },
-          {
-            "id": "fused",
-            "label": "코드: 한 번에 묶기",
-            "frame": "frames/fused-qkv-states/fused.webp",
-            "alt": "세 가중치를 옆으로 이어 붙인 큰 행렬 [W_Q W_K W_V]를 X에 한 번 곱해 [Q K V]를 얻은 뒤 세 조각으로 자르는 구조 — 같은 계산을 행렬곱 한 번으로"
-          }
-        ]
+      "asset": "fused-qkv-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "attention-three-steps-states",
-      "title": "attention 세 단계 — 점수, softmax, 가중평균",
-      "type": "frames",
+      "title": "attention 세 단계 — score, row-softmax, weights·V",
+      "type": "interactive",
       "bound_section": "scaled-dot-product-attention",
-      "frames": {
-        "default_state": "scores",
-        "aspect_ratio": "16:9",
-        "source": "src/attention-three-steps-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "scores",
-            "label": "① 점수 계산",
-            "frame": "frames/attention-three-steps-states/scores.webp",
-            "alt": "Q(2x2)와 K^T(2x3)의 행렬곱을 sqrt(2)로 나눠 2x3 관련도 점수표 [[0.707,0.707,0],[0,0.707,0.707]]가 만들어지는 그림"
-          },
-          {
-            "id": "softmax",
-            "label": "② softmax",
-            "frame": "frames/attention-three-steps-states/softmax.webp",
-            "alt": "점수표의 각 행에 softmax를 적용해 행 합이 1인 확률표 [[0.401,0.401,0.198],[0.198,0.401,0.401]]가 되는 그림"
-          },
-          {
-            "id": "weighted-sum",
-            "label": "③ 가중평균",
-            "frame": "frames/attention-three-steps-states/weighted-sum.webp",
-            "alt": "확률표를 V(3x2)에 곱해 출력 [[6.017,3.983],[3.983,6.017]]이 나오는 그림 — 출력은 Value들의 가중평균"
-          }
-        ]
+      "asset": "attention-three-steps-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
+      }
+    },
+    {
+      "id": "attention-token-vector-matrix-states",
+      "title": "같은 Query를 토큰 관계·Q/K 방향·QKᵀ 행으로 추적",
+      "type": "interactive",
+      "bound_section": "scaled-dot-product-attention",
+      "asset": "attention-token-vector-matrix-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "causal-mask-states",
       "title": "causal masking — 미래 칸을 0으로",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "scaled-dot-product-attention",
-      "frames": {
-        "default_state": "scores",
-        "aspect_ratio": "16:9",
-        "source": "src/causal-mask-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "scores",
-            "label": "① 마스크 전 점수",
-            "frame": "frames/causal-mask-states/scores.webp",
-            "alt": "토큰 4개의 4x4 관련도 점수 행렬 — 미래 위치 칸에도 아직 점수가 남아 있는 상태"
-          },
-          {
-            "id": "masked",
-            "label": "② 미래 칸 -∞",
-            "frame": "frames/causal-mask-states/masked.webp",
-            "alt": "softmax 직전에 대각선 위쪽(j>i) 칸이 -무한대로 덮여 회색으로 가려진 점수 행렬"
-          },
-          {
-            "id": "softmax",
-            "label": "③ softmax 후 0",
-            "frame": "frames/causal-mask-states/softmax.webp",
-            "alt": "softmax를 지나 미래 칸의 확률이 정확히 0이 되고 각 행 합은 여전히 1인 attention weight 행렬"
-          }
-        ]
+      "asset": "causal-mask-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "multi-head-roles-states",
       "title": "세 head, 세 관점 — 같은 문장의 다른 attention 패턴",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "multi-head-attention",
-      "frames": {
-        "default_state": "head-a",
-        "aspect_ratio": "16:9",
-        "source": "src/multi-head-roles-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "head-a",
-            "label": "head A — 인접 관계",
-            "frame": "frames/multi-head-roles-states/head-a.webp",
-            "alt": "문장 'cat ate fish then it slept'에 대해 대각선 띠만 진한 head A의 attention 히트맵 — 각 토큰이 자기 주변만 보는 어순·인접 관점"
-          },
-          {
-            "id": "head-b",
-            "label": "head B — 대명사→명사",
-            "frame": "frames/multi-head-roles-states/head-b.webp",
-            "alt": "같은 문장에서 it 행이 멀리 떨어진 cat 칸에 0.83으로 강하게 불이 들어온 head B의 히트맵 — 대명사가 가리키는 대상을 잡는 관점"
-          },
-          {
-            "id": "head-c",
-            "label": "head C — 동사→논항",
-            "frame": "frames/multi-head-roles-states/head-c.webp",
-            "alt": "ate 행이 fish에 0.85, slept 행이 it에 0.76으로 주목하는 head C의 히트맵 — 동사와 그 대상(논항)을 잇는 관점"
-          }
-        ]
+      "asset": "multi-head-roles-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "head-split-concat-states",
-      "title": "reshape와 concat — 텐서 축을 접고 펴기",
-      "type": "frames",
+      "title": "projection 뒤 reshape와 concat — head 축을 접고 펴기",
+      "type": "interactive",
       "bound_section": "multi-head-attention",
-      "frames": {
-        "default_state": "input",
-        "aspect_ratio": "16:9",
-        "source": "src/head-split-concat-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "input",
-            "label": "① 입력 (3,4)",
-            "frame": "frames/head-split-concat-states/input.webp",
-            "alt": "값 0~11이 든 (seq=3, d_model=4) 입력 행렬 — 앞 2열과 뒤 2열이 곧 두 head의 조각이 될 것임을 색으로 표시"
-          },
-          {
-            "id": "split",
-            "label": "② head 축 쪼개기",
-            "frame": "frames/head-split-concat-states/split.webp",
-            "alt": "reshape로 head 축이 생겨 (heads=2, seq=3, d_head=2)가 된 모습 — 숫자는 그대로이고 모양만 바뀜"
-          },
-          {
-            "id": "attend",
-            "label": "③ head별 attention",
-            "frame": "frames/head-split-concat-states/attend.webp",
-            "alt": "각 head가 자기 2차원 조각으로 독립적인 attention을 수행해 (3,2) 출력을 내는 모습 — head끼리는 섞이지 않음"
-          },
-          {
-            "id": "concat",
-            "label": "④ concat 복원",
-            "frame": "frames/head-split-concat-states/concat.webp",
-            "alt": "두 head의 (3,2) 출력을 옆으로 이어붙여 (3,4)로 원래 d_model이 복원된 모습"
-          }
-        ]
+      "asset": "head-split-concat-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "head-loop-vs-parallel-states",
       "title": "수학의 head 나열 vs 코드의 병렬 텐서",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "multi-head-attention",
-      "frames": {
-        "default_state": "math-loop",
-        "aspect_ratio": "16:9",
-        "source": "src/head-loop-vs-parallel-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "math-loop",
-            "label": "수학: 하나씩 나열",
-            "frame": "frames/head-loop-vs-parallel-states/math-loop.webp",
-            "alt": "head_1부터 head_h까지 한 줄씩 나열해 계산한 뒤 Concat과 W^O로 묶는 수학 표기의 도식 — 반복문처럼 읽히는 구조"
-          },
-          {
-            "id": "parallel",
-            "label": "코드: 병렬 텐서",
-            "frame": "frames/head-loop-vs-parallel-states/parallel.webp",
-            "alt": "(batch, heads, seq, d_head) 4D 텐서에서 모든 head의 행렬곱이 배치 행렬곱 한 번으로 동시에 처리되는 도식"
-          }
-        ]
+      "asset": "head-loop-vs-parallel-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "residual-path-states",
       "title": "residual — 정보와 gradient의 지름길",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "residual-and-layer-norm",
-      "frames": {
-        "default_state": "plain",
-        "aspect_ratio": "16:9",
-        "source": "src/residual-path-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "plain",
-            "label": "① residual 없음",
-            "frame": "frames/residual-path-states/plain.webp",
-            "alt": "x=[2,1]이 Sublayer만 통과해 출력이 [0.3,-0.2]뿐인 단일 경로 — 입력 정보가 통째로 사라지는 구조"
-          },
-          {
-            "id": "residual",
-            "label": "② residual 구조",
-            "frame": "frames/residual-path-states/residual.webp",
-            "alt": "x가 Sublayer와 skip path 두 갈래로 흘러 더하기에서 만나 y=[2.3,0.8]이 되는 구조 — 입력이 그대로 보존됨"
-          },
-          {
-            "id": "gradient",
-            "label": "③ 역전파 지름길",
-            "frame": "frames/residual-path-states/gradient.webp",
-            "alt": "역전파 gradient가 skip path를 따라 곱하기 1로 앞층까지 직접 전달되는 주황 화살표 — 소실·폭발을 우회하는 길"
-          }
-        ]
+      "asset": "residual-path-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "layer-norm-steps-states",
-      "title": "layer norm 3단계 — 한 토큰 벡터 다림질",
-      "type": "frames",
+      "title": "layer norm — affine 전 표준화와 affine 후 출력",
+      "type": "interactive",
       "bound_section": "residual-and-layer-norm",
-      "frames": {
-        "default_state": "raw",
-        "aspect_ratio": "16:9",
-        "source": "src/layer-norm-steps-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "raw",
-            "label": "① 원래 벡터",
-            "frame": "frames/layer-norm-steps-states/raw.webp",
-            "alt": "한 토큰 벡터 x=[2,4,6]의 성분 막대가 서로 다른 높이를 갖고 평균 4가 점선으로 표시된 그림"
-          },
-          {
-            "id": "centered",
-            "label": "② 평균 빼기",
-            "frame": "frames/layer-norm-steps-states/centered.webp",
-            "alt": "평균 4를 빼서 [-2,0,2]로 0 중심으로 내려온 막대 — 상대적 패턴은 그대로"
-          },
-          {
-            "id": "normalized",
-            "label": "③ 표준편차로 나누기",
-            "frame": "frames/layer-norm-steps-states/normalized.webp",
-            "alt": "표준편차 1.633으로 나눠 [-1.225,0,1.225]로 크기가 표준화된 막대 — 평균 0, 분산 1"
-          }
-        ]
+      "asset": "layer-norm-steps-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "transformer-block-pipeline-states",
-      "title": "트랜스포머 블록 파이프라인 — 다섯 절을 하나로",
-      "type": "frames",
+      "title": "실제 Transformer block — MHA와 FFN 두 sublayer",
+      "type": "interactive",
       "bound_section": "ai-link-llm-vit-recsys-graph",
-      "frames": {
-        "default_state": "embed",
-        "aspect_ratio": "16:9",
-        "source": "src/transformer-block-pipeline-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "embed",
-            "label": "① embedding+위치",
-            "frame": "frames/transformer-block-pipeline-states/embed.webp",
-            "alt": "파이프라인의 첫 단계인 embedding+positional encoding 상자만 파랗게 강조된 트랜스포머 블록 전체 도식"
-          },
-          {
-            "id": "qkv",
-            "label": "② Q·K·V 투영",
-            "frame": "frames/transformer-block-pipeline-states/qkv.webp",
-            "alt": "같은 파이프라인에서 Q·K·V projection 단계가 강조된 도식 — 토큰이 질문·열쇠·값 세 역할로 갈라지는 지점"
-          },
-          {
-            "id": "attention",
-            "label": "③ attention",
-            "frame": "frames/transformer-block-pipeline-states/attention.webp",
-            "alt": "scaled dot-product attention 단계가 강조된 도식 — 점수, softmax, V 가중평균이 일어나는 지점"
-          },
-          {
-            "id": "stack",
-            "label": "④ 여러 head + 안정화",
-            "frame": "frames/transformer-block-pipeline-states/stack.webp",
-            "alt": "multi-head concat·W^O와 residual+layer norm 단계가 함께 강조되고 위에 'repeat x N layers' 반복 표시가 있는 도식"
-          }
-        ]
+      "asset": "transformer-block-pipeline-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "llm-causal-attention-states",
       "title": "LLM — 순서·마스크·문맥 참조가 한 표에",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "ai-link-llm-vit-recsys-graph",
-      "frames": {
-        "default_state": "tokens",
-        "aspect_ratio": "16:9",
-        "source": "src/llm-causal-attention-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "tokens",
-            "label": "① 토큰 시퀀스",
-            "frame": "frames/llm-causal-attention-states/tokens.webp",
-            "alt": "문장 'cat ate fish then it slept'가 위치 번호가 붙은 토큰 상자 여섯 개로 나열된 LLM 입력 그림"
-          },
-          {
-            "id": "mask",
-            "label": "② causal 마스크",
-            "frame": "frames/llm-causal-attention-states/mask.webp",
-            "alt": "causal mask가 적용된 6x6 attention weight 히트맵 — 대각선 위 미래 칸은 회색 0"
-          },
-          {
-            "id": "pronoun",
-            "label": "③ 대명사 참조",
-            "frame": "frames/llm-causal-attention-states/pronoun.webp",
-            "alt": "같은 히트맵에서 it 행이 주황 테두리로 강조되고 과거의 cat 칸에 0.82로 강하게 주목하는 모습"
-          }
-        ]
+      "asset": "llm-causal-attention-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "vit-patch-states",
       "title": "ViT — 이미지를 패치 문장으로",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "ai-link-llm-vit-recsys-graph",
-      "frames": {
-        "default_state": "patches",
-        "aspect_ratio": "16:9",
-        "source": "src/vit-patch-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "patches",
-            "label": "① 패치로 자르기",
-            "frame": "frames/vit-patch-states/patches.webp",
-            "alt": "해와 그 반사가 그려진 이미지가 4x4 = 16개 패치 격자로 잘린 그림 — 해는 패치 0,1,4,5, 반사는 패치 15"
-          },
-          {
-            "id": "tokens",
-            "label": "② 토큰으로 펼치기",
-            "frame": "frames/vit-patch-states/tokens.webp",
-            "alt": "16개 패치가 일렬로 펼쳐져 벡터 토큰 16개가 되는 그림 — 이미지가 '패치의 문장'이 됨"
-          },
-          {
-            "id": "position",
-            "label": "③ 위치 더하기",
-            "frame": "frames/vit-patch-states/position.webp",
-            "alt": "각 패치 토큰에 위치 embedding +p0~+p15가 더해지는 그림 — 왼쪽 위와 오른쪽 아래 패치가 구분되게 함"
-          },
-          {
-            "id": "attention",
-            "label": "④ 패치 attention",
-            "frame": "frames/vit-patch-states/attention.webp",
-            "alt": "반사 패치 15의 attention weight 행 — 멀리 떨어진 해 패치 0,1,4,5에 각각 0.16으로 강하게 주목하는 모습"
-          }
-        ]
+      "asset": "vit-patch-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     },
     {
       "id": "recsys-sequence-states",
       "title": "추천 — 시청 기록은 아이템 문장",
-      "type": "frames",
+      "type": "interactive",
       "bound_section": "ai-link-llm-vit-recsys-graph",
-      "frames": {
-        "default_state": "history",
-        "aspect_ratio": "16:9",
-        "source": "src/recsys-sequence-states.py",
-        "renderer": "matplotlib",
-        "states": [
-          {
-            "id": "history",
-            "label": "① 시청 기록",
-            "frame": "frames/recsys-sequence-states/history.webp",
-            "alt": "drama, sf-1, comedy, sf-2, sf-3 시청 기록이 시간 순서 상자로 나열되고 마지막에 next? 예측 슬롯이 붙은 그림"
-          },
-          {
-            "id": "as-tokens",
-            "label": "② 토큰 = 아이템",
-            "frame": "frames/recsys-sequence-states/as-tokens.webp",
-            "alt": "각 아이템이 embedding 벡터와 순서 위치를 갖는 토큰이 된 모습 — LLM 입력과 같은 꼴"
-          },
-          {
-            "id": "attention",
-            "label": "③ 다음 아이템 예측",
-            "frame": "frames/recsys-sequence-states/attention.webp",
-            "alt": "next? 슬롯의 attention weight가 최근 SF 아이템 sf-2(0.30)·sf-3(0.42)에 몰려 있는 그림 — 화살표 굵기가 가중치"
-          }
-        ]
+      "asset": "recsys-sequence-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
+      }
+    },
+    {
+      "id": "graph-neighbor-attention-states",
+      "title": "그래프 attention — 엣지로 정한 이웃 범위",
+      "type": "interactive",
+      "bound_section": "ai-link-llm-vit-recsys-graph",
+      "asset": "graph-neighbor-attention-states.html",
+      "sandbox": {
+        "iframe_attrs": "allow-scripts",
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        "max_height_px": 720
       }
     }
   ]

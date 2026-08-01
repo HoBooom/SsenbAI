@@ -83,3 +83,26 @@ citations: 기존 값 유지 — §1의 `Su2021-roformer`(RoPE)·`Devlin2019-ber
 ## 2026-07-19 "스스로 확인하기" 섹션 폐지
 
 사용자 결정. 개선본 이관 때 md에서 따라온 `### 스스로 확인하기`(자가 점검 질문 목록)를 전 섹션에서 제거했다. 소제목 블록 + 질문 목록 블록 + 앞선 구분선을 함께 지워 구분선 중복 없이 [본문 → 흔한 오해 → 마무리] 리듬을 유지한다. 개념 본문은 읽기 흐름 중심으로 두고, 확인 문항은 별도 assessment(문항 뱅크) 소관으로 분리한다는 방침.
+
+## 2026-08-01 토큰·행렬·벡터공간 후속 고도화
+
+- 새 목표는 `token id → embedding row → +position → X → Q/K/V → QK^T → mask → row-softmax → weights·V → heads → concat/W_O → residual/LN → block`을 하나의 계산 이야기로 읽게 하는 것입니다. 서로 다른 교육용 fixture는 억지로 합치지 않고 각 자산에 입력·출력 shape, 다음 전달, 전환 이유를 표시했습니다.
+- **난점 스캔**: §1의 의미공간과 §3의 내적 방향은 산문에만 있었고, fused QKV의 공통 카드 화살표는 독립 세 투영을 직렬로 보이게 했습니다. 공통 340/400px stage는 큰 공백을 만들고 좁은 화면에서는 숫자·축이 줄거나 잘렸습니다.
+- **표현 선택**: 축·방향이 실제 원인인 `embedding-position-vector-states`, `qkv-projection-states`, `attention-token-vector-matrix-states`는 matplotlib→mplsvg를 사용했습니다. 행×열 계산·softmax·head reshape는 숫자 격자, fused QKV·전체 block은 전용 fan-out/architecture, 응용은 token strip·patch grid·item timeline·node-edge 구조를 사용했습니다.
+- **관찰 뒤 판단**: 학습자는 토큰 번호가 주소인지, Q/K 방향 정렬이 score 순서와 연결되는지, Q·K와 V의 역할이 다른지, projected QKV가 head 축으로 접혔다가 concat/W_O로 돌아오는지, MHA와 FFN의 residual/norm 경계가 어디인지 판별합니다.
+- 신규 노출 자산은 `embedding-position-vector-states`와 `attention-token-vector-matrix-states` 2개입니다. 총 index는 23개(interactive 22 + 의도적 hidden frames 1), 노출 상태는 64개입니다.
+- §3 방향 fixture는 세 Key 길이를 1로 통제해 `cat/ate/it` score가 `0.707 > 0.500 > 0.000`이 되며, 설명용 좌표가 실제 모델의 의미 이해·인과 증거가 아니라는 경계를 본문과 자산에 함께 둡니다.
+- 좁은 화면에서는 Path C 실제 SVG viewBox를 기준으로 공통 frame 비율을 정하고, 직접저작 자료는 상태별 최대 높이를 측정해 현재 상태를 보존한 채 stage를 잠급니다. 298/360/770px에서 외부·내부 overflow 0, 상태 높이 변화 0px, 실제 Path C 글자 약 11/14/17px 이상, numeric cell 초과 0px를 확인했습니다.
+- 독립 검증은 baseline 86점 FAIL → r1 91점 FAIL → r2 PASS였습니다. `mathcheck` 22/22, 생성 SHA 23/23, aggregate schema 위반 0, code/static 5/5, 상태 라벨 64/64를 독립 재검증했습니다.
+- 추정 학습 시간은 평균 15.84분입니다. 권장 상단보다 0.84분 높지만 §1·§3의 신규 visual은 기준선의 실제 관찰 근거 공백을 메우므로 이번 라운드에서는 비차단 예외로 기록합니다.
+
+## 2026-08-01 attention-first 전면 고도화
+
+- 기준선 검증은 **74/100 FAIL**이었습니다. 계산 정확성은 높았지만, 첫 7개 시각자료가 embedding·position·QKV 부품부터 설명하고 완전한 `it → cat` 관계는 19번째 시각자료에서야 보여 주어 “왜 attention이 필요한가”가 늦게 형성됐습니다.
+- §1 첫 흐름을 `The cat ate the fish, then it slept.` → 표시 token strip `[cat][ate][fish][then][it][slept]` → `it` Query의 Key 동시 비교 → Value 가중합 → 새 `it` 문맥 벡터로 바꿨습니다. 신규 `sentence-attention-overview-states`는 3개 유한 상태를 가지며 기본 상태에는 관계 정답을 노출하지 않습니다.
+- 공용 6-token 문장을 §2 Q·K·V 역할, §3 token×token score·softmax·V 혼합·causal mask, §4 multi-head 관계와 tensor reshape, §5 residual/LN, §6 transformer block·unembedding logits·next-token softmax까지 추적합니다.
+- `embedding-position-vector-states`는 첫 학습 흐름에서 비노출 처리했습니다. index 정합성 검사용 interactive 자산으로는 보존합니다. 현재 index는 **interactive 23 + hidden frames 1**, concept 노출은 **22개**입니다.
+- §1~§4의 부연·유도는 구체적인 collapse로 이동했습니다. 접기 밖에는 id=주소, embedding+position, $Q=XW_Q/K=XW_K/V=XW_V$, $QK^T/\sqrt{d_k}$→행별 softmax→$V$, head reshape→concat/$W^O$의 판단 전제를 남겼습니다.
+- `attention-token-vector-matrix-states`의 Query→Key 직렬 오독을 fan-out으로 교정했고, `attention-three-steps-states`의 점수·weight는 숫자뿐 아니라 셀 강도로도 비교할 수 있게 했습니다. causal mask는 공용 6-token 축으로 바꾸고, LLM 자료는 `h_it → W_U → logits → softmax → slept`까지 닫았습니다.
+- 화면마다 반복되던 `fixture —`, `설명용`, `실제 측정값 아님`, `증명 아님` 면책 문구는 제거했습니다. 작은 숫자의 성격은 장 본문에서 한 번만 밝히며, residual·scaling의 수학적 보장 범위처럼 오개념을 직접 막는 경계만 자연어로 유지합니다.
+- R1 독립 콘텐츠 검증은 **95/100 PASS**, R2 시각자료 독립 검증은 **96/100 PASS**였습니다. aggregate schema 위반 0, `mathcheck` 23/23, code/static·실행 출력 5/5, visual ref/binding 누락 0을 확인했습니다.

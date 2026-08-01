@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>RAG 단계별 검색 평가</title><style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}.frame{display:none}.frame.on{display:block}body{overflow:hidden}.stage{padding:8px}</style></head><body><p class="kicker">11장 · 일반화</p><h1>RAG 단계별 검색 평가</h1><div class="stage"><div class="frame on" data-s="pipeline"><svg viewBox="0 0 640 300" role="img" aria-label="RAG 네 단계와 recall precision 정의"><rect x="10" y="60" width="135" height="64" rx="3" fill="var(--viz-paper)" stroke="var(--viz-ink)" stroke-width="2"/><text x="77" y="98" text-anchor="middle" font-size="14" font-weight="800" fill="var(--viz-ink)" data-en="query embedding">질문 임베딩</text><path d="M147 92 L165 92" stroke="var(--viz-ink)" stroke-width="3"/><path d="M165 92 l-8 -6 v12 z" fill="var(--viz-ink)"/><rect x="167" y="60" width="135" height="64" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="234" y="98" text-anchor="middle" font-size="14" font-weight="800" fill="var(--viz-ink)" data-en="ANN candidates top-k">ANN 후보 top-k</text><path d="M304 92 L322 92" stroke="var(--viz-ink)" stroke-width="3"/><path d="M322 92 l-8 -6 v12 z" fill="var(--viz-ink)"/><rect x="324" y="60" width="135" height="64" rx="3" fill="var(--viz-paper)" stroke="var(--viz-ink)" stroke-width="2"/><text x="391" y="98" text-anchor="middle" font-size="14" font-weight="800" fill="var(--viz-ink)" data-en="reranker">재랭킹</text><path d="M461 92 L479 92" stroke="var(--viz-ink)" stroke-width="3"/><path d="M479 92 l-8 -6 v12 z" fill="var(--viz-ink)"/><rect x="481" y="60" width="135" height="64" rx="3" fill="var(--viz-paper)" stroke="var(--viz-ink)" stroke-width="2"/><text x="548" y="98" text-anchor="middle" font-size="14" font-weight="800" fill="var(--viz-ink)" data-en="final context">최종 문맥</text><text x="235" y="175" text-anchor="middle" font-size="17" font-weight="800" fill="var(--viz-primary-deep)" data-en="recall@k = r / R">recall@k = r / R</text><text x="405" y="175" text-anchor="middle" font-size="17" font-weight="800" fill="var(--viz-orange)" data-en="precision@k = r / k">precision@k = r / k</text><text x="320" y="225" text-anchor="middle" font-size="15" font-weight="700" fill="var(--viz-ink)" data-en="rank quality: hit@1 or MRR">1위 품질은 hit@1·MRR로 별도 확인</text></svg></div></div><p class="note">전체 관련 문서 수 <math display="inline"><mi>R</mi></math>, top-k 안 관련 문서 수 <math display="inline"><mi>r</mi></math>입니다. recall@k의 분모는 R, precision@k의 분모는 k입니다.</p><script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script></body></html>

@@ -568,7 +568,7 @@ v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제
       "bound_section": "conv-operation",         // concept §3 섹션 id
       "params": { "max_kernel": 7 },
       "sandbox": {
-        "max_height_px": 480                     // 고정 높이(최댓값 아님 — §6.3)
+        "max_height_px": 480                     // SSR·로딩 중 높이 힌트(로드 후 body 실측 — §6.3)
       }
     }
   ]
@@ -638,7 +638,7 @@ v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제
   "bound_section": "line-and-hyperplane",
   "asset": "weighted-sum-receipt.html",     // visualizations/ 바로 아래
   "sandbox": {
-    "max_height_px": 600                    // 고정 높이 — 실측값(§6.3). csp·iframe_attrs는 적지 않는다
+    "max_height_px": 600                    // SSR·로딩 중 높이 힌트(§6.3). csp·iframe_attrs는 적지 않는다
   }
 }
 ```
@@ -687,21 +687,24 @@ v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제
 > 값이 그 자산에 맞는지 검사하는 게이트도 없다. 검증되지 않는 보안 정책 입력을 유효 정책에
 > 병합하지 않는다.
 
-**(2) `max_height_px`는 최댓값이 아니라 고정 높이다.**
-렌더러가 `style={{height: max_height_px}}`로 적용한다(`max-height`가 **아니다**). opaque origin이라
-iframe이 콘텐츠 높이를 자동 측정할 수 없기 때문이다. 따라서:
+**(2) `max_height_px`는 SSR·로딩 중 높이 힌트다.**
+렌더러는 먼저 이 값으로 레이아웃을 잡고, 자산 문서에 주입한 높이 보고기가 `body`의 실제 높이를
+`postMessage`로 보내면 iframe `height`를 자동 조절한다. 부모가 opaque-origin iframe DOM을 직접
+읽지는 않으므로 `allow-same-origin` 금지 계약도 그대로 유지된다. 따라서:
 
-- 자산이 이보다 크면 **잘린다**(내부 스크롤 — 학습자가 못 볼 수 있다).
-- 자산이 이보다 작으면 아래에 **빈 공간이 남는다**.
-- 저작자는 실제 렌더 높이를 **실측해 적는다**. "넉넉하게 크게" 잡는 것은 해결책이 아니다.
+- 값을 크게 잡아 공백을 예약하거나, 작게 잡아 내용을 압축하지 않는다. 첫 화면과 가까운 360~480px를 쓴다.
+- 자산 자체의 고정 `height`·`min-width`·큰 래스터 여백이 만드는 **내부 스크롤과 빈 공간**은
+  자동 높이로 해결되지 않는다. 전 상태·좁은 폭에서 `body.scrollWidth == body.clientWidth`를 실측한다.
+- iframe 외곽 높이와 `body.scrollHeight`가 테두리·반올림 여유 안에서 맞는지, 페이지 가로 overflow가
+  0인지 함께 확인한다.
 
-(이름이 `max_`로 시작해 반복적으로 상한으로 오해됐다. 필드명은 호환을 위해 유지한다.)
+(필드명은 호환을 위해 유지한다.)
 
 **(3) 폰트는 렌더러 보장 사항이다.**
 opaque origin iframe에는 부모의 `@font-face`가 상속되지 않는다. 렌더러가 (i) srcDoc에 `@font-face`를
 주입하고 (ii) 그 오리진을 CSP `font-src`에 넣고 (iii) 그 오리진이 CORS 헤더를 보내도록 보장한다 —
-셋 중 하나라도 빠지면 열람자 OS 로컬 폰트로 폴백해 렌더 높이가 흔들린다(고정 높이라 잘림으로
-이어진다). 자산이 할 일은 하나뿐이다:
+셋 중 하나라도 빠지면 열람자 OS 로컬 폰트로 폴백해 렌더 높이가 흔들리고 로딩 뒤 레이아웃이
+점프한다. 자산이 할 일은 하나뿐이다:
 
 - 본문 텍스트는 `font-family: var(--viz-font)`, 등폭은 `var(--viz-mono)`. **폰트 패밀리 이름을
   자산이 직접 적지 않는다.**

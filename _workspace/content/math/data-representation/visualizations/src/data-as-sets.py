@@ -1,127 +1,62 @@
 #!/usr/bin/env python3
-"""data-as-sets — 현실 데이터를 집합으로 담기 3상태 프레임 렌더 (content-schema §6.1).
-
-상태:
-  whole  — 전체 데이터셋 D (원소들의 한 모임)
-  split  — 훈련/시험 부분집합으로 분할 (D = D_train ∪ D_test, 서로 겹치지 않음)
-  filter — 조건으로 골라낸 부분집합 S ⊂ D
-
-동일한 120개 점(seed 고정)을 세 상태가 공유한다 — "같은 집합 D"의 정체성을 유지하며
-색/채움만 바꿔 분할·부분집합을 보여준다. 가짜 장식 아님(모든 점·개수는 실제 계산).
-
-렌더 도구: matplotlib (기하 Scene 아닌 단순 산점 — math-track.md §5 renderer 허용).
-프레임 안에 한글 텍스트를 넣지 않는다(폰트 이슈 — 라벨은 index.json label/alt).
-실행: python3 data-as-sets.py  → ../frames/data-as-sets/{state}.webp
-"""
+"""Path C: one fixed 120-point set across whole/split/filter states."""
 from pathlib import Path
-
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import os, sys
 import numpy as np
 from matplotlib.patches import Ellipse
 
-# SsenbAI math viz 팔레트 (design.md / apple-design-system 정합 — math-track.md §5)
-CANVAS = "#ffffff"
-INK = "#1d1d1f"
-PRIMARY = "#0066cc"
-MUTED = "#86868b"
+ROOT = Path(__file__).resolve().parents[6]
+sys.path.insert(0, str(ROOT / "tools" / "viz"))
+from mplsvg import P, L, write2d_mpl  # noqa: E402
 
-OUT = Path(__file__).resolve().parent.parent / "frames" / "data-as-sets"
-
-# --- 데이터: 타원 안에 균일하게 흩뿌린 120개 점(고정 seed) ---
-A, B = 3.2, 1.9  # 집합 경계 타원 반경(가로/세로)
-N = 120
+OUT = Path(__file__).resolve().parent.parent / "data-as-sets.html"
+A, B, N = 3.2, 1.9, 120
 rng = np.random.default_rng(7)
 pts = []
 while len(pts) < N:
-    x = rng.uniform(-A, A)
-    y = rng.uniform(-B, B)
-    if (x / A) ** 2 + (y / B) ** 2 <= 0.92:  # 경계 안쪽만
+    x, y = rng.uniform(-A, A), rng.uniform(-B, B)
+    if (x / A) ** 2 + (y / B) ** 2 <= 0.92:
         pts.append((x, y))
-P = np.array(pts)
-
-# 분할: 섞어서 80% 훈련 / 20% 시험 (겹치지 않는 부분집합)
+PNT = np.array(pts)
 order = rng.permutation(N)
-n_train = int(N * 0.8)
-train_idx = order[:n_train]
-test_idx = order[n_train:]
+train = np.zeros(N, dtype=bool); train[order[:96]] = True
+selected = (PNT[:, 0] + 0.5 * PNT[:, 1]) > 1.1
+assert train.sum() == 96 and selected.sum() == 34
 
-# 조건 부분집합 S: 오른쪽 위 방향 성분이 큰 원소 (x + 0.5y > 1.1)
-mask_S = (P[:, 0] + 0.5 * P[:, 1]) > 1.1
-n_S = int(mask_S.sum())
+def draw(ax, state):
+    ax.set_xlim(-4.0, 4.0); ax.set_ylim(-2.7, 2.7); ax.set_aspect("equal")
+    ax.set_xticks([-3, -2, -1, 0, 1, 2, 3]); ax.set_yticks([-2, -1, 0, 1, 2])
+    ax.grid(color=P.HAIRLINE, linewidth=.8, zorder=0)
+    for spine in ax.spines.values(): spine.set_color(P.FAINT)
+    ax.tick_params(colors=P.MUTED, labelsize=8)
+    ax.add_patch(Ellipse((0, 0), 7.1, 4.5, fill=False, edgecolor=P.INK, linewidth=2.2, zorder=1))
+    if state == "whole":
+        ax.scatter(PNT[:,0], PNT[:,1], s=23, color=P.PRIMARY, zorder=3)
+        ax.text(-3.45, 2.25, L("전체 집합 D", "full set D"), color=P.INK, fontsize=12, weight="bold")
+        ax.text(0, -2.35, L("전체 120개", "120 total"), color=P.ACCENT, fontsize=11, weight="bold", ha="center")
+    elif state == "split":
+        ax.scatter(PNT[train,0], PNT[train,1], s=23, color=P.PRIMARY, label=L("훈련 96", "train 96"), zorder=3)
+        ax.scatter(PNT[~train,0], PNT[~train,1], s=27, facecolor=P.PAPER, edgecolor=P.ORANGE, linewidth=1.5, label=L("시험 24", "test 24"), zorder=4)
+        ax.text(-3.45, 2.25, L("훈련·시험 분할", "train-test split"), color=P.INK, fontsize=12, weight="bold")
+        ax.text(0, -2.35, L("96 + 24 = 120 · 겹침 0", "96 + 24 = 120 · overlap 0"), color=P.ACCENT, fontsize=11, weight="bold", ha="center")
+        ax.legend(loc="upper right", frameon=False, fontsize=9)
+    else:
+        ax.scatter(PNT[~selected,0], PNT[~selected,1], s=18, color=P.FAINT, zorder=2)
+        ax.scatter(PNT[selected,0], PNT[selected,1], s=30, color=P.PRIMARY, zorder=4)
+        xs=np.linspace(-3.6,3.6,100); ax.plot(xs, 2*(1.1-xs), color=P.ORANGE, linewidth=2.0)
+        ax.text(-3.45, 2.25, L("조건 부분집합 S", "conditional subset S"), color=P.INK, fontsize=12, weight="bold")
+        ax.text(.55, 1.75, L("x + 0.5y > 1.1", "x + 0.5y > 1.1"), color=P.ORANGE, fontsize=10, weight="bold")
+        ax.text(0, -2.35, L("선택 34개", "34 selected"), color=P.ACCENT, fontsize=11, weight="bold", ha="center")
+    ax.set_xlabel(L("특징 x", "feature x"), color=P.MUTED, fontsize=9)
+    ax.set_ylabel(L("특징 y", "feature y"), color=P.MUTED, fontsize=9)
 
-
-def base_ax():
-    fig, ax = plt.subplots(figsize=(12.8, 7.2), dpi=100)
-    fig.patch.set_facecolor(CANVAS)
-    ax.set_facecolor(CANVAS)
-    ax.set_xlim(-4.6, 4.6)
-    ax.set_ylim(-3.0, 3.4)
-    ax.set_aspect("equal")
-    ax.axis("off")
-    return fig, ax
-
-
-def boundary(ax, a=A + 0.35, b=B + 0.35, ls="-", color=INK, lw=2.2):
-    ax.add_patch(Ellipse((0, 0), 2 * a, 2 * b, fill=False,
-                         edgecolor=color, linewidth=lw, linestyle=ls, zorder=1))
-
-
-def render_whole():
-    fig, ax = base_ax()
-    boundary(ax)
-    ax.scatter(P[:, 0], P[:, 1], s=70, color=PRIMARY, zorder=3)
-    ax.text(-A - 0.2, B + 0.75, r"$D$", fontsize=30, color=INK, fontweight="bold")
-    ax.text(0, -B - 0.95, rf"$n = {N}$", fontsize=19, color=MUTED, ha="center")
-    save(fig, "whole")
-
-
-def render_split():
-    fig, ax = base_ax()
-    boundary(ax)
-    # 훈련: 채운 원 / 시험: 속 빈 원 — 같은 자리, 채움만 다름(같은 집합의 두 부분집합)
-    ax.scatter(P[train_idx, 0], P[train_idx, 1], s=70, color=PRIMARY, zorder=3)
-    ax.scatter(P[test_idx, 0], P[test_idx, 1], s=78, facecolors=CANVAS,
-               edgecolors=PRIMARY, linewidths=2.0, zorder=4)
-    ax.text(-A - 0.2, B + 0.75, r"$D_{\mathrm{train}} \cup D_{\mathrm{test}}$",
-            fontsize=26, color=INK, fontweight="bold")
-    ax.scatter([1.15], [-B - 0.9], s=70, color=PRIMARY)
-    ax.text(1.45, -B - 0.9, rf"$D_{{\mathrm{{train}}}}\ (n={n_train})$",
-            fontsize=17, color=INK, va="center")
-    ax.scatter([-3.0], [-B - 0.9], s=78, facecolors=CANVAS,
-               edgecolors=PRIMARY, linewidths=2.0)
-    ax.text(-2.7, -B - 0.9, rf"$D_{{\mathrm{{test}}}}\ (n={N - n_train})$",
-            fontsize=17, color=INK, va="center")
-    save(fig, "split")
-
-
-def render_filter():
-    fig, ax = base_ax()
-    boundary(ax)
-    # 조건 불만족: 회색 작은 점 / 만족(부분집합 S): 파란 큰 점
-    ax.scatter(P[~mask_S, 0], P[~mask_S, 1], s=48, color=MUTED, alpha=0.55, zorder=2)
-    ax.scatter(P[mask_S, 0], P[mask_S, 1], s=95, color=PRIMARY, zorder=4)
-    # S를 감싸는 점선 경계
-    cx, cy = P[mask_S].mean(axis=0)
-    ax.add_patch(Ellipse((cx, cy), 3.3, 2.7, fill=False, edgecolor=PRIMARY,
-                         linewidth=2.0, linestyle="--", zorder=3))
-    ax.text(-A - 0.2, B + 0.75, r"$S \subset D$", fontsize=28,
-            color=INK, fontweight="bold")
-    ax.text(0, -B - 0.95, rf"$|S| = {n_S}$", fontsize=19, color=MUTED, ha="center")
-    save(fig, "filter")
-
-
-def save(fig, state):
-    OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{state}.webp", format="webp", bbox_inches="tight",
-                facecolor=CANVAS, dpi=100)
-    plt.close(fig)
-    print(f"rendered {state}.webp  (n_train={n_train}, n_test={N - n_train}, n_S={n_S})")
-
-
-if __name__ == "__main__":
-    render_whole()
-    render_split()
-    render_filter()
+points = [[round(float(x),5),round(float(y),5)] for x,y in PNT]
+flags = [int(x) for x in train]
+MATH={"kind":"numeric","fixture":{"points":points,"train_flags":flags,"threshold":1.1},"claims":[
+ {"id":"total","shown_as":"전체 120개","js":"VIZMATH.total(points)","ref":"len(points)","value":120,"tol":0,"in_asset":"전체 120개"},
+ {"id":"train","shown_as":"훈련 96","js":"VIZMATH.sum(train_flags)","ref":"sum(train_flags)","value":96,"tol":0,"in_asset":"훈련 96"},
+ {"id":"test","shown_as":"시험 24","js":"VIZMATH.total(points)-VIZMATH.sum(train_flags)","ref":"len(points)-sum(train_flags)","value":24,"tol":0,"in_asset":"시험 24"},
+ {"id":"selected","shown_as":"선택 34개","js":"VIZMATH.selected(points,threshold)","ref":"sum(1 for p in points if p[0]+Rational(1,2)*p[1]>threshold)","value":34,"tol":0,"in_asset":"선택 34개"}]}
+JS="""var VIZMATH=(function(){function total(a){return a.length}function sum(a){return a.reduce(function(s,x){return s+x},0)}function selected(a,t){return a.filter(function(p){return p[0]+.5*p[1]>t}).length}return{total:total,sum:sum,selected:selected}})();"""
+write2d_mpl(str(OUT), title="집합과 데이터", purpose="같은 120개에서 전체·분할·조건 선택의 판단 변수를 검산", kicker=L("집합과 데이터","SETS AND DATA"), h1=L("같은 전체 집합에서 무엇을 바꿔 볼까요?","What changes within one fixed set?"), states=[("whole",L("전체 데이터셋 D","Full dataset D"),L("전체 집합 D의 점 120개","120 points in full set D"),draw),("split",L("훈련·시험 분할","Train-test split"),L("훈련 96개와 시험 24개의 겹치지 않는 분할","Disjoint split of 96 train and 24 test points"),draw),("filter",L("조건 부분집합 S","Conditional subset S"),L("조건을 만족하는 34개 부분집합","34-point conditional subset"),draw)], math=MATH, math_js=JS, seed="7", w=7.2, h=4.3)
+OUT.write_text(OUT.read_text(encoding="utf-8").replace('<html lang="en">','<html lang="ko">',1),encoding="utf-8")

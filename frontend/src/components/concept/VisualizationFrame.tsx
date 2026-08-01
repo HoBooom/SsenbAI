@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { VizItem } from "@/lib/types";
 
 /**
@@ -85,7 +85,7 @@ function injectedHead(): string {
     `<meta http-equiv="Content-Security-Policy" content="${baseCsp(origin)}">` +
     `<style>` +
     // opaque origin 문서는 부모의 @font-face를 상속받지 못한다 → 여기서 직접 선언한다.
-    // font-display:swap — 고정 높이 iframe이라 block(최대 3s 투명)은 빈 도표로 보인다.
+    // font-display:swap — block(최대 3s 투명)은 초기 로딩을 빈 도표처럼 보이게 한다.
     `@font-face{font-family:'Pretendard';` +
     `src:url('${origin}${FONT_FILE}') format('woff2');` +
     `font-weight:400 700;font-style:normal;font-display:swap;}` +
@@ -113,6 +113,45 @@ function injectIntoHead(html: string, block: string): string {
   return html.slice(0, at) + block + html.slice(at);
 }
 
+const MIN_FRAME_HEIGHT = 120;
+const MAX_FRAME_HEIGHT = 5000;
+
+/**
+ * opaque-origin iframe 안에서 실제 body 높이를 부모로 알린다.
+ * documentElement.scrollHeight는 최소값이 현재 iframe viewport라 초기 힌트의 빈 공간을
+ * 자기 자신으로 재보고한다. 그래서 저작 콘텐츠가 놓인 body를 우선 측정한다.
+ */
+function resizeReporter(token: string): string {
+  const safeToken = JSON.stringify(token);
+  return `<script>(function(){
+    var TOKEN=${safeToken},last=0;
+    function report(){
+      var d=document.documentElement,b=document.body;
+      var h=Math.ceil(b?Math.max(b.scrollHeight,b.offsetHeight):Math.max(d.scrollHeight,d.offsetHeight));
+      if(h&&h!==last){last=h;parent.postMessage({type:"ssenbai:viz-height",token:TOKEN,height:h},"*");}
+    }
+    function schedule(){requestAnimationFrame(function(){requestAnimationFrame(report);});}
+    addEventListener("load",schedule);addEventListener("resize",schedule);
+    if(typeof ResizeObserver!=="undefined"){
+      var ro=new ResizeObserver(schedule);
+      if(document.documentElement)ro.observe(document.documentElement);
+      if(document.body)ro.observe(document.body);
+    }
+    if(typeof MutationObserver!=="undefined"&&document.documentElement){
+      new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
+    }
+    schedule();setTimeout(schedule,120);setTimeout(schedule,420);setTimeout(schedule,1000);
+  })();<\/script>`;
+}
+
+function injectResizeReporter(html: string, token: string): string {
+  const reporter = resizeReporter(token);
+  const closeBody = html.toLowerCase().lastIndexOf("</body>");
+  return closeBody >= 0
+    ? html.slice(0, closeBody) + reporter + html.slice(closeBody)
+    : html + reporter;
+}
+
 /**
  * self-contained 시각화 HTML을 sandbox iframe(srcDoc)으로 렌더.
  *
@@ -126,15 +165,47 @@ function injectIntoHead(html: string, block: string): string {
  */
 export function VisualizationFrame({ item, html }: { item: VizItem; html: string }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
-  // max_height_px는 상한이 아니라 **고정 높이**다(계약 §5.1) — 자산이 이 높이에 맞춰야 한다.
+  const resizeToken = useId();
+  // SSR·첫 로딩 중 레이아웃 힌트다. 로드 후에는 iframe body 실측값으로 교체한다.
   const maxH = item.sandbox?.max_height_px ?? 480;
+  const [frameHeight, setFrameHeight] = useState(maxH);
 
   useEffect(() => {
     const el = frameRef.current;
     if (!el) return;
-    const next = injectIntoHead(html, injectedHead());
+    const next = injectIntoHead(
+      injectResizeReporter(html, resizeToken),
+      injectedHead()
+    );
     if (el.srcdoc !== next) el.srcdoc = next;
-  }, [html]);
+    setFrameHeight(maxH);
+  }, [html, maxH, resizeToken]);
+
+  useEffect(() => {
+    function onMessage(event: MessageEvent) {
+      if (event.source !== frameRef.current?.contentWindow) return;
+      const data = event.data as
+        | { type?: unknown; token?: unknown; height?: unknown }
+        | null;
+      if (
+        !data ||
+        data.type !== "ssenbai:viz-height" ||
+        data.token !== resizeToken ||
+        typeof data.height !== "number" ||
+        !Number.isFinite(data.height)
+      ) {
+        return;
+      }
+      const next = Math.min(
+        MAX_FRAME_HEIGHT,
+        Math.max(MIN_FRAME_HEIGHT, Math.ceil(data.height) + 2)
+      );
+      setFrameHeight((current) => (current === next ? current : next));
+    }
+
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [resizeToken]);
 
   return (
     <figure className="my-5 ml-0 mr-0">
@@ -144,7 +215,7 @@ export function VisualizationFrame({ item, html }: { item: VizItem; html: string
         // allow-same-origin 영구 금지 — allow-scripts와 함께 쓰면 샌드박스가 무력화된다.
         // 자산의 sandbox.iframe_attrs는 읽지 않는다(계약 §5).
         sandbox="allow-scripts"
-        style={{ height: `${maxH}px` }}
+        style={{ height: `${frameHeight}px` }}
         className="w-full rounded-lg border border-hairline bg-canvas"
         loading="lazy"
         referrerPolicy="no-referrer"

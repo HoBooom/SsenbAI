@@ -150,7 +150,7 @@
         "flow": [
           {
             "type": "text",
-            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 무작위로 뽑은 작은 묶음으로 어림한 gradient는 매번 조금씩 흔들리지만 평균적으로는 옳은 방향을 가리킵니다. 그래서 정확한 한 걸음보다 흔들리는 싼 걸음을 여러 번 걷는 쪽이 실제로 더 빨리 내려갑니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 정확한 기울기를 얻으려면 모든 훈련 데이터를 채점해야 하지만, 대규모 AI에서는 한 걸음마다 수백만 개를 모두 볼 수 없습니다. mini-batch SGD는 이 문제를 현실적으로 해결합니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — \"batch size 128로 10 epoch 학습했다\", \"gradient accumulation을 썼다\" 같은 실무 문장은 모두 이 절의 개념 위에 서 있습니다."
+            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 무작위로 뽑은 작은 묶음으로 어림한 gradient는 매번 조금씩 흔들리지만 평균적으로는 옳은 방향을 가리킵니다. 그래서 같은 계산 예산 안에서 더 많은 후보 갱신을 만들 수 있습니다. 다만 실제 처리량과 벽시계 시간은 하드웨어에서 측정해야 합니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 정확한 기울기를 얻으려면 모든 훈련 데이터를 채점해야 하지만, 대규모 AI에서는 한 걸음마다 수백만 개를 모두 볼 수 없습니다. mini-batch SGD는 이 문제를 현실적으로 해결합니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — \"batch size 128로 10 epoch 학습했다\", \"gradient accumulation을 썼다\" 같은 실무 문장은 모두 이 절의 개념 위에 서 있습니다."
           },
           {
             "type": "text",
@@ -184,7 +184,7 @@
             "type": "visual",
             "viz": "minibatch-cost-states",
             "caption": "한 걸음을 걷는 데 데이터를 얼마나 읽어야 할까요",
-            "body_md": "위 그림의 버튼으로 세 상태를 비교해 보세요. 왼쪽 격자는 전체 훈련 데이터 100만 개를 개략적으로 나타낸 것입니다.\n\n**[전체 배치]** 상태에서는 격자 전체가 칠해져 있습니다 — 정확한 평균 gradient를 얻으려면 파라미터를 **한 번** 갱신하기 위해 100만 개를 전부 읽어야 하고, 한 걸음의 비용이 gradient 계산 1,000,000번입니다.\n\n**[미니배치]** 상태에서는 무작위로 뽑힌 일부 칸만 진하게 칠해져 있습니다 — 128개만 읽고 어림한 평균으로 한 걸음을 걸으니 비용이 128번뿐입니다.\n\n**[비용 비교]** 상태의 막대를 보면 같은 눈금에서 미니배치 막대는 보이지도 않을 만큼 작습니다 — 한 걸음이 약 7,800배 싸다는 뜻이고, 그만큼 걸음을 수천 배 자주 걸을 수 있습니다."
+            "body_md": "위 그림의 버튼으로 세 상태를 비교해 보세요. 왼쪽 격자는 전체 훈련 데이터 100만 개를 개략적으로 나타낸 것입니다.\n\n**[전체 배치]** 상태에서는 격자 전체가 칠해져 있습니다 — 정확한 평균 gradient를 얻으려면 파라미터를 **한 번** 갱신하기 위해 100만 개를 전부 읽습니다.\n\n**[미니배치]** 상태에서는 무작위로 뽑힌 일부 칸만 진하게 칠해져 있습니다 — 128개만 읽고 어림한 평균으로 한 걸음을 만듭니다.\n\n**[비용 비교]** 상태의 1,000,000 대 128은 한 갱신이 읽는 **표본 수가 7,812.5배 다르다**는 뜻입니다. 이 비율을 실제 갱신 빈도나 벽시계 속도로 바꾸면 안 됩니다. GPU의 배치 병렬성, 메모리 이동, 커널 호출 같은 고정 오버헤드 때문에 `examples/sec`, `steps/sec`, 메모리 사용량을 함께 실측해야 합니다."
           },
           {
             "type": "text",
@@ -216,7 +216,7 @@
           },
           {
             "type": "text",
-            "body_md": "이 값은 정확히 같지는 않습니다. 하지만 데이터를 잘 섞어 무작위로 뽑으면 평균적으로는 전체 gradient와 같은 방향을 가리킵니다. 이처럼 무작위 표본에 의존해 gradient descent를 수행하는 방법을 **SGD(Stochastic Gradient Descent, 확률적 경사하강법)**라고 부릅니다. stochastic은 \"무작위성이 들어 있다\"는 뜻입니다.\n\n한 가지 비유를 쓰면, 국의 간을 볼 때 솥 전체를 다 마시지 않고 잘 저은 뒤 한 숟갈만 맛보는 것과 같습니다. 솥 전체는 훈련 데이터 전체, 한 숟갈은 미니배치, 간의 느낌은 평균 gradient입니다. 단, 숟갈이 우연히 소금 덩어리 근처를 떠 오면 조금 짤 수 있으므로 매번 잘 섞어야 합니다. 수학 용어로 말하면 shuffling이 표본 편향을 줄입니다."
+            "body_md": "이 값은 정확히 같지는 않습니다. 하지만 데이터를 잘 섞어 무작위로 뽑으면 무작위 추출이 적절하면 미니배치 gradient의 **기대값이 전체 gradient와 일치합니다**. 개별 미니배치는 다른 방향을 가리킬 수 있습니다. 이처럼 무작위 표본에 의존해 gradient descent를 수행하는 방법을 **SGD(Stochastic Gradient Descent, 확률적 경사하강법)**라고 부릅니다. stochastic은 \"무작위성이 들어 있다\"는 뜻입니다.\n\n한 가지 비유를 쓰면, 국의 간을 볼 때 솥 전체를 다 마시지 않고 잘 저은 뒤 한 숟갈만 맛보는 것과 같습니다. 솥 전체는 훈련 데이터 전체, 한 숟갈은 미니배치, 간의 느낌은 평균 gradient입니다. 단, 숟갈이 우연히 소금 덩어리 근처를 떠 오면 조금 짤 수 있으므로 매번 잘 섞어야 합니다. 수학 용어로 말하면 shuffling이 표본 편향을 줄입니다."
           },
           {
             "type": "text",
@@ -246,7 +246,7 @@
             "type": "visual",
             "viz": "sgd-noise-tradeoff-states",
             "caption": "매끈한 6걸음 vs 흔들리는 40걸음 — 도착점은 거의 같습니다",
-            "body_md": "방금 코드의 두 경로를 손실 곡선 위에서 직접 비교해 보세요.\n\n**[전체 배치 — 정확·비쌈]** 상태에서는 정확한 기울기 덕에 6걸음 만에 매끈하게 골짜기로 내려가지만, 걸음마다 100만 개를 채점해 총 600만 번을 계산합니다.\n\n**[미니배치 — 비틀·쌈]** 상태에서는 어림 기울기라 40걸음 동안 자잘하게 비틀거리며 내려가지만 총 계산은 5,120번뿐입니다.\n\n**[겹쳐 비교]**에서 두 경로를 나란히 보면, 흔들리는 경로도 결국 거의 같은 바닥에 도착하면서 계산량은 약 1,172배 적습니다 — 경로가 덜 매끈해 보여도 실무적으로 SGD가 더 빠른 이유입니다."
+            "body_md": "방금 코드의 두 장난감 경로를 손실 곡선 위에서 비교해 보세요.\n\n**[전체 배치 — 정확·비쌈]** 상태에서는 정확한 기울기로 6걸음을 걷고, 걸음마다 100만 개를 읽어 총 600만 표본을 처리합니다.\n\n**[미니배치 — 비틀·쌈]** 상태에서는 고정 시드 42의 어림 기울기로 40걸음을 걷고, 걸음마다 128개를 읽어 총 5,120표본을 처리합니다.\n\n**[겹쳐 비교]**의 1,171.875배는 이 fixture에서 센 **표본 처리량 비율**입니다. 두 경로는 학습률과 걸음 수도 다르므로 실제 속도 배율의 증거가 아닙니다. 실무 판단은 같은 모델과 장치에서 처리량·갱신 빈도·도달 손실을 함께 측정해야 합니다."
           },
           {
             "type": "text",
@@ -286,7 +286,7 @@
           },
           {
             "type": "text",
-            "body_md": "첫째, \"full-batch가 정확하니 항상 더 좋다\"고 생각하기 쉽습니다. 정확한 한 걸음은 비쌉니다. 대규모 학습에서는 조금 흔들리는 싼 걸음을 많이 걷는 편이 더 빠릅니다.\n\n둘째, \"SGD는 데이터 하나만 쓰는 방법\"이라고 이해하기 쉽습니다. 역사적으로는 예시 하나씩 갱신하는 의미도 있었지만, 현대 딥러닝에서 SGD라고 하면 보통 mini-batch를 사용합니다.\n\n셋째, \"loss가 매 스텝 내려가지 않으면 학습이 실패했다\"고 오해할 수 있습니다. 미니배치 노이즈 때문에 짧은 구간에서는 오르내림이 생깁니다. 전체 추세와 검증 성능을 함께 봐야 합니다."
+            "body_md": "첫째, \"full-batch가 정확하니 항상 더 좋다\"고 생각하기 쉽습니다. 정확한 한 걸음은 많은 표본을 읽습니다. mini-batch는 한 갱신의 표본 수를 줄여 같은 계산 예산에서 더 많은 갱신 후보를 만들 수 있지만, 실제 처리량과 벽시계 시간은 하드웨어에서 측정해야 합니다.\n\n둘째, \"SGD는 데이터 하나만 쓰는 방법\"이라고 이해하기 쉽습니다. 역사적으로는 예시 하나씩 갱신하는 의미도 있었지만, 현대 딥러닝에서 SGD라고 하면 보통 mini-batch를 사용합니다.\n\n셋째, \"loss가 매 스텝 내려가지 않으면 학습이 실패했다\"고 오해할 수 있습니다. 미니배치 노이즈 때문에 짧은 구간에서는 오르내림이 생깁니다. 전체 추세와 검증 성능을 함께 봐야 합니다."
           },
           {
             "type": "text",
@@ -298,7 +298,7 @@
           },
           {
             "type": "text",
-            "body_md": "mini-batch SGD는 딥러닝을 현실적인 속도로 가능하게 만든 핵심 아이디어입니다. 전체 데이터를 매번 모두 보는 대신 무작위 작은 묶음으로 gradient를 어림하고, 그 어림값으로 자주 갱신합니다. 이 방식은 흔들림을 만들지만 계산량을 크게 줄입니다. 다음 절에서는 이 흔들리는 걸음을 더 빠르고 안정적으로 만들기 위해 Momentum, Adam, AdamW가 어떤 기억과 보폭 조절을 더하는지 배웁니다."
+            "body_md": "mini-batch SGD는 대규모 학습의 계산 예산을 다루는 핵심 아이디어입니다. 전체 데이터를 매번 모두 보는 대신 무작위 작은 묶음으로 gradient를 어림하고, 그 어림값으로 갱신 후보를 만듭니다. 이 방식은 흔들림을 만들지만 한 갱신이 읽는 표본 수를 줄입니다. 실제 속도 이득은 하드웨어와 구현에 따라 측정합니다. 다음 절에서는 이 흔들리는 걸음을 더 빠르고 안정적으로 만들기 위해 Momentum, Adam, AdamW가 어떤 기억과 보폭 조절을 더하는지 배웁니다."
           }
         ]
       }
@@ -317,7 +317,7 @@
         "flow": [
           {
             "type": "text",
-            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — Momentum은 이전 방향을 기억해 지그재그를 상쇄하고, Adam은 파라미터마다 요동친 정도에 맞춰 보폭을 따로 줍니다. AdamW는 여기에 weight decay를 갱신 단계로 분리해 붙인, 오늘날의 기본 걸음입니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 경사하강법의 기본 걸음만으로는 복잡한 손실 지형을 효율적으로 내려가기 어렵습니다. Momentum과 AdamW는 같은 gradient 정보를 더 똑똑하게 써서 학습을 빠르고 안정적으로 만듭니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 오늘날 대부분의 Transformer, diffusion 모델, fine-tuning 설정은 AdamW를 기본 옵티마이저로 사용합니다. 일부 비전 모델에서는 SGD에 momentum을 붙여 쓰기도 합니다."
+            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — Momentum은 이전 방향을 기억해 지그재그를 상쇄하고, Adam은 파라미터마다 요동친 정도에 맞춰 보폭을 따로 줍니다. AdamW는 여기에 weight decay를 gradient 계산과 분리해 붙인 옵티마이저입니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 경사하강법의 기본 걸음만으로는 복잡한 손실 지형을 효율적으로 내려가기 어렵습니다. Momentum과 AdamW는 같은 gradient 정보를 더 똑똑하게 써서 학습을 빠르고 안정적으로 만듭니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — Transformer·diffusion·fine-tuning 설정에서 AdamW를 자주 만납니다. 모델과 데이터에 따라 Momentum SGD 같은 다른 선택도 가능합니다."
           },
           {
             "type": "text",
@@ -331,7 +331,7 @@
             "type": "visual",
             "viz": "momentum-smoothing-states",
             "caption": "같은 계곡, 같은 출발점 — 걸음의 성격이 완전히 다릅니다",
-            "body_md": "위 그림의 두 버튼을 눌러 비교해 보세요. 회색 타원들은 $L(x,y)=x^2+25y^2$의 등고선이고, 가로로 길게 늘어난 모양이 곧 좁고 긴 계곡입니다(가운데 별이 바닥).\n\n**[그냥 경사하강 — 지그재그]** 상태에서는 걸음이 계곡을 좌우로 26번이나 건너뛰며 지그재그를 치는데, 바닥(별)까지 가지도 못하고 오른쪽에 멈춰 있습니다 — 가장 가파른 방향(옆벽)만 따라간 결과입니다.\n\n**[Momentum 적용 — 매끄럽게 가속]** 상태로 바꾸면 좌우 흔들림이 서로 상쇄되어 잦아들고, 경로가 골짜기를 따라 매끄럽게 휘어져 15걸음 만에 바닥에 도착합니다. 같은 지형, 같은 gradient 정보인데 걸음의 성격만 바꾼 것입니다."
+            "body_md": "위 그림의 두 버튼을 눌러 비교해 보세요. 회색 타원들은 $L(x,y)=x^2+25y^2$의 등고선이고, 가운데 별과 `최저점(minimum)` 라벨이 계곡 바닥 $(0,0)$을 표시합니다.\n\n**[그냥 경사하강 — 지그재그]** 상태에서는 학습률 0.038로 26걸음을 걸어도 계곡을 좌우로 건너뛰며 오른쪽에 멈춥니다. 가파른 옆벽 성분이 매번 부호를 바꾸기 때문입니다.\n\n**[Momentum 적용 — 매끄럽게 가속]** 상태에서는 보호 fixture인 학습률 0.009, $\\beta=0.9$, 15걸음을 사용합니다. 좌우 흔들림이 상쇄되면서 끝점 $(-0.025,-0.095)$, 손실 약 $0.226$으로 최저점 가까이 내려옵니다. 정확히 $(0,0)$에 도착했다고 단정하지 않고, 같은 gradient 정보에서 경로가 더 매끄럽고 낮아지는 점을 관찰합니다."
           },
           {
             "type": "text",
@@ -403,13 +403,92 @@
           },
           {
             "type": "text",
-            "body_md": "Momentum은 방향의 기억을 추가했지만, 여전히 모든 파라미터에 같은 학습률을 적용합니다. 그런데 딥러닝 모델의 파라미터는 모두 같은 성격이 아닙니다. 어떤 파라미터는 gradient가 계속 크게 흔들리고, 어떤 파라미터는 작고 안정적인 gradient를 가집니다. 같은 보폭을 적용하면 큰 gradient를 가진 파라미터는 불안정하고, 작은 gradient를 가진 파라미터는 너무 느릴 수 있습니다.\n\n**Adam(Adaptive Moment Estimation)**은 이 문제를 해결하기 위해 두 가지 정보를 함께 추적합니다. 첫째는 gradient의 평균적인 방향입니다. 이것은 Momentum과 비슷한 역할을 합니다. 둘째는 gradient 제곱의 평균입니다. 이것은 최근에 얼마나 크게 흔들렸는지를 나타냅니다. 많이 흔들린 파라미터에는 보폭을 작게, 안정적인 파라미터에는 상대적으로 보폭을 크게 줍니다.\n\n엄밀한 보정식까지 외울 필요는 없습니다. 실무 엔지니어에게 중요한 직관은 다음입니다. Momentum은 \"어느 방향으로 계속 가고 있었는가\"를 기억합니다. Adam은 여기에 \"각 파라미터가 얼마나 요동쳤는가\"를 더 봅니다. 그래서 파라미터마다 학습률을 자동으로 맞춥니다. 이 덕분에 Adam은 초기 실험, fine-tuning, 불균형한 gradient가 많은 모델에서 강한 기본 선택지가 됩니다."
+            "body_md": "Momentum은 방향의 기억을 추가하지만 모든 좌표에 하나의 기본 학습률을 둡니다. **Adam(Adaptive Moment Estimation)**은 각 파라미터 좌표마다 두 개의 기록을 따로 만듭니다. 첫째는 gradient의 부호와 방향을 기억하는 $m_t$, 둘째는 gradient 크기의 제곱을 기억하는 $v_t$입니다. 이 절의 $v_t$는 앞에서 Momentum 속도를 표시할 때 쓴 $v_t$와 이름만 같고, Adam에서는 **제곱 gradient의 이동평균**이라는 다른 역할입니다."
+          },
+          {
+            "type": "formula",
+            "katex": "m_t=\\beta_1m_{t-1}+(1-\\beta_1)g_t,\\qquad v_t=\\beta_2v_{t-1}+(1-\\beta_2)g_t^2",
+            "vars": [
+              {
+                "sym": "g_t",
+                "meaning": "$t$번째 스텝에서 지금 관측한 gradient"
+              },
+              {
+                "sym": "m_t",
+                "meaning": "최근 gradient 방향의 지수이동평균"
+              },
+              {
+                "sym": "v_t",
+                "meaning": "최근 gradient 제곱의 지수이동평균"
+              },
+              {
+                "sym": "\\beta_1,\\beta_2",
+                "meaning": "이전 기록을 얼마나 오래 기억할지 정하는 값"
+              }
+            ],
+            "note": "$m_t$는 방향 기록, $v_t$는 좌표별 크기 척도",
+            "plain": "새 gradient를 두 기록에 넣되, 하나는 그대로 누적하고 다른 하나는 제곱해서 누적"
+          },
+          {
+            "type": "text",
+            "body_md": "첫 식은 최근 gradient가 계속 같은 부호인지 읽습니다. 둘째 식은 부호를 없애고 크기만 제곱해 기억하므로, 좌우로 크게 요동친 좌표도 큰 값으로 남습니다. 보통 $\\beta_1=0.9$, $\\beta_2=0.999$를 출발점으로 씁니다. 시작할 때 $m_0=v_0=0$이어서 초기 기록이 실제보다 작게 보이는 문제는 다음 편향 보정으로 고칩니다."
+          },
+          {
+            "type": "formula",
+            "katex": "\\hat m_t=\\frac{m_t}{1-\\beta_1^t},\\qquad \\hat v_t=\\frac{v_t}{1-\\beta_2^t}",
+            "vars": [
+              {
+                "sym": "t",
+                "meaning": "1부터 세는 현재 갱신 횟수"
+              },
+              {
+                "sym": "\\hat m_t,\\hat v_t",
+                "meaning": "0에서 시작한 초반 치우침을 고친 두 기록"
+              }
+            ],
+            "note": "hat(모자) 표시는 편향 보정을 마친 값",
+            "plain": "초반에 0에서 출발해 작아진 기록을 현재 스텝 수에 맞게 바로잡음"
+          },
+          {
+            "type": "formula",
+            "katex": "w_t=w_{t-1}-\\eta\\frac{\\hat m_t}{\\sqrt{\\hat v_t}+\\epsilon}",
+            "vars": [
+              {
+                "sym": "w_t",
+                "meaning": "갱신 뒤의 한 파라미터 좌표"
+              },
+              {
+                "sym": "\\eta",
+                "meaning": "모든 좌표에 공통으로 곱하는 전체 학습률"
+              },
+              {
+                "sym": "\\epsilon",
+                "meaning": "분모가 0이 되는 것을 막는 아주 작은 수"
+              }
+            ],
+            "note": "방향 기록을 좌표별 크기 척도로 나눈 뒤 전체 학습률을 곱함",
+            "plain": "일관된 방향은 살리고, 크게 요동친 좌표의 걸음은 줄여 새 파라미터를 계산"
+          },
+          {
+            "type": "text",
+            "body_md": "즉 Adam의 한 좌표 보폭은 $|\\Delta w_t|=\\eta|\\hat m_t|/(\\sqrt{\\hat v_t}+\\epsilon)$입니다. 최근 값의 단순 평균을 RMS로 나눈 수가 아니라, $\\beta_1$, $\\beta_2$, 시점 $t$, 이전 상태, $\\epsilon$, 전체 학습률 $\\eta$를 모두 사용한 결과입니다. 아래 자산은 같은 8개 기록에 $m_0=v_0=0$, $\\beta_1=0.9$, $\\beta_2=0.999$, $\\eta=0.001$, $\\epsilon=10^{-8}$을 적용해 A·B·C의 실제 마지막 보폭까지 비교합니다."
+          },
+          {
+            "type": "collapse",
+            "title": "직접 계산 — param B의 8번째 Adam 보폭",
+            "default_open": false,
+            "blocks": [
+              {
+                "type": "text",
+                "body_md": "param B의 gradient 기록은 $[0.35,0.30,0.40,0.32,0.36,0.30,0.34,0.38]$입니다. 이 8개를 순서대로 두 EMA 식에 넣으면 $m_8=0.196442$, $v_8=0.000951$입니다. 편향을 보정하면 $\\hat m_8=0.344919$, $\\sqrt{\\hat v_8}=0.345425$가 됩니다.\n\n따라서 $\\eta=0.001$, $\\epsilon=10^{-8}$일 때 $|\\Delta w_8|=0.001\\times0.344919/(0.345425+10^{-8})=0.0009985$입니다. 같은 계산을 하면 A는 `0.0000386`, C는 `0.0004682`입니다. A는 큰 값이 좌우로 번갈아 나와 방향 평균이 거의 상쇄되므로 B보다 훨씬 작은 마지막 걸음을 갖습니다."
+              }
+            ]
           },
           {
             "type": "visual",
             "viz": "adam-adaptive-step-states",
-            "caption": "요동친 파라미터는 잔걸음, 안정적인 파라미터는 성큼걸음",
-            "body_md": "위 그림의 버튼을 순서대로 눌러 보세요.\n\n**[기울기 기록 비교]** 상태에는 세 파라미터의 최근 gradient 8개가 막대로 그려져 있습니다 — param A는 크게 요동치고(±1.5 안팎으로 부호가 계속 뒤집힘), param B는 작지만 일정하며, param C는 그 중간입니다. 같은 옵티마이저, 같은 학습률이라면 셋 다 같은 보폭을 신어야 할까요?\n\n**[요동 → 보폭 축소]** 상태를 보면 Adam은 param A처럼 제곱 평균(요동)이 큰 파라미터의 보폭을 0.01배 수준까지 줄입니다 — 방향을 믿을 수 없으니 조심조심 걷는 것입니다.\n\n**[안정 → 보폭 유지]** 상태에서는 param B처럼 작아도 방향이 일정한 파라미터가 1.00배의 상대 보폭을 그대로 유지합니다(중간 성격의 param C는 0.51배). gradient의 절대 크기가 아니라 \"얼마나 일관된가\"가 보폭을 정한다는 것 — 이것이 Adam이 파라미터마다 학습률을 자동으로 맞춘다는 말의 실체입니다."
+            "caption": "같은 Adam 식이 A·B·C에 만드는 서로 다른 마지막 보폭",
+            "body_md": "버튼을 왼쪽부터 눌러 입력 기록이 최종 보폭으로 바뀌는 과정을 확인합니다.\n\n**[1. gradient 기록]** 상태에서는 param A가 크게 좌우로 요동하고, param B는 작지만 같은 방향을 유지하며, param C는 그 중간입니다.\n\n**[2. 편향 보정한 두 기록]** 상태에서는 각 좌표의 $\\hat m_8$과 $\\sqrt{\\hat v_8}$를 나란히 봅니다. A는 분모가 크면서 방향 기록은 거의 상쇄되고, B는 두 값이 거의 같아 방향이 유지됩니다.\n\n**[3. 실제 마지막 보폭]** 상태는 전체 학습률 $0.001$까지 곱한 $|\\Delta w_8|$을 같은 눈금으로 보여 줍니다. A는 `0.0000386`, B는 `0.0009985`, C는 `0.0004682`입니다. 입력 gradient 자체의 크기가 아니라 **두 EMA와 편향 보정을 모두 거친 최종 갱신 크기**를 비교해야 합니다."
           },
           {
             "type": "text",
@@ -421,7 +500,7 @@
           },
           {
             "type": "text",
-            "body_md": "AdamW는 Adam에 **weight decay(가중치 감쇠)**를 올바르게 결합한 optimizer입니다. weight decay는 파라미터가 너무 커지지 않도록 0 쪽으로 살짝 당기는 regularization 기법입니다. 자세한 내용은 4.5절에서 다루지만, 여기서는 AdamW가 왜 실무 기본값인지 이해하면 충분합니다.\n\n원래 Adam에서도 손실에 가중치 벌점을 더해 weight decay 비슷한 효과를 줄 수 있었습니다. 하지만 Adam은 파라미터마다 보폭을 자동 조절하므로, 벌점까지 그 조절의 영향을 받아 의도한 세기와 다르게 작동할 수 있습니다. AdamW는 weight decay를 손실 gradient와 섞지 않고, 파라미터 갱신 단계에서 별도로 적용합니다. 이것을 **decoupled weight decay(분리된 가중치 감쇠)**라고 부릅니다. 즉 AdamW는 \"Adam의 적응형 보폭\"과 \"가중치를 작게 유지하는 힘\"을 서로 덜 꼬이게 분리합니다.\n\n실무에서 새 모델을 학습할 때는 보통 AdamW로 시작합니다. 예를 들어 Transformer fine-tuning에서는 `lr=3e-4`, `weight_decay=0.01` 또는 `0.1`, `betas=(0.9, 0.999)` 같은 설정을 자주 봅니다. 여기서 `beta1=0.9`는 Momentum과 비슷한 방향 기억이고, `beta2=0.999`는 gradient 제곱 평균을 천천히 기억하는 값입니다. 이 값들은 특별한 이유가 없으면 크게 건드리지 않고, 주로 학습률과 weight decay를 조정합니다."
+            "body_md": "AdamW는 Adam에 **weight decay(가중치 감쇠)**를 올바르게 결합한 optimizer입니다. weight decay는 파라미터가 너무 커지지 않도록 0 쪽으로 살짝 당기는 regularization 기법입니다. 자세한 내용은 4.5절에서 다루지만, 여기서는 AdamW가 왜 실무 기본값인지 이해하면 충분합니다.\n\n원래 Adam에서도 손실에 가중치 벌점을 더해 weight decay 비슷한 효과를 줄 수 있었습니다. 하지만 Adam은 파라미터마다 보폭을 자동 조절하므로, 벌점까지 그 조절의 영향을 받아 의도한 세기와 다르게 작동할 수 있습니다. AdamW는 weight decay를 손실 gradient와 섞지 않고, 파라미터 갱신 단계에서 별도로 적용합니다. 이것을 **decoupled weight decay(분리된 가중치 감쇠)**라고 부릅니다. 즉 AdamW는 \"Adam의 적응형 보폭\"과 \"가중치를 작게 유지하는 힘\"을 서로 덜 꼬이게 분리합니다.\n\n실무 설정에서 AdamW를 자주 출발점으로 검토하지만 모델·목표·규모에 따라 다른 optimizer가 더 나을 수 있습니다. 예를 들어 Transformer fine-tuning에서는 `lr=3e-4`, `weight_decay=0.01` 또는 `0.1`, `betas=(0.9, 0.999)` 같은 설정을 자주 봅니다. 여기서 `beta1=0.9`는 Momentum과 비슷한 방향 기억이고, `beta2=0.999`는 gradient 제곱 평균을 천천히 기억하는 값입니다. 이 값들은 특별한 이유가 없으면 크게 건드리지 않고, 주로 학습률과 weight decay를 조정합니다."
           },
           {
             "type": "text",
@@ -429,7 +508,7 @@
           },
           {
             "type": "text",
-            "body_md": "### 수학 표기와 코드 표기의 차이"
+            "body_md": "### 코드로 확인하기"
           },
           {
             "type": "text",
@@ -437,7 +516,7 @@
           },
           {
             "type": "text",
-            "body_md": "> **한 줄 정리** — AdamW는 방향의 기억, 파라미터별 보폭 조절, 분리된 weight decay를 결합한 현대 딥러닝의 기본 optimizer입니다."
+            "body_md": "> **한 줄 정리** — AdamW는 gradient EMA와 제곱 gradient EMA로 좌표별 갱신을 계산하고, weight decay를 그 gradient 계산과 분리합니다."
           },
           {
             "type": "text",
@@ -505,7 +584,7 @@
           },
           {
             "type": "text",
-            "body_md": "**warmup(웜업)**은 학습 초반에 학습률을 아주 작게 시작해 목표 학습률까지 서서히 올리는 구간입니다. 운동을 시작할 때 갑자기 전력질주하지 않고 천천히 몸을 푸는 것과 대응됩니다. 이 비유에서 몸이 덜 풀린 상태는 무작위 초기 파라미터와 불안정한 gradient이고, 서서히 속도를 올리는 과정은 학습률을 작은 값에서 시작해 키우는 과정입니다.\n\n대형 모델에서는 warmup이 특히 중요합니다. 모델이 크면 파라미터가 많고, 초반 gradient가 층마다 매우 다르게 흔들릴 수 있습니다. 이때 큰 학습률을 바로 적용하면 특정 층의 파라미터가 지나치게 크게 바뀌며 학습이 불안정해집니다. warmup은 초반 몇 백 또는 몇 천 스텝 동안 모델이 안정적인 방향을 잡을 시간을 줍니다.\n\n가장 단순한 warmup은 선형 증가입니다. warmup 스텝 수를 $T_w$, 최대 학습률을 $\\eta_{\\max}$라고 하면, $t \\le T_w$ 구간에서 $\\eta_t = \\eta_{\\max} \\frac{t}{T_w}$처럼 증가합니다. 여기서 $\\eta_t$는 $t$번째 스텝의 학습률입니다. 말로 풀면 \"warmup 끝까지 전체 보폭의 몇 퍼센트 지점인지에 맞춰 학습률을 키운다\"는 뜻입니다."
+            "body_md": "**warmup(웜업)**은 학습 초반에 학습률을 아주 작게 시작해 목표 학습률까지 서서히 올리는 구간입니다. 운동을 시작할 때 갑자기 전력질주하지 않고 천천히 몸을 푸는 것과 대응됩니다. 이 비유에서 몸이 덜 풀린 상태는 무작위 초기 파라미터와 불안정한 gradient이고, 서서히 속도를 올리는 과정은 학습률을 작은 값에서 시작해 키우는 과정입니다.\n\n대형 모델에서는 warmup이 특히 중요합니다. 모델이 크면 파라미터가 많고, 초반 gradient가 층마다 매우 다르게 흔들릴 수 있습니다. 이때 큰 학습률을 바로 적용하면 특정 층의 파라미터가 지나치게 크게 바뀌며 학습이 불안정해집니다. warmup은 초반 몇 백 또는 몇 천 스텝 동안 모델이 안정적인 방향을 잡을 시간을 줍니다.\n\n이 절의 코드와 그림은 스텝을 `0, 1, 2, ...`처럼 **0부터 셉니다**. warmup 스텝 수를 $T_w$, 최대 학습률을 $\\eta_{\\max}$라고 하면 $0 \\le t < T_w$인 동안 첫 호출부터 $(t+1)/T_w$만큼 올립니다. 예를 들어 $T_w=5$이면 step 0은 최대값의 $1/5$, step 4는 $5/5$입니다."
           },
           {
             "type": "text",
@@ -525,11 +604,11 @@
           },
           {
             "type": "formula",
-            "katex": "\\eta_t = \\begin{cases} \\eta_{\\max}\\dfrac{t}{T_w}, & t \\le T_w \\\\[6pt] \\dfrac{1}{2}\\eta_{\\max}\\left(1+\\cos\\dfrac{\\pi(t-T_w)}{T-T_w}\\right), & t > T_w \\end{cases}",
+            "katex": "\\eta_t=\\eta_{\\max}\\frac{t+1}{T_w},\\qquad 0\\le t<T_w",
             "vars": [
               {
                 "sym": "\\eta_t",
-                "meaning": "$t$번째 스텝의 학습률"
+                "meaning": "0부터 세는 step $t$에서 사용할 학습률"
               },
               {
                 "sym": "\\eta_{\\max}",
@@ -538,14 +617,38 @@
               {
                 "sym": "T_w",
                 "meaning": "warmup 스텝 수"
-              },
+              }
+            ],
+            "note": "step 0에서 $1/T_w$만큼 시작해 step $T_w-1$에서 최대값에 도달",
+            "plain": "warmup의 현재 순번을 전체 warmup 길이로 나눠 보폭을 선형으로 키움"
+          },
+          {
+            "type": "formula",
+            "katex": "p_t=\\frac{t-T_w}{T-T_w},\\qquad T_w\\le t<T",
+            "vars": [
               {
                 "sym": "T",
                 "meaning": "전체 학습 스텝 수"
+              },
+              {
+                "sym": "p_t",
+                "meaning": "cosine 구간을 0에서 1 사이로 나타낸 진행률"
               }
             ],
-            "note": "첫 줄은 warmup 구간의 선형 상승, 둘째 줄은 그 뒤 코사인 모양의 부드러운 감소",
-            "plain": "서서히 올렸다가, 코사인을 따라 부드럽게 0 근처까지 줄임"
+            "note": "warmup이 끝난 직후 $p_t=0$에서 시작",
+            "plain": "warmup 뒤 얼마나 진행했는지를 0에서 1 사이 수로 바꿈"
+          },
+          {
+            "type": "formula",
+            "katex": "\\eta_t=\\frac{\\eta_{\\max}}{2}\\left(1+\\cos(\\pi p_t)\\right)",
+            "vars": [
+              {
+                "sym": "p_t",
+                "meaning": "바로 위에서 구한 cosine 구간 진행률"
+              }
+            ],
+            "note": "$p_t=0$일 때 최대값이고, 1에 가까워질수록 0 근처로 감소",
+            "plain": "진행률을 코사인 곡선에 넣어 보폭을 부드럽게 낮춤"
           },
           {
             "type": "text",
@@ -568,7 +671,7 @@
             "language": "python",
             "framework": "numpy",
             "code": "import numpy as np\n\ndef lr_at(step, warmup, total, peak):\n    if step < warmup:\n        return peak * (step + 1) / warmup\n    progress = (step - warmup) / (total - warmup)\n    return 0.5 * peak * (1 + np.cos(np.pi * progress))\n\nfor s in [0, 2, 4, 15, 29]:\n    print(f\"step {s:2d}: lr = {lr_at(s, warmup=5, total=30, peak=0.48):.4f}\")",
-            "explanation_md": "step 0에서 작은 값으로 시작해 step 4에서 최대 학습률에 도달하고, 이후에는 점점 줄어듭니다. 코드의 `step`은 수식의 $t$, `warmup`은 $T_w$, `total`은 $T$, `peak`는 $\\eta_{\\max}$입니다. 수학의 함수 $\\eta_t$가 코드에서는 `lr_at(...)` 함수로 표현됩니다. 프레임워크에서는 이 함수를 scheduler 객체가 내부 상태로 들고 있다가 매 스텝 학습률을 바꿉니다.",
+            "explanation_md": "이 코드는 스텝을 0부터 셉니다. 따라서 step 0은 $0.48\\times(0+1)/5=0.096$, step 4는 $0.48\\times(4+1)/5=0.48$로 바로 위 warmup 식과 같습니다. step 5부터는 cosine 식의 $t-T_w$가 0에서 시작합니다. 코드의 `step`은 수식의 $t$, `warmup`은 $T_w$, `total`은 $T$, `peak`는 $\\eta_{\\max}$입니다. 수학의 함수 $\\eta_t$가 코드에서는 `lr_at(...)` 함수로 표현됩니다. 프레임워크에서는 scheduler 객체가 이 함수를 내부 상태로 관리하며 매 스텝 학습률을 바꿉니다.",
             "static_output": "step  0: lr = 0.0960\nstep  2: lr = 0.2880\nstep  4: lr = 0.4800\nstep 15: lr = 0.3142\nstep 29: lr = 0.0019"
           },
           {
@@ -612,7 +715,7 @@
             "language": "python",
             "framework": "numpy",
             "code": "import numpy as np\n\ndef clip_grad(grad, max_norm):\n    norm = np.linalg.norm(grad)\n    if norm > max_norm:\n        grad = grad * (max_norm / norm)\n    return grad\n\ng_calm = np.array([0.6, -0.8])\ng_cliff = np.array([6.0, -8.0])\n\nprint(\"calm :\", clip_grad(g_calm, 1.0), \"-> norm\", round(float(np.linalg.norm(clip_grad(g_calm, 1.0))), 4))\nprint(\"cliff:\", clip_grad(g_cliff, 1.0), \"-> norm\", round(float(np.linalg.norm(clip_grad(g_cliff, 1.0))), 4))",
-            "explanation_md": "`clip_grad`가 공식 $g \\leftarrow g \\cdot \\min(1, c/\\lVert g \\rVert)$의 구현입니다. `g_cliff`는 길이가 10인 큰 gradient입니다. clipping 뒤에는 `[0.6, -0.8]`이 되어 길이가 1로 줄어듭니다. 방향은 같습니다. PyTorch의 `torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)`이 이 아이디어를 모델의 모든 파라미터 gradient에 적용합니다.",
+            "explanation_md": "`clip_grad`는 다음 공식을 그대로 구현합니다.\n\n$$g \\leftarrow g \\cdot \\min\\left(1, \\frac{c}{\\lVert g \\rVert}\\right)$$\n\n`g_cliff`는 길이가 10인 큰 gradient입니다. clipping 뒤에는 `[0.6, -0.8]`이 되어 길이가 1로 줄어듭니다. 방향은 같습니다.\n\nPyTorch의 `clip_grad_norm_`도 이 아이디어를 모델의 모든 파라미터 gradient에 적용합니다. 여기서는 `max_norm=1.0`을 사용합니다.",
             "static_output": "calm : [ 0.6 -0.8] -> norm 1.0\ncliff: [ 0.6 -0.8] -> norm 1.0"
           },
           {
@@ -661,7 +764,7 @@
         "flow": [
           {
             "type": "text",
-            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 훈련 손실이 낮은 모델이 곧 좋은 모델은 아닙니다. weight decay, dropout, early stopping, 데이터 증강은 모두 훈련 데이터 암기를 조금 포기하는 대신 새 데이터에 통하는 규칙을 얻는 거래입니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 모델이 훈련 데이터를 너무 잘 외우면 새 데이터에서 틀립니다. regularization은 낮은 훈련 손실보다 더 중요한 목표인 일반화 성능을 지키기 위한 브레이크입니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — AdamW의 `weight_decay`, dropout, early stopping, 데이터 증강은 거의 모든 실전 학습에서 사용됩니다. 훈련 손실은 내려가는데 검증 손실이 오르면 이 설정들을 확인합니다."
+            "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 훈련 손실이 낮은 모델이 곧 좋은 모델은 아닙니다. 손실에 더하는 L2 penalty와 AdamW 갱신 단계의 decoupled weight decay는 서로 다른 두 계산이며, dropout·early stopping·데이터 증강도 모델과 데이터에 맞춰 일반화를 돕습니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 모델이 훈련 데이터를 너무 잘 외우면 새 데이터에서 틀립니다. regularization은 낮은 훈련 손실보다 더 중요한 목표인 일반화 성능을 지키기 위한 브레이크입니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — AdamW의 `weight_decay`, dropout, early stopping, 데이터 증강은 모델과 데이터에 따라 선택합니다. 훈련 손실은 내려가는데 검증 손실이 오르면 이 설정들을 확인합니다."
           },
           {
             "type": "text",
@@ -683,11 +786,11 @@
           },
           {
             "type": "text",
-            "body_md": "### weight decay는 가중치 크기에 벌점을 줍니다"
+            "body_md": "### L2 penalty는 손실에 가중치 크기 벌점을 더합니다"
           },
           {
             "type": "text",
-            "body_md": "가장 기본적인 regularization 중 하나가 **weight decay(가중치 감쇠)**입니다. 아이디어는 단순합니다. 원래 손실 $L_{\\text{data}}(w)$가 예측이 얼마나 틀렸는지만 본다면, weight decay는 여기에 가중치 크기에 대한 벌점을 더합니다."
+            "body_md": "가장 기본적인 regularization 중 하나가 **L2 penalty(L2 벌점)**입니다. 원래 손실 $L_{\\text{data}}(w)$가 예측 오차만 본다면, L2 penalty는 손실 함수에 가중치 크기 항을 직접 더합니다. 이 절의 9차 다항식과 ridge 계산은 이 방식을 보여 줍니다."
           },
           {
             "type": "formula",
@@ -715,11 +818,11 @@
           },
           {
             "type": "text",
-            "body_md": "왜 큰 가중치를 싫어할까요? 가중치가 너무 크면 입력이 조금 바뀌어도 출력이 크게 흔들릴 가능성이 커집니다. 복잡한 곡선을 만드는 다항식에서 큰 계수가 구불구불한 변화를 만드는 것과 비슷합니다. weight decay는 파라미터를 0 쪽으로 살짝 당기는 힘을 만들어, 정말 필요한 가중치만 커지게 하고 불필요하게 부풀어 오른 가중치는 줄입니다.\n\n이것은 모든 가중치에 0 쪽으로 당기는 고무줄을 달아 두는 것과 같습니다. 이 비유의 대응은 분명합니다. 고무줄은 weight decay 벌점, 0은 작은 가중치 상태, 고무줄을 이기고 커지는 가중치는 손실을 줄이는 데 꼭 필요한 파라미터입니다. 다만 고무줄이 너무 강하면 필요한 가중치도 충분히 커지지 못해 모델이 단순해지고, 이를 과소적합이라고 합니다."
+            "body_md": "왜 큰 가중치를 싫어할까요? 가중치가 너무 크면 입력이 조금 바뀌어도 출력이 크게 흔들릴 가능성이 커집니다. 복잡한 곡선을 만드는 다항식에서 큰 계수가 구불구불한 변화를 만드는 것과 비슷합니다. L2 penalty는 손실의 gradient를 통해 파라미터를 0 쪽으로 살짝 당기는 힘을 만들어, 정말 필요한 가중치만 커지게 하고 불필요하게 부풀어 오른 가중치는 줄입니다.\n\n이것은 모든 가중치에 0 쪽으로 당기는 고무줄을 달아 두는 것과 같습니다. 이 비유의 대응은 분명합니다. 고무줄은 L2 벌점, 0은 작은 가중치 상태, 고무줄을 이기고 커지는 가중치는 손실을 줄이는 데 꼭 필요한 파라미터입니다. 다만 고무줄이 너무 강하면 필요한 가중치도 충분히 커지지 못해 모델이 단순해지고, 이를 과소적합이라고 합니다."
           },
           {
             "type": "text",
-            "body_md": "> **한 줄 정리** — weight decay는 예측 오차를 줄이는 목표 옆에 \"가중치를 작게 유지하라\"는 벌점을 더합니다."
+            "body_md": "> **한 줄 정리** — L2 penalty는 손실 함수에 $\\lambda\\lVert w\\rVert^2$를 더하는 계산입니다. AdamW의 decoupled weight decay와 이름이나 계수를 그대로 동일시하지 않습니다."
           },
           {
             "type": "text",
@@ -731,21 +834,53 @@
           },
           {
             "type": "text",
-            "body_md": "다음 코드는 노이즈가 섞인 10개 점에 9차 다항식을 맞추는 예시입니다. weight decay가 없으면 다항식 계수가 크게 부풀 수 있고, weight decay를 넣으면 계수가 작아집니다."
+            "body_md": "다음 코드는 노이즈가 섞인 10개 점에 9차 다항식을 맞추는 예시입니다. L2 penalty가 없으면 다항식 계수가 크게 부풀 수 있고, L2 penalty를 넣으면 계수가 작아집니다.\n\n코드의 $X$는 각 데이터에서 $1,x,x^2,\\dots,x^9$를 계산해 행으로 쌓은 입력 행렬이고, $y$는 맞히려는 정답값, $w$는 다항식 계수입니다. 예측은 $Xw$이므로 제곱오차와 L2 벌점을 합친 목적식은 $\\lVert Xw-y\\rVert^2+\\lambda\\lVert w\\rVert^2$입니다. 이 식을 가장 작게 만드는 $w$에서는 gradient가 0이 됩니다."
+          },
+          {
+            "type": "formula",
+            "katex": "2X^\\top(Xw-y)+2\\lambda w=0",
+            "vars": [
+              {
+                "sym": "X^\\top",
+                "meaning": "입력 행렬 $X$의 행과 열을 바꾼 전치행렬"
+              },
+              {
+                "sym": "2\\lambda w",
+                "meaning": "L2 벌점 $\\lambda\\lVert w\\rVert^2$을 미분해 얻은 항"
+              }
+            ],
+            "note": "예측 오차의 gradient와 L2 벌점의 gradient를 더해 0으로 둠",
+            "plain": "오차가 계수를 움직이는 힘과 계수를 0으로 당기는 힘이 균형을 이루는 지점"
+          },
+          {
+            "type": "formula",
+            "katex": "(X^\\top X+\\lambda I)w=X^\\top y",
+            "vars": [
+              {
+                "sym": "I",
+                "meaning": "대각선만 1인 단위행렬 — 모든 계수에 같은 $\\lambda$를 더함"
+              },
+              {
+                "sym": "\\lambda I",
+                "meaning": "L2 벌점이 정규방정식의 대각선에 나타난 형태"
+              }
+            ],
+            "note": "앞 식에서 $w$가 곱해진 항을 왼쪽, 정답 $y$ 항을 오른쪽으로 모은 결과",
+            "plain": "기존 최소제곱 행렬의 대각선마다 λ를 더한 뒤 계수를 풂"
           },
           {
             "type": "code",
             "language": "python",
             "framework": "numpy",
             "code": "import numpy as np\n\nx = np.linspace(-1.0, 1.0, 10)\ny = np.array([-0.4723, -0.4180, -0.1369, -0.1436, -0.1734,\n               0.1351,  0.4535,  0.4861,  0.2341,  0.2216])\n\nX = np.vander(x, 10, increasing=True)\nlam = 1.0\n\nw_plain = np.linalg.solve(X.T @ X, X.T @ y)\nw_decay = np.linalg.solve(X.T @ X + lam * np.eye(10), X.T @ y)\n\nprint(f\"no decay   : max|coef| = {np.abs(w_plain).max():5.1f}\")\nprint(f\"with decay : max|coef| = {np.abs(w_decay).max():5.1f}\")",
-            "explanation_md": "`X`는 다항식의 입력 행렬입니다. `w_plain`은 예측 오차만 줄이는 해이고, `w_decay`는 $X^T X$에 `lam * I`를 더해 가중치 크기 벌점 $\\lambda \\lVert w \\rVert^2$를 넣은 해입니다 — 벌점 항이 코드에서는 정규방정식 대각선에 `lam`을 더하는 한 조각으로 나타납니다. 출력에서 벌점이 없을 때 가장 큰 계수는 27.5입니다. 벌점을 넣으면 0.3으로 줄어듭니다. 이 숫자 하나만으로도 곡선 모양이 달라집니다. 큰 계수는 훈련 점을 억지로 지나가려는 구불구불한 함수를 만들고, 작은 계수는 더 완만한 함수를 만듭니다.",
+            "explanation_md": "`X`는 다항식의 입력 행렬입니다. `w_plain`은 예측 오차만 줄이는 해이고, `w_decay`는 $X^T X$에 `lam * I`를 더해 L2 벌점 $\\lambda \\lVert w \\rVert^2$를 넣은 해입니다. 바로 위 정규방정식의 $\\lambda I$가 코드의 `lam * np.eye(10)`에 1:1로 대응합니다. 변수 이름 `w_decay`와 출력의 `decay`는 이 예시에서 계수가 줄었다는 뜻으로 붙인 이름이며, 계산 자체는 **손실에 L2 벌점을 더한 ridge**입니다. AdamW의 decoupled weight decay 갱신으로 읽지 않습니다. 출력에서 벌점이 없을 때 가장 큰 계수는 27.5이고, 벌점을 넣으면 0.3으로 줄어듭니다. 큰 계수는 훈련 점을 억지로 지나가려는 구불구불한 함수를 만들고, 작은 계수는 더 완만한 함수를 만듭니다.",
             "static_output": "no decay   : max|coef| =  27.5\nwith decay : max|coef| =   0.3"
           },
           {
             "type": "visual",
             "viz": "regularization-smoothness-states",
             "caption": "계수 27.5의 곡선과 계수 0.3의 곡선",
-            "body_md": "방금 코드의 두 해를 곡선으로 그린 것입니다.\n\n**[weight decay 없음]** 상태에서는 곡선이 점 10개를 전부 꿰뚫으려고 위아래로 요동칩니다. 왼쪽 아래에 적힌 `max |coef| = 27.5`가 그 원인입니다 — 점들을 억지로 다 지나가려다 보니 다항식 계수가 27.5까지 부풀었고, 그 큰 계수가 구불구불한 굴곡을 만듭니다.\n\n**[weight decay 있음]** 상태에서는 같은 데이터, 같은 9차 다항식인데도 곡선이 완만한 추세만 그립니다. 벌점이 계수를 `max |coef| = 0.3`까지 눌렀기 때문입니다. $\\lambda \\lVert w \\rVert^2$ 벌점 하나가 \"계수의 크기\"를 거쳐 \"곡선의 부드러움\"으로 이어지는 연결이 두 상태의 대비에 그대로 담겨 있습니다."
+            "body_md": "방금 코드의 두 ridge 해를 곡선으로 그린 것입니다.\n\n**[L2 penalty 없음]** 상태에서는 곡선이 점 10개를 모두 지나려 하며 `max |coef| = 27.5`까지 커집니다.\n\n**[L2 penalty 있음]** 상태에서는 같은 데이터와 9차 다항식에 손실항 $\\lambda\\lVert w\\rVert^2$를 더해 `max |coef| = 0.3`인 더 완만한 곡선을 얻습니다. 이 자산은 **손실에 벌점을 더한 ridge fixture**이며 AdamW의 decoupled 갱신을 그린 것이 아닙니다."
           },
           {
             "type": "text",
@@ -753,11 +888,11 @@
           },
           {
             "type": "text",
-            "body_md": "### AdamW에서 weight decay는 인자 하나로 보입니다"
+            "body_md": "### AdamW의 decoupled weight decay는 갱신 단계에서 작동합니다"
           },
           {
             "type": "text",
-            "body_md": "수학에서는 weight decay를 손실에 $+\\lambda\\lVert w\\rVert^2$처럼 직접 더합니다. 하지만 실무 코드에서는 보통 손실 함수에 이 항을 손으로 넣지 않습니다. 특히 AdamW를 쓸 때는 optimizer를 만들 때 인자로 넘깁니다.\n\n```python\noptimizer = torch.optim.AdamW(\n    model.parameters(),\n    lr=3e-4,\n    weight_decay=0.01,\n)\n```\n\n여기서 `weight_decay=0.01`이 수식의 $\\lambda$에 해당합니다. AdamW의 중요한 특징은 weight decay를 gradient 계산과 섞지 않고 파라미터 갱신 단계에서 분리해 적용한다는 점입니다. 그래서 Adam의 파라미터별 보폭 조절과 weight decay의 벌점 효과가 덜 꼬입니다. Transformer 계열 학습에서 AdamW가 기본 선택지가 된 이유 중 하나입니다.\n\n실무에서는 bias와 LayerNorm 같은 정규화 층 파라미터에는 weight decay를 적용하지 않는 경우가 많습니다. 이 값들은 크게 만든다고 해서 복잡한 함수를 외우는 방식과 직접 연결되지 않는 경우가 많기 때문입니다. 따라서 optimizer 설정에서 파라미터 그룹을 나누어 어떤 파라미터에 decay를 걸고 어떤 파라미터에는 걸지 않는 코드를 자주 봅니다."
+            "body_md": "AdamW의 `weight_decay`는 앞의 L2 손실항을 그대로 대신하는 계수가 아닙니다. AdamW는 적응형 gradient 갱신과 별도로 파라미터를 0 쪽으로 줄입니다. 개념적으로 한 스텝은 $w\\leftarrow w-\\eta\\,\\text{AdamUpdate}-\\eta\\lambda_{wd}w$처럼 읽습니다.\n\n```python\noptimizer = torch.optim.AdamW(\n    model.parameters(),\n    lr=3e-4,\n    weight_decay=0.01,\n)\n```\n\n여기서 `weight_decay=0.01`은 **decoupled decay 계수** $\\lambda_{wd}$입니다. 앞의 ridge 손실식 $L_{data}+\\lambda\\lVert w\\rVert^2$에 들어가는 $\\lambda$와 같은 계산·같은 세기라고 대응시키지 않습니다. SGD처럼 비적응형인 특정 조건에서는 관련된 형태가 나오지만, Adam에서는 좌표별 스케일링 때문에 둘을 동일시하면 안 됩니다.\n\n실무에서는 bias와 LayerNorm 파라미터를 decay 대상에서 제외하기도 합니다. 이는 보편 법칙이 아니라 모델 구현과 학습 관행에 따른 선택이므로 파라미터 그룹을 확인합니다."
           },
           {
             "type": "text",
@@ -797,7 +932,7 @@
           },
           {
             "type": "text",
-            "body_md": "최적화의 목표는 훈련 손실을 끝없이 낮추는 것이 아니라 새 데이터에서도 잘 작동하는 모델을 얻는 것입니다. regularization은 이 목표를 위해 모델에 적절한 제한을 둡니다. weight decay는 가중치 크기에 벌점을 주고, dropout은 특정 뉴런 의존을 줄이며, early stopping은 외우기 시작하는 시점에서 멈춥니다. 다음 절에서는 지금까지 배운 SGD, AdamW, schedule, clipping, regularization이 LLM fine-tuning, diffusion, 강화학습 같은 실전 AI에서 어떻게 조립되는지 봅니다."
+            "body_md": "최적화의 목표는 훈련 손실을 끝없이 낮추는 것이 아니라 새 데이터에서도 잘 작동하는 모델을 얻는 것입니다. regularization은 이 목표를 위해 모델에 적절한 제한을 둡니다. L2 penalty는 손실에 가중치 크기 벌점을 더하고, AdamW의 decoupled weight decay는 갱신에서 파라미터를 줄이며, dropout은 특정 뉴런 의존을 줄이며, early stopping은 외우기 시작하는 시점에서 멈춥니다. 다음 절에서는 지금까지 배운 SGD, AdamW, schedule, clipping, regularization이 LLM fine-tuning, diffusion, 강화학습 같은 실전 AI에서 어떻게 조립되는지 봅니다."
           }
         ]
       }
@@ -832,7 +967,7 @@
             "type": "visual",
             "viz": "training-loop-anatomy-states",
             "caption": "네 박자 루프에 각 기법이 붙는 자리",
-            "body_md": "위 그림의 버튼을 순서대로 눌러 보세요.\n\n**[네 박자 루프]** 상태는 모든 학습이 공유하는 뼈대입니다 — 1. 예측(predict) → 2. 손실/보상(loss / reward) → 3. 기울기(gradient) → 4. 갱신(optimizer step)을 수십만 번 반복합니다.\n\n**[+ mini-batch]** 상태에서는 mini-batch(`batch_size`)가 손실 계산 칸 아래에 붙습니다 — 손실은 전체 데이터가 아니라 작은 무작위 묶음으로 계산됩니다.\n\n**[+ gradient clipping]** 상태에서는 clipping(`grad_clip`)이 기울기 칸을 지킵니다 — 기울기가 폭발하면 방향은 두고 길이만 자릅니다.\n\n**[+ 옵티마이저 다이얼]** 상태에서는 AdamW, lr schedule(warmup+cosine), weight decay가 모두 갱신 칸에 모입니다 — `optimizer.step()` 한 번이 이 셋을 한꺼번에 적용합니다. 앞 절들에서 배운 용어가 전부 이 네 칸 중 한 곳의 부품이라는 것이 이 그림의 요점입니다."
+            "body_md": "위 그림의 버튼을 순서대로 눌러 보세요.\n\n**[네 박자 루프]** 상태는 예측 → 손실/보상 → 기울기 → `optimizer.step()` 갱신이라는 공통 뼈대를 보여 줍니다.\n\n**[+ mini-batch]** 상태에서는 `batch_size`가 데이터 묶음과 손실 계산에 붙습니다.\n\n**[+ gradient clipping]** 상태에서는 `loss.backward()` 뒤, `optimizer.step()` 전에 gradient norm을 제한합니다.\n\n**[+ optimizer와 scheduler]** 상태에서는 AdamW와 decoupled weight decay가 `optimizer.step()`에서 작동하고, schedule은 별도 `scheduler.step()` 호출로 다음 학습률을 정합니다. 두 객체의 상태와 호출을 한 칸으로 합치지 않는 것이 핵심입니다."
           },
           {
             "type": "text",
@@ -952,7 +1087,7 @@
             "type": "visual",
             "viz": "config-to-loop-map",
             "caption": "설정표의 모든 줄은 루프 안에 제자리가 있습니다",
-            "body_md": "위 그림은 방금 읽은 설정표의 여덟 항목을 학습 루프의 네 칸에 선으로 연결한 것입니다. `batch_size`는 손실 계산 칸으로(어떤 묶음으로 채점할지), `epochs`는 예측 칸으로(데이터를 몇 바퀴 돌릴지), `grad_clip`은 기울기 칸으로(폭발한 기울기의 길이 제한) 이어집니다. 나머지 다섯 줄 — `lr`, `optimizer`, `warmup_steps`, `schedule`, `weight_decay` — 이 전부 갱신(optimizer step) 칸으로 모이는 것이 보입니다. 설정표가 암호처럼 느껴졌다면, 이제는 각 줄이 루프의 어느 박자를 조절하는 다이얼인지로 읽으면 됩니다."
+            "body_md": "위 그림은 설정을 **한 연산 칸에 억지로 끼우지 않고** 작동 위치와 실행 범위로 나눕니다.\n\n- `batch_size` → 데이터 묶음과 손실 계산\n- `grad_clip` → `backward` 뒤, optimizer 갱신 전\n- `lr`·`optimizer`·`weight_decay` → `optimizer.step()`\n- `warmup_steps`·`schedule` → 별도 `scheduler.step()`\n\n`epochs: 3`은 예측 한 칸의 설정이 아닙니다. 다음 내부 iteration 전체를 데이터셋 세 바퀴 동안 감싸는 **바깥 반복 범위**입니다.\n\n1. 예측 → 손실\n2. `backward` → clipping\n3. `optimizer.step()` → `scheduler.step()`\n\n이렇게 범위와 연산 위치를 구분해야 2절의 iteration/epoch 정의와 실제 코드가 일치합니다."
           },
           {
             "type": "text",
@@ -980,7 +1115,7 @@
           },
           {
             "type": "text",
-            "body_md": "최적화는 AI 학습의 운전 기술입니다. 경사하강법은 기본 걸음, SGD는 데이터를 조금씩 보며 걷는 방식, AdamW는 현대적인 걸음 조절기, schedule은 보폭의 시간표, clipping은 안전장치, regularization은 외우기를 막는 브레이크입니다. 이 조각들이 함께 작동할 때 실전 모델 학습이 안정적으로 굴러갑니다. 이제 설정표의 숫자들은 낯선 주문이 아니라, 학습 루프의 각 위험을 다루기 위한 구체적인 선택으로 읽힙니다."
+            "body_md": "최적화는 AI 학습의 운전 기술입니다. 경사하강법은 기본 걸음, SGD는 데이터를 조금씩 보며 걷는 방식, AdamW는 현대적인 걸음 조절기, schedule은 보폭의 시간표, clipping은 안전장치, regularization은 외우기를 막는 브레이크입니다. 이 조각들이 함께 작동할 때 실전 모델 학습이 안정적으로 굴러갑니다. 이제 설정표의 숫자들은 낯선 주문이 아니라, 학습 루프의 각 위험을 다루기 위한 구체적인 선택으로 읽힙니다. 다음 장에서는 미니배치 추정, diffusion sampling, 정책의 행동 선택처럼 학습에 남는 불확실성을 확률과 통계의 언어로 다룹니다."
           }
         ]
       }

@@ -1,0 +1,76 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>SVD 숫자 행렬판</title>
+<!-- Purpose: same fixture factor shapes and values | Data: embedded deterministic fixture | Seed: n/a --><style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.frame{display:none}.frame.on{display:block}.stage{padding:8px}.bold{font-weight:800;fill:var(--viz-ink)}
+.small{font-size:12px}.muted{fill:var(--viz-muted)}svg text{font-family:var(--viz-font);font-size:15px;fill:var(--viz-ink)}
+.primary{fill:var(--viz-primary);font-weight:800}.accent{fill:var(--viz-accent);font-weight:800}
+@media(max-width:480px){
+ body{padding:10px}.stage{padding:4px}
+ svg text{font-size:22px}.small{font-size:18px}
+ .steps button{font-size:12px;padding:7px 9px}
+}
+</style></head><body>
+<p class="kicker">고급 선형대수</p><h1>코드의 세 factor가 원래 A를 복원합니다</h1><div class="stage"><div class="frame on" data-s="board"><svg viewBox="0 0 760 410" role="img" aria-label="U Sigma Vt factors and reconstructed A"><style>
+.matrix-value{font-size:19px;font-weight:800}
+.matrix-note{font-size:17px;font-weight:800}
+@media(max-width:480px){.matrix-value{font-size:26px!important}.matrix-note{font-size:23px!important}}
+</style><text x="125" y="35" text-anchor="middle" class="bold" data-en="">Uᵣ (3×2)</text><rect x="15" y="55" width="110" height="50" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="70.0" y="86.0" text-anchor="middle" class="matrix-value" data-en="">-0.2298</text><rect x="125" y="55" width="110" height="50" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="180.0" y="86.0" text-anchor="middle" class="matrix-value" data-en="">0.8835</text><rect x="15" y="105" width="110" height="50" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="70.0" y="136.0" text-anchor="middle" class="matrix-value" data-en="">-0.5247</text><rect x="125" y="105" width="110" height="50" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="180.0" y="136.0" text-anchor="middle" class="matrix-value" data-en="">0.2408</text><rect x="15" y="155" width="110" height="50" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="70.0" y="186.0" text-anchor="middle" class="matrix-value" data-en="">-0.8196</text><rect x="125" y="155" width="110" height="50" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="180.0" y="186.0" text-anchor="middle" class="matrix-value" data-en="">-0.4019</text><text x="255" y="135" text-anchor="middle" class="bold" data-en="">×</text><text x="385" y="35" text-anchor="middle" class="bold" data-en="">Σᵣ (2×2)</text><rect x="275" y="80" width="110" height="55" rx="2" fill="var(--viz-paper)" stroke="var(--viz-faint)" stroke-width="1.6"/><text x="330.0" y="114.1" text-anchor="middle" class="matrix-value" data-en="">9.5255</text><rect x="385" y="80" width="110" height="55" rx="2" fill="var(--viz-paper)" stroke="var(--viz-faint)" stroke-width="1.6"/><text x="440.0" y="114.1" text-anchor="middle" class="matrix-value" data-en="">0.0000</text><rect x="275" y="135" width="110" height="55" rx="2" fill="var(--viz-paper)" stroke="var(--viz-faint)" stroke-width="1.6"/><text x="330.0" y="169.10000000000002" text-anchor="middle" class="matrix-value" data-en="">0.0000</text><rect x="385" y="135" width="110" height="55" rx="2" fill="var(--viz-paper)" stroke="var(--viz-faint)" stroke-width="1.6"/><text x="440.0" y="169.10000000000002" text-anchor="middle" class="matrix-value" data-en="">0.5143</text><text x="515" y="135" text-anchor="middle" class="bold" data-en="">×</text><text x="640" y="35" text-anchor="middle" class="bold" data-en="">Vᵣᵀ (2×2)</text><rect x="535" y="80" width="105" height="55" rx="2" fill="var(--viz-paper)" stroke="var(--viz-faint)" stroke-width="1.6"/><text x="587.5" y="114.1" text-anchor="middle" class="matrix-value" data-en="">-0.6196</text><rect x="640" y="80" width="105" height="55" rx="2" fill="var(--viz-paper)" stroke="var(--viz-faint)" stroke-width="1.6"/><text x="692.5" y="114.1" text-anchor="middle" class="matrix-value" data-en="">-0.7849</text><rect x="535" y="135" width="105" height="55" rx="2" fill="var(--viz-paper)" stroke="var(--viz-faint)" stroke-width="1.6"/><text x="587.5" y="169.10000000000002" text-anchor="middle" class="matrix-value" data-en="">-0.7849</text><rect x="640" y="135" width="105" height="55" rx="2" fill="var(--viz-paper)" stroke="var(--viz-faint)" stroke-width="1.6"/><text x="692.5" y="169.10000000000002" text-anchor="middle" class="matrix-value" data-en="">0.6196</text><text x="125" y="245" text-anchor="middle" class="bold" data-en="">A (3×2)</text><rect x="25" y="260" width="100" height="38" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="75.0" y="283.56" text-anchor="middle" class="matrix-value" data-en="">1</text><rect x="125" y="260" width="100" height="38" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="175.0" y="283.56" text-anchor="middle" class="matrix-value" data-en="">2</text><rect x="25" y="298" width="100" height="38" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="75.0" y="321.56" text-anchor="middle" class="matrix-value" data-en="">3</text><rect x="125" y="298" width="100" height="38" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="175.0" y="321.56" text-anchor="middle" class="matrix-value" data-en="">4</text><rect x="25" y="336" width="100" height="38" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="75.0" y="359.56" text-anchor="middle" class="matrix-value" data-en="">5</text><rect x="125" y="336" width="100" height="38" rx="2" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="1.6"/><text x="175.0" y="359.56" text-anchor="middle" class="matrix-value" data-en="">6</text><text x="255" y="325" text-anchor="middle" class="accent" data-en="">← 복원</text><text x="470" y="285" text-anchor="middle" class="bold" data-en="">shape</text><text x="470" y="325" text-anchor="middle" class="matrix-note" data-en="">(3×2)(2×2)(2×2)=(3×2)</text><text x="655" y="275" text-anchor="middle" class="bold" data-en="">diag(Σᵣ)</text><text x="655" y="315" text-anchor="middle" class="matrix-note" data-en="">9.5255</text><text x="655" y="350" text-anchor="middle" class="matrix-note" data-en="">0.5143</text><text x="470" y="380" text-anchor="middle" class="matrix-note" data-en="">Σ의 대각만 s에 저장합니다</text></svg></div></div><p class="note">위 코드와 같은 계산을 시각화한 보조 자료입니다. 실제 노트북 출력 UI를 흉내 낸 것이 아닙니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"s1": 9.52551809156511, "s2": 0.5143005806586447, "rows": 3, "cols": 2}, "claims": [{"id": "s1", "shown_as": "첫 특이값", "js": "VIZMATH.val(s1)", "ref": "s1", "value": 9.52551809156511, "tol": 0.0001, "in_asset": "9.5255"}, {"id": "s2", "shown_as": "둘째 특이값", "js": "VIZMATH.val(s2)", "ref": "s2", "value": 0.5143005806586447, "tol": 0.0001, "in_asset": "0.5143"}]}</script><script id="viz-math-js">var VIZMATH=(function(){
+function val(x){return x}
+function rot(x,y,d){var t=d*Math.PI/180;return [x*Math.cos(t)+y*Math.sin(t),-x*Math.sin(t)+y*Math.cos(t)]}
+function evr(a,b){return a/(a+b)}
+function store(m,n,k){return k*(m+n)+k}
+function cosine(a,b){var d=0,aa=0,bb=0;for(var i=0;i<a.length;i++){d+=a[i]*b[i];aa+=a[i]*a[i];bb+=b[i]*b[i]}return d/Math.sqrt(aa*bb)}
+return{val:val,rot:rot,evr:evr,store:store,cosine:cosine};})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script></body></html>

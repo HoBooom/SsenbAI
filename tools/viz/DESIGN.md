@@ -144,8 +144,10 @@ KaTeX/MathJax를 자산에 인라인하지 않는다(용량·외부 폰트). 한
 ### 4.4 크기·반응형
 
 `<svg viewBox="0 0 W H">` + `svg{width:100%;height:auto}`. 고정 px 크기 금지.
-`index.json`의 `sandbox.max_height_px`가 iframe 높이를 결정하므로 stage 높이가 그 안에 들어가야 한다
-(권장 360~480). 가로는 640~760 viewBox 기준으로 잡는다.
+`index.json`의 `sandbox.max_height_px`는 SSR·로딩 중 iframe 높이 힌트다(권장 360~480).
+로드 후 렌더러가 자산 `body`의 실제 높이를 받아 iframe을 자동 조절하므로, 큰 값을 넣어 공백을
+예약하거나 작은 값으로 내용을 압축하지 않는다. 자산 자체의 세로 스크롤은 금지하며, 가로는
+640~760 viewBox 기준으로 잡는다.
 
 ### 4.5 저작 세 경로 (출력은 어느 쪽이든 `.html` 하나)
 

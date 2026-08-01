@@ -1,0 +1,205 @@
+{
+  "id": "residual-and-layer-norm",
+  "title": "residual과 layer norm",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Vaswani2017-attention",
+      "He2016-resnet",
+      "Ba2016-layer-norm",
+      "Xiong2020-pre-ln"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — residual $y=x+\\text{Sublayer}(x)$는 identity 항을 가진 직접 경로를 더하고, layer norm은 한 토큰 내부 값을 표준화한 뒤 $\\gamma,\\beta$로 다시 조정합니다. 두 장치는 깊은 학습을 돕지만 gradient 보존을 수학적으로 보장하거나 같은 일을 하지는 않습니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — attention이 좋아도 층을 깊게 쌓는 동안 활성화와 gradient가 불안정해질 수 있습니다. 어떤 장치가 어느 경로와 축에 작용하는지 분리해 읽어야 문제를 진단할 수 있습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 트랜스포머의 MHA와 FFN sublayer 주변에는 residual과 layer norm이 배치됩니다. 모델 설정의 pre-norm/post-norm 차이도 이 위치를 읽는 문제입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 깊게 쌓으면 작은 불안정이 커집니다"
+      },
+      {
+        "type": "text",
+        "body_md": "§4에서 concat/$W^O$를 지난 공용 문장의 `it` 문맥 행도 이제 block 입력 행과 더해지고 layer norm을 거칩니다. 깊은 층에서는 값과 gradient의 작은 확대·축소가 반복되어 소실·폭발이 생길 수 있습니다. residual connection은 입력의 직접 경로를 더하고, layer normalization은 한 토큰 내부 feature의 규모를 조절해 이 문제를 서로 다른 방식으로 완화합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "residual-stability-states",
+        "caption": "residual 유무가 만드는 안정성의 차이",
+      "body_md": "이 그림은 같은 seed·차원·초기값과 같은 40개 층별 가중치 $W_\\ell$을 사용합니다. 두 상태의 하위층 함수도 모두 $F_\\ell(h)=0.1W_\\ell h$로 같고 layer norm은 넣지 않아, 차이는 항등 경로 $+h$뿐입니다.\n\n**[residual 없음]**은 $h_{\\ell+1}\\leftarrow F_\\ell(h_\\ell)$, **[residual만 추가]**는 $h_{\\ell+1}\\leftarrow h_\\ell+F_\\ell(h_\\ell)$입니다. 따라서 곡선 차이는 residual 항에 귀속할 수 있습니다. 다만 이 비교는 실제 트랜스포머의 gradient 안정성이나 모든 깊이에서의 norm 보존을 보장하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### residual은 입력을 잃지 않게 하는 더하기입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "residual connection의 기본식은 간단합니다."
+      },
+      {
+        "type": "formula",
+        "katex": "y = x + \\text{Sublayer}(x)",
+        "note": "층의 출력에 입력 $x$를 그대로 더함",
+        "plain": "새 값 = 원래 값 + 층이 만든 변화량",
+        "vars": [
+          {
+            "sym": "x",
+            "meaning": "하위층에 들어온 입력 벡터"
+          },
+          {
+            "sym": "\\text{Sublayer}(x)",
+            "meaning": "attention 또는 feed-forward가 계산한 변화량"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "$x$는 입력, $\\text{Sublayer}(x)$는 attention이나 FFN이 만든 변화량입니다. 입력 $x=[2,1]$, 변화량 $[0.3,-0.2]$이면 $y=[2.3,0.8]$입니다. 층은 전체 표현을 새로 만드는 대신 입력에 더할 변화를 학습할 수 있습니다.\n\n이제 하위층을 짧게 $F$라고 쓰겠습니다. **Jacobian(야코비안)** 은 입력의 각 성분을 아주 조금 바꿨을 때 출력의 각 성분이 얼마나 변하는지를 모은 미분표입니다. $J_F$는 하위층 $F$의 Jacobian이고, $I$는 벡터를 그대로 통과시키는 identity(단위) 행렬입니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\frac{\\partial y}{\\partial x}=I+J_F",
+        "note": "입력을 그대로 더한 경로의 미분 $I$와 하위층을 지난 경로의 미분 $J_F$가 더해짐",
+        "plain": "역전파 gradient가 원래 입력으로 가는 직접 경로와 하위층 경로를 함께 가집니다",
+        "vars": [
+          {
+            "sym": "I",
+            "meaning": "입력을 그대로 통과시키는 identity 행렬 — 직접 경로"
+          },
+          {
+            "sym": "J_F",
+            "meaning": "하위층 $F$가 입력 변화에 반응하는 정도를 모은 Jacobian"
+          },
+          {
+            "sym": "F",
+            "meaning": "attention 또는 FFN sublayer를 짧게 쓴 함수"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "식에서 $I$가 바로 gradient의 **직접 경로**입니다. 예를 들어 숫자 하나에서 $F(x)=0.2x$라면 residual이 없을 때 미분은 0.2뿐이지만, $y=x+F(x)$이면 $dy/dx=1+0.2=1.2$입니다. `1`이 입력을 그대로 더한 경로, `0.2`가 하위층을 지난 경로입니다.\n\n벡터에서도 같은 구조가 $I+J_F$로 확장됩니다. 다만 두 항은 더해지므로 $J_F$가 $I$와 일부 상쇄하거나 다른 층에서 다시 작아지고 커질 수 있습니다. 따라서 residual은 gradient 흐름을 **돕는 구조**이지 전체 gradient를 항상 1로 보존하거나 소실·폭발을 없앤다는 보장은 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — residual은 층이 입력 전체를 다시 만들게 하지 않고, 입력에 필요한 변화량만 더하게 하며 gradient가 지나갈 직접 경로를 만듭니다."
+      },
+      {
+        "type": "visual",
+        "viz": "residual-path-states",
+        "caption": "순전파의 보존과 역전파의 지름길을 한 구조에서",
+        "body_md": "위 그림을 버튼 순서대로 넘겨 보세요.\n\n**[① residual 없음]** 상태에서는 출력이 변화량 $[0.3,-0.2]$뿐입니다.\n\n**[② residual 구조]**에서는 $x=[2,1]$과 변화량을 더해 $y=[2.3,0.8]$을 만듭니다.\n\n**[③ 역전파 지름길]**은 전체 Jacobian이 $I+J_F$임을 보여 줍니다. $I$가 직접 경로를 제공하지만, 화면의 \"도움을 줌 ≠ 항상 보존\" 문장처럼 전체 gradient의 비상쇄·비폭발을 보장하지는 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### layer norm은 한 토큰 벡터를 일정한 크기로 맞춥니다"
+      },
+      {
+        "type": "text",
+        "body_md": "residual만으로 모든 문제가 해결되지는 않습니다. 계속 더하다 보면 값의 크기가 커질 수 있습니다. 그래서 layer norm이 함께 쓰입니다. layer norm은 한 토큰의 벡터 $x=[x_1,\\dots,x_d]$ 안에서 평균과 분산을 계산한 뒤, 각 성분을 정규화합니다.\n\n$$\n\\mu = \\frac{1}{d}\\sum_{i=1}^{d}x_i,\\qquad\n\\sigma^2 = \\frac{1}{d}\\sum_{i=1}^{d}(x_i-\\mu)^2\n$$"
+      },
+      {
+        "type": "formula",
+        "katex": "\\hat{x}_i=\\frac{x_i-\\mu}{\\sqrt{\\sigma^2+\\epsilon}}",
+        "note": "각 성분에서 평균을 빼고 표준편차로 나눈 affine 전 값 x̂ — 평균 약 0, 분산 약 1",
+        "plain": "벡터 안의 값들을 평균 0, 크기 1로 다시 맞춤",
+        "vars": [
+          {
+            "sym": "d",
+            "meaning": "벡터 차원 수"
+          },
+          {
+            "sym": "\\mu",
+            "meaning": "한 벡터 성분들의 평균"
+          },
+          {
+            "sym": "\\sigma^2",
+            "meaning": "성분들의 분산"
+          },
+          {
+            "sym": "\\epsilon",
+            "meaning": "0으로 나누는 일을 막는 아주 작은 양수"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "$d$는 벡터 차원 수, $\\mu$와 $\\sigma^2$는 **한 토큰 벡터 내부 성분**의 평균과 분산입니다. $\\epsilon$은 0으로 나누는 일을 막습니다. 이 계산으로 얻는 $\\hat{x}$는 affine 전 표준화 값입니다.\n\n$x=[2,4,6]$이면 평균 4, 평균을 뺀 값은 $[-2,0,2]$, 분산은 $8/3$, 표준편차는 약 1.633입니다. 따라서 $\\hat{x}\\approx[-1.225,0,1.225]$이고 평균은 약 0, 분산은 약 1입니다.\n\n실제 layer norm 출력은 여기서 끝나지 않고 $\\text{LayerNorm}(x)_i=\\gamma_i\\hat{x}_i+\\beta_i$를 적용합니다. 그러므로 프레임워크 LayerNorm의 **최종 출력** 평균과 분산이 반드시 0과 1인 것은 아닙니다. 평균 0·분산 1은 $\\gamma,\\beta$ 적용 전 $\\hat{x}$에 대한 설명입니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\nx = np.array([2., 4., 6.])\n# 한 토큰 안의 feature 축에서 평균과 분산을 구합니다.\nmu = x.mean()\nvar = ((x - mu) ** 2).mean()\n# 작은 epsilon은 분모가 0이 되는 수치 문제를 막습니다.\nx_hat = (x - mu) / np.sqrt(var + 1e-5)\n\nprint(\"mean:\", mu)\nprint(\"var:\", round(var, 3))\nprint(\"normalized:\", np.round(x_hat, 3))\nprint(\"new mean:\", round(x_hat.mean(), 3))\nprint(\"new var:\", round(x_hat.var(), 3))",
+        "explanation_md": "이 코드는 layer norm의 핵심 계산만 보여줍니다. `mu = x.mean()`이 $\\mu$, `var = ((x - mu) ** 2).mean()`이 $\\sigma^2$, `x_hat = (x - mu) / np.sqrt(var + 1e-5)`가 공식 $\\hat{x}_i=(x_i-\\mu)/\\sqrt{\\sigma^2+\\epsilon}$ 그대로입니다(`1e-5`가 $\\epsilon$). 출력은 손계산과 정확히 일치합니다 — 평균 4, 분산 2.667(= 8/3), 정규화 결과 `[-1.225  0.  1.225]`. 마지막 두 줄에서 정규화된 벡터의 새 평균이 0, 새 분산이 1이 된 것도 확인됩니다. 실무 프레임워크에서는 `LayerNorm(d_model)` 한 줄로 같은 일이 실행됩니다.",
+        "static_output": "mean: 4.0\nvar: 2.667\nnormalized: [-1.225  0.     1.225]\nnew mean: 0.0\nnew var: 1.0"
+      },
+      {
+        "type": "visual",
+        "viz": "layer-norm-steps-states",
+        "caption": "한 토큰 벡터 안에서 일어나는 3단계 다림질",
+        "body_md": "위 그림은 같은 손계산을 세 상태로 보여 줍니다.\n\n**[① 원래 벡터]**에서 $x=[2,4,6]$의 평균은 4입니다.\n\n**[② 평균 빼기]**에서 $[-2,0,2]$가 되어 0을 중심으로 놓입니다.\n\n**[③ 표준편차로 나누기]**에서 $\\hat{x}\\approx[-1.225,0,1.225]$가 됩니다. 화면이 이 값을 **affine 전**이라고 표시하는 이유가 중요합니다. 실제 LayerNorm은 이어서 $\\gamma\\hat{x}+\\beta$를 적용하므로 최종 출력의 평균·분산은 달라질 수 있습니다. 세 단계 모두 배치의 다른 샘플이 아니라 한 토큰 벡터 내부 차원만 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### batch norm과 layer norm을 헷갈리지 않아야 합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "이미 다른 딥러닝 수업에서 batch normalization을 들어 봤다면 layer norm과 헷갈릴 수 있습니다. batch norm은 보통 배치 안의 여러 샘플을 모아 같은 feature의 평균과 분산을 계산합니다. 반면 layer norm은 한 샘플, 더 정확히는 한 토큰 벡터 안의 여러 차원에 대해 평균과 분산을 계산합니다.\n\n언어 모델에서는 문장 길이가 다르고, 생성할 때 배치 크기가 1일 수도 있습니다. 이런 상황에서 batch 전체 통계에 의존하면 불안정합니다. layer norm은 각 토큰별로 독립적으로 작동하므로 시퀀스 모델에 잘 맞습니다. \"배치의 같은 열을 정규화하는가, 토큰 하나의 여러 차원을 정규화하는가\"를 구분하면 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### pre-LN과 post-LN은 정규화 위치의 차이입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "트랜스포머 블록에서 layer norm을 어디에 놓을지도 중요합니다. 원조 트랜스포머는 하위층 계산과 residual 더하기 뒤에 layer norm을 두는 **post-LN** 구조를 썼습니다.\n\n$$\ny = \\text{LayerNorm}(x+\\text{Sublayer}(x))\n$$\n\n요즘 깊은 LLM에서는 하위층에 들어가기 전에 먼저 layer norm을 적용하는 **pre-LN** 구조가 널리 쓰입니다.\n\n$$\ny = x + \\text{Sublayer}(\\text{LayerNorm}(x))\n$$\n\npre-LN은 residual 경로가 더 깨끗하게 유지되어 깊은 모델 학습이 안정적인 경우가 많습니다. 지금 단계에서 어느 구조가 항상 우월하다고 외울 필요는 없습니다. 실무적으로는 모델 설정이나 논문에서 \"pre-norm transformer\"라는 표현을 보면 layer norm이 하위층 앞에 놓인 구조라고 이해하면 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — residual은 identity 항이 있는 직접 경로를 더하고, layer norm은 토큰 내부를 표준화한 뒤 affine으로 조정합니다. 둘은 서로 다른 문제를 완화합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "- residual은 입력과 gradient에 직접 경로를 더하지만 소실·폭발을 불가능하게 만들지는 않습니다.\n- layer norm은 배치 전체가 아니라 각 토큰 벡터 내부 차원을 기준으로 계산합니다.\n- 평균 약 0·분산 약 1은 affine 전 $\\hat{x}$의 성질입니다. $\\gamma,\\beta$ 뒤 최종 출력은 달라질 수 있습니다.\n- pre-LN과 post-LN은 다른 attention이 아니라 layer norm을 sublayer와 residual 주변 어디에 놓는지의 차이입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "트랜스포머의 깊이는 attention 공식만으로 다룰 수 없습니다. residual은 입력과 gradient에 identity 항이 있는 경로를 더하고, layer norm은 각 토큰 내부 값의 규모를 조절한 뒤 학습 가능한 affine을 적용합니다. 이 장치들은 깊은 학습을 돕지만 각자 보장 범위가 다릅니다. 다음 절에서는 MHA와 FFN 각각의 sublayer 경계에 이 둘이 어떻게 붙는지 전체 블록으로 조립합니다."
+      }
+    ]
+  }
+}

@@ -26,7 +26,9 @@ export function FormulaDisplay({
   return (
     <div className="relative text-center">
       {pathPrefix && <LockBadge label="공식" />}
-      <div className="text-[21px]">
+      {/* 긴 공식은 카드 안에서만 가로 스크롤한다. KaTeX의 숨김 MathML 폭이
+          좁은 화면의 문서 전체를 밀어내지 않도록 이 래퍼가 경계를 맡는다. */}
+      <div className="ssb-scroll min-w-0 max-w-full overflow-x-auto overflow-y-hidden text-[18px] sm:text-[21px]">
         <MarkdownKatex body={`$$${formula.katex}$$`} inheritSize />
       </div>
       {!!formula.vars?.length && (

@@ -1,0 +1,187 @@
+{
+  "id": "scaled-dot-product-attention",
+  "title": "scaled dot-product attention",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Vaswani2017-attention-is-all-you-need"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — attention은 세 단계 계산입니다. $QK^{\\top}$ 내적으로 관련도를 재고, $\\sqrt{d_k}$로 나눈 뒤 softmax로 참고 비율을 만들고, 그 비율대로 Value를 가중평균합니다. 생성 모델에서는 여기에 미래를 가리는 causal mask가 더해집니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — Q, K, V를 만들었다면 이제 \"누구를 얼마나 참고할지\"를 숫자로 정해야 합니다. 이 계산이 트랜스포머가 문맥을 읽는 핵심입니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — LLM이 대명사의 대상을 찾고, 번역 모델이 원문 단어와 번역 단어를 맞추고, 이미지 트랜스포머가 멀리 떨어진 패치를 함께 보는 능력이 이 attention 계산에서 나옵니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### attention은 세 단계 계산입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "앞 절에서 각 토큰은 Query, Key, Value를 얻었습니다. 이제 한 토큰이 다른 토큰들을 얼마나 참고해야 하는지 정해야 합니다. attention은 이를 세 단계로 처리합니다. 첫째, Query와 Key를 비교해 관련도 점수를 만듭니다. 둘째, 점수들을 softmax에 넣어 합이 1인 비율로 바꿉니다. 셋째, 그 비율대로 Value를 가중평균합니다.\n\n이 흐름은 다음 공식 한 줄에 들어 있습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\text{Attention}(Q,K,V)=\\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V",
+        "note": "관련도 점수를 확률로 바꿔 $V$를 가중평균",
+        "plain": "누구를 얼마나 참고할지 정한 비율로 값을 섞는 식",
+        "vars": [
+          {
+            "sym": "Q, K, V",
+            "meaning": "모든 토큰의 Query·Key·Value를 행으로 모은 행렬"
+          },
+          {
+            "sym": "QK^\\top",
+            "meaning": "모든 토큰쌍의 관련도 점수 행렬 ($n \\times n$)"
+          },
+          {
+            "sym": "d_k",
+            "meaning": "Query·Key 벡터의 차원 수"
+          },
+          {
+            "sym": "\\sqrt{d_k}",
+            "meaning": "점수 분산을 안정시키는 스케일"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "$Q:(n_q,d_k)$와 $K^\\top:(d_k,n_k)$를 곱하면 $QK^\\top:(n_q,n_k)$입니다. $i$행 $j$열은 $i$번째 Query와 $j$번째 Key의 내적 점수입니다. 공용 문장의 self-attention에서는 $n_q=n_k=6$이라 token×token 표가 $6\\times6$이 되고, 각 행이 한 Query의 참고 후보 전체를 담습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "attention-three-steps-states",
+        "caption": "공식 한 줄 = 세 단계 행렬 흐름",
+        "body_md": "§2에서 한 번 전환한 손계산판을 이어, Query 길이 2와 Key/Value 길이 3인 직사각 shape로 세 연산을 검산합니다. Query 행은 `it`, `slept`, Key/Value 행은 `cat`, `ate`, `it`입니다.\n\n**[① 점수 행렬]**에서 $Q:(2,2)$와 $K^\\top:(2,3)$를 곱하고 $\\sqrt{2}$로 나눠 $2\\times3$ 점수표를 만듭니다. 셀의 파란 강도도 숫자 크기에 따라 달라집니다. **[② 행별 softmax]**에서 각 Query 행만 따로 합이 1인 비율로 바꿉니다.\n\n**[③ weights · V]**에서 weight $(2,3)$와 $V:(3,2)$를 곱하면 문맥 표현 $(2,2)$가 나오며 `it` 출력은 $[6.017,3.983]$입니다. 이 출력이 §4에서 head별로 병렬화됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 내적은 방향이 맞는 정도를 점수로 만듭니다"
+      },
+      {
+        "type": "text",
+        "body_md": "내적은 Query와 Key가 비슷한 방향일수록 커집니다. 예를 들어 Query $[1,0]$과 Key $[1,0]$, $[0,1]$, $[-1,0]$의 내적은 1, 0, -1입니다. 이 비교를 모든 Query·Key 쌍에 한꺼번에 적용한 것이 $QK^\\top$입니다.\n\n점수식은 토큰 위치 번호를 직접 받지 않습니다. 따라서 위치 정보가 입력 $X$에 들어 있지 않으면 attention만으로 순서를 구분할 수 없습니다. §1에서 embedding에 위치 정보를 더한 이유가 여기서 이어집니다."
+      },
+      {
+        "type": "visual",
+        "viz": "attention-token-vector-matrix-states",
+        "caption": "같은 it Query를 토큰 관계·Q/K 방향·QKᵀ 한 행으로 이어 봅니다",
+      "body_md": "공용 문장의 Query `it` 하나에서 `cat`, `ate`, `it` 세 Key로 화살표가 동시에 뻗는지 먼저 확인합니다. Query→Key→다음 Key로 이어지는 직렬 사슬이 아닙니다.\n\n**[② Q·K 방향과 내적]**에서는 $Q_{it}=[1,0]$과 길이를 1로 맞춘 세 Key를 봅니다. $K_{cat}=[1,0]$은 같은 방향, $K_{ate}=[0.707,0.707]$은 45도, $K_{it}=[0,1]$은 직각입니다.\n\n**[③ QKᵀ의 it 행]**은 세 내적을 $\\sqrt{2}$로 나눈 `[0.707,0.500,0.000]`을 한 행에 놓습니다. 같은 fan-out 계산을 여섯 Query 전체에 적용하면 공용 문장의 $6\\times6$ score 행렬이 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — $QK^\\top$의 각 칸은 한 토큰의 질문과 다른 토큰의 태그가 방향상 얼마나 잘 맞는지 나타내는 관련도 점수입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### softmax는 점수를 참고 비율로 바꿉니다"
+      },
+      {
+        "type": "text",
+        "body_md": "점수는 음수일 수도 있고 합이 1도 아니므로 그대로 Value를 섞는 비율로 쓸 수 없습니다. 각 Query 행에 softmax를 적용합니다.\n\n$$\n\\text{softmax}(z_j)=\\frac{e^{z_j}}{\\sum_{\\ell=1}^{n}e^{z_\\ell}}\n$$\n\n지수로 모든 값을 양수로 만들고 그 합으로 나누므로 결과의 행 합은 1입니다. 점수 $[2,1,0]$은 약 $[0.665,0.245,0.090]$이지만 $[10,1,0]$처럼 차이가 커지면 첫 항에 거의 몰립니다. 이 포화가 다음 scaling의 출발점입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 왜 $\\sqrt{d_k}$로 나누나요?"
+      },
+      {
+        "type": "text",
+        "body_md": "$QK^\\top$를 $\\sqrt{d_k}$로 나누면 점수의 상대 순서는 유지하면서 절대 규모를 줄여 softmax 포화를 완화합니다. $d_k=64$면 8로 나눕니다. 결론은 attention을 고르게 만든다는 것이 아니라, 차원이 커져도 softmax가 지나치게 뾰족해지지 않도록 점수 규모를 관리한다는 것입니다."
+      },
+      {
+        "type": "collapse",
+        "title": "보충 — 왜 표준편차가 √d_k만큼 커지나요?",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "내적은 $d_k$개 곱의 합입니다. 각 성분이 평균 0·분산 1 근처라는 단순 가정에서는 합의 분산이 대략 $d_k$, 표준편차가 $\\sqrt{d_k}$가 됩니다. 그래서 같은 상대 순서를 유지한 채 $\\sqrt{d_k}$로 나누어 초기 점수 규모를 비슷한 범위로 맞춥니다."
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "attention-scaling-states",
+        "caption": "같은 점수, 스케일링 한 번의 차이",
+        "body_md": "스케일링 효과만 보기 위해 고정 seed 88의 6-key score와 $d_k=64$를 사용합니다. **[스케일링 전]**에는 tok3의 weight가 90.1%로 뾰족합니다.\n\n**[1/√d로 스케일링]**에서는 같은 점수를 8로 나누어 최대 weight가 29.1%로 낮아집니다. tok3가 가장 크다는 순서는 유지되지만 softmax 포화는 완화됩니다. 스케일링은 분포를 균등하게 만든다고 보장하지 않으며, 출력 weight row는 weights·V로 전달됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — $\\sqrt{d_k}$ 스케일링은 점수 규모와 softmax 포화를 완화하지만, attention을 균등하게 만들지는 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### Value의 가중평균이 최종 출력입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "softmax 결과를 $A$라고 하면 출력은 $AV$입니다. $A$의 $i$행은 $i$번째 Query가 각 Value를 섞는 비율입니다. 예를 들어 weight $[0.2,0.3,0.5]$와 Value $[10,0]$, $[0,10]$, $[6,6]$을 곱하면 출력은 $[5,6]$입니다. attention 출력은 한 토큰의 복사본이 아니라 관련 있다고 판단한 Value의 가중합입니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\nnp.set_printoptions(precision=3, suppress=True)\n\nQ = np.array([[1., 0.],\n              [0., 1.]])\nK = np.array([[1., 0.],\n              [1., 1.],\n              [0., 1.]])\nV = np.array([[10., 0.],\n              [5., 5.],\n              [0., 10.]])\n\n# Q와 K의 내적 점수를 sqrt(d_k)로 나눕니다.\nscores = Q @ K.T / np.sqrt(Q.shape[1])\n# 행별 최댓값을 먼저 빼면 같은 softmax를 더 안정적으로 계산합니다.\ne = np.exp(scores - scores.max(axis=1, keepdims=True))\nweights = e / e.sum(axis=1, keepdims=True)\n# 각 query 행의 비율로 Value 행을 섞습니다.\nout = weights @ V\n\nprint(\"scores:\\n\", scores)\nprint(\"weights:\\n\", weights)\nprint(\"output:\\n\", out)",
+        "explanation_md": "코드 세 줄은 score, 행별 softmax, Value 가중합에 대응합니다. `scores.max`를 먼저 빼는 것은 지수 overflow를 막는 안정화이며 softmax 결과는 바꾸지 않습니다. 첫 출력 $[6.017,3.983]$이 위 숫자판과 일치합니다.",
+        "static_output": "scores:\n [[0.707 0.707 0.   ]\n [0.    0.707 0.707]]\nweights:\n [[0.401 0.401 0.198]\n [0.198 0.401 0.401]]\noutput:\n [[6.017 3.983]\n [3.983 6.017]]"
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 생성 모델은 미래를 가려야 합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "GPT 같은 자기회귀 모델은 미래 정답을 미리 보면 안 되므로 **causal mask**를 씁니다. softmax 전에 점수 행렬의 미래 칸, 즉 대각선 위를 $-\\infty$처럼 매우 작은 값으로 바꿉니다. softmax 뒤에는 그 칸의 weight가 0이 되어 현재와 과거만 참고합니다. BERT처럼 양방향 문맥을 보는 모델에는 같은 causal mask를 적용하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "causal-mask-states",
+        "caption": "마스크가 끼어드는 위치는 softmax 직전입니다",
+        "body_md": "공용 여섯 토큰을 행과 열에 같은 순서로 놓습니다. **[① 마스크 전 점수]**의 $6\\times6$ 표에는 `it` 행의 미래 `slept` 열에도 점수가 있습니다.\n\n**[② 미래 칸 -∞]**에서 softmax 직전에 대각선 위 칸을 $-\\infty$로 덮습니다. **[③ softmax 후 0]**에서는 미래 칸이 0이 되고 허용된 과거·현재 칸만 행 합 1이 됩니다. `it` 행의 가장 큰 칸은 `cat` 열이며, 이 weight가 다음 weights·V에 전달됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "- attention weight는 원래 점수가 아닙니다. 점수를 softmax로 바꾼 참고 비율입니다.\n- $\\sqrt{d_k}$로 나누는 것은 관련도 순위를 없애는 일이 아닙니다. 점수 크기를 안정화해 softmax 포화를 줄이는 일입니다.\n- attention 출력은 가장 관련 높은 토큰 하나를 복사한 값이 아닙니다. 여러 Value의 가중평균입니다.\n- causal mask는 모든 트랜스포머에 항상 들어가는 것이 아닙니다. 미래를 보면 안 되는 생성 모델에서 핵심입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "scaled dot-product attention은 Query와 Key의 내적으로 관련도를 재고, $\\sqrt{d_k}$ 스케일링과 softmax로 참고 비율을 만들고, 그 비율대로 Value를 섞는 계산입니다. 이 한 줄 공식이 토큰들이 서로 문맥을 주고받는 통로입니다. 다음 절에서는 이 attention을 하나만 쓰지 않고 여러 관점으로 동시에 실행하는 multi-head attention을 다룹니다."
+      }
+    ]
+  }
+}

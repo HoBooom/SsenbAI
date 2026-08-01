@@ -1,0 +1,164 @@
+{
+  "id": "ai-link-loss-family",
+  "title": "AI 손실 함수의 한 가족: 분류에서 distillation과 RLHF까지",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Shannon1948-mathematical-theory",
+      "Hinton2015-distilling-knowledge",
+      "Ouyang2022-instructgpt"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 정보이론 손실은 모두 분포를 다루지만 계약은 하나가 아닙니다. 교차 엔트로피는 $H(p,q)$, 증류는 흔히 $D_{KL}(p\\|q)$, VAE·RLHF는 $D_{KL}(q\\|p)$를 쓰며, calibration은 정답 사건과 confidence가 정의된 평가 데이터에서 별도로 확인합니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 공통 모양만 보고 $p,q$의 역할과 방향을 지우면 처음 보는 손실을 반대로 구현할 수 있습니다. 먼저 확률 분포를 다루는지 확인하고, 그다음 기준·비교 분포와 평가 계약을 읽어야 합니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 이미지·다음 토큰 분류의 교차 엔트로피, teacher-student 증류, VAE 잠재분포, RLHF 정책 정규화에 쓰입니다. MSE·랭킹·거리/margin 기반 contrastive loss는 지도 밖이지만, InfoNCE처럼 유사도를 softmax 분포로 만들고 정답 쌍에 교차 엔트로피를 쓰는 contrastive loss는 지도 안입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 다섯 도구를 한 흐름으로 다시 봅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "6장의 출발점은 \"불확실성을 숫자로 재자\"였습니다. 엔트로피 $H(p)=-\\sum_i p_i\\log p_i$는 분포 하나의 평균 놀라움을 잽니다. 교차 엔트로피 $H(p,q)=-\\sum_i p_i\\log q_i$는 정답 분포 $p$를 기준으로 예측 $q$에 벌점을 주며, 원-핫 정답에서는 $-\\log q(y)$로 줄어듭니다. softmax는 로짓을 합이 1인 분포로 만들고 log-sum-exp는 그 계산을 안전하게 합니다.\n\n여기까지는 공통 뼈대이지만 KL의 인자 순서는 사용 장면마다 확인해야 합니다. $D_{KL}(p\\|q)=H(p,q)-H(p)$라는 분해는 **첫 인자가 $p$일 때** 성립합니다. 증류는 흔히 teacher $p$를 student $q$가 따라가도록 $D_{KL}(p\\|q)$를 쓰지만, VAE는 잠재분포 $q(z|x)$를 prior $p(z)$에 맞추는 $D_{KL}(q\\|p)$를 씁니다. RLHF 정규화도 새 정책 $q$와 원본 정책 $p$의 $D_{KL}(q\\|p)$ 형태를 사용합니다.\n\nCalibration도 모든 분포에 자동으로 붙는 마지막 단계가 아닙니다. 분류처럼 \"이 confidence의 예측이 맞았는가\"라는 정답 사건과 평가 모집단을 정의할 수 있을 때 reliability diagram이나 ECE를 계산합니다. 생성 정책이나 잠재분포에서는 먼저 무엇을 confidence와 correctness로 셀지 별도 평가 계약을 세워야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "loss-family-pipeline",
+        "caption": "다섯 도구가 놓이는 자리",
+        "body_md": "위 지도는 손실 이름을 한 줄로 합치지 않고 **판단 갈림길**을 보여줍니다. 먼저 손실이 실제로 무엇을 계산하는지 묻습니다. MSE·랭킹·거리/margin 기반 contrastive loss는 이 장의 정보이론 지도 밖입니다. 반면 InfoNCE류는 여러 쌍의 유사도를 softmax 분포로 바꾸고 정답 양성 쌍에 교차 엔트로피를 주므로 지도 안의 CE 갈래입니다. 따라서 `contrastive`라는 이름만으로 안팎을 결정하면 안 됩니다.\n\n분포를 다룬다면 기준과 비교 분포를 정한 뒤 화살표의 인자 순서를 읽습니다. 분류·LLM·InfoNCE는 정답 사건 $p$와 softmax 예측 $q$의 $H(p,q)$, 증류는 teacher $p$와 student $q$의 $D_{KL}(p\\|q)$, VAE·RLHF는 움직이는 $q$와 기준 $p$의 $D_{KL}(q\\|p)$ 갈래입니다. 같은 $p,q$ 글자를 쓴다고 방향이 같지는 않습니다.\n\n오른쪽의 calibration 점검은 분류 confidence처럼 정답 사건과 평가 모집단이 정의된 경우에만 이어집니다. 따라서 이 지도에서 학습자가 내려야 할 결정은 \"어떤 손실이든 한 상자에 넣기\"가 아니라, **계산식 확인 → 지도 안/밖 → 분포 역할 → KL 방향 → 평가 가능 조건**을 차례로 확인하는 것입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 분류와 언어 모델은 같은 뼈대를 씁니다"
+      },
+      {
+        "type": "text",
+        "body_md": "이미지 분류 모델은 클래스별 로짓을 softmax 확률 $q$로 바꾸고 one-hot 정답 $p$와 $H(p,q)$를 계산합니다. 학습은 정답 클래스 확률을 높이는 방향으로 로짓을 바꿉니다.\n\n언어 모델도 어휘의 각 토큰에 로짓을 매기고, 실제 다음 토큰 $y$에 대해 $-\\log q(y)$를 계산합니다. 이미지 클래스와 다음 토큰은 대상만 다를 뿐 같은 교차 엔트로피 뼈대를 씁니다. 그래서 LLM loss가 낮아졌다는 말은 정답 다음 토큰에 준 확률이 평균적으로 높아졌다는 뜻입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 분류 모델과 언어 모델의 기본 학습은 모두 \"softmax 확률 $q$를 만들고 정답 $p$와 교차 엔트로피로 비교하기\"입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 교차 엔트로피는 엔트로피와 KL의 합입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "이제 가족 관계를 공식으로 정리합니다."
+      },
+      {
+        "type": "formula",
+        "katex": "H(p,q)=H(p)+D_{KL}(p\\|q)",
+        "note": "총 벌점 = 정답 분포가 원래 품은 불확실성 + 예측이 정답에서 빗나간 만큼",
+        "plain": "예측이 틀린 벌점은 \"어쩔 수 없는 몫\"과 \"모델 잘못\" 두 조각으로 나뉩니다",
+        "vars": [
+          {
+            "sym": "H(p,q)",
+            "meaning": "교차 엔트로피 — 예측 $q$의 총 벌점 (2절)"
+          },
+          {
+            "sym": "H(p)",
+            "meaning": "정답 분포 $p$의 엔트로피 (1절)"
+          },
+          {
+            "sym": "D_{KL}(p\\|q)",
+            "meaning": "$p$에서 $q$로의 KL 발산 (3절)"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "$H(p,q)$는 총 벌점, $H(p)$는 정답 분포 자체의 불확실성, $D_{KL}(p\\|q)$는 예측이 어긋나 더해진 벌점입니다. One-hot 정답에서는 $H(p)=0$이므로 교차 엔트로피와 $D_{KL}(p\\|q)$를 줄이는 방향이 같습니다.\n\nTeacher가 `[0.7, 0.2, 0.1]`처럼 부드러운 분포를 주면 $H(p)$는 0이 아니고, student는 정답 하나가 아니라 분포 전체를 따라야 합니다. 이때 아래 fixture가 세 항의 관계를 숫자로 확인합니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\np = np.array([0.7, 0.2, 0.1])\nq = np.array([0.5, 0.3, 0.2])\n\nH_p = -np.sum(p * np.log(p))\nH_pq = -np.sum(p * np.log(q))\nD_kl = np.sum(p * np.log(p / q))\n\nprint(round(H_p, 4))\nprint(round(H_pq, 4))\nprint(round(D_kl, 4))\nprint(round(H_p + D_kl, 4))",
+        "explanation_md": "세 줄의 계산이 각각 공식의 세 항입니다 — $H(p)$는 `-np.sum(p*np.log(p))`, $H(p,q)$는 `-np.sum(p*np.log(q))`, $D_{KL}(p\\|q)$는 `np.sum(p*np.log(p/q))`로 그대로 옮겨집니다. 출력에서 마지막 줄(`0.8869` $= H(p)+D_{KL}$)이 두 번째 줄($H(p,q)$)과 같습니다. 즉 교차 엔트로피가 정말로 엔트로피와 KL의 합임을 작은 숫자로 확인했습니다.",
+        "static_output": "0.8018\n0.8869\n0.0851\n0.8869"
+      },
+      {
+        "type": "visual",
+        "viz": "ce-decomposition-states",
+        "caption": "총 벌점은 두 조각으로 쌓입니다",
+        "body_md": "방금 코드의 세 숫자를 막대로 쌓아 본 그림입니다.\n\n**[H(p)만]** 상태에는 정답 분포가 원래 품은 불확실성 $H(p) = 0.8018$ 막대만 서 있습니다 — 아무리 좋은 모델도 줄일 수 없는 몫입니다.\n\n**[+ D_KL 쌓기]** 상태에서는 그 위에 예측이 빗나간 초과 벌점 $D_{KL}(p\\|q) = 0.0851$(파란 조각)이 올라가 총합이 0.8869가 됩니다.\n\n**[= H(p,q)]** 상태가 결론입니다 — 쌓은 막대 옆에 교차 엔트로피 $H(p,q) = 0.8869$ 단일 막대를 세우면 점선이 보여 주듯 두 높이가 정확히 같습니다. $H(p,q)=H(p)+D_{KL}(p\\|q)$라는 세 공식의 관계를 암기가 아니라 \"총 벌점이 두 조각\"이라는 분해 구조로 기억하면 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### Distillation은 정답 라벨 대신 분포 전체를 배웁니다"
+      },
+      {
+        "type": "text",
+        "body_md": "지식 증류(distillation)는 teacher의 부드러운 분포를 student가 따라 배우게 합니다. Teacher를 $p$, student를 $q$라고 두면 흔한 목적은 $D_{KL}(p\\|q)$ 또는 대응하는 교차 엔트로피입니다. Temperature를 높이면 두 번째·세 번째 후보의 관계도 전달할 수 있습니다.\n\nStudent confidence의 calibration은 라벨이 있는 평가 데이터와 \"맞음\" 사건이 있어야 따로 점검할 수 있습니다. Teacher를 잘 따라 했다는 사실만으로 실제 정답 빈도에도 잘 보정되었다고 결론내릴 수는 없습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### RLHF에서는 KL이 안전끈 역할을 합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "RLHF는 보상 모델 점수를 높이는 방향으로 언어 모델을 조정합니다. 보상만 좇으면 보상 모델의 약점을 이용하거나 원래 능력에서 과하게 벗어날 수 있습니다. 그래서 새 정책 $q$가 원본 정책 $p$에서 멀어질 때 $D_{KL}(q\\|p)$ 비용을 더합니다. 보상은 이동을 밀고 KL은 이탈에 비용을 붙이므로, 실무에서는 두 신호의 균형을 확인해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "rlhf-kl-anchor-states",
+        "caption": "KL penalty는 정책이 멀리 도망가지 못하게 붙잡습니다",
+        "body_md": "세 상태는 RLHF의 정성적 trade-off를 비교합니다. Shift 3.5와 1.0은 **설명용 fixture**이며 reward 함수와 $\\beta$에서 계산한 측정값이 아닙니다.\n\n**[원래 정책]** 상태의 $p$가 두 이동을 비교할 출발점입니다.\n\n**[보상만 — 멀리 이탈]** 상태의 shift 3.5는 KL 항이 없을 때 멀리 이동할 수 있음을 예시할 뿐, 보상 해킹 정도를 예측하지 않습니다.\n\n**[KL penalty — 곁에 정박]** 상태의 shift 1.0은 $-\\beta D_{KL}(q\\|p)$가 이탈에 비용을 붙이는 역할을 예시합니다. 실제 이동량은 reward, $\\beta$, 최적화에 따라 달라지므로 두 통계를 함께 봐야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 새로운 손실을 읽는 방법"
+      },
+      {
+        "type": "text",
+        "body_md": "앞으로 새로운 손실 함수를 만나면 이름부터 외우지 말고 네 가지 질문을 해 보십시오. 첫째, **정말 확률 분포를 다루나요?** MSE·랭킹·거리/margin 기반 contrastive라면 지도 밖이지만, InfoNCE처럼 유사도를 softmax 분포로 만든다면 CE 갈래로 들어옵니다. 둘째, 기준 분포와 움직이는 분포는 각각 무엇인가요? 정답·양성 쌍·teacher·prior·원본 정책과 예측·student·잠재분포·새 정책의 역할을 적습니다. 셋째, 벌점의 인자 순서는 무엇인가요? $H(p,q)$인지 $D_{KL}(p\\|q)$인지 $D_{KL}(q\\|p)$인지 식 그대로 읽습니다. 넷째, 배포에서 무엇을 평가하나요? Calibration을 쓰려면 confidence, 정답 사건, 평가 모집단을 정의할 수 있어야 합니다.\n\n이 네 질문은 서로 다른 손실을 억지로 하나로 합치기 위한 목록이 아닙니다. 공통 구조를 발견하되, 방향과 적용 범위를 잃지 않기 위한 점검 순서입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "첫째, 모든 손실이 교차 엔트로피라는 뜻은 아닙니다. 회귀의 MSE, 랭킹 손실, 거리·margin 기반 contrastive loss는 다른 가족입니다. 다만 InfoNCE처럼 유사도를 softmax로 정규화하고 양성 쌍을 정답 사건으로 두는 contrastive loss는 교차 엔트로피 구조를 가집니다. 이름이 아니라 식을 확인해야 합니다.\n\n둘째, KL penalty가 크면 항상 좋은 것은 아닙니다. 너무 크면 모델이 원래 상태에서 거의 움직이지 못해 보상을 충분히 배우지 못합니다. 너무 작으면 원래 분포에서 과하게 벗어날 수 있습니다.\n\n셋째, softmax 확률이 손실 계산에 쓰였다고 해서 그 확률이 자동으로 잘 보정된 것은 아닙니다. Calibration은 학습 손실과 별도로 확인해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "6장의 도구들은 공통 언어를 주지만 하나의 보편 손실을 만들지는 않습니다. Softmax는 로짓을 분포로 만들고, 분류 교차 엔트로피는 $H(p,q)$로 정답과 예측을 비교합니다. 증류는 흔히 $D_{KL}(p\\|q)$, VAE·RLHF는 $D_{KL}(q\\|p)$ 방향을 사용하므로 첫 인자의 역할을 반드시 확인해야 합니다. Calibration은 정답 사건과 평가 모집단이 정의된 confidence에 대해 별도로 점검합니다. 새로운 손실을 만나면 먼저 정보이론 지도 안인지 묻고, 안에 있다면 \"어떤 분포를 어느 방향으로 맞추는가\"를 읽으면 됩니다."
+      }
+    ]
+  }
+}

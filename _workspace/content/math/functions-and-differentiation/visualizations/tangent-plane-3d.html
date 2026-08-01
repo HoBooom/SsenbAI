@@ -1,0 +1,281 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>접선에서 접평면으로 — 국소 선형 근사</title><!-- Purpose: 정지와 회전에 동일 SVG 3D 장면을 사용해 곡면의 국소 구조를 판단한다. Data: legacy fixture. Seed: fixed --><style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}.rotation-controls{position:absolute;top:10px;right:14px;z-index:5;display:flex;gap:6px}.rotation-controls button{display:grid;place-items:center;width:34px;height:34px;padding:0;cursor:pointer;background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);font:800 16px/1 var(--viz-font)}.rotation-controls button:hover,.rotation-controls button:focus-visible,.rotation-controls button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}body{position:relative;min-width:0;max-width:960px;margin:0 auto;padding-bottom:12px;overflow-x:hidden}h1{padding-right:88px}.stage{overflow:hidden;padding:4px;background:var(--viz-paper)}.rotation-scene{display:block;width:min(100%,650px);height:auto;margin:0 auto;overflow:hidden}.floor-plane{fill:var(--viz-cream);fill-opacity:.72;stroke:var(--viz-hairline);stroke-width:1}.floor-grid{fill:none;stroke:var(--viz-hairline);stroke-width:.8}.floor-contour{fill:none;stroke:var(--viz-faint);stroke-width:1.15}.surface-cell{fill:var(--viz-primary-soft);fill-opacity:.64;stroke:none}.surface-cell.tangent{fill:var(--viz-cream);fill-opacity:.78}.surface-wire{fill:none;stroke:var(--viz-primary);stroke-width:.75;stroke-opacity:.72}.axis-line{fill:none;stroke:var(--viz-ink);stroke-width:1.55}.axis-tick{fill:none;stroke:var(--viz-muted);stroke-width:1}.guide-line{fill:none;stroke:var(--viz-muted);stroke-width:1.6;stroke-dasharray:5 4}.focus-plane{stroke-width:1.3}.focus-plane.primary{fill:var(--viz-primary);fill-opacity:.27;stroke:var(--viz-primary)}.focus-plane.orange{fill:var(--viz-orange);fill-opacity:.27;stroke:var(--viz-orange)}.slice-plane{stroke-width:1.2}.slice-plane.orange{fill:var(--viz-orange);fill-opacity:.18;stroke:var(--viz-orange)}.slice-plane.primary{fill:var(--viz-primary);fill-opacity:.18;stroke:var(--viz-primary)}.slice-curve,.tangent-line,.section-line{fill:none}.slice-curve{stroke-width:3.2}.slice-curve.orange{stroke:var(--viz-orange)}.slice-curve.primary{stroke:var(--viz-primary)}.tangent-line{stroke:var(--viz-ink);stroke-width:2.8}.section-line{stroke-width:2.8}.x-section{stroke:var(--viz-ink)}.y-section{stroke:var(--viz-orange)}.focus-point{fill:var(--viz-accent);stroke:var(--viz-paper);stroke-width:2}.rotation-scene text{font-family:var(--viz-font);paint-order:stroke;stroke:var(--viz-paper);stroke-width:3px;stroke-linejoin:round}.tick-label{font-size:10px;font-weight:650;fill:var(--viz-muted);stroke-width:2.4px}.axis-label{font-size:13px;font-weight:850;fill:var(--viz-ink)}.focus-label,.sign-label{font-size:12px;font-weight:850;fill:var(--viz-accent)}.x-sign{fill:var(--viz-ink)}.y-sign{fill:var(--viz-orange)}.scene-story{min-height:2.6em;margin:8px 4px 0;text-align:center;color:var(--viz-muted);font-size:13px;line-height:1.35}.note{margin:8px 0 0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:420px){body{padding:10px 10px 14px}h1{font-size:15px;line-height:1.25;padding-right:80px;word-break:keep-all;overflow-wrap:normal}.rotation-controls{top:8px;right:10px;gap:5px}.rotation-controls button{width:32px;height:32px}.steps{gap:5px}.steps button{font-size:11px;padding:6px 8px}.stage{padding:2px}.tick-label{font-size:17px}.axis-label{font-size:19px}.focus-label,.sign-label{font-size:17px}.scene-story{font-size:11.5px}}@media(prefers-reduced-motion:reduce){.rotation-controls button{transition:none}}</style></head><body><p class="kicker">함수와 미분</p><h1>접선에서 접평면으로 — 국소 선형 근사</h1><div class="rotation-controls" role="group" aria-label="3차원 보기 회전 제어"><button id="rotation-play" type="button" aria-controls="rotation-stage" aria-pressed="false" aria-label="3D 회전 재생" title="3D 회전 재생">▶</button><button id="rotation-reset" type="button" aria-controls="rotation-stage" aria-label="3D 원래 보기" title="3D 원래 보기">↻</button></div><span id="rotation-status" class="sr-only" aria-live="polite">선택한 상태의 원래 보기입니다.</span><div class="steps" role="group" aria-label="그림 상태"><button type="button" data-s="full" data-alt="굽은 곡면 전체와 접점 P의 높이 기준" data-story="굽은 곡면 전체와 접점 P의 높이 기준" aria-label="전체 뷰 상태 보기: 굽은 곡면 전체와 접점 P의 높이 기준" aria-pressed="true">전체 뷰</button><button type="button" data-s="zoom" data-alt="같은 카메라 방향에서 국소 축으로 확대해 접점 주변 곡면과 접평면을 겹쳐 비교" data-story="같은 카메라 방향에서 국소 축으로 확대해 접점 주변 곡면과 접평면을 겹쳐 비교" aria-label="확대 상태 보기: 같은 카메라 방향에서 국소 축으로 확대해 접점 주변 곡면과 접평면을 겹쳐 비교" aria-pressed="false">확대</button></div><div class="stage"><svg id="rotation-stage" class="rotation-scene" role="img" aria-label="굽은 곡면 전체와 접점 P의 높이 기준" focusable="false" viewBox="0 0 740 500" data-running="false"><g id="layer-floor"></g><g id="layer-surface"></g><g id="layer-mesh"></g><g id="layer-focus"></g><g id="layer-axes"></g><g id="layer-labels"></g></svg></div><p id="scene-story" class="scene-story">굽은 곡면 전체와 접점 P의 높이 기준</p><p class="note">같은 카메라 방향에서 전체 범위와 접점 주변 확대 창을 비교합니다. 접평면은 파란색입니다.</p><script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "x": 0.6,
+    "y": 0.4
+  },
+  "claims": [
+    {
+      "id": "touch-point",
+      "shown_as": "접점의 곡면 높이",
+      "js": "VIZMATH.tangentSurface(x,y)",
+      "ref": "sin(Rational(6,5)*x)*cos(Rational(6,5)*y)",
+      "value": 0.5848708561971804,
+      "tol": 1e-08,
+      "in_asset": false
+    }
+  ]
+}</script><script id="viz-math-js">var VIZMATH=(function(){
+function affine(a,x,b){return a*x+b;}
+function mul(a,b){return a*b;}
+function derivativeSquare(x){return 2*x;}
+function secantSquare(x,h){return ((x+h)*(x+h)-x*x)/h;}
+function softmax(z,i){var e=z.map(Math.exp),s=e.reduce(function(a,b){return a+b},0);return e[i]/s;}
+function gradientBowl(x,y){return [2*x,2*y];}
+function quadBowl(ax,x,ay,y){return ax*x*x+ay*y*y;}
+function networkScore(x1,x2){return 4*x2-4*Math.abs(x1)+0.4;}
+function tangentSurface(x,y){return Math.sin(1.2*x)*Math.cos(1.2*y);}
+function slope3(w1,w2,w3){var t=[0,0,0];for(var i=0;i<3;i++)for(var j=0;j<3;j++)t[j]+=w3[i]*w2[i][j];return t[0]*w1[0]+t[1]*w1[1]+t[2]*w1[2];}
+function backpropW1(x,w2){return x*w2;}
+function rowsCols(m,n){return [m,n];}
+return {affine:affine,mul:mul,derivativeSquare:derivativeSquare,secantSquare:secantSquare,
+softmax:softmax,gradientBowl:gradientBowl,quadBowl:quadBowl,slope3:slope3,
+networkScore:networkScore,tangentSurface:tangentSurface,
+backpropW1:backpropW1,rowsCols:rowsCols};})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script><script>(function(){
+  'use strict';
+  var NS='http://www.w3.org/2000/svg';
+  var VIZ_ID="tangent-plane-3d";
+  var START_AZIMUTH=-48*Math.PI/180;
+  var ELEVATION=24*Math.PI/180;
+  var TURN_MS=20000;
+  var scene=document.getElementById('rotation-stage');
+  var play=document.getElementById('rotation-play');
+  var resetButton=document.getElementById('rotation-reset');
+  var status=document.getElementById('rotation-status');
+  var story=document.getElementById('scene-story');
+  var stateButtons=document.querySelectorAll('.steps button[data-s]');
+  var layers={floor:document.getElementById('layer-floor'),surface:document.getElementById('layer-surface'),
+              mesh:document.getElementById('layer-mesh'),focus:document.getElementById('layer-focus'),
+              axes:document.getElementById('layer-axes'),labels:document.getElementById('layer-labels')};
+  var objects=[],surfaceCells=[],stateSceneAnchor=null,raf=0,running=false,lastTimestamp=null,elapsed=0;
+  var currentAzimuth=START_AZIMUTH,currentState='';
+
+  function svgNode(tag,attrs,parent){
+    var n=document.createElementNS(NS,tag); Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});
+    (parent||scene).appendChild(n); return n;
+  }
+  function clearLayers(){Object.keys(layers).forEach(function(k){layers[k].replaceChildren();});objects=[];surfaceCells=[];}
+  function path(points,cls,layer){
+    var n=svgNode('path',{'class':cls,'vector-effect':'non-scaling-stroke'},layers[layer]);
+    var o={kind:'path',node:n,points:points};objects.push(o);return o;
+  }
+  function polygon(points,cls,layer,isSurface){
+    var n=svgNode('polygon',{'class':cls,'vector-effect':'non-scaling-stroke'},layers[layer]);
+    var o={kind:'polygon',node:n,points:points};objects.push(o);if(isSurface)surfaceCells.push(o);return o;
+  }
+  function point(p,cls,r,layer){
+    var n=svgNode('circle',{'class':cls,r:r,'vector-effect':'non-scaling-stroke'},layers[layer]);
+    var o={kind:'point',node:n,point:p};objects.push(o);return o;
+  }
+  function textAt(p,label,cls,dx,dy){
+    var n=svgNode('text',{'class':cls,dx:dx||0,dy:dy||0},layers.labels);n.textContent=label;
+    var o={kind:'text',node:n,point:p};objects.push(o);return o;
+  }
+  function curve(fn,from,to,count,cls,layer){
+    var pts=[];for(var i=0;i<count;i++){var t=from+(to-from)*i/(count-1);pts.push(fn(t));}
+    return path(pts,cls,layer);
+  }
+  function activeButton(){return document.querySelector('.steps button[data-s][aria-pressed="true"]');}
+  function activeState(){var b=activeButton();return b?b.dataset.s:stateButtons[0].dataset.s;}
+  function config(state){
+    if(VIZ_ID==='tangent-plane-3d'){
+      return state==='zoom' ? {xr:[.35,.85],yr:[.15,.65],zr:[.2,.95],kind:'tangent',n:23}
+                            : {xr:[-2,2],yr:[-2,2],zr:[-1.5,1.5],kind:'tangent',n:25};
+    }
+    if(VIZ_ID==='partial-slice-3d') return {xr:[-2,2],yr:[-2,2],zr:[0,8],kind:'partial',n:25};
+    if(VIZ_ID==='derivative-zero-minimum') return {xr:[-2,2],yr:[-2,2],zr:[0,4],kind:'minimum',n:25};
+    return {xr:[-2,2],yr:[-2,2],zr:[-8,8],kind:'hessian',n:25};
+  }
+  function surfaceZ(c,state,x,y){
+    if(c.kind==='tangent') return Math.sin(1.2*x)*Math.cos(1.2*y);
+    if(c.kind==='partial') return x*x+y*y;
+    if(c.kind==='minimum') return .6*x*x+.4*y*y;
+    if(state==='bowl') return x*x+y*y;
+    if(state==='dome') return -(x*x+y*y);
+    return x*x-y*y;
+  }
+  function normal(value,range){return 2*(value-range[0])/(range[1]-range[0])-1;}
+  function projector(c,azimuth){
+    var ca=Math.cos(azimuth),sa=Math.sin(azimuth),ce=Math.cos(ELEVATION),se=Math.sin(ELEVATION);
+    return function(p){
+      var x=normal(p[0],c.xr),y=normal(p[1],c.yr),z=.80*normal(p[2],c.zr);
+      var horizontal=ca*x-sa*y,depth=sa*x+ca*y;
+      var vertical=-se*depth+ce*z,cameraDepth=ce*depth+se*z;
+      var perspective=1/(1+.13*cameraDepth);
+      return [370+202*horizontal*perspective,242-166*vertical*perspective,cameraDepth];
+    };
+  }
+  function pathData(points,project){return points.map(function(p,i){var q=project(p);return(i?'L':'M')+q[0].toFixed(2)+' '+q[1].toFixed(2);}).join(' ');}
+  function pointData(points,project){return points.map(function(p){var q=project(p);return q[0].toFixed(2)+','+q[1].toFixed(2);}).join(' ');}
+  function ticks(range){
+    var span=range[1]-range[0],step=span<=1?.2:(span<=4?1:(span<=8?2:4)),out=[];
+    var first=Math.ceil(range[0]/step)*step;for(var v=first;v<=range[1]+1e-9;v+=step)out.push(Number(v.toFixed(8)));return out;
+  }
+  function addAxes(c){
+    var z=c.zr[0],xt=ticks(c.xr),yt=ticks(c.yr),zt=ticks(c.zr),dx=.035*(c.xr[1]-c.xr[0]),dy=.035*(c.yr[1]-c.yr[0]);
+    var floor=[[c.xr[0],c.yr[0],z],[c.xr[1],c.yr[0],z],[c.xr[1],c.yr[1],z],[c.xr[0],c.yr[1],z]];
+    polygon(floor,'floor-plane','floor',false);
+    xt.forEach(function(x){path([[x,c.yr[0],z],[x,c.yr[1],z]],'floor-grid','floor');});
+    yt.forEach(function(y){path([[c.xr[0],y,z],[c.xr[1],y,z]],'floor-grid','floor');});
+    path([[c.xr[0],c.yr[0],z],[c.xr[1],c.yr[0],z]],'axis-line','axes');
+    path([[c.xr[0],c.yr[0],z],[c.xr[0],c.yr[1],z]],'axis-line','axes');
+    path([[c.xr[0],c.yr[0],z],[c.xr[0],c.yr[0],c.zr[1]]],'axis-line','axes');
+    xt.forEach(function(x,i){path([[x,c.yr[0]-dy,z],[x,c.yr[0]+dy,z]],'axis-tick','axes');if(i)textAt([x,c.yr[0]-2*dy,z],String(x),'tick-label',0,14);});
+    yt.forEach(function(y,i){path([[c.xr[0]-dx,y,z],[c.xr[0]+dx,y,z]],'axis-tick','axes');if(i)textAt([c.xr[0]-2*dx,y,z],String(y),'tick-label',-4,4);});
+    zt.forEach(function(v){path([[c.xr[0]-dx,c.yr[0],v],[c.xr[0]+dx,c.yr[0],v]],'axis-tick','axes');textAt([c.xr[0]-2*dx,c.yr[0],v],String(v),'tick-label',-6,4);});
+    textAt([c.xr[1],c.yr[0],z],'x','axis-label',9,5);textAt([c.xr[0],c.yr[1],z],'y','axis-label',7,-8);
+    textAt([c.xr[0],c.yr[0],c.zr[1]],'f(x,y)','axis-label',8,-8);
+  }
+  function addContours(c,state){
+    var z=c.zr[0],levels=[];
+    if(c.kind==='partial')levels=[1,2,3,4,6];
+    else if(c.kind==='minimum')levels=[.5,1,2,3];
+    else if(c.kind==='hessian'&&state!=='saddle')levels=[1,2,4,6];
+    levels.forEach(function(level){
+      var pts=[];for(var i=0;i<=96;i++){var a=2*Math.PI*i/96,rx,ry;
+        if(c.kind==='minimum'){rx=Math.sqrt(level/.6);ry=Math.sqrt(level/.4);}else{rx=Math.sqrt(level);ry=Math.sqrt(level);}
+        var x=rx*Math.cos(a),y=ry*Math.sin(a);if(x>=c.xr[0]&&x<=c.xr[1]&&y>=c.yr[0]&&y<=c.yr[1])pts.push([x,y,z]);
+      }if(pts.length>2)path(pts,'floor-contour','floor');
+    });
+  }
+  function addSurface(c,state){
+    var n=c.n,xs=[],ys=[],i,j;for(i=0;i<n;i++){xs.push(c.xr[0]+(c.xr[1]-c.xr[0])*i/(n-1));ys.push(c.yr[0]+(c.yr[1]-c.yr[0])*i/(n-1));}
+    for(j=0;j<n-1;j++)for(i=0;i<n-1;i++){
+      polygon([[xs[i],ys[j],surfaceZ(c,state,xs[i],ys[j])],[xs[i+1],ys[j],surfaceZ(c,state,xs[i+1],ys[j])],
+               [xs[i+1],ys[j+1],surfaceZ(c,state,xs[i+1],ys[j+1])],[xs[i],ys[j+1],surfaceZ(c,state,xs[i],ys[j+1])]],
+              c.kind==='tangent'?'surface-cell tangent':'surface-cell','surface',true);
+    }
+    for(j=0;j<n;j+=3)path(xs.map(function(x){return[x,ys[j],surfaceZ(c,state,x,ys[j])];}),'surface-wire','mesh');
+    for(i=0;i<n;i+=3)path(ys.map(function(y){return[xs[i],y,surfaceZ(c,state,xs[i],y)];}),'surface-wire','mesh');
+  }
+  function addHighlights(c,state){
+    if(c.kind==='tangent'){
+      var x=.6,y=.4,z=surfaceZ(c,state,x,y),fx=1.2*Math.cos(1.2*x)*Math.cos(1.2*y),fy=-1.2*Math.sin(1.2*x)*Math.sin(1.2*y),d=state==='zoom'?.25:.55;
+      function tp(a,b){return[a,b,z+fx*(a-x)+fy*(b-y)];}
+      polygon([tp(x-d,y-d),tp(x+d,y-d),tp(x+d,y+d),tp(x-d,y+d)],'focus-plane primary','focus',false);
+      path([[x,y,c.zr[0]],[x,y,z]],'guide-line','focus');point([x,y,z],'focus-point',5.5,'focus');
+      textAt([x,y,z],'접점 P','focus-label',9,-10);
+    }else if(c.kind==='partial'){
+      var px=1.5,py=1,pz=3.25;
+      if(state==='x-slice'){
+        polygon([[c.xr[0],py,c.zr[0]],[c.xr[1],py,c.zr[0]],[c.xr[1],py,c.zr[1]],[c.xr[0],py,c.zr[1]]],'slice-plane orange','focus',false);
+        curve(function(t){return[t,py,t*t+1];},-2,2,101,'slice-curve orange','focus');
+        path([[.95,py,pz+3*(.95-px)],[2,py,pz+3*(2-px)]],'tangent-line','focus');
+      }else{
+        polygon([[px,c.yr[0],c.zr[0]],[px,c.yr[1],c.zr[0]],[px,c.yr[1],c.zr[1]],[px,c.yr[0],c.zr[1]]],'slice-plane primary','focus',false);
+        curve(function(t){return[px,t,px*px+t*t];},-2,2,101,'slice-curve primary','focus');
+        path([[px,.45,pz+2*(.45-py)],[px,1.55,pz+2*(1.55-py)]],'tangent-line','focus');
+      }
+      path([[px,py,0],[px,py,pz]],'guide-line','focus');point([px,py,pz],'focus-point',5.5,'focus');textAt([px,py,pz],'P','focus-label',8,-10);
+    }else if(c.kind==='minimum'){
+      if(state==='slope'){
+        var mx=1.1,my=.8,mz=.982,d=.48;function mp(a,b){return[a,b,mz+1.32*(a-mx)+.64*(b-my)];}
+        polygon([mp(mx-d,my-d),mp(mx+d,my-d),mp(mx+d,my+d),mp(mx-d,my+d)],'focus-plane orange','focus',false);
+        path([[mx,my,0],[mx,my,mz]],'guide-line','focus');point([mx,my,mz],'focus-point',5.5,'focus');textAt([mx,my,mz],'기울기 ≠ 0','focus-label',8,-10);
+      }else{
+        polygon([[-.6,-.6,0],[.6,-.6,0],[.6,.6,0],[-.6,.6,0]],'focus-plane primary','focus',false);
+        point([0,0,0],'focus-point',6,'focus');textAt([0,0,0],'기울기 = 0','focus-label',9,-11);
+      }
+    }else{
+      curve(function(t){return[t,0,state==='dome'?-t*t:t*t];},-2,2,101,'section-line x-section','focus');
+      curve(function(t){return[0,t,state==='bowl'?t*t:-t*t];},-2,2,101,'section-line y-section','focus');
+      point([0,0,0],'focus-point',5.5,'focus');
+      var sx=state==='dome'?'λx < 0':'λx > 0',sy=state==='bowl'?'λy > 0':'λy < 0';
+      textAt([1.35,0,surfaceZ(c,state,1.35,0)],sx,'sign-label x-sign',8,-8);
+      textAt([0,1.35,surfaceZ(c,state,0,1.35)],sy,'sign-label y-sign',8,-8);
+    }
+  }
+  function buildState(state){
+    clearLayers();currentState=state;var c=config(state);addAxes(c);addContours(c,state);addSurface(c,state);addHighlights(c,state);stateSceneAnchor=surfaceCells[0].node;
+    scene.setAttribute('aria-label',activeButton().getAttribute('data-alt'));
+    story.textContent=activeButton().getAttribute('data-story');projectScene(START_AZIMUTH);
+  }
+  function projectScene(azimuth){
+    var c=config(currentState),project=projector(c,azimuth);
+    surfaceCells.forEach(function(o){o.depth=o.points.reduce(function(sum,p){return sum+project(p)[2];},0)/o.points.length;});
+    surfaceCells.sort(function(a,b){return b.depth-a.depth;}).forEach(function(o){layers.surface.appendChild(o.node);});
+    objects.forEach(function(o){
+      if(o.kind==='path')o.node.setAttribute('d',pathData(o.points,project));
+      else if(o.kind==='polygon')o.node.setAttribute('points',pointData(o.points,project));
+      else{var q=project(o.point);o.node.setAttribute(o.kind==='point'?'cx':'x',q[0].toFixed(2));o.node.setAttribute(o.kind==='point'?'cy':'y',q[1].toFixed(2));}
+    });
+    currentAzimuth=azimuth;scene.setAttribute('data-azimuth',azimuth.toFixed(8));scene.setAttribute('data-state',currentState);
+  }
+  function setRunning(value,message){
+    running=value;scene.setAttribute('data-running',value?'true':'false');play.setAttribute('aria-pressed',value?'true':'false');
+    play.textContent=value?'Ⅱ':'▶';play.setAttribute('aria-label',value?'3D 회전 일시정지':'3D 회전 재생');
+    play.setAttribute('title',value?'3D 회전 일시정지':'3D 회전 재생');if(message)status.textContent=message;
+  }
+  function pause(message){if(raf)cancelAnimationFrame(raf);raf=0;lastTimestamp=null;setRunning(false,message);}
+  function reset(message){pause(message||'원래 보기로 돌아왔습니다.');elapsed=0;projectScene(START_AZIMUTH);}
+  function frame(timestamp){
+    if(!running)return;if(lastTimestamp===null)lastTimestamp=timestamp;else elapsed+=timestamp-lastTimestamp;lastTimestamp=timestamp;
+    var progress=Math.min(elapsed/TURN_MS,1);projectScene(START_AZIMUTH+2*Math.PI*progress);
+    if(progress<1)raf=requestAnimationFrame(frame);else{elapsed=0;lastTimestamp=null;projectScene(START_AZIMUTH);setRunning(false,'한 바퀴 회전이 끝나 원래 보기에서 정지했습니다.');raf=0;}
+  }
+  play.addEventListener('click',function(){
+    if(running){pause('현재 각도에서 일시정지했습니다.');return;}
+    setRunning(true,'현재 각도에서 회전을 이어갑니다.');raf=requestAnimationFrame(frame);
+  });
+  resetButton.addEventListener('click',function(){reset('원래 보기로 돌아왔습니다.');});
+  stateButtons.forEach(function(button){button.addEventListener('click',function(){
+    stateButtons.forEach(function(other){other.setAttribute('aria-pressed',other===button?'true':'false');});
+    pause('선택한 상태의 원래 보기입니다.');elapsed=0;buildState(button.dataset.s);
+  });});
+  window.addEventListener('pagehide',function(){pause('');});
+  buildState(activeState());setRunning(false,'선택한 상태의 원래 보기입니다.');
+  window.__VIZ_ROTATION_TEST__={scene:scene,play:play,reset:resetButton,getState:function(){return{state:currentState,azimuth:currentAzimuth,running:running,elapsed:elapsed,sameSceneNode:stateSceneAnchor===surfaceCells[0].node,nodeCount:objects.length};}};
+})();</script></body></html>

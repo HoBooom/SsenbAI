@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>다섯 근거가 하나의 배포 판단으로</title><style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}.frame{display:none}.frame.on{display:block}body{overflow:hidden}.stage{padding:8px}</style></head><body><p class="kicker">11장 · 일반화</p><h1>다섯 근거가 하나의 배포 판단으로</h1><div class="stage"><div class="frame on" data-s="board"><svg viewBox="0 0 640 300" role="img" aria-label="다섯 근거가 순차가 아니라 배포 판단으로 모이는 보드"><rect x="20" y="35" width="180" height="64" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="110" y="73" text-anchor="middle" font-size="15" font-weight="800" fill="var(--viz-ink)" data-en="validation curve">검증 곡선</text><rect x="220" y="35" width="180" height="64" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="310" y="73" text-anchor="middle" font-size="15" font-weight="800" fill="var(--viz-ink)" data-en="bias or variance">편향·분산</text><rect x="420" y="35" width="180" height="64" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="510" y="73" text-anchor="middle" font-size="15" font-weight="800" fill="var(--viz-ink)" data-en="reg / norm">장치 목적</text><rect x="120" y="135" width="180" height="64" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="210" y="173" text-anchor="middle" font-size="15" font-weight="800" fill="var(--viz-ink)" data-en="task-specific quality">과제별 품질</text><rect x="320" y="135" width="180" height="64" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="410" y="173" text-anchor="middle" font-size="15" font-weight="800" fill="var(--viz-ink)" data-en="scale &amp; budget">규모·예산</text><rect x="230" y="235" width="180" height="48" rx="3" fill="var(--viz-accent-soft)" stroke="var(--viz-accent)" stroke-width="2"/><text x="320" y="266" text-anchor="middle" font-size="17" font-weight="800" fill="var(--viz-accent)" data-en="deploy decision">배포 판단(deploy?)</text><path d="M110 99 L320 235" fill="none" stroke="var(--viz-faint)" stroke-width="2"/><path d="M310 99 L320 235" fill="none" stroke="var(--viz-faint)" stroke-width="2"/><path d="M510 99 L320 235" fill="none" stroke="var(--viz-faint)" stroke-width="2"/><path d="M210 199 L320 235" fill="none" stroke="var(--viz-faint)" stroke-width="2"/><path d="M410 199 L320 235" fill="none" stroke="var(--viz-faint)" stroke-width="2"/></svg></div></div><p class="note">검증 곡선은 다른 근거의 바탕이지만 나머지 카드 사이에는 고정 순서가 없습니다. 과제별 품질은 해당 서비스에만 적용합니다.</p><script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script></body></html>

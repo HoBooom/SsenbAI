@@ -1,0 +1,218 @@
+{
+  "id": "mle-and-map",
+  "title": "MLE와 MAP — 데이터에 가장 잘 맞는 답 고르기",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Goodfellow2016-deep-learning",
+      "Krogh1992-weight-decay",
+      "Deisenroth2020-mml"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — MLE는 관찰한 데이터가 가장 그럴듯해지는 파라미터를 고르는 방법이고, 로그와 음수 부호를 거치면 그대로 cross-entropy 손실이 됩니다. 여기에 0 중심 가우시안 prior를 두면 손실에 L2 벌점을 더한 MAP 목적함수로 읽을 수 있습니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 데이터를 보면 우리는 \"어떤 설명이 가장 그럴듯한가?\"를 묻습니다. 동전을 10번 던져 앞면이 7번 나왔다면 앞면 확률을 0.7쯤으로 보는 직관이 있습니다. MLE는 이 직관에 붙은 공식 이름입니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 분류 모델을 cross-entropy로 학습하는 일은 정답 라벨이 나올 확률을 크게 만드는 MLE와 같습니다. 손실에 L2 벌점을 직접 더하면 \"가중치는 너무 크지 않을 것\"이라는 prior를 넣은 MAP으로 해석할 수 있습니다. 다만 optimizer가 별도로 적용하는 모든 weight decay가 이 L2 벌점과 같은 것은 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 데이터가 파라미터를 가리키게 합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "확률모델에는 보통 우리가 모르는 숫자가 들어 있습니다. 이 숫자를 **파라미터(parameter)**라고 부릅니다. 동전 예시에서는 앞면이 나올 확률 $\\theta$가 파라미터입니다. $\\theta=0.5$이면 공정한 동전이고, $\\theta=0.8$이면 앞면이 더 자주 나오는 동전입니다.\n\n문제는 $\\theta$를 직접 볼 수 없다는 점입니다. 우리가 보는 것은 던진 결과뿐입니다. 동전을 10번 던졌더니 앞면이 7번, 뒷면이 3번 나왔다고 하겠습니다. 그러면 어떤 $\\theta$가 이 데이터를 가장 잘 설명할까요? $\\theta=0.1$이라면 앞면이 7번이나 나오는 일은 매우 드뭅니다. $\\theta=0.7$이라면 그런 데이터가 훨씬 자연스럽습니다. 그래서 우리는 관찰된 데이터가 나올 가능성을 가장 크게 만드는 $\\theta$를 고릅니다. 이것이 **MLE**입니다.\n\n여기서 주의할 단어가 **가능도(likelihood)**입니다. 확률은 보통 파라미터를 고정하고 데이터가 나올 확률을 말합니다. 가능도는 관찰된 데이터를 고정하고, 파라미터 값을 바꿔 가며 \"이 파라미터라면 지금 데이터가 얼마나 그럴듯한가?\"를 보는 함수입니다. 같은 계산식을 쓰지만 바라보는 방향이 다릅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "mle-map-peak-states",
+        "caption": "봉우리의 위치가 곧 추정값입니다",
+        "body_md": "가로축은 앞면 확률 $\\theta$, 세로축은 \"그 $\\theta$라면 7앞·3뒤 데이터가 얼마나 그럴듯한가\"입니다.\n\n**[Likelihood]** 상태의 파란 곡선 $L(\\theta)=\\theta^7(1-\\theta)^3$은 $\\theta=0.70$에서 봉우리가 가장 높습니다 — 데이터만 보고 고른 답(MLE)이 관찰 비율 $7/10$과 일치하는 것입니다.\n\n**[Posterior]** 버튼을 누르면 여기에 \"동전은 아마 공정할 것\"이라는 $\\mathrm{Beta}(2,2)$ 사전 믿음을 곱한 곡선이 나타나고, 봉우리가 $0.667$로 $0.5$ 쪽으로 살짝 당겨집니다(회색 점선이 비교용 원래 likelihood, MLE 0.70 표시).\n\nMLE와 MAP은 \"평균을 고르는 문제\"가 아니라 이렇게 **목적함수 곡선의 봉우리 위치를 고르는 문제**입니다. 왜 봉우리가 당겨지는지는 아래에서 하나씩 풀어 갑니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### MLE 공식은 \"관찰 전체의 확률을 최대화\"입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "관찰 데이터가 $x_1, x_2, \\dots, x_n$이고 파라미터가 $\\theta$라고 하겠습니다. 각 데이터가 서로 독립이라고 가정하면 전체 데이터가 함께 나올 확률은 각 관찰의 확률을 곱한 값입니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\hat{\\theta}_{\\mathrm{MLE}} = \\arg\\max_{\\theta}\\prod_{i=1}^{n}p(x_i \\mid \\theta)",
+        "note": "관찰 데이터 전체가 나올 확률(likelihood)을 가장 크게 만드는 $\\theta$를 고른다",
+        "plain": "이 데이터가 나오게 했을 법한, 가장 그럴듯한 파라미터를 고르는 것",
+        "vars": [
+          {
+            "sym": "\\hat{\\theta}_{\\mathrm{MLE}}",
+            "meaning": "MLE로 고른 파라미터 추정값"
+          },
+          {
+            "sym": "\\arg\\max_{\\theta}",
+            "meaning": "최댓값 자체가 아니라 \"최댓값을 만드는 $\\theta$\"를 찾으라는 뜻"
+          },
+          {
+            "sym": "p(x_i \\mid \\theta)",
+            "meaning": "$\\theta$가 주어졌을 때 $i$번째 관찰 $x_i$가 나올 확률"
+          },
+          {
+            "sym": "\\prod_i",
+            "meaning": "관찰이 독립이므로 확률을 모두 곱하라는 뜻"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "동전 예시에서는 앞면이 $K=7$번, 전체 던짐이 $N=10$번입니다. 앞면 확률이 $\\theta$이면, 앞면 7번과 뒷면 3번의 가능도는 상수항을 빼고 보면 $\\theta^7(1-\\theta)^3$ 모양입니다. 이 곡선은 $\\theta=0.7$에서 가장 높습니다. 그래서 MLE는 관찰 비율 $K/N=0.7$과 일치합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — MLE는 \"이 데이터가 나오게 했을 법한 가장 그럴듯한 파라미터\"를 likelihood의 봉우리로 고르는 방법입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 로그를 씌우면 딥러닝 손실이 보입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "실무에서는 가능도 곱을 그대로 계산하지 않습니다. 확률은 0과 1 사이이므로 많은 항을 곱하면 값이 너무 작아져 컴퓨터가 0처럼 다룰 수 있습니다. 이를 수치적 언더플로(underflow)라고 합니다. 그래서 로그를 씁니다. 로그는 곱을 합으로 바꿉니다.\n\n$$\n\\log\\prod_{i=1}^{n}p(x_i \\mid \\theta) = \\sum_{i=1}^{n}\\log p(x_i \\mid \\theta)\n$$\n\n로그는 증가함수입니다. 따라서 원래 가능도가 가장 큰 $\\theta$와 로그 가능도가 가장 큰 $\\theta$는 같습니다. 답은 바뀌지 않고 계산만 안정해집니다. 그런데 딥러닝에서는 보통 무언가를 최대화하기보다 손실을 최소화합니다. 그래서 로그 가능도에 음수 부호를 붙입니다.\n\n$$\n\\mathcal{L}(\\theta) = -\\sum_{i=1}^{n}\\log p_\\theta(y_i \\mid x_i)\n$$\n\n여기서 $x_i$는 입력, $y_i$는 정답 라벨입니다. $p_\\theta(y_i \\mid x_i)$는 모델이 입력 $x_i$에 대해 정답 $y_i$에 준 확률입니다. 이 음의 로그 가능도는 분류 문제에서 쓰는 cross-entropy 손실과 같은 형태입니다. 즉 cross-entropy를 줄이는 학습은 정답 라벨 데이터의 likelihood를 키우는 MLE입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "log-likelihood-transform-states",
+        "caption": "곱 → 로그 합 → 음수 손실, 세 단계",
+        "body_md": "\"왜 로그와 마이너스가 갑자기 나오나\"를 세 상태로 나눠 그렸습니다.\n\n**[확률 곱 → 0]**에서는 확률 $0.9$를 $n$번 곱한 값 $0.9^n$이 $n$이 커질수록 급격히 0으로 붕괴합니다 — $0.9^{100} \\approx 0.000027$이라, 항이 수천 개면 컴퓨터가 0으로 취급해 버리는 언더플로 위험이 생깁니다.\n\n**[로그 → 합]**에서는 로그를 씌운 $n \\times \\log 0.9$가 직선으로 완만하게 내려갑니다. $n=100$이어도 $-10.5$라는 다루기 쉬운 크기이고, 로그는 증가함수라 봉우리 위치($\\arg\\max$)는 그대로입니다.\n\n**[음수 → 손실]**에서는 동전 데이터(7앞·3뒤)의 로그 가능도 곡선(파랑, 봉우리)과 거기에 음수를 붙인 곡선(검정, 골짜기)이 위아래 거울처럼 마주 봅니다 — 최대화 문제가 최소화 문제로 뒤집혔지만 두 곡선의 답은 똑같이 $\\theta = 0.7$입니다.\n\n이 검은 골짜기 곡선이 바로 딥러닝이 매일 내리막을 찾는 손실(negative log-likelihood = cross-entropy)입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### MAP은 데이터와 사전 믿음을 함께 봅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "MLE는 데이터만 봅니다. 하지만 때로는 데이터를 보기 전부터 합리적인 믿음이 있습니다. 동전은 대체로 공정할 것이라는 믿음, 신경망 가중치는 너무 큰 값보다 0 근처의 작은 값일 가능성이 높다는 믿음이 그렇습니다. 이런 믿음을 **사전분포(prior)**라고 합니다.\n\nMAP은 likelihood에 prior를 곱한 posterior, 즉 사후분포를 최대화합니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\hat{\\theta}_{\\mathrm{MAP}} = \\arg\\max_{\\theta}\\,p(\\theta)\\prod_{i=1}^{n}p(x_i \\mid \\theta)",
+        "note": "likelihood에 사전분포 $p(\\theta)$를 곱해 함께 최대화 — prior가 상수면 MLE와 같아진다",
+        "plain": "데이터에 더해, 미리 갖고 있던 믿음까지 반영해 값을 고르는 것",
+        "vars": [
+          {
+            "sym": "p(\\theta)",
+            "meaning": "데이터를 보기 전 $\\theta$에 대한 믿음(prior)"
+          },
+          {
+            "sym": "\\hat{\\theta}_{\\mathrm{MAP}}",
+            "meaning": "posterior의 봉우리로 고른 추정값"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "$p(\\theta)$는 데이터를 보기 전 $\\theta$에 대해 갖고 있던 믿음입니다. 동전 예시에서 \"공정한 동전에 가까울 것이다\"라는 믿음을 넣으면, 앞면 7번이라는 데이터가 $\\theta=0.7$을 가리켜도 최종 답은 조금 0.5 쪽으로 당겨질 수 있습니다. 앞 그림처럼 $\\mathrm{Beta}(2,2)$ prior를 쓰면 MAP은 약 0.667이 됩니다. 데이터가 적을수록 prior의 영향이 크고, 데이터가 많아질수록 likelihood가 강해져 prior의 영향은 작아집니다.\n\n비유를 하나만 쓰겠습니다. MLE는 시험 답안지만 보고 학생 실력을 판단하는 방식이고, MAP은 평소 성적이라는 배경 정보까지 함께 보는 방식입니다. 답안지가 데이터, 평소 성적이 prior에 대응합니다. 단, 최종 판단은 여전히 데이터와 prior를 수학적으로 결합한 posterior입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드에서는 격자 위에서 봉우리를 찾을 수 있습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "아래 코드는 $\\theta$ 후보를 촘촘한 격자로 만들고, 각 후보에서 로그 가능도와 로그 prior를 계산한 뒤 봉우리 위치를 찾습니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\nN, K = 10, 7\nalpha, beta = 2.0, 2.0\n\ntheta = np.linspace(1e-4, 1 - 1e-4, 1000)\n\nlog_like = K * np.log(theta) + (N - K) * np.log(1 - theta)\nlog_prior = (alpha - 1) * np.log(theta) + (beta - 1) * np.log(1 - theta)\n\nmle = theta[np.argmax(log_like)]\nmap_est = theta[np.argmax(log_like + log_prior)]\n\nprint(f\"MLE = {mle:.3f}\")\nprint(f\"MAP = {map_est:.3f}\")",
+        "explanation_md": "수학에서는 likelihood와 prior를 곱하지만, 로그를 씌운 코드에서는 `log_like + log_prior`처럼 더합니다. 곱이 로그 세계에서 합으로 바뀌기 때문입니다 — 수식의 $\\prod$가 코드에서 `+`가 되는 대표적인 표기 차이입니다. `np.argmax`는 배열에서 가장 큰 값의 위치를 찾습니다. 이 위치가 곡선의 봉우리이고, 곧 추정값입니다. 데이터만 본 MLE는 $0.700$, $\\mathrm{Beta}(2,2)$ prior까지 반영한 MAP은 $0.5$ 쪽으로 당겨진 $0.667$입니다.",
+        "static_output": "MLE = 0.700\nMAP = 0.667"
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 딥러닝에서 MLE와 MAP은 매일 만납니다"
+      },
+      {
+        "type": "text",
+        "body_md": "분류 모델의 마지막 출력이 softmax 확률이라고 합시다. 정답이 고양이인 이미지에서 모델이 고양이에 확률 0.2를 주면 손실이 큽니다. 0.95를 주면 손실이 작습니다. cross-entropy는 정답 라벨에 높은 확률을 주도록 모델을 밀어 갑니다. 이것은 관찰된 라벨 데이터가 나올 likelihood를 크게 만드는 MLE입니다.\n\n0을 중심으로 한 가우시안 prior를 가중치에 두고 음의 로그를 취하면, 상수는 제외하고 다음과 같은 L2 벌점이 남습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\mathcal{L}_{\\mathrm{MAP}}(w)=\\mathcal{L}_{\\mathrm{data}}(w)+\\lambda\\lVert w\\rVert_2^2",
+        "note": "데이터 손실과 가중치 크기 벌점을 함께 줄인다 — $\\lambda$가 클수록 prior의 영향이 강해진다",
+        "plain": "데이터에 잘 맞으면서도 가중치가 지나치게 커지지 않는 지점을 고르는 것",
+        "vars": [
+          {
+            "sym": "\\mathcal{L}_{\\mathrm{MAP}}(w)",
+            "meaning": "가우시안 prior까지 반영해 최소화하는 MAP 목적함수"
+          },
+          {
+            "sym": "\\mathcal{L}_{\\mathrm{data}}(w)",
+            "meaning": "관찰 데이터에서 계산한 negative log-likelihood 또는 cross-entropy"
+          },
+          {
+            "sym": "w",
+            "meaning": "모델이 학습하는 가중치들을 모은 벡터"
+          },
+          {
+            "sym": "\\lVert w\\rVert_2^2",
+            "meaning": "가중치 각각을 제곱해 더한 값 — 가중치가 클수록 커지는 L2 벌점"
+          },
+          {
+            "sym": "\\lambda",
+            "meaning": "데이터 손실에 비해 L2 벌점을 얼마나 강하게 반영할지 정하는 0 이상의 계수"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "이 식은 **손실에 L2 항을 직접 더한 경우**의 MAP 해석입니다. 기본 SGD에서는 이 L2 항의 기울기가 가중치를 줄이는 update로 나타나 흔히 weight decay와 같은 모양이 됩니다. 하지만 AdamW처럼 가중치를 optimizer update에서 따로 줄이는 **decoupled weight decay**는 일반적으로 L2 항을 손실에 더한 것과 같은 update가 아닙니다. 따라서 이름에 weight decay가 붙었다는 이유만으로 모두 같은 MAP 해석을 적용하면 안 됩니다.\n\n데이터가 적을 때는 적절한 prior가 과적합을 줄이는 데 도움이 됩니다. 데이터가 충분히 많으면 likelihood가 강해져 같은 prior의 상대적 영향은 작아집니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — cross-entropy 학습은 MLE이고, 0 중심 가우시안 prior는 손실에 L2 벌점을 더한 MAP으로 이어집니다. optimizer의 모든 weight decay가 이 L2와 같은 것은 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "- **likelihood를 확률과 완전히 같은 말로 오해합니다.** 계산식은 비슷하지만, likelihood는 데이터를 고정하고 파라미터를 바꿔 보는 함수입니다.\n- **로그를 씌우면 답이 바뀐다고 오해합니다.** 로그는 증가함수이므로 최댓값의 위치는 변하지 않습니다.\n- **모든 weight decay를 L2 정규화와 같다고 오해합니다.** 손실에 L2 항을 더한 경우는 가우시안 prior의 MAP 해석과 연결되지만, AdamW처럼 optimizer가 감쇠를 분리해 적용하면 update가 일반적으로 같지 않습니다.\n- **MAP은 항상 MLE보다 좋다고 오해합니다.** prior가 문제에 맞을 때 도움이 됩니다. 부적절한 prior는 오히려 추정을 왜곡할 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "MLE와 MAP은 AI 학습의 목적을 확률 언어로 설명합니다. MLE는 관찰된 데이터를 가장 잘 설명하는 파라미터를 고르고, MAP은 여기에 사전 믿음을 더합니다. 로그 가능도와 음수 부호를 거치면 cross-entropy 손실이 나타나고, 0 중심 가우시안 prior는 손실의 L2 벌점으로 이어집니다. 이 적용 범위를 구분하면 손실의 L2 항과 optimizer의 decoupled weight decay를 같은 것으로 오해하지 않으면서 학습 루프의 의미를 읽을 수 있습니다."
+      }
+    ]
+  }
+}

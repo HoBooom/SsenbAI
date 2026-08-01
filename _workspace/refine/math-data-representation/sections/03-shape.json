@@ -1,0 +1,116 @@
+{
+  "id": "shape",
+  "title": "shape — 데이터 덩어리의 모양 읽기",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Goodfellow2016-deep-learning"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — shape은 각 축의 칸 수를 순서대로 적은 튜플입니다. reshape는 shape을 바꾸되 전체 원소 수를 보존하며, flatten은 여러 축을 한 축으로 펴는 reshape입니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 축의 개수만 알아서는 데이터 크기를 알 수 없습니다. 같은 2축 행렬도 $(4,3)$과 $(1000,768)$은 전혀 다른 입력이므로, 모델에 넣기 전에 축별 칸 수를 확인해야 합니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 이미지·문장·임베딩을 모델 입력 규격에 맞추고, 연산 앞뒤의 shape을 추적해 모양 불일치 오류를 찾을 때 사용합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### shape — 각 축의 칸 수를 읽습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "직전 절에서 `ndim`은 축의 개수라고 배웠습니다. **shape**은 거기서 한 걸음 더 나아가, **각 축에 칸이 몇 개인지를 축 순서대로 적은 튜플**입니다.\n\n- 학생 30명×과목 3개의 성적표: shape은 $(30,3)$입니다.\n- 높이 28×너비 28의 흑백 이미지 한 장: shape은 $(28,28)$입니다.\n- 두 텐서가 모두 `ndim=2`여도 shape이 다르면 칸의 배치와 총개수가 다를 수 있습니다.\n\n택배 규격표의 가로·세로·높이 칸에 각 치수를 적듯, shape의 각 숫자는 정해진 한 축의 길이에 1:1로 대응합니다. 다만 상자는 돌려볼 수 있지만 텐서의 축은 물리적 방향이 아니라 ‘배치·길이·특징’처럼 위치마다 의미가 정해진 데이터 계약이므로, 축 순서를 바꾸면 데이터 해석도 달라집니다."
+      },
+      {
+        "type": "visual",
+        "viz": "shape-label",
+        "caption": "4행 3열 격자의 shape은 (4, 3)",
+        "body_md": "그림은 shape을 읽는 순서를 눈으로 고정합니다.\n\n- 첫 번째 축은 세로 방향의 **4 rows**이므로 첫 숫자는 4입니다.\n- 두 번째 축은 가로 방향의 **3 cols**이므로 둘째 숫자는 3입니다.\n- 두 길이를 같은 순서로 괄호에 적으면 `shape = (4, 3)`입니다.\n\n따라서 shape은 단순히 숫자 두 개의 묶음이 아니라, **축 순서와 각 축의 길이를 함께 기록한 라벨**입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — `ndim`은 축이 몇 개인지, `shape`은 그 축들이 각각 몇 칸인지 알려 줍니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### reshape — 원소는 그대로, 자리만 바꿉니다"
+      },
+      {
+        "type": "text",
+        "body_md": "**reshape**는 저장된 숫자를 바꾸지 않고, 같은 숫자들을 새로운 shape에 다시 배치하는 연산입니다. 가능한지 판단하려면 바꾸기 전과 후의 **총 원소 수**를 비교합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "reshape-preserves-count",
+        "caption": "같은 12개 숫자를 세 shape으로 재배치",
+        "body_md": "세 상태는 숫자 0부터 11까지 같은 원소 12개를 공유합니다.\n\n**[2×6 표]** 2행×6열이라 shape은 $(2,6)$이고, 총 원소 수는 $2\\times6=12$입니다.\n\n**[1D로 펴기]** 12개를 한 축에 놓아 shape이 $(12,)$가 됩니다. 쉼표는 숫자 하나가 아니라 원소 하나짜리 튜플 표기임을 나타냅니다.\n\n**[3×4로 재배열]** 3행×4열로 놓아 shape이 $(3,4)$가 됩니다.\n\n세 화면 모두 값 0~11과 `total = 12`가 유지됩니다. 따라서 reshape 전후에 숫자의 값과 개수는 같고, 달라지는 것은 축별 배치입니다."
+      },
+      {
+        "type": "formula",
+        "katex": "(a,\\ b) \\;\\to\\; (c,\\ d), \\qquad a \\cdot b = c \\cdot d",
+        "vars": [
+          {
+            "sym": "a,\\ b",
+            "meaning": "원래 모양의 두 축 칸 수"
+          },
+          {
+            "sym": "c,\\ d",
+            "meaning": "새 모양의 두 축 칸 수"
+          }
+        ],
+        "note": "모양을 $(a,b)$에서 $(c,d)$로 바꿔도, 총 칸 수 $a\\cdot b$와 $c\\cdot d$가 같아야만 reshape이 됩니다",
+        "plain": "총 칸 수가 같을 때만 다른 모양으로 다시 접을 수 있음"
+      },
+      {
+        "type": "text",
+        "body_md": "reshape 가능 여부는 곱셈으로 판단합니다.\n\n- $(2,6)\\to(3,4)$: 양쪽 모두 12칸이므로 가능합니다.\n- $(2,6)\\to(5,3)$: 12칸을 15칸에 놓을 수 없으므로 불가능합니다.\n\n이 규칙은 축이 더 많아도 같습니다. 원래 shape의 모든 축 길이를 곱한 값과 새 shape의 모든 축 길이를 곱한 값이 같아야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — reshape가 가능한 조건은 전후 shape의 축 길이 곱, 즉 총 원소 수가 같은 것입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "text",
+        "body_md": "같은 모양 정보도 수학과 코드에서 표기가 다릅니다.\n\n- 수학의 ‘$30\\times3$ 행렬’: $\\times$는 30행 3열이라는 크기를 말하는 기호입니다.\n- NumPy의 `shape == (30, 3)`: 튜플의 첫 값과 둘째 값이 축별 길이입니다.\n- NumPy의 1축 shape `(12,)`: 원소 하나짜리 튜플이라 쉼표를 남깁니다.\n\n코드에서는 `.shape`으로 축별 길이를, `.size`로 전체 원소 수를 확인합니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\n# 2행 6열짜리 숫자 표(예: 아주 작은 흑백 이미지 한 장)\nimg = np.arange(12).reshape(2, 6)\nprint(\"shape:\", img.shape)   # 각 축의 칸 수 (튜플)\nprint(\"size :\", img.size)    # 총 칸 수\n\nflat = img.reshape(-1)       # 한 줄로 펴기 (flatten)\nprint(\"flat shape:\", flat.shape)\n\nre = img.reshape(3, 4)       # 같은 12칸을 다른 모양으로 재배열\nprint(\"re shape:\", re.shape, \"| size:\", re.size)",
+        "explanation_md": "`img.shape`은 $(2,6)$, `img.size`는 12를 돌려줍니다. `reshape(-1)`의 `-1`은 다른 축 길이와 전체 원소 수를 보고 해당 축 길이를 자동 계산하라는 뜻이어서 결과가 $(12,)$가 됩니다. `reshape(3,4)` 뒤에도 size는 12입니다. 그림의 세 상태와 코드 출력이 같은 shape·원소 수를 보여 줍니다.",
+        "static_output": "shape: (2, 6)\nsize : 12\nflat shape: (12,)\nre shape: (3, 4) | size: 12"
+      },
+      {
+        "type": "text",
+        "body_md": "### 배치 축을 보존하며 flatten하기"
+      },
+      {
+        "type": "text",
+        "body_md": "**flatten(펴기)**은 여러 축을 한 축으로 합치는 reshape입니다. 이미지 한 장의 $28\\times28\\times1=784$개 값을 한 줄로 펴면 길이 784인 벡터가 됩니다.\n\n이미지 64장을 묶은 shape $(64,28,28,1)$에서는 맨 앞의 64가 배치 축입니다. 이미지의 픽셀 축만 펴려면 다음 두 조건을 지켜야 합니다.\n\n- 배치 축 64는 그대로 둡니다.\n- 뒤의 $28\\times28\\times1$만 곱해 784로 합칩니다.\n\n따라서 목표 shape은 $(64,784)$입니다. 전체 원소 수는 양쪽 모두 $64\\times784$로 같습니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\n# 흑백 28x28 이미지 64장 묶음(배치) — 딥러닝에서 흔한 입력 텐서\nbatch = np.zeros((64, 28, 28, 1))\nprint(\"batch shape:\", batch.shape)\n\n# 신경망의 일렬 입력에 넣으려고 한 장을 784칸으로 폅니다(flatten)\nflat = batch.reshape(64, -1)     # 배치 축 64는 그대로, 나머지를 한 줄로\nprint(\"flattened  :\", flat.shape)\nprint(\"28*28*1 =\", 28 * 28 * 1)",
+        "explanation_md": "`reshape(64, -1)`은 첫 축 64를 보존하고 나머지 축의 곱을 자동 계산합니다. 그래서 $(64,28,28,1)$이 $(64,784)$가 됩니다. 이는 이미지 한 장씩의 경계를 유지한 채 픽셀만 한 줄로 펴는 연산입니다.",
+        "static_output": "batch shape: (64, 28, 28, 1)\nflattened  : (64, 784)\n28*28*1 = 784"
+      },
+      {
+        "type": "text",
+        "body_md": "### 모델 입력과 shape을 맞추기"
+      },
+      {
+        "type": "text",
+        "body_md": "모델과 연산은 입력 shape에 조건을 둡니다. 오류를 만났을 때는 이름보다 실제 튜플을 대조합니다.\n\n- **원소별 덧셈:** 두 텐서의 대응 칸을 더하려면 shape이 같아야 합니다.\n- **행렬곱:** 앞 행렬의 열 수와 뒤 행렬의 행 수가 같아야 합니다.\n- **모델 입력:** 모델이 기대하는 축의 의미·순서·길이와 실제 데이터가 맞아야 합니다. 예를 들어 $(배치,길이,차원)$과 $(길이,배치,차원)$은 숫자 세 개가 같아도 서로 다른 shape입니다.\n\n이제 텐서가 모델 규격에 맞는지 읽고, 필요하면 원소 수를 보존하며 모양을 바꿀 수 있습니다. 다음 절에서는 같은 shape의 벡터 두 개를 준비한 뒤, 그 크기와 서로 떨어진 거리를 계산합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **마무리** — shape은 축별 칸 수의 순서 있는 라벨이고, reshape는 총 원소 수를 보존합니다. 모델에 넣기 전에는 shape의 숫자뿐 아니라 각 축의 의미까지 확인합니다."
+      }
+    ]
+  }
+}

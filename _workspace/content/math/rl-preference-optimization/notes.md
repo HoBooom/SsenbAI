@@ -80,3 +80,38 @@
 ## 2026-07-19 "스스로 확인하기" 섹션 폐지
 
 사용자 결정. 개선본 이관 때 md에서 따라온 `### 스스로 확인하기`(자가 점검 질문 목록)를 전 섹션에서 제거했다. 소제목 블록 + 질문 목록 블록 + 앞선 구분선을 함께 지워 구분선 중복 없이 [본문 → 흔한 오해 → 마무리] 리듬을 유지한다. 개념 본문은 읽기 흐름 중심으로 두고, 확인 문항은 별도 assessment(문항 뱅크) 소관으로 분리한다는 방침.
+
+## 2026-08-01 개선 Round 1 — staging 본문 + 노출 frames 14건 HTML 이관
+
+- canonical concept.json은 수정하지 않고 _workspace/refine/math-rl-preference-optimization/sections/의 6개 staging 파일에서만 개선했다.
+- §10.2는 5상태 chain의 결론을 가르는 fixture(전진 $0.8$, 정지 $0.2$, 목표 보상 $1$, $\\gamma=0.9$)와 두 번째 갱신 $V(s_3)=0.72$를 주 흐름과 화면 양쪽에 노출했다.
+- §10.4는 확률비 → advantage → 곱 → clip → min의 연산 순서를 주 흐름에서 풀고, 음수 advantage의 두 번째 계산만 구체적 제목의 collapse로 분리했다.
+- §10.5는 reward model=채점 모델, RLHF=reward model+PPO 파이프라인, DPO=선호 쌍 직접 정책 손실로 입출력 경계를 분리했다.
+- §10.6은 공통 목표와 동일 알고리즘을 구분했다. AlphaGo류는 정책망·가치망·MCTS, LLM은 RLHF 또는 DPO 경로이며 DPO를 actor-critic과 동일시하지 않는다.
+- 기존 코드 5개는 코드·주석·설명·static_output을 바이트 보존했고, 재실행 출력 5/5 일치했다.
+
+### 시각자료 설계-우선 4질문과 경로
+
+| viz | 막히는 지점 | 비교·변화 | 관찰 | 관찰 뒤 판단 | 경로 |
+|---|---|---|---|---|---|
+| mdp-step-cycle-states | 한 경험의 네 요소가 흩어짐 | s→a→r→s′ 4상태 | 현재 단계만 강조 | 다음 상태가 새 상태가 됨 | A |
+| mdp-five-pieces | 튜플 기호가 실제 문제와 분리됨 | S/A/P/R/γ 대응 | 다섯 역할과 예시 | 새 문제의 다섯 칸을 채움 | A |
+| value-iteration-convergence-states | 수렴값의 근거 fixture가 안 보임 | iteration 0/8/80 | 전진 0.8·정지 0.2와 막대 성장 | 값을 독립 검산 | C |
+| bellman-backup-states | 역방향 전파의 한 박자 차이 | 갱신 1~4 | G가 먼저, A가 뒤따름 | 옛 다음 상태 값 사용을 판단 | C |
+| action-prob-shift-states | gradient를 값 예측으로 오해 | step 0/5/20 | 확률 질량이 A로 이동 | 정책 분포를 바꾼다고 판단 | C |
+| pg-formula-code-map | 수식과 코드의 대응 단절 | 세 항 1:1 대응 | E·R·log-gradient의 코드 자리 | 수식을 코드로 번역 | A |
+| advantage-baseline-states | 8점을 절대 평가로 오해 | 기준선 없음/5/9 | 같은 8이 +3/-1 | 기준선 대비 신호 판단 | C |
+| ppo-clipping-states | clip과 min의 효과가 압축됨 | clip 없음/있음 | 1.2 뒤 평평 | 추가 변화의 이득 0 판단 | C |
+| pairwise-preference-flow | 선호 데이터를 절대점수로 오해 | A/B 비교 | chosen/rejected만 남음 | 학습 데이터 단위 판단 | A |
+| sigmoid-preference-states | 점수와 확률을 같은 값으로 오해 | gap 0/1/3 | 0.500/0.731/0.953 | 차이가 확률을 정함 | C |
+| rlhf-pipeline-states | reward model과 RLHF를 동일시 | 생성/채점/PPO/KL | 채점기는 한 부품 | 전체 파이프라인 경계 판단 | A |
+| rl-concept-map | 모든 방법을 단일 사슬로 오해 | 공통 질문 뒤 분기 | 환경 RL과 LLM 경로 분리 | 문제에 맞는 경로 선택 | A |
+| game-ai-policy-value-states | AlphaGo를 PPO actor-critic과 동일시 | 정책망/가치망/학습 | MCTS 포함 경계 | 역할 유사성과 알고리즘 동일성을 구분 | A |
+| llm-alignment-loop-states | DPO에도 명시적 보상이 있다고 오해 | 상태/행동/보상/업데이트 | RLHF와 DPO가 업데이트에서 분기 | DPO=직접 선호 손실 판단 | A |
+
+### 이관 불변식과 검증
+
+- 노출 14건만 interactive + .html로 전환했고 숨김 레거시 3건은 frames로 유지했다. index id 17개, 항목 순서, 노출 자산별 상태 id·수·순서는 불변이다.
+- 기존 14개 frame source와 WebP 37장은 삭제·수정하지 않았다. 재현 소스 src/build_v3.py는 플롯 6건을 mplsvg, 도식 8건을 직접 HTML로 생성한다.
+- 전 HTML은 MathML, data-en/L(), ARIA, --viz-* 토큰, 결정론 fixture를 사용한다. backend/.venv/bin/python tools/viz/mathcheck.py ... 14/14 PASS.
+- 생성기를 다시 실행한 전후 HTML 14개+index SHA-256이 일치했다. 실제 Chromium 360px에서 14/14 가로 overflow 0, 모든 상태 높이 점프 0을 확인했다.

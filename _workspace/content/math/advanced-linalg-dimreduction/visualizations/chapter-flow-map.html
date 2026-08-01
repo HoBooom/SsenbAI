@@ -1,0 +1,72 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>7장 구조도</title>
+<!-- Purpose: 다섯 도구와 세 응용의 의존 관계 | Data: embedded deterministic fixture | Seed: n/a --><style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.frame{display:none}.frame.on{display:block}.stage{padding:8px}.bold{font-weight:800;fill:var(--viz-ink)}
+.small{font-size:12px}.muted{fill:var(--viz-muted)}svg text{font-family:var(--viz-font);font-size:15px;fill:var(--viz-ink)}
+.primary{fill:var(--viz-primary);font-weight:800}.accent{fill:var(--viz-accent);font-weight:800}
+@media(max-width:480px){
+ body{padding:10px}.stage{padding:4px}
+ svg text{font-size:22px}.small{font-size:18px}
+ .steps button{font-size:12px;padding:7px 9px}
+}
+</style></head><body>
+<p class="kicker">고급 선형대수</p><h1>다섯 도구가 세 AI 응용으로 이어집니다</h1><div class="stage"><div class="frame on" data-s="map"><svg viewBox="0 0 760 410" role="img" aria-label="기저에서 저랭크까지와 세 응용 연결"><rect x="35" y="30" width="230" height="50" rx="3" fill="var(--viz-paper)" stroke="var(--viz-ink)" stroke-width="2"/><text x="150.0" y="52.0" text-anchor="middle" class="bold" data-en="basis">기저</text><text x="150.0" y="66.0" text-anchor="middle" class="small muted" data-en="">좌표 기준</text><path d="M150 82 V94" stroke="var(--viz-ink)" stroke-width="2"/><rect x="35" y="98" width="230" height="50" rx="3" fill="var(--viz-paper)" stroke="var(--viz-ink)" stroke-width="2"/><text x="150.0" y="120.0" text-anchor="middle" class="bold" data-en="eigenvector">고유벡터</text><text x="150.0" y="134.0" text-anchor="middle" class="small muted" data-en="">같은 직선</text><path d="M150 150 V162" stroke="var(--viz-ink)" stroke-width="2"/><rect x="35" y="166" width="230" height="50" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="150.0" y="188.0" text-anchor="middle" class="bold" data-en="SVD">SVD</text><text x="150.0" y="202.0" text-anchor="middle" class="small muted" data-en="">두 공간 연결</text><path d="M150 218 V230" stroke="var(--viz-ink)" stroke-width="2"/><rect x="35" y="234" width="230" height="50" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="150.0" y="256.0" text-anchor="middle" class="bold" data-en="PCA">PCA</text><text x="150.0" y="270.0" text-anchor="middle" class="small muted" data-en="">분산 축 투영</text><path d="M150 286 V298" stroke="var(--viz-ink)" stroke-width="2"/><rect x="35" y="302" width="230" height="50" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="150.0" y="324.0" text-anchor="middle" class="bold" data-en="low-rank">저랭크</text><text x="150.0" y="338.0" text-anchor="middle" class="small muted" data-en="">상위 k 근사</text><rect x="475" y="92" width="240" height="58" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="595.0" y="117.52" text-anchor="middle" class="bold" data-en="그래프 분할">그래프 분할</text><text x="595.0" y="133.76" text-anchor="middle" class="small muted" data-en="">고유벡터</text><rect x="475" y="184" width="240" height="58" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="595.0" y="209.52" text-anchor="middle" class="bold" data-en="추천 잠재요인">추천 잠재요인</text><text x="595.0" y="225.76" text-anchor="middle" class="small muted" data-en="">SVD</text><rect x="475" y="276" width="240" height="58" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="595.0" y="301.52" text-anchor="middle" class="bold" data-en="LoRA 업데이트">LoRA 업데이트</text><text x="595.0" y="317.76" text-anchor="middle" class="small muted" data-en="">저랭크</text><path d="M270 123 C350 123,390 121,470 121" fill="none" stroke="var(--viz-primary)" stroke-width="2.5"/><path d="M270 191 C350 191,390 213,470 213" fill="none" stroke="var(--viz-primary)" stroke-width="2.5"/><path d="M270 327 C350 327,390 305,470 305" fill="none" stroke="var(--viz-primary)" stroke-width="2.5"/></svg></div></div><p class="note">화살표는 교육 흐름과 직접 재사용 관계를 나타내며 수학적 선후가 하나뿐이라는 뜻은 아닙니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"tools": 5, "apps": 3}, "claims": [{"id": "tools", "shown_as": "수학 도구 수", "js": "VIZMATH.val(tools)", "ref": "Integer(tools)", "value": 5, "tol": 1e-08, "in_asset": false}, {"id": "apps", "shown_as": "응용 수", "js": "VIZMATH.val(apps)", "ref": "Integer(apps)", "value": 3, "tol": 1e-08, "in_asset": false}]}</script><script id="viz-math-js">var VIZMATH=(function(){
+function val(x){return x}
+function rot(x,y,d){var t=d*Math.PI/180;return [x*Math.cos(t)+y*Math.sin(t),-x*Math.sin(t)+y*Math.cos(t)]}
+function evr(a,b){return a/(a+b)}
+function store(m,n,k){return k*(m+n)+k}
+function cosine(a,b){var d=0,aa=0,bb=0;for(var i=0;i<a.length;i++){d+=a[i]*b[i];aa+=a[i]*a[i];bb+=b[i]*b[i]}return d/Math.sqrt(aa*bb)}
+return{val:val,rot:rot,evr:evr,store:store,cosine:cosine};})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script></body></html>

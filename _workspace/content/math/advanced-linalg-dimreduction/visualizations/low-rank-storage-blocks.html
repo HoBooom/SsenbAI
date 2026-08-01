@@ -1,0 +1,72 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>저랭크 정확 저장량</title>
+<!-- Purpose: Sigma 대각 k개를 포함한 비용 구조 | Data: embedded deterministic fixture | Seed: n/a --><style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.frame{display:none}.frame.on{display:block}.stage{padding:8px}.bold{font-weight:800;fill:var(--viz-ink)}
+.small{font-size:12px}.muted{fill:var(--viz-muted)}svg text{font-family:var(--viz-font);font-size:15px;fill:var(--viz-ink)}
+.primary{fill:var(--viz-primary);font-weight:800}.accent{fill:var(--viz-accent);font-weight:800}
+@media(max-width:480px){
+ body{padding:10px}.stage{padding:4px}
+ svg text{font-size:22px}.small{font-size:18px}
+ .steps button{font-size:12px;padding:7px 9px}
+}
+</style></head><body>
+<p class="kicker">고급 선형대수</p><h1>세 조각의 숫자를 모두 더해야 합니다</h1><div class="stage"><div class="frame on" data-s="blocks"><svg viewBox="0 0 760 410" role="img" aria-label="원본 백만 개와 저랭크 100050개 비교"><rect x="35" y="95" width="220" height="220" rx="3" fill="var(--viz-paper)" stroke="var(--viz-ink)" stroke-width="2"/><text x="145.0" y="191.8" text-anchor="middle" class="bold" data-en="original A">원본 A</text><text x="145.0" y="253.4" text-anchor="middle" class="small muted" data-en="one million">1000×1000 = 1,000,000</text><text x="300" y="210" text-anchor="middle" class="bold" data-en="">≈</text><rect x="340" y="95" width="48" height="220" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="364.0" y="191.8" text-anchor="middle" class="bold" data-en="Uk">Uₖ</text><text x="364.0" y="253.4" text-anchor="middle" class="small muted" data-en="50000">50,000</text><rect x="420" y="95" width="90" height="48" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="465.0" y="116.12" text-anchor="middle" class="bold" data-en="Sigmak">Σₖ</text><text x="465.0" y="129.56" text-anchor="middle" class="small muted" data-en="50">50</text><rect x="545" y="95" width="170" height="48" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="630.0" y="116.12" text-anchor="middle" class="bold" data-en="Vkt">Vₖᵀ</text><text x="630.0" y="129.56" text-anchor="middle" class="small muted" data-en="50000">50,000</text><text x="527" y="355" text-anchor="middle" class="accent" data-en="total 100050">50,000 + 50 + 50,000 = 100,050</text></svg></div></div><p class="note">정확식은 k(m+n)+k입니다. k(m+n)은 큰 규모에서만 쓰는 근사 스케일입니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"m": 1000, "n": 1000, "k": 50}, "claims": [{"id": "total", "shown_as": "정확 저장량", "js": "VIZMATH.store(m,n,k)", "ref": "k*(m+n)+k", "value": 100050, "tol": 1e-08, "in_asset": "100,050"}]}</script><script id="viz-math-js">var VIZMATH=(function(){
+function val(x){return x}
+function rot(x,y,d){var t=d*Math.PI/180;return [x*Math.cos(t)+y*Math.sin(t),-x*Math.sin(t)+y*Math.cos(t)]}
+function evr(a,b){return a/(a+b)}
+function store(m,n,k){return k*(m+n)+k}
+function cosine(a,b){var d=0,aa=0,bb=0;for(var i=0;i<a.length;i++){d+=a[i]*b[i];aa+=a[i]*a[i];bb+=b[i]*b[i]}return d/Math.sqrt(aa*bb)}
+return{val:val,rot:rot,evr:evr,store:store,cosine:cosine};})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script></body></html>

@@ -95,7 +95,7 @@ export interface VizSandbox {
    * 신규 저작 시 적지 않는다(contracts/viz-sandbox-csp.md §2·§5).
    */
   csp?: string;
-  /** 상한이 아니라 **고정 픽셀 높이**다(생략 시 480 — 계약 §5.1). */
+  /** SSR·로딩 중 높이 힌트. 로드 후 iframe body 실측 높이로 자동 조절한다. */
   max_height_px?: number;
 }
 

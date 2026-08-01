@@ -152,3 +152,9 @@ static_output 실제 실행 검증: block4 code 실행 출력이 static_output�
 - §5 cosine-angle-states 재렌더 + **cosine-length-invariance(신규, 길이 무관)** — 2개
 - §6 embedding-analogy(정적 1상태로 재렌더)
 소스: src/ch1-grids.py·ch1-vectors.py. 레거시 HTML viz(tensor-shapes·norm-distance·cosine-similarity)는 미배치(index.json 보존=숨김). in-page 렌더 검증 통과.
+
+## 2026-07-31 챕터 1 개선·시각자료 v3.1 이관
+
+- 중학생 수준 설명이 필요한 AI 엔지니어 지망 대학생을 기준으로 6개 절을 재검토했습니다. 기준선 FAIL이던 집합·코사인·임베딩 판본 정합을 고치고, PASS 절의 정의·fixture·하류 앵커는 보존했습니다.
+- 노출 시각자료 9개를 자체완결 HTML로 이관했습니다. 산점·거리·각도·임베딩 5개는 matplotlib→토큰 SVG, 텐서·shape·reshape 4개는 직접 저작 경로입니다. 기존 frames와 v2 소스는 검수 이력으로 보존합니다.
+- 모바일 잘림·언어/ARIA·reshape 상태 점프를 세 차례 개선↔검증했고, 최종 보고서 `critic-round3.md`에서 PASS를 받았습니다.

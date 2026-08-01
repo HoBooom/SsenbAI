@@ -1,0 +1,72 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>LoRA 업데이트 구조</title>
+<!-- Purpose: full update versus learned low-rank factors | Data: embedded deterministic fixture | Seed: n/a --><style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.frame{display:none}.frame.on{display:block}.stage{padding:8px}.bold{font-weight:800;fill:var(--viz-ink)}
+.small{font-size:12px}.muted{fill:var(--viz-muted)}svg text{font-family:var(--viz-font);font-size:15px;fill:var(--viz-ink)}
+.primary{fill:var(--viz-primary);font-weight:800}.accent{fill:var(--viz-accent);font-weight:800}
+@media(max-width:480px){
+ body{padding:10px}.stage{padding:4px}
+ svg text{font-size:22px}.small{font-size:18px}
+ .steps button{font-size:12px;padding:7px 9px}
+}
+</style></head><body>
+<p class="kicker">고급 선형대수</p><h1>큰 ΔW 대신 얇은 B와 A만 학습합니다</h1><div class="steps" role="group" aria-label="figure state"><button type="button" data-s="full" data-en="Full update" aria-pressed="true">전체 업데이트</button><button type="button" data-s="lora" data-en="Two LoRA factors" aria-pressed="false">LoRA 두 조각</button></div><div class="stage"><div class="frame on" data-s="full"><svg viewBox="0 0 760 410" role="img" aria-label="4096x4096 전체 업데이트 파라미터"><rect x="185" y="55" width="390" height="285" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="380.0" y="180.4" text-anchor="middle" class="bold" data-en="">ΔW (4096×4096)</text><text x="380.0" y="260.2" text-anchor="middle" class="small muted" data-en="">학습값 16,777,216개</text><text x="380" y="380" text-anchor="middle" class="accent" data-en="">전체 변화량을 모두 학습</text></svg></div><div class="frame" data-s="lora"><svg viewBox="0 0 760 410" role="img" aria-label="4096x8 B와 8x4096 A의 곱"><rect x="85" y="65" width="75" height="265" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="122.5" y="181.6" text-anchor="middle" class="bold" data-en="">B</text><text x="122.5" y="255.79999999999998" text-anchor="middle" class="small muted" data-en="">4096×8</text><text x="200" y="200" text-anchor="middle" class="bold" data-en="">×</text><rect x="245" y="115" width="300" height="70" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary)" stroke-width="2"/><text x="395.0" y="145.8" text-anchor="middle" class="bold" data-en="">A</text><text x="395.0" y="165.4" text-anchor="middle" class="small muted" data-en="">8×4096</text><text x="585" y="200" text-anchor="middle" class="bold" data-en="">=</text><rect x="625" y="95" width="90" height="210" rx="3" fill="var(--viz-paper)" stroke="var(--viz-ink)" stroke-width="2"/><text x="670.0" y="187.4" text-anchor="middle" class="bold" data-en="">ΔW</text><text x="670.0" y="246.2" text-anchor="middle" class="small muted" data-en="">4096×4096</text><text x="380" y="370" text-anchor="middle" class="accent" data-en="">학습값 65,536개 = 전체의 0.39%</text></svg></div></div><p class="note">SVD는 이미 있는 행렬을 근사하고, LoRA는 업데이트가 처음부터 낮은 rank가 되도록 학습합니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"d": 4096, "k": 4096, "r": 8, "full": 16777216, "low": 65536, "ratio": 0.00390625}, "claims": [{"id": "full", "shown_as": "전체 업데이트 값 수", "js": "VIZMATH.val(full)", "ref": "d*k", "value": 16777216, "tol": 1e-08, "in_asset": "16,777,216"}, {"id": "low", "shown_as": "LoRA 값 수", "js": "VIZMATH.val(low)", "ref": "d*r+r*k", "value": 65536, "tol": 1e-08, "in_asset": "65,536"}]}</script><script id="viz-math-js">var VIZMATH=(function(){
+function val(x){return x}
+function rot(x,y,d){var t=d*Math.PI/180;return [x*Math.cos(t)+y*Math.sin(t),-x*Math.sin(t)+y*Math.cos(t)]}
+function evr(a,b){return a/(a+b)}
+function store(m,n,k){return k*(m+n)+k}
+function cosine(a,b){var d=0,aa=0,bb=0;for(var i=0;i<a.length;i++){d+=a[i]*b[i];aa+=a[i]*a[i];bb+=b[i]*b[i]}return d/Math.sqrt(aa*bb)}
+return{val:val,rot:rot,evr:evr,store:store,cosine:cosine};})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script><script>(function(){var b=document.querySelectorAll('.steps button'),f=document.querySelectorAll('.frame');b.forEach(function(x){x.onclick=function(){b.forEach(function(y){y.setAttribute('aria-pressed',y===x?'true':'false')});f.forEach(function(y){y.classList.toggle('on',y.dataset.s===x.dataset.s)})}})})();</script></body></html>

@@ -1,0 +1,65 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 정렬 — RLHF와 DPO는 업데이트 경로가 다릅니다</title><!-- Purpose: MDP 네 자리 안에서 RLHF와 DPO 경계를 구분 | Data: embedded fixture | Seed: fixture -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;
+--viz-hairline:#E9E9E7;--viz-faint:#D3D1CB;--viz-paper:#ffffff;--viz-cream:#F7F6F3;
+--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);--viz-primary:#2a6fdb;
+--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;
+--viz-yellow:#f2b705;--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+
+*{box-sizing:border-box}html,body{margin:0;max-width:100%;overflow:hidden}
+body{padding:12px 12px 14px;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 3px;color:var(--viz-accent);font-size:10px;font-weight:850;letter-spacing:.08em}
+h1{margin:0 0 9px;font-size:17px;line-height:1.25;font-weight:900}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+.steps button{min-height:34px;padding:6px 9px;border:1px solid var(--viz-ink);border-radius:3px;
+background:var(--viz-paper);color:var(--viz-ink);font:700 12px/1.2 var(--viz-font);cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-cream)}
+.panel{display:none}.panel.on{display:block}.panel[role=img]{outline:0}
+.flow{display:flex;align-items:stretch;justify-content:center;gap:7px;flex-wrap:wrap}
+.card{flex:1 1 104px;min-width:0;padding:9px 8px;border:1px solid var(--viz-faint);
+border-radius:3px;background:var(--viz-paper);text-align:center;font-size:12px;line-height:1.35}
+.card strong{display:block;margin-bottom:3px;color:var(--viz-primary);font-size:13px}
+.card.active{border:2px solid var(--viz-primary);padding:8px 7px;background:var(--viz-primary-soft)}
+.card.accent{border:2px solid var(--viz-accent);padding:8px 7px;background:var(--viz-accent-soft)}
+.arrow{align-self:center;color:var(--viz-muted);font-weight:900;font-size:17px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}.branch{border-left:3px solid var(--viz-primary)}
+.branch.alt{border-left-color:var(--viz-purple)}.tag{display:inline-block;margin-top:5px;padding:3px 5px;
+border:1px solid var(--viz-faint);border-radius:3px;font-size:10.5px;color:var(--viz-muted)}
+.bars{display:grid;gap:5px;margin-top:6px}.barrow{display:grid;grid-template-columns:48px 1fr 38px;
+align-items:center;gap:5px;font-size:11px}.bar{height:10px;background:var(--viz-primary);border-radius:2px}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;max-width:160px;margin:0 auto 6px}
+.stone{aspect-ratio:1;border:1px solid var(--viz-faint);background:var(--viz-paper)}
+.stone.b{background:var(--viz-ink)}.stone.w{background:var(--viz-paper);border:2px solid var(--viz-ink)}
+.note{margin:9px 1px 0;color:var(--viz-ink-70);font-size:11.5px;line-height:1.45}
+svg.connector{display:block;width:100%;height:14px;margin:2px 0;overflow:visible}
+math{font-family:serif;font-size:1.03em}
+@media(max-width:420px){body{padding:10px}.stage{padding:8px}.card{font-size:11.5px;
+flex-basis:92px}.card strong{font-size:12px}.arrow{font-size:14px}.split{gap:6px}
+h1{font-size:15px}.steps button{font-size:11.5px;flex:1 1 calc(50% - 6px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.panel.on{min-height:112px}</style></head><body><p class="kicker">강화학습 · 선호 최적화</p><h1>LLM 정렬 — RLHF와 DPO는 업데이트 경로가 다릅니다</h1><div class="steps" role="group" aria-label="그림 상태 선택"><button type="button" data-s="state" aria-pressed="true" data-en="1. state">1. 상태</button><button type="button" data-s="action" aria-pressed="false" data-en="2. action">2. 행동</button><button type="button" data-s="reward" aria-pressed="false" data-en="3. reward">3. 보상</button><button type="button" data-s="update" aria-pressed="false" data-en="4. update">4. 업데이트</button></div>
+<main class="stage"><section class="panel on" data-s="state" role="img" tabindex="0" aria-label="프롬프트와 생성 문맥이 상태인 장면"><div class="card active" data-en="state s"><strong>상태 s</strong>프롬프트 + 지금까지의 토큰</div></section><section class="panel " data-s="action" role="img" tabindex="0" aria-label="언어모델이 다음 토큰 확률을 내는 장면"><div class="card active" data-en="policy LM"><strong>정책 LM</strong><div class="bars"><div class="barrow"><span>helpful</span><i class="bar" style="width:46%"></i><b>0.46</b></div><div class="barrow"><span>safe</span><i class="bar" style="width:33%"></i><b>0.33</b></div><div class="barrow"><span>pizza</span><i class="bar" style="width:2%"></i><b>0.02</b></div></div></div></section><section class="panel " data-s="reward" role="img" tabindex="0" aria-label="RLHF에만 명시적 보상 모델 점수가 있는 장면"><div class="split"><div class="card active" data-en="RLHF path"><strong>RLHF 경로</strong>답변 y → reward model → r(y)</div><div class="card " data-en="DPO path"><strong>DPO 경로</strong>명시적 r(y) 없음</div></div></section><section class="panel " data-s="update" role="img" tabindex="0" aria-label="RLHF와 DPO 업데이트 경로가 갈라지는 장면"><div class="split"><div class="card active" data-en="RLHF"><strong>RLHF</strong>reward model 점수 → PPO</div><div class="card " data-en="DPO"><strong>DPO</strong>chosen/rejected → 직접 정책 손실</div></div></section><svg class="connector" role="img" aria-label="도식의 연결 방향" viewBox="0 0 100 10"><path d="M2 5H96" stroke="var(--viz-faint)" stroke-width="1.5"/><path d="M92 2L98 5L92 8" fill="none" stroke="var(--viz-faint)" stroke-width="1.5"/></svg></main>
+<p class="note"><math><mrow><mi>RLHF</mi><mo>:</mo><mi>r</mi><mo>(</mo><mi>y</mi><mo>)</mo><mo>→</mo><mi>PPO</mi><mspace width="1em"/><mi>DPO</mi><mo>:</mo><msub><mi>y</mi><mi>w</mi></msub><mo>≻</mo><msub><mi>y</mi><mi>l</mi></msub><mo>→</mo><mi>loss</mi></mrow></math></p><script type="application/json" id="viz-math">{"kind":"numeric","fixture":{"tokens":[0.46,0.33,0.02]},"claims":[{"id":"shown-token-mass","shown_as":"보이는 세 토큰 확률합 0.81","js":"VIZMATH.sum(tokens)","ref":"sum(tokens)","value":0.81,"tol":1e-09,"in_asset":false}]}</script><script id="viz-math-js">var VIZMATH=(function(){
+function id(x){return x} function add(a,b){return a+b} function sub(a,b){return a-b}
+function sum(a){return a.reduce(function(s,x){return s+x},0)}
+function sigmoid(x){return 1/(1+Math.exp(-x))}
+function vi(P,R,gamma,k){var v=R.map(function(){return 0});
+ for(var t=0;t<k;t++){var old=v.slice();v=R.map(function(r,i){
+ return r+gamma*P[i].reduce(function(s,p,j){return s+p*old[j]},0)})}return v}
+function bellman(gamma,k){var a=0,g=0;for(var t=0;t<k;t++){var oldg=g;a=gamma*oldg;g=1+gamma*oldg}return [a,g]}
+function softmax2(theta){var m=Math.max(theta[0],theta[1]),a=Math.exp(theta[0]-m),b=Math.exp(theta[1]-m);return[a/(a+b),b/(a+b)]}
+function policy(reward,lr,k){var th=[0,0],p;for(var t=0;t<k;t++){p=softmax2(th);
+ var g=2*p[0]*p[1];th[0]+=lr*g;th[1]-=lr*g}return softmax2(th)}
+function ppo(r,a,eps){return Math.min(r*a,Math.max(1-eps,Math.min(r,1+eps))*a)}
+return{id:id,add:add,sub:sub,sum:sum,sigmoid:sigmoid,vi:vi,bellman:bellman,policy:policy,ppo:ppo}})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=[].slice.call(document.querySelectorAll('button[data-s]'));
+function show(id){bs.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.s===id))});
+document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('on',p.dataset.s===id)})}
+bs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.s)})})})();</script></body></html>
