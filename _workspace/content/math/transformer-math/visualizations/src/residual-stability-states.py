@@ -1,61 +1,130 @@
 #!/usr/bin/env python3
-"""Path C: isolate a residual update without mixing in layer norm."""
-import sys
+"""8.4 residual stability comparison — DESIGN v3.1 Route C (mplsvg)."""
+
 from pathlib import Path
+import math
+import sys
 
-ROOT = Path(__file__).resolve().parents[6]
-sys.path.insert(0, str(ROOT / "tools" / "viz"))
 import numpy as np
-from mplsvg import L, P, write2d_mpl
-from frame_geometry import lock_frame_geometry
 
-OUT=str(Path(__file__).resolve().parent.parent/"residual-stability-states.html")
-D=16; N=40; PATHS=5; SEED=7; ALPHA=0.1
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[5]
+sys.path.insert(0, str(ROOT / "tools" / "viz"))
+from fonts import L  # noqa: E402
+from mplsvg import P, write2d_mpl  # noqa: E402
 
-def run(residual):
-    rng=np.random.default_rng(SEED); out=[]
-    for _ in range(PATHS):
-        h=rng.standard_normal(D); h=h/np.linalg.norm(h)*np.sqrt(D); row=[np.linalg.norm(h)]
-        for _ in range(N):
-            W=rng.standard_normal((D,D))*(1.06/np.sqrt(D))
-            f=ALPHA*(W@h)
-            h=h+f if residual else f
-            row.append(np.linalg.norm(h))
-        out.append(row)
-    return np.array(out)
 
-PLAIN=run(False); RESIDUAL=run(True)
-def draw(ax,data):
-    xs=np.arange(N+1); ax.axhline(np.sqrt(D),color=P.MUTED,linewidth=1,linestyle="--")
-    for row in data: ax.plot(xs,row,color=P.PRIMARY,linewidth=1.8,alpha=.7)
-    ax.set_yscale("log"); ax.set_ylim(1e-40,1e1); ax.set_xlim(0,N)
-    ax.set_xlabel(L("층 번호","layer index"),color=P.MUTED); ax.set_ylabel(L("활성화 norm (log)","activation norm (log)"),color=P.MUTED)
-    ax.tick_params(colors=P.MUTED); ax.grid(axis="y",which="both",color=P.HAIRLINE,linewidth=.7)
-    ax.spines[["top","right"]].set_visible(False); ax.spines[["left","bottom"]].set_color(P.FAINT)
-def draw_plain(ax,_state): draw(ax,PLAIN)
-def draw_residual(ax,_state): draw(ax,RESIDUAL)
+OUT = HERE.parent / "residual-stability-states.html"
+D = 16
+N_LAYERS = 40
+N_PATHS = 5
+SEED = 7
 
-MATH={"kind":"numeric","fixture":{"d":16,"paths":5,"layers":40,"alpha":ALPHA},"claims":[
- {"id":"start_norm","js":"VIZMATH.start(d)","ref":"sqrt(d)","value":4,"in_asset":"4"},
- {"id":"path_count","js":"paths","ref":"paths","value":5,"in_asset":"5"}]}
-MATH_JS="var VIZMATH={start:function(d){return Math.sqrt(d)}};"
 
-doc=write2d_mpl(OUT,title="residual 경로 비교",purpose="같은 sublayer 함수에서 항등 경로의 유무만 비교",
- h1="같은 F(h)에서 +h 항만 바꿔 비교합니다",states=[
- ("without-residual",L("residual 없음","without residual"),"h 다음 값을 같은 F(h)만으로 갱신한 5경로",draw_plain),
- ("with-residual",L("residual만 추가","residual only"),"같은 F(h)에 항등 경로 h만 더한 5경로",draw_residual)],
- readout=[(L("고정 조건","fixed conditions"),"seed 7 · dim 16 · 40 layers"),(L("공통 하위층","shared sublayer"),"F(h) = 0.1 W h")],
- note="입력 h:(16,), 출력은 40층 뒤 h:(16,)이며 다음 LayerNorm으로 전달됩니다. 두 상태는 같은 초기값·가중치·F(h)=0.1Wh를 쓰고 residual 상태에서만 +h를 더합니다. 따라서 곡선 차이는 +h에만 귀속되지만, 이 비교만으로 gradient 안정성 전체를 결론낼 수는 없습니다.",math=MATH,math_js=MATH_JS,w=7.2,h=3.5,seed="7")
+def layer_norm(x: np.ndarray) -> np.ndarray:
+    """Population feature normalization for one vector; fixture never has zero variance."""
+    return (x - x.mean()) / x.std()
 
-RESPONSIVE="""
-.stage,.frame{min-width:0;max-width:100%;overflow:hidden}
-.stage svg{min-width:0;max-width:100%;overflow:hidden}
-@media(max-width:430px){
-  body{padding-left:10px;padding-right:10px}
-  .readout{grid-template-columns:1fr}
-  .cell .v{font-size:16px}
-  .note{overflow-wrap:anywhere}
+
+def run_paths(combined: bool) -> np.ndarray:
+    rng = np.random.default_rng(SEED)
+    sigma = 1.06 / np.sqrt(D)
+    norms = np.zeros((N_PATHS, N_LAYERS + 1))
+    for p in range(N_PATHS):
+        h = rng.standard_normal(D)
+        h = h / np.linalg.norm(h) * np.sqrt(D)
+        norms[p, 0] = np.linalg.norm(h)
+        for layer in range(1, N_LAYERS + 1):
+            W = rng.standard_normal((D, D)) * sigma
+            f = W @ h
+            h = layer_norm(h + f) if combined else f
+            norms[p, layer] = np.linalg.norm(h)
+    return norms
+
+
+WITHOUT = run_paths(False)
+COMBINED = run_paths(True)
+
+
+def draw_for(values: np.ndarray):
+    def draw(ax, state):
+        xs = np.arange(N_LAYERS + 1)
+        ax.set_yscale("log")
+        ax.set_xlim(0, N_LAYERS)
+        ax.set_ylim(1e-2, 1e4)
+        ax.set_xlabel(L("층 번호", "layer index"), color=P.INK, fontsize=10.5)
+        ax.set_ylabel(L("활성화 norm (로그 축)", "activation norm (log scale)"), color=P.INK, fontsize=10.5)
+        ax.axhline(np.sqrt(D), color=P.ORANGE, linewidth=1.8, linestyle="--")
+        ax.text(26.5, 5.4, L("시작 norm = 4.00", "start norm = 4.00"), color=P.ORANGE,
+                fontsize=9.3, fontweight="bold")
+        for path in values:
+            ax.plot(xs, path, color=P.PRIMARY, linewidth=1.6, alpha=.68,
+                    marker="o", markersize=2.4)
+        ax.grid(True, which="both", axis="y", color=P.HAIRLINE, linewidth=.7)
+        for spine in ("top", "right"):
+            ax.spines[spine].set_visible(False)
+        for spine in ("left", "bottom"):
+            ax.spines[spine].set_color(P.MUTED)
+        ax.tick_params(colors=P.MUTED, labelsize=8.8)
+    return draw
+
+
+without_final = WITHOUT[:, -1].tolist()
+combined_final = COMBINED[:, -1].tolist()
+without_range = max(without_final) - min(without_final)
+combined_range = max(combined_final) - min(combined_final)
+
+MATH_JS = """var VIZMATH=(function(){
+  function mean(a){return a.reduce(function(s,v){return s+v;},0)/a.length;}
+  function spread(a){return Math.max.apply(null,a)-Math.min.apply(null,a);}
+  function startNorm(d){return Math.sqrt(d);}
+  return{mean:mean,spread:spread,startNorm:startNorm};})();"""
+
+MATH = {
+    "kind": "numeric",
+    "fixture": {"d": D, "without_final": without_final, "combined_final": combined_final},
+    "claims": [
+        {"id": "start-norm", "shown_as": "all paths start at square root of hidden dimension",
+         "js": "VIZMATH.startNorm(d)", "ref": "sqrt(d)", "value": 4, "tol": 1e-9,
+         "in_asset": "시작 norm = 4.00"},
+        {"id": "without-final-range", "shown_as": "range across five no-residual paths at layer 40",
+         "js": "VIZMATH.spread(without_final)", "ref": "max(without_final)-min(without_final)",
+         "value": without_range, "tol": 1e-9, "in_asset": f"{min(without_final):.3g}~{max(without_final):.3g}"},
+        {"id": "combined-final-mean", "shown_as": "combined condition normalizes each final vector to square root d",
+         "js": "VIZMATH.mean(combined_final)", "ref": "sqrt(d)", "value": math.sqrt(D),
+         "tol": 1e-9, "in_asset": f"{np.mean(combined_final):.2f}"},
+        {"id": "combined-final-range", "shown_as": "range across combined paths at layer 40",
+         "js": "VIZMATH.spread(combined_final)", "ref": "max(combined_final)-min(combined_final)",
+         "value": combined_range, "tol": 1e-9, "in_asset": f"{min(combined_final):.2f}~{max(combined_final):.2f}"},
+    ],
 }
-"""
-Path(OUT).write_text(doc.replace("</style>",RESPONSIVE+"</style>",1),encoding="utf-8")
-lock_frame_geometry(OUT, 7.2, 3.5)
+
+write2d_mpl(
+    str(OUT),
+    title=L("residual 없음 vs residual + layer norm", "No residual vs residual plus layer norm"),
+    purpose="같은 고정 선형 stack에서 결합 조건의 활성화 norm 거동을 비교하되 residual 단독 인과로 오해하지 않게 함",
+    kicker=L("8.4 · 결합 조건 비교", "8.4 combined-condition comparison"),
+    h1=L("이 그림은 residual 단독이 아니라 residual + layer norm 결합을 비교합니다",
+         "This compares a residual plus layer-normalization combination, not residual alone"),
+    states=[
+        ("without-residual", "① residual 없음",
+         L("residual 없이 40층을 지난 다섯 활성화 norm 경로", "five activation-norm paths without residual over 40 layers"),
+         draw_for(WITHOUT)),
+        ("combined", "② residual + layer norm",
+         L("residual과 layer norm을 함께 적용한 40층 다섯 활성화 norm 경로", "five activation-norm paths with residual and layer norm over 40 layers"),
+         draw_for(COMBINED)),
+    ],
+    readout=[
+        (L("조건", "condition"), L("결합 비교", "combined comparison")),
+        (L("residual 없음 40층", "no residual at layer 40"), f"{min(without_final):.3g}~{max(without_final):.3g}"),
+        (L("residual + LN 40층", "residual + LN at layer 40"), f"{min(combined_final):.2f}~{max(combined_final):.2f}"),
+        (L("경로·차원", "paths and dim"), f"{N_PATHS} · {D}"),
+    ],
+    note=L("고정 seed의 설명용 선형 fixture입니다. 결합 조건의 결과를 residual 하나의 효과로 분리해 해석할 수 없습니다.",
+           "This is a fixed-seed illustrative linear fixture; the combined result cannot isolate residual alone."),
+    math=MATH,
+    math_js=MATH_JS,
+    seed=str(SEED),
+    w=7.2,
+    h=4.0,
+)

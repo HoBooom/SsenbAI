@@ -1,0 +1,116 @@
+{
+  "id": "multi-head-attention",
+  "title": "multi-head attention — 여러 관점으로 동시에 보기",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Vaswani2017-attention-is-all-you-need",
+      "Clark2019-what-does-bert-look-at",
+      "Michel2019-are-sixteen-heads-better"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — multi-head attention은 같은 입력을 여러 표현 부분공간으로 투영해 관계를 병렬로 탐색할 기회를 만들고, 각 결과를 Concat과 $W^O$로 다시 합치는 구조입니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — attention 한 번의 계산만 알아서는 실제 Transformer의 `heads` 축과 출력 shape을 읽기 어렵습니다. 분할부터 합치기까지 값과 shape이 어떻게 이동하는지 알아야 구현을 디버깅할 수 있습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — GPT·BERT·ViT의 attention 층은 여러 head의 Q·K·V 점수표를 배치 행렬곱으로 함께 계산하고 다시 $d_{model}$ 차원으로 돌려놓습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 한 번의 attention을 여러 표현 부분공간으로"
+      },
+      {
+        "type": "text",
+        "body_md": "앞 절의 attention은 query와 key의 유사도로 가중치를 만들고 value를 섞었습니다. multi-head attention도 이 공식을 바꾸지 않습니다. 먼저 입력 $X$에 head별 학습 행렬 $W_i^Q,W_i^K,W_i^V$를 곱해 더 작은 $d_{head}$차원 Q·K·V를 만들고, 그 결과를 `(heads, seq, d_head)` 축으로 모아 여러 attention을 병렬 계산합니다. **학습 투영**과 **head 축 reshape**는 서로 다른 단계입니다.\n\n여기서 중요한 표현은 **여러 표현 부분공간에서 관계를 탐색할 기회**입니다. attention 하나가 관계 하나만 학습할 수 있다는 뜻도 아니고, head마다 사람이 이름 붙일 수 있는 역할이 반드시 생긴다는 뜻도 아닙니다. 여러 투영을 두면 모델이 동일 입력의 서로 다른 성분 조합을 바탕으로 여러 가중치 패턴을 만들 수 있다는 뜻입니다.\n\n아래 그림은 `seq=3`, $d_{model}=4$, `heads=2`, $d_{head}=2$인 작은 예시입니다. 계산을 손으로 확인하기 위해 고정된 $W_i^Q=W_i^K=W_i^V$가 서로 다른 두 열 묶음을 선택하게 두었습니다. 실제 모델의 세 W는 서로 다르게 학습되는 조밀 행렬입니다. 파랑은 head 0, 주황은 head 1, 코럴은 두 결과를 다시 합치는 구간입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "head-split-concat-states",
+        "caption": "입력 X가 head별 Q·K·V와 attention 출력을 거쳐 Concat+$W^O$로 합쳐집니다",
+        "body_md": "네 버튼은 같은 숫자 fixture에서 학습 투영과 head 축, attention 출력, 결합을 차례로 보여줍니다. 각 단계에서 토큰 수 `seq=3`은 유지되고 마지막 차원이 head별로 작아졌다가 복원됩니다.\n\n**① 입력 (3,4)** 토큰 세 개가 각각 네 성분을 가진 입력 $X$입니다. 네 열 전체가 $d_{model}=4$이며 아직 Q·K·V나 head 축은 없습니다.\n\n**② head 축 쪼개기** 이 고정 예시에서는 $X(3,4)W_i(4,2)$가 head 0과 head 1의 Q·K·V $(3,2)$를 만듭니다. 화면의 W는 열을 선택하는 단순 투영이지만, 실제 모델에서는 $W_i^Q,W_i^K,W_i^V$가 서로 다른 값으로 학습됩니다. 이렇게 투영된 결과를 `heads` 축으로 모읍니다.\n\n**③ head별 attention** 손계산을 위해 이 fixture 안에서만 $Q_i=K_i=V_i=XW_i$로 두었습니다. 각 head는 자기 Q·K·V로 $(3,3)$ 가중치 표를 만들고 V를 섞어 $(3,2)$ 출력을 냅니다.\n\n**④ concat 복원** 두 $(3,2)$ 출력을 옆으로 붙이면 $(3,4)$가 되고, $W^O$가 head 경계를 넘어 성분을 다시 섞어 최종 $(3,4)$ 출력을 만듭니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\text{MultiHead}(Q,K,V) = \\text{Concat}(\\text{head}_0, \\dots, \\text{head}_{h-1})\\,W^O",
+        "note": "각 head의 attention 출력을 이어붙인 뒤 $W^O$로 head 사이 정보를 다시 섞습니다",
+        "plain": "여러 부분공간에서 얻은 답을 원래 너비로 붙이고 한 번 더 조합합니다",
+        "vars": [
+          {
+            "sym": "\\text{head}_i",
+            "meaning": "$i$번째 표현 부분공간에서 계산한 attention 출력, shape $(seq,d_{head})$"
+          },
+          {
+            "sym": "\\text{Concat}",
+            "meaning": "$h$개 출력을 마지막 축으로 붙여 $d_{model}=h\\times d_{head}$를 복원"
+          },
+          {
+            "sym": "W^O",
+            "meaning": "붙인 결과를 head 경계 너머로 섞는 출력 투영 행렬"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — multi-head의 핵심 경로는 `분할 → head별 Q·K·V와 attention → Concat → W^O`이며, $d_{model}=h\\times d_{head}$가 처음과 끝의 너비를 연결합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 같은 입력에서도 attention 패턴은 달라질 수 있습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "head마다 Q·K를 만드는 투영 행렬이 다르면 같은 토큰 문장에서도 점수표가 달라질 수 있습니다. 다음 두 히트맵은 같은 문장과 같은 scaled dot-product 공식을 쓰되, 서로 다른 두 성분 묶음을 Q·K로 사용한 고정 예시입니다. 행은 query, 열은 key이며 각 행의 합은 1입니다.\n\n이 그림은 학습 결과의 **가능한 패턴**을 보여줍니다. 실제 모델에서 국소·대명사 참조와 비슷한 패턴이 관찰되기도 하지만, 모든 head에 깨끗한 언어학적 역할이 자동으로 보장되거나 한 head가 언제나 같은 의미를 맡는다고 단정할 수는 없습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "multi-head-pattern-states",
+        "caption": "같은 문장의 두 표현 부분공간이 서로 다른 attention weight 표를 만듭니다",
+        "body_md": "진한 칸일수록 그 query가 해당 key의 V를 더 많이 섞습니다. 앞 그림과 같은 0-기반 번호를 사용하며, 패턴의 차이는 번호 자체가 아니라 서로 다른 학습 투영과 입력 표현에서 생깁니다.\n\n**head 0 — 인접 토큰에 집중(국소)** 대각선 주변이 진합니다. `sat` 행은 자기 자신 0.47과 양옆 `cat`·`then` 0.23에 주로 가중치를 둡니다. 이 fixture에서는 가까운 위치 성분이 비슷하기 때문입니다.\n\n**head 1 — 의미 짝에 집중(it→cat 등)** `it` 행은 멀리 있는 `cat`에 0.47, `sat` 행은 `slept`에 0.41을 둡니다. 이 fixture에서는 두 토큰쌍의 의미 성분이 비슷하게 설계되어 있습니다. 이것은 가능한 관찰 사례이지 역할 자동 분화를 보장하는 증거는 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 여러 head는 서로 다른 관계를 반드시 하나씩 맡는 장치가 아니라, 여러 표현 부분공간에서 서로 다른 attention 패턴을 병렬 탐색할 기회를 늘리는 장치입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 수학의 head 나열과 코드의 병렬 텐서"
+      },
+      {
+        "type": "text",
+        "body_md": "이 절은 코드·시각자료와 같은 0-기반 번호를 써서 $\\text{head}_0,\\text{head}_1,\\dots,\\text{head}_{h-1}$를 따로 적습니다. 이 때문에 head를 Python `for` 루프로 하나씩 계산하는 것처럼 보일 수 있습니다. 하지만 실제 구현은 먼저 $XW^Q,XW^K,XW^V$를 계산하면서 결과를 `(batch, heads, seq, d_head)`로 배치하고, `heads` 축을 배치 축처럼 둔 행렬곱 한 번으로 모든 점수표를 계산합니다. reshape는 투영을 대신하는 연산이 아니라 이미 투영된 head 결과의 축을 정리하는 연산입니다.\n\n따라서 수학의 나열과 코드의 병렬 텐서는 서로 다른 알고리즘이 아닙니다. 수학은 각 head의 정의를 읽기 좋게 나열하고, 코드는 같은 독립 계산을 텐서 축에 포개 GPU가 함께 처리하게 표현합니다. Concat도 head 축과 $d_{head}$ 축을 다시 $d_{model}$ 축 하나로 펴는 reshape입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "head-loop-vs-parallel-states",
+        "caption": "나열된 head 수식이 코드에서는 heads 축을 가진 한 텐서 연산이 됩니다",
+        "body_md": "두 상태는 계산 의미는 같고 표현 방식만 다릅니다. 이 대응을 알면 코드에 head별 Python 반복문이 없어도 multi-head가 사라진 것이 아님을 알 수 있습니다.\n\n**수학: 하나씩 나열** 각 $\\text{head}_i$의 Q·K·V 투영과 attention을 따로 정의하고 Concat+$W^O$로 모읍니다. 정의를 분명히 보여주는 표기입니다.\n\n**코드: 병렬 텐서** Q·K·V의 shape `(batch, heads, seq, d_head)` 안에 모든 head가 들어갑니다. `Q @ K.transpose(-2,-1)`은 각 head의 $(seq,seq)$ 점수표를 한 번의 배치 행렬곱으로 동시에 만듭니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\nX = np.array([\n    [1.0, 0.0, 1.0, 0.2],\n    [0.0, 1.0, 0.9, 0.1],\n    [1.0, 1.0, 0.1, 1.0],\n])\nseq, d_model = X.shape          # (3, 4)\nheads, d_head = 2, 2            # d_model = heads * d_head\n\n# 손계산용 고정 projection: head 0은 앞 두 열, head 1은 뒤 두 열 선택\n# 실제 모델에서는 W_Q, W_K, W_V가 서로 다른 조밀 행렬로 학습됩니다.\nW = np.array([\n    [[1., 0.], [0., 1.], [0., 0.], [0., 0.]],\n    [[0., 0.], [0., 0.], [1., 0.], [0., 1.]],\n])\nW_Q, W_K, W_V = W.copy(), W.copy(), W.copy()\nQ = np.einsum(\"sd,hdk->hsk\", X, W_Q)  # (heads, seq, d_head)\nK = np.einsum(\"sd,hdk->hsk\", X, W_K)\nV = np.einsum(\"sd,hdk->hsk\", X, W_V)\n\n# heads 축을 유지한 채 모든 head를 한 번에 계산\nscores = Q @ K.transpose(0, 2, 1) / np.sqrt(d_head)\nweights = np.exp(scores - scores.max(-1, keepdims=True))\nweights = weights / weights.sum(-1, keepdims=True)\nhead_outs = weights @ V          # (heads, seq, d_head)\n\n# head 축과 d_head 축을 다시 d_model로 합치기\nout = head_outs.transpose(1, 0, 2).reshape(seq, d_model)\n\nprint(\"head 0 output shape:\", head_outs[0].shape)\nprint(\"head 1 output shape:\", head_outs[1].shape)\nprint(\"concat output shape:\", out.shape)\nprint(\"d_model 복원:\", out.shape == (seq, d_model))",
+        "explanation_md": "먼저 `np.einsum`이 $XW_i^Q,XW_i^K,XW_i^V$를 계산해 `(heads, seq, d_head)` Q·K·V를 만듭니다. 그다음 `scores`와 `weights`가 head 축을 유지한 배치 행렬곱을 수행합니다. 즉 projection이 부분공간을 만들고, heads 축이 계산을 병렬화합니다. 마지막 `reshape`가 수식의 Concat에 해당하며 실제 모델은 이어서 $W^O$를 곱합니다.",
+        "static_output": "head 0 output shape: (3, 2)\nhead 1 output shape: (3, 2)\nconcat output shape: (3, 4)\nd_model 복원: True"
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 수식의 $(3,2)+(3,2)\\rightarrow(3,4)$ Concat은 코드에서 `heads`와 `d_head` 축을 다시 `d_model` 축으로 펴는 reshape입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 실무에서는 head 수와 head 너비를 함께 봅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "head 수 $h$는 $d_{model}$을 나누는 하이퍼파라미터이므로 보통 $d_{model}$이 $h$로 나누어떨어져야 합니다. 같은 $d_{model}$에서 head 수를 늘리면 $d_{head}=d_{model}/h$는 작아집니다. 병렬로 탐색할 부분공간 수는 늘지만 한 head가 사용할 성분 수는 줄기 때문에 head를 더 많이 두는 것이 항상 더 좋지는 않습니다.\n\n또한 학습된 head 가운데 일부가 중복되거나 제거해도 성능 변화가 작은 경우가 보고되어 있습니다. 이것도 head마다 고정된 필수 역할이 하나씩 생긴다는 해석을 경계하게 합니다. 실제 설계에서는 모델 크기·지연시간·메모리와 검증 성능을 함께 보고 head 수를 정합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "multi-head attention은 attention 공식을 여러 표현 부분공간에서 병렬 실행하고, Concat과 $W^O$로 결과를 다시 $d_{model}$ 차원에 모읍니다. 구조를 읽을 때는 `head 개수`만 보지 말고 **분할한 Q·K·V의 shape → head별 가중치와 출력 → Concat → $W^O$**의 전체 경로를 확인해야 합니다."
+      }
+    ]
+  }
+}

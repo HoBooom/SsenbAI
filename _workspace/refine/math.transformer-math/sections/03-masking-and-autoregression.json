@@ -1,0 +1,116 @@
+{
+  "id": "masking-and-autoregression",
+  "title": "마스킹과 자기회귀 — 미래를 가리고 다음 토큰 예측하기",
+  "status": "complete",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — causal mask는 각 query가 현재와 과거 key만 보게 하여 미래 토큰의 정보가 새지 않게 합니다. 이 제약 덕분에 학습에서는 여러 위치를 병렬 계산하면서도, 추론에서는 다음 토큰을 한 개씩 생성할 수 있습니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — attention 점수만 계산하면 문장 뒤쪽의 정답까지 미리 볼 수 있습니다. 어디를 왜 가리는지 알아야 언어 모델의 학습이 정직한 다음 토큰 예측인지 판단할 수 있습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — GPT 계열 decoder-only 모델의 학습과 생성, 길이가 다른 문장을 한 batch로 묶는 처리에서 causal mask와 padding mask가 함께 쓰입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 같은 mask라도 가리는 이유가 다릅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "mask는 attention 후보에서 특정 key를 제외하는 규칙입니다. **padding mask**는 길이가 다른 문장을 한 batch로 맞추려고 뒤에 붙인 `<PAD>`처럼 의미 없는 채움 토큰을 가립니다. 어느 query 행에서도 같은 padding key 열을 보지 않게 하는 것이 핵심입니다.\n\n반면 **causal mask**는 다음 토큰 예측의 시간 순서를 지킵니다. 행을 query 위치 $i$, 열을 key 위치 $j$라고 할 때 $j>i$인 대각선 위쪽 칸만 가립니다. 따라서 위치 0은 key 0만, 위치 1은 key 0과 1만 볼 수 있습니다. 현재 위치 $j=i$는 남겨 두며, 미래가 아닌 padding을 가리는 목적과도 다릅니다.\n\n실제 batch에서는 두 mask를 동시에 적용할 수 있습니다. causal mask가 미래 위치를 제외하고, padding mask가 채움 key를 추가로 제외합니다. 둘 다 회색 칸을 만들 수 있지만 **제외하는 이유와 모양**이 다릅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "mask-purpose-compare-states",
+        "caption": "padding mask는 채움 key 열을, causal mask는 query보다 뒤의 미래 key를 가립니다",
+        "body_md": "두 상태 모두 행은 query, 열은 key입니다. 회색 칸은 attention 가중치를 만들 후보에서 제외됩니다.\n\n**① padding mask** 모든 query 행에서 `<PAD>`가 놓인 같은 key 열을 가립니다. 문장 길이를 맞추기 위해 추가한 값이 문맥에 섞이지 않게 하는 규칙입니다.\n\n**② causal mask** query 위치 $i$보다 뒤인 key 위치 $j>i$만 삼각형 모양으로 가립니다. 다음 토큰 예측에서 아직 모르는 미래 정보가 앞 위치로 새지 않게 하는 규칙입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — padding mask는 의미 없는 채움 key를, causal mask는 아직 볼 수 없는 미래 key를 제외합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 미래 점수를 $-\\infty$로 바꾸는 이유"
+      },
+      {
+        "type": "text",
+        "body_md": "앞 절에서 attention weight는 점수 행렬의 각 query 행에 softmax를 적용해 만들었습니다. causal mask도 그 계산 직전에 더해집니다. 원래 scaled dot-product 점수를 $S=QK^T/\\sqrt{d_k}$라 하고 mask 행렬을 $M$이라 하면, 허용된 칸은 $M_{ij}=0$, 미래 칸 $j>i$는 $M_{ij}=-\\infty$로 둡니다.\n\n왜 0으로 덮지 않고 $-\\infty$를 쓸까요? softmax는 점수 $z_j$를 $e^{z_j}$로 바꿉니다. 점수를 0으로 바꾸면 $e^0=1$이라 여전히 양의 확률을 받지만, $e^{-\\infty}=0$이므로 미래 칸은 분모에도 기여하지 않고 weight가 정확히 0이 됩니다. 구현에서는 자료형이 표현할 수 있는 매우 큰 음수를 쓰기도 하지만 뜻은 같습니다.\n\n중요한 순서는 `점수 계산 → 미래 칸에 큰 음수 더하기 → 행별 softmax`입니다. softmax를 먼저 한 뒤 확률을 0으로만 바꾸면 행 합이 1이 아니게 되므로 다시 정규화해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "causal-mask-numeric-states",
+        "caption": "원점수의 대각선 위 미래 칸이 −∞를 거쳐 softmax 확률 0이 됩니다",
+        "body_md": "같은 $4\\times4$ 행렬을 세 상태에서 따라갑니다. 행은 query 위치 $i$, 열은 key 위치 $j$이며 대각선 위 $j>i$만 가립니다.\n\n**① 원점수** $S=QK^T/\\sqrt{d_k}$에는 현재·과거·미래 key의 유한한 점수가 모두 들어 있습니다. 이 상태로 softmax하면 첫 query도 미래 key에 양의 weight를 줄 수 있습니다.\n\n**② 미래에 −∞** 현재와 과거인 $j\\le i$의 점수는 그대로 두고 미래인 $j>i$에만 $-\\infty$를 더합니다. 삼각형의 방향은 행=query, 열=key라는 축 정의에서 결정됩니다.\n\n**③ softmax 후 0** 각 행을 softmax하면 미래 칸은 모두 0.00이 되고, 남은 현재·과거 칸끼리 다시 비율을 나누어 행 합은 1이 됩니다."
+      },
+      {
+        "type": "formula",
+        "katex": "A = \\operatorname{softmax}(S+M),\\qquad M_{ij}=\\begin{cases}0 & j\\le i\\\\-\\infty & j>i\\end{cases}",
+        "note": "각 query 행에서 현재와 과거 key의 점수만 softmax 경쟁에 남깁니다",
+        "plain": "대각선 위 미래 칸을 확률 계산 전에 완전히 빼는 규칙입니다",
+        "vars": [
+          {
+            "sym": "S",
+            "meaning": "scaled dot-product 점수 행렬 $QK^T/\\sqrt{d_k}$"
+          },
+          {
+            "sym": "M_{ij}",
+            "meaning": "query 위치 $i$와 key 위치 $j$ 사이의 causal mask 값"
+          },
+          {
+            "sym": "A",
+            "meaning": "미래 칸이 0이고 각 행 합이 1인 attention weight 행렬"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 미래 칸은 softmax 전에 $-\\infty$를 더해야 $e^{-\\infty}=0$이 되어 attention weight가 정확히 0이 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### teacher forcing은 미래를 보여 주는 방법이 아닙니다"
+      },
+      {
+        "type": "text",
+        "body_md": "다음 토큰 학습에서는 한 문장을 입력과 정답으로 한 칸 **shift**합니다. 예를 들어 정답 문장이 `나는 AI를 배운다 <EOS>`라면 입력은 `<BOS> 나는 AI를 배운다`입니다. 입력 위치 $i$의 출력이 바로 다음 토큰인 정답 위치 $i+1$을 맞히도록 loss를 계산합니다. 학습 때 이전 **정답 토큰**을 입력으로 주는 방식을 teacher forcing이라고 합니다.\n\nteacher forcing을 쓰면 문장 전체의 여러 위치를 한 번의 forward에서 병렬 계산할 수 있습니다. 하지만 각 query에는 causal mask가 그대로 적용됩니다. 즉 위치 1의 계산은 입력에 문장 전체가 들어 있어도 key 0과 1만 보며, 위치 2 이후의 토큰을 attention으로 볼 수 없습니다. 병렬 계산과 미래 정보 차단은 동시에 성립합니다.\n\n추론에는 다음 정답 문장이 없습니다. 모델이 첫 토큰을 예측하면 그 토큰을 입력 끝에 붙이고, 늘어난 입력으로 다음 토큰을 다시 예측합니다. 이렇게 자기 출력을 다음 입력으로 사용해 한 토큰씩 반복하는 방식을 **자기회귀(autoregressive) 생성**이라고 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "teacher-forcing-autoregressive-states",
+        "caption": "학습은 정답을 한 칸 shift해 병렬 계산하고, 추론은 생성 토큰을 다시 입력해 순차 진행합니다",
+        "body_md": "세 상태는 같은 문장이 학습과 추론에서 어떻게 다르게 흐르는지 보여줍니다.\n\n**① 학습: 한 칸 shift** 입력 `<BOS> 나는 AI를 배운다`와 정답 `나는 AI를 배운다 <EOS>`가 한 칸 어긋납니다. 각 입력 위치는 바로 다음 토큰을 맞힙니다.\n\n**② 학습: 병렬 예측** 네 query 위치를 한 번의 forward에서 계산하지만 causal mask는 유지됩니다. query 0은 key 0만, query 3은 key 0~3만 보므로 미래 정답이 attention으로 새지 않습니다.\n\n**③ 추론: 한 토큰씩** 정답 입력 없이 방금 생성한 `나는`, `AI를`, `배운다`를 차례로 입력 끝에 붙입니다. 새 토큰 네 개를 얻는 동안 model forward도 네 번 순차적으로 일어납니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\nS = np.array([\n    [2., 1., 0., -1.],\n    [1., 2., 1.,  0.],\n    [0., 1., 2.,  1.],\n    [-1., 0., 1., 2.],\n])\n\n# 행 i=query, 열 j=key: 대각선 위 j>i만 미래입니다.\nfuture = np.triu(np.ones_like(S, dtype=bool), k=1)\nmasked_scores = np.where(future, -np.inf, S)\n\n# 행별 안정 softmax\nrow_max = np.max(masked_scores, axis=1, keepdims=True)\nexp_scores = np.exp(masked_scores - row_max)\nweights = exp_scores / exp_scores.sum(axis=1, keepdims=True)\n\nnp.set_printoptions(precision=3, suppress=True)\nprint(\"future cells:\", int(future.sum()))\nprint(weights)\nprint(\"row sums:\", weights.sum(axis=1))\nprint(\"future weights all zero:\", bool(np.all(weights[future] == 0)))",
+        "explanation_md": "`np.triu(..., k=1)`이 대각선을 제외한 위쪽, 즉 $j>i$인 미래 칸만 `True`로 만듭니다. `np.where`가 그 점수를 $-\\infty$로 바꾸고, 행별 softmax가 미래 weight를 0으로 만듭니다. 코드의 행·열 축과 앞 공식의 $M_{ij}$가 그대로 대응합니다.",
+        "static_output": "future cells: 6\n[[1.    0.    0.    0.   ]\n [0.269 0.731 0.    0.   ]\n [0.09  0.245 0.665 0.   ]\n [0.032 0.087 0.237 0.644]]\nrow sums: [1. 1. 1. 1.]\nfuture weights all zero: True"
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 코드에서 `np.triu(..., k=1)`은 $j>i$인 미래 칸, `-np.inf`는 softmax 뒤 확률 0을 뜻합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "첫째, teacher forcing은 학습 중 미래 정답을 attention으로 보여 주는 것이 아닙니다. 각 위치에 이전 정답 토큰을 입력으로 주되 causal mask는 계속 유지합니다. 둘째, 학습이 병렬이라는 말은 모든 query 행을 한 번에 계산한다는 뜻이지, 미래 key를 허용한다는 뜻이 아닙니다. 셋째, padding mask와 causal mask는 하나를 고르는 선택지가 아닙니다. 길이가 다른 문장을 batch로 학습하는 causal 언어 모델에서는 두 조건을 함께 적용할 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "causal mask는 점수 행렬에서 $j>i$인 미래 key를 softmax 전에 제외하고, teacher forcing은 한 칸 shift한 입력·정답으로 여러 다음 토큰을 병렬 학습하게 합니다. 추론에서는 정답 입력이 없으므로 생성한 토큰을 다시 입력하며 한 토큰씩 진행합니다. 이제 attention의 정보 흐름은 정직해졌지만, 이런 블록을 깊게 쌓으면 값과 gradient가 불안정해질 수 있습니다. 다음 절에서는 residual 연결과 layer norm이 각각 어떤 문제를 줄이는지 분리해 살펴봅니다."
+      }
+    ]
+  }
+}

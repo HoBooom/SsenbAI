@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>RNN 순차 처리와 고정 길이 문맥 병목</title>
+<!-- Purpose: RNN의 순차 전달, 마지막 상태 병목, 긴 정보 경로를 같은 구조에서 비교한다. Data: deterministic diagram. -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;--viz-faint:#D3D1CB;--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;--viz-purple:#7a4fd0;--viz-green:#1f9d76;--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font)}h1{font-size:18px;margin:0 0 10px}.steps{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.steps button{font:inherit;font-size:12px;font-weight:750;padding:7px 11px;border:1px solid var(--viz-ink);border-radius:3px;background:var(--viz-paper);color:var(--viz-ink);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:8px;background:var(--viz-cream)}svg{width:100%;height:auto;display:block}.node{fill:var(--viz-paper);stroke:var(--viz-primary-deep);stroke-width:2}.arrow{stroke:var(--viz-muted);stroke-width:2;fill:none;marker-end:url(#arrow)}.weak{stroke:var(--viz-accent);stroke-dasharray:7 5}.accent{fill:var(--viz-accent-soft);stroke:var(--viz-accent);stroke-width:3}.label{fill:var(--viz-ink);font:700 15px var(--viz-font)}.sub{fill:var(--viz-muted);font:600 12px var(--viz-font)}.note{margin:9px 2px 0;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<h1 data-en="Why RNNs need attention">RNN에 왜 어텐션이 필요했을까요?</h1>
+<div class="steps" role="group" aria-label="RNN 구조 상태">
+ <button type="button" data-s="stepwise" data-en="Token by token" aria-pressed="true">한 토큰씩 순서대로</button>
+ <button type="button" data-s="bottleneck" data-en="Compressed into the last vector" aria-pressed="false">마지막 벡터에 압축</button>
+ <button type="button" data-s="long-range" data-en="Longer path over distance" aria-pressed="false">멀수록 긴 전달 경로</button>
+</div>
+<div class="stage"><svg viewBox="0 0 760 330" role="img" aria-label="다섯 토큰과 은닉 상태가 순서대로 연결된 RNN 구조">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--viz-muted)"/></marker></defs>
+<text x="42" y="45" class="sub" data-en="input tokens">입력 토큰</text><text x="42" y="165" class="sub" data-en="hidden states">은닉 상태</text>
+<g id="tokens"></g><g id="links"></g><g id="states"></g><g id="overlay"></g>
+<text id="caption" x="380" y="306" text-anchor="middle" class="label"></text>
+</svg></div>
+<p class="note"><math display="inline"><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mi>f</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>,</mo><msub><mi>h</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>)</mo></mrow></math> — 현재 기억은 현재 입력과 직전 기억을 거쳐 갱신됩니다. 어텐션은 마지막 벡터 하나만 보지 않고 필요한 위치를 직접 참고하게 합니다.</p>
+<script type="application/json" id="viz-math">{"kind":"diagram","fixture":{},"claims":[]}</script>
+<script>(function(){
+var labels=['나는','어제','도서관에서','책을','읽었다'];var xs=[105,235,380,525,655];
+var tokens=document.getElementById('tokens'),states=document.getElementById('states'),links=document.getElementById('links');
+tokens.innerHTML=labels.map(function(t,i){return '<rect class="node" x="'+(xs[i]-48)+'" y="65" width="96" height="44" rx="3"/><text class="label" x="'+xs[i]+'" y="92" text-anchor="middle">'+t+'</text>';}).join('');
+states.innerHTML=xs.map(function(x,i){return '<rect class="node" x="'+(x-34)+'" y="185" width="68" height="52" rx="3"/><text class="label" x="'+x+'" y="217" text-anchor="middle">h'+(i+1)+'</text>';}).join('');
+links.innerHTML=xs.map(function(x,i){return '<path class="arrow" d="M'+x+',109 L'+x+',180"/>'+(i<xs.length-1?'<path class="arrow" d="M'+(x+35)+',211 L'+(xs[i+1]-40)+',211"/>':'');}).join('');
+var captions={stepwise:'토큰을 하나씩 읽으며 기억을 다음 칸으로 넘깁니다.',bottleneck:'문장 전체가 마지막 고정 길이 벡터 하나에 모입니다.',longRange:'앞 토큰일수록 마지막까지 거쳐야 할 경로가 길어집니다.'};
+function render(s){var o=document.getElementById('overlay');o.innerHTML='';if(s==='bottleneck'){o.innerHTML='<rect class="accent" x="615" y="175" width="80" height="72" rx="4"/><text class="sub" x="655" y="267" text-anchor="middle">정보 병목</text>';document.getElementById('caption').textContent=captions.bottleneck;}else if(s==='long-range'){o.innerHTML='<path class="arrow weak" d="M105,250 C230,292 520,292 655,245"/><text class="label" x="380" y="278" text-anchor="middle" fill="var(--viz-accent)">여러 갱신을 거치는 긴 경로</text>';document.getElementById('caption').textContent=captions.longRange;}else{document.getElementById('caption').textContent=captions.stepwise;}}
+document.querySelectorAll('.steps button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.steps button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});render(b.dataset.s);};});render('stepwise');
+})();</script></body></html>

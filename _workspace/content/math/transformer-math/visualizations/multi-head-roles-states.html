@@ -1,35 +1,1658 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>세 head 패턴 — 같은 문장을 다른 투영으로 봅니다</title><style>:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.70);--viz-muted:#787774;--viz-hairline:#E9E9E7;--viz-faint:#D3D1CB;--viz-paper:#ffffff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;--viz-orange-soft:#f8e8d4;--viz-font:Inter,Pretendard,system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font)}h1{font-size:18px;line-height:1.3;margin:0 0 5px}.purpose{font-size:13px;color:var(--viz-muted);margin:0 0 10px}.steps{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.steps button{border:1px solid var(--viz-faint);border-radius:3px;background:var(--viz-paper);color:var(--viz-ink);padding:7px 10px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed=true]{background:var(--viz-ink);color:var(--viz-paper);border-color:var(--viz-ink)}.stage{min-height:0;border:1px solid var(--viz-hairline);border-radius:4px;background:var(--viz-cream);padding:14px;display:flex;flex-direction:column;justify-content:center}.formula{text-align:center;margin:0 0 12px;font-size:16px}.story{font-size:14px;font-weight:750;line-height:1.45;margin:0 0 14px}.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;align-items:stretch}.panel{min-width:0;border:1px solid var(--viz-faint);border-radius:3px;background:var(--viz-paper);padding:11px;text-align:center;position:relative}.panel.primary{border:2px solid var(--viz-primary);background:var(--viz-primary-soft)}.panel:not(:last-child):after{content:'→';position:absolute;right:-10px;top:50%;z-index:2;color:var(--viz-muted);font-weight:900}.pt{font-size:12px;color:var(--viz-muted);font-weight:750;min-height:30px}.pv{font-size:16px;font-weight:900;line-height:1.35;margin:6px 0;font-variant-numeric:tabular-nums;word-break:break-word}.pn{font-size:12px;color:var(--viz-muted);line-height:1.35}.matrix{display:grid;gap:3px;justify-content:center;margin:8px auto 2px;max-width:100%;overflow-x:auto}.cell{min-width:31px;height:29px;padding:0 3px;border:1px solid var(--viz-hairline);background:var(--viz-paper);display:flex;align-items:center;justify-content:center;font:700 11px ui-monospace,monospace;font-variant-numeric:tabular-nums}.cell.hot{background:var(--viz-primary);border-color:var(--viz-primary-deep);color:var(--viz-paper)}.axis-label{min-width:31px;height:29px;padding:0 3px;display:flex;align-items:center;justify-content:center;color:var(--viz-muted);font:750 10px var(--viz-font)}.graph{display:block;width:100%;height:auto;max-height:270px;margin:6px auto}.graph-edge{stroke:var(--viz-faint);stroke-width:3}.graph-edge.hot{stroke:var(--viz-primary);stroke-width:6}.graph-edge.faint{stroke:var(--viz-hairline);stroke-dasharray:7 6}.graph-weight{font:800 12px var(--viz-font);fill:var(--viz-primary-deep);paint-order:stroke;stroke:var(--viz-paper);stroke-width:4px}.graph-node circle{fill:var(--viz-paper);stroke:var(--viz-ink);stroke-width:3}.graph-node.query circle{fill:var(--viz-primary);stroke:var(--viz-primary-deep)}.graph-node text{font:900 15px var(--viz-font);fill:var(--viz-ink);text-anchor:middle;dominant-baseline:central}.graph-node.query text{fill:var(--viz-paper)}.note{font-size:12px;color:var(--viz-muted);line-height:1.45;margin:10px 2px 0}@media(max-width:430px){body{padding:10px}.stage{min-height:0;padding:10px}.formula{font-size:13px}.panels{grid-template-columns:repeat(2,minmax(0,1fr))}.panels.single-panel,.panels.wide-panels{grid-template-columns:1fr}.panel{padding:8px}.panel:not(:last-child):after{display:none}.cell,.axis-label{min-width:22px;height:25px;font-size:10px}.graph{max-height:220px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.io{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}.io div{border-top:2px solid var(--viz-hairline);padding:6px 7px;background:var(--viz-cream);min-width:0}.io b{display:block;font-size:10px;color:var(--viz-muted);margin-bottom:2px}.io span{display:block;font-size:11px;font-weight:750;line-height:1.3;overflow-wrap:anywhere}
-.stage{min-height:0;justify-content:flex-start}.panel:not(:last-child):after{display:none}.matrix{width:100%;overflow:visible}.cell,.axis-label{min-width:0;font-size:10px;line-height:1.05;overflow-wrap:anywhere}body.viz-head-split-concat-states .cell{white-space:nowrap;overflow-wrap:normal;word-break:normal}
-.cell.heat-1{background:rgba(42,111,219,.08)}.cell.heat-2{background:rgba(42,111,219,.20)}.cell.heat-3{background:rgba(42,111,219,.36)}.cell.heat-4{background:rgba(42,111,219,.56);color:var(--viz-ink)}.cell.heat-5{background:rgba(42,111,219,.82);border-color:var(--viz-primary-deep);color:var(--viz-paper)}
-.token-strip{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:12px auto 4px}.token{border:1px solid var(--viz-faint);border-radius:3px;background:var(--viz-paper);padding:7px 8px;font:800 11px var(--viz-font)}.token-arrow{color:var(--viz-muted);font:800 11px var(--viz-font);flex:0 0 auto}
-.graph-group{fill:none;stroke:var(--viz-muted);stroke-width:1.5;stroke-dasharray:6 5}.graph-group-label{font:750 11px var(--viz-font);fill:var(--viz-muted)}.graph-node rect{fill:var(--viz-paper);stroke:var(--viz-ink);stroke-width:2}.graph-node.query rect{fill:var(--viz-primary-soft);stroke:var(--viz-primary)}.graph-node text{font-size:12px}.graph-node.query text{fill:var(--viz-ink)}.graph-edge-label{font:750 10px var(--viz-font);fill:var(--viz-muted);paint-order:stroke;stroke:var(--viz-paper);stroke-width:4px}
-@media(max-width:430px){.stage{min-height:0}.io{grid-template-columns:repeat(3,minmax(0,1fr))}.panels{grid-template-columns:repeat(2,minmax(0,1fr))}.panels.single-panel{grid-template-columns:1fr}.panels.wide-panels:not(.single-panel){grid-template-columns:repeat(2,minmax(0,1fr))}.panels.panels-3:not(.wide-panels){grid-template-columns:repeat(3,minmax(0,1fr))}.cell,.axis-label{font-size:10px;height:auto;min-height:25px;padding-top:3px;padding-bottom:3px}.token{font-size:10px;padding:6px}.token-arrow{font-size:10px}.graph{max-height:none}}
-</style></head><body class="viz-multi-head-roles-states"><h1>세 head 패턴 — 같은 문장을 다른 투영으로 봅니다</h1><p class="purpose">공용 여섯 토큰에서 서로 다른 attention 패턴을 비교합니다.</p><div class="io" aria-label="계산 사슬의 입출력"><div><b>입력</b><span>6-token projected Q/K</span></div><div><b>출력</b><span>head weights:(6,6)</span></div><div><b>다음 전달</b><span>head output tiles</span></div></div><div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-s="head-a" aria-pressed="true" data-en="head A: local pattern">head A — 인접 관계</button><button type="button" data-s="head-b" aria-pressed="false" data-en="head B: it to cat">head B — it에서 cat</button><button type="button" data-s="head-c" aria-pressed="false" data-en="head C: verbs and arguments">head C — 동사와 논항</button></div><div id="stage" class="stage" role="img" aria-live="polite"></div><p class="note">버튼은 어느 순서로든 눌러 비교할 수 있습니다. 화면에는 선택한 상태의 정보만 표시됩니다.</p><script type="application/json" id="viz-config">{"default": "head-a", "formula": "", "states": [{"id": "head-a", "label": "head A — 인접 관계", "label_en": "head A: local pattern", "story": "첫 head에서는 대각선 주변의 가까운 토큰 비율이 큽니다.", "panels": [{"title": "Query × Key", "title_en": "Query × Key", "value": "대각선 주변 강조", "note": "행 합 = 1", "tone": "primary", "matrix": [[0.7, 0.2, 0.03, 0.03, 0.02, 0.02], [0.15, 0.7, 0.1, 0.02, 0.02, 0.01], [0.03, 0.15, 0.7, 0.08, 0.02, 0.02], [0.02, 0.03, 0.15, 0.7, 0.08, 0.02], [0.02, 0.02, 0.03, 0.15, 0.7, 0.08], [0.02, 0.02, 0.02, 0.03, 0.21, 0.7]], "row_labels": ["cat", "ate", "fish", "then", "it", "slept"], "col_labels": ["cat", "ate", "fish", "then", "it", "slept"], "highlights": [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]}]}, {"id": "head-b", "label": "head B — it에서 cat", "label_en": "head B: it to cat", "story": "둘째 head에서는 it 행과 cat 열의 교차점 0.83이 가장 큽니다.", "panels": [{"title": "Query × Key", "title_en": "Query × Key", "value": "it → cat = 0.83", "note": "공용 문장의 장거리 관계", "tone": "primary", "matrix": [[0.7, 0.1, 0.05, 0.05, 0.05, 0.05], [0.1, 0.6, 0.1, 0.05, 0.1, 0.05], [0.1, 0.1, 0.6, 0.05, 0.1, 0.05], [0.1, 0.1, 0.1, 0.5, 0.1, 0.1], [0.83, 0.04, 0.03, 0.03, 0.06, 0.01], [0.1, 0.1, 0.1, 0.1, 0.5, 0.1]], "row_labels": ["cat", "ate", "fish", "then", "it", "slept"], "col_labels": ["cat", "ate", "fish", "then", "it", "slept"], "highlights": [[4, 0]]}]}, {"id": "head-c", "label": "head C — 동사와 논항", "label_en": "head C: verbs and arguments", "story": "셋째 head에서는 ate→fish와 slept→it 교차점이 큽니다.", "panels": [{"title": "Query × Key", "title_en": "Query × Key", "value": "동사 행에서 논항 열로", "note": "head 역할은 학습 결과마다 달라질 수 있음", "tone": "primary", "matrix": [[0.6, 0.1, 0.1, 0.05, 0.1, 0.05], [0.03, 0.03, 0.85, 0.03, 0.03, 0.03], [0.1, 0.1, 0.6, 0.05, 0.1, 0.05], [0.1, 0.1, 0.1, 0.5, 0.1, 0.1], [0.2, 0.1, 0.1, 0.1, 0.4, 0.1], [0.04, 0.04, 0.04, 0.04, 0.76, 0.08]], "row_labels": ["cat", "ate", "fish", "then", "it", "slept"], "col_labels": ["cat", "ate", "fish", "then", "it", "slept"], "highlights": [[1, 2], [5, 4]]}]}]}</script><script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"head_c_ate": [0.03, 0.03, 0.85, 0.03, 0.03, 0.03], "head_c_slept": [0.04, 0.04, 0.04, 0.04, 0.76, 0.08]}, "claims": [{"id": "ate_row_sum", "js": "VIZMATH.sum(head_c_ate)", "ref": "sum(head_c_ate)", "value": 1, "in_asset": "0.85"}, {"id": "slept_row_sum", "js": "VIZMATH.sum(head_c_slept)", "ref": "sum(head_c_slept)", "value": 1, "in_asset": "0.76"}]}</script><script id="viz-math-js">var VIZMATH={sum:function(a){return a.reduce(function(s,v){return s+v},0)},add:function(a,b){return a.map(function(v,i){return v+b[i]})},mean:function(a){return VIZMATH.sum(a)/a.length},variance:function(a){var m=VIZMATH.mean(a);return VIZMATH.sum(a.map(function(v){return (v-m)*(v-m)}))/a.length},transpose:function(a){return a[0].map(function(_,j){return a.map(function(r){return r[j]})})},matmul:function(a,b){var bt=VIZMATH.transpose(b);return a.map(function(r){return bt.map(function(c){return r.reduce(function(s,v,i){return s+v*c[i]},0)})})},softmax:function(a){var m=Math.max.apply(null,a),e=a.map(function(v){return Math.exp(v-m)}),z=VIZMATH.sum(e);return e.map(function(v){return v/z})},attention:function(q,k,v){var s=VIZMATH.matmul(q,VIZMATH.transpose(k)).map(function(r){return r.map(function(x){return x/Math.sqrt(q[0].length)})}),w=s.map(VIZMATH.softmax);return VIZMATH.matmul(w,v)}};if(typeof module!=="undefined")module.exports=VIZMATH;</script><script>(function(){
-var cfg=JSON.parse(document.getElementById('viz-config').textContent), stage=document.getElementById('stage'), current=cfg.default;
-function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
-function svgEl(tag,attrs){var n=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k])});return n}
-function drawMatrix(c,p){
-  var g=el('div','matrix'), hasR=!!p.row_labels, hasC=!!p.col_labels, cols=p.matrix[0].length+(hasR?1:0);
-  g.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';g.style.maxWidth=(cols*46)+'px';
-  var hot={};(p.highlights||[]).forEach(function(rc){hot[rc[0]+','+rc[1]]=true});
-  var nums=[];if(p.intensity)p.matrix.forEach(function(row){row.forEach(function(v){if(typeof v==='number')nums.push(v)})});
-  var lo=nums.length?Math.min.apply(null,nums):0,hi=nums.length?Math.max.apply(null,nums):0;
-  if(hasC){if(hasR)g.appendChild(el('span','axis-label',''));p.col_labels.forEach(function(v){g.appendChild(el('span','axis-label',v))})}
-  p.matrix.forEach(function(row,r){if(hasR)g.appendChild(el('span','axis-label',p.row_labels[r]));row.forEach(function(v,col){var heat='';if(p.intensity&&typeof v==='number'){var level=hi===lo?3:Math.round((v-lo)/(hi-lo)*4)+1;heat=' heat-'+level}g.appendChild(el('span','cell'+heat+(hot[r+','+col]?' hot':''),String(v)))})});
-  c.appendChild(g);
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>세 가지 attention 패턴 후보</title>
+<!-- Purpose: 동일 문장에서 관찰될 수 있는 국소·대명사·논항 attention 패턴을 후보 예시로 비교 | Data: embedded fixture (deterministic) | Seed: fixed-three-patterns -->
+<!-- generated by tools/viz/mplsvg.py (matplotlib -> tokenised SVG, DESIGN v3 §4.5)
+     edit the .py source, not this file. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
 }
-function drawTokens(c,tokens){var s=el('div','token-strip');tokens.forEach(function(v,i){s.appendChild(el('span','token',v));if(i<tokens.length-1)s.appendChild(el('span','token-arrow','→'))});c.appendChild(s)}
-function labelText(svg,x,y,label,cls){var t=svgEl('text',{x:x,y:y,class:cls||''});String(label).split('\n').forEach(function(line,i){var sp=svgEl('tspan',{x:x,dy:i?15:0});sp.textContent=line;t.appendChild(sp)});svg.appendChild(t)}
-function drawGraph(c,data){
-  var vb=data.viewbox||[0,0,520,270],svg=svgEl('svg',{class:'graph',viewBox:vb.join(' '),role:'img','aria-label':'계산 관계와 shape를 보여 주는 구조도'}),by={};
-  var defs=svgEl('defs'),marker=svgEl('marker',{id:'arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'}),path=svgEl('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'var(--viz-muted)'});marker.appendChild(path);defs.appendChild(marker);svg.appendChild(defs);
-  (data.groups||[]).forEach(function(g){svg.appendChild(svgEl('rect',{x:g.x,y:g.y,width:g.w,height:g.h,rx:3,class:'graph-group'}));labelText(svg,g.x+8,g.y+16,g.label,'graph-group-label')});
-  data.nodes.forEach(function(n){by[n.id]=n});
-  data.edges.forEach(function(e){var a=by[e.from],b=by[e.to],line=svgEl('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:'graph-edge'+(e.hot?' hot':'')+(e.faint?' faint':''),'marker-end':'url(#arrow)'});svg.appendChild(line);var txt=e.weight||e.label;if(txt)labelText(svg,(a.x+b.x)/2,(a.y+b.y)/2-8,txt,e.weight?'graph-weight':'graph-edge-label')});
-  data.nodes.forEach(function(n){var g=svgEl('g',{class:'graph-node'+(n.query?' query':'')});if(n.box){g.appendChild(svgEl('rect',{x:n.x-66,y:n.y-31,width:132,height:62,rx:3}))}else{g.appendChild(svgEl('circle',{cx:n.x,cy:n.y,r:25}))}var t=svgEl('text',{x:n.x,y:n.box?n.y-8:n.y});String(n.label||n.id).split('\n').forEach(function(line,i){var sp=svgEl('tspan',{x:n.x,dy:i?15:0});sp.textContent=line;t.appendChild(sp)});g.appendChild(t);svg.appendChild(g)});c.appendChild(svg);
-}
-function render(id){var st=cfg.states.find(function(x){return x.id===id});stage.innerHTML='';stage.setAttribute('aria-label',st.story);if(cfg.formula){var fm=el('div','formula');fm.innerHTML=cfg.formula;stage.appendChild(fm)}stage.appendChild(el('p','story',st.story));var ps=el('div','panels panels-'+st.panels.length);if(st.panels.length===1)ps.classList.add('single-panel');if(st.panels.some(function(p){return p.matrix&&p.matrix[0].length+(p.row_labels?1:0)>=4}))ps.classList.add('wide-panels');st.panels.forEach(function(p){var c=el('section','panel '+(p.tone||'plain'));var t=el('div','pt',p.title);t.dataset.en=p.title_en;c.appendChild(t);c.appendChild(el('div','pv',p.value));if(p.tokens)drawTokens(c,p.tokens);if(p.matrix)drawMatrix(c,p);if(p.graph)drawGraph(c,p.graph);c.appendChild(el('div','pn',p.note));ps.appendChild(c)});stage.appendChild(ps)}
-function lockHeight(){stage.style.minHeight='0px';var max=0;cfg.states.forEach(function(s){render(s.id);max=Math.max(max,stage.getBoundingClientRect().height)});stage.style.minHeight=Math.ceil(max)+'px';render(current)}
-var bs=document.querySelectorAll('.steps button');bs.forEach(function(b){b.addEventListener('click',function(){current=b.dataset.s;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});render(current)})});lockHeight();var timer;window.addEventListener('resize',function(){clearTimeout(timer);timer=setTimeout(lockHeight,80)});
-})();</script></body></html>
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.frame{display:none}.frame.on{display:block}
+</style></head><body>
+<p class="kicker">multi-head · 후보 자산</p>
+<h1>관찰 가능한 패턴은 다양하지만 역할이 자동 보장되지는 않습니다</h1>
+<div class="steps" role="group" aria-label="figure state"><button type="button" data-s="head-a" aria-pressed="true">head A — 인접 관계</button><button type="button" data-s="head-b" aria-pressed="false">head B — 대명사→명사</button><button type="button" data-s="head-c" aria-pressed="false">head C — 동사→논항</button></div>
+<div class="stage"><div class="frame on" data-s="head-a"><svg role="img" aria-label="대각선 주변이 진한 인접 관계 패턴" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 352.072179 344.459029" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="head-a-figure_1">
+  <g id="head-a-patch_1">
+   <path d="M 0 344.459029 
+L 352.072179 344.459029 
+L 352.072179 0 
+L 0 0 
+L 0 344.459029 
+z
+" style="fill: none; opacity: 0"/>
+  </g>
+  <g id="head-a-axes_1">
+   <g id="head-a-patch_2">
+    <path d="M 80.667033 77.150086 
+L 121.629071 77.150086 
+L 121.629071 36.188048 
+L 80.667033 36.188048 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_3">
+    <path d="M 121.629071 77.150086 
+L 162.591109 77.150086 
+L 162.591109 36.188048 
+L 121.629071 36.188048 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_4">
+    <path d="M 162.591109 77.150086 
+L 203.553147 77.150086 
+L 203.553147 36.188048 
+L 162.591109 36.188048 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_5">
+    <path d="M 203.553147 77.150086 
+L 244.515186 77.150086 
+L 244.515186 36.188048 
+L 203.553147 36.188048 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_6">
+    <path d="M 244.515186 77.150086 
+L 285.477224 77.150086 
+L 285.477224 36.188048 
+L 244.515186 36.188048 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_7">
+    <path d="M 285.477224 77.150086 
+L 326.439262 77.150086 
+L 326.439262 36.188048 
+L 285.477224 36.188048 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_8">
+    <path d="M 80.667033 118.112124 
+L 121.629071 118.112124 
+L 121.629071 77.150086 
+L 80.667033 77.150086 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_9">
+    <path d="M 121.629071 118.112124 
+L 162.591109 118.112124 
+L 162.591109 77.150086 
+L 121.629071 77.150086 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_10">
+    <path d="M 162.591109 118.112124 
+L 203.553147 118.112124 
+L 203.553147 77.150086 
+L 162.591109 77.150086 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_11">
+    <path d="M 203.553147 118.112124 
+L 244.515186 118.112124 
+L 244.515186 77.150086 
+L 203.553147 77.150086 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_12">
+    <path d="M 244.515186 118.112124 
+L 285.477224 118.112124 
+L 285.477224 77.150086 
+L 244.515186 77.150086 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_13">
+    <path d="M 285.477224 118.112124 
+L 326.439262 118.112124 
+L 326.439262 77.150086 
+L 285.477224 77.150086 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_14">
+    <path d="M 80.667033 159.074163 
+L 121.629071 159.074163 
+L 121.629071 118.112124 
+L 80.667033 118.112124 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_15">
+    <path d="M 121.629071 159.074163 
+L 162.591109 159.074163 
+L 162.591109 118.112124 
+L 121.629071 118.112124 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_16">
+    <path d="M 162.591109 159.074163 
+L 203.553147 159.074163 
+L 203.553147 118.112124 
+L 162.591109 118.112124 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_17">
+    <path d="M 203.553147 159.074163 
+L 244.515186 159.074163 
+L 244.515186 118.112124 
+L 203.553147 118.112124 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_18">
+    <path d="M 244.515186 159.074163 
+L 285.477224 159.074163 
+L 285.477224 118.112124 
+L 244.515186 118.112124 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_19">
+    <path d="M 285.477224 159.074163 
+L 326.439262 159.074163 
+L 326.439262 118.112124 
+L 285.477224 118.112124 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_20">
+    <path d="M 80.667033 200.036201 
+L 121.629071 200.036201 
+L 121.629071 159.074163 
+L 80.667033 159.074163 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_21">
+    <path d="M 121.629071 200.036201 
+L 162.591109 200.036201 
+L 162.591109 159.074163 
+L 121.629071 159.074163 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_22">
+    <path d="M 162.591109 200.036201 
+L 203.553147 200.036201 
+L 203.553147 159.074163 
+L 162.591109 159.074163 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_23">
+    <path d="M 203.553147 200.036201 
+L 244.515186 200.036201 
+L 244.515186 159.074163 
+L 203.553147 159.074163 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_24">
+    <path d="M 244.515186 200.036201 
+L 285.477224 200.036201 
+L 285.477224 159.074163 
+L 244.515186 159.074163 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_25">
+    <path d="M 285.477224 200.036201 
+L 326.439262 200.036201 
+L 326.439262 159.074163 
+L 285.477224 159.074163 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_26">
+    <path d="M 80.667033 240.998239 
+L 121.629071 240.998239 
+L 121.629071 200.036201 
+L 80.667033 200.036201 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_27">
+    <path d="M 121.629071 240.998239 
+L 162.591109 240.998239 
+L 162.591109 200.036201 
+L 121.629071 200.036201 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_28">
+    <path d="M 162.591109 240.998239 
+L 203.553147 240.998239 
+L 203.553147 200.036201 
+L 162.591109 200.036201 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_29">
+    <path d="M 203.553147 240.998239 
+L 244.515186 240.998239 
+L 244.515186 200.036201 
+L 203.553147 200.036201 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_30">
+    <path d="M 244.515186 240.998239 
+L 285.477224 240.998239 
+L 285.477224 200.036201 
+L 244.515186 200.036201 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_31">
+    <path d="M 285.477224 240.998239 
+L 326.439262 240.998239 
+L 326.439262 200.036201 
+L 285.477224 200.036201 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_32">
+    <path d="M 80.667033 281.960277 
+L 121.629071 281.960277 
+L 121.629071 240.998239 
+L 80.667033 240.998239 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_33">
+    <path d="M 121.629071 281.960277 
+L 162.591109 281.960277 
+L 162.591109 240.998239 
+L 121.629071 240.998239 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_34">
+    <path d="M 162.591109 281.960277 
+L 203.553147 281.960277 
+L 203.553147 240.998239 
+L 162.591109 240.998239 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_35">
+    <path d="M 203.553147 281.960277 
+L 244.515186 281.960277 
+L 244.515186 240.998239 
+L 203.553147 240.998239 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_36">
+    <path d="M 244.515186 281.960277 
+L 285.477224 281.960277 
+L 285.477224 240.998239 
+L 244.515186 240.998239 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-patch_37">
+    <path d="M 285.477224 281.960277 
+L 326.439262 281.960277 
+L 326.439262 240.998239 
+L 285.477224 240.998239 
+z
+" clip-path="url(#head-a-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-a-text_1">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="32.153992" transform="rotate(-0 101.148052 32.153992)">cat</text>
+   </g>
+   <g id="head-a-text_2">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="60.008178" transform="rotate(-0 73.293866 60.008178)">cat</text>
+   </g>
+   <g id="head-a-text_3">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="32.153992" transform="rotate(-0 142.11009 32.153992)">ate</text>
+   </g>
+   <g id="head-a-text_4">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="100.970217" transform="rotate(-0 73.293866 100.970217)">ate</text>
+   </g>
+   <g id="head-a-text_5">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="32.153992" transform="rotate(-0 183.072128 32.153992)">fish</text>
+   </g>
+   <g id="head-a-text_6">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="141.932255" transform="rotate(-0 73.293866 141.932255)">fish</text>
+   </g>
+   <g id="head-a-text_7">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="32.153992" transform="rotate(-0 224.034167 32.153992)">then</text>
+   </g>
+   <g id="head-a-text_8">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="182.894293" transform="rotate(-0 73.293866 182.894293)">then</text>
+   </g>
+   <g id="head-a-text_9">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="32.153992" transform="rotate(-0 264.996205 32.153992)">it</text>
+   </g>
+   <g id="head-a-text_10">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="223.856331" transform="rotate(-0 73.293866 223.856331)">it</text>
+   </g>
+   <g id="head-a-text_11">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="32.153992" transform="rotate(-0 305.958243 32.153992)">slept</text>
+   </g>
+   <g id="head-a-text_12">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="264.818369" transform="rotate(-0 73.293866 264.818369)">slept</text>
+   </g>
+   <g id="head-a-text_13">
+    <text style="font-size: 9.8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="203.553147" y="16.52627" transform="rotate(-0 203.553147 16.52627)">참조받는 토큰 key</text>
+   </g>
+   <g id="head-a-text_14">
+    <text style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(7.2 156.710295)">질문 토큰</text>
+    <text style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(12.72475 168.400432)">query</text>
+   </g>
+   <g id="head-a-text_15">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="101.148052" y="59.937133" transform="rotate(-0 101.148052 59.937133)">0.78</text>
+   </g>
+   <g id="head-a-text_16">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="142.11009" y="59.937133" transform="rotate(-0 142.11009 59.937133)">0.17</text>
+   </g>
+   <g id="head-a-text_17">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="59.937133" transform="rotate(-0 183.072128 59.937133)">0.04</text>
+   </g>
+   <g id="head-a-text_18">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="59.937133" transform="rotate(-0 224.034167 59.937133)">0.01</text>
+   </g>
+   <g id="head-a-text_19">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="59.937133" transform="rotate(-0 264.996205 59.937133)">0.00</text>
+   </g>
+   <g id="head-a-text_20">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="59.937133" transform="rotate(-0 305.958243 59.937133)">0.00</text>
+   </g>
+   <g id="head-a-text_21">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="101.148052" y="100.899172" transform="rotate(-0 101.148052 100.899172)">0.15</text>
+   </g>
+   <g id="head-a-text_22">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="142.11009" y="100.899172" transform="rotate(-0 142.11009 100.899172)">0.66</text>
+   </g>
+   <g id="head-a-text_23">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="183.072128" y="100.899172" transform="rotate(-0 183.072128 100.899172)">0.15</text>
+   </g>
+   <g id="head-a-text_24">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="100.899172" transform="rotate(-0 224.034167 100.899172)">0.03</text>
+   </g>
+   <g id="head-a-text_25">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="100.899172" transform="rotate(-0 264.996205 100.899172)">0.01</text>
+   </g>
+   <g id="head-a-text_26">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="100.899172" transform="rotate(-0 305.958243 100.899172)">0.00</text>
+   </g>
+   <g id="head-a-text_27">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="141.86121" transform="rotate(-0 101.148052 141.86121)">0.03</text>
+   </g>
+   <g id="head-a-text_28">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="142.11009" y="141.86121" transform="rotate(-0 142.11009 141.86121)">0.14</text>
+   </g>
+   <g id="head-a-text_29">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="183.072128" y="141.86121" transform="rotate(-0 183.072128 141.86121)">0.64</text>
+   </g>
+   <g id="head-a-text_30">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="224.034167" y="141.86121" transform="rotate(-0 224.034167 141.86121)">0.14</text>
+   </g>
+   <g id="head-a-text_31">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="141.86121" transform="rotate(-0 264.996205 141.86121)">0.03</text>
+   </g>
+   <g id="head-a-text_32">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="141.86121" transform="rotate(-0 305.958243 141.86121)">0.01</text>
+   </g>
+   <g id="head-a-text_33">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="182.823248" transform="rotate(-0 101.148052 182.823248)">0.01</text>
+   </g>
+   <g id="head-a-text_34">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="182.823248" transform="rotate(-0 142.11009 182.823248)">0.03</text>
+   </g>
+   <g id="head-a-text_35">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="183.072128" y="182.823248" transform="rotate(-0 183.072128 182.823248)">0.14</text>
+   </g>
+   <g id="head-a-text_36">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="224.034167" y="182.823248" transform="rotate(-0 224.034167 182.823248)">0.64</text>
+   </g>
+   <g id="head-a-text_37">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="264.996205" y="182.823248" transform="rotate(-0 264.996205 182.823248)">0.14</text>
+   </g>
+   <g id="head-a-text_38">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="182.823248" transform="rotate(-0 305.958243 182.823248)">0.03</text>
+   </g>
+   <g id="head-a-text_39">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="223.785286" transform="rotate(-0 101.148052 223.785286)">0.00</text>
+   </g>
+   <g id="head-a-text_40">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="223.785286" transform="rotate(-0 142.11009 223.785286)">0.01</text>
+   </g>
+   <g id="head-a-text_41">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="223.785286" transform="rotate(-0 183.072128 223.785286)">0.03</text>
+   </g>
+   <g id="head-a-text_42">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="224.034167" y="223.785286" transform="rotate(-0 224.034167 223.785286)">0.15</text>
+   </g>
+   <g id="head-a-text_43">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="264.996205" y="223.785286" transform="rotate(-0 264.996205 223.785286)">0.66</text>
+   </g>
+   <g id="head-a-text_44">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="305.958243" y="223.785286" transform="rotate(-0 305.958243 223.785286)">0.15</text>
+   </g>
+   <g id="head-a-text_45">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="264.747324" transform="rotate(-0 101.148052 264.747324)">0.00</text>
+   </g>
+   <g id="head-a-text_46">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="264.747324" transform="rotate(-0 142.11009 264.747324)">0.00</text>
+   </g>
+   <g id="head-a-text_47">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="264.747324" transform="rotate(-0 183.072128 264.747324)">0.01</text>
+   </g>
+   <g id="head-a-text_48">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="264.747324" transform="rotate(-0 224.034167 264.747324)">0.04</text>
+   </g>
+   <g id="head-a-text_49">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="264.996205" y="264.747324" transform="rotate(-0 264.996205 264.747324)">0.17</text>
+   </g>
+   <g id="head-a-text_50">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="305.958243" y="264.747324" transform="rotate(-0 305.958243 264.747324)">0.78</text>
+   </g>
+   <g id="head-a-text_51">
+    <text style="font-weight: 700; font-size: 10.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="203.553147" y="307.356741" transform="rotate(-0 203.553147 307.356741)">각 행의 합 = 1.00</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="head-a-pf6bd0cfe16">
+   <rect x="13.07967" y="15.707029" width="331.79251" height="321.552"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="head-b"><svg role="img" aria-label="it 행에서 cat 열이 강조된 대명사 참조 패턴" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 352.072179 344.459029" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="head-b-figure_1">
+  <g id="head-b-patch_1">
+   <path d="M 0 344.459029 
+L 352.072179 344.459029 
+L 352.072179 0 
+L 0 0 
+L 0 344.459029 
+z
+" style="fill: none; opacity: 0"/>
+  </g>
+  <g id="head-b-axes_1">
+   <g id="head-b-patch_2">
+    <path d="M 80.667033 77.150086 
+L 121.629071 77.150086 
+L 121.629071 36.188048 
+L 80.667033 36.188048 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_3">
+    <path d="M 121.629071 77.150086 
+L 162.591109 77.150086 
+L 162.591109 36.188048 
+L 121.629071 36.188048 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_4">
+    <path d="M 162.591109 77.150086 
+L 203.553147 77.150086 
+L 203.553147 36.188048 
+L 162.591109 36.188048 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_5">
+    <path d="M 203.553147 77.150086 
+L 244.515186 77.150086 
+L 244.515186 36.188048 
+L 203.553147 36.188048 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_6">
+    <path d="M 244.515186 77.150086 
+L 285.477224 77.150086 
+L 285.477224 36.188048 
+L 244.515186 36.188048 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_7">
+    <path d="M 285.477224 77.150086 
+L 326.439262 77.150086 
+L 326.439262 36.188048 
+L 285.477224 36.188048 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_8">
+    <path d="M 80.667033 118.112124 
+L 121.629071 118.112124 
+L 121.629071 77.150086 
+L 80.667033 77.150086 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_9">
+    <path d="M 121.629071 118.112124 
+L 162.591109 118.112124 
+L 162.591109 77.150086 
+L 121.629071 77.150086 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_10">
+    <path d="M 162.591109 118.112124 
+L 203.553147 118.112124 
+L 203.553147 77.150086 
+L 162.591109 77.150086 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_11">
+    <path d="M 203.553147 118.112124 
+L 244.515186 118.112124 
+L 244.515186 77.150086 
+L 203.553147 77.150086 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_12">
+    <path d="M 244.515186 118.112124 
+L 285.477224 118.112124 
+L 285.477224 77.150086 
+L 244.515186 77.150086 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_13">
+    <path d="M 285.477224 118.112124 
+L 326.439262 118.112124 
+L 326.439262 77.150086 
+L 285.477224 77.150086 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_14">
+    <path d="M 80.667033 159.074163 
+L 121.629071 159.074163 
+L 121.629071 118.112124 
+L 80.667033 118.112124 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_15">
+    <path d="M 121.629071 159.074163 
+L 162.591109 159.074163 
+L 162.591109 118.112124 
+L 121.629071 118.112124 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_16">
+    <path d="M 162.591109 159.074163 
+L 203.553147 159.074163 
+L 203.553147 118.112124 
+L 162.591109 118.112124 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_17">
+    <path d="M 203.553147 159.074163 
+L 244.515186 159.074163 
+L 244.515186 118.112124 
+L 203.553147 118.112124 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_18">
+    <path d="M 244.515186 159.074163 
+L 285.477224 159.074163 
+L 285.477224 118.112124 
+L 244.515186 118.112124 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_19">
+    <path d="M 285.477224 159.074163 
+L 326.439262 159.074163 
+L 326.439262 118.112124 
+L 285.477224 118.112124 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_20">
+    <path d="M 80.667033 200.036201 
+L 121.629071 200.036201 
+L 121.629071 159.074163 
+L 80.667033 159.074163 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_21">
+    <path d="M 121.629071 200.036201 
+L 162.591109 200.036201 
+L 162.591109 159.074163 
+L 121.629071 159.074163 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_22">
+    <path d="M 162.591109 200.036201 
+L 203.553147 200.036201 
+L 203.553147 159.074163 
+L 162.591109 159.074163 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_23">
+    <path d="M 203.553147 200.036201 
+L 244.515186 200.036201 
+L 244.515186 159.074163 
+L 203.553147 159.074163 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_24">
+    <path d="M 244.515186 200.036201 
+L 285.477224 200.036201 
+L 285.477224 159.074163 
+L 244.515186 159.074163 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_25">
+    <path d="M 285.477224 200.036201 
+L 326.439262 200.036201 
+L 326.439262 159.074163 
+L 285.477224 159.074163 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_26">
+    <path d="M 80.667033 240.998239 
+L 121.629071 240.998239 
+L 121.629071 200.036201 
+L 80.667033 200.036201 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-orange); stroke-width: 2.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_27">
+    <path d="M 121.629071 240.998239 
+L 162.591109 240.998239 
+L 162.591109 200.036201 
+L 121.629071 200.036201 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_28">
+    <path d="M 162.591109 240.998239 
+L 203.553147 240.998239 
+L 203.553147 200.036201 
+L 162.591109 200.036201 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_29">
+    <path d="M 203.553147 240.998239 
+L 244.515186 240.998239 
+L 244.515186 200.036201 
+L 203.553147 200.036201 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_30">
+    <path d="M 244.515186 240.998239 
+L 285.477224 240.998239 
+L 285.477224 200.036201 
+L 244.515186 200.036201 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_31">
+    <path d="M 285.477224 240.998239 
+L 326.439262 240.998239 
+L 326.439262 200.036201 
+L 285.477224 200.036201 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_32">
+    <path d="M 80.667033 281.960277 
+L 121.629071 281.960277 
+L 121.629071 240.998239 
+L 80.667033 240.998239 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_33">
+    <path d="M 121.629071 281.960277 
+L 162.591109 281.960277 
+L 162.591109 240.998239 
+L 121.629071 240.998239 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_34">
+    <path d="M 162.591109 281.960277 
+L 203.553147 281.960277 
+L 203.553147 240.998239 
+L 162.591109 240.998239 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_35">
+    <path d="M 203.553147 281.960277 
+L 244.515186 281.960277 
+L 244.515186 240.998239 
+L 203.553147 240.998239 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_36">
+    <path d="M 244.515186 281.960277 
+L 285.477224 281.960277 
+L 285.477224 240.998239 
+L 244.515186 240.998239 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-patch_37">
+    <path d="M 285.477224 281.960277 
+L 326.439262 281.960277 
+L 326.439262 240.998239 
+L 285.477224 240.998239 
+z
+" clip-path="url(#head-b-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-b-text_1">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="32.153992" transform="rotate(-0 101.148052 32.153992)">cat</text>
+   </g>
+   <g id="head-b-text_2">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="60.008178" transform="rotate(-0 73.293866 60.008178)">cat</text>
+   </g>
+   <g id="head-b-text_3">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="32.153992" transform="rotate(-0 142.11009 32.153992)">ate</text>
+   </g>
+   <g id="head-b-text_4">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="100.970217" transform="rotate(-0 73.293866 100.970217)">ate</text>
+   </g>
+   <g id="head-b-text_5">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="32.153992" transform="rotate(-0 183.072128 32.153992)">fish</text>
+   </g>
+   <g id="head-b-text_6">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="141.932255" transform="rotate(-0 73.293866 141.932255)">fish</text>
+   </g>
+   <g id="head-b-text_7">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="32.153992" transform="rotate(-0 224.034167 32.153992)">then</text>
+   </g>
+   <g id="head-b-text_8">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="182.894293" transform="rotate(-0 73.293866 182.894293)">then</text>
+   </g>
+   <g id="head-b-text_9">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="32.153992" transform="rotate(-0 264.996205 32.153992)">it</text>
+   </g>
+   <g id="head-b-text_10">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="223.856331" transform="rotate(-0 73.293866 223.856331)">it</text>
+   </g>
+   <g id="head-b-text_11">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="32.153992" transform="rotate(-0 305.958243 32.153992)">slept</text>
+   </g>
+   <g id="head-b-text_12">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="264.818369" transform="rotate(-0 73.293866 264.818369)">slept</text>
+   </g>
+   <g id="head-b-text_13">
+    <text style="font-size: 9.8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="203.553147" y="16.52627" transform="rotate(-0 203.553147 16.52627)">참조받는 토큰 key</text>
+   </g>
+   <g id="head-b-text_14">
+    <text style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(7.2 156.710295)">질문 토큰</text>
+    <text style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(12.72475 168.400432)">query</text>
+   </g>
+   <g id="head-b-text_15">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="101.148052" y="59.937133" transform="rotate(-0 101.148052 59.937133)">0.60</text>
+   </g>
+   <g id="head-b-text_16">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="59.937133" transform="rotate(-0 142.11009 59.937133)">0.08</text>
+   </g>
+   <g id="head-b-text_17">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="59.937133" transform="rotate(-0 183.072128 59.937133)">0.08</text>
+   </g>
+   <g id="head-b-text_18">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="59.937133" transform="rotate(-0 224.034167 59.937133)">0.08</text>
+   </g>
+   <g id="head-b-text_19">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="59.937133" transform="rotate(-0 264.996205 59.937133)">0.08</text>
+   </g>
+   <g id="head-b-text_20">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="59.937133" transform="rotate(-0 305.958243 59.937133)">0.08</text>
+   </g>
+   <g id="head-b-text_21">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="100.899172" transform="rotate(-0 101.148052 100.899172)">0.08</text>
+   </g>
+   <g id="head-b-text_22">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="142.11009" y="100.899172" transform="rotate(-0 142.11009 100.899172)">0.60</text>
+   </g>
+   <g id="head-b-text_23">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="100.899172" transform="rotate(-0 183.072128 100.899172)">0.08</text>
+   </g>
+   <g id="head-b-text_24">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="100.899172" transform="rotate(-0 224.034167 100.899172)">0.08</text>
+   </g>
+   <g id="head-b-text_25">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="100.899172" transform="rotate(-0 264.996205 100.899172)">0.08</text>
+   </g>
+   <g id="head-b-text_26">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="100.899172" transform="rotate(-0 305.958243 100.899172)">0.08</text>
+   </g>
+   <g id="head-b-text_27">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="141.86121" transform="rotate(-0 101.148052 141.86121)">0.08</text>
+   </g>
+   <g id="head-b-text_28">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="141.86121" transform="rotate(-0 142.11009 141.86121)">0.08</text>
+   </g>
+   <g id="head-b-text_29">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="183.072128" y="141.86121" transform="rotate(-0 183.072128 141.86121)">0.60</text>
+   </g>
+   <g id="head-b-text_30">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="141.86121" transform="rotate(-0 224.034167 141.86121)">0.08</text>
+   </g>
+   <g id="head-b-text_31">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="141.86121" transform="rotate(-0 264.996205 141.86121)">0.08</text>
+   </g>
+   <g id="head-b-text_32">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="141.86121" transform="rotate(-0 305.958243 141.86121)">0.08</text>
+   </g>
+   <g id="head-b-text_33">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="101.148052" y="182.823248" transform="rotate(-0 101.148052 182.823248)">0.17</text>
+   </g>
+   <g id="head-b-text_34">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="142.11009" y="182.823248" transform="rotate(-0 142.11009 182.823248)">0.17</text>
+   </g>
+   <g id="head-b-text_35">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="183.072128" y="182.823248" transform="rotate(-0 183.072128 182.823248)">0.17</text>
+   </g>
+   <g id="head-b-text_36">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="224.034167" y="182.823248" transform="rotate(-0 224.034167 182.823248)">0.17</text>
+   </g>
+   <g id="head-b-text_37">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="264.996205" y="182.823248" transform="rotate(-0 264.996205 182.823248)">0.17</text>
+   </g>
+   <g id="head-b-text_38">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="305.958243" y="182.823248" transform="rotate(-0 305.958243 182.823248)">0.17</text>
+   </g>
+   <g id="head-b-text_39">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="101.148052" y="223.785286" transform="rotate(-0 101.148052 223.785286)">0.83</text>
+   </g>
+   <g id="head-b-text_40">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="223.785286" transform="rotate(-0 142.11009 223.785286)">0.02</text>
+   </g>
+   <g id="head-b-text_41">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="223.785286" transform="rotate(-0 183.072128 223.785286)">0.02</text>
+   </g>
+   <g id="head-b-text_42">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="223.785286" transform="rotate(-0 224.034167 223.785286)">0.02</text>
+   </g>
+   <g id="head-b-text_43">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="223.785286" transform="rotate(-0 264.996205 223.785286)">0.11</text>
+   </g>
+   <g id="head-b-text_44">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="223.785286" transform="rotate(-0 305.958243 223.785286)">0.02</text>
+   </g>
+   <g id="head-b-text_45">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="264.747324" transform="rotate(-0 101.148052 264.747324)">0.08</text>
+   </g>
+   <g id="head-b-text_46">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="264.747324" transform="rotate(-0 142.11009 264.747324)">0.08</text>
+   </g>
+   <g id="head-b-text_47">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="264.747324" transform="rotate(-0 183.072128 264.747324)">0.08</text>
+   </g>
+   <g id="head-b-text_48">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="264.747324" transform="rotate(-0 224.034167 264.747324)">0.08</text>
+   </g>
+   <g id="head-b-text_49">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="264.747324" transform="rotate(-0 264.996205 264.747324)">0.08</text>
+   </g>
+   <g id="head-b-text_50">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="305.958243" y="264.747324" transform="rotate(-0 305.958243 264.747324)">0.60</text>
+   </g>
+   <g id="head-b-text_51">
+    <text style="font-weight: 700; font-size: 10.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="203.553147" y="307.356741" transform="rotate(-0 203.553147 307.356741)">각 행의 합 = 1.00</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="head-b-pf6bd0cfe16">
+   <rect x="13.07967" y="15.707029" width="331.79251" height="321.552"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="head-c"><svg role="img" aria-label="동사 행에서 관련 논항 열이 강조된 패턴" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 352.072179 344.459029" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="head-c-figure_1">
+  <g id="head-c-patch_1">
+   <path d="M 0 344.459029 
+L 352.072179 344.459029 
+L 352.072179 0 
+L 0 0 
+L 0 344.459029 
+z
+" style="fill: none; opacity: 0"/>
+  </g>
+  <g id="head-c-axes_1">
+   <g id="head-c-patch_2">
+    <path d="M 80.667033 77.150086 
+L 121.629071 77.150086 
+L 121.629071 36.188048 
+L 80.667033 36.188048 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_3">
+    <path d="M 121.629071 77.150086 
+L 162.591109 77.150086 
+L 162.591109 36.188048 
+L 121.629071 36.188048 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_4">
+    <path d="M 162.591109 77.150086 
+L 203.553147 77.150086 
+L 203.553147 36.188048 
+L 162.591109 36.188048 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_5">
+    <path d="M 203.553147 77.150086 
+L 244.515186 77.150086 
+L 244.515186 36.188048 
+L 203.553147 36.188048 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_6">
+    <path d="M 244.515186 77.150086 
+L 285.477224 77.150086 
+L 285.477224 36.188048 
+L 244.515186 36.188048 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_7">
+    <path d="M 285.477224 77.150086 
+L 326.439262 77.150086 
+L 326.439262 36.188048 
+L 285.477224 36.188048 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_8">
+    <path d="M 80.667033 118.112124 
+L 121.629071 118.112124 
+L 121.629071 77.150086 
+L 80.667033 77.150086 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_9">
+    <path d="M 121.629071 118.112124 
+L 162.591109 118.112124 
+L 162.591109 77.150086 
+L 121.629071 77.150086 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_10">
+    <path d="M 162.591109 118.112124 
+L 203.553147 118.112124 
+L 203.553147 77.150086 
+L 162.591109 77.150086 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-orange); stroke-width: 2.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_11">
+    <path d="M 203.553147 118.112124 
+L 244.515186 118.112124 
+L 244.515186 77.150086 
+L 203.553147 77.150086 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_12">
+    <path d="M 244.515186 118.112124 
+L 285.477224 118.112124 
+L 285.477224 77.150086 
+L 244.515186 77.150086 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_13">
+    <path d="M 285.477224 118.112124 
+L 326.439262 118.112124 
+L 326.439262 77.150086 
+L 285.477224 77.150086 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_14">
+    <path d="M 80.667033 159.074163 
+L 121.629071 159.074163 
+L 121.629071 118.112124 
+L 80.667033 118.112124 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_15">
+    <path d="M 121.629071 159.074163 
+L 162.591109 159.074163 
+L 162.591109 118.112124 
+L 121.629071 118.112124 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_16">
+    <path d="M 162.591109 159.074163 
+L 203.553147 159.074163 
+L 203.553147 118.112124 
+L 162.591109 118.112124 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_17">
+    <path d="M 203.553147 159.074163 
+L 244.515186 159.074163 
+L 244.515186 118.112124 
+L 203.553147 118.112124 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_18">
+    <path d="M 244.515186 159.074163 
+L 285.477224 159.074163 
+L 285.477224 118.112124 
+L 244.515186 118.112124 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_19">
+    <path d="M 285.477224 159.074163 
+L 326.439262 159.074163 
+L 326.439262 118.112124 
+L 285.477224 118.112124 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_20">
+    <path d="M 80.667033 200.036201 
+L 121.629071 200.036201 
+L 121.629071 159.074163 
+L 80.667033 159.074163 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_21">
+    <path d="M 121.629071 200.036201 
+L 162.591109 200.036201 
+L 162.591109 159.074163 
+L 121.629071 159.074163 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_22">
+    <path d="M 162.591109 200.036201 
+L 203.553147 200.036201 
+L 203.553147 159.074163 
+L 162.591109 159.074163 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_23">
+    <path d="M 203.553147 200.036201 
+L 244.515186 200.036201 
+L 244.515186 159.074163 
+L 203.553147 159.074163 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_24">
+    <path d="M 244.515186 200.036201 
+L 285.477224 200.036201 
+L 285.477224 159.074163 
+L 244.515186 159.074163 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_25">
+    <path d="M 285.477224 200.036201 
+L 326.439262 200.036201 
+L 326.439262 159.074163 
+L 285.477224 159.074163 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_26">
+    <path d="M 80.667033 240.998239 
+L 121.629071 240.998239 
+L 121.629071 200.036201 
+L 80.667033 200.036201 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_27">
+    <path d="M 121.629071 240.998239 
+L 162.591109 240.998239 
+L 162.591109 200.036201 
+L 121.629071 200.036201 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_28">
+    <path d="M 162.591109 240.998239 
+L 203.553147 240.998239 
+L 203.553147 200.036201 
+L 162.591109 200.036201 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_29">
+    <path d="M 203.553147 240.998239 
+L 244.515186 240.998239 
+L 244.515186 200.036201 
+L 203.553147 200.036201 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_30">
+    <path d="M 244.515186 240.998239 
+L 285.477224 240.998239 
+L 285.477224 200.036201 
+L 244.515186 200.036201 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_31">
+    <path d="M 285.477224 240.998239 
+L 326.439262 240.998239 
+L 326.439262 200.036201 
+L 285.477224 200.036201 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_32">
+    <path d="M 80.667033 281.960277 
+L 121.629071 281.960277 
+L 121.629071 240.998239 
+L 80.667033 240.998239 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_33">
+    <path d="M 121.629071 281.960277 
+L 162.591109 281.960277 
+L 162.591109 240.998239 
+L 121.629071 240.998239 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_34">
+    <path d="M 162.591109 281.960277 
+L 203.553147 281.960277 
+L 203.553147 240.998239 
+L 162.591109 240.998239 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_35">
+    <path d="M 203.553147 281.960277 
+L 244.515186 281.960277 
+L 244.515186 240.998239 
+L 203.553147 240.998239 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-paper); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_36">
+    <path d="M 244.515186 281.960277 
+L 285.477224 281.960277 
+L 285.477224 240.998239 
+L 244.515186 240.998239 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-primary-deep); stroke: var(--viz-orange); stroke-width: 2.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-patch_37">
+    <path d="M 285.477224 281.960277 
+L 326.439262 281.960277 
+L 326.439262 240.998239 
+L 285.477224 240.998239 
+z
+" clip-path="url(#head-c-pf6bd0cfe16)" style="fill: var(--viz-primary-soft); stroke: var(--viz-hairline); stroke-width: 1.1; stroke-linejoin: miter"/>
+   </g>
+   <g id="head-c-text_1">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="32.153992" transform="rotate(-0 101.148052 32.153992)">cat</text>
+   </g>
+   <g id="head-c-text_2">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="60.008178" transform="rotate(-0 73.293866 60.008178)">cat</text>
+   </g>
+   <g id="head-c-text_3">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="32.153992" transform="rotate(-0 142.11009 32.153992)">ate</text>
+   </g>
+   <g id="head-c-text_4">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="100.970217" transform="rotate(-0 73.293866 100.970217)">ate</text>
+   </g>
+   <g id="head-c-text_5">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="32.153992" transform="rotate(-0 183.072128 32.153992)">fish</text>
+   </g>
+   <g id="head-c-text_6">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="141.932255" transform="rotate(-0 73.293866 141.932255)">fish</text>
+   </g>
+   <g id="head-c-text_7">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="32.153992" transform="rotate(-0 224.034167 32.153992)">then</text>
+   </g>
+   <g id="head-c-text_8">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="182.894293" transform="rotate(-0 73.293866 182.894293)">then</text>
+   </g>
+   <g id="head-c-text_9">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="32.153992" transform="rotate(-0 264.996205 32.153992)">it</text>
+   </g>
+   <g id="head-c-text_10">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="223.856331" transform="rotate(-0 73.293866 223.856331)">it</text>
+   </g>
+   <g id="head-c-text_11">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="32.153992" transform="rotate(-0 305.958243 32.153992)">slept</text>
+   </g>
+   <g id="head-c-text_12">
+    <text style="font-weight: 700; font-size: 9.4px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="73.293866" y="264.818369" transform="rotate(-0 73.293866 264.818369)">slept</text>
+   </g>
+   <g id="head-c-text_13">
+    <text style="font-size: 9.8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="203.553147" y="16.52627" transform="rotate(-0 203.553147 16.52627)">참조받는 토큰 key</text>
+   </g>
+   <g id="head-c-text_14">
+    <text style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(7.2 156.710295)">질문 토큰</text>
+    <text style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(12.72475 168.400432)">query</text>
+   </g>
+   <g id="head-c-text_15">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="101.148052" y="59.937133" transform="rotate(-0 101.148052 59.937133)">0.60</text>
+   </g>
+   <g id="head-c-text_16">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="59.937133" transform="rotate(-0 142.11009 59.937133)">0.08</text>
+   </g>
+   <g id="head-c-text_17">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="59.937133" transform="rotate(-0 183.072128 59.937133)">0.08</text>
+   </g>
+   <g id="head-c-text_18">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="59.937133" transform="rotate(-0 224.034167 59.937133)">0.08</text>
+   </g>
+   <g id="head-c-text_19">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="59.937133" transform="rotate(-0 264.996205 59.937133)">0.08</text>
+   </g>
+   <g id="head-c-text_20">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="59.937133" transform="rotate(-0 305.958243 59.937133)">0.08</text>
+   </g>
+   <g id="head-c-text_21">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="100.899172" transform="rotate(-0 101.148052 100.899172)">0.01</text>
+   </g>
+   <g id="head-c-text_22">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="100.899172" transform="rotate(-0 142.11009 100.899172)">0.09</text>
+   </g>
+   <g id="head-c-text_23">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="183.072128" y="100.899172" transform="rotate(-0 183.072128 100.899172)">0.85</text>
+   </g>
+   <g id="head-c-text_24">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="100.899172" transform="rotate(-0 224.034167 100.899172)">0.01</text>
+   </g>
+   <g id="head-c-text_25">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="100.899172" transform="rotate(-0 264.996205 100.899172)">0.01</text>
+   </g>
+   <g id="head-c-text_26">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="100.899172" transform="rotate(-0 305.958243 100.899172)">0.01</text>
+   </g>
+   <g id="head-c-text_27">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="141.86121" transform="rotate(-0 101.148052 141.86121)">0.08</text>
+   </g>
+   <g id="head-c-text_28">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="141.86121" transform="rotate(-0 142.11009 141.86121)">0.08</text>
+   </g>
+   <g id="head-c-text_29">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="183.072128" y="141.86121" transform="rotate(-0 183.072128 141.86121)">0.60</text>
+   </g>
+   <g id="head-c-text_30">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="141.86121" transform="rotate(-0 224.034167 141.86121)">0.08</text>
+   </g>
+   <g id="head-c-text_31">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="141.86121" transform="rotate(-0 264.996205 141.86121)">0.08</text>
+   </g>
+   <g id="head-c-text_32">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="141.86121" transform="rotate(-0 305.958243 141.86121)">0.08</text>
+   </g>
+   <g id="head-c-text_33">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="182.823248" transform="rotate(-0 101.148052 182.823248)">0.08</text>
+   </g>
+   <g id="head-c-text_34">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="182.823248" transform="rotate(-0 142.11009 182.823248)">0.08</text>
+   </g>
+   <g id="head-c-text_35">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="182.823248" transform="rotate(-0 183.072128 182.823248)">0.08</text>
+   </g>
+   <g id="head-c-text_36">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="224.034167" y="182.823248" transform="rotate(-0 224.034167 182.823248)">0.60</text>
+   </g>
+   <g id="head-c-text_37">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="264.996205" y="182.823248" transform="rotate(-0 264.996205 182.823248)">0.08</text>
+   </g>
+   <g id="head-c-text_38">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="182.823248" transform="rotate(-0 305.958243 182.823248)">0.08</text>
+   </g>
+   <g id="head-c-text_39">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="223.785286" transform="rotate(-0 101.148052 223.785286)">0.08</text>
+   </g>
+   <g id="head-c-text_40">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="223.785286" transform="rotate(-0 142.11009 223.785286)">0.08</text>
+   </g>
+   <g id="head-c-text_41">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="223.785286" transform="rotate(-0 183.072128 223.785286)">0.08</text>
+   </g>
+   <g id="head-c-text_42">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="223.785286" transform="rotate(-0 224.034167 223.785286)">0.08</text>
+   </g>
+   <g id="head-c-text_43">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="264.996205" y="223.785286" transform="rotate(-0 264.996205 223.785286)">0.60</text>
+   </g>
+   <g id="head-c-text_44">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="305.958243" y="223.785286" transform="rotate(-0 305.958243 223.785286)">0.08</text>
+   </g>
+   <g id="head-c-text_45">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="101.148052" y="264.747324" transform="rotate(-0 101.148052 264.747324)">0.02</text>
+   </g>
+   <g id="head-c-text_46">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.11009" y="264.747324" transform="rotate(-0 142.11009 264.747324)">0.02</text>
+   </g>
+   <g id="head-c-text_47">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.072128" y="264.747324" transform="rotate(-0 183.072128 264.747324)">0.02</text>
+   </g>
+   <g id="head-c-text_48">
+    <text style="font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="224.034167" y="264.747324" transform="rotate(-0 224.034167 264.747324)">0.02</text>
+   </g>
+   <g id="head-c-text_49">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="264.996205" y="264.747324" transform="rotate(-0 264.996205 264.747324)">0.76</text>
+   </g>
+   <g id="head-c-text_50">
+    <text style="font-weight: 700; font-size: 9.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="305.958243" y="264.747324" transform="rotate(-0 305.958243 264.747324)">0.15</text>
+   </g>
+   <g id="head-c-text_51">
+    <text style="font-weight: 700; font-size: 10.2px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="203.553147" y="307.356741" transform="rotate(-0 203.553147 307.356741)">각 행의 합 = 1.00</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="head-c-pf6bd0cfe16">
+   <rect x="13.07967" y="15.707029" width="331.79251" height="321.552"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="readout"><div class="cell"><div class="k">입력</div><div class="v">cat ate fish then it slept</div></div><div class="cell"><div class="k">해석</div><div class="v">가능한 사례</div></div></div>
+<p class="note">해석 가능한 칸을 관찰할 수는 있지만, 학습된 모든 head가 이런 역할을 하나씩 맡는다고 단정할 수는 없습니다.</p>
+<script type="application/json" id="viz-math">{
+  "kind": "numeric",
+  "fixture": {
+    "SA": [
+      [
+        -0.0,
+        -1.5,
+        -3.0,
+        -4.5,
+        -6.0,
+        -7.5
+      ],
+      [
+        -1.5,
+        -0.0,
+        -1.5,
+        -3.0,
+        -4.5,
+        -6.0
+      ],
+      [
+        -3.0,
+        -1.5,
+        -0.0,
+        -1.5,
+        -3.0,
+        -4.5
+      ],
+      [
+        -4.5,
+        -3.0,
+        -1.5,
+        -0.0,
+        -1.5,
+        -3.0
+      ],
+      [
+        -6.0,
+        -4.5,
+        -3.0,
+        -1.5,
+        -0.0,
+        -1.5
+      ],
+      [
+        -7.5,
+        -6.0,
+        -4.5,
+        -3.0,
+        -1.5,
+        -0.0
+      ]
+    ],
+    "SB": [
+      [
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        2.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        4.0,
+        0.0,
+        0.0,
+        0.0,
+        2.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.0
+      ]
+    ],
+    "SC": [
+      [
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        2.0,
+        4.2,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        2.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        3.6,
+        2.0
+      ]
+    ]
+  },
+  "claims": [
+    {
+      "id": "sa-cells-from-softmax",
+      "shown_as": "SA weights from row softmax",
+      "js": "VIZMATH.flat(VIZMATH.softmax(SA))",
+      "ref": "(lambda S: [exp(S[i][j]-max(S[i]))/sum([exp(v-max(S[i])) for v in S[i]]) for i in range(len(S)) for j in range(len(S[i]))])(SA)",
+      "tol": 1e-09,
+      "in_asset": false
+    },
+    {
+      "id": "sb-cells-from-softmax",
+      "shown_as": "SB weights from row softmax",
+      "js": "VIZMATH.flat(VIZMATH.softmax(SB))",
+      "ref": "(lambda S: [exp(S[i][j]-max(S[i]))/sum([exp(v-max(S[i])) for v in S[i]]) for i in range(len(S)) for j in range(len(S[i]))])(SB)",
+      "tol": 1e-09,
+      "in_asset": false
+    },
+    {
+      "id": "sc-cells-from-softmax",
+      "shown_as": "SC weights from row softmax",
+      "js": "VIZMATH.flat(VIZMATH.softmax(SC))",
+      "ref": "(lambda S: [exp(S[i][j]-max(S[i]))/sum([exp(v-max(S[i])) for v in S[i]]) for i in range(len(S)) for j in range(len(S[i]))])(SC)",
+      "tol": 1e-09,
+      "in_asset": false
+    }
+  ]
+}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function flat(a){return a.reduce(function(o,r){return o.concat(r);},[]);}
+  function softmax(s){return s.map(function(r){var m=Math.max.apply(null,r),e=r.map(function(v){return Math.exp(v-m);}),z=e.reduce(function(a,b){return a+b;},0);return e.map(function(v){return v/z;});});}
+  function attention(x){var d=Math.sqrt(x[0].length),s=x.map(function(q){return x.map(function(k){return q.reduce(function(a,v,i){return a+v*k[i];},0)/d;});});return softmax(s);}
+  return{flat:flat,softmax:softmax,attention:attention};})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){
+  var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame');
+  bs.forEach(function(b){b.onclick=function(){
+    bs.forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false');});
+    fs.forEach(function(f){f.classList.toggle('on',f.dataset.s===b.dataset.s);});};});
+})();</script>
+</body></html>

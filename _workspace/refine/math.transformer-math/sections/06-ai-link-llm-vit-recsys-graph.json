@@ -1,0 +1,67 @@
+{
+  "id": "ai-link-llm-vit-recsys-graph",
+  "title": "AI 연결: LLM·ViT·추천·그래프 — 하나의 골격, 여러 분야",
+  "status": "complete",
+  "body": {
+    "katex": true,
+    "citations": ["Vaswani2017-attention", "Dosovitskiy2021-vit", "Kang2018-sasrec", "Velickovic2018-gat"],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 네 분야는 `query가 허용된 후보에 점수→정규화→value 가중합`이라는 attention 골격을 공유하지만, token·후보 집합·위치/구조·mask·출력 목표는 서로 다릅니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 수식 모양만 외우면 텍스트의 token, 이미지 patch, 추천 item, 그래프 node가 실제로 어떻게 대응하는지 놓칩니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — 8.5에서 조립한 블록은 입력 단위와 attention 연결을 바꾸어 LLM·ViT·순차 추천·그래프 모델의 구성 요소로 재사용됩니다."
+      },
+      {"type": "text", "body_md": "### 공통점은 수식 한 줄보다 넓은 계산 골격입니다"},
+      {
+        "type": "text",
+        "body_md": "8.1은 Q·K 유사도와 V 가중합, 8.2는 multi-head, 8.3은 mask와 자기회귀, 8.4는 residual·layer norm, 8.5는 attention과 FFN의 블록 조립을 세웠습니다. 이 절에서는 그 수식을 다시 유도하지 않고 **무엇이 token이고 누구를 볼 수 있는가**를 도메인별로 대응시킵니다.\n\nscaled dot-product $QK^T/\\sqrt{d_k}$를 그대로 사용하는 모델이 많지만 모든 분야의 점수 함수가 한 글자도 같지는 않습니다. 예를 들어 graph attention은 additive score, edge feature, 관계별 파라미터를 사용할 수 있습니다. 더 넓게 공유하는 골격은 `query가 허용된 후보 집합에 점수를 매김 → 정규화 → 후보 value를 가중합`입니다."
+      },
+      {"type": "text", "body_md": "> **한 줄 정리** — 공통 골격은 후보 점수·정규화·가중합이고, 점수 함수와 허용 후보 집합은 도메인·모델에 따라 달라질 수 있습니다."},
+      {"type": "text", "body_md": "### LLM — token, causal history, next-token"},
+      {
+        "type": "text",
+        "body_md": "LLM의 입력 단위는 단어보다 작은 조각을 포함한 **text token**입니다. query 위치 $i$가 볼 수 있는 후보는 causal decoder에서는 현재와 과거 token $j\\le i$이고, 순서는 positional information으로 구분합니다. causal mask가 미래를 가리며 대표 출력 목표는 다음 token 확률입니다.\n\n아래 대명사 weight는 학습된 실제 모델 전체를 설명하는 증거가 아니라 **한 query 행을 읽는 법을 보여 주는 고정 fixture**입니다. LLM의 문맥 처리는 여러 head와 여러 층의 표현 변환이 함께 만든 결과이므로 한 head의 큰 가중치 하나를 곧바로 모델의 ‘이해’라고 단정할 수 없습니다."
+      },
+      {
+        "type": "visual", "viz": "llm-causal-attention-states", "caption": "LLM은 text token의 순서와 causal mask를 사용해 다음 token을 예측합니다",
+        "body_md": "**① token 시퀀스** 여섯 text token에 위치 0~5가 붙습니다.\n\n**② causal history** 각 query는 현재와 과거 key만 볼 수 있고 미래 칸은 mask됩니다.\n\n**③ 설명용 query weight** `it` query가 과거 후보에 둔 고정 weight를 강조합니다. 이 한 행은 weight 읽기 예시이지 문맥 이해 전체의 증거가 아닙니다."
+      },
+      {"type": "text", "body_md": "### ViT — patch, 2D 위치, 보통 전체 patch attention"},
+      {
+        "type": "text",
+        "body_md": "Vision Transformer의 입력 단위는 이미지의 **patch**입니다. 각 patch를 벡터로 투영하고 2D 위치 정보를 더합니다. 기본 ViT self-attention에서는 보통 한 patch가 전체 patch 집합을 후보로 보지만, window·local attention 같은 변형은 후보 범위를 제한할 수 있습니다. 대표 출력은 이미지 분류나 patch 표현입니다.\n\n아래 4×4 grid와 16개 patch는 설명용 예시입니다. 흔히 소개되는 16×16 pixel patch도 하나의 설정일 뿐 이미지 크기와 patch 크기는 모델마다 달라집니다."
+      },
+      {
+        "type": "visual", "viz": "vit-patch-states", "caption": "이미지를 patch token으로 바꾸고 2D 위치를 더한 뒤 patch 사이 attention을 계산합니다",
+        "body_md": "**① patch grid** 설명용 이미지를 4×4의 16 patch로 나눕니다.\n\n**② patch token** 각 patch를 펼쳐 벡터 token으로 투영합니다.\n\n**③ 2D 위치** 같은 색·모양의 patch라도 원래 좌표를 구분하도록 row·column 위치 정보를 더합니다.\n\n**④ patch attention** 기본 예시에서는 한 patch query가 전체 patch를 후보로 봅니다. patch 크기와 후보 범위는 모델 설계에 따라 달라질 수 있습니다."
+      },
+      {"type": "text", "body_md": "### 순차 추천 — item history, time/order, next-item"},
+      {
+        "type": "text",
+        "body_md": "순차 추천의 입력 단위는 사용자의 **item 또는 action history**입니다. 후보 집합은 다음 item을 예측하는 causal 설정에서 현재까지의 과거 기록이고, position·timestamp·time interval로 순서를 표현할 수 있습니다. padding mask는 짧은 사용자 기록을 batch로 묶을 때 쓰며 대표 출력은 next-item 점수입니다.\n\n아래에서 최근 SF item에 높은 weight를 둔 값은 고정된 설명 fixture입니다. 실제 추천 모델이 항상 최근 항목이나 같은 장르에 집중하는 것은 아니며, 학습 데이터·사용자·query 위치에 따라 패턴이 달라집니다."
+      },
+      {
+        "type": "visual", "viz": "recsys-sequence-states", "caption": "사용자 item history를 순서 token으로 바꾸고 causal 후보에서 next-item을 예측합니다",
+        "body_md": "**① item history** 다섯 item/action이 시간 순서로 놓이고 마지막에 next-item 목표가 있습니다.\n\n**② item token·시간** 각 item embedding에 순서 또는 시간 정보를 더합니다.\n\n**③ 설명용 next-item weight** 고정 fixture에서 최근 SF 항목에 큰 weight가 표시됩니다. 가능한 패턴의 예시이지 일반 규칙은 아닙니다."
+      },
+      {"type": "text", "body_md": "### 그래프 — node, 연결된 이웃, adjacency mask"},
+      {
+        "type": "text",
+        "body_md": "그래프의 입력 단위는 **node**이며, 한 node query가 볼 수 있는 후보는 보통 adjacency로 연결된 이웃 집합 $\\mathcal{N}(i)$입니다. 설계에 따라 self-loop를 추가해 자기 자신도 후보에 포함합니다. edge type·거리·방향 같은 구조 정보가 점수에 들어갈 수 있고, neighborhood mask가 연결되지 않은 node를 제외합니다. 대표 출력은 node 분류·link 예측·graph 전체 표현입니다.\n\n그래프 attention은 모든 node에 무조건 full attention을 하는 것과 다릅니다. 또한 GAT의 additive score나 edge-aware score처럼 점수 함수가 scaled dot-product와 달라질 수 있지만, 허용된 이웃의 점수를 정규화해 value를 모은다는 골격은 공유합니다."
+      },
+      {
+        "type": "visual", "viz": "graph-neighbor-attention-states", "caption": "graph query node는 adjacency로 허용된 이웃과 선택적 self-loop만 후보로 봅니다",
+        "body_md": "**① graph와 query** 중심 query node A와 연결·비연결 node를 함께 표시합니다.\n\n**② neighborhood mask** A와 edge로 연결된 B·C, 그리고 설계상 추가한 self-loop A만 후보로 남습니다. 연결되지 않은 D·E는 제외됩니다.\n\n**③ 이웃 가중합** 허용된 후보의 점수를 정규화해 B·C·A의 value를 섞습니다. edge 정보나 다른 score 함수를 쓰더라도 neighborhood 제한은 유지됩니다."
+      },
+      {"type": "text", "body_md": "### 네 분야를 한 표처럼 기억하기"},
+      {
+        "type": "text",
+        "body_md": "LLM은 `text token | causal history | position | causal mask | next-token`, ViT는 `patch | 보통 전체 patch | 2D 위치 | 기본형은 mask 없음 | 분류·표현`, 순차 추천은 `item/action | causal history | time/order | causal+padding | next-item`, 그래프는 `node | 연결된 이웃(+선택적 self-loop) | edge/adjacency | neighborhood mask | node·link·graph 출력`으로 대응됩니다.\n\n실무에서는 모델 이름보다 다섯 질문을 먼저 확인하면 됩니다. **입력 단위는 무엇인가, query가 볼 수 있는 후보는 누구인가, 위치·구조 정보는 무엇인가, 어떤 mask가 후보를 막는가, 무엇을 출력하도록 학습하는가.** 이 다섯 축을 알면 같은 attention 골격이 도메인마다 어떻게 달라지는지 읽을 수 있습니다."
+      },
+      {"type": "text", "body_md": "### 마무리"},
+      {
+        "type": "text",
+        "body_md": "Transformer의 재사용성은 모든 수식이 완전히 같아서가 아니라, 벡터화된 입력에 대해 허용 후보를 정하고 점수·정규화·가중합·FFN을 조립하는 골격을 공유하기 때문입니다. 8.5의 블록을 출발점으로 token·patch·item·node와 그 후보 집합을 바꾸면 네 도메인의 설계를 비교할 수 있습니다."
+      }
+    ]
+  }
+}

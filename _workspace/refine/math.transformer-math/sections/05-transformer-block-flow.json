@@ -1,0 +1,106 @@
+{
+  "id": "transformer-block-flow",
+  "title": "트랜스포머 블록 전체 흐름 — attention·FFN·인코더·디코더",
+  "status": "complete",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**TL;DR**</span> — 대표 pre-LN decoder 블록은 `LN→causal MHA→residual`과 `LN→FFN→residual` 두 묶음을 차례로 통과하며, 입출력 shape `(batch, seq, d_model)`을 유지합니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — attention·residual·layer norm·FFN을 따로 알아도 두 residual이 각각 무엇을 더하는지 놓치면 실제 블록 코드를 읽기 어렵습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — decoder-only LLM, encoder-only 표현 모델, encoder-decoder 번역 모델은 이 연산들을 서로 다른 attention 연결로 조합합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### pre-LN decoder 블록 — 두 residual 기준점을 구분합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "8.3에서 causal attention이 미래 key를 가렸고, 8.4에서 pre-LN과 residual을 분리했습니다. 이제 하나의 **대표 pre-LN decoder-only 블록**으로 조립해 봅시다. 입력을 $x$라 하면 첫 sublayer는 $\\operatorname{LN}(x)$에 causal multi-head attention을 적용하고 그 결과를 원래 $x$에 더해 중간 표현 $r$을 만듭니다.\n\n두 번째 sublayer는 $r$을 새 기준 입력으로 사용합니다. $\\operatorname{LN}(r)$에 FFN을 적용한 뒤 그 결과를 **$x$가 아니라 $r$에** 더해 최종 출력 $y$를 만듭니다. 즉 residual 기준 입력은 첫 묶음에서 $x$, 둘째 묶음에서 $r$입니다. 이 둘을 혼동하면 실제 코드의 `x = x + ...` 두 줄이 같은 값을 재사용한다고 오해하기 쉽습니다.\n\n두 sublayer 모두 마지막 차원을 다시 $d_{model}$로 돌려놓으므로 블록 입출력 shape은 `(batch, seq, d_model)`로 같습니다. attention 내부에는 `(batch, heads, seq, d_head)`와 `(batch, heads, seq, seq)`가 잠시 나타나고, FFN 내부에는 `(batch, seq, d_ff)`가 나타나지만 블록 경계에서는 원래 shape으로 복원됩니다."
+      },
+      {
+        "type": "visual",
+        "viz": "transformer-block-pipeline-states",
+        "caption": "대표 pre-LN decoder 블록에서 첫 residual은 x에, 둘째 residual은 중간 표현 r에 더합니다",
+        "body_md": "네 상태는 같은 입력 shape `(B,S,D)`를 유지하며 한 블록을 순서대로 강조합니다. 여기서 $B=batch$, $S=seq$, $D=d_{model}$입니다.\n\n**① 입력 x·첫 LN** $x(B,S,D)$를 토큰별 feature 축으로 정규화합니다. shape은 바뀌지 않습니다.\n\n**② causal MHA·첫 residual** `MHA(LN(x))`가 토큰끼리 정보를 섞고 $x$에 더해 $r=x+\\operatorname{MHA}(\\operatorname{LN}(x))$를 만듭니다. 첫 residual 기준은 $x$입니다.\n\n**③ 둘째 LN·FFN** $r$을 정규화한 뒤 같은 FFN을 각 토큰에 독립 적용합니다. 내부에서 $D\\to d_{ff}\\to D$로 바뀌지만 토큰 수 $S$는 유지됩니다.\n\n**④ 둘째 residual·출력 y** `FFN(LN(r))`을 $r$에 더해 $y$를 만듭니다. 둘째 residual 기준은 $r$이며 출력도 `(B,S,D)`입니다."
+      },
+      {
+        "type": "formula",
+        "katex": "r=x+\\operatorname{CausalMHA}(\\operatorname{LN}(x)),\\qquad y=r+\\operatorname{FFN}(\\operatorname{LN}(r))",
+        "note": "첫 residual은 $x$, 둘째 residual은 첫 묶음의 결과 $r$을 기준으로 더합니다",
+        "plain": "attention으로 문맥을 섞은 뒤 한 번 더하고, FFN으로 feature를 바꾼 뒤 새 중간값에 다시 더합니다",
+        "vars": [
+          {"sym": "x", "meaning": "블록 입력, shape $(B,S,D)$"},
+          {"sym": "r", "meaning": "causal MHA와 첫 residual 뒤의 중간 표현"},
+          {"sym": "y", "meaning": "FFN과 둘째 residual 뒤의 블록 출력, shape $(B,S,D)$"}
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — pre-LN decoder 블록은 `x→LN→causal MHA→+x=r→LN→FFN→+r=y`이며 입출력 shape은 같습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### FFN — 토큰마다 같은 feature 변환을 적용합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "attention과 FFN은 서로 다른 축의 일을 합니다. self-attention은 한 query 토큰이 여러 key 토큰의 V를 가중합하므로 **토큰 위치 사이** 정보를 섞습니다. 반면 FFN(feed-forward network)은 각 토큰 벡터를 행 하나씩 꺼내 **같은 MLP**에 통과시킵니다. 한 토큰의 계산이 다른 토큰 값을 직접 참조하지 않습니다.\n\n대표적인 FFN은 $d_{model}$차원 토큰을 더 넓은 $d_{ff}$차원으로 투영하고 활성화 함수를 거친 뒤 다시 $d_{model}$로 줄입니다. 첫 선형층이 feature 조합을 넓혀 비선형 변환 공간을 만들고, 둘째 선형층이 residual 더하기가 가능한 원래 너비로 돌려놓습니다. 따라서 $d_{ff}$는 내부 너비이고 블록 출력 너비는 아닙니다.\n\n같은 $W_1,b_1,W_2,b_2$를 모든 토큰 위치에 공유한다는 점도 중요합니다. seq 길이가 달라도 FFN 파라미터 shape은 변하지 않으며, 특정 토큰 하나만 바꾸면 다른 토큰의 FFN 출력은 그대로입니다. 토큰 간 전달은 앞의 attention이 담당합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ffn-tokenwise-states",
+        "caption": "같은 FFN이 각 토큰 행에 독립 적용되어 D→d_ff→D로 feature만 변환합니다",
+        "body_md": "고정 예시는 $S=3$, $D=4$, $d_{ff}=6$입니다. 세 토큰 행 사이를 잇는 화살표는 없습니다.\n\n**① 토큰별 입력 (3,4)** 세 행은 서로 다른 토큰이고 각 행에 feature 네 개가 있습니다.\n\n**② 같은 MLP로 확장 (3,6)** 모든 행이 같은 $W_1,b_1$을 사용해 feature 여섯 개로 넓어집니다. 행 수 3은 그대로입니다.\n\n**③ 다시 투영 (3,4)** 활성화 뒤 같은 $W_2,b_2$를 적용해 각 행을 네 feature로 돌립니다. 다른 토큰 값을 섞지 않았으므로 residual 기준 표현과 shape이 맞습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\operatorname{FFN}(z)=\\phi(zW_1+b_1)W_2+b_2,\\quad W_1\\in\\mathbb{R}^{d_{model}\\times d_{ff}},\\;W_2\\in\\mathbb{R}^{d_{ff}\\times d_{model}}",
+        "note": "각 토큰 행 $z$에 같은 두 선형층과 활성화 $\\phi$를 적용합니다",
+        "plain": "토큰끼리 섞지 않고 각 토큰의 feature를 넓혔다가 원래 너비로 바꿉니다",
+        "vars": [
+          {"sym": "d_{model}", "meaning": "블록 입출력의 feature 너비"},
+          {"sym": "d_{ff}", "meaning": "FFN 내부의 확장 feature 너비"},
+          {"sym": "\\phi", "meaning": "ReLU·GELU 같은 비선형 활성화 함수"}
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 shape과 tokenwise 성질 확인하기"
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\nB, S, D, D_FF = 1, 3, 4, 6\nx = np.arange(B*S*D, dtype=float).reshape(B, S, D) / 10\n\ndef layer_norm(t, eps=1e-5):\n    mu = t.mean(axis=-1, keepdims=True)\n    var = t.var(axis=-1, keepdims=True)\n    return (t - mu) / np.sqrt(var + eps)\n\n# shape 추적용 causal MHA 대역: 현재·과거 토큰의 누적 평균\ndef causal_context(t):\n    out = np.empty_like(t)\n    for i in range(S):\n        out[:, i] = t[:, :i+1].mean(axis=1)\n    return out\n\nW1 = np.arange(D*D_FF, dtype=float).reshape(D, D_FF) / 50\nW2 = np.arange(D_FF*D, dtype=float).reshape(D_FF, D) / 60\ndef ffn(t):\n    hidden = np.maximum(t @ W1, 0)\n    return hidden @ W2, hidden\n\nr = x + causal_context(layer_norm(x))\nffn_out, hidden = ffn(layer_norm(r))\ny = r + ffn_out\n\n# tokenwise 검산: 마지막 토큰만 바꿔도 첫 토큰의 FFN 출력은 같습니다.\nchanged = layer_norm(r).copy()\nchanged[:, 2] += 100\nchanged_out, _ = ffn(changed)\n\nprint(\"x shape:\", x.shape)\nprint(\"after causal MHA + residual:\", r.shape)\nprint(\"FFN hidden shape:\", hidden.shape)\nprint(\"block output shape:\", y.shape)\nprint(\"token 0 FFN unchanged:\", bool(np.allclose(ffn_out[:, 0], changed_out[:, 0])))",
+        "explanation_md": "`causal_context`는 실제 multi-head 구현 대신 현재·과거 토큰만 섞는 결정론적 대역으로 shape 흐름을 보여줍니다. 첫 residual 뒤 `r`은 `(1,3,4)`, FFN 내부 `hidden`은 `(1,3,6)`, 둘째 residual 뒤 `y`는 다시 `(1,3,4)`입니다. 마지막 토큰만 바꾼 뒤에도 token 0의 FFN 출력이 같다는 검산이 FFN의 tokenwise 독립성을 확인합니다.",
+        "static_output": "x shape: (1, 3, 4)\nafter causal MHA + residual: (1, 3, 4)\nFFN hidden shape: (1, 3, 6)\nblock output shape: (1, 3, 4)\ntoken 0 FFN unchanged: True"
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — attention은 토큰 사이를 섞고, FFN은 각 토큰의 feature를 같은 MLP로 독립 변환합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 세 Transformer 계열 — attention 연결과 출력 목표가 다릅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "**encoder-only 계열**은 입력 전체의 양방향 self-attention을 사용해 각 토큰이 앞뒤 문맥을 함께 참고하는 표현을 만듭니다. 이 표현은 문장 분류·토큰 분류·검색 표현 같은 이해 작업에 자주 연결됩니다. BERT는 대표 예시이지만 encoder 구조의 가능한 쓰임이 BERT 하나로 고정되는 것은 아닙니다.\n\n**decoder-only 계열**은 8.3의 causal self-attention으로 미래를 가리고 다음 토큰 분포를 출력합니다. 생성할 때는 자기 출력을 다시 입력해 한 토큰씩 진행합니다. GPT 계열이 대표적이지만 decoder라는 이름 자체가 특정 모델 하나를 뜻하지는 않습니다.\n\n**encoder-decoder 계열**은 source 입력을 양방향으로 읽는 encoder, target의 미래를 가리는 decoder self-attention, decoder query가 encoder 출력의 key·value를 보는 cross-attention을 함께 둡니다. 번역·요약처럼 입력 sequence를 다른 출력 sequence로 바꾸는 목표에 대표적으로 쓰입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "transformer-family-compare-states",
+        "caption": "세 계열은 self-attention 방향, cross-attention 연결, 대표 출력 목표가 다릅니다",
+        "body_md": "세 상태는 대표 연결을 비교하며 특정 모델 하나가 구조의 유일한 사용법이라는 뜻은 아닙니다.\n\n**① encoder-only** 입력 토큰끼리 양방향 self-attention을 하고 문맥 표현을 출력합니다. 대표 목표는 분류·표현 학습입니다.\n\n**② decoder-only** 미래를 가린 causal self-attention으로 다음 토큰 분포를 출력합니다. 대표 목표는 자기회귀 생성입니다.\n\n**③ encoder-decoder** encoder의 양방향 self-attention, decoder의 causal self-attention, source 표현을 읽는 cross-attention이 연결됩니다. 대표 목표는 source-to-target sequence 변환입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "대표 pre-LN decoder 블록은 causal MHA와 FFN 각각에 LN과 residual을 붙이며 `(batch, seq, d_model)` shape을 보존합니다. attention은 토큰 사이 관계를 섞고 FFN은 각 토큰 feature를 독립 변환합니다. encoder-only·decoder-only·encoder-decoder는 이 구성 요소의 attention 연결과 출력 목표를 다르게 조합합니다. 다음 절에서는 같은 구조가 텍스트를 넘어 이미지 patch·사용자 행동·그래프 이웃으로 확장될 때 무엇이 토큰 역할을 하는지 종합합니다."
+      }
+    ]
+  }
+}
