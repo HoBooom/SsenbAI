@@ -21,6 +21,7 @@ import copy
 import json
 import re
 import sys
+from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -30,7 +31,7 @@ ROOT_DIR = BACKEND_DIR.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import delete, select  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 from sqlalchemy.orm import selectinload  # noqa: E402
 
@@ -66,6 +67,17 @@ NEWS_CANDIDATES = (
     ROOT_DIR / "frontend" / "src" / "content" / "news.json",
 )
 REFERENCE_LESSON = "cv.image-classifier-cnn"
+NEWS_PUBLIC_FIELDS = (
+    "id",
+    "week_start",
+    "rank",
+    "tags",
+    "title",
+    "tldr",
+    "source_name",
+    "original_url",
+    "source_published_at",
+)
 
 SEED_USERS = (
     ("learner@ssenbai.dev", "learner"),
@@ -309,6 +321,68 @@ def parse_news_date(raw: str, year: int = 2026) -> date:
     return date.fromisoformat(raw.strip())
 
 
+def public_news_doc(doc: dict[str, Any]) -> dict[str, Any]:
+    """Canonical news.v2를 검증하고 공개 9개 필드만 추출한다."""
+    if not isinstance(doc, dict):
+        raise ValueError("news 문서는 객체여야 합니다")
+    unknown_doc_keys = set(doc) - {"schema_version", "items"}
+    if unknown_doc_keys:
+        raise ValueError(f"news.v2 wrapper의 알 수 없는 키: {sorted(unknown_doc_keys)}")
+
+    raw_items = doc.get("items")
+    if not isinstance(raw_items, list):
+        raise ValueError("news.v2 items는 배열이어야 합니다")
+    public_items: list[dict[str, Any]] = []
+    allowed_item_keys = set(NEWS_PUBLIC_FIELDS) | {"evidence_urls"}
+    for position, raw in enumerate(raw_items):
+        if not isinstance(raw, dict):
+            raise ValueError(f"news.v2 items[{position}]는 객체여야 합니다")
+        unknown = set(raw) - allowed_item_keys
+        if unknown:
+            raise ValueError(
+                f"news.v2 items[{position}]의 알 수 없는 키: {sorted(unknown)}"
+            )
+        evidence_urls = raw.get("evidence_urls")
+        if not isinstance(evidence_urls, list) or len(evidence_urls) != 3:
+            raise ValueError(
+                f"news.v2 items[{position}] evidence_urls는 정확히 3개여야 합니다"
+            )
+        for evidence_url in evidence_urls:
+            if not isinstance(evidence_url, str) or not evidence_url.startswith("https://"):
+                raise ValueError(
+                    f"news.v2 items[{position}] evidence_urls는 절대 HTTPS URL이어야 합니다"
+                )
+        public_items.append({field: raw.get(field) for field in NEWS_PUBLIC_FIELDS})
+
+    validated = NewsDoc.model_validate(
+        {"schema_version": doc.get("schema_version"), "items": public_items}
+    )
+    public_doc = validated.model_dump(mode="json")
+
+    by_week: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for item in public_doc["items"]:
+        by_week[item["week_start"]].append(item)
+    for week_start, week_items in by_week.items():
+        if len(week_items) != 10:
+            raise ValueError(f"{week_start}: canonical news는 주차당 정확히 10건이어야 합니다")
+        if {item["rank"] for item in week_items} != set(range(1, 11)):
+            raise ValueError(f"{week_start}: canonical news 순위는 정확히 1..10이어야 합니다")
+        counts = Counter(tag for item in week_items for tag in item["tags"])
+        required = {"AI 기술": 5, "AI 사회": 2, "GitHub": 2}
+        shortfall = {
+            tag: minimum - counts[tag]
+            for tag, minimum in required.items()
+            if counts[tag] < minimum
+        }
+        if shortfall:
+            raise ValueError(f"{week_start}: canonical news 필수 태그 부족: {shortfall}")
+
+    public_doc["items"].sort(
+        key=lambda item: (item["week_start"], -item["rank"]), reverse=True
+    )
+    return public_doc
+
+
 # ---------- 시드 (멱등 upsert) ----------
 
 async def seed_users(db: AsyncSession) -> None:
@@ -485,15 +559,20 @@ async def _upsert_content_version(db: AsyncSession, lesson: Lesson, meta: dict[s
 
 
 async def seed_news(db: AsyncSession, doc: dict[str, Any]) -> None:
-    for item in doc["items"]:
+    public_doc = public_news_doc(doc)
+    canonical_keys = {item["id"] for item in public_doc["items"]}
+    await db.execute(delete(NewsItem).where(NewsItem.news_key.not_in(canonical_keys)))
+
+    for item in public_doc["items"]:
         values = dict(
-            category=item["category"],
-            level=item["level"],
+            week_start=date.fromisoformat(item["week_start"]),
+            rank=item["rank"],
+            tags=item["tags"],
             title=item["title"],
-            summary=item["summary"],
-            source=item["source"],
-            date=parse_news_date(item["date"]),
-            related_lesson=item["related_lesson"],
+            tldr=item["tldr"],
+            source_name=item["source_name"],
+            original_url=item["original_url"],
+            source_published_at=date.fromisoformat(item["source_published_at"]),
         )
         row = await db.scalar(select(NewsItem).where(NewsItem.news_key == item["id"]))
         if row is None:
@@ -739,7 +818,8 @@ async def verify_roundtrip(db: AsyncSession, fixtures: dict[str, Any]) -> list[s
             diffs += deep_diff(notebook_doc, bundle["notebook"], f"{key}.notebook")
 
     news_doc = await curriculum_service.get_news_doc(db)
-    NewsDoc.model_validate(news_doc)  # news는 날짜를 ISO로 정규화하므로 shape만 검증
+    NewsDoc.model_validate(news_doc)
+    diffs += deep_diff(news_doc, public_news_doc(fixtures["news"]), "news")
 
     diffs += await verify_implementation_invariant(db)
     return diffs

@@ -14,11 +14,34 @@
 | `Notebook/NotebookCell/CodeCell/MarkdownCell` | backend | notebooks+cells+cell_variants에서 재조립(cells.position 순) |
 | `CellVariant{full_solution,slots,block_split,distractors?,static_output,outputs?,reveal_on_complete,hints?}` | backend·engine 공용 | slots.answer 포함(MVP 계약 — 리댁션은 후속). `outputs?`는 additive typed output(2026-07-29, `contracts/notebook-cell-outputs.md` 정본) |
 | `AppliedDoc` | backend | lessons.applied JSONB 그대로 |
-| `NewsDoc/NewsItem` | backend | news_items 직렬화 |
+| `NewsDocV2/NewsItemV2` | backend | GET /news · news_items 직렬화(공개 키 9개 고정) |
 | `VerifyRequest{notebook_id,cell_id,framework,difficulty,placements[]}` | backend validate 요청 | notebook_id = lesson_id |
 | `BlockVerifyResponse{cell_id,difficulty,framework,correct,slot_results[],outputs[],reveal_on_complete,meta}` | engine 응답 = backend 패스스루 | `meta={deterministic:true, llm_cost_usd:0}` 고정 |
 | `SlotResult{slot_id,placed,correct}` | engine | whole-cell 모드 slot_id는 `cell#i` |
 | `CellOutputItem` = `StreamOutput\|TableOutput\|ImageOutput\|ErrorOutput` | engine | correct일 때만 비어있지 않음. 구 `VerifyOutput{type,text}`는 `StreamOutput`/`ErrorOutput`으로 흡수(구조 동형). `chart` 폐기·`image` 신설 — `contracts/notebook-cell-outputs.md` §8 정본 |
+
+## Tech News MVP v2
+
+```ts
+interface NewsDocV2 {
+  schema_version: "news.v2";
+  items: NewsItemV2[];
+}
+
+interface NewsItemV2 {
+  id: string;
+  week_start: string;
+  rank: number;
+  tags: string[];
+  title: string;
+  tldr: [string, string, string];
+  source_name: string;
+  original_url: string;
+  source_published_at: string;
+}
+```
+
+공개 항목은 위 9키만 가지며 `evidence_urls`는 canonical 전용이다. `GET /news`는 전체 발행분을 `week_start DESC, rank ASC`로 반환한다.
 
 ## 판정 시맨틱 (engine이 포팅해야 할 정본: `frontend/src/lib/verify.ts` + `cell.ts`)
 

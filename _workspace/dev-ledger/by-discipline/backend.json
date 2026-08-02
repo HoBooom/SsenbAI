@@ -7,8 +7,8 @@
     "not_started": 22,
     "in_progress": 1,
     "blocked": 0,
-    "passing": 10,
-    "total": 33
+    "passing": 11,
+    "total": 34
   },
   "tasks": [
     {
@@ -518,10 +518,10 @@
     },
     {
       "feature_id": "F-NEWS-001",
-      "title": "AI 뉴스 에이전트(스케줄러)",
+      "title": "Tech News MVP v2(수동 주간 발행)",
       "priority": 22,
       "phase": "P2",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002",
@@ -529,10 +529,34 @@
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "GET /news (카테고리/레벨 필터).",
+        "status": "passing",
+        "scope": "공개 GET /news → {schema_version:'news.v2',items}. 전체 발행분 week_start DESC/rank ASC. NewsItem 공개 키 9개 고정, 빈 상태 200+items:[].",
         "verification": [
-          "[ ] 1. 필터 조회 동작"
+          "[x] 1. 완료된 5주·50건을 week_start DESC/rank ASC로 손실 없이 조회 ✅ 2026-08-02",
+          "[x] 2. 공개 item 키 exact-match 및 tldr 정확히 3 ✅ 2026-08-02",
+          "[x] 3. 빈 저장소가 news.v2 빈 문서 반환 ✅ 2026-08-02"
+        ],
+        "evidence": [
+          "실제 PostgreSQL 연동 backend/tests/test_news_v2.py 18 passed; GET /news HTTP 200·news.v2·50건·5주차 확인; _workspace/qa/report-news-mvp-v2.md"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-NEWS-002",
+      "title": "[후속] Tech News 자동 수집·요약·발행",
+      "priority": 23,
+      "phase": "P2",
+      "feature_status": "not_started",
+      "depends_on": [
+        "F-NEWS-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "not_started",
+        "scope": "자동화 서비스용 내부 후보 등록·검수·발행 경계. 공개 GET /news 및 NewsItemV2 shape은 변경하지 않음.",
+        "verification": [
+          "[ ] 1. 미검수 후보는 공개 조회에 노출되지 않음",
+          "[ ] 2. 발행 결과가 NewsItemV2 exact shape 유지"
         ],
         "evidence": []
       }

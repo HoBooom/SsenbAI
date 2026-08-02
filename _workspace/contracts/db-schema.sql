@@ -409,18 +409,24 @@ CREATE TABLE analysis_reports (
 );
 
 CREATE TABLE news_items (
-  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  news_key       varchar(80) NOT NULL UNIQUE,   -- 콘텐츠 픽스처 id
-  category       varchar(20) NOT NULL CHECK (category IN ('research','industry','policy','oss')),
-  level          varchar(20) NOT NULL,
-  title          text NOT NULL,
-  summary        text NOT NULL DEFAULT '',
-  source         varchar(200) NOT NULL DEFAULT '',
-  date           date NOT NULL,
-  related_lesson varchar(120),
-  created_at     timestamptz NOT NULL DEFAULT now(),
-  updated_at     timestamptz NOT NULL DEFAULT now()
+  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  news_key            varchar(160) NOT NULL UNIQUE,
+  week_start          date NOT NULL CHECK (extract(isodow FROM week_start) = 1),
+  rank                smallint NOT NULL CHECK (rank BETWEEN 1 AND 10),
+  tags                text[] NOT NULL CHECK (cardinality(tags) BETWEEN 1 AND 4),
+  title               text NOT NULL CHECK (btrim(title) <> ''),
+  tldr                text[] NOT NULL CHECK (cardinality(tldr) = 3),
+  source_name         text NOT NULL CHECK (btrim(source_name) <> ''),
+  original_url        text NOT NULL UNIQUE CHECK (original_url ~ '^https://'),
+  source_published_at date NOT NULL,
+  created_at          timestamptz NOT NULL DEFAULT now(),
+  updated_at          timestamptz NOT NULL DEFAULT now(),
+  CHECK (source_published_at BETWEEN week_start AND (week_start + 6)),
+  UNIQUE (week_start, rank)
 );
+
+CREATE INDEX ix_news_items_week_rank ON news_items (week_start DESC, rank ASC);
+-- evidence_urls는 canonical JSON 전용이며 DB·공개 API에 적재하지 않는다.
 
 CREATE TABLE llm_usage_logs (             -- [향후 고도화] 비용 귀속 — 스키마만
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),

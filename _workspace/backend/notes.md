@@ -258,3 +258,12 @@ env: `SSENBAI_OAUTH_{GOOGLE|GITHUB|KAKAO|NAVER}_CLIENT_ID/_CLIENT_SECRET`, `SSEN
 - 발행 게이트 단언 8-1(자산 실재·픽셀 일치·재현 소스 실재·`outputs/` GIF 금지)은 **미구현**. `docs/content-schema.md` §8·`content-pipeline` 게이트 소관이라 이번 범위 밖으로 두었다.
 - 백엔드 이미지 서빙 라우트 `GET /lessons/{key}/outputs/{path}`는 계약대로 P-Gate 유예. MVP는 mock/api 모두 Next.js `public/`을 쓴다.
 - `_workspace/contracts/db-schema.sql`에 `cell_variants.outputs` 반영은 tech-lead 소관이라 손대지 않았다.
+## 2026-08-02 — Tech News MVP v2 live 적용(0017)
+
+- 실제 로컬 DB가 기존 작업트리 예상 `0010`보다 앞선 `0016`이어서, 뉴스 전환을 `down_revision="0016"`인 `0017_news_v2.py`로 포팅했다.
+- 마이그레이션 전 기존 v1 테이블을 `/tmp/ssenbai-news-v1-before-0017.sql`에 백업했다.
+- 실제 PostgreSQL에서 news.v2 통합 테스트 18/18 PASS 후 `0016→0017` upgrade 적용, `alembic current = 0017 (head)` 확인.
+- 전체 콘텐츠 시드 대신 `scripts/seed_news.py`로 뉴스만 2회 멱등 적재했다. 매회 50건, 공개 응답 roundtrip deep-diff=0.
+- API PID 72593을 `/Users/hobongs/Desktop/SsenbAI/backend`에서 `127.0.0.1:8000`으로 재시작했다.
+- 실제 `GET /news`: `news.v2`, 5주·50건, exact 9키, `week_start DESC/rank ASC`, `evidence_urls` 비노출 확인.
+- 브라우저 `/news`: 5개 주차·50카드·150 TLDR 문장·50 HTTPS 원문 링크, 필터 0개, 권리 안내 메일 노출 확인.

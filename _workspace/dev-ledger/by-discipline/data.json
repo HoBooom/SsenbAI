@@ -4,10 +4,10 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "data",
   "summary": {
-    "not_started": 17,
+    "not_started": 16,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 8,
+    "passing": 9,
     "total": 25
   },
   "tasks": [
@@ -382,10 +382,10 @@
     },
     {
       "feature_id": "F-NEWS-001",
-      "title": "AI 뉴스 에이전트(스케줄러)",
+      "title": "Tech News MVP v2(수동 주간 발행)",
       "priority": 22,
       "phase": "P2",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002",
@@ -393,12 +393,16 @@
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "news_items(source/url/summary/category/level/related_course_ids).",
+        "status": "passing",
+        "scope": "news_items v2(id/week_start/rank 1..10/tags 1..4/title/tldr 정확히 3/source_name/original_url HTTPS/source_published_at DATE). source_published_at은 해당 week_start 7일 범위, 주차 내 rank UNIQUE·원문 URL UNIQUE. category/level/related_lesson/evidence_urls DB 컬럼 없음.",
         "verification": [
-          "[ ] 1. 뉴스 항목 저장/조회"
+          "[x] 1. v2 필드 저장·조회 및 rank 1..10/tags 1..4/tldr 길이 3 DB 제약 ✅ 2026-08-02",
+          "[x] 2. 같은 주차 rank·original_url 중복과 비-HTTPS URL 거부 ✅ 2026-08-02",
+          "[x] 3. source_published_at DATE가 해당 주차 7일 밖이면 거부; evidence_urls는 canonical JSON에만 보존 ✅ 2026-08-02"
         ],
-        "evidence": []
+        "evidence": [
+          "backend/alembic/versions/0017_news_v2.py 실제 PostgreSQL 적용(head=0017) + scripts/seed_news.py 2회 50건·roundtrip deep-diff=0; backend/tests/test_news_v2.py 18 passed; _workspace/qa/report-news-mvp-v2.md"
+        ]
       }
     },
     {

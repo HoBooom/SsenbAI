@@ -8,12 +8,15 @@ from uuid import UUID
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    ARRAY,
     Boolean,
     CheckConstraint,
     Date,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -79,19 +82,40 @@ class NewsItem(PKMixin, TimestampMixin, Base):
     __tablename__ = "news_items"
     __table_args__ = (
         CheckConstraint(
-            "category IN ('research','industry','policy','oss')",
-            name="ck_news_items_category",
+            "extract(isodow FROM week_start) = 1",
+            name="ck_news_items_week_start_monday",
         ),
+        CheckConstraint("rank BETWEEN 1 AND 10", name="ck_news_items_rank"),
+        CheckConstraint(
+            "cardinality(tags) BETWEEN 1 AND 4", name="ck_news_items_tags_cardinality"
+        ),
+        CheckConstraint("btrim(title) <> ''", name="ck_news_items_title_nonempty"),
+        CheckConstraint("cardinality(tldr) = 3", name="ck_news_items_tldr_cardinality"),
+        CheckConstraint(
+            "btrim(source_name) <> ''", name="ck_news_items_source_name_nonempty"
+        ),
+        CheckConstraint(
+            "original_url ~ '^https://'", name="ck_news_items_original_url_https"
+        ),
+        CheckConstraint(
+            "source_published_at BETWEEN week_start AND (week_start + 6)",
+            name="ck_news_items_source_date_in_week",
+        ),
+        UniqueConstraint("original_url", name="uq_news_items_original_url"),
+        UniqueConstraint("week_start", "rank", name="uq_news_items_week_rank"),
+        Index("ix_news_items_week_rank", text("week_start DESC"), text("rank ASC")),
     )
 
-    news_key: Mapped[str] = mapped_column(String(80), unique=True)
-    category: Mapped[str] = mapped_column(String(20))
-    level: Mapped[str] = mapped_column(String(20))
+    # Canonical JSON의 안정 문자열 ID. 공개 ``id``로 직렬화하며 UUID PK는 내부용이다.
+    news_key: Mapped[str] = mapped_column(String(160), unique=True)
+    week_start: Mapped[dt.date] = mapped_column(Date)
+    rank: Mapped[int] = mapped_column(SmallInteger)
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text))
     title: Mapped[str] = mapped_column(Text)
-    summary: Mapped[str] = mapped_column(Text, server_default=text("''"))
-    source: Mapped[str] = mapped_column(String(200), server_default=text("''"))
-    date: Mapped[dt.date] = mapped_column(Date)
-    related_lesson: Mapped[str | None] = mapped_column(String(120))
+    tldr: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    source_name: Mapped[str] = mapped_column(Text)
+    original_url: Mapped[str] = mapped_column(Text)
+    source_published_at: Mapped[dt.date] = mapped_column(Date)
 
 
 class LlmUsageLog(PKMixin, Base):

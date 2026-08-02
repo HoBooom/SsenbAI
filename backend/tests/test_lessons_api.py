@@ -1,10 +1,8 @@
 """F-LEARN-001 검증: 콘텐츠 직렬화 스냅샷(원본 픽스처 동형) + 발행 상태 가드 + news."""
 
-import re
-
 import pytest
 
-from scripts.seed import deep_diff
+from scripts.seed import deep_diff, public_news_doc
 from tests.app_fixtures import client, db_session, login_tokens, make_user, test_db  # noqa: F401
 from tests.content_fixtures import fixtures, seeded  # noqa: F401
 
@@ -100,10 +98,4 @@ async def test_concept_not_found_on_stub_lesson(client, seeded):
 async def test_news_items(client, seeded):
     res = await client.get("/news")
     assert res.status_code == 200
-    doc = res.json()
-    assert doc["schema_version"] == "news.v1"
-    # 픽스처와 같은 순서(date desc), date는 ISO "YYYY-MM-DD"로 정규화
-    assert [i["id"] for i in doc["items"]] == [i["id"] for i in seeded["news"]["items"]]
-    for item in doc["items"]:
-        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", item["date"])
-        assert "related_lesson" in item  # null이어도 키 유지 (types.ts 계약)
+    assert res.json() == public_news_doc(seeded["news"])

@@ -492,7 +492,30 @@ export interface AppliedDoc {
   architecture: Architecture;
 }
 
-/* ---------- news.json (marketing / AI news feed) ---------- */
+/* ---------- news.v2 (F-NEWS-001, public weekly feed) ---------- */
+
+/**
+ * GET /news public item. This is a closed nine-key contract: editorial
+ * evidence URLs and legacy v1 fields must never cross this boundary.
+ */
+export interface NewsItemV2 {
+  id: string;
+  week_start: string;
+  rank: number;
+  tags: string[];
+  title: string;
+  tldr: [string, string, string];
+  source_name: string;
+  original_url: string;
+  source_published_at: string;
+}
+
+export interface NewsDocV2 {
+  schema_version: "news.v2";
+  items: NewsItemV2[];
+}
+
+/* ---------- legacy news.v1 types (unused page compatibility) ---------- */
 
 export type NewsCategory = "research" | "industry" | "policy" | "oss";
 

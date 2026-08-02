@@ -62,13 +62,17 @@ UserOut(확장): `{id, email, name, role, created_at, school, phone, email_notif
 | `GET /lessons/{lesson_id}/visualizations` | viz.v1 index 문서(visualizations/index.json 동형). 없으면 404 `VIZ_NOT_FOUND`. 가시성 가드는 레슨과 동일. |
 | `GET /lessons/{lesson_id}/visualizations/{viz_id}` | 자체완결 HTML 에셋(text/html, DB `lessons.viz_assets` — 0006). 부모가 `sandbox="allow-scripts"` iframe(srcDoc)으로 렌더. 응답 CSP 헤더 = index의 `sandbox.csp`. 없으면 404 `VIZ_NOT_FOUND`. 시드 게이트: 외부 네트워크 참조·allow-same-origin 금지. `type:"frames"` 항목은 이 엔드포인트를 쓰지 않는다(HTML 아님 — 아래 assets 참조). |
 | `GET /lessons/{lesson_id}/visualizations/assets/{path}` **[향후 — frames 에셋 서빙, 2026-07-07 스펙만 확정]** | `type:"frames"`(content-schema §6.1) 프레임/클립 바이너리 서빙. `path` = index 상대 경로(예: `frames/{viz_id}/{state_id}.webp`). content-type은 확장자 기반(`image/webp`·`image/png`·`video/webm`·`video/mp4` — 그 외 확장자 404), **path traversal 가드 필수**(`..`·절대경로 거부), `Cache-Control: public, max-age=…` 캐시 헤더. 프론트는 `VizBundle.assetBaseUrl` 해석 구조라 mock(public/ 정적 서빙)→API 전환 시 무변경. MVP는 mock 모드로 검증. |
-| `GET /news` | news 문서 `{schema_version, items:[NewsItem]}` |
+| `GET /news` | `news.v2` 문서. 수동 큐레이션 발행분을 `week_start DESC, rank ASC`로 반환(아래 §2.1). |
 
 lesson_id 형식: `"{track}.{slug}"` (예: `cv.image-classifier-cnn`).
 
 **관련 개념 같이보기(2026-07-21)**: lesson.v1 `metadata.related_lessons`(선택, `[{lesson_id, note?}]`, content-schema §2)는 이 챕터의 배경 개념을 설명하는 다른 챕터(주로 타 교과목)를 가리킨다. 부재 시 키 생략. 프론트는 이 목록을 학습 페이지 드롭다운으로 노출하고, 선택 시 대상 챕터의 `GET /lessons/{id}/concept`를 노트북 영역 탭으로 렌더한다(발행 가드는 기존과 동일 — 미발행 대상은 검수 권한 토큰 필요).
 
 **커리큘럼 자유 접근 정책(2026-07-06)**: `LessonRef.prerequisites`는 **권장 선행(표시용)** 메타데이터다. 서버·클라이언트 어느 쪽도 이를 근거로 레슨 접근을 잠그지 않는다(접근 가드는 발행 상태 `published`뿐). AI 백그라운드가 있는 학습자는 원하는 레슨만 골라 학습할 수 있다. 문제 난이도 easy→medium→hard **시스템 순차 졸업은 별개 축으로 유지**된다(§3·§4).
+
+### 2.1 Tech News MVP v2 (F-NEWS-001)
+
+`GET /news`는 인증 없이 호출할 수 있다. 서버는 수동 주간 항목 전체를 `week_start DESC, rank ASC`로 반환하며, 빈 저장소도 `200 {"schema_version":"news.v2","items":[]}`로 응답한다. 공개 item은 `id`, `week_start`, `rank`, `tags`, `title`, `tldr`, `source_name`, `original_url`, `source_published_at` 9키로 닫혀 있다. `tldr`는 정확히 3개, `rank`는 1..10, `tags`는 1..4개, `original_url`은 HTTPS다. 내부 편집 근거 `evidence_urls`는 canonical JSON에만 두고 DB·API·UI에는 노출하지 않는다. MVP에는 카테고리·난이도·연관 레슨 필터나 자동 수집이 없다.
 
 ## 3. 블록 검증 (F-BLOCK-001)
 

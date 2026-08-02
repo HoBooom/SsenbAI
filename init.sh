@@ -46,7 +46,45 @@ for i in $(seq 1 30); do
   sleep 1
 done
 
-# ---- 2) 파이썬 의존성 (없을 때만 설치) ----
+# ---- 2) 브랜치별 로컬 DB 선택 (worktree 간 Alembic 충돌 방지) ----
+select_local_database() {
+  if [[ -n "${SSENBAI_DATABASE_URL:-}" ]]; then
+    log "database → 명시된 SSENBAI_DATABASE_URL 사용"
+    return
+  fi
+
+  local db_name="${SSENBAI_DB_NAME:-}"
+  if [[ -z "$db_name" ]]; then
+    local branch_name
+    branch_name=$(git branch --show-current 2>/dev/null || true)
+    if [[ -z "$branch_name" ]]; then
+      branch_name="detached_$(git rev-parse --short HEAD 2>/dev/null || echo local)"
+    fi
+
+    branch_name=$(printf '%s' "$branch_name" \
+      | LC_ALL=C tr '[:upper:]' '[:lower:]' \
+      | LC_ALL=C tr -cs 'a-z0-9' '_')
+    branch_name="${branch_name#_}"
+    branch_name="${branch_name%_}"
+    [[ -n "$branch_name" ]] || branch_name="local"
+    db_name="ssenbai_${branch_name:0:55}"
+  fi
+
+  [[ "$db_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]{0,62}$ ]] \
+    || fail "SSENBAI_DB_NAME은 영문자·숫자·밑줄만 사용하고 63자 이하여야 합니다"
+
+  if ! docker compose exec -T db psql -U ssenbai -d postgres -Atqc \
+    "SELECT 1 FROM pg_database WHERE datname = '$db_name'" | grep -qx '1'; then
+    log "branch database 생성 → $db_name"
+    docker compose exec -T db createdb -U ssenbai "$db_name"
+  fi
+
+  export SSENBAI_DATABASE_URL="postgresql+psycopg://ssenbai:ssenbai@localhost:5433/$db_name"
+  log "database → $db_name (branch-isolated)"
+}
+select_local_database
+
+# ---- 3) 파이썬 의존성 (없을 때만 설치) ----
 setup_venv() {
   local dir=$1
   if [[ ! -x "$dir/.venv/bin/python" ]]; then
@@ -57,17 +95,17 @@ setup_venv() {
 setup_venv backend
 setup_venv engine
 
-# ---- 3) 프론트 의존성 (없을 때만) ----
+# ---- 4) 프론트 의존성 (없을 때만) ----
 if [[ ! -d frontend/node_modules ]]; then
   log "frontend: npm install (최초 1회)"
   (cd frontend && npm install --silent)
 fi
 
-# ---- 4) 마이그레이션 + 시드 (멱등) ----
+# ---- 5) 마이그레이션 + 시드 (멱등) ----
 log "alembic upgrade head + seed"
 (cd backend && .venv/bin/alembic upgrade head >/dev/null && .venv/bin/python scripts/seed.py)
 
-# ---- 5) 서버 기동 ----
+# ---- 6) 서버 기동 ----
 PIDS=()
 cleanup() {
   echo

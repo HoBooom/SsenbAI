@@ -34,7 +34,8 @@ import type {
   DiagnosticItemType,
   FunnelEventType,
   Lesson,
-  NewsDoc,
+  NewsDocV2,
+  NewsItemV2,
   Notebook,
   NotebookEditResponse,
   ProgressDoc,
@@ -161,6 +162,130 @@ async function readApiError(res: Response): Promise<ApiError> {
 
 function isObj(d: unknown): d is Record<string, unknown> {
   return typeof d === "object" && d !== null;
+}
+
+const NEWS_ITEM_KEYS = [
+  "id",
+  "week_start",
+  "rank",
+  "tags",
+  "title",
+  "tldr",
+  "source_name",
+  "original_url",
+  "source_published_at",
+] as const;
+
+function hasExactKeys(d: Record<string, unknown>, keys: readonly string[]): boolean {
+  const actual = Object.keys(d);
+  return actual.length === keys.length && keys.every((key) => Object.hasOwn(d, key));
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isoDateUtc(value: unknown): number | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const timestamp = Date.UTC(year, month - 1, day);
+  const parsed = new Date(timestamp);
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return timestamp;
+}
+
+function isHttpsUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Runtime guard for the exact closed NewsItemV2 public shape. */
+function isNewsItemV2(value: unknown): value is NewsItemV2 {
+  if (!isObj(value) || !hasExactKeys(value, NEWS_ITEM_KEYS)) return false;
+
+  const weekStart = isoDateUtc(value.week_start);
+  const publishedAt = isoDateUtc(value.source_published_at);
+  if (weekStart === null || publishedAt === null) return false;
+  if (new Date(weekStart).getUTCDay() !== 1) return false;
+  if (publishedAt < weekStart || publishedAt > weekStart + 6 * 86_400_000) return false;
+
+  if (!Number.isInteger(value.rank) || (value.rank as number) < 1 || (value.rank as number) > 10) {
+    return false;
+  }
+  if (
+    !Array.isArray(value.tags) ||
+    value.tags.length < 1 ||
+    value.tags.length > 4 ||
+    !value.tags.every(isNonEmptyString) ||
+    new Set(value.tags).size !== value.tags.length
+  ) {
+    return false;
+  }
+  if (
+    !Array.isArray(value.tldr) ||
+    value.tldr.length !== 3 ||
+    !value.tldr.every(isNonEmptyString)
+  ) {
+    return false;
+  }
+
+  return (
+    isNonEmptyString(value.id) &&
+    isNonEmptyString(value.title) &&
+    isNonEmptyString(value.source_name) &&
+    isHttpsUrl(value.original_url)
+  );
+}
+
+function isNewsDocV2(value: unknown): value is NewsDocV2 {
+  return (
+    isObj(value) &&
+    hasExactKeys(value, ["schema_version", "items"]) &&
+    value.schema_version === "news.v2" &&
+    Array.isArray(value.items) &&
+    value.items.every(isNewsItemV2)
+  );
+}
+
+/** Weekly publication invariants shared by API and generated mock fixtures. */
+function assertCompleteNewsWeeks(doc: NewsDocV2, source: string): NewsDocV2 {
+  const ids = new Set<string>();
+  const weeks = new Map<string, NewsItemV2[]>();
+
+  for (const item of doc.items) {
+    if (ids.has(item.id)) throw new Error(`${source}: duplicate news id ${item.id}`);
+    ids.add(item.id);
+    const week = weeks.get(item.week_start) ?? [];
+    week.push(item);
+    weeks.set(item.week_start, week);
+  }
+
+  for (const [weekStart, items] of weeks) {
+    const ranks = new Set(items.map((item) => item.rank));
+    if (items.length !== 10 || ranks.size !== 10 || !Array.from({ length: 10 }, (_, i) => i + 1).every((rank) => ranks.has(rank))) {
+      throw new Error(`${source}: ${weekStart} must contain exactly ranks 1..10`);
+    }
+  }
+
+  return doc;
+}
+
+function parseNewsDocV2(value: unknown, source: string): NewsDocV2 {
+  if (!isNewsDocV2(value)) {
+    throw new Error(`${source}: news.v2 response shape is invalid`);
+  }
+  return assertCompleteNewsWeeks(value, source);
 }
 
 /**
@@ -489,18 +614,18 @@ export async function getCurriculum(): Promise<Curriculum> {
   return curriculumJson as unknown as Curriculum;
 }
 
-/** GET /news — AI news feed (marketing/reference). */
-export async function getNews(): Promise<NewsDoc> {
+/** GET /news — published manual weekly feed (news.v2). */
+export async function getNews(): Promise<NewsDocV2> {
   if (IS_API) {
-    const doc = await getDoc<NewsDoc>(
+    const doc = await getDoc<NewsDocV2>(
       "/news",
-      "news",
-      (d) => isObj(d) && Array.isArray(d.items)
+      "news.v2",
+      isNewsDocV2
     );
     if (!doc) throw new Error("GET /news returned 404");
-    return doc;
+    return assertCompleteNewsWeeks(doc, "GET /news");
   }
-  return newsJson as unknown as NewsDoc;
+  return parseNewsDocV2(newsJson, "frontend news fixture");
 }
 
 export async function getLesson(lessonId: string): Promise<Lesson | null> {

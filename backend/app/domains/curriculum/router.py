@@ -11,6 +11,7 @@ from app.domains.curriculum import service
 from app.domains.curriculum.schemas import (
     ConceptEditRequest,
     DictEditRequest,
+    NewsDoc,
     NotebookEditRequest,
 )
 from app.domains.users.models import User
@@ -28,7 +29,7 @@ async def get_curriculum(db: DbSession, user: OptionalUser):
     return await service.get_curriculum_doc(db)
 
 
-@router.get("/news")
+@router.get("/news", response_model=NewsDoc)
 async def get_news(db: DbSession):
     return await service.get_news_doc(db)
 

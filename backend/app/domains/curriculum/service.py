@@ -313,24 +313,27 @@ async def get_notebook_doc(
     return out
 
 
-# ---------- news.v1 ----------
+# ---------- news.v2 ----------
 
 async def get_news_doc(db: AsyncSession) -> dict[str, Any]:
     items = (
-        await db.scalars(select(NewsItem).order_by(NewsItem.date.desc(), NewsItem.news_key))
+        await db.scalars(
+            select(NewsItem).order_by(NewsItem.week_start.desc(), NewsItem.rank.asc())
+        )
     ).all()
     return {
-        "schema_version": "news.v1",
+        "schema_version": "news.v2",
         "items": [
             {
                 "id": n.news_key,
-                "category": n.category,
-                "level": n.level,
+                "week_start": n.week_start.isoformat(),
+                "rank": n.rank,
+                "tags": n.tags,
                 "title": n.title,
-                "summary": n.summary,
-                "source": n.source,
-                "date": n.date.isoformat(),
-                "related_lesson": n.related_lesson,
+                "tldr": n.tldr,
+                "source_name": n.source_name,
+                "original_url": n.original_url,
+                "source_published_at": n.source_published_at.isoformat(),
             }
             for n in items
         ],

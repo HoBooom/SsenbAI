@@ -146,9 +146,9 @@
       "priority": 22,
       "phase": "P2",
       "area": "content-pipeline",
-      "title": "AI 뉴스 에이전트(스케줄러)",
-      "user_visible_behavior": "학습자가 뉴스 페이지에서 난이도 태그가 붙은 최신 AI 뉴스와 연관 레슨을 본다.",
-      "status": "not_started",
+      "title": "Tech News MVP v2(수동 주간 발행)",
+      "user_visible_behavior": "학습자가 뉴스 페이지에서 운영팀이 매주 선별한 AI/SW 이슈를 주차별 중요도 순으로 정렬된 태그·3줄 TL;DR·원문 링크와 함께 본다.",
+      "status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-CORE-002",
@@ -156,40 +156,86 @@
       ],
       "layers": {
         "data": {
-          "status": "not_started",
-          "scope": "news_items(source/url/summary/category/level/related_course_ids).",
+          "status": "passing",
+          "scope": "news_items v2(id/week_start/rank 1..10/tags 1..4/title/tldr 정확히 3/source_name/original_url HTTPS/source_published_at DATE). source_published_at은 해당 week_start 7일 범위, 주차 내 rank UNIQUE·원문 URL UNIQUE. category/level/related_lesson/evidence_urls DB 컬럼 없음.",
           "verification": [
-            "[ ] 1. 뉴스 항목 저장/조회"
+            "[x] 1. v2 필드 저장·조회 및 rank 1..10/tags 1..4/tldr 길이 3 DB 제약 ✅ 2026-08-02",
+            "[x] 2. 같은 주차 rank·original_url 중복과 비-HTTPS URL 거부 ✅ 2026-08-02",
+            "[x] 3. source_published_at DATE가 해당 주차 7일 밖이면 거부; evidence_urls는 canonical JSON에만 보존 ✅ 2026-08-02"
           ],
-          "evidence": []
+          "evidence": [
+            "backend/alembic/versions/0017_news_v2.py 실제 PostgreSQL 적용(head=0017) + scripts/seed_news.py 2회 50건·roundtrip deep-diff=0; backend/tests/test_news_v2.py 18 passed; _workspace/qa/report-news-mvp-v2.md"
+          ]
         },
         "backend": {
-          "status": "not_started",
-          "scope": "GET /news (카테고리/레벨 필터).",
+          "status": "passing",
+          "scope": "공개 GET /news → {schema_version:'news.v2',items}. 전체 발행분 week_start DESC/rank ASC. NewsItem 공개 키 9개 고정, 빈 상태 200+items:[].",
           "verification": [
-            "[ ] 1. 필터 조회 동작"
+            "[x] 1. 완료된 5주·50건을 week_start DESC/rank ASC로 손실 없이 조회 ✅ 2026-08-02",
+            "[x] 2. 공개 item 키 exact-match 및 tldr 정확히 3 ✅ 2026-08-02",
+            "[x] 3. 빈 저장소가 news.v2 빈 문서 반환 ✅ 2026-08-02"
+          ],
+          "evidence": [
+            "실제 PostgreSQL 연동 backend/tests/test_news_v2.py 18 passed; GET /news HTTP 200·news.v2·50건·5주차 확인; _workspace/qa/report-news-mvp-v2.md"
+          ]
+        },
+        "frontend": {
+          "status": "passing",
+          "scope": "news.v2 주차별 목록 렌더: rank ASC 정렬에 따라 tags→title→3개 tldr→source_name·source_published_at→original_url 순으로 표시. 간결한 TECH 뉴스 헤더와 주차별 앵커 이동, Paper & Ink 편집형 브리핑 UI. category/level/related lesson/evidence_urls UI 없음.",
+          "verification": [
+            "[x] 1. NewsItemV2 9개 키와 tuple tldr 타입 정합 ✅ 2026-08-02",
+            "[x] 2. 원문 링크·빈/로딩/오류 상태·주차별 rank ASC 정렬 렌더 ✅ 2026-08-02",
+            "[x] 3. Paper & Ink 토큰 정합(8px 카드·1px hairline·shadow 없음·3px 중립 태그), 5개 주차 앵커 이동 및 가로 overflow 없음 ✅ 2026-08-02"
+          ],
+          "evidence": [
+            "npm run check PASS(50 items + tsc)·npm run build PASS(`/news` dynamic); 브라우저 실측 주차 링크 5개·섹션 5개·50카드·150 TLDR·50개 noopener 원문 링크·필터 0·overflow 0, 7월 1주/5주 hash·active·128px offset 이동 확인; card 8px/1px/no-shadow·neutral tag 3px computed style 확인; _workspace/qa/report-news-mvp-v2.md"
+          ]
+        }
+      },
+      "notes": "2026-08-02 수동 Tech News MVP v2 data→backend→frontend 검증 통과. 같은 날 UI/UX를 플랫폼 정본 Paper & Ink에 맞춘 편집형 주간 브리핑으로 개선하고 7월 주차별 앵커 내비게이션을 추가. 자동 수집·LLM 요약·스케줄러는 F-NEWS-002로 분리."
+    },
+    {
+      "id": "F-NEWS-002",
+      "priority": 23,
+      "phase": "P2",
+      "area": "content-pipeline",
+      "title": "[후속] Tech News 자동 수집·요약·발행",
+      "user_visible_behavior": "검수된 자동화 파이프라인이 수동 MVP와 같은 news.v2 형식의 주간 뉴스 후보를 준비한다.",
+      "status": "not_started",
+      "depends_on": [
+        "F-NEWS-001"
+      ],
+      "layers": {
+        "backend": {
+          "status": "not_started",
+          "scope": "자동화 서비스용 내부 후보 등록·검수·발행 경계. 공개 GET /news 및 NewsItemV2 shape은 변경하지 않음.",
+          "verification": [
+            "[ ] 1. 미검수 후보는 공개 조회에 노출되지 않음",
+            "[ ] 2. 발행 결과가 NewsItemV2 exact shape 유지"
           ],
           "evidence": []
         },
         "engine": {
           "status": "not_started",
-          "scope": "일일 스케줄러: 수집→dedup/클러스터→분류→요약+난이도 태깅→레슨 매핑. 저작권 준수.",
+          "scope": "허용 소스 수집→중복 제거/클러스터→구조화 3줄 TL;DR·태그 후보 생성. 원문 장문 복제 금지.",
           "verification": [
-            "[ ] 1. 요약+출처링크(표절 없음)",
-            "[ ] 2. 연관 레슨 매핑"
+            "[ ] 1. 중복 URL·동일 이슈 클러스터 제거",
+            "[ ] 2. tldr 정확히 3·출처 URL 포함 구조화 출력",
+            "[ ] 3. 저작권 검수 기준 통과"
           ],
           "evidence": []
         },
         "cloud": {
           "status": "not_started",
-          "scope": "스케줄러/캐시.",
+          "scope": "주간 스케줄러·재시도·관측·비밀 관리. 자동 게재 금지, 사람 승인 후 발행.",
           "verification": [
-            "[ ] 1. 일일 잡 실행"
+            "[ ] 1. 주간 잡 멱등 실행·실패 재시도",
+            "[ ] 2. 사람 승인 없는 자동 발행 차단"
           ],
           "evidence": []
         }
       },
-      "notes": "명세 §7. 선택적 사람 검수 큐."
+      "notes": "F-NEWS-001 passing 후 별도 착수 결정 전까지 유예. 자동화는 동일 news.v2 공개 계약을 생산하며 category/level/related_lesson을 되살리지 않는다."
     },
     {
       "id": "F-INSTRUCTOR-001",

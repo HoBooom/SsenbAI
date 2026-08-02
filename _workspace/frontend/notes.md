@@ -565,3 +565,14 @@ decision-inline-editor.md 추보로 정정 확정). 값은 디자인 토큰 enum
   셀 값은 JSON 원시형만. `null`은 `—`로, `true/false`는 `True/False`로 렌더된다.
 - 선택 필드는 값이 없으면 **키 자체를 생략**한다(`null` 금지).
 - `outputs`는 있으면 길이 1 이상. 출력 없는 셀은 `outputs`를 두지 않고 `static_output: ""`로 남긴다.
+
+## 2026-08-02 — Tech News MVP v2 UI/UX 정합 개선
+
+`app/news/page.tsx`, `app/news/loading.tsx`, `app/news/error.tsx`, `components/news/NewsGrid.tsx`, `components/news/WeekNavigator.tsx`를 플랫폼 정본 `design.md`의 Paper & Ink 문법으로 재설계했습니다.
+
+- 상단은 `AI 관련 TECH 뉴스` 제목과 한 줄 설명만 남겨 간결하게 정리했습니다.
+- 최신 뉴스 위에 `7월 1주`~`7월 5주` 앵커 내비게이션을 추가했습니다. 모든 주차를 그대로 렌더하며 현재 읽는 주차만 표시하므로 카테고리 필터 계약과 충돌하지 않습니다.
+- 주차별 기간/건수 헤더, 2열→모바일 1열 헤어라인 카드, 중립 3px 태그, 번호형 3줄 TLDR, 텍스트형 원문 링크로 시각 위계와 스캔 속도를 개선했습니다.
+- 카드 그림자와 반복 채움 CTA를 제거하고, 카드 8px·hairline 1px·shadow none·링크 app-accent라는 플랫폼 토큰 역할을 유지했습니다.
+- API/공개 계약은 불변입니다: 5주·50건, 주차 내 rank ASC, tags→title→tldr→source/date→original_url, 필터 없음, 외부 링크 보안 속성 유지.
+- 검증: `npm run check` PASS, `npm run build` PASS, production `/news` 및 `/news` API HTTP 200. 브라우저 DOM 주차 링크 5개·섹션 5개·50카드·150 TLDR·50 원문 링크·필터 0·가로 overflow 0. `7월 1주`/`7월 5주` 이동 시 hash·현재 위치·128px scroll offset을 확인했습니다.

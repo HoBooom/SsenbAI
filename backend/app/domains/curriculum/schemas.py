@@ -6,11 +6,29 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any, Literal, get_args
+from urllib.parse import urlparse
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ContentStatus = Literal["draft", "in_review", "approved", "published"]
+NEWS_ALLOWED_TAGS = {
+    "AI 기술",
+    "AI 사회",
+    "GitHub",
+    "LLM",
+    "에이전트",
+    "멀티모달",
+    "생성형 AI",
+    "오픈소스",
+    "연구",
+    "산업",
+    "정책·규제",
+    "보안",
+    "로보틱스",
+    "인프라",
+}
 
 # 등록 스택 enum — content-schema §4.0. 이 목록이 backend 단일 진실 원천이며
 # frontend `Stack` 타입 · engine `Stack` Literal · DB CHECK와 문자열 집합이 정확히 일치해야 한다.
@@ -107,19 +125,64 @@ class LessonDoc(BaseModel):
 
 
 class NewsItemDoc(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     id: str
-    category: Literal["research", "industry", "policy", "oss"]
-    level: str
+    week_start: str
+    rank: int = Field(ge=1, le=10)
+    tags: list[str] = Field(min_length=1, max_length=4)
     title: str
-    summary: str
-    source: str
-    date: str  # ISO "YYYY-MM-DD"
-    related_lesson: str | None  # null 유지(키 생략 금지 — types.ts 계약)
+    tldr: tuple[str, str, str]
+    source_name: str
+    original_url: str
+    source_published_at: str
+
+    @model_validator(mode="after")
+    def validate_news_invariants(self) -> "NewsItemDoc":
+        if not self.id.strip() or not self.title.strip() or not self.source_name.strip():
+            raise ValueError("id, title, source_name은 비어 있을 수 없습니다")
+        if len(set(self.tags)) != len(self.tags) or any(not tag.strip() for tag in self.tags):
+            raise ValueError("tags는 비어 있지 않은 고유 문자열이어야 합니다")
+        unknown_tags = set(self.tags) - NEWS_ALLOWED_TAGS
+        if unknown_tags:
+            raise ValueError(f"허용되지 않은 news tag: {sorted(unknown_tags)}")
+        if any(not line.strip() for line in self.tldr):
+            raise ValueError("tldr 각 항목은 비어 있을 수 없습니다")
+        if any(len(line) > 120 for line in self.tldr):
+            raise ValueError("tldr 각 항목은 120자 이하여야 합니다")
+        parsed_url = urlparse(self.original_url)
+        if parsed_url.scheme != "https" or not parsed_url.netloc:
+            raise ValueError("original_url은 절대 HTTPS URL이어야 합니다")
+        try:
+            week_start = date.fromisoformat(self.week_start)
+            published_at = date.fromisoformat(self.source_published_at)
+        except ValueError as exc:
+            raise ValueError("week_start와 source_published_at은 YYYY-MM-DD여야 합니다") from exc
+        if week_start.weekday() != 0:
+            raise ValueError("week_start는 월요일이어야 합니다")
+        if not week_start <= published_at <= week_start + timedelta(days=6):
+            raise ValueError("source_published_at은 해당 주차 안에 있어야 합니다")
+        return self
 
 
 class NewsDoc(BaseModel):
-    schema_version: str
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal["news.v2"]
     items: list[NewsItemDoc]
+
+    @model_validator(mode="after")
+    def validate_news_uniqueness(self) -> "NewsDoc":
+        ids = [item.id for item in self.items]
+        urls = [item.original_url for item in self.items]
+        week_ranks = [(item.week_start, item.rank) for item in self.items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("news id는 고유해야 합니다")
+        if len(urls) != len(set(urls)):
+            raise ValueError("original_url은 고유해야 합니다")
+        if len(week_ranks) != len(set(week_ranks)):
+            raise ValueError("week_start와 rank 조합은 고유해야 합니다")
+        return self
 
 
 # ---------- 콘텐츠 인라인 편집 (F-CONTENT-001 §7, shared-types.md) ----------
