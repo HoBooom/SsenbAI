@@ -258,3 +258,60 @@ env: `SSENBAI_OAUTH_{GOOGLE|GITHUB|KAKAO|NAVER}_CLIENT_ID/_CLIENT_SECRET`, `SSEN
 - 발행 게이트 단언 8-1(자산 실재·픽셀 일치·재현 소스 실재·`outputs/` GIF 금지)은 **미구현**. `docs/content-schema.md` §8·`content-pipeline` 게이트 소관이라 이번 범위 밖으로 두었다.
 - 백엔드 이미지 서빙 라우트 `GET /lessons/{key}/outputs/{path}`는 계약대로 P-Gate 유예. MVP는 mock/api 모두 Next.js `public/`을 쓴다.
 - `_workspace/contracts/db-schema.sql`에 `cell_variants.outputs` 반영은 tech-lead 소관이라 손대지 않았다.
+## F-PAPER-001 — Paper 경향 Core API (2026-08-02)
+
+### 구현 결정
+
+- **도메인 격리**: `app/domains/papers/`를 신설하고 기존 `ops.Paper` 최소 ORM을 canonical Paper 모델로 이전·확장했습니다. 공개 `GET /papers`는 PostgreSQL만 조회하며 OpenAlex·Crossref·원문·LLM을 호출하지 않습니다.
+- **0017**: 기존 `papers.url`을 `canonical_url`로 승격하고 `paper_key/source_provider/external_id/doi/license*/venue`를 추가했습니다. `paper_issues`, `paper_issue_items`, `paper_period_rankings`와 published partial index를 계약 그대로 생성했습니다. 과거 월 순위를 현재 인용수로 평가할 수 있도록 `ranking_as_of >= period_start`이며, 논문 귀속은 `period_start..period_end`로 고정합니다.
+- **공개 스냅샷**: week는 `paper_issues.status='published' AND deleted_at IS NULL`인 완전한 Top 5만 반환합니다. month/year는 version group의 status·기간·as-of·정책·발행시각이 전 행 동일하고, rank가 `1..N` 연속이며, 해당 발행시각까지 공개된 eligible weekly item 전체와 정확히 일치할 때만 노출합니다. 최신 version이 부분 발행/불완전하면 그 버전을 건너뛰고 직전 완전 published version을 선택하며, 명시 버전 조회는 404입니다. pagination은 완전성 검사 뒤 적용합니다.
+- **content-as-code**: `_workspace/content/papers/{year}/{year}-W{ww}.json`은 canonical 메타·주간 rank·자체 한국어 TLDR을 소유하고, `rankings/{month|year}/{period_key}.v{ranking_version}.json`은 `paper_id` 참조와 immutable ranking basis를 소유합니다. loader는 기간별 `v1..vN` 연속성과 경로/version 일치를 검증하며 과거 스냅샷 파일을 보존합니다.
+- **불변 importer**: issue/period advisory+row lock 아래 `draft→in_review→approved→published` 순방향 전이만 허용합니다. 발행된 weekly/ranking은 저장된 전체 payload와 동일한 재import만 no-op이며 수정·강등·행 삭제/재생성을 거부합니다. 점수·인용 업데이트는 같은 기간의 `max(version)+1` 신규 ranking으로만 추가되고 과거 version은 유지됩니다. published 변경이 있을 때 필수 cache hook을 한 번 호출해 `/papers` tag/key를 무효화하며, commit은 호출자 소유입니다.
+- **공개 캐시 안전장치**: 실제 Next/CDN purge provider가 연결되기 전까지 `GET /papers`는 `Cache-Control: no-store`를 반환합니다. 따라서 발행 직후 브라우저·중간 캐시의 stale 응답을 허용하지 않습니다. importer의 Redis invalidator hook은 발행 mutation 경계 증거와 향후 서버 캐시 도입 대비용으로 유지합니다.
+- **발행 게이트**: 매주 정확히 5편, rank 1..5, TLDR 3..5 비어 있지 않은 문장, 전 기간 paper 중복 금지, `external_id`·`license_code`·주간/기간 선정 근거 비공백, canonical/license HTTPS(PDF 직접 링크 금지), license 확인시각, 2026-01-01 하한, 주차/기간 귀속을 검증합니다. ranking은 `paper-rank.v1`, 점수 0..100, 순위 연속성, `total_score DESC` 후 동점 `citation_count DESC → paper_published_at DESC → paper_id ASC`를 검증합니다. ranking 상태 이상 weekly 전체를 요구하므로 published 스냅샷은 published weekly만 참조합니다.
+- **OpenAlex 편집 도구**: `scripts/papers_openalex.py candidates|metrics`가 arXiv source + AI/CV subfield + 날짜 필터로 CC0 후보/인용 스냅샷을 생성합니다. 산출물은 편집 입력이며 API read path와 분리됩니다.
+
+### 실제 wire shape
+
+`GET /papers?period=week&year=2027&week=1` → `PaperTrendResponse`:
+
+```json
+{
+  "schema_version": "paper-trends.v1",
+  "content_status": "published",
+  "period": "week",
+  "period_key": "2027-W01",
+  "range": {"start": "2027-01-04", "end": "2027-01-10"},
+  "ranking_version": null,
+  "ranking_as_of": null,
+  "items": [{"id": "arxiv:2701.00001", "weekly_rank": 1, "period_rank": null, "ranking_basis": null}],
+  "total": 5,
+  "page": 1,
+  "page_size": 5,
+  "updated_at": "review.published_at ISO-8601 datetime"
+}
+```
+
+월/연은 같은 item에 `period_rank`와 `{citation_count,metrics_source,citation_checked_at,venue_tier,venue_score,influence_score,editorial_score,total_score,policy_version,rationale}`를 채우고 `ranking_version/ranking_as_of`를 반환합니다. `updated_at`은 week=`paper_issues.published_at`, month/year=`paper_period_rankings.published_at`이며 완전성 검사 대상입니다. 실제 응답에는 item의 title/authors/venue/paper_published_at/source/issue_key/weekly_rationale/tldr/related_lesson 전 필드가 포함되며 abstract는 노출하지 않습니다. 모든 200 응답은 CDN purge 연동 전까지 `Cache-Control: no-store`입니다.
+
+### 검증 증거
+
+- `pytest tests/test_paper_content.py`: **15 passed** — JSON schema/gate, versioned 경로 보존, lifecycle, 필수 문자열/HTTPS, ranking policy/tie-break, query validation, OpenAlex MockTransport.
+- `SSENBAI_TEST_DB=ssenbai_test_papers_qa2 pytest tests/test_papers_api.py`: **10 passed** — 실제 PostgreSQL→FastAPI wire, published no-op/불변성, v2 추가와 v1 보존, partial 최신 version 폴백, pagination/version, cache hook과 week/month `no-store` header, unpublished 404, 422 error code.
+- 전용 빈 DB `alembic upgrade head`: **0001→0017 성공**; `alembic check`: **No new upgrade operations detected**.
+- 실제 `_workspace/content` loader: **paper issues 31**, ranking snapshots **8**(월 7 + 연 1), ranking items 합계 **310** 정상 검증.
+- 격리 DB 전체 backend pytest: **192 passed**(기존 회귀 없음; JWT 개발 키 길이 경고만 존재).
+
+## F-PAPER-001 후속 — 한글 제목·구조화 TLDR 계약 (2026-08-02)
+
+- `paper-trends.v1`에 원제 `title`을 보존하면서 자체 한국어 `title_ko`를 필수로 추가했습니다.
+- TLDR은 길이 3..5 자유 배열에서 정확히 4개로 강화했고 위치 의미를
+  `문제·배경 → 핵심 접근 → 실험·결과 → 의미·활용`으로 고정했습니다.
+- 0018은 `papers.title_ko NOT NULL`을 추가하고 기존 행은 원제로 안전 백필합니다. 기존 3/5단 review 행은
+  4단 호환 형태로 옮긴 뒤 `paper_issue_items.tldr_lines` 길이 CHECK를 `=4`로 강화합니다.
+- content loader/importer signature와 Core API serializer, Pydantic 입력·출력, frontend runtime validator,
+  fixture compiler가 같은 additive 계약을 사용합니다. 내부 weekly/period rank snapshot은 유지합니다.
+- 검증: 실제 PostgreSQL 0016→0017→0018 upgrade PASS, Paper unit+DB↔API **26 passed**,
+  31주·155편 모두 `title_ko`와 4단 TLDR, fixture 75응답 compile/check PASS.
+- 전체 `alembic check`에는 Paper와 무관한 기존 `news_items` ORM↔마이그레이션 드리프트가 남아 있습니다.
+  Paper 0017/0018 테이블·컬럼·제약과 통합 테스트에는 이상이 없습니다.

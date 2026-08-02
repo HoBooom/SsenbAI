@@ -13,6 +13,7 @@ from app.domains.classes import models as _classes_models  # noqa: F401
 from app.domains.curriculum import models as _curriculum_models  # noqa: F401
 from app.domains.diagnostics import models as _diagnostics_models  # noqa: F401
 from app.domains.ops import models as _ops_models  # noqa: F401
+from app.domains.papers import models as _papers_models  # noqa: F401
 from app.domains.progress import models as _progress_models  # noqa: F401
 from app.domains.users import models as _users_models  # noqa: F401
 

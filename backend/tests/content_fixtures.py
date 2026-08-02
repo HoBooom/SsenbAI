@@ -12,5 +12,12 @@ def fixtures():
 
 @pytest.fixture
 async def seeded(db_session, fixtures):
-    await seed_all(db_session, fixtures)
+    async def noop_paper_cache_invalidator() -> None:
+        return None
+
+    await seed_all(
+        db_session,
+        fixtures,
+        paper_cache_invalidator=noop_paper_cache_invalidator,
+    )
     return fixtures

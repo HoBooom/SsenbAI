@@ -513,6 +513,119 @@ export interface NewsDoc {
   items: NewsItem[];
 }
 
+/* ---------- Paper 경향 (GET /papers — paper-trends.v2) ---------- */
+
+export type PaperPeriod = "week" | "month" | "year";
+
+export type PaperSourceProvider =
+  | "arxiv"
+  | "openalex"
+  | "crossref"
+  | "publisher"
+  | "manual"
+  | "other";
+
+export type PaperPublicationType = "journal" | "conference" | "preprint" | "other";
+export type PaperReviewStatus = "peer_reviewed" | "preprint" | "unknown";
+export type PaperAccessStatus = "free" | "open_access" | "subscription" | "unknown";
+export type PaperLinkKind =
+  | "arxiv"
+  | "publisher"
+  | "repository"
+  | "openalex"
+  | "crossref"
+  | "other";
+
+export interface PaperIdentifiers {
+  doi: string | null;
+  openalex_id: string | null;
+  arxiv_id: string | null;
+}
+
+export interface PaperPrimaryPublication {
+  publication_type: PaperPublicationType;
+  review_status: PaperReviewStatus;
+  venue: string | null;
+  publisher: string | null;
+  publication_date: string | null;
+  doi: string | null;
+  landing_url: string;
+  landing_url_kind: "official" | "doi_resolver" | "arxiv";
+  access_status: PaperAccessStatus;
+  license_code: string | null;
+  license_url: string | null;
+  license_checked_at: string | null;
+  metadata_source: PaperSourceProvider;
+  metadata_checked_at: string;
+  review_evidence_url: string | null;
+}
+
+export interface PaperAlternateLink {
+  kind: PaperLinkKind;
+  label: string;
+  url: string;
+  access_status: PaperAccessStatus;
+  license_code: string | null;
+  license_url: string | null;
+  license_checked_at: string | null;
+}
+
+export interface PaperRankingBasis {
+  citation_count: number;
+  metrics_source: "openalex" | "crossref" | "arxiv" | "manual";
+  citation_checked_at: string;
+  venue_tier: string;
+  venue_score: number;
+  influence_score: number;
+  editorial_score: number;
+  total_score: number;
+  policy_version: string;
+  rationale: string;
+}
+
+export interface PaperTrendItem {
+  id: string;
+  title: string;
+  title_ko: string;
+  authors: string[];
+  paper_published_at: string;
+  identifiers: PaperIdentifiers;
+  primary_publication: PaperPrimaryPublication;
+  alternate_links: PaperAlternateLink[];
+  issue_key: string;
+  weekly_rank: 1 | 2 | 3 | 4 | 5;
+  weekly_rationale: string;
+  period_rank: number | null;
+  ranking_basis: PaperRankingBasis | null;
+  tldr: [string, string, string, string];
+  related_lesson: string | null;
+}
+
+export interface PaperTrendResponse {
+  schema_version: "paper-trends.v2";
+  content_status: "draft" | "in_review" | "approved" | "published";
+  period: PaperPeriod;
+  period_key: string;
+  range: { start: string; end: string };
+  ranking_version: number | null;
+  ranking_as_of: string | null;
+  items: PaperTrendItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  updated_at: string;
+}
+
+/** Query accepted by GET /papers. Page size is deliberately fixed by this UI. */
+export interface PaperTrendQuery {
+  period?: PaperPeriod;
+  year?: number;
+  month?: number;
+  week?: number;
+  page?: number;
+  ranking_version?: number;
+}
+
 /* ---------- 셀 출력(typed) — content-schema §4.5 / contracts/notebook-cell-outputs.md ---------- */
 
 /**

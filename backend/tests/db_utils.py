@@ -1,4 +1,6 @@
-"""테스트 DB 준비 유틸 — ssenbai_test 데이터베이스 생성 + 스키마 create_all."""
+"""테스트 DB 준비 유틸 — 격리 DB 생성 + 스키마 create_all."""
+
+import os
 
 import psycopg
 from sqlalchemy import text
@@ -6,7 +8,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
 
-TEST_DB = "ssenbai_test"
+TEST_DB = os.getenv("SSENBAI_TEST_DB", "ssenbai_test")
 
 
 def _admin_dsn() -> str:
@@ -36,6 +38,7 @@ async def create_schema(engine) -> None:
     from app.domains.curriculum import models as _cu  # noqa: F401
     from app.domains.diagnostics import models as _d  # noqa: F401
     from app.domains.ops import models as _o  # noqa: F401
+    from app.domains.papers import models as _pa  # noqa: F401
     from app.domains.progress import models as _p  # noqa: F401
     from app.domains.users import models as _u  # noqa: F401
 

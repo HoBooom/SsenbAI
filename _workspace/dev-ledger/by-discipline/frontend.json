@@ -7,8 +7,8 @@
     "not_started": 14,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 8,
-    "total": 22
+    "passing": 9,
+    "total": 23
   },
   "tasks": [
     {
@@ -446,6 +446,46 @@
           "[ ] 1. 편집 시 예측 실시간 갱신"
         ],
         "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-PAPER-001",
+      "title": "Paper 경향(주간 5편·월간/연간 모아보기)",
+      "priority": 21,
+      "phase": "P2",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002"
+      ],
+      "tags": [
+        "qa"
+      ],
+      "layer": {
+        "status": "passing",
+        "scope": "design-v2 Tech 뉴스의 Paper & Ink 목록+상시 열람 패턴을 참고한 /papers 페이지. 주간 월별 주차 선택·월간 이전/다음 달·연간 이전/다음 해 내비게이션, 기간 요약 카드, 한글 제목+원제, 라벨형 4단 TLDR, 숫자 순번·순위·점수 비노출, canonical source 링크, 월/년 pagination.",
+        "verification": [
+          "[x] 1. design-v2 Tech 뉴스형 목록+열람 레이아웃·각진 세그먼트·loading/empty/error 렌더",
+          "[x] 2. 주간 정확히 5편과 월간/연간 순위·pagination 전환",
+          "[x] 3. 외부 링크 새 탭 안전 속성 및 source/license 정보 접근 가능",
+          "[x] 4. 모바일 단일열·데스크톱 2단 반응형과 horizontal overflow 0"
+        ],
+        "evidence": [
+          "design-v2 Next.js 15.5.19 production build PASS: /papers dynamic route 포함 15 routes compile·lint·type check·static generation 완료",
+          "SSR 검수: 과거 W01에서도 W02~latest W31 선택 가능, 주차 캘린더 ISO/부분주/month bounds PASS; week/month HTTP 200",
+          "learner visible DOM: 한글 제목+원제·문제/접근/결과/의미 4단·weekly 선정 맥락 노출, paper 순번/n위/인용·등급·점수/순위 이유 0건",
+          "통합 QA PASS: Paper & Ink 44px/focus/mobile overflow 코드 검토, Next.js 15.5.19 production build compile·lint·type check·15 routes generation PASS",
+          "[출처/출판 v2 — 2026-08-02] Journal/Conference/Preprint/Other + Peer-reviewed/Preprint/Review status unverified 태그(Preprint 중복 제거), 공식 대표 CTA·arXiv 무료 보조 링크·법적 안내 적용. 브라우저 W24 캘린더 전환, desktop/mobile overflow 0, 최종 navigation 이후 console error 0.",
+          "최종 경계면 QA PASS·미해결 불일치 0: _workspace/qa/report-paper-source-v2.md (PDF/metadata landing, arXiv DOI alias·canonical ID, timezone-aware datetime runtime guard까지 backend↔frontend 재대조).",
+          "[주차 선택 간소화 — 2026-08-02] 날짜 격자를 월별 1~5주차 카드로 교체하고 목요일 귀속으로 경계 주 중복 제거. Next production build PASS(15 routes), 브라우저 6월→7월 이동·7월 1주차(W27) 전환·활성 라벨·desktop overflow 0·console error 0.",
+          "[월간·연간 내비게이션 — 2026-08-02] 드롭다운을 Paper & Ink 화살표 내비게이터로 통일. 월간 7월→6월→7월 이동·page=1 초기화·최신 경계 비활성, 연간 2026 범위 경계 비활성 브라우저 실측. Next production build PASS(15 routes), desktop overflow 0.",
+          "[화면 구성 개선 — 2026-08-02] /papers 상단 기간 요약 카드(현재 범위·출판 형태·심사 상태), 목록/읽기 패널 섹션 헤더, 선택 행 액센트, TLDR 카드형 구획, 출처 메타 그리드 적용. Next production build PASS(15 routes), 브라우저 W27 desktop overflow 0·TLDR section 4개 렌더 확인.",
+          "[재수집 코퍼스 반영 — 2026-08-02] OpenAlex·Crossref·CVF 후보 재선정 fixture에서 W29 Journal/Peer-reviewed 렌더, W09 WACV·W21 CVPR Conference/Peer-reviewed 렌더 확인. arXiv primary CTA false, browser error/warning 0, desktop overflow 0.",
+          "[TLDR 내용 보정 — 2026-08-02] 수집 과정·출처 검증 메타문장을 TLDR에서 제거하고 논문 배경·핵심 접근·실험/결과·활용 중심 문장으로 재생성. W28 브라우저 TLDR 4섹션 process text 0건, Next production build PASS(15 routes).",
+          "[W29 실논문 근거 TLDR — 2026-08-02] W29 5편 source-basis(abstract/PDF 앞부분/공식 HTML introduction·conclusion) 수집 후 제목·4단 TLDR을 실제 논문 내용 기반으로 재저작. 브라우저 W29에서 PEC/0.0009초 등 근거 수치 렌더, console error/warning 0, desktop overflow 0.",
+          "[출처·저작권 안내 개선 — 2026-08-02] 원문 미게시 원칙과 법적·데이터 정책 근거 두 문단으로 안내를 간결화하고 저작권법 제28조·제35조의5·제37조와 Crossref·OpenAlex·arXiv 공식 정책 링크 유지. 논문별 unknown 접근·라이선스 상태는 데이터에 보존하되 화면의 경고성 문구는 비노출, 확인된 무료/오픈 액세스/구독형 접근과 구체적 이용허락만 표시. Next production build PASS(15 routes), 브라우저 2026-07 월간 화면에서 구 경고 문구 0·두 문단·근거 링크 6·desktop overflow 0 실측.",
+          "[월간·연간 목록 독립 스크롤 — 2026-08-02] collection view의 논문 목록을 viewport 기준 최대 높이와 overflow-y:auto·overscroll-contain·stable scrollbar gutter를 가진 키보드 포커스 가능 region으로 분리. 1280×720 브라우저에서 월간 590/3592px, 연간 590/3676px(client/scroll height)로 내부 스크롤 확인, 페이지 높이 4516→1923px 축소. 주간은 별도 region 없이 기존 목록 유지, console error/warning 0. Next production build PASS(15 routes)."
+        ]
       }
     },
     {

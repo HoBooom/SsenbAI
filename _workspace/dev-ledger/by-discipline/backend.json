@@ -7,8 +7,8 @@
     "not_started": 22,
     "in_progress": 1,
     "blocked": 0,
-    "passing": 10,
-    "total": 33
+    "passing": 11,
+    "total": 34
   },
   "tasks": [
     {
@@ -494,6 +494,36 @@
           "[ ] 1. 예측 응답(predicted_metrics) 반환"
         ],
         "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-PAPER-001",
+      "title": "Paper 경향(주간 5편·월간/연간 모아보기)",
+      "priority": 21,
+      "phase": "P2",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002"
+      ],
+      "tags": [
+        "qa"
+      ],
+      "layer": {
+        "status": "passing",
+        "scope": "GET /papers?period=week|month|year&year&month&week&ranking_version&page&page_size. published 현재 버전만 조회, 기간별 안정 정렬·pagination. 실제 edge purge provider 연결 전 API·Next fetch는 no-store이며 발행 무효화 hook은 유지.",
+        "verification": [
+          "[x] 1. 2026-W01은 2026-01-01..01-04의 5편 반환",
+          "[x] 2. week=weekly_rank ASC, month/year=별도 period_rank ASC",
+          "[x] 3. 잘못된 기간/페이지 조합 422 및 미발행 콘텐츠 비노출",
+          "[x] 4. mock/API 응답이 paper-trends.v2와 deep-equal"
+        ],
+        "evidence": [
+          "design-v2(199a50e) 재병합 완료: migration 0016→0017 단일 head, 빈 DB 0001→0017·alembic check PASS, full seed 2회 멱등 성공(진단 30·주간 31·논문 155·순위 16)",
+          "Paper 단위+PostgreSQL API 26 PASS: title_ko/4단 TLDR DB↔wire, published 불변성, version/pagination/cache 계약 통과",
+          "backend 전체 회귀 307 PASS; design-v2 기존 삭제 레슨을 기대하는 stale tests/test_lessons_api.py 3건만 실패(Paper 변경 무관). 전체 alembic check의 기존 news_items drift도 Paper 범위 밖",
+          "[출처/출판 v2 — 2026-08-02] Alembic 0019 + ORM normalized 4 tables, v2 Pydantic/importer/API no-store 구현. unit/content 27 PASS + 로컬 PostgreSQL DB↔API integration 11 PASS + fixture --check PASS."
+        ]
       }
     },
     {

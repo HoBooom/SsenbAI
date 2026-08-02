@@ -10,6 +10,7 @@
  *     getNotebook(id)  -> GET  /lessons/{id}/notebook        (404 → null)
  *     getApplied(id)   -> GET  /lessons/{id}/applied         (404 → null)
  *     getNews()        -> GET  /news
+ *     getPapers(query) -> GET  /papers
  *     verifyCell(req)  -> POST /notebooks/{id}/cells/{cid}/validate  (🔒 Bearer)
  *     getProgress()    -> GET  /me/progress                  (🔒; 미로그인/오류 → 빈 문서)
  *     putProgress(u)   -> PUT  /me/progress                  (🔒; 실패는 조용히 무시)
@@ -37,6 +38,13 @@ import type {
   NewsDoc,
   Notebook,
   NotebookEditResponse,
+  PaperAlternateLink,
+  PaperIdentifiers,
+  PaperPrimaryPublication,
+  PaperRankingBasis,
+  PaperTrendItem,
+  PaperTrendQuery,
+  PaperTrendResponse,
   ProgressDoc,
   ProgressUpdate,
   SectionProgressUpdate,
@@ -51,6 +59,7 @@ import { authFetch, getAccessToken } from "./auth";
 
 import curriculumJson from "@/content/curriculum.json";
 import newsJson from "@/content/news.json";
+import papersJson from "@/content/papers.json";
 import cnnLesson from "@/content/cv/image-classifier-cnn/lesson.json";
 import cnnConcept from "@/content/cv/image-classifier-cnn/concept.json";
 import cnnNotebook from "@/content/cv/image-classifier-cnn/notebook.json";
@@ -161,6 +170,357 @@ async function readApiError(res: Response): Promise<ApiError> {
 
 function isObj(d: unknown): d is Record<string, unknown> {
   return typeof d === "object" && d !== null;
+}
+
+function isNonEmptyString(d: unknown): d is string {
+  return typeof d === "string" && d.trim().length > 0;
+}
+
+function isIsoDate(d: unknown): d is string {
+  if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const parsed = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === d;
+}
+
+function isIsoDateTime(d: unknown): d is string {
+  return (
+    typeof d === "string" &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(d) &&
+    !Number.isNaN(Date.parse(d))
+  );
+}
+
+function isHttpsUrl(d: unknown): d is string {
+  if (typeof d !== "string") return false;
+  try {
+    return new URL(d).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isHttpsLandingUrl(d: unknown): d is string {
+  if (!isHttpsUrl(d)) return false;
+  const pathname = new URL(d).pathname.toLowerCase().replace(/\/+$/, "");
+  return !pathname.endsWith(".pdf") && !`${pathname}/`.includes("/pdf/");
+}
+
+function isPaperMetadataUrl(d: unknown): boolean {
+  if (!isHttpsUrl(d)) return false;
+  return new Set([
+    "api.openalex.org",
+    "openalex.org",
+    "api.crossref.org",
+    "search.crossref.org",
+  ]).has(new URL(d).hostname.toLowerCase());
+}
+
+function isNullableNonEmptyString(d: unknown): d is string | null {
+  return d === null || isNonEmptyString(d);
+}
+
+function isNullableIsoDate(d: unknown): d is string | null {
+  return d === null || isIsoDate(d);
+}
+
+function isNullableHttpsUrl(d: unknown): d is string | null {
+  return d === null || isHttpsUrl(d);
+}
+
+function isScore(d: unknown): d is number {
+  return typeof d === "number" && Number.isFinite(d) && d >= 0 && d <= 100;
+}
+
+const paperSourceProviders = new Set([
+  "arxiv",
+  "openalex",
+  "crossref",
+  "publisher",
+  "manual",
+  "other",
+]);
+const paperPublicationTypes = new Set(["journal", "conference", "preprint", "other"]);
+const paperReviewStatuses = new Set(["peer_reviewed", "preprint", "unknown"]);
+const paperAccessStatuses = new Set(["free", "open_access", "subscription", "unknown"]);
+const paperLinkKinds = new Set([
+  "arxiv",
+  "publisher",
+  "repository",
+  "openalex",
+  "crossref",
+  "other",
+]);
+
+function isPaperRightsFields(d: Record<string, unknown>): boolean {
+  const licenseCodeValid = isNullableNonEmptyString(d.license_code);
+  const licenseUrlValid = isNullableHttpsUrl(d.license_url);
+  const hasLicenseFact = d.license_code !== null || d.license_url !== null;
+  const licenseCheckValid = hasLicenseFact
+    ? isIsoDateTime(d.license_checked_at)
+    : d.license_checked_at === null;
+  return (
+    typeof d.access_status === "string" &&
+    paperAccessStatuses.has(d.access_status) &&
+    licenseCodeValid &&
+    licenseUrlValid &&
+    licenseCheckValid
+  );
+}
+
+function isPaperIdentifiers(d: unknown): d is PaperIdentifiers {
+  if (!isObj(d)) return false;
+  const doiValid =
+    d.doi === null ||
+    (isNonEmptyString(d.doi) &&
+      d.doi === d.doi.trim() &&
+      d.doi === d.doi.toLowerCase() &&
+      !/^(?:doi:|https?:\/\/doi\.org\/)/i.test(d.doi) &&
+      !d.doi.startsWith("10.48550/arxiv."));
+  const openAlexValid =
+    d.openalex_id === null ||
+    (typeof d.openalex_id === "string" && /^W\d+$/.test(d.openalex_id));
+  const canonicalArxiv =
+    typeof d.arxiv_id === "string"
+      ? d.arxiv_id
+          .trim()
+          .toLowerCase()
+          .replace(/^https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf)\//, "")
+          .replace(/^arxiv:\s*/, "")
+          .replace(/\.pdf$/, "")
+          .replace(/v\d+$/, "")
+      : null;
+  const arxivValid =
+    d.arxiv_id === null ||
+    (isNonEmptyString(d.arxiv_id) &&
+      d.arxiv_id === canonicalArxiv);
+  return (
+    doiValid &&
+    openAlexValid &&
+    arxivValid
+  );
+}
+
+function isPaperPrimaryPublication(d: unknown): d is PaperPrimaryPublication {
+  if (!isObj(d) || !isPaperRightsFields(d)) return false;
+  const publicationTypeValid =
+    typeof d.publication_type === "string" && paperPublicationTypes.has(d.publication_type);
+  const reviewStatusValid =
+    typeof d.review_status === "string" && paperReviewStatuses.has(d.review_status);
+  const sourceValid =
+    typeof d.metadata_source === "string" && paperSourceProviders.has(d.metadata_source);
+  if (!publicationTypeValid || !reviewStatusValid || !sourceValid) return false;
+  if (
+    !isNullableNonEmptyString(d.venue) ||
+    !isNullableNonEmptyString(d.publisher) ||
+    !isNullableIsoDate(d.publication_date) ||
+    !isNullableNonEmptyString(d.doi) ||
+    !isHttpsLandingUrl(d.landing_url) ||
+    isPaperMetadataUrl(d.landing_url) ||
+    (d.landing_url_kind !== "official" &&
+      d.landing_url_kind !== "doi_resolver" &&
+      d.landing_url_kind !== "arxiv") ||
+    !isIsoDateTime(d.metadata_checked_at) ||
+    !isNullableHttpsUrl(d.review_evidence_url)
+  ) {
+    return false;
+  }
+
+  const isPreprint = d.publication_type === "preprint";
+  if (isPreprint !== (d.review_status === "preprint")) return false;
+  if (isPreprint !== (d.landing_url_kind === "arxiv")) return false;
+  if (
+    d.review_status === "peer_reviewed" &&
+    ((d.publication_type !== "journal" && d.publication_type !== "conference") ||
+      d.review_evidence_url === null ||
+      isPaperMetadataUrl(d.review_evidence_url))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function isPaperAlternateLink(d: unknown): d is PaperAlternateLink {
+  if (!isObj(d) || !isPaperRightsFields(d)) return false;
+  return (
+    typeof d.kind === "string" &&
+    paperLinkKinds.has(d.kind) &&
+    isNonEmptyString(d.label) &&
+    isHttpsLandingUrl(d.url)
+  );
+}
+
+function isPaperRankingBasis(d: unknown): d is PaperRankingBasis {
+  if (!isObj(d)) return false;
+  const metricSources = new Set(["openalex", "crossref", "arxiv", "manual"]);
+  return (
+    Number.isInteger(d.citation_count) &&
+    (d.citation_count as number) >= 0 &&
+    typeof d.metrics_source === "string" &&
+    metricSources.has(d.metrics_source) &&
+    isIsoDateTime(d.citation_checked_at) &&
+    isNonEmptyString(d.venue_tier) &&
+    isScore(d.venue_score) &&
+    isScore(d.influence_score) &&
+    isScore(d.editorial_score) &&
+    isScore(d.total_score) &&
+    isNonEmptyString(d.policy_version) &&
+    isNonEmptyString(d.rationale)
+  );
+}
+
+function isPaperTrendItem(d: unknown): d is PaperTrendItem {
+  if (!isObj(d)) return false;
+  if ("source" in d || "venue" in d) return false;
+  const identifiers = d.identifiers;
+  const primary = d.primary_publication;
+  const alternates = d.alternate_links;
+  if (
+    !isPaperIdentifiers(identifiers) ||
+    !isPaperPrimaryPublication(primary) ||
+    !Array.isArray(alternates) ||
+    !alternates.every(isPaperAlternateLink)
+  ) {
+    return false;
+  }
+  if (
+    !(
+      isNonEmptyString(d.id) &&
+      isNonEmptyString(d.title) &&
+      isNonEmptyString(d.title_ko) &&
+      Array.isArray(d.authors) &&
+      d.authors.length > 0 &&
+      d.authors.every(isNonEmptyString) &&
+      isIsoDate(d.paper_published_at) &&
+      typeof d.issue_key === "string" &&
+      /^\d{4}-W\d{2}$/.test(d.issue_key) &&
+      Number.isInteger(d.weekly_rank) &&
+      (d.weekly_rank as number) >= 1 &&
+      (d.weekly_rank as number) <= 5 &&
+      isNonEmptyString(d.weekly_rationale) &&
+      (d.period_rank === null ||
+        (Number.isInteger(d.period_rank) && (d.period_rank as number) > 0)) &&
+      (d.ranking_basis === null || isPaperRankingBasis(d.ranking_basis)) &&
+      Array.isArray(d.tldr) &&
+      d.tldr.length === 4 &&
+      d.tldr.every(isNonEmptyString) &&
+      isNullableNonEmptyString(d.related_lesson)
+    )
+  ) {
+    return false;
+  }
+
+  const alternateUrls = alternates.map((link) => link.url);
+  if (
+    primary.doi !== identifiers.doi ||
+    alternateUrls.includes(primary.landing_url) ||
+    new Set(alternateUrls).size !== alternateUrls.length
+  ) {
+    return false;
+  }
+  if (primary.review_status === "preprint" && identifiers.arxiv_id === null) return false;
+  if (primary.review_status === "peer_reviewed" && identifiers.arxiv_id !== null) {
+    const expectedArxivUrl = `https://arxiv.org/abs/${identifiers.arxiv_id}`;
+    if (
+      !alternates.some(
+        (link) =>
+          link.kind === "arxiv" &&
+          link.access_status === "free" &&
+          link.url.replace(/\/$/, "") === expectedArxivUrl
+      )
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** `paper-trends.v2` wire contract + period-specific invariants. */
+function isPaperTrendResponse(d: unknown): d is PaperTrendResponse {
+  if (
+    !isObj(d) ||
+    d.schema_version !== "paper-trends.v2" ||
+    (d.content_status !== "draft" &&
+      d.content_status !== "in_review" &&
+      d.content_status !== "approved" &&
+      d.content_status !== "published") ||
+    (d.period !== "week" && d.period !== "month" && d.period !== "year") ||
+    !isNonEmptyString(d.period_key) ||
+    !isObj(d.range) ||
+    !isIsoDate(d.range.start) ||
+    !isIsoDate(d.range.end) ||
+    d.range.start > d.range.end ||
+    !Array.isArray(d.items) ||
+    !d.items.every(isPaperTrendItem) ||
+    !Number.isInteger(d.total) ||
+    (d.total as number) < d.items.length ||
+    !Number.isInteger(d.page) ||
+    (d.page as number) < 1 ||
+    !Number.isInteger(d.page_size) ||
+    (d.page_size as number) < 1 ||
+    d.items.length > (d.page_size as number) ||
+    !isIsoDateTime(d.updated_at)
+  ) {
+    return false;
+  }
+
+  const rangeStart = d.range.start;
+  const rangeEnd = d.range.end;
+  const paperItems = d.items;
+  const ids = new Set(paperItems.map((item) => item.id));
+  if (ids.size !== paperItems.length) return false;
+  if (
+    paperItems.some(
+      (item) =>
+        item.paper_published_at < rangeStart || item.paper_published_at > rangeEnd
+    )
+  ) {
+    return false;
+  }
+
+  if (d.period === "week") {
+    return (
+      /^\d{4}-W\d{2}$/.test(d.period_key) &&
+      d.ranking_version === null &&
+      d.ranking_as_of === null &&
+      d.page === 1 &&
+      d.page_size === 5 &&
+      d.total === 5 &&
+      paperItems.length === 5 &&
+      paperItems.every(
+        (item, index) =>
+          item.weekly_rank === index + 1 &&
+          item.period_rank === null &&
+          item.ranking_basis === null
+      )
+    );
+  }
+
+  const keyMatches =
+    d.period === "month" ? /^\d{4}-\d{2}$/.test(d.period_key) : /^\d{4}$/.test(d.period_key);
+  return (
+    keyMatches &&
+    Number.isInteger(d.ranking_version) &&
+    (d.ranking_version as number) > 0 &&
+    isIsoDate(d.ranking_as_of) &&
+    (d.page_size as number) <= 100 &&
+    paperItems.every(
+      (item, index) =>
+        item.period_rank !== null &&
+        item.ranking_basis !== null &&
+        (index === 0 || item.period_rank > (paperItems[index - 1].period_rank ?? 0))
+    )
+  );
+}
+
+function isPaperFixture(
+  d: unknown
+): d is { schema_version: "paper-trends-fixture.v2"; responses: PaperTrendResponse[] } {
+  return (
+    isObj(d) &&
+    d.schema_version === "paper-trends-fixture.v2" &&
+    Array.isArray(d.responses) &&
+    d.responses.every(isPaperTrendResponse)
+  );
 }
 
 /**
@@ -501,6 +861,110 @@ export async function getNews(): Promise<NewsDoc> {
     return doc;
   }
   return newsJson as unknown as NewsDoc;
+}
+
+function paperQueryError(message: string): never {
+  throw new Error(`INVALID_PAPER_PERIOD: ${message}`);
+}
+
+function validatePaperQuery(query: PaperTrendQuery): void {
+  const period = query.period ?? "week";
+  const validYear = query.year === undefined || (Number.isInteger(query.year) && query.year >= 2026);
+  const validMonth =
+    query.month === undefined ||
+    (Number.isInteger(query.month) && query.month >= 1 && query.month <= 12);
+  const validWeek =
+    query.week === undefined ||
+    (Number.isInteger(query.week) && query.week >= 1 && query.week <= 53);
+  const validPage = query.page === undefined || (Number.isInteger(query.page) && query.page >= 1);
+  const validVersion =
+    query.ranking_version === undefined ||
+    (Number.isInteger(query.ranking_version) && query.ranking_version >= 1);
+
+  if (!validYear || !validMonth || !validWeek || !validPage || !validVersion) {
+    paperQueryError("기간 또는 페이지 값의 범위가 올바르지 않습니다.");
+  }
+  if (period === "week") {
+    if ((query.year === undefined) !== (query.week === undefined)) {
+      paperQueryError("주간 조회는 year와 week를 함께 지정해야 합니다.");
+    }
+    if (query.month !== undefined || query.ranking_version !== undefined || (query.page ?? 1) !== 1) {
+      paperQueryError("주간 조회에 사용할 수 없는 파라미터가 포함됐습니다.");
+    }
+  } else if (period === "month") {
+    if (query.year === undefined || query.month === undefined || query.week !== undefined) {
+      paperQueryError("월간 조회에는 year와 month가 필요합니다.");
+    }
+  } else if (query.year === undefined || query.month !== undefined || query.week !== undefined) {
+    paperQueryError("연간 조회에는 year만 필요합니다.");
+  }
+}
+
+function paperPeriodKey(query: PaperTrendQuery): string | null {
+  const period = query.period ?? "week";
+  if (period === "week") {
+    if (query.year === undefined || query.week === undefined) return null;
+    return `${query.year}-W${String(query.week).padStart(2, "0")}`;
+  }
+  if (period === "month") {
+    return `${query.year}-${String(query.month).padStart(2, "0")}`;
+  }
+  return String(query.year);
+}
+
+/** GET /papers — 주간 5편과 월간·연간 편집 순위. */
+export async function getPapers(query: PaperTrendQuery = {}): Promise<PaperTrendResponse> {
+  validatePaperQuery(query);
+  const period = query.period ?? "week";
+
+  if (IS_API) {
+    const params = new URLSearchParams({ period });
+    if (query.year !== undefined) params.set("year", String(query.year));
+    if (query.month !== undefined) params.set("month", String(query.month));
+    if (query.week !== undefined) params.set("week", String(query.week));
+    params.set("page", String(query.page ?? 1));
+    params.set("page_size", period === "week" ? "5" : "20");
+    if (query.ranking_version !== undefined) {
+      params.set("ranking_version", String(query.ranking_version));
+    }
+    const path = `/papers?${params.toString()}`;
+    // 실제 edge purge provider가 연결되기 전까지 발행 직후 이전 순위가 남지 않도록
+    // Paper 응답은 Next data cache도 우회한다. Core API 역시 no-store를 반환한다.
+    const res = await fetch(`${API_BASE_URL}${path}`, { cache: "no-store" });
+    if (res.status === 404) {
+      throw new Error("PAPER_PERIOD_NOT_FOUND: 요청한 기간의 발행 자료가 없습니다.");
+    }
+    if (!res.ok) throw await readError(res);
+    const data: unknown = await res.json();
+    if (!isPaperTrendResponse(data)) {
+      throw new Error(`API 응답 shape 불일치: paper-trends.v2 (GET ${path})`);
+    }
+    return data;
+  }
+
+  const fixture: unknown = papersJson;
+  if (!isPaperFixture(fixture)) {
+    throw new Error("로컬 Paper 경향 fixture가 paper-trends.v2 계약과 일치하지 않습니다.");
+  }
+
+  const key = paperPeriodKey(query);
+  const candidates = fixture.responses.filter(
+    (response) =>
+      response.period === period &&
+      (key === null || response.period_key === key) &&
+      response.page === (query.page ?? 1) &&
+      (query.ranking_version === undefined ||
+        response.ranking_version === query.ranking_version)
+  );
+  candidates.sort((a, b) => {
+    if (a.period_key !== b.period_key) return b.period_key.localeCompare(a.period_key);
+    return (b.ranking_version ?? 0) - (a.ranking_version ?? 0);
+  });
+  const response = candidates[0];
+  if (!response) {
+    throw new Error("PAPER_PERIOD_NOT_FOUND: 요청한 기간의 발행 자료가 없습니다.");
+  }
+  return response;
 }
 
 export async function getLesson(lessonId: string): Promise<Lesson | null> {

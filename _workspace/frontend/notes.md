@@ -565,3 +565,31 @@ decision-inline-editor.md 추보로 정정 확정). 값은 디자인 토큰 enum
   셀 값은 JSON 원시형만. `null`은 `—`로, `true/false`는 `True/False`로 렌더된다.
 - 선택 필드는 값이 없으면 **키 자체를 생략**한다(`null` 금지).
 - `outputs`는 있으면 길이 1 이상. 출력 없는 셀은 `outputs`를 두지 않고 `static_output: ""`로 남긴다.
+## F-PAPER-001 — Paper 경향 학습자 화면 (2026-08-02)
+
+- 신규 `/papers` 동적 라우트와 `loading.tsx`·`error.tsx`. 기본 조회는 최신 published 주간 이슈다.
+- 주간은 정확히 5편을 뉴스형 반응형 1/2/3열 카드로, 월간·연간은 `period_rank ASC` 순위 목록으로 렌더한다.
+  TL;DR 3~5개, 한국어 날짜, 원문·라이선스 링크, 주간 선정 이유 또는 인용·학회·영향력·편집 점수와 순위 이유를 표시한다.
+- 기간·연도·월·주차·페이지는 URL query가 상태 원천이다. 최신 연도는 아직 발행 가능한 최신 월/주차까지만 노출하고,
+  월간·연간은 20개 단위 페이지 이동 시 `ranking_version`을 보존한다.
+- `lib/types.ts`는 `paper-trends.v1` snake_case 계약을 미러링하고, `lib/api.ts`는 모든 필드·HTTPS 원문·TL;DR 길이·기간별
+  nullability·정렬/페이지 불변식을 런타임 검증한다. API wire는 단일 response, mock은
+  `paper-trends-fixture.v1.responses[]` 컨테이너이며 동일 검증기를 통과한다.
+- GlobalNav·SideRail·SubNav에 `Paper 경향` 진입점을 추가했다. 외부 링크는 모두 새 창+`noopener noreferrer`, 페이지 조작은
+  44px 이상 타깃·`aria-pressed`·focus ring을 제공한다. 자체 요약/원문 비복제/이용조건 확인 안내를 화면 하단에 둔다.
+- 검증: `tsc --noEmit` PASS, `npm run build` PASS(`/papers` dynamic route), 주간·월간·연간·`/news` HTTP 200.
+  브라우저 검수에서 1024px=3열, 768px=2열, 300px=1열, 전 구간 horizontal overflow 0, control 최소 높이 44px,
+  외부 링크 정책 100%, 콘솔 오류 0을 확인했다.
+
+### 2026-08-02 후속 — 한글 제목·구체적 4단 TLDR·주차 캘린더
+
+- `title_ko`를 원제와 함께 표시하며 목록·열람 패널 모두 한글 제목을 먼저 둡니다.
+- TLDR을 `[문제와 배경, 핵심 접근, 실험과 결과, 의미와 활용]`의 정확히 4단으로 렌더합니다.
+  불릿 한 문장 나열 대신 라벨이 붙은 연결 문단으로 읽게 했습니다.
+- learner UI에서 주간/기간 숫자 순번, `n위`, 인용·출판처·영향력·편집·종합 점수 배지를 제거했습니다.
+  내부 rank/basis는 선정 재현성과 버전 호환을 위해 wire에 유지하고 텍스트 `선정 맥락`만 노출합니다.
+- 주간 연도/주차 select를 월간 달력으로 교체했습니다. 월 이동, 월~일 날짜, 주 단위 행 선택,
+  선택 주 강조, 2026-W01 이전·최신 이슈 이후 비활성화를 제공합니다.
+- `월간 순위/연간 순위`는 `월간 모아보기/연간 모아보기`로 바꿔 편향 없는 기간 탐색 의미를 드러냅니다.
+- 검증: Next.js 15.5.19 production build PASS, fixture 75응답 compile/check PASS, localhost week/month 200,
+  한글·원제 동시 노출과 4단 TLDR·캘린더 문구 확인, 공개 순위·점수 문구 0건.

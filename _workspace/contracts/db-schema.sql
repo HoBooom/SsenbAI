@@ -379,16 +379,212 @@ CREATE TABLE predictions (
 );
 
 CREATE TABLE papers (
-  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  title        text NOT NULL,
-  authors      jsonb NOT NULL DEFAULT '[]',
-  abstract     text NOT NULL DEFAULT '',
-  url          varchar(500),
-  published_at date,
-  summary      text NOT NULL DEFAULT '',
-  created_at   timestamptz NOT NULL DEFAULT now(),
-  updated_at   timestamptz NOT NULL DEFAULT now()
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paper_key          varchar(180) NOT NULL UNIQUE, -- 불변 내부 키; 기존 arxiv:* 값도 display 우선순위 아님
+  title              text NOT NULL,
+  title_ko           text NOT NULL,                -- 학습자 화면 한글 제목; 원제 title도 함께 보존
+  authors            jsonb NOT NULL DEFAULT '[]',
+  abstract           text NOT NULL DEFAULT '',      -- 권리 확인된 내부 RAG 입력만; Paper 경향 API 미노출
+  first_public_at    date,                         -- 주간 귀속 기준; 출판판 날짜와 분리
+  summary            text NOT NULL DEFAULT '',      -- F-RAG-001 일반 분석 요약; 경향 TLDR와 분리
+  identity_status    varchar(24) NOT NULL DEFAULT 'active'
+                     CHECK (identity_status IN ('active','merged','identity_conflict')),
+  merged_into_id     uuid REFERENCES papers(id) ON DELETE RESTRICT,
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  updated_at         timestamptz NOT NULL DEFAULT now(),
+  CHECK ((identity_status = 'merged' AND merged_into_id IS NOT NULL) OR
+         (identity_status <> 'merged' AND merged_into_id IS NULL)),
+  CHECK (merged_into_id IS NULL OR merged_into_id <> id)
 );
+
+-- 수집 API의 provenance/후보 상태. paper_id가 null인 non-arXiv journal/conference 후보도 보존한다.
+-- metadata_snapshot에는 식별자·제목·저자·venue·날짜·인용수 등 서지 사실만 두며 원문/PDF/그림 및
+-- 별도 권리 확인 없는 Crossref abstract는 저장하지 않는다.
+CREATE TABLE paper_ingestion_records (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider              varchar(24) NOT NULL
+                        CHECK (provider IN ('arxiv','openalex','crossref','publisher','manual','other')),
+  external_id           varchar(255) NOT NULL,
+  source_url            varchar(1000) NOT NULL,
+  source_license_code   varchar(80),
+  candidate_state       varchar(24) NOT NULL DEFAULT 'discovered'
+                        CHECK (candidate_state IN ('discovered','matched','merged','rejected','identity_conflict')),
+  paper_id              uuid REFERENCES papers(id) ON DELETE SET NULL,
+  metadata_snapshot     jsonb NOT NULL DEFAULT '{}',
+  fetched_at            timestamptz NOT NULL,
+  identity_checked_at   timestamptz,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (provider, external_id),
+  CHECK ((candidate_state IN ('matched','merged')) = (paper_id IS NOT NULL))
+);
+
+-- Canonical work identity의 hard keys. 정규화 규칙은 architecture.md §6이며 title fuzzy match는 금지한다.
+CREATE TABLE paper_identifiers (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paper_id              uuid NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+  identifier_type       varchar(20) NOT NULL
+                        CHECK (identifier_type IN ('doi','openalex','arxiv','publisher')),
+  normalized_value      varchar(500) NOT NULL,
+  source_record_id      uuid REFERENCES paper_ingestion_records(id) ON DELETE SET NULL,
+  resolver_url          varchar(1000),
+  verified_at           timestamptz NOT NULL,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (identifier_type, normalized_value),
+  UNIQUE (paper_id, identifier_type, normalized_value)
+);
+
+-- 화면 대표 출판물. 수집 provider와 무관하며 paper당 is_primary=true가 최대 하나다.
+CREATE TABLE paper_publications (
+  id                           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paper_id                     uuid NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+  source_record_id             uuid REFERENCES paper_ingestion_records(id) ON DELETE SET NULL,
+  publication_type             varchar(20) NOT NULL
+                               CHECK (publication_type IN ('journal','conference','preprint','other')),
+  review_status                varchar(20) NOT NULL
+                               CHECK (review_status IN ('peer_reviewed','preprint','unknown')),
+  venue_name                   varchar(255),
+  publisher_name               varchar(255),
+  publication_date             date,
+  doi_identifier_id            uuid REFERENCES paper_identifiers(id) ON DELETE SET NULL,
+  landing_url                  varchar(1000) NOT NULL, -- 공식 학회/저널/출판사 landing; 없을 때 검증한 DOI resolver
+  landing_url_kind             varchar(20) NOT NULL
+                               CHECK (landing_url_kind IN ('official','doi_resolver','arxiv')),
+  access_status               varchar(20) NOT NULL DEFAULT 'unknown'
+                               CHECK (access_status IN ('free','open_access','subscription','unknown')),
+  license_code                varchar(80),            -- null=재배포 권리 미확인; free와 동의어가 아님
+  license_url                 varchar(1000),
+  license_checked_at          timestamptz,
+  metadata_source             varchar(24) NOT NULL
+                              CHECK (metadata_source IN ('arxiv','openalex','crossref','publisher','manual','other')),
+  metadata_checked_at         timestamptz NOT NULL,
+  review_evidence_url         varchar(1000),
+  is_primary                  boolean NOT NULL DEFAULT false,
+  created_at                  timestamptz NOT NULL DEFAULT now(),
+  updated_at                  timestamptz NOT NULL DEFAULT now(),
+  CHECK ((publication_type = 'preprint') = (review_status = 'preprint')),
+  CHECK (review_status <> 'peer_reviewed' OR
+         (publication_type IN ('journal','conference') AND review_evidence_url IS NOT NULL)),
+  CHECK ((landing_url_kind = 'arxiv') = (publication_type = 'preprint'))
+);
+
+CREATE UNIQUE INDEX uq_paper_publications_primary
+  ON paper_publications (paper_id) WHERE is_primary;
+CREATE UNIQUE INDEX uq_paper_publications_doi
+  ON paper_publications (doi_identifier_id) WHERE doi_identifier_id IS NOT NULL;
+
+-- 대표 landing 이외의 학습자/감사 링크. arXiv 무료 원문은 peer-reviewed 대표 출판 후에도 유지한다.
+CREATE TABLE paper_links (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  paper_id              uuid NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+  source_record_id      uuid REFERENCES paper_ingestion_records(id) ON DELETE SET NULL,
+  link_kind             varchar(20) NOT NULL
+                        CHECK (link_kind IN ('arxiv','publisher','repository','openalex','crossref','other')),
+  label                 varchar(80) NOT NULL,
+  url                   varchar(1000) NOT NULL,
+  access_status         varchar(20) NOT NULL DEFAULT 'unknown'
+                        CHECK (access_status IN ('free','open_access','subscription','unknown')),
+  license_code          varchar(80),
+  license_url           varchar(1000),
+  license_checked_at    timestamptz,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (paper_id, url)
+);
+
+CREATE INDEX idx_paper_ingestion_candidates
+  ON paper_ingestion_records (candidate_state, provider, fetched_at DESC);
+CREATE INDEX idx_paper_identifiers_paper ON paper_identifiers (paper_id);
+CREATE INDEX idx_paper_links_paper ON paper_links (paper_id, link_kind);
+
+-- 기존 155편 migration: paper_key와 id를 바꾸지 않고 published_at→first_public_at을 복사한다.
+-- 기존 source_provider/external_id/doi/canonical_url/license*/venue는 위 네 하위 테이블로 backfill한 뒤
+-- paper-trends.v2 cutover까지 legacy read-only로 유지하고, v1 종료 migration에서만 제거한다.
+
+-- F-PAPER-001: 매 ISO 주 5편을 한 단위로 검수·원자 발행한다.
+-- 첫 부분주 2026-W01은 window_start=2026-01-01, window_end=2026-01-04다.
+CREATE TABLE paper_issues (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  issue_key       varchar(10) NOT NULL UNIQUE,      -- YYYY-Www
+  iso_year        smallint NOT NULL CHECK (iso_year >= 2026),
+  iso_week        smallint NOT NULL CHECK (iso_week BETWEEN 1 AND 53),
+  window_start    date NOT NULL CHECK (window_start >= DATE '2026-01-01'),
+  window_end      date NOT NULL CHECK (window_end >= window_start),
+  status          varchar(20) NOT NULL DEFAULT 'draft'
+                  CHECK (status IN ('draft','in_review','approved','published')),
+  content_version integer NOT NULL DEFAULT 0 CHECK (content_version >= 0), -- 최초 publish 시 1
+  git_sha         varchar(64),
+  created_by      uuid REFERENCES users(id),
+  reviewed_by     uuid REFERENCES users(id),
+  published_by    uuid REFERENCES users(id),
+  reviewed_at     timestamptz,
+  published_at    timestamptz,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  deleted_at      timestamptz,
+  UNIQUE (iso_year, iso_week),
+  UNIQUE (window_start, window_end),
+  CHECK ((status <> 'published') OR
+         (content_version >= 1 AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL AND published_at IS NOT NULL))
+);
+
+CREATE TABLE paper_issue_items (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  issue_id           uuid NOT NULL REFERENCES paper_issues(id) ON DELETE CASCADE,
+  paper_id           uuid NOT NULL UNIQUE REFERENCES papers(id) ON DELETE RESTRICT,
+  weekly_rank        smallint NOT NULL CHECK (weekly_rank BETWEEN 1 AND 5),
+  weekly_rationale   text NOT NULL DEFAULT '',
+  tldr_lines         jsonb NOT NULL,
+  related_lesson     varchar(120),
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  updated_at         timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (issue_id, weekly_rank),
+  UNIQUE (issue_id, paper_id),
+  CHECK (jsonb_typeof(tldr_lines) = 'array'),
+  CHECK (jsonb_array_length(tldr_lines) = 4)        -- 문제·접근·결과·의미 고정 순서
+);
+
+-- 월간·연간 편집 순위는 weekly_rank와 분리된 버전 스냅샷이다.
+-- 한 버전 묶음은 서비스가 트랜잭션으로 일괄 발행하며 최신 published 버전만 공개한다.
+CREATE TABLE paper_period_rankings (
+  id                        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  period_type               varchar(10) NOT NULL CHECK (period_type IN ('month','year')),
+  period_start              date NOT NULL CHECK (period_start >= DATE '2026-01-01'),
+  period_end                date NOT NULL CHECK (period_end >= period_start),
+  -- 종료된 과거 기간도 최신 인용 지표로 새 버전을 산정할 수 있으므로 period_end 이후를 허용한다.
+  ranking_as_of             date NOT NULL CHECK (ranking_as_of >= period_start),
+  content_version           integer NOT NULL CHECK (content_version >= 1),
+  status                    varchar(20) NOT NULL DEFAULT 'draft'
+                            CHECK (status IN ('draft','in_review','approved','published')),
+  paper_issue_item_id       uuid NOT NULL REFERENCES paper_issue_items(id) ON DELETE CASCADE,
+  rank_position             integer NOT NULL CHECK (rank_position >= 1),
+  citation_count            integer NOT NULL DEFAULT 0 CHECK (citation_count >= 0),
+  metrics_source            varchar(20) NOT NULL
+                            CHECK (metrics_source IN ('openalex','crossref','arxiv','manual')),
+  citation_checked_at       timestamptz NOT NULL,
+  venue_tier                varchar(20) NOT NULL DEFAULT 'unranked',
+  venue_score               numeric(5,2) NOT NULL CHECK (venue_score BETWEEN 0 AND 100),
+  influence_score           numeric(5,2) NOT NULL CHECK (influence_score BETWEEN 0 AND 100),
+  editorial_score           numeric(5,2) NOT NULL CHECK (editorial_score BETWEEN 0 AND 100),
+  total_score               numeric(5,2) NOT NULL CHECK (total_score BETWEEN 0 AND 100),
+  ranking_policy_version    varchar(40) NOT NULL,
+  rationale                 text NOT NULL DEFAULT '',
+  ranked_by                 uuid REFERENCES users(id),
+  reviewed_by               uuid REFERENCES users(id),
+  published_at              timestamptz,
+  created_at                timestamptz NOT NULL DEFAULT now(),
+  updated_at                timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (period_type, period_start, content_version, rank_position),
+  UNIQUE (period_type, period_start, content_version, paper_issue_item_id),
+  CHECK ((status <> 'published') OR (reviewed_by IS NOT NULL AND published_at IS NOT NULL))
+);
+
+CREATE INDEX idx_paper_issues_public
+  ON paper_issues (window_start DESC) WHERE status = 'published' AND deleted_at IS NULL;
+CREATE INDEX idx_paper_period_rankings_public
+  ON paper_period_rankings (period_type, period_start, content_version DESC, rank_position)
+  WHERE status = 'published';
 
 CREATE TABLE paper_embeddings (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),

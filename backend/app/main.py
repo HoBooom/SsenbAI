@@ -13,6 +13,7 @@ from app.domains.diagnostics.router import events_router
 from app.domains.diagnostics.router import router as diagnostics_router
 from app.domains.execution_proxy.router import router as validate_router
 from app.domains.ops.router import router as admin_router
+from app.domains.papers.router import router as papers_router
 from app.domains.progress.router import router as progress_router
 from app.domains.users.router import router as users_router
 from app.shared.errors import api_error_handler, validation_error_handler
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(diagnostics_admin_router)
     app.include_router(events_router)
     app.include_router(validate_router)
+    app.include_router(papers_router)
 
     @app.get("/healthz")
     async def healthz():

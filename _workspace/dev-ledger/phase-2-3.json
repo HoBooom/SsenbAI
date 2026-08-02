@@ -93,6 +93,104 @@
       "notes": "[변경됨] 정확도/지연 추정은 AI 컴파일러 보정 공식 재사용 → F-CORE-001(P-Gate) 의존. 게이트 통과 후 착수. 명세 §5.2."
     },
     {
+      "id": "F-PAPER-001",
+      "priority": 21,
+      "phase": "P2",
+      "area": "content-pipeline",
+      "title": "Paper 경향(주간 5편·월간/연간 모아보기)",
+      "user_visible_behavior": "학습자가 /papers에서 2026-01-01 이후 매 ISO 주의 주요 AI 논문 5편을 한글 제목·구체적 4단 TLDR·원문 링크로 보고, 월별 주차 선택과 월간·연간 화살표 이동으로 기간별 선정 목록을 편향 없는 화면에서 모아본다.",
+      "status": "passing",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002"
+      ],
+      "tags": [
+        "qa"
+      ],
+      "layers": {
+        "data": {
+          "status": "passing",
+          "scope": "paper-trends.v2 정규화 출판 메타데이터(paper_ingestion_records/identifiers/publications/links) + paper_issues/paper_issue_items/paper_period_rankings. OpenAlex·Crossref 출처 중립 후보, 공식 학회·저널 대표 링크와 arXiv 무료 보조 링크, 근거 기반 심사 상태, 첫 부분주 포함 ISO 주 5편과 4단 TLDR.",
+          "verification": [
+            "[x] 1. source_provider+external_id 중복 없이 canonical paper 저장",
+            "[x] 2. published 주간 이슈마다 weekly_rank 1..5가 정확히 한 편씩 존재",
+            "[x] 3. 월간·연간 순위 버전에 citation_count/metrics_source/venue_tier/influence/editorial/total score와 citation_checked_at 보존"
+          ],
+          "evidence": [
+            "계약 확정: _workspace/contracts/{architecture.md,api-spec.md,db-schema.sql,shared-types.md} § Paper 경향 (2026-08-02)",
+            "Alembic 0017/0018 + ORM 4개 엔터티. 로컬 DB 0016→0017→0018 PASS: title_ko NOT NULL, tldr_lines jsonb length=4 CHECK 확인",
+            "콘텐츠 로더 검증: 31주·canonical 논문 155편·순위 문서 16개·순위 행 620개, title_ko 155/155·4단 TLDR 155/155·상업 이용 허용 source-basis 155/155·중복 0",
+            "[상업 이용 MVP 감사 — 2026-08-02] 2026-01..07 OpenAlex 후보 5,381편 중 강한 AI 제목 관련성·명시적 상업 이용 허용 라이선스·실내용 근거를 통과한 846편에서 주당 5편 재선정. 최종 155편 = Journal 149·Conference 5·Preprint 1, Peer-reviewed 154·Preprint 1.",
+            "[권리·서지 전수 검증 — 2026-08-02] 최종 라이선스 CC BY 144·CC BY-SA 11, 구독/unknown/NC/ND 0. Crossref DOI·제목·유형 154 verified + DOI 없는 preprint 1 N/A, failure 0. 기존 v2는 32편 유지·123편 교체."
+          ]
+        },
+        "backend": {
+          "status": "passing",
+          "scope": "GET /papers?period=week|month|year&year&month&week&ranking_version&page&page_size. published 현재 버전만 조회, 기간별 안정 정렬·pagination. 실제 edge purge provider 연결 전 API·Next fetch는 no-store이며 발행 무효화 hook은 유지.",
+          "verification": [
+            "[x] 1. 2026-W01은 2026-01-01..01-04의 5편 반환",
+            "[x] 2. week=weekly_rank ASC, month/year=별도 period_rank ASC",
+            "[x] 3. 잘못된 기간/페이지 조합 422 및 미발행 콘텐츠 비노출",
+            "[x] 4. mock/API 응답이 paper-trends.v2와 deep-equal"
+          ],
+          "evidence": [
+            "design-v2(199a50e) 재병합 완료: migration 0016→0017 단일 head, 빈 DB 0001→0017·alembic check PASS, full seed 2회 멱등 성공(진단 30·주간 31·논문 155·순위 16)",
+            "Paper 단위+PostgreSQL API 26 PASS: title_ko/4단 TLDR DB↔wire, published 불변성, version/pagination/cache 계약 통과",
+            "backend 전체 회귀 307 PASS; design-v2 기존 삭제 레슨을 기대하는 stale tests/test_lessons_api.py 3건만 실패(Paper 변경 무관). 전체 alembic check의 기존 news_items drift도 Paper 범위 밖",
+            "[출처/출판 v2 — 2026-08-02] Alembic 0019 + ORM normalized 4 tables, v2 Pydantic/importer/API no-store 구현. unit/content 27 PASS + 로컬 PostgreSQL DB↔API integration 11 PASS + fixture --check PASS."
+          ]
+        },
+        "frontend": {
+          "status": "passing",
+          "scope": "design-v2 Tech 뉴스의 Paper & Ink 목록+상시 열람 패턴을 참고한 /papers 페이지. 주간 월별 주차 선택·월간 이전/다음 달·연간 이전/다음 해 내비게이션, 기간 요약 카드, 한글 제목+원제, 라벨형 4단 TLDR, 숫자 순번·순위·점수 비노출, canonical source 링크, 월/년 pagination.",
+          "verification": [
+            "[x] 1. design-v2 Tech 뉴스형 목록+열람 레이아웃·각진 세그먼트·loading/empty/error 렌더",
+            "[x] 2. 주간 정확히 5편과 월간/연간 순위·pagination 전환",
+            "[x] 3. 외부 링크 새 탭 안전 속성 및 source/license 정보 접근 가능",
+            "[x] 4. 모바일 단일열·데스크톱 2단 반응형과 horizontal overflow 0"
+          ],
+          "evidence": [
+            "design-v2 Next.js 15.5.19 production build PASS: /papers dynamic route 포함 15 routes compile·lint·type check·static generation 완료",
+            "SSR 검수: 과거 W01에서도 W02~latest W31 선택 가능, 주차 캘린더 ISO/부분주/month bounds PASS; week/month HTTP 200",
+            "learner visible DOM: 한글 제목+원제·문제/접근/결과/의미 4단·weekly 선정 맥락 노출, paper 순번/n위/인용·등급·점수/순위 이유 0건",
+            "통합 QA PASS: Paper & Ink 44px/focus/mobile overflow 코드 검토, Next.js 15.5.19 production build compile·lint·type check·15 routes generation PASS",
+            "[출처/출판 v2 — 2026-08-02] Journal/Conference/Preprint/Other + Peer-reviewed/Preprint/Review status unverified 태그(Preprint 중복 제거), 공식 대표 CTA·arXiv 무료 보조 링크·법적 안내 적용. 브라우저 W24 캘린더 전환, desktop/mobile overflow 0, 최종 navigation 이후 console error 0.",
+            "최종 경계면 QA PASS·미해결 불일치 0: _workspace/qa/report-paper-source-v2.md (PDF/metadata landing, arXiv DOI alias·canonical ID, timezone-aware datetime runtime guard까지 backend↔frontend 재대조).",
+            "[주차 선택 간소화 — 2026-08-02] 날짜 격자를 월별 1~5주차 카드로 교체하고 목요일 귀속으로 경계 주 중복 제거. Next production build PASS(15 routes), 브라우저 6월→7월 이동·7월 1주차(W27) 전환·활성 라벨·desktop overflow 0·console error 0.",
+            "[월간·연간 내비게이션 — 2026-08-02] 드롭다운을 Paper & Ink 화살표 내비게이터로 통일. 월간 7월→6월→7월 이동·page=1 초기화·최신 경계 비활성, 연간 2026 범위 경계 비활성 브라우저 실측. Next production build PASS(15 routes), desktop overflow 0.",
+            "[화면 구성 개선 — 2026-08-02] /papers 상단 기간 요약 카드(현재 범위·출판 형태·심사 상태), 목록/읽기 패널 섹션 헤더, 선택 행 액센트, TLDR 카드형 구획, 출처 메타 그리드 적용. Next production build PASS(15 routes), 브라우저 W27 desktop overflow 0·TLDR section 4개 렌더 확인.",
+            "[재수집 코퍼스 반영 — 2026-08-02] OpenAlex·Crossref·CVF 후보 재선정 fixture에서 W29 Journal/Peer-reviewed 렌더, W09 WACV·W21 CVPR Conference/Peer-reviewed 렌더 확인. arXiv primary CTA false, browser error/warning 0, desktop overflow 0.",
+            "[TLDR 내용 보정 — 2026-08-02] 수집 과정·출처 검증 메타문장을 TLDR에서 제거하고 논문 배경·핵심 접근·실험/결과·활용 중심 문장으로 재생성. W28 브라우저 TLDR 4섹션 process text 0건, Next production build PASS(15 routes).",
+            "[W29 실논문 근거 TLDR — 2026-08-02] W29 5편 source-basis(abstract/PDF 앞부분/공식 HTML introduction·conclusion) 수집 후 제목·4단 TLDR을 실제 논문 내용 기반으로 재저작. 브라우저 W29에서 PEC/0.0009초 등 근거 수치 렌더, console error/warning 0, desktop overflow 0.",
+            "[출처·저작권 안내 개선 — 2026-08-02] 원문 미게시 원칙과 법적·데이터 정책 근거 두 문단으로 안내를 간결화하고 저작권법 제28조·제35조의5·제37조와 Crossref·OpenAlex·arXiv 공식 정책 링크 유지. 논문별 unknown 접근·라이선스 상태는 데이터에 보존하되 화면의 경고성 문구는 비노출, 확인된 무료/오픈 액세스/구독형 접근과 구체적 이용허락만 표시. Next production build PASS(15 routes), 브라우저 2026-07 월간 화면에서 구 경고 문구 0·두 문단·근거 링크 6·desktop overflow 0 실측.",
+            "[월간·연간 목록 독립 스크롤 — 2026-08-02] collection view의 논문 목록을 viewport 기준 최대 높이와 overflow-y:auto·overscroll-contain·stable scrollbar gutter를 가진 키보드 포커스 가능 region으로 분리. 1280×720 브라우저에서 월간 590/3592px, 연간 590/3676px(client/scroll height)로 내부 스크롤 확인, 페이지 높이 4516→1923px 축소. 주간은 별도 region 없이 기존 목록 유지, console error/warning 0. Next production build PASS(15 routes)."
+          ]
+        },
+        "cloud": {
+          "status": "passing",
+          "scope": "주간/기간순위 content-as-code 검증·발행 및 frontend/src/content/papers.json 결정론 compile. 후보/지표는 OpenAlex(CC0)+Crossref 공개 메타데이터+CVF 공식 proceedings 공개 메타데이터, 원문은 공식 학회·저널 landing 우선·arXiv 보조 링크. Semantic Scholar shipped 지표 제외.",
+          "verification": [
+            "[x] 1. OpenAlex arXiv source+AI/CV subfield+date filter 후보 수집",
+            "[x] 2. exactly-5/TLDR/source/license/dedup 자동 게이트 후 사람 승인 전 in_review 유지",
+            "[x] 3. weekly+rankings 원본→frontend compiled catalog 재생성 시 mock/API deep-equal",
+            "[x] 4. 발행 성공 시 /papers 캐시 무효화와 실패 원자 롤백"
+          ],
+          "evidence": [
+            "2026-W01..W31 주간 155편·각 5편·자체 한글 제목·문제→접근→결과→의미 4단 TLDR·공식 대표 링크와 상업 이용 허용 공개 원문; 구간별 독립 reviewer 최종 PASS(사람 검수 준비 완료)",
+            "월 7개+연 1개 각각 v1/v2 append-only, v2 월/연 독립 평가 310근거 전부 고유·순위 재계산 오류 0·v1 SHA 보존",
+            "fixture 75응답 결정론 compile --check PASS·2026+ 연도 디렉터리 지원·2027 주간/월간 synthetic compile PASS; 발행 importer no-store 안전장치·invalidation hook·rollback 테스트 통과",
+            "[출처/출판 v2 — 2026-08-02] OpenAlex search.exact 최대 3편 배치·API key 지원·429/5xx 재시도·개별 오류 격리·only-missing 재조회 구현. Crossref journal/proceedings 후보를 독립 수집하고 DOI resolver가 공식 landing으로 확인된 경우에만 peer-reviewed 승격.",
+            "[상업 이용 코퍼스 재선정 — 2026-08-02] OpenAlex 5,381 후보 중 강한 AI 관련성·CC BY/CC BY-SA/CC0/Public Domain·실내용 source-basis를 통과한 846편에서 31주×5편 선정. 최종 Journal 149·Conference 5·Preprint 1, Peer-reviewed 154·Preprint 1, CC BY 144·CC BY-SA 11. 기존 155편 중 123편 교체.",
+            "[TLDR 재컴파일 — 2026-08-02] scripts/refresh-paper-corpus.py 제목/주제 기반 TLDR 규칙 보정, 2026-W01..W31 155편 재생성, frontend/src/content/papers.json 결정론 compile --check PASS, TLDR 내 OpenAlex/Crossref/DOI/인용/수집 과정 표현 0건.",
+            "[source-basis 파이프라인 — 2026-08-02] scripts/enrich-paper-source-basis.py 추가. W29 5/5편에 arXiv summary, Crossref abstract, text-mining PDF 앞부분, 공식 HTML abstract/introduction/conclusion 중 접근 가능한 근거를 `_workspace/content/papers/source-basis/2026/2026-W29.json`에 내부 검수용으로 저장. 공개 API에는 원문 발췌를 노출하지 않음.",
+            "[Paper loader v2 정합 — 2026-08-02] backend Paper content loader가 DOI/OpenAlex/arXiv 없는 공식 proceedings, 7월 말 부분 주차, 최신 ranking_version active catalog, paper-rank.v2 정책을 허용하도록 보정. py_compile PASS, fixture --check PASS, load_paper_content weekly 31/rankings 16 PASS.",
+            "[최종 권리·내용 감사 — 2026-08-02] commercial-use-audit 31주·155편·고유 155편·failure 0, Crossref 154 verified/1 N/A/failure 0. source-basis 155/155와 실제 논문 기반 한글 4단 TLDR를 독립 검수했으며, 근거가 불충분한 1편은 exclusion 기록 후 교체. backend paper content 36 PASS."
+          ]
+        }
+      },
+      "notes": "F-RAG-001의 pgvector·과제 분석과 분리. 런타임 LLM/engine 의존 없음. 콘텐츠는 사람 최종 승인 전 in_review이며 공개 API에는 노출되지 않는다. 2026-08-02 후속 사용자 검수 완료: 155편 한글 제목·문제→접근→결과→의미 4단 TLDR, 공개 paper 순번·순위·점수 제거, 월별 주차 선택 탐색. MVP 코퍼스는 명시적으로 상업 이용 가능한 CC BY 144편·CC BY-SA 11편만 선정했으며 구독/unknown/NC/ND 후보는 제외했다. 공식 학회·저널 링크 우선·라이선스 공개 원문 보조·Crossref 검증 심사 상태를 사용한다. 최종 Journal 149·Conference 5·Preprint 1이며 기존 목록 123편을 교체했다. 내부 rank snapshot은 재현성·버전 호환을 위해 유지한다."
+    },
+    {
       "id": "F-RAG-001",
       "priority": 21,
       "phase": "P2",

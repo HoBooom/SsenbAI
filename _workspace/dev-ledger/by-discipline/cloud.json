@@ -7,8 +7,8 @@
     "not_started": 8,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 1,
-    "total": 9
+    "passing": 2,
+    "total": 10
   },
   "tasks": [
     {
@@ -133,6 +133,41 @@
           "[ ] 2. 에러 트래킹 동작"
         ],
         "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-PAPER-001",
+      "title": "Paper 경향(주간 5편·월간/연간 모아보기)",
+      "priority": 21,
+      "phase": "P2",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002"
+      ],
+      "tags": [
+        "qa"
+      ],
+      "layer": {
+        "status": "passing",
+        "scope": "주간/기간순위 content-as-code 검증·발행 및 frontend/src/content/papers.json 결정론 compile. 후보/지표는 OpenAlex(CC0)+Crossref 공개 메타데이터+CVF 공식 proceedings 공개 메타데이터, 원문은 공식 학회·저널 landing 우선·arXiv 보조 링크. Semantic Scholar shipped 지표 제외.",
+        "verification": [
+          "[x] 1. OpenAlex arXiv source+AI/CV subfield+date filter 후보 수집",
+          "[x] 2. exactly-5/TLDR/source/license/dedup 자동 게이트 후 사람 승인 전 in_review 유지",
+          "[x] 3. weekly+rankings 원본→frontend compiled catalog 재생성 시 mock/API deep-equal",
+          "[x] 4. 발행 성공 시 /papers 캐시 무효화와 실패 원자 롤백"
+        ],
+        "evidence": [
+          "2026-W01..W31 주간 155편·각 5편·자체 한글 제목·문제→접근→결과→의미 4단 TLDR·공식 대표 링크와 상업 이용 허용 공개 원문; 구간별 독립 reviewer 최종 PASS(사람 검수 준비 완료)",
+          "월 7개+연 1개 각각 v1/v2 append-only, v2 월/연 독립 평가 310근거 전부 고유·순위 재계산 오류 0·v1 SHA 보존",
+          "fixture 75응답 결정론 compile --check PASS·2026+ 연도 디렉터리 지원·2027 주간/월간 synthetic compile PASS; 발행 importer no-store 안전장치·invalidation hook·rollback 테스트 통과",
+          "[출처/출판 v2 — 2026-08-02] OpenAlex search.exact 최대 3편 배치·API key 지원·429/5xx 재시도·개별 오류 격리·only-missing 재조회 구현. Crossref journal/proceedings 후보를 독립 수집하고 DOI resolver가 공식 landing으로 확인된 경우에만 peer-reviewed 승격.",
+          "[상업 이용 코퍼스 재선정 — 2026-08-02] OpenAlex 5,381 후보 중 강한 AI 관련성·CC BY/CC BY-SA/CC0/Public Domain·실내용 source-basis를 통과한 846편에서 31주×5편 선정. 최종 Journal 149·Conference 5·Preprint 1, Peer-reviewed 154·Preprint 1, CC BY 144·CC BY-SA 11. 기존 155편 중 123편 교체.",
+          "[TLDR 재컴파일 — 2026-08-02] scripts/refresh-paper-corpus.py 제목/주제 기반 TLDR 규칙 보정, 2026-W01..W31 155편 재생성, frontend/src/content/papers.json 결정론 compile --check PASS, TLDR 내 OpenAlex/Crossref/DOI/인용/수집 과정 표현 0건.",
+          "[source-basis 파이프라인 — 2026-08-02] scripts/enrich-paper-source-basis.py 추가. W29 5/5편에 arXiv summary, Crossref abstract, text-mining PDF 앞부분, 공식 HTML abstract/introduction/conclusion 중 접근 가능한 근거를 `_workspace/content/papers/source-basis/2026/2026-W29.json`에 내부 검수용으로 저장. 공개 API에는 원문 발췌를 노출하지 않음.",
+          "[Paper loader v2 정합 — 2026-08-02] backend Paper content loader가 DOI/OpenAlex/arXiv 없는 공식 proceedings, 7월 말 부분 주차, 최신 ranking_version active catalog, paper-rank.v2 정책을 허용하도록 보정. py_compile PASS, fixture --check PASS, load_paper_content weekly 31/rankings 16 PASS.",
+          "[최종 권리·내용 감사 — 2026-08-02] commercial-use-audit 31주·155편·고유 155편·failure 0, Crossref 154 verified/1 N/A/failure 0. source-basis 155/155와 실제 논문 기반 한글 4단 TLDR를 독립 검수했으며, 근거가 불충분한 1편은 exclusion 기록 후 교체. backend paper content 36 PASS."
+        ]
       }
     },
     {
