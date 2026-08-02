@@ -494,13 +494,18 @@ export interface AppliedDoc {
 
 /* ---------- news.v2 (F-NEWS-001, public weekly feed) ---------- */
 
+export type NewsTldr =
+  | [string, string, string]
+  | [string, string, string, string]
+  | [string, string, string, string, string];
+
 export interface NewsItemV2 {
   id: string;
   week_start: string;
   rank: number;
   tags: string[];
   title: string;
-  tldr: [string, string, string];
+  tldr: NewsTldr;
   source_name: string;
   original_url: string;
   source_published_at: string;

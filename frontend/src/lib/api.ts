@@ -238,7 +238,8 @@ function isNewsItemV2(d: unknown): d is NewsItemV2 {
     new Set(d.tags).size === d.tags.length &&
     isNonEmptyString(d.title) &&
     Array.isArray(d.tldr) &&
-    d.tldr.length === 3 &&
+    d.tldr.length >= 3 &&
+    d.tldr.length <= 5 &&
     d.tldr.every(isNonEmptyString) &&
     isNonEmptyString(d.source_name) &&
     isHttpsUrl(d.original_url)

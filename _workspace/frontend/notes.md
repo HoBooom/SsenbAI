@@ -599,7 +599,14 @@ decision-inline-editor.md 추보로 정정 확정). 값은 디자인 토큰 enum
 - 대상 브랜치: `codex/paper-trends-design-v2`.
 - `/news`를 Paper 경향의 `기간 선택 → 왼쪽 목록 → 오른쪽 sticky 열람 패널` 구조로 통일했습니다.
 - 상단은 `AI 관련 TECH 뉴스`와 한 줄 설명만 유지하고, `7월 1주`~`7월 5주` 선택 타일을 Paper 주차 컨트롤과 같은 68px·3px·hairline 문법으로 구성했습니다.
-- 왼쪽은 주차별 rank 1~10 뉴스 행, 오른쪽은 중립 태그·출처/날짜·3줄 TL;DR·읽기 안내·공식 원문 CTA입니다. 카테고리 필터·난이도·연관 레슨은 news.v2 공개 계약에서 제외했습니다.
+- 초기 통합은 왼쪽 rank 1~10 뉴스 행과 오른쪽 중립 태그·출처/날짜·3줄 TL;DR·읽기 안내·공식 원문 CTA로 구성했습니다. 카테고리 필터·난이도·연관 레슨은 news.v2 공개 계약에서 제외했습니다. 아래 후속에서 TL;DR·스크롤 UX를 갱신했습니다.
 - 홈 뉴스 3건도 news.v2의 `tags/tldr/source_name/source_published_at`으로 전환해 동일 데이터 계약을 사용합니다.
 - 로딩·오류·빈 상태와 출처/권리 안내를 같은 Paper & Ink 표면·헤어라인·타입 위계로 맞췄습니다.
 - 검증: `npx tsc --noEmit --incremental false` PASS, `npm run build` PASS, localhost:3011 `/news`·`/papers` HTTP 200. 브라우저에서 5주 선택, 주차별 10행, 행 선택 시 3개 TL;DR과 안전한 원문 링크, 기본/390px 가로 overflow 0을 확인했습니다.
+
+### 2026-08-02 후속 — 독립 목록 스크롤·3~5개 핵심 포인트
+
+- 데스크톱 왼쪽 뉴스 목록에 viewport 기준 최대 높이와 독립 `overflow-y:auto`를 적용했습니다. 목록 자체에 region label과 `tabIndex=0`을 부여해 키보드 포커스 후 스크롤할 수 있고, 상단의 `뉴스 10건 / 목록 안에서 스크롤` 안내는 목록 안에 sticky로 유지됩니다. 모바일은 기존 페이지 스크롤을 사용합니다.
+- 오른쪽 패널의 `읽기 안내` 상자를 제거하고 TL;DR 제목 옆에 현재 `핵심 포인트 n개`를 표시합니다.
+- `NewsTldr`와 API 경계 검증을 정확히 3개에서 3~5개로 확장했습니다. 최신 7월 5주 10건은 공식 출처의 기존 사실 범위 안에서 4개 포인트로 보강했고, 과거 40건의 3개 요약도 호환됩니다.
+- 검증: fixture 50건/5주, TL;DR 3개 40건+4개 10건, 각 문장 120자 이하. TypeScript와 production build PASS. localhost:3011 `/news`·`/papers` HTTP 200. 브라우저 1280×720에서 목록 `clientHeight=590`, `scrollHeight=1353`, `overflow-y=auto`, 문서 가로 overflow 0, 최신 4개/과거 3개 전환과 `읽기 안내` 0건을 확인했습니다.

@@ -245,7 +245,7 @@
       "phase": "P2",
       "area": "content-pipeline",
       "title": "Tech News MVP v2(수동 주간 발행)",
-      "user_visible_behavior": "학습자가 Paper 경향과 같은 기간 선택·목록·열람 패널에서 주차별 AI 뉴스 10건의 태그·3줄 TL;DR·공식 원문을 본다.",
+      "user_visible_behavior": "학습자가 Paper 경향과 같은 기간 선택·독립 스크롤 목록·열람 패널에서 주차별 AI 뉴스 10건의 태그·3~5개 TL;DR·공식 원문을 본다.",
       "status": "in_progress",
       "depends_on": [
         "F-DATA-001",
@@ -271,14 +271,14 @@
         },
         "frontend": {
           "status": "passing",
-          "scope": "Paper 경향의 기간 선택→목록→sticky 열람 패널 UX를 news.v2에 적용. 카테고리 필터·난이도·연관 레슨은 노출하지 않고 주차·중립 태그·3줄 TL;DR·공식 원문만 표시.",
+          "scope": "Paper 경향의 기간 선택→독립 스크롤 목록→sticky 열람 패널 UX를 news.v2에 적용. 카테고리 필터·난이도·연관 레슨은 노출하지 않고 주차·중립 태그·3~5개 TL;DR·공식 원문만 표시.",
           "verification": [
             "[x] 1. 7월 1~5주 선택과 주차별 rank 1~10 목록 전환 ✅ 2026-08-02",
-            "[x] 2. 목록 선택→3줄 TL;DR·공식 원문 패널 정합 및 외부 링크 보안 속성 ✅ 2026-08-02",
-            "[x] 3. Paper 경향 시각 문법·390px/기본 viewport 가로 overflow 없음 ✅ 2026-08-02"
+            "[x] 2. 목록 선택→3~5개 TL;DR·공식 원문 패널 정합, 읽기 안내 제거 및 외부 링크 보안 속성 ✅ 2026-08-02",
+            "[x] 3. 데스크톱 왼쪽 목록 독립 스크롤·키보드 접근, Paper 경향 시각 문법 및 가로 overflow 없음 ✅ 2026-08-02"
           ],
           "evidence": [
-            "codex/paper-trends-design-v2: npx tsc --noEmit --incremental false PASS; npm run build PASS(`/news` 3.39kB, `/papers` 7.49kB); localhost:3011 /news·/papers HTTP 200; 브라우저 주차 5개·주차별 10행·TLDR 3개·noopener noreferrer 원문·desktop/mobile overflow 0 확인; _workspace/qa/report-news-paper-trends-ui.md"
+            "codex/paper-trends-design-v2: npx tsc --noEmit --incremental false PASS; npm run build PASS(`/news` 3.54kB, `/papers` 7.49kB); news fixture 50건/5주, TLDR 3개 40건+4개 10건·각 120자 이하; localhost:3011 /news·/papers HTTP 200; 브라우저 1280x720 목록 clientHeight 590 < scrollHeight 1353, overflow-y auto·문서 overflow-x 0, 최신 4개/과거 3개·읽기 안내 0 확인; _workspace/qa/report-news-paper-trends-ui.md"
           ]
         }
       },

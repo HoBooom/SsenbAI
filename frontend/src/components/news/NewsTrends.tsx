@@ -173,7 +173,10 @@ function NewsReadingPanel({ item }: { item: NewsItemV2 | null }) {
       </p>
 
       <div className="mt-5 border-t border-hairline pt-5">
-        <div className="text-[12px] font-semibold text-ink">TL;DR</div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-[12px] font-semibold text-ink">TL;DR</div>
+          <div className="text-[12px] text-muted">핵심 포인트 {item.tldr.length}개</div>
+        </div>
         <div className="mt-3 space-y-4">
           {item.tldr.map((line, index) => (
             <section key={line} className="grid grid-cols-[24px_minmax(0,1fr)] gap-2.5">
@@ -184,13 +187,6 @@ function NewsReadingPanel({ item }: { item: NewsItemV2 | null }) {
             </section>
           ))}
         </div>
-      </div>
-
-      <div className="mt-5 border-l-2 border-strong bg-surface-muted px-4 py-3.5">
-        <div className="text-[12px] font-semibold text-ink">읽기 안내</div>
-        <p className="mt-1 text-[13.5px] leading-[1.65] text-secondary">
-          TL;DR은 공식 출처의 확인된 사실을 바탕으로 SsenbAI가 독립적으로 작성했습니다. 전체 맥락은 원문에서 확인해 주세요.
-        </p>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
@@ -247,7 +243,7 @@ export function NewsTrends({ items }: { items: NewsItemV2[] }) {
           AI 관련 TECH 뉴스
         </h1>
         <p className="mt-3 max-w-[720px] text-[16px] leading-[1.55] text-secondary">
-          주요 AI 기술·사회·GitHub 소식을 매주 10건 골라 세 줄로 정리하고 공식 원문을 연결합니다.
+          주요 AI 기술·사회·GitHub 소식을 매주 10건 골라 3~5개의 핵심 포인트로 정리하고 공식 원문을 연결합니다.
         </p>
         {groups.length > 0 && (
           <WeekControls groups={groups} activeWeek={activeGroup?.weekStart ?? ""} onSelect={selectWeek} />
@@ -275,7 +271,16 @@ export function NewsTrends({ items }: { items: NewsItemV2[] }) {
             </div>
 
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[4.5fr_5.5fr]">
-              <div className="min-w-0 overflow-hidden rounded-[8px] border border-hairline bg-canvas">
+              <div
+                role="region"
+                aria-label={`${formatWeekLabel(activeGroup.weekStart)} 뉴스 목록, 내부 스크롤`}
+                tabIndex={0}
+                className="min-w-0 overflow-hidden rounded-[8px] border border-hairline bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary lg:max-h-[calc(100dvh-128px)] lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable]"
+              >
+                <div className="sticky top-0 z-10 hidden items-center justify-between border-b border-hairline bg-canvas/95 px-[18px] py-2.5 text-[12px] text-muted backdrop-blur-sm lg:flex">
+                  <span>뉴스 {activeGroup.items.length}건</span>
+                  <span>목록 안에서 스크롤</span>
+                </div>
                 {activeGroup.items.map((item, index) => (
                   <NewsListRow
                     key={item.id}

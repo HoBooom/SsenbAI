@@ -14,12 +14,42 @@
 | `Notebook/NotebookCell/CodeCell/MarkdownCell` | backend | notebooks+cells+cell_variants에서 재조립(cells.position 순) |
 | `CellVariant{full_solution,slots,block_split,distractors?,static_output,outputs?,reveal_on_complete,hints?}` | backend·engine 공용 | slots.answer 포함(MVP 계약 — 리댁션은 후속). `outputs?`는 additive typed output(2026-07-29, `contracts/notebook-cell-outputs.md` 정본) |
 | `AppliedDoc` | backend | lessons.applied JSONB 그대로 |
-| `NewsDoc/NewsItem` | backend | news_items 직렬화 |
+| `NewsDocV2/NewsItemV2/NewsTldr` | backend | `news.v2` 주간 뉴스 직렬화(TL;DR 3~5개) |
 | `PaperTrendResponse/PaperTrendItem/PaperPrimaryPublication/PaperAlternateLink` | backend `domains/papers/schemas.py` | GET /papers v2 — 수집 provenance와 표시 출판물을 분리한 발행 snapshot |
 | `VerifyRequest{notebook_id,cell_id,framework,difficulty,placements[]}` | backend validate 요청 | notebook_id = lesson_id |
 | `BlockVerifyResponse{cell_id,difficulty,framework,correct,slot_results[],outputs[],reveal_on_complete,meta}` | engine 응답 = backend 패스스루 | `meta={deterministic:true, llm_cost_usd:0}` 고정 |
 | `SlotResult{slot_id,placed,correct}` | engine | whole-cell 모드 slot_id는 `cell#i` |
 | `CellOutputItem` = `StreamOutput\|TableOutput\|ImageOutput\|ErrorOutput` | engine | correct일 때만 비어있지 않음. 구 `VerifyOutput{type,text}`는 `StreamOutput`/`ErrorOutput`으로 흡수(구조 동형). `chart` 폐기·`image` 신설 — `contracts/notebook-cell-outputs.md` §8 정본 |
+
+## Tech 뉴스 공개 타입 (`news.v2`, F-NEWS-001)
+
+```ts
+type NewsTldr =
+  | [string, string, string]
+  | [string, string, string, string]
+  | [string, string, string, string, string];
+
+interface NewsItemV2 {
+  id: string;
+  week_start: string;
+  rank: number;
+  tags: string[];
+  title: string;
+  tldr: NewsTldr;
+  source_name: string;
+  original_url: string;
+  source_published_at: string;
+}
+
+interface NewsDocV2 {
+  schema_version: "news.v2";
+  items: NewsItemV2[];
+}
+```
+
+- `tldr`는 비어 있지 않은 자체 작성 핵심 포인트 3~5개다. 정확히 3개로 고정하지 않는다.
+- 주차당 항목은 10개이고 rank는 1~10을 중복 없이 사용한다. 응답 정렬은 `week_start DESC, rank ASC`다.
+- URL은 HTTPS 공식 원문 landing이며 본문·사진·도표는 공개 wire나 프론트 fixture에 저장하지 않는다.
 
 ## 판정 시맨틱 (engine이 포팅해야 할 정본: `frontend/src/lib/verify.ts` + `cell.ts`)
 
