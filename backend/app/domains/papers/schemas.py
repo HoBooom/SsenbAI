@@ -275,7 +275,7 @@ class PaperTrendItem(PaperCoreFields):
 
 class PaperTrendResponse(BaseModel):
     schema_version: Literal["paper-trends.v2"] = "paper-trends.v2"
-    content_status: Literal["published"] = "published"
+    content_status: ContentStatus
     period: PaperPeriod
     period_key: str
     range: PaperRange

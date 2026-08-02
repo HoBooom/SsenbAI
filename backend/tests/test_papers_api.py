@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import delete, select
 
+from app.domains.papers import service
 from app.domains.papers.content import PaperContentError, import_paper_content
 from app.domains.papers.models import (
     Paper,
@@ -122,6 +123,57 @@ async def test_unpublished_issue_is_not_visible(client, db_session, tmp_path, pa
     response = await client.get("/papers?period=week&year=2027&week=2")
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "PAPER_PERIOD_NOT_FOUND"
+
+
+async def test_review_preview_reads_week_and_month_from_database(
+    db_session, tmp_path, paper_api_seed
+):
+    await db_session.execute(delete(PaperPeriodRanking))
+    await db_session.execute(delete(PaperIssueItem))
+    await db_session.execute(delete(PaperIssue))
+    await db_session.execute(delete(PaperIngestionRecord))
+    await db_session.execute(delete(Paper))
+    await db_session.commit()
+    actor = await make_user(
+        db_session, f"paper-review-preview-{uuid4().hex}@ssenbai.dev", role="super_admin"
+    )
+    catalog = write_catalog(
+        tmp_path / "review-preview",
+        weekly=weekly_doc(status="in_review"),
+        ranking=month_ranking_doc(status="in_review"),
+    )
+    await import_paper_content(
+        db_session, catalog, actor.id, cache_invalidator=lambda: _noop()
+    )
+    await db_session.commit()
+
+    week_query = service.validate_query(
+        period="week",
+        year=2027,
+        month=None,
+        week=1,
+        ranking_version=None,
+        page=1,
+        page_size=5,
+    )
+    week = await service.get_papers(db_session, week_query, include_in_review=True)
+    assert week.content_status == "in_review"
+    assert week.period_key == "2027-W01"
+    assert len(week.items) == 5
+
+    month_query = service.validate_query(
+        period="month",
+        year=2027,
+        month=1,
+        week=None,
+        ranking_version=None,
+        page=1,
+        page_size=20,
+    )
+    month = await service.get_papers(db_session, month_query, include_in_review=True)
+    assert month.content_status == "in_review"
+    assert month.ranking_version == 1
+    assert len(month.items) == 5
 
 
 async def _noop() -> None:

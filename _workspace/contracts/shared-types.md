@@ -431,8 +431,9 @@ interface PaperTrendResponse {
 
 - `period=week`: `items.length===5`, `page===1`, `page_size===5`, `weekly_rank`가 정확히 1..5,
   `period_rank/ranking_basis/ranking_version/ranking_as_of`는 null이다.
-- 공개 Core API의 `content_status`는 항상 `published`다. 로컬 mock이 비발행 문서를 미리 볼 때는
-  원본 상태를 보존하고 UI가 검수 전 미리보기임을 명시한다.
+- 프로덕션 기본값의 공개 Core API `content_status`는 항상 `published`다. 로컬 mock 또는 명시적
+  `SSENBAI_PAPER_INCLUDE_IN_REVIEW=true` 개발 API가 비발행 문서를 미리 볼 때는 원본 상태를 보존하고
+  UI가 검수 전 미리보기임을 명시한다.
 - `period=month|year`: 모든 item의 `paper_published_at`이 `range` 안에 있고 `period_rank`는 양의 정수,
   `ranking_basis`는 null이 아니다. 정렬은 `period_rank ASC`다.
 - `title_ko`와 `tldr`는 자체 작성 한국어이며 빈 문자열을 허용하지 않는다. `tldr.length===4`이고

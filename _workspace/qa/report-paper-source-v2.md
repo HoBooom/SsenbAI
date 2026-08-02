@@ -18,7 +18,7 @@
 | DB → API | `backend/app/domains/papers/service.py:100`, `:109`, `:141`, `:156` | `PaperTrendResponse` (`schemas.py:282`) | PASS | active canonical paper만 eager-load하며 identifier, 정확히 한 primary, 모든 alternate를 v2 shape으로 직렬화한다. primary가 0개/2개 이상이면 fail-closed한다. |
 | API/mock → 프런트 guard | Core API 및 `frontend/src/content/papers.json` | `frontend/src/lib/api.ts:185`, `:202`, `:208`, `:270`, `:304`, `:425`, `:503` | PASS | timezone-aware datetime, canonical DOI/OpenAlex/arXiv, PDF 직접 경로, OpenAlex/Crossref metadata primary/evidence, publication/review/alternate/기간별 불변식을 런타임에서 검증한다. live Paper fetch는 `cache: "no-store"`다(`api.ts:918`). |
 | API item → UI | `PaperTrendItem` | `frontend/src/components/papers/PaperCard.tsx:16`, `:38`, `:88`, `:107`, `:191` | PASS | publication/review badge 고정 라벨, preprint 중복 축약, primary landing CTA, peer-reviewed arXiv alternate, 접근·라이선스 정보를 계약대로 소비한다. 공개 순위 숫자/점수는 노출하지 않는다. |
-| lifecycle → 공개 조회 | source `status/review` + DB issue/ranking status | `backend/app/domains/papers/service.py:174`, `:254` 및 로컬 mock banner | PASS | Core API는 완전한 published issue/snapshot만 반환하고, mock은 `in_review` 상태를 보존해 검수 전 미리보기로 표시한다. |
+| lifecycle → 공개·검수 조회 | source `status/review` + DB issue/ranking status | `backend/app/domains/papers/service.py`, `backend/app/core/config.py` 및 UI preview banner | PASS | 기본 Core API는 완전한 published issue/snapshot만 반환한다. 명시적 로컬 검수 플래그에서는 DB의 완전한 in_review/approved snapshot을 실제 상태로 반환하며 UI가 미리보기로 표시한다. |
 
 ## 2. 155편 source/publication 감사
 
@@ -78,7 +78,7 @@
 
 ## 6. 운영상 잔여 위험 및 발행 조건
 
-- **발행 전 상태:** 31개 주간 원본은 모두 `in_review`, `reviewed_at/published_at=null`이다. 이는 사람 100% 검수 게이트를 지킨 정상 상태지만, 실제 Core API 공개 조회에는 아직 나타나지 않는다. 사람 reviewer/publisher 승인 후 DB import·원자 발행이 별도로 필요하다.
+- **발행 전 상태:** 31개 주간 원본은 모두 `in_review`, `reviewed_at/published_at=null`이다. 이는 사람 100% 검수 게이트를 지킨 정상 상태다. 프로덕션 기본 Core API에는 나타나지 않으며, 로컬 검수 서버만 명시적 플래그로 DB 미리보기를 제공한다. 실제 공개에는 사람 reviewer/publisher 승인 후 원자 발행이 별도로 필요하다.
 - **외부 사실 시점:** 라이선스와 출판 상태는 발행 후 바뀔 수 있다. 저장된 `license_checked_at`·`metadata_checked_at`을 기준으로 정기 재검증하고, 허용 근거가 사라진 논문은 다음 발행에서 비노출 처리해야 한다.
 - **법률 경계:** 본 감사는 명시적 Creative Commons 라이선스와 링크·자체 작성 해설 정책을 확인한 제품 게이트이며 법률 자문을 대체하지 않는다. 원문 재게시나 출판사 유료 본문 복제는 계속 금지한다.
 - **DB 직접 쓰기:** DB unique index는 primary를 최대 하나로 제한하고, import/API가 정확히 하나를 강제한다. 이 경로를 우회한 수동 SQL은 primary 0개를 만들 수 있으므로 운영 쓰기는 content pipeline/import 경로로 제한해야 한다.

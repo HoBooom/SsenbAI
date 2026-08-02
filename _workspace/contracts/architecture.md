@@ -107,9 +107,10 @@ frontend /papers ◀──────── GET /papers (week|month|year) ◀�
 - **mock/API seam 컴파일**: 결정론 sync/compile 스크립트가 위 원본 전체를 검증·정렬·중복 제거해
   `frontend/src/content/papers.json` 단일 catalog를 생성한다(생성 파일 직접 편집 금지). mock의
   `getPapers(query)`는 catalog를 week/month/year로 투영해 Core API와 동일한 `PaperTrendResponse`를
-  반환하며, 백엔드 시드는 `_workspace/content/papers/` 원본을 읽는다. 로컬 mock은 사람 검수 전
-  콘텐츠도 미리 볼 수 있지만 원본 `content_status`를 응답에 보존하고 화면에 비발행 미리보기 배너를
-  표시한다. 공개 Core API의 `content_status`는 항상 `published`다.
+  반환하며, 백엔드 시드는 `_workspace/content/papers/` 원본을 읽는다. 로컬 mock과 명시적 개발 플래그
+  `SSENBAI_PAPER_INCLUDE_IN_REVIEW=true`가 켜진 Core API는 사람 검수 전 콘텐츠도 미리 볼 수 있지만
+  원본 `content_status`를 응답에 보존하고 화면에 비발행 미리보기 배너를 표시한다. 프로덕션 기본값의
+  공개 Core API `content_status`는 항상 `published`다.
 - **주간 발행 원자성**: `published` 전이 트랜잭션은 해당 이슈의 순위 1~5가 중복 없이 정확히
   5개인지 검증한다. 2026년 첫 이슈는 ISO `2026-W01`이지만 수집 창을 `2026-01-01..2026-01-04`로
   잘라 사용하고, 이후 주는 월요일~일요일 전체 창을 사용한다.

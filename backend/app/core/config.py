@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # SSENBAI_DIAG_INCLUDE_IN_REVIEW=true). 기본 False = published만(프로덕션 발행 게이트).
     diag_include_in_review: bool = False
 
+    # F-PAPER-001 로컬 검수 서버용. 기본 False에서는 공개 계약대로 published만
+    # 반환하고, True일 때만 in_review/approved 스냅샷을 동일 DB read path로 미리 본다.
+    paper_include_in_review: bool = False
+
     # OAuth2 소셜 로그인 (api-spec §1) — SSENBAI_OAUTH_{PROVIDER}_CLIENT_ID/SECRET
     oauth_google_client_id: str = ""
     oauth_google_client_secret: str = ""

@@ -121,6 +121,7 @@ PIDS+=($!)
 
 log "backend → http://localhost:$BE_PORT"
 (cd backend && SSENBAI_ENGINE_URL="http://localhost:$ENGINE_PORT" \
+  SSENBAI_PAPER_INCLUDE_IN_REVIEW=true \
   SSENBAI_CORS_ORIGINS="[\"http://localhost:$FE_PORT\"]" \
   .venv/bin/uvicorn app.main:app --port "$BE_PORT" --log-level warning) &
 PIDS+=($!)

@@ -1,7 +1,8 @@
-"""발행된 Paper 경향 스냅샷 조회.
+"""Paper 경향 스냅샷 조회.
 
 학습자 read path는 이 모듈과 PostgreSQL만 사용한다. OpenAlex/Crossref/원문 서버 호출은
-의도적으로 scripts/papers_openalex.py에 격리한다.
+의도적으로 scripts/papers_openalex.py에 격리한다. 기본 공개 경로는 published만, 명시적
+로컬 검수 플래그에서는 in_review/approved까지 같은 검증을 거쳐 반환한다.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from app.domains.papers.schemas import PaperTrendResponse
 from app.shared.errors import ApiError
 
 PaperPeriod = Literal["week", "month", "year"]
+_STATUS_ORDER = {"draft": 0, "in_review": 1, "approved": 2, "published": 3}
 
 
 @dataclass(frozen=True)
@@ -171,9 +173,36 @@ def _base_item(item: PaperIssueItem, issue: PaperIssue, paper: Paper) -> dict:
     }
 
 
-async def _get_week(db: AsyncSession, query: PaperQuery) -> PaperTrendResponse:
+def _visible_statuses(include_in_review: bool) -> tuple[str, ...]:
+    if include_in_review:
+        return ("in_review", "approved", "published")
+    return ("published",)
+
+
+def _week_updated_at(
+    issue: PaperIssue, rows: list[tuple[PaperIssueItem, Paper]]
+) -> datetime:
+    if issue.published_at is not None:
+        return issue.published_at
+    if issue.reviewed_at is not None:
+        return issue.reviewed_at
+    checked = [
+        publication.metadata_checked_at
+        for _, paper in rows
+        for publication in paper.publications
+        if publication.is_primary and publication.metadata_checked_at is not None
+    ]
+    if not checked:
+        raise ApiError(409, "PAPER_ISSUE_INCOMPLETE", "검수 중 Paper 이슈의 갱신 시각이 없습니다.")
+    return max(checked)
+
+
+async def _get_week(
+    db: AsyncSession, query: PaperQuery, *, include_in_review: bool
+) -> PaperTrendResponse:
     issue_stmt = select(PaperIssue).where(
-        PaperIssue.status == "published", PaperIssue.deleted_at.is_(None)
+        PaperIssue.status.in_(_visible_statuses(include_in_review)),
+        PaperIssue.deleted_at.is_(None),
     )
     if query.year is None:
         issue_stmt = issue_stmt.order_by(PaperIssue.window_start.desc()).limit(1)
@@ -183,7 +212,7 @@ async def _get_week(db: AsyncSession, query: PaperQuery) -> PaperTrendResponse:
         )
     issue = await db.scalar(issue_stmt)
     if issue is None:
-        raise ApiError(404, "PAPER_PERIOD_NOT_FOUND", "발행된 주간 Paper 이슈가 없습니다.")
+        raise ApiError(404, "PAPER_PERIOD_NOT_FOUND", "조회 가능한 주간 Paper 이슈가 없습니다.")
 
     rows = (
         await db.execute(
@@ -214,7 +243,7 @@ async def _get_week(db: AsyncSession, query: PaperQuery) -> PaperTrendResponse:
     return PaperTrendResponse.model_validate(
         {
             "schema_version": "paper-trends.v2",
-            "content_status": "published",
+            "content_status": issue.status,
             "period": "week",
             "period_key": issue.issue_key,
             "range": {"start": issue.window_start, "end": issue.window_end},
@@ -224,7 +253,7 @@ async def _get_week(db: AsyncSession, query: PaperQuery) -> PaperTrendResponse:
             "total": 5,
             "page": 1,
             "page_size": 5,
-            "updated_at": issue.published_at,
+            "updated_at": _week_updated_at(issue, rows),
         }
     )
 
@@ -243,25 +272,27 @@ def _period_range(query: PaperQuery) -> tuple[date, date, str]:
 
 
 @dataclass(frozen=True)
-class PublishedPeriodSnapshot:
+class PeriodSnapshot:
     version: int
     period_end: date
     ranking_as_of: date
-    published_at: datetime
+    status: str
+    updated_at: datetime
     rows: tuple[tuple[PaperPeriodRanking, PaperIssueItem, PaperIssue, Paper], ...]
 
 
-async def _complete_published_snapshot(
+async def _complete_period_snapshot(
     db: AsyncSession,
     *,
     period: str,
     period_start: date,
     expected_end: date,
     version: int,
-) -> PublishedPeriodSnapshot | None:
-    """버전 전체가 원자 발행된 완전한 스냅샷일 때만 반환한다.
+    include_in_review: bool,
+) -> PeriodSnapshot | None:
+    """버전 전체가 같은 상태인 완전한 스냅샷일 때만 반환한다.
 
-    status 필터를 SQL에 먼저 걸지 않는 것이 핵심이다. 일부 row만 published인 묶음은
+    status 필터를 SQL에 먼저 걸지 않는 것이 핵심이다. 일부 row만 다른 상태인 묶음은
     전체 rows를 본 뒤 거부하며, rank/metadata/대상 집합을 검증한 후에만 pagination한다.
     """
     rows = tuple(
@@ -307,18 +338,33 @@ async def _complete_published_snapshot(
         iter(group_metadata)
     )
     if (
-        status != "published"
-        or published_at is None
+        status not in _visible_statuses(include_in_review)
         or period_end != expected_end
         or policy_version not in {"paper-rank.v1", "paper-rank.v2"}
-        or ranking_as_of > published_at.date()
     ):
         return None
-    if any(
-        ranking.reviewed_by is None
-        or issue.status != "published"
-        or issue.deleted_at is not None
-        or issue.published_at is None
+    updated_at = published_at or max(
+        ranking.citation_checked_at for ranking, _, _, _ in rows
+    )
+    if ranking_as_of > updated_at.date():
+        return None
+
+    if status == "published":
+        if published_at is None or any(
+            ranking.reviewed_by is None
+            or issue.status != "published"
+            or issue.deleted_at is not None
+            or issue.published_at is None
+            for ranking, _, issue, _ in rows
+        ):
+            return None
+    elif any(
+        issue.deleted_at is not None
+        or _STATUS_ORDER.get(issue.status, -1) < _STATUS_ORDER[status]
+        or (
+            status == "approved"
+            and (ranking.reviewed_by is None or issue.reviewed_at is None)
+        )
         for ranking, _, issue, _ in rows
     ):
         return None
@@ -333,43 +379,62 @@ async def _complete_published_snapshot(
         paper.first_public_at is None
         or not period_start <= paper.first_public_at <= period_end
         or paper.first_public_at > ranking_as_of
-        or issue.published_at > published_at
+        or (
+            status == "published"
+            and published_at is not None
+            and issue.published_at is not None
+            and issue.published_at > published_at
+        )
         for _, _, issue, paper in rows
     ):
         return None
 
+    eligible_statuses = tuple(
+        candidate
+        for candidate in _visible_statuses(include_in_review)
+        if _STATUS_ORDER[candidate] >= _STATUS_ORDER[status]
+    )
+    expected_filters = [
+        PaperIssue.status.in_(eligible_statuses),
+        PaperIssue.deleted_at.is_(None),
+        Paper.identity_status == "active",
+        Paper.first_public_at.is_not(None),
+        Paper.first_public_at >= period_start,
+        Paper.first_public_at <= period_end,
+        Paper.first_public_at <= ranking_as_of,
+    ]
+    if status == "published":
+        expected_filters.extend(
+            [
+                PaperIssue.published_at.is_not(None),
+                PaperIssue.published_at <= published_at,
+            ]
+        )
     expected_item_ids = set(
         (
             await db.scalars(
                 select(PaperIssueItem.id)
                 .join(PaperIssue, PaperIssue.id == PaperIssueItem.issue_id)
                 .join(Paper, Paper.id == PaperIssueItem.paper_id)
-                .where(
-                    PaperIssue.status == "published",
-                    PaperIssue.deleted_at.is_(None),
-                    PaperIssue.published_at.is_not(None),
-                    PaperIssue.published_at <= published_at,
-                    Paper.identity_status == "active",
-                    Paper.first_public_at.is_not(None),
-                    Paper.first_public_at >= period_start,
-                    Paper.first_public_at <= period_end,
-                    Paper.first_public_at <= ranking_as_of,
-                )
+                .where(*expected_filters)
             )
         ).all()
     )
     if actual_item_ids != expected_item_ids:
         return None
-    return PublishedPeriodSnapshot(
+    return PeriodSnapshot(
         version=version,
         period_end=period_end,
         ranking_as_of=ranking_as_of,
-        published_at=published_at,
+        status=status,
+        updated_at=updated_at,
         rows=rows,
     )
 
 
-async def _get_period(db: AsyncSession, query: PaperQuery) -> PaperTrendResponse:
+async def _get_period(
+    db: AsyncSession, query: PaperQuery, *, include_in_review: bool
+) -> PaperTrendResponse:
     period_start, expected_end, period_key = _period_range(query)
     if query.ranking_version is None:
         versions = list(
@@ -390,17 +455,18 @@ async def _get_period(db: AsyncSession, query: PaperQuery) -> PaperTrendResponse
 
     snapshot = None
     for version in versions:
-        snapshot = await _complete_published_snapshot(
+        snapshot = await _complete_period_snapshot(
             db,
             period=query.period,
             period_start=period_start,
             expected_end=expected_end,
             version=version,
+            include_in_review=include_in_review,
         )
         if snapshot is not None:
             break
     if snapshot is None:
-        raise ApiError(404, "PAPER_PERIOD_NOT_FOUND", "발행된 완전한 Paper 순위 스냅샷이 없습니다.")
+        raise ApiError(404, "PAPER_PERIOD_NOT_FOUND", "조회 가능한 완전한 Paper 순위 스냅샷이 없습니다.")
 
     total = len(snapshot.rows)
     page_start = (query.page - 1) * query.page_size
@@ -431,7 +497,7 @@ async def _get_period(db: AsyncSession, query: PaperQuery) -> PaperTrendResponse
     return PaperTrendResponse.model_validate(
         {
             "schema_version": "paper-trends.v2",
-            "content_status": "published",
+            "content_status": snapshot.status,
             "period": query.period,
             "period_key": period_key,
             "range": {"start": period_start, "end": snapshot.period_end},
@@ -441,10 +507,17 @@ async def _get_period(db: AsyncSession, query: PaperQuery) -> PaperTrendResponse
             "total": total,
             "page": query.page,
             "page_size": query.page_size,
-            "updated_at": snapshot.published_at,
+            "updated_at": snapshot.updated_at,
         }
     )
 
 
-async def get_papers(db: AsyncSession, query: PaperQuery) -> PaperTrendResponse:
-    return await _get_week(db, query) if query.period == "week" else await _get_period(db, query)
+async def get_papers(
+    db: AsyncSession,
+    query: PaperQuery,
+    *,
+    include_in_review: bool = False,
+) -> PaperTrendResponse:
+    if query.period == "week":
+        return await _get_week(db, query, include_in_review=include_in_review)
+    return await _get_period(db, query, include_in_review=include_in_review)

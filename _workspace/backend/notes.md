@@ -312,6 +312,14 @@ env: `SSENBAI_OAUTH_{GOOGLE|GITHUB|KAKAO|NAVER}_CLIENT_ID/_CLIENT_SECRET`, `SSEN
 - 실제 `_workspace/content` loader: **paper issues 31**, ranking snapshots **8**(월 7 + 연 1), ranking items 합계 **310** 정상 검증.
 - 격리 DB 전체 backend pytest: **192 passed**(기존 회귀 없음; JWT 개발 키 길이 경고만 존재).
 
+### 로컬 검수 API (2026-08-03)
+
+- 프로덕션 기본값은 기존처럼 `published`만 노출한다.
+- `SSENBAI_PAPER_INCLUDE_IN_REVIEW=true`일 때만 주간·월간·연간의 완전한 `in_review`/`approved`
+  DB 스냅샷을 반환하며, 응답 `content_status`와 UI 검수 배너에 실제 상태를 보존한다.
+- `init.sh`는 로컬 검수를 위해 이 플래그를 백엔드 프로세스에만 주입한다. 발행 상태 변경이나
+  frontend fixture 폴백은 하지 않는다.
+
 ## F-PAPER-001 후속 — 한글 제목·구조화 TLDR 계약 (2026-08-02)
 
 - `paper-trends.v1`에 원제 `title`을 보존하면서 자체 한국어 `title_ko`를 필수로 추가했습니다.

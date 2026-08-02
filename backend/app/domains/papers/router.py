@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Response
 
+from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.domains.papers import service
 from app.domains.papers.schemas import PaperTrendResponse
@@ -32,4 +33,8 @@ async def get_papers(
     )
     # 실제 CDN/Next purge provider가 연결되기 전에는 발행 직후 stale 응답을 허용하지 않는다.
     response.headers["Cache-Control"] = "no-store"
-    return await service.get_papers(db, query)
+    return await service.get_papers(
+        db,
+        query,
+        include_in_review=get_settings().paper_include_in_review,
+    )

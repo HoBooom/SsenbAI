@@ -376,6 +376,11 @@ rank 1~10을 정확히 한 번씩 포함한다. `original_url`은 HTTPS 공식 �
 
 `GET /papers` — 비인증 공개 읽기. 과제 분석용 `POST /analysis/competition`(F-RAG-001)과 별도다.
 
+프로덕션 기본값은 `published`만 반환한다. 로컬 검수 서버는
+`SSENBAI_PAPER_INCLUDE_IN_REVIEW=true`를 명시한 경우에만 DB의 완전한 `in_review`·`approved`
+스냅샷도 반환하며, 이때 `content_status`에 실제 상태를 보존한다. 이 플래그는 발행 상태를
+변경하지 않고 외부 메타데이터나 fixture로 우회하지도 않는다.
+
 ### 9.1 쿼리
 
 | `period` | 필수 기간 파라미터 | 정렬·페이지 규칙 |
