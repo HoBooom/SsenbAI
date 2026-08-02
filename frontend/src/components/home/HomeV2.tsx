@@ -7,7 +7,7 @@
  * 컨테이너는 전역 통일(1200px, 2026-07-12 결정). 마케팅 CTA=코랄, 인앱=앱블루.
  */
 import Link from "next/link";
-import type { NewsCategory, NewsItem } from "@/lib/types";
+import type { NewsItemV2 } from "@/lib/types";
 
 function SecEyebrow({ children }: { children: React.ReactNode }) {
   return (
@@ -569,19 +569,15 @@ function Problems() {
 }
 
 /* ═══════════ 뉴스 (실데이터 상위 3건) ═══════════ */
-const NEWS_CATS: Record<NewsCategory, { label: string; cls: string }> = {
-  research: { label: "연구", cls: "bg-tag-purple-bg text-tag-purple-text" },
-  industry: { label: "산업", cls: "bg-tag-blue-bg text-tag-blue-text" },
-  oss: { label: "오픈소스", cls: "bg-tag-green-bg text-tag-green-text" },
-  policy: { label: "정책", cls: "bg-tag-gray-bg text-tag-gray-text" },
-};
-const NEWS_LEVELS: Record<string, string> = {
-  입문: "bg-tag-green-bg text-tag-green-text",
-  중급: "bg-tag-yellow-bg text-tag-yellow-text",
-  심화: "bg-tag-red-bg text-tag-red-text",
-};
+function newsDate(value: string): string {
+  return new Intl.DateTimeFormat("ko-KR", {
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T00:00:00Z`));
+}
 
-function NewsSection({ items }: { items: NewsItem[] }) {
+function NewsSection({ items }: { items: NewsItemV2[] }) {
   if (items.length === 0) return null;
   return (
     <div className="mx-auto max-w-[1200px] px-6 pb-24">
@@ -599,32 +595,28 @@ function NewsSection({ items }: { items: NewsItem[] }) {
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {items.map((n) => {
-          const cat = NEWS_CATS[n.category] ?? NEWS_CATS.policy;
-          const levelCls = NEWS_LEVELS[n.level] ?? "bg-tag-gray-bg text-tag-gray-text";
           return (
             <Link
               key={n.id}
               href="/news"
               className="block rounded-[8px] border border-hairline bg-canvas p-6 text-ink transition-shadow hover:shadow-card"
             >
-              <div className="mb-3.5 flex gap-1.5">
-                <span
-                  className={`inline-block rounded-[3px] px-1.5 py-0.5 text-[12px] font-medium leading-[1.2] ${cat.cls}`}
-                >
-                  {cat.label}
-                </span>
-                <span
-                  className={`inline-block rounded-[3px] px-1.5 py-0.5 text-[12px] font-medium leading-[1.2] ${levelCls}`}
-                >
-                  {n.level}
-                </span>
+              <div className="mb-3.5 flex flex-wrap gap-1.5">
+                {n.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-block rounded-[3px] bg-tag-gray-bg px-1.5 py-0.5 text-[12px] font-medium leading-[1.2] text-tag-gray-text"
+                  >
+                    {tag}
+                  </span>
+                ))}
               </div>
               <h3 className="m-0 mb-2 text-[17px] font-semibold leading-[1.4] text-ink">
                 {n.title}
               </h3>
-              <p className="m-0 mb-3.5 text-[14px] leading-[1.5] text-secondary">{n.summary}</p>
+              <p className="m-0 mb-3.5 text-[14px] leading-[1.5] text-secondary">{n.tldr[0]}</p>
               <p className="m-0 text-[13px] text-muted">
-                {n.source} · {n.date}
+                {n.source_name} · {newsDate(n.source_published_at)}
               </p>
             </Link>
           );
@@ -660,7 +652,7 @@ function CtaBand() {
   );
 }
 
-export function HomeV2({ news }: { news: NewsItem[] }) {
+export function HomeV2({ news }: { news: NewsItemV2[] }) {
   return (
     <div className="overflow-x-hidden bg-canvas">
       <Hero />

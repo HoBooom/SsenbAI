@@ -593,3 +593,13 @@ decision-inline-editor.md 추보로 정정 확정). 값은 디자인 토큰 enum
 - `월간 순위/연간 순위`는 `월간 모아보기/연간 모아보기`로 바꿔 편향 없는 기간 탐색 의미를 드러냅니다.
 - 검증: Next.js 15.5.19 production build PASS, fixture 75응답 compile/check PASS, localhost week/month 200,
   한글·원제 동시 노출과 4단 TLDR·캘린더 문구 확인, 공개 순위·점수 문구 0건.
+
+## 2026-08-02 — Tech 뉴스 × Paper 경향 UI 통합
+
+- 대상 브랜치: `codex/paper-trends-design-v2`.
+- `/news`를 Paper 경향의 `기간 선택 → 왼쪽 목록 → 오른쪽 sticky 열람 패널` 구조로 통일했습니다.
+- 상단은 `AI 관련 TECH 뉴스`와 한 줄 설명만 유지하고, `7월 1주`~`7월 5주` 선택 타일을 Paper 주차 컨트롤과 같은 68px·3px·hairline 문법으로 구성했습니다.
+- 왼쪽은 주차별 rank 1~10 뉴스 행, 오른쪽은 중립 태그·출처/날짜·3줄 TL;DR·읽기 안내·공식 원문 CTA입니다. 카테고리 필터·난이도·연관 레슨은 news.v2 공개 계약에서 제외했습니다.
+- 홈 뉴스 3건도 news.v2의 `tags/tldr/source_name/source_published_at`으로 전환해 동일 데이터 계약을 사용합니다.
+- 로딩·오류·빈 상태와 출처/권리 안내를 같은 Paper & Ink 표면·헤어라인·타입 위계로 맞췄습니다.
+- 검증: `npx tsc --noEmit --incremental false` PASS, `npm run build` PASS, localhost:3011 `/news`·`/papers` HTTP 200. 브라우저에서 5주 선택, 주차별 10행, 행 선택 시 3개 TL;DR과 안전한 원문 링크, 기본/390px 가로 overflow 0을 확인했습니다.

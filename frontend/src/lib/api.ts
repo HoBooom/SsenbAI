@@ -35,7 +35,8 @@ import type {
   DiagnosticItemType,
   FunnelEventType,
   Lesson,
-  NewsDoc,
+  NewsDocV2,
+  NewsItemV2,
   Notebook,
   NotebookEditResponse,
   PaperAlternateLink,
@@ -172,6 +173,11 @@ function isObj(d: unknown): d is Record<string, unknown> {
   return typeof d === "object" && d !== null;
 }
 
+function hasExactKeys(d: Record<string, unknown>, keys: readonly string[]): boolean {
+  const actual = Object.keys(d);
+  return actual.length === keys.length && keys.every((key) => Object.hasOwn(d, key));
+}
+
 function isNonEmptyString(d: unknown): d is string {
   return typeof d === "string" && d.trim().length > 0;
 }
@@ -197,6 +203,84 @@ function isHttpsUrl(d: unknown): d is string {
   } catch {
     return false;
   }
+}
+
+const NEWS_ITEM_KEYS = [
+  "id",
+  "week_start",
+  "rank",
+  "tags",
+  "title",
+  "tldr",
+  "source_name",
+  "original_url",
+  "source_published_at",
+] as const;
+
+function isNewsItemV2(d: unknown): d is NewsItemV2 {
+  if (!isObj(d) || !hasExactKeys(d, NEWS_ITEM_KEYS)) return false;
+  if (!isIsoDate(d.week_start) || !isIsoDate(d.source_published_at)) return false;
+
+  const weekStart = Date.parse(`${d.week_start}T00:00:00Z`);
+  const publishedAt = Date.parse(`${d.source_published_at}T00:00:00Z`);
+  if (new Date(weekStart).getUTCDay() !== 1) return false;
+  if (publishedAt < weekStart || publishedAt > weekStart + 6 * 86_400_000) return false;
+
+  return (
+    isNonEmptyString(d.id) &&
+    Number.isInteger(d.rank) &&
+    Number(d.rank) >= 1 &&
+    Number(d.rank) <= 10 &&
+    Array.isArray(d.tags) &&
+    d.tags.length >= 1 &&
+    d.tags.length <= 4 &&
+    d.tags.every(isNonEmptyString) &&
+    new Set(d.tags).size === d.tags.length &&
+    isNonEmptyString(d.title) &&
+    Array.isArray(d.tldr) &&
+    d.tldr.length === 3 &&
+    d.tldr.every(isNonEmptyString) &&
+    isNonEmptyString(d.source_name) &&
+    isHttpsUrl(d.original_url)
+  );
+}
+
+function isNewsDocV2(d: unknown): d is NewsDocV2 {
+  return (
+    isObj(d) &&
+    hasExactKeys(d, ["schema_version", "items"]) &&
+    d.schema_version === "news.v2" &&
+    Array.isArray(d.items) &&
+    d.items.every(isNewsItemV2)
+  );
+}
+
+function assertCompleteNewsWeeks(doc: NewsDocV2, source: string): NewsDocV2 {
+  const ids = new Set<string>();
+  const urls = new Set<string>();
+  const weeks = new Map<string, NewsItemV2[]>();
+
+  for (const item of doc.items) {
+    if (ids.has(item.id)) throw new Error(`${source}: duplicate news id ${item.id}`);
+    if (urls.has(item.original_url)) throw new Error(`${source}: duplicate news URL ${item.original_url}`);
+    ids.add(item.id);
+    urls.add(item.original_url);
+    const week = weeks.get(item.week_start) ?? [];
+    week.push(item);
+    weeks.set(item.week_start, week);
+  }
+
+  for (const [weekStart, items] of weeks) {
+    const ranks = new Set(items.map((item) => item.rank));
+    if (items.length !== 10 || ranks.size !== 10) {
+      throw new Error(`${source}: ${weekStart} must contain exactly ten unique ranks`);
+    }
+    for (let rank = 1; rank <= 10; rank += 1) {
+      if (!ranks.has(rank)) throw new Error(`${source}: ${weekStart} is missing rank ${rank}`);
+    }
+  }
+
+  return doc;
 }
 
 function isHttpsLandingUrl(d: unknown): d is string {
@@ -849,18 +933,19 @@ export async function getCurriculum(): Promise<Curriculum> {
   return curriculumJson as unknown as Curriculum;
 }
 
-/** GET /news — AI news feed (marketing/reference). */
-export async function getNews(): Promise<NewsDoc> {
+/** GET /news — published manual weekly feed (news.v2). */
+export async function getNews(): Promise<NewsDocV2> {
   if (IS_API) {
-    const doc = await getDoc<NewsDoc>(
+    const doc = await getDoc<NewsDocV2>(
       "/news",
-      "news",
-      (d) => isObj(d) && Array.isArray(d.items)
+      "news.v2",
+      isNewsDocV2
     );
     if (!doc) throw new Error("GET /news returned 404");
-    return doc;
+    return assertCompleteNewsWeeks(doc, "GET /news");
   }
-  return newsJson as unknown as NewsDoc;
+  if (!isNewsDocV2(newsJson)) throw new Error("frontend news fixture: invalid news.v2 shape");
+  return assertCompleteNewsWeeks(newsJson, "frontend news fixture");
 }
 
 function paperQueryError(message: string): never {

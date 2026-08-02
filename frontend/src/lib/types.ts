@@ -492,7 +492,26 @@ export interface AppliedDoc {
   architecture: Architecture;
 }
 
-/* ---------- news.json (marketing / AI news feed) ---------- */
+/* ---------- news.v2 (F-NEWS-001, public weekly feed) ---------- */
+
+export interface NewsItemV2 {
+  id: string;
+  week_start: string;
+  rank: number;
+  tags: string[];
+  title: string;
+  tldr: [string, string, string];
+  source_name: string;
+  original_url: string;
+  source_published_at: string;
+}
+
+export interface NewsDocV2 {
+  schema_version: "news.v2";
+  items: NewsItemV2[];
+}
+
+/* ---------- legacy news.v1 types ---------- */
 
 export type NewsCategory = "research" | "industry" | "policy" | "oss";
 
