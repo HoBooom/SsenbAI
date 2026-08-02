@@ -40,7 +40,9 @@ def fixed_render(draw, state, *, w=7.2, h=3.7, label="", uid="s"):
     svg = mplsvg._clean(buf.getvalue(), uid)
     if label:
         svg = svg.replace("<svg ", f'<svg role="img" aria-label="{html.escape(label)}" ', 1)
-    return svg
+    # Matplotlib emits spaces at the end of multiline path commands.  Keep the
+    # generated artifact diff-clean without changing any SVG geometry.
+    return "\n".join(line.rstrip() for line in svg.splitlines())
 
 
 mplsvg.render = fixed_render
@@ -273,24 +275,54 @@ def build_low_rank_recon():
     mats={"original":A,"rank-1":U[:,:1]@np.diag(S[:1])@Vt[:1],"rank-3":U[:,:3]@np.diag(S[:3])@Vt[:3]}
     errs={k:float(np.linalg.norm(A-v)/np.linalg.norm(A)) for k,v in mats.items() if k!="original"}
     def draw(ax,state):
-        M=mats[state];im=ax.imshow(M,vmin=lo,vmax=hi,cmap=mplsvg.matplotlib.colors.LinearSegmentedColormap.from_list("b",[P.PAPER,P.PRIMARY_SOFT,P.PRIMARY]))
-        ax.set_xticks([]);ax.set_yticks([])
-        if state=="original":label="1296개"
+        # `imshow` embeds a tiny PNG in the SVG.  Enlarging that raster made
+        # the full-rank state look like a broken thumbnail.  Contour polygons
+        # keep the exact same 36x36 fixture and colour range, but remain crisp
+        # at every lesson-pane width.
+        M=mats[state]
+        levels=np.linspace(lo,hi,6)
+        ax.contourf(np.arange(36),np.arange(36),M,levels=levels,
+                    colors=[P.PAPER,P.CREAM,P.PRIMARY_SOFT,P.PRIMARY,P.PRIMARY_DEEP],
+                    antialiased=True)
+        ax.contour(np.arange(36),np.arange(36),M,levels=levels[1:-1],
+                   colors=P.FAINT,linewidths=.65)
+        for t in (5.5,11.5,17.5,23.5,29.5):
+            ax.axvline(t,color=P.HAIRLINE,lw=.55)
+            ax.axhline(t,color=P.HAIRLINE,lw=.55)
+        ax.set(xlim=(-.5,35.5),ylim=(35.5,-.5))
+        ax.set_aspect("equal",adjustable="box")
+        ax.set_xticks([0,11,23,35],labels=["1","12","24","36"])
+        ax.set_yticks([0,11,23,35],labels=["1","12","24","36"])
+        ax.tick_params(colors=P.MUTED,labelsize=12,length=0,pad=4)
+        badge={"original":"36×36 원본 행렬 · full rank",
+               "rank-1":"상위 특이값 1개 · rank 1",
+               "rank-3":"상위 특이값 3개 · rank 3"}[state]
+        ax.text(.03,.96,badge,transform=ax.transAxes,ha="left",va="top",
+                color=P.INK,fontsize=13,fontweight="bold",
+                bbox=dict(boxstyle="square,pad=.32",facecolor=P.PAPER,
+                          edgecolor=P.FAINT,linewidth=1))
+        ax.text(.5,1.025,"낮은 값  ←  같은 색 범위  →  높은 값",
+                transform=ax.transAxes,ha="center",va="bottom",
+                color=P.MUTED,fontsize=12,fontweight="bold")
+        if state=="original":label="1,296개 · 모든 행렬값"
         elif state=="rank-1":label=f"73개 · 상대 오차 {errs[state]*100:.0f}%"
         else:label=f"219개 · 상대 오차 {errs[state]*100:.0f}%"
-        ax.text(.5,-.08,label,transform=ax.transAxes,ha="center",color=P.ACCENT,fontweight="bold")
+        ax.text(.5,-.09,label,transform=ax.transAxes,ha="center",va="top",
+                color=P.ACCENT,fontsize=13,fontweight="bold")
         for s in ax.spines.values():s.set_color(P.FAINT)
     mathd=numeric({"m":36,"n":36,"k1":1,"k3":3,"e1":errs["rank-1"],"e3":errs["rank-3"]},[
       claim("s1","rank-1 저장량","VIZMATH.store(m,n,k1)","k1*(m+n)+k1",73,"73개"),
       claim("s3","rank-3 저장량","VIZMATH.store(m,n,k3)","k3*(m+n)+k3",219,"219개"),
       claim("e1","rank-1 상대오차","VIZMATH.val(e1)","e1",errs["rank-1"],False),
       claim("e3","rank-3 상대오차","VIZMATH.val(e3)","e3",errs["rank-3"],False)])
-    write2d_mpl(str(OUT/"low-rank-reconstruction-states.html"),title="저랭크 복원",purpose="동일 색척도에서 k별 오차와 정확 저장량 비교",h1="k를 늘리면 오차와 저장량이 함께 바뀝니다",
+    out=OUT/"low-rank-reconstruction-states.html"
+    write2d_mpl(str(out),title="저랭크 복원",purpose="동일 색척도에서 k별 오차와 정확 저장량 비교",h1="k를 늘리면 오차와 저장량이 함께 바뀝니다",
       states=[("original",L("원본 (전체 rank)","Original"),"36x36 원본 행렬",draw),
               ("rank-1",L("rank-1 근사","Rank-1 approximation"),"rank-1 복원 오차 37퍼센트 저장 73개",draw),
               ("rank-3",L("rank-3 근사","Rank-3 approximation"),"rank-3 복원 오차 6퍼센트 저장 219개",draw)],
       note="세 상태는 같은 값 범위와 색척도를 씁니다. 저장량은 Σ의 k개까지 포함한 k(m+n)+k입니다.",
-      math=mathd,math_js=MATH_JS,seed="default_rng(0)",w=6.1,h=4.0)
+      math=mathd,math_js=MATH_JS,seed="default_rng(0)",w=4.4,h=4.0)
+    inject_low_rank_recon_mobile(out)
 
 
 def svg_text(x,y,text,*,en="",cls="",anchor="middle"):
@@ -330,6 +362,75 @@ def direct(viz_id,title,purpose,h1,states,note,mathd):
 <script type="application/json" id="viz-math">{json.dumps(mathd,ensure_ascii=False)}</script><script id="viz-math-js">{MATH_JS}
 if(typeof module!=="undefined")module.exports=VIZMATH;</script>{script}</body></html>\n"""
     (OUT/f"{viz_id}.html").write_text(doc)
+
+
+def inject_low_rank_recon_mobile(path):
+    """Add state-specific, non-scaled mobile metrics below the heatmap."""
+    doc=path.read_text()
+    panels={
+      "original":'''<div class="recon-mobile-readout" data-en="Original matrix metrics">
+<div class="recon-formula"><math aria-label="원본 행렬 A"><mi>A</mi><mo>∈</mo><msup><mi>R</mi><mrow><mn>36</mn><mo>×</mo><mn>36</mn></mrow></msup></math><span>공통 색척도</span></div>
+<div class="recon-metrics"><div><small>저장량</small><strong>1,296개</strong></div><div><small>기준</small><strong>전체 rank</strong></div></div></div>''',
+      "rank-1":'''<div class="recon-mobile-readout" data-en="Rank one reconstruction metrics">
+<div class="recon-formula"><math aria-label="랭크 1 근사"><msub><mi>A</mi><mn>1</mn></msub><mo>=</mo><msub><mi>U</mi><mn>1</mn></msub><msub><mi>Σ</mi><mn>1</mn></msub><msubsup><mi>V</mi><mn>1</mn><mi>T</mi></msubsup></math><span>공통 색척도</span></div>
+<div class="recon-metrics"><div><small>상대 오차</small><strong>37%</strong></div><div><small>저장량</small><strong>73개</strong></div></div></div>''',
+      "rank-3":'''<div class="recon-mobile-readout" data-en="Rank three reconstruction metrics">
+<div class="recon-formula"><math aria-label="랭크 3 근사"><msub><mi>A</mi><mn>3</mn></msub><mo>=</mo><msub><mi>U</mi><mn>3</mn></msub><msub><mi>Σ</mi><mn>3</mn></msub><msubsup><mi>V</mi><mn>3</mn><mi>T</mi></msubsup></math><span>공통 색척도</span></div>
+<div class="recon-metrics"><div><small>상대 오차</small><strong>6%</strong></div><div><small>저장량</small><strong>219개</strong></div></div></div>''',
+    }
+    for sid,panel in panels.items():
+      pat=rf'(<div class="frame(?: on)?" data-s="{re.escape(sid)}"><svg.*?</svg>)(</div>)'
+      doc,count=re.subn(pat,lambda m:m.group(1)+panel+m.group(2),doc,count=1,flags=re.S)
+      assert count==1,f"mobile readout injection failed: {sid}"
+    css='''
+.recon-mobile-readout{display:none}
+@media(max-width:480px){
+  .recon-mobile-readout{display:grid;gap:8px;margin-top:7px}
+  .recon-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--viz-faint);background:var(--viz-cream);padding:8px;border-radius:3px;font-size:17px;font-weight:800}
+  .recon-formula span{color:var(--viz-muted);font-size:11px;white-space:nowrap}
+  .recon-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .recon-metrics>div{display:grid;gap:2px;border:2px solid var(--viz-primary);background:var(--viz-primary-soft);padding:8px;border-radius:3px;text-align:center}
+  .recon-metrics small{color:var(--viz-muted);font-size:11px;font-weight:700}.recon-metrics strong{color:var(--viz-primary);font-size:18px;font-variant-numeric:tabular-nums}
+}
+'''
+    doc=doc.replace('</style>',css+'</style>',1)
+    path.write_text(doc)
+
+
+def inject_low_rank_storage_mobile(path):
+    """Replace the scaled horizontal board with readable stacked cards on phones."""
+    doc=path.read_text()
+    panel='''<div class="storage-mobile" role="img" aria-label="m과 n은 1000이고 k는 50일 때 원본 백만 개와 저랭크 100050개를 비교">
+<div class="storage-fixture"><span data-en="matrix dimensions">m = n = 1000</span><span data-en="chosen rank">k = 50</span></div>
+<div class="storage-card original-card"><div class="shape original-shape" aria-hidden="true"></div><div><small data-en="original matrix">원본 행렬</small><math aria-label="원본 행렬 A"><mi>A</mi><mo>∈</mo><msup><mi>R</mi><mrow><mn>1000</mn><mo>×</mo><mn>1000</mn></mrow></msup></math><strong>1,000,000개</strong></div></div>
+<div class="storage-arrow" aria-hidden="true">↓</div><div class="storage-label" data-en="store three thin factors">얇은 인자 세 개를 저장</div>
+<div class="factor-list">
+  <div class="storage-card"><div class="shape tall-shape" aria-hidden="true"></div><div><math aria-label="U k"><msub><mi>U</mi><mi>k</mi></msub></math><small>1000 × 50</small><strong>50,000개</strong></div></div>
+  <div class="storage-card"><div class="shape sigma-shape" aria-hidden="true"></div><div><math aria-label="Sigma k"><msub><mi>Σ</mi><mi>k</mi></msub></math><small data-en="diagonal entries">대각 50개</small><strong>50개</strong></div></div>
+  <div class="storage-card"><div class="shape wide-shape" aria-hidden="true"></div><div><math aria-label="V k transpose"><msubsup><mi>V</mi><mi>k</mi><mi>T</mi></msubsup></math><small>50 × 1000</small><strong>50,000개</strong></div></div>
+</div>
+<div class="storage-sum"><small>50,000 + 50 + 50,000</small><strong>= 100,050개</strong></div>
+<div class="storage-formula"><span data-en="exact formula">정확식</span><math aria-label="정확 저장량 k 곱하기 m 더하기 n 더하기 k"><mi>k</mi><mo>(</mo><mi>m</mi><mo>+</mo><mi>n</mi><mo>)</mo><mo>+</mo><mi>k</mi></math></div>
+</div>'''
+    needle='</svg></div></div><p class="note">'
+    assert needle in doc,"storage mobile insertion anchor lost"
+    doc=doc.replace(needle,'</svg>'+panel+'</div></div><p class="note">',1)
+    css='''
+.storage-mobile{display:none}
+@media(max-width:480px){
+  .stage>.frame>svg{display:none}.storage-mobile{display:grid;gap:8px}
+  .storage-fixture{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--viz-faint);background:var(--viz-cream);padding:8px;border-radius:3px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+  .storage-card{display:grid;grid-template-columns:82px minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--viz-faint);background:var(--viz-paper);padding:9px;border-radius:3px}
+  .storage-card>div:last-child{display:grid;gap:2px;min-width:0}.storage-card math{font-size:18px;font-weight:800}.storage-card small{color:var(--viz-muted);font-size:12px}.storage-card strong{color:var(--viz-primary);font-size:18px;font-variant-numeric:tabular-nums}
+  .original-card{border:2px solid var(--viz-ink)}.original-card strong{color:var(--viz-ink)}
+  .shape{justify-self:center;border:2px solid var(--viz-primary);background:var(--viz-primary-soft);border-radius:3px}.original-shape{width:64px;height:64px;border-color:var(--viz-ink);background:var(--viz-paper)}.tall-shape{width:20px;height:64px}.sigma-shape{width:42px;height:42px}.wide-shape{width:64px;height:20px}
+  .storage-arrow{text-align:center;color:var(--viz-primary);font-size:20px;font-weight:900;line-height:1}.storage-label{text-align:center;color:var(--viz-muted);font-size:12px;font-weight:800}
+  .factor-list{display:grid;gap:7px}.storage-sum{display:grid;gap:2px;border:2px solid var(--viz-accent);background:var(--viz-accent-soft);padding:9px;border-radius:3px;text-align:center;font-variant-numeric:tabular-nums}.storage-sum small{color:var(--viz-muted);font-size:12px}.storage-sum strong{color:var(--viz-accent);font-size:20px}
+  .storage-formula{display:flex;justify-content:center;gap:10px;align-items:center;border:1px solid var(--viz-faint);padding:8px;border-radius:3px;font-size:17px;font-weight:800}.storage-formula span{color:var(--viz-muted);font-size:12px}
+}
+'''
+    doc=doc.replace('</style>',css+'</style>',1)
+    path.write_text(doc)
 
 
 def grid_svg(values,x,y,cell,rows,cols,highlight=None):
@@ -422,16 +523,24 @@ def build_cov_grid():
 
 
 def build_storage():
-    parts=[box(35,95,220,220,"원본 A","1000×1000 = 1,000,000",en="original A",sub_en="one million"),
+    parts=[svg_text(380,45,"m = n = 1000 · k = 50",en="m equals n equals 1000; k equals 50",cls="bold"),
+           box(35,95,220,220,"원본 A","1000×1000 = 1,000,000",en="original A",sub_en="one million"),
            svg_text(300,210,"≈",cls="bold"),
            box(340,95,48,220,"Uₖ","50,000",accent=True,en="Uk",sub_en="50000"),
            box(420,95,90,48,"Σₖ","50",accent=True,en="Sigmak",sub_en="50"),
            box(545,95,170,48,"Vₖᵀ","50,000",accent=True,en="Vkt",sub_en="50000"),
            svg_text(527,355,"50,000 + 50 + 50,000 = 100,050",en="total 100050",cls="accent")]
-    mathd=numeric({"m":1000,"n":1000,"k":50},[claim("total","정확 저장량","VIZMATH.store(m,n,k)","k*(m+n)+k",100050,"100,050")])
+    mathd=numeric({"m":1000,"n":1000,"k":50},[
+      claim("original","원본 저장량","m*n","m*n",1000000,"1,000,000"),
+      claim("u","U_k 저장량","m*k","m*k",50000,"50,000"),
+      claim("sigma","Sigma_k 저장량","k","k",50,"50개"),
+      claim("v","V_k^T 저장량","k*n","k*n",50000,"50,000"),
+      claim("total","정확 저장량","VIZMATH.store(m,n,k)","k*(m+n)+k",100050,"100,050")])
+    out=OUT/"low-rank-storage-blocks.html"
     direct("low-rank-storage-blocks","저랭크 정확 저장량","Sigma 대각 k개를 포함한 비용 구조","세 조각의 숫자를 모두 더해야 합니다",
       [("blocks","정확한 저장량","Exact storage","원본 백만 개와 저랭크 100050개 비교",''.join(parts))],
-      "정확식은 k(m+n)+k입니다. k(m+n)은 큰 규모에서만 쓰는 근사 스케일입니다.",mathd)
+      "정확식은 <math><mi>k</mi><mo>(</mo><mi>m</mi><mo>+</mo><mi>n</mi><mo>)</mo><mo>+</mo><mi>k</mi></math>입니다. <math><mi>k</mi><mo>(</mo><mi>m</mi><mo>+</mo><mi>n</mi><mo>)</mo></math>은 큰 규모에서만 쓰는 근사 스케일입니다.",mathd)
+    inject_low_rank_storage_mobile(out)
 
 
 def build_chapter_map():

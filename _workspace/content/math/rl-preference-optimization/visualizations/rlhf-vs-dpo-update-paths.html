@@ -1,0 +1,87 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RLHF vs DPO — 동일한 선호, 다른 업데이트 경로</title><!-- Purpose: contrast explicit scalar reward and PPO with direct chosen/rejected log-probability optimization | Data: deterministic tensor-shape fixture | Seed: n/a -->
+<style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;
+--viz-hairline:#E9E9E7;--viz-faint:#D3D1CB;--viz-paper:#ffffff;--viz-cream:#F7F6F3;
+--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);--viz-primary:#2a6fdb;
+--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;
+--viz-yellow:#f2b705;--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-radius-btn:3px;--viz-radius-panel:4px}
+
+*{box-sizing:border-box}html,body{margin:0;max-width:100%;overflow:hidden}
+body{padding:12px 12px 14px;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 3px;color:var(--viz-accent);font-size:10px;font-weight:850;letter-spacing:.08em}
+h1{margin:0 0 9px;font-size:17px;line-height:1.25;font-weight:900}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+.steps button{min-height:34px;padding:6px 9px;border:1px solid var(--viz-ink);border-radius:3px;
+background:var(--viz-paper);color:var(--viz-ink);font:700 12px/1.2 var(--viz-font);cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{position:relative;border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;
+background:var(--viz-cream)}
+.panel{display:none}.panel.on{display:block}
+.flow{display:flex;align-items:stretch;justify-content:center;gap:6px;margin:4px 0;min-width:0}
+.branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.branch{min-width:0;padding:8px;border:1px solid var(--viz-hairline);border-radius:4px;background:var(--viz-paper)}
+.branch-title{margin:0 0 6px;font-size:11px;font-weight:850;color:var(--viz-muted);text-align:center}
+.lane{margin:8px 0;padding:7px;border:1px solid var(--viz-hairline);border-radius:4px;background:var(--viz-paper)}
+.lane.focus{outline:2px solid var(--viz-primary);outline-offset:-2px;background:var(--viz-primary-soft)}
+.lane-title{margin:0 0 5px;font-size:11px;font-weight:850;color:var(--viz-muted);text-align:center}
+.join{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0}
+.join .node{max-width:180px}.plus{color:var(--viz-muted);font-size:16px;font-weight:900}
+.merge{display:grid;grid-template-columns:minmax(0,3fr) 24px minmax(120px,1fr);align-items:center;gap:6px;margin:5px 0}
+.merge-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px}
+.merge-label{margin:0 0 4px;color:var(--viz-muted);font-size:10px;font-weight:800;text-align:center}
+.merge-output .node{height:100%}
+.node{flex:1 1 0;min-width:0;padding:8px 7px;border:1.5px solid var(--viz-ink);border-radius:3px;
+background:var(--viz-paper);text-align:center;font-size:11px;line-height:1.32;overflow-wrap:anywhere}
+.node strong{display:block;margin-bottom:3px;font-size:12px;line-height:1.25}
+.node.module{border:2px solid var(--viz-primary);background:var(--viz-primary-soft)}
+.node.module strong{color:var(--viz-primary-deep)}
+.node.frozen{border:2px dashed var(--viz-faint);background:var(--viz-cream);color:var(--viz-muted)}
+.node.signal{border:2px solid var(--viz-orange);background:var(--viz-orange-soft)}
+.node.signal strong{color:var(--viz-orange)}
+.node.action{border:2px solid var(--viz-accent);background:var(--viz-accent-soft)}
+.node.action strong{color:var(--viz-accent)}
+.node.loss{border:2px solid var(--viz-accent);background:var(--viz-paper)}
+.edge{position:relative;flex:0 0 24px;align-self:center;height:14px;color:var(--viz-muted)}
+.edge:before{content:"";position:absolute;left:1px;right:5px;top:6px;border-top:2px solid var(--viz-ink)}
+.edge:after{content:"";position:absolute;right:1px;top:2px;border-left:6px solid var(--viz-ink);
+border-top:5px solid transparent;border-bottom:5px solid transparent}
+.feedback{margin:8px auto 0;max-width:78%;padding:5px 7px;border-top:2px dashed var(--viz-accent);
+color:var(--viz-accent);font-size:11px;font-weight:800;text-align:center}
+.feedback:before{content:"←  ";font-size:15px;vertical-align:-1px}
+.badge{display:inline-block;margin-top:4px;padding:2px 4px;border:1px solid var(--viz-faint);
+border-radius:3px;background:var(--viz-paper);color:var(--viz-ink);font:700 10px/1.2 ui-monospace,SFMono-Regular,monospace;
+font-variant-numeric:tabular-nums;max-width:100%;white-space:normal}
+.status{display:inline-block;margin-top:4px;padding:2px 4px;border:1px solid var(--viz-primary);
+border-radius:3px;color:var(--viz-primary-deep);font-size:9.5px;font-weight:850}
+.status.frozen{border-style:dashed;border-color:var(--viz-faint);color:var(--viz-muted)}
+.legend{display:flex;flex-wrap:wrap;gap:5px 11px;margin:8px 1px 0;color:var(--viz-muted);font-size:10px}
+.key{display:inline-flex;align-items:center;gap:4px}.line{width:20px;border-top:2px solid var(--viz-ink)}
+.line.feedback-line{border-top-style:dashed;border-top-color:var(--viz-accent)}
+.box-key{width:17px;height:11px;border:2px solid var(--viz-primary);background:var(--viz-primary-soft)}
+.box-key.frozen-key{border-color:var(--viz-faint);border-style:dashed;background:var(--viz-cream)}
+.formula-row{display:flex;justify-content:center;align-items:center;gap:7px;margin:9px 0;padding:7px;
+border:1px solid var(--viz-hairline);border-radius:3px;background:var(--viz-paper);font-size:12px}
+.note{margin:9px 1px 0;color:var(--viz-ink-70);font-size:11.5px;line-height:1.45}
+math{font-family:serif;font-size:1.03em}
+@media(max-width:620px){.flow{flex-direction:column}.edge{flex:0 0 18px;width:14px;align-self:center}
+.edge:before{left:6px;right:auto;top:1px;bottom:5px;height:auto;border-top:0;border-left:2px solid var(--viz-ink)}
+.edge:after{left:2px;right:auto;top:auto;bottom:0;border-left:5px solid transparent;border-right:5px solid transparent;
+border-top:6px solid var(--viz-ink);border-bottom:0}.merge{grid-template-columns:1fr}.merge-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.merge>.edge{justify-self:center}.join{flex-direction:column}.join .node{width:100%;max-width:none}.feedback{max-width:96%}}
+@media(max-width:420px){body{padding:10px}.stage{padding:8px}
+h1{font-size:15px}.steps button{font-size:11.5px;flex:1 1 calc(50% - 6px)}.node{font-size:10.5px}.node strong{font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><p class="kicker" data-en="RL · MODEL ARCHITECTURE">강화학습 · 모델 구조</p>
+<h1 data-en="RLHF vs DPO — same preference, different update paths">RLHF vs DPO — 동일한 선호, 다른 업데이트 경로</h1><div class="steps" role="group" aria-label="그림 상태 선택"><button type="button" data-s="rlhf" aria-pressed="true" data-en="RLHF">RLHF</button><button type="button" data-s="dpo" aria-pressed="false" data-en="DPO">DPO</button></div><main class="stage"><section class="panel on" data-s="rlhf" role="img" tabindex="0" aria-label="정책 LM이 답변을 생성하고 고정 reward model과 기준 LM을 통해 PPO와 KL로 갱신되는 구조"><section class="lane focus"><p class="lane-title" data-en="RLHF · scalar reward to PPO plus KL">RLHF · scalar reward → PPO + KL</p><div class="flow"><div class="node data"><strong data-en="prompt tokens">프롬프트 token</strong><span data-en="input token ids">입력 token id</span><br><span class="badge">[B, T_x]</span></div><span class="edge" aria-hidden="true"></span><div class="node module"><strong data-en="policy LM">정책 LM</strong><span data-en="generates response and token log-probs">답변과 token log-prob 생성</span><br><span class="status" data-en="trainable">학습 중</span></div><span class="edge" aria-hidden="true"></span><div class="node action"><strong data-en="response plus policy logp">답변 + policy logp</strong><span data-en="response tokens and current-policy log-probs">생성 token과 현재 정책 확률</span><br><span class="badge">token [B,T_y] · logp [B,T_y]</span></div></div><div class="branches"><div class="branch"><p class="branch-title" data-en="response to reward model">답변 → Reward model</p><div class="flow"><div class="node data"><strong data-en="response tokens">답변 token</strong><span data-en="scoring input">채점 입력</span><br><span class="badge">[B, T_y]</span></div><span class="edge" aria-hidden="true"></span><div class="node frozen"><strong data-en="reward model">Reward model</strong><span data-en="one score per response">답변별 점수</span><br><span class="status frozen" data-en="frozen">고정</span></div><span class="edge" aria-hidden="true"></span><div class="node signal"><strong data-en="reward">reward</strong><span data-en="scalar reward">스칼라 보상</span><br><span class="badge">[B]</span></div></div></div><div class="branch"><p class="branch-title" data-en="response to reference LM">답변 → 기준 LM</p><div class="flow"><div class="node data"><strong data-en="response tokens">답변 token</strong><span data-en="reference-probability input">기준 확률 입력</span><br><span class="badge">[B, T_y]</span></div><span class="edge" aria-hidden="true"></span><div class="node frozen"><strong data-en="reference LM">기준 LM</strong><span data-en="reference token log-probs">기준 token log-prob</span><br><span class="status frozen" data-en="frozen">고정</span></div><span class="edge" aria-hidden="true"></span><div class="node frozen"><strong data-en="reference logp">reference logp</strong><span data-en="KL comparison values">KL 비교값</span><br><span class="badge">[B, T_y]</span><br><span class="status frozen" data-en="frozen">고정</span></div></div></div></div><div class="merge"><div><p class="merge-label" data-en="reward and both log-probs merge into the loss">reward와 두 logp가 loss로 합류</p><div class="merge-inputs"><div class="node signal"><strong data-en="reward">reward</strong><span data-en="reward input">보상 입력</span><br><span class="badge">[B]</span></div><div class="node signal"><strong data-en="policy logp">policy logp</strong><span data-en="current token log-probs">현재 token 확률</span><br><span class="badge">[B, T_y]</span></div><div class="node frozen"><strong data-en="reference logp">reference logp</strong><span data-en="KL reference">KL 기준</span><br><span class="badge">[B, T_y]</span><br><span class="status frozen" data-en="frozen">고정</span></div></div></div><span class="edge" aria-hidden="true"></span><div class="merge-output"><div class="node loss"><strong data-en="PPO plus KL loss">PPO + KL loss</strong><span data-en="maximize reward and limit drift">보상 최대화 + 이탈 제한</span><br><span class="badge">scalar</span></div></div></div><span class="feedback" data-en="PPO plus KL loss updates only the policy LM">PPO + KL loss → 정책 LM만 업데이트</span></section><div class="legend" aria-label="도식 범례"><span class="key"><i class="line"></i><span data-en="forward">순전파</span></span><span class="key"><i class="line feedback-line"></i><span data-en="gradient / update">기울기·업데이트</span></span><span class="key"><i class="box-key"></i><span data-en="trainable">학습 중</span></span><span class="key"><i class="box-key frozen-key"></i><span data-en="frozen">고정</span></span></div></section><section class="panel " data-s="dpo" role="img" tabindex="0" aria-label="chosen과 rejected의 정책·기준 log-probability를 비교해 정책 LM을 직접 갱신하는 구조"><section class="lane focus"><p class="lane-title" data-en="DPO · pair log-probs from two models to direct loss">DPO · 두 모델의 선호쌍 logp → 직접 loss</p><div class="branches"><div class="branch"><p class="branch-title" data-en="pair to policy LM">선호쌍 → 정책 LM</p><div class="flow"><div class="node data"><strong data-en="prompt plus chosen/rejected">prompt + chosen/rejected</strong><span data-en="same preference-pair input">같은 선호쌍 입력</span><br><span class="badge">[B, 2, T_y]</span></div><span class="edge" aria-hidden="true"></span><div class="node module"><strong data-en="policy LM">정책 LM</strong><span data-en="token log-probs for both responses">두 답변 token log-prob</span><br><span class="status" data-en="trainable">학습 중</span></div><span class="edge" aria-hidden="true"></span><div class="node signal"><strong data-en="policy pair logp">policy pair logp</strong><span data-en="chosen/rejected log-probs">chosen/rejected 확률</span><br><span class="badge">[B, 2, T_y]</span></div></div></div><div class="branch"><p class="branch-title" data-en="pair to reference LM">선호쌍 → 기준 LM</p><div class="flow"><div class="node data"><strong data-en="prompt plus chosen/rejected">prompt + chosen/rejected</strong><span data-en="same preference-pair input">같은 선호쌍 입력</span><br><span class="badge">[B, 2, T_y]</span></div><span class="edge" aria-hidden="true"></span><div class="node frozen"><strong data-en="reference LM">기준 LM</strong><span data-en="reference log-probs for both responses">두 답변 기준 log-prob</span><br><span class="status frozen" data-en="frozen">고정</span></div><span class="edge" aria-hidden="true"></span><div class="node frozen"><strong data-en="reference pair logp">reference pair logp</strong><span data-en="frozen comparison">고정 비교값</span><br><span class="badge">[B, 2, T_y]</span><br><span class="status frozen" data-en="frozen">고정</span></div></div></div></div><div class="merge"><div><p class="merge-label" data-en="compare policy and reference pair log-probs together">정책·기준 pair logp를 함께 비교</p><div class="merge-inputs"><div class="node signal"><strong data-en="policy pair logp">policy pair logp</strong><span data-en="trainable relative log-probs">학습 중인 상대 확률</span><br><span class="badge">[B, 2, T_y]</span></div><div class="node frozen"><strong data-en="reference pair logp">reference pair logp</strong><span data-en="frozen reference">고정 기준</span><br><span class="badge">[B, 2, T_y]</span><br><span class="status frozen" data-en="frozen">고정</span></div></div></div><span class="edge" aria-hidden="true"></span><div class="merge-output"><div class="node loss"><strong data-en="DPO loss">DPO loss</strong><span data-en="chosen up and rejected down">chosen ↑ · rejected ↓</span><br><span class="badge">scalar</span></div></div></div><span class="feedback" data-en="DPO loss updates only policy LM; no reward model or PPO">DPO loss → 정책 LM만 업데이트 · RM/PPO 없음</span></section><div class="legend" aria-label="도식 범례"><span class="key"><i class="line"></i><span data-en="forward">순전파</span></span><span class="key"><i class="line feedback-line"></i><span data-en="gradient / update">기울기·업데이트</span></span><span class="key"><i class="box-key"></i><span data-en="trainable">학습 중</span></span><span class="key"><i class="box-key frozen-key"></i><span data-en="frozen">고정</span></span></div></section></main>
+<p class="note"><math><mrow><mi>RLHF</mi><mo>:</mo><mi>reward</mi><mo>+</mo><mi>PPO</mi><mo>+</mo><mi>KL</mi><mspace width="1em"/><mi>DPO</mi><mo>:</mo><mi>pair</mi><mo>→</mo><mi>loss</mi></mrow></math> — <span data-en="in both paths, only the policy LM is updated">두 경로에서 갱신되는 모델은 정책 LM 하나입니다.</span></p><script type="application/json" id="viz-math">{"kind":"diagram","fixture":{},"claims":[]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){function id(x){return x}return{id:id}})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=[].slice.call(document.querySelectorAll('button[data-s]'));
+var ps=[].slice.call(document.querySelectorAll('.panel'));
+function show(id){bs.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.s===id))});ps.forEach(function(p){p.classList.toggle('on',p.dataset.s===id)})}
+bs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.s)})});var requested=new URLSearchParams(location.search).get('state');if(ps.some(function(p){return p.dataset.s===requested})){show(requested)}})();</script>
+</body></html>

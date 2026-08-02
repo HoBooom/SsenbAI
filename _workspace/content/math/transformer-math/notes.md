@@ -16,7 +16,7 @@
 5. 트랜스포머 블록 전체 흐름 — attention·FFN·인코더·디코더 (planned)
 6. AI 연결: LLM·ViT·추천·그래프 — 하나의 수식, 여러 분야 (기존 완성 본문 보존)
 
-`_workspace/content/curriculum.json`, `frontend/src/content/curriculum.json`, `_workspace/content/math/sub_topics.json`의 6개 title·summary를 같은 배열로 동기화했습니다.
+2026-08-02 실제 수리에서 `_workspace/content/curriculum.json`, `frontend/src/content/curriculum.json`, `_workspace/content/math/sub_topics.json`, `frontend/src/content/curriculum-data.ts`의 6개 목차를 현재 `concept.json` section 순서·제목으로 동기화했습니다. 앞선 기록은 `curriculum-data.ts`와 현재 section 계약을 확인하지 않은 상태에서 완료로 적혀 있었으므로 이 검증 기록으로 대체합니다.
 
 ## 8.1 콘텐츠 축
 
@@ -110,3 +110,15 @@
 - 8.4·8.5·8.6의 구형 frames source는 `.v2-frames.py.bak`으로 보존했습니다. 기존 `transformer-block-pipeline-states`는 개념 소속을 8.6에서 8.5로 바로잡았습니다.
 - 독립 검수에서 8.5 family 비교 자료의 SVG 인자 오류와 8.6 추천 자료의 시간 정보를 별도 token처럼 보이게 한 화면 충돌을 반려했습니다. 두 결함은 생성기에서 수정하고 재생성·재검수 PASS를 받았습니다.
 - 최종 분량은 8.3 약 13분, 8.4 약 14분, 8.5 약 13분, 8.6 약 11분입니다. 섹션 8.1~8.6은 모두 `complete`이며 lesson lifecycle은 사람 검수 전이므로 `draft`를 유지합니다.
+
+## 2026-08-02 §8.1 엄격 실제 렌더 재검수
+
+- `vector-similarity-3d-states`를 q·k 화살표 두 개에서 `q(it)`과 `cat/ate/fish/then/slept`가 함께 놓인 교육용 3차원 의미 공간으로 재구성했습니다. 모든 key의 내적 점수와 순위, 1위 `cat` 관계를 세 상태로 보여 줍니다.
+- 학습자 화면의 `WebGL이 꺼진 환경에서도…` 구현 문구를 제거했습니다. 3차원 단위 벡터는 교육용 축소이며 실제 Q/K는 문맥에 맞게 학습된 고차원 표현이라는 경계는 유지합니다.
+- 보호: RNN 병목→attention 필요성→token attention→QKV→scaled attention→positional encoding 순서와 나머지 flow·visual·code 계약을 되돌리지 않습니다.
+
+## 2026-08-02 §8.1 stateful SVG와 chapter 8 목차 계약 수리
+
+- `attention-foundations-v3.py`의 상태 전환이 SVG `<g>`에 DOM property `g.hidden`만 대입해 실제 `hidden` attribute를 바꾸지 못하던 문제를 수정했습니다. 활성 상태는 `removeAttribute('hidden')`, 비활성 상태는 `setAttribute('hidden','')`로 명시해 CSS `.state[hidden]`과 같은 계약으로 동작하게 했습니다.
+- 이 helper가 생성하는 Q·K·V 3상태, token attention 2상태, attention 계산 4상태 HTML을 source에서 다시 만들고 frontend public mirror를 동기화했습니다. 상태 내용·수치·viewBox는 변경하지 않았습니다.
+- chapter 8의 네 curriculum 표현을 `concept.json`의 6개 section 순서·제목과 일치시켰고, 각 summary/description도 masking·autoregression·Transformer block·도메인별 공통 골격을 반영하도록 갱신했습니다.

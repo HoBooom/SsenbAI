@@ -115,3 +115,38 @@
 - 기존 14개 frame source와 WebP 37장은 삭제·수정하지 않았다. 재현 소스 src/build_v3.py는 플롯 6건을 mplsvg, 도식 8건을 직접 HTML로 생성한다.
 - 전 HTML은 MathML, data-en/L(), ARIA, --viz-* 토큰, 결정론 fixture를 사용한다. backend/.venv/bin/python tools/viz/mathcheck.py ... 14/14 PASS.
 - 생성기를 다시 실행한 전후 HTML 14개+index SHA-256이 일치했다. 실제 Chromium 360px에서 14/14 가로 overflow 0, 모든 상태 높이 점프 0을 확인했다.
+
+## 2026-08-01 모델 구조 시각자료 개선 — 최종 검수 PASS
+
+- 신규 `critic-bellman-target-flow`는 $r$, $V(s')$, TD target을 모두 `[B,1]`로 맞추고 stop-gradient 목표와 critic 업데이트를 분리합니다.
+- 신규 `policy-network-feedback`은 상태→logits→확률→행동→보상과 $-R\log\pi$의 정책 업데이트를 연결합니다.
+- 신규 `actor-critic-architecture`는 공유 encoder의 Actor/Critic 분기, GAE, PPO/value loss와 old policy 고정을 보여 줍니다. Actor logits는 trainable module이 아닌 주황 tensor signal입니다.
+- 신규 `rlhf-vs-dpo-update-paths`는 RLHF의 reward·policy/reference log-prob→PPO+KL과 DPO의 두 pair log-prob→직접 loss를 비교합니다. 중복 `rlhf-pipeline-states`는 본문 flow에서만 미노출하고 자산·index는 보존했습니다.
+- §10.2~§10.5는 모두 표준식 15분 이내이며, 360/768/1200px 27개 상태에서 overflow·내부 scroll·높이 점프·빈 패널·console error 0을 확인했습니다.
+- 저작자 R4↔독립 검증자 R4에서 최종 PASS, 사람 검수 전 `in_review` 상태를 유지합니다.
+
+## 2026-08-02 §10.5 엄격 실제 렌더 재검수
+
+- `rlhf-vs-dpo-update-paths`는 두 전체 경로를 한 판에 쌓고 비활성 경로까지 남기던 방식에서, 상태별로 현재 방법의 완전한 경로 하나만 보여 주는 비교로 바꿨습니다.
+- RLHF의 reward `[B]`, policy/reference log-prob `[B,T_y]`, PPO+KL과 DPO의 chosen/rejected·pair log-prob `[B,2,T_y]`, direct loss, policy-only update를 모두 보존합니다.
+- 보호: RLHF와 DPO를 회색 비활성 모듈까지 동시에 쌓아 정보 계층과 높이를 다시 악화시키지 않습니다.
+
+## 2026-08-02 §10.4 상태별 독립 subgraph 재설계
+
+- **목표**: `1. rollout`·`2. advantage`·`3. PPO update` 버튼은 그대로 두고, 현재 상태의 완결된 subgraph만 렌더합니다. 기존처럼 세 lane을 매 panel에 복제하고 outline만 바꾸지 않습니다.
+- **기준선**: 실제 headless Chrome iframe 측정에서 모든 상태가 29 nodes·3 lanes를 포함했습니다. 문서 높이는 360px 2249px, 768px 1400px, 1200px 1202px였습니다. 미래 단계 DOM 제거를 높이·인지부하 개선의 직접 레버로 삼습니다.
+- **보호 계약**: rollout의 shared encoder→Actor/Critic·동일 logits→action/old logp·action→environment→reward, advantage의 reward/value→GAE→advantage/return, update의 두 loss 입력·업데이트 소유권과 old logp fixed를 유지합니다. Actor head만 trainable module이며 Actor logits는 orange signal tensor입니다.
+- **경로**: 수치 플롯이 아니라 tensor와 모듈 소유권의 자유 배치가 핵심이므로 경로 A 자체완결 HTML을 유지합니다. 상태는 3개의 이산 버튼이며 연속 조작은 없습니다.
+
+### 설계-우선 4문항
+
+1. **난점 스캔** — 선택하지 않은 두 단계가 그대로 보여 현재 단계의 경계와 연결을 찾기 어렵고, 모바일에서 불필요한 장거리 스크롤이 생깁니다.
+2. **표현 선택 + 근거** — 상태마다 필요한 박스와 실선만 가진 독립 panel로 교체합니다. 구조 관계를 읽는 자료이므로 박스-화살표가 맞고, 축소 글씨·회색 preview·빈 높이 보정은 쓰지 않습니다.
+3. **스토리보드** — `[1. rollout]`은 모델 분기와 rollout buffer의 세 값, `[2. advantage]`는 GAE의 두 입력·두 출력, `[3. PPO update]`는 actor/critic loss와 각 업데이트 대상만 보여 줍니다. §10.4 visual 블록 바로 아래 해설도 같은 세 문단으로 대응합니다.
+4. **관찰 뒤의 결정** — 학습자는 rollout에서 tensor 출처를, advantage에서 GAE의 입출력을, update에서 학습되는 모듈과 고정 비교값을 각각 판단할 수 있습니다.
+
+### 실제 렌더 결과
+
+- panel DOM: rollout `15 nodes / 1 lane`, advantage `7 / 1`, PPO update `7 / 1`. 세 상태 모두 필수 관계 누락 0, 다른 단계 node/lane preview 0입니다.
+- 문서 높이 before→after: 360px `2249→1327/646/887`, 768px `1400→714/462/564`, 1200px `1202→700/462/403`(rollout/advantage/PPO update). 9개 조합 모두 가로 overflow 0입니다.
+- 대표 실제 캡처에서 360px rollout의 병렬 Actor/Critic·동일 logits 분기, 768px 두 loss update, 1200px GAE 두 출력의 텍스트 충돌·잘림·내부 scroll이 없음을 확인했습니다. 글자 크기를 줄이는 CSS는 추가하지 않았습니다.

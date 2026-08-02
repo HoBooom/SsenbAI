@@ -200,28 +200,28 @@
     "transformer-math": {
       "sub_topics": [
         {
-          "title": "embedding과 positional encoding — 토큰에 좌표와 순서 주기",
-          "summary": "단어 조각(토큰)을 벡터로 바꾸는 embedding과, '몇 번째 자리인지'를 벡터에 새겨 넣는 positional encoding을 배웁니다. 순서를 모르는 행렬 연산에 어순 정보를 심는 트릭입니다."
-        },
-        {
-          "title": "Q·K·V — 질문, 열쇠, 값의 역할 나누기",
-          "summary": "각 토큰이 '나는 무엇이 궁금한가(Q)', '나는 어떤 정보를 가졌나(K)', '실제로 건네줄 내용(V)'이라는 세 벡터로 변신하는 과정을 배웁니다. attention 계산의 등장인물 소개입니다."
-        },
-        {
-          "title": "scaled dot-product attention — 관련도를 점수로, 점수를 가중평균으로",
-          "summary": "Q와 K의 내적으로 토큰 사이 관련도를 재고, softmax로 확률을 만들어 V를 가중평균하는 attention 공식을 한 단계씩 계산해 봅니다. 루트 d로 나누는(scaled) 이유까지 짚습니다."
+          "title": "어텐션의 탄생 — RNN 병목에서 Q·K·V와 위치 정보까지",
+          "summary": "RNN의 순차 전달과 고정 길이 병목에서 출발해, 벡터 유사도로 token attention을 만들고 Q·K·V 행렬과 scaled dot-product attention을 계산합니다. attention에 순서가 필요한 이유와 positional encoding의 sin·cos 구조까지 연결합니다."
         },
         {
           "title": "multi-head attention — 여러 관점으로 동시에 보기",
-          "summary": "attention을 하나만 쓰지 않고 여러 개(head)를 병렬로 돌려, 문법 관계·의미 관계 등 서로 다른 관점을 동시에 잡아내는 구조를 배웁니다."
+          "summary": "같은 입력을 여러 표현 부분공간으로 투영해 head별 attention을 병렬 계산하고, Concat과 W^O로 d_model 너비를 복원합니다. head마다 고정 역할이 보장되는 것은 아니며 head 수와 d_head의 trade-off를 함께 봅니다."
+        },
+        {
+          "title": "마스킹과 자기회귀 — 미래를 가리고 다음 토큰 예측하기",
+          "summary": "padding mask와 causal mask의 목적을 구분하고, 미래 점수에 -∞를 더해 softmax weight를 0으로 만드는 과정을 숫자 행렬로 확인합니다. teacher forcing의 병렬 학습과 한 token씩 진행하는 자기회귀 추론을 연결합니다."
         },
         {
           "title": "residual과 layer norm — 깊게 쌓아도 무너지지 않게",
-          "summary": "입력을 출력에 그대로 더해주는 residual 연결과, 층마다 값의 크기를 고르게 다림질하는 layer norm을 배웁니다. 수십~수백 층을 쌓고도 학습이 되는 비결입니다."
+          "summary": "residual의 정보·gradient 직접 경로와 layer norm의 token별 feature 정규화를 서로 다른 인과로 배웁니다. 학습 가능한 γ·β와 pre-LN·post-LN의 정규화 위치도 구분합니다."
         },
         {
-          "title": "AI 연결: LLM·ViT·추천·그래프 — 하나의 수식, 여러 분야",
-          "summary": "문장의 토큰, 이미지의 패치, 그래프의 노드, 시청 기록의 아이템이 모두 같은 attention 수식으로 처리되는 큰 그림을 조망합니다. 트랜스포머가 현대 AI의 공용 엔진인 이유를 확인합니다."
+          "title": "트랜스포머 블록 전체 흐름 — attention·FFN·인코더·디코더",
+          "summary": "대표 pre-LN decoder block에서 causal MHA와 FFN의 두 residual 기준과 shape 흐름을 조립합니다. attention의 token mixing, FFN의 tokenwise 변환, encoder-only·decoder-only·encoder-decoder의 연결 차이를 비교합니다."
+        },
+        {
+          "title": "AI 연결: LLM·ViT·추천·그래프 — 하나의 골격, 여러 분야",
+          "summary": "LLM의 token, ViT의 patch, 순차 추천의 item, 그래프의 node를 입력 단위·허용 후보·위치/구조·mask·출력 목표로 비교합니다. 점수 함수가 달라도 허용 후보의 score를 정규화해 value를 가중합하는 공통 골격을 확인합니다."
         }
       ]
     },

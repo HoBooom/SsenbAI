@@ -105,3 +105,11 @@
 - **관찰 뒤의 결정**: 학습자는 검증 손실 최저점에서 모델을 저장할지, 편향/분산 중 어느 원인을 먼저 손댈지, 정칙화/정규화 중 어느 목적의 장치를 쓸지, 고차원 검색에서 후보 재랭킹과 단계별 지표가 필요한지, 고정 예산에서 모델·데이터를 어떻게 균형 잡을지 판단합니다. §11.4에서는 부피가 아니라 고정 해상도의 칸 수를 비교하고, §11.6에서는 검색이 없는 모델에 embedding search를 강제하지 않습니다.
 - **보존과 등록**: `frames/**` 16세트와 기존 `src/{viz_id}.py` 16개를 그대로 보존했습니다. 새 공통 생성 소스 `src/build-visible-html.py`가 같은 fixture를 읽어 HTML 16개를 만듭니다. index 전체 20항목은 유지되며 노출 16건만 `interactive` 참조로 전환했습니다. 숨김 레거시 frames 3건과 기존 숨김 interactive 1건은 내용 변경 없이 정합만 확인했습니다.
 - **검증**: 생성 소스 재실행 SHA-256 16/16 바이트 일치, `mathcheck` 전체 HTML 17/17, 360px 브라우저 렌더 16/16 가로 overflow 0·body 무스크롤·콘솔 오류 0. `scaling-law-loglog-states` 전환 전후 stage·SVG bbox가 픽셀 단위로 동일합니다. 코드 6개는 실행 출력과 `static_output`이 문자 단위로 6/6 일치합니다.
+
+## 2026-08-01 모델 구조 시각자료 개선 — 최종 검수 PASS
+
+- `reg-vs-norm-purpose`를 정칙화/정규화 2상태로 바꾸고 weight decay·dropout의 작용 위치와 공통 목적, LayerNorm의 표준화 $\hat{x}$와 affine 출력 $y=\gamma\hat{x}+\beta$를 분리했습니다.
+- 신규 `embedding-retrieval-shape-flow`은 vector index `[N,d]`, chunk store `[N,L]`, top-k ids/scores `[B,k]`, 원문 회수 `[B,k,L]`, reranker→context 경로를 보여 줍니다. shared/frozen은 대표 배포 구성일 뿐 필수 구조가 아님을 명시했습니다.
+- `rag-eval-pipeline`은 ANN 후보와 reranker 순위 경계를 포함하며 recall/precision은 후보, hit@1/MRR는 reranker, faithfulness/correctness는 답변 경계에 연결합니다.
+- 480px 이하에서는 320px 세로형 SVG를 사용하고, §11.3·§11.4·§11.6은 각각 약 13.00·14.55·13.89분입니다.
+- 저작자 R3↔독립 검증자 R3에서 최종 PASS, 사람 검수 전 `in_review` 상태를 유지합니다.

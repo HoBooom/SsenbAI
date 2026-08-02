@@ -1,0 +1,307 @@
+{
+  "id": "attention-from-rnn-to-transformer",
+  "title": "어텐션의 탄생 — RNN 병목에서 Q·K·V와 위치 정보까지",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Bahdanau2015-neural-machine-translation",
+      "Vaswani2017-attention-is-all-you-need"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 트랜스포머가 문장에서 중요한 단어를 고르는 원리는 복잡한 마법이 아니라, 벡터끼리 닮은 정도를 재고 그 점수대로 정보를 섞는 계산입니다. 이 연결을 놓치면 Q·K·V와 attention 공식이 외워야 할 기호로만 남습니다.\n>\n> <span data-color=\"emphasis\">**AI 어디에 쓰이나요?**</span> — GPT가 앞 문맥을 읽고 다음 토큰을 고를 때, 번역기가 원문의 관련 단어를 찾을 때, ViT가 이미지 패치 사이 관계를 읽을 때 같은 계산을 사용합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### RNN — 앞의 기억을 다음 칸으로 넘기는 구조"
+      },
+      {
+        "type": "text",
+        "body_md": "어텐션이 왜 필요했는지 알려면 먼저 **RNN(Recurrent Neural Network, 순환 신경망)** 을 봐야 합니다. RNN은 문장을 한 토큰씩 순서대로 읽고, 지금까지 읽은 내용을 **은닉 상태(hidden state) $h_t$** 라는 벡터에 담아 다음 시점으로 넘깁니다. $t$번째 상태는 현재 토큰 벡터 $x_t$와 바로 전 기억 $h_{t-1}$을 함께 받아 만들어집니다.\n\n이 구조 덕분에 단어 순서를 자연스럽게 따라갈 수 있지만, 계산도 반드시 1번→2번→3번 순서로 진행됩니다. 뒤 토큰을 처리하려면 앞 토큰의 상태가 나올 때까지 기다려야 하므로 긴 문장을 GPU에서 한꺼번에 병렬 처리하기 어렵습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "rnn-bottleneck-states",
+        "caption": "RNN은 토큰을 차례로 읽고 과거를 하나의 상태 벡터에 계속 압축합니다",
+        "body_md": "세 버튼은 같은 RNN을 정보 전달 관점에서 차례로 보여줍니다. 문장이 길어질수록 마지막 상태 하나가 기억해야 할 내용과 앞 토큰이 통과할 갱신 횟수가 함께 늘어납니다.\n\n**[한 토큰씩 순서대로]** 입력 $x_t$를 읽을 때마다 기억 $h_t$가 갱신되고 다음 칸으로 전달됩니다.\n\n**[마지막 벡터에 압축]** 문장 전체의 정보가 마지막 고정 길이 벡터 $h_5$ 하나에 모이면서 정보 병목이 생깁니다.\n\n**[멀수록 긴 전달 경로]** 첫 토큰의 정보는 마지막까지 여러 중간 상태를 거쳐야 하므로 멀수록 약해지기 쉽습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "h_t = \\tanh\\!\\left(W_x x_t + W_h h_{t-1} + b\\right)",
+        "note": "현재 입력과 직전 기억으로 새 기억을 갱신",
+        "plain": "읽은 내용을 기억 벡터 하나에 계속 덮어쓰기",
+        "vars": [
+          {
+            "sym": "x_t",
+            "meaning": "$t$번째 토큰 벡터"
+          },
+          {
+            "sym": "h_{t-1}",
+            "meaning": "직전 시점의 기억 벡터"
+          },
+          {
+            "sym": "W_x, W_h",
+            "meaning": "학습되는 가중치 행렬"
+          },
+          {
+            "sym": "\\tanh",
+            "meaning": "값을 $-1$과 $1$ 사이로 누르는 함수"
+          }
+        ]
+      },
+      {
+        "type": "collapse",
+        "title": "RNN 수식과 구조를 더 천천히 읽기",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "1. $x_t$는 지금 읽는 토큰의 숫자 벡터입니다.\n2. $h_{t-1}$은 바로 전까지 읽은 문맥을 압축한 벡터입니다.\n3. $W_xx_t$와 $W_hh_{t-1}$은 두 정보를 같은 크기의 공간으로 바꾸어 더할 수 있게 합니다.\n4. $\\tanh$는 합친 값을 새 상태 $h_t$로 정리합니다.\n\n예를 들어 은닉 차원이 128이면 문장이 5토큰이든 500토큰이든 마지막 문맥은 128개 숫자에 담깁니다. **입력 길이는 늘지만 통로의 폭은 고정**되어 있다는 점이 병목의 핵심입니다."
+          }
+        ]
+      },
+      {
+        "type": "collapse",
+        "title": "RNN의 문제가 실제 학습에서 어떻게 나타날까요?",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "- **정보 병목**: 긴 문장의 모든 내용을 마지막 상태 하나에 압축하므로 세부 정보가 빠질 수 있습니다.\n- **긴 거리 의존성**: 앞 단어와 뒤 단어의 관계가 멀수록 정보와 기울기가 더 많은 단계를 지나야 합니다.\n- **순차 계산**: $h_t$를 알아야 $h_{t+1}$을 계산할 수 있어 시점 축의 병렬화가 어렵습니다.\n\nLSTM과 GRU는 기억 통로를 개선해 첫 두 문제를 줄였지만, 순서대로 계산해야 한다는 구조 자체는 남습니다. 어텐션은 모든 과거 정보를 마지막 벡터 하나에만 맡기지 않고, 필요할 때 원래 위치의 벡터를 직접 다시 바라보게 만듭니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — RNN은 문맥을 순서대로 기억하지만, 긴 정보를 고정 길이 벡터 하나에 압축하고 시점을 병렬 처리하기 어렵습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### Attention — 모든 정보를 보관하고 필요한 곳을 다시 보기"
+      },
+      {
+        "type": "text",
+        "body_md": "어텐션(attention)은 여러 입력 벡터를 그대로 남겨 두고, 현재 필요한 정보와 **얼마나 관련 있는지**를 각각 점수로 계산한 뒤 중요한 벡터에 더 큰 가중치를 주는 방법입니다. RNN의 마지막 상태 하나만 믿는 대신, 입력의 어느 위치든 짧은 경로로 직접 참고합니다.\n\n이름 그대로 모든 정보를 똑같이 보지 않고 **지금 질문에 맞는 정보에 계산의 초점을 모읍니다.** 중요한 점은 ‘집중한다’가 감정적인 표현이 아니라는 것입니다. 실제 계산에서는 관련도 점수가 큰 벡터의 가중치가 커지고, 그 벡터가 최종 출력에 더 많이 섞입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "vector-similarity-3d-states",
+        "caption": "3차원 의미 공간에서 it의 query가 여러 단어의 key를 내적으로 비교합니다",
+        "body_md": "파란 마름모는 `it`이 지금 찾는 조건인 query이고, 주황 점은 `cat`, `ate`, `fish`, `then`, `slept`가 내미는 key입니다. 방향 비교가 보이도록 3차원 단위 벡터로 줄인 교육용 예시이며, 실제 모델의 Q와 K는 문맥에 맞게 학습된 고차원 표현입니다.\n\n**[① 의미 공간]** 한 query와 여러 key가 같은 공간에 놓입니다. 원점에서 보았을 때 `cat`의 key가 `it`의 query와 가장 비슷한 방향을 가리킵니다.\n\n**[② 모든 key와 내적]** attention은 후보 하나만 미리 고르지 않고, query를 모든 key와 내적해 `q·k` 점수를 각각 계산합니다. 이 예시에서는 `cat` 0.994, `slept` 0.924, `fish` 0.780 순으로 점수가 큽니다.\n\n**[③ 가까운 관계 선택]** 가장 큰 점수는 `cat`이므로 1위 관계가 강조됩니다. 실제 attention은 이어서 이 점수들을 softmax 가중치로 바꾸고 value를 섞습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "q \\cdot k = \\sum_{r=1}^{d} q_r k_r = \\lVert q\\rVert\\lVert k\\rVert\\cos\\theta",
+        "note": "방향과 크기를 함께 반영하는 벡터 유사도 점수",
+        "plain": "같은 방향이면 크게 더해지고 반대 방향이면 깎임",
+        "vars": [
+          {
+            "sym": "q, k",
+            "meaning": "비교할 두 $d$차원 벡터"
+          },
+          {
+            "sym": "\\theta",
+            "meaning": "두 벡터 사이의 각도"
+          },
+          {
+            "sym": "\\lVert q\\rVert",
+            "meaning": "$q$의 길이(norm)"
+          }
+        ]
+      },
+      {
+        "type": "collapse",
+        "title": "내적과 코사인 유사도는 같은 것인가요?",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "완전히 같지는 않습니다. **코사인 유사도**는 $\\cos\\theta=(q\\cdot k)/(\\lVert q\\rVert\\lVert k\\rVert)$라서 길이를 나누고 방향만 비교합니다. 반면 attention의 내적은 길이도 점수에 포함합니다.\n\n두 벡터를 길이 1로 정규화하면 $q\\cdot k=\\cos\\theta$가 되어 둘이 같아집니다. 트랜스포머는 보통 정규화하지 않은 Q와 K의 내적을 사용하고, 뒤에서 $\\sqrt{d_k}$로 전체 점수 크기를 안정화합니다."
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "token-attention-weight-states",
+        "caption": "유사도 점수는 토큰마다 얼마나 참고할지 나타내는 가중치가 됩니다",
+        "body_md": "선의 굵기와 막대 높이는 attention weight이며 한 query에서 나온 가중치의 합은 1입니다. 가중치는 사람이 정한 규칙이 아니라 학습된 Q·K의 점수에서 만들어집니다.\n\n**[it에 집중]** query `it`은 `cat`에 0.62의 가장 큰 가중치를 주므로 출력에 `cat`의 정보가 가장 많이 섞입니다.\n\n**[tired에 집중]** query가 `tired`로 바뀌면 여러 토큰을 참고하는 분포도 달라집니다. 같은 문장에서도 누가 질문하느냐에 따라 집중 위치가 바뀝니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — attention은 query와 각 key의 벡터 유사도를 가중치로 바꾸고, 큰 가중치를 받은 value 정보를 더 많이 가져옵니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### Q·K·V — 같은 토큰을 세 역할의 벡터로 바꾸기"
+      },
+      {
+        "type": "text",
+        "body_md": "각 토큰의 입력 벡터 $x$ 하나가 곧바로 질문과 답을 모두 맡으면 역할을 세밀하게 조절하기 어렵습니다. 그래서 트랜스포머는 같은 입력을 세 개의 서로 다른 가중치 행렬에 통과시켜 **Query(찾는 조건), Key(비교할 표지), Value(실제로 가져올 내용)** 로 나눕니다.\n\n검색 시스템과 1:1로 대응시키면 Query는 검색어, Key는 문서의 색인, Value는 문서의 본문입니다. 검색어와 색인이 잘 맞는 문서일수록 그 본문을 더 많이 가져오는 구조이며, 수학에서는 Q·K의 내적과 V의 가중합으로 정확히 착지합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "qkv-matrix-pipeline-states",
+        "caption": "같은 토큰 행렬 X에 서로 다른 W를 곱해 Q·K·V 숫자 표를 만듭니다",
+        "body_md": "$X$는 토큰 네 개의 벡터를 행으로 쌓은 $4\\times3$ 행렬입니다. 같은 $X$에 서로 다른 $3\\times2$ 학습 가중치를 곱해 세 가지 $4\\times2$ 관점으로 바꿉니다.\n\n**[질문 Q]** $XW_Q=Q$는 각 토큰이 무엇을 찾을지 나타냅니다. 첫 칸 1.5도 한 행과 한 열의 내적 결과입니다.\n\n**[열쇠 K]** $XW_K=K$는 각 토큰이 어떤 질문과 잘 맞는지 비교할 표지를 만듭니다.\n\n**[내용 V]** $XW_V=V$는 가중치가 정해진 뒤 실제로 출력에 섞을 내용을 담습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "Q=XW_Q, \\qquad K=XW_K, \\qquad V=XW_V",
+        "note": "입력 하나를 질문·표지·내용의 세 공간으로 투영",
+        "plain": "같은 토큰을 세 가지 역할의 숫자표로 바꿈",
+        "vars": [
+          {
+            "sym": "X",
+            "meaning": "토큰 벡터를 행으로 쌓은 행렬 ($n\\times d_{model}$)"
+          },
+          {
+            "sym": "W_Q,W_K",
+            "meaning": "Q·K 투영 행렬 ($d_{model}\\times d_k$)"
+          },
+          {
+            "sym": "W_V",
+            "meaning": "V 투영 행렬 ($d_{model}\\times d_v$)"
+          },
+          {
+            "sym": "n",
+            "meaning": "문장 안의 토큰 수"
+          }
+        ]
+      },
+      {
+        "type": "collapse",
+        "title": "Q·K·V의 shape을 표로 따라가기",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "| 행렬 | shape | 각 행의 뜻 |\n|---|---:|---|\n| $X$ | $n\\times d_{model}$ | 토큰 한 개의 입력 벡터 |\n| $Q$ | $n\\times d_k$ | 그 토큰이 찾는 조건 |\n| $K$ | $n\\times d_k$ | 그 토큰이 내미는 비교 표지 |\n| $V$ | $n\\times d_v$ | 선택되었을 때 건넬 내용 |\n\n$QK^\\top$을 계산하려면 Q와 K의 마지막 차원 $d_k$가 같아야 합니다. $V$는 점수 계산에 들어가지 않고 마지막에 섞이므로 $d_v$는 $d_k$와 달라도 됩니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### Scaled dot-product attention — 점수에서 문맥 벡터까지"
+      },
+      {
+        "type": "text",
+        "body_md": "이제 Q·K·V를 한 줄로 연결합니다. 먼저 $QK^\\top$으로 모든 query-key 쌍의 내적을 한 번에 계산합니다. K를 전치하는 이유는 K의 **행**에 있던 토큰 벡터를 **열**로 세워 Q의 각 행과 내적할 수 있게 하기 위해서입니다. 토큰이 $n$개라면 결과는 $n\\times n$ 점수 행렬이며, $i$행 $j$열은 ‘$i$번 토큰이 $j$번 토큰을 얼마나 참고할지’의 원점수입니다.\n\n그다음 점수를 $\\sqrt{d_k}$로 나누고, 각 행에 softmax를 적용해 합이 1인 가중치로 바꿉니다. 마지막으로 이 가중치 행렬에 V를 곱하면 각 query가 여러 value를 필요한 비율로 섞은 **문맥 벡터(context vector)** 를 얻습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "attention-matrix-steps",
+        "caption": "점수→스케일→확률→가중합을 실제 숫자 행렬로 한 단계씩 확인합니다",
+        "body_md": "네 버튼은 같은 작은 Q·K·V가 점수표에서 문맥 벡터로 변하는 한 계산을 이어서 보여줍니다. 숫자와 행렬 shape이 왜 바뀌는지 순서대로 관찰합니다.\n\n**[쌍별 점수]** $QK^\\top$의 행은 질문 토큰, 열은 참고 후보이며 각 칸은 한 query-key 쌍의 내적입니다.\n\n**[크기 안정화]** $d_k=2$이므로 모든 점수를 $\\sqrt2$로 나누어 softmax가 너무 뾰족해지는 것을 줄입니다.\n\n**[집중 비율]** 행별 softmax는 값을 0과 1 사이로 바꾸고 각 행의 합을 1로 만듭니다.\n\n**[문맥 벡터]** 가중치 표에 V를 곱해 참고할 내용을 섞은 $3\\times2$ 출력 벡터를 만듭니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\operatorname{Attention}(Q,K,V)=\\operatorname{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V",
+        "note": "유사도 점수를 안정화해 확률로 만든 뒤 V를 가중합",
+        "plain": "관련 있는 토큰의 내용을 더 많이 섞어 새 벡터 만들기",
+        "vars": [
+          {
+            "sym": "QK^\\top",
+            "meaning": "모든 query-key 쌍의 내적 점수 ($n\\times n$)"
+          },
+          {
+            "sym": "\\sqrt{d_k}",
+            "meaning": "차원이 커질 때 점수 크기를 안정화하는 값"
+          },
+          {
+            "sym": "\\operatorname{softmax}",
+            "meaning": "각 행을 합이 $1$인 양수 가중치로 변환"
+          },
+          {
+            "sym": "V",
+            "meaning": "가중치대로 섞을 정보 행렬 ($n\\times d_v$)"
+          }
+        ]
+      },
+      {
+        "type": "collapse",
+        "title": "attention 공식의 네 조각은 왜 필요한가요?",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "1. **$QK^\\top$** — 누가 누구와 관련 있는지 모든 쌍의 내적 점수를 만듭니다.\n2. **$\\sqrt{d_k}$로 나누기** — 내적은 $d_k$개 곱을 더하므로 차원이 커질수록 점수 분산이 대략 $d_k$배 커집니다. $\\sqrt{d_k}$로 나누면 표준편차를 원래 수준으로 줄여 softmax가 한 곳에 너무 빨리 포화되는 것을 막습니다.\n3. **softmax** — 음수와 큰 양수가 섞인 점수를 0~1 사이, 합 1의 비율로 바꿉니다. 각 행을 따로 처리하므로 query마다 집중 분포가 하나씩 생깁니다.\n4. **$\\times V$** — 가중치만으로는 새 정보가 없습니다. 실제 내용 V를 그 비율로 더해야 문맥을 반영한 출력이 됩니다."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\nQ = np.array([[1., 0.], [0., 1.], [1., 1.]])\nK = np.array([[1., 0.], [1., 1.], [0., 1.]])\nV = np.array([[1., 0.], [0., 2.], [1., 1.]])\n\nscores = Q @ K.T / np.sqrt(Q.shape[-1])\nexp_scores = np.exp(scores - scores.max(axis=1, keepdims=True))\nweights = exp_scores / exp_scores.sum(axis=1, keepdims=True)\ncontext = weights @ V\n\nprint(\"scores:\")\nprint(np.round(scores, 3))\nprint(\"weights:\")\nprint(np.round(weights, 3))\nprint(\"row sums:\", np.round(weights.sum(axis=1), 3))\nprint(\"context:\")\nprint(np.round(context, 3))",
+        "explanation_md": "수식의 전치는 코드에서 `K.T`, $\\sqrt{d_k}$는 `np.sqrt(Q.shape[-1])`, 행별 softmax는 `axis=1`로 나타납니다. `scores.max(...)`를 먼저 빼는 것은 큰 지수값으로 인한 overflow를 막는 안정화이며, softmax 결과 자체는 바뀌지 않습니다. 마지막 `weights @ V`가 각 행의 가중치로 value를 섞는 가중합입니다.",
+        "static_output": "scores:\n[[0.707 0.707 0.   ]\n [0.    0.707 0.707]\n [0.707 1.414 0.707]]\nweights:\n[[0.401 0.401 0.198]\n [0.198 0.401 0.401]\n [0.248 0.503 0.248]]\nrow sums: [1. 1. 1.]\ncontext:\n[[0.599 1.   ]\n [0.599 1.203]\n [0.497 1.255]]"
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — $QK^\\top$은 관련도 표, softmax는 집중 비율, 마지막 $\\times V$는 그 비율대로 실제 정보를 섞는 연산입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 위치 정보 — attention은 관계는 보지만 순서는 모릅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "여기까지의 attention 식에는 ‘몇 번째 토큰인가’를 직접 나타내는 항이 없습니다. 입력 행의 순서를 바꾸면 attention 출력 행도 같은 방식으로 바뀔 뿐, 모델은 그 행이 원래 1번이었는지 10번이었는지 스스로 알 수 없습니다. 다시 말해 attention은 **토큰 사이 관계를 잘 찾지만 순서를 알려 주는 장치는 아닙니다.**\n\n그래서 토큰 embedding $X$에 위치마다 다른 벡터 $P$를 더해 $X'=X+P$를 만듭니다. 그러면 같은 단어도 1번 위치와 10번 위치에서 다른 입력 벡터가 되고, Q·K·V 안에 내용과 위치가 함께 반영됩니다. 이것이 positional encoding(위치 인코딩)이 attention 뒤가 아니라 **attention에 들어가기 전** 필요한 이유입니다."
+      },
+      {
+        "type": "formula",
+        "katex": "PE_{(pos,2i)}=\\sin\\!\\left(\\frac{pos}{10000^{2i/d}}\\right),\\qquad PE_{(pos,2i+1)}=\\cos\\!\\left(\\frac{pos}{10000^{2i/d}}\\right)",
+        "note": "위치를 여러 속도의 사인·코사인 쌍으로 변환",
+        "plain": "각 위치에 빠른 바늘과 느린 바늘을 함께 찍어 고유 표식 만들기",
+        "vars": [
+          {
+            "sym": "pos",
+            "meaning": "토큰 위치 ($0,1,2,\\dots$)"
+          },
+          {
+            "sym": "i",
+            "meaning": "사인·코사인 차원 쌍의 번호"
+          },
+          {
+            "sym": "d",
+            "meaning": "위치 벡터의 전체 차원 수"
+          },
+          {
+            "sym": "10000",
+            "meaning": "원 논문이 넓은 파장 범위를 만들려고 택한 고정 스케일"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "positional-encoding-frequency-states",
+        "caption": "서로 다른 주파수를 묶으면 각 위치가 여러 파형 값으로 된 지문을 얻습니다",
+        "body_md": "attention 자체에는 토큰 순서가 없으므로 위치마다 반복 가능한 숫자 지문을 더합니다. sin·cos 쌍과 여러 주파수는 크기를 안정적으로 유지하면서 짧고 긴 거리 정보를 함께 제공합니다.\n\n**[sin·cos 쌍 — 원 위의 좌표]** $\\sin^2(\\omega p)+\\cos^2(\\omega p)=1$이라 위치가 달라져도 신호 크기는 같고 방향만 회전합니다.\n\n**[여러 주파수 — 빠른·느린 시계]** 빠른 파동은 가까운 위치 차이에 민감하고 느린 파동은 긴 범위의 위치를 구분하므로 한 위치를 여러 시간 척도로 기록합니다.\n\n**[같은 Δ — 같은 회전]** 주파수가 같으면 시작 위치가 달라도 $\\Delta=3$ 이동의 위상 차이는 $0.35\\times3=1.05$ rad로 같아 상대 거리를 일관되게 읽을 수 있습니다."
+      },
+      {
+        "type": "collapse",
+        "title": "왜 하필 sin과 cos를 함께 사용할까요?",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "- **값이 안정적입니다.** 위치가 커져도 sin·cos 값은 항상 $-1$과 $1$ 사이이므로 embedding에 더했을 때 숫자가 폭주하지 않습니다.\n- **두 값이 한 위치의 위상을 나타냅니다.** sin 하나만 보면 같은 값을 만드는 각도가 여러 개지만, $(\\sin\\alpha,\\cos\\alpha)$ 쌍은 원 위의 한 방향을 나타내어 모호함을 줄입니다.\n- **여러 주파수가 위치 지문을 만듭니다.** 짧은 파장은 가까운 위치를, 긴 파장은 먼 위치를 구분합니다. $10000^{2i/d}$는 주파수별 파장을 기하급수적으로 넓게 배치합니다. 여기서 10000은 증명으로 정해지는 유일한 값이 아니라, 원 논문이 짧은 파장부터 매우 긴 파장까지 넓게 덮으려고 선택한 고정 스케일입니다.\n- **상대 이동을 계산하기 쉽습니다.** $\\sin(pos+\\Delta)$와 $\\cos(pos+\\Delta)$는 덧셈정리로 현재 sin·cos 값의 선형결합, 즉 2차원 회전으로 표현됩니다. 같은 $\\Delta$는 시작 위치와 무관하게 같은 회전이므로 모델이 ‘몇 칸 떨어졌는가’라는 관계를 학습할 단서를 얻습니다.\n- **학습하지 않아도 긴 위치를 계산할 수 있습니다.** 공식만 있으면 훈련에서 보지 못한 더 큰 $pos$도 즉시 만들 수 있습니다.\n\nsin·cos만이 유일한 정답은 아닙니다. 학습형 위치 embedding과 RoPE도 널리 쓰이지만, **attention 자체에 없는 순서 신호를 별도로 넣는다**는 목적은 같습니다."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "numpy",
+        "code": "import numpy as np\n\ndef positional_encoding(length, d_model):\n    pos = np.arange(length)[:, None]\n    i = np.arange(d_model // 2)[None, :]\n    angle = pos / (10000 ** (2 * i / d_model))\n    pe = np.empty((length, d_model))\n    pe[:, 0::2] = np.sin(angle)\n    pe[:, 1::2] = np.cos(angle)\n    return pe\n\nP = positional_encoding(length=4, d_model=6)\nprint(\"shape:\", P.shape)\nprint(np.round(P, 3))\nprint(\"norms:\", np.round(np.linalg.norm(P, axis=1), 3))\nprint(\"same position deterministic:\", np.allclose(P[2], positional_encoding(4, 6)[2]))",
+        "explanation_md": "수식의 위치 $pos$는 `(length, 1)`, 차원 쌍 $i$는 `(1, d_model/2)` 모양으로 만들어 broadcasting합니다. `0::2`에는 sin, `1::2`에는 cos를 넣습니다. 각 위치 벡터의 norm이 모두 $\\sqrt{d/2}=\\sqrt3\\approx1.732$로 같은 이유는 각 차원 쌍마다 $\\sin^2+\\cos^2=1$이기 때문입니다. 위치가 달라져도 신호의 전체 크기는 일정하고 방향만 달라집니다.",
+        "static_output": "shape: (4, 6)\n[[ 0.     1.     0.     1.     0.     1.   ]\n [ 0.841  0.54   0.046  0.999  0.002  1.   ]\n [ 0.909 -0.416  0.093  0.996  0.004  1.   ]\n [ 0.141 -0.99   0.139  0.99   0.006  1.   ]]\nnorms: [1.732 1.732 1.732 1.732]\nsame position deterministic: True"
+      },
+      {
+        "type": "text",
+        "body_md": "RNN의 병목에서 출발해 attention의 전체 흐름을 연결했습니다. **입력을 한 벡터에 압축하지 않고 모두 남겨 둡니다 → Q와 K의 내적으로 지금 필요한 위치를 찾습니다 → softmax 가중치대로 V를 섞습니다 → attention 자체가 모르는 순서는 positional encoding으로 따로 알려 줍니다.**\n\n실무에서는 이 계산을 문장 전체와 배치 전체에 대해 큰 행렬곱으로 실행합니다. 그래서 시점을 하나씩 기다리던 RNN보다 병렬 처리에 유리합니다. 다음 절에서는 이 attention을 여러 묶음(head)으로 나누어 서로 다른 관계를 동시에 찾는 multi-head attention으로 확장합니다."
+      }
+    ]
+  }
+}

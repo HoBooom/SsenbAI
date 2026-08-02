@@ -285,28 +285,117 @@ def loss_pattern():
     write_plot("loss-pattern-diagnosis-states", title=L("학습 로그에서 원인과 처방 읽기", "diagnose from training curves"), purpose="two curve patterns imply different action", states=[("high-bias",L("패턴 1 — 둘 다 높음","pattern 1 — both high"),"훈련 검증 손실 모두 높음",make("high-bias")),("high-variance",L("패턴 2 — train만 낮음","pattern 2 — train only low"),"훈련만 낮고 검증은 반등",make("high-variance"))], note="두 곡선이 모두 높으면 표현력·특징을, 훈련만 낮고 격차가 크면 데이터·정칙화를 먼저 점검합니다.", math=math,legend=[(L("훈련","train"),"var(--viz-primary)"),(L("검증","validation"),"var(--viz-orange)")])
 
 
-def direct_doc(name, title, states, note, math=None):
-    buttons="" if len(states)==1 else '<div class="steps" role="group" aria-label="그림 상태">'+"".join(f'<button type="button" data-s="{sid}" aria-pressed="{"true" if i==0 else "false"}">{html.escape(lab)}</button>' for i,(sid,lab,_) in enumerate(states))+"</div>"
-    frames="".join(f'<div class="frame{" on" if i==0 else ""}" data-s="{sid}">{svg}</div>' for i,(sid,_,svg) in enumerate(states))
+def direct_doc(name, title, states, note, math=None, *, title_en=None, note_en=None):
+    """경로 A 문서. 신규 상태는 (id, ko, en, svg)로 영어 원문을 보존한다."""
+    legacy=all(len(state)==3 for state in states) and title_en is None and note_en is None
+    normalized=[]
+    for state in states:
+        if len(state)==3:
+            sid,lab,svg=state; lab_en=lab
+        else:
+            sid,lab,lab_en,svg=state
+        normalized.append((sid,lab,lab_en,svg))
+    if legacy:
+        buttons="" if len(normalized)==1 else '<div class="steps" role="group" aria-label="그림 상태">'+"".join(f'<button type="button" data-s="{sid}" aria-pressed="{"true" if i==0 else "false"}">{html.escape(lab)}</button>' for i,(sid,lab,_,_) in enumerate(normalized))+"</div>"
+    else:
+        buttons="" if len(normalized)==1 else '<div class="steps" role="group" aria-label="그림 상태" data-en="diagram state">'+"".join(f'<button type="button" data-s="{sid}" data-en="{html.escape(lab_en)}" aria-pressed="{"true" if i==0 else "false"}">{html.escape(lab)}</button>' for i,(sid,lab,lab_en,_) in enumerate(normalized))+"</div>"
+    frames="".join(f'<div class="frame{" on" if i==0 else ""}" data-s="{sid}">{svg}</div>' for i,(sid,_,_,svg) in enumerate(normalized))
     js="" if len(states)==1 else """<script>(function(){var b=document.querySelectorAll('.steps button'),f=document.querySelectorAll('.frame');b.forEach(function(x){x.onclick=function(){b.forEach(function(y){y.setAttribute('aria-pressed',y===x?'true':'false')});f.forEach(function(y){y.classList.toggle('on',y.dataset.s===x.dataset.s)})}})})();</script>"""
     math_js=f'<script id="viz-math-js">{ARGMIN_JS}</script>' if math and math.get("claims") else ""
-    doc=f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>{html.escape(title)}</title><style>{_tokens_root()}{_CSS}.frame{{display:none}}.frame.on{{display:block}}body{{overflow:hidden}}.stage{{padding:8px}}</style></head><body><p class="kicker">11장 · 일반화</p><h1>{html.escape(title)}</h1>{buttons}<div class="stage">{frames}</div><p class="note">{note}</p><script type="application/json" id="viz-math">{json.dumps(math or {"kind":"diagram","fixture":{},"claims":[]},ensure_ascii=False)}</script>{math_js}{js}</body></html>'''
+    if legacy:
+        doc=f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>{html.escape(title)}</title><style>{_tokens_root()}{_CSS}.frame{{display:none}}.frame.on{{display:block}}body{{overflow:hidden}}.stage{{padding:8px}}</style></head><body><p class="kicker">11장 · 일반화</p><h1>{html.escape(title)}</h1>{buttons}<div class="stage">{frames}</div><p class="note">{note}</p><script type="application/json" id="viz-math">{json.dumps(math or {"kind":"diagram","fixture":{},"claims":[]},ensure_ascii=False)}</script>{math_js}{js}</body></html>'''
+    else:
+        doc=f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>{html.escape(title)}</title><style>{_tokens_root()}{_CSS}.frame{{display:none}}.frame.on{{display:block}}body{{overflow:hidden}}.stage{{padding:8px}}.viz-narrow{{display:none}}@media(max-width:480px){{.viz-wide{{display:none}}.viz-narrow{{display:block}}}}</style></head><body><p class="kicker" data-en="chapter 11 · generalization">11장 · 일반화</p><h1 data-en="{html.escape(title_en or title)}">{html.escape(title)}</h1>{buttons}<div class="stage">{frames}</div><p class="note" data-en="{html.escape(note_en or '')}">{note}</p><script type="application/json" id="viz-math">{json.dumps(math or {"kind":"diagram","fixture":{},"claims":[]},ensure_ascii=False)}</script>{math_js}{js}</body></html>'''
     (OUT/f"{name}.html").write_text(doc)
 
 
-def svg_wrap(label, body, w=640, h=300): return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(label)}">{body}</svg>'
+def svg_wrap(label, body, w=640, h=300, *, label_en=None):
+    if label_en is None:
+        return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(label)}">{body}</svg>'
+    return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(label)}" data-en="{html.escape(label_en)}">{body}</svg>'
+def responsive_wrap(label, label_en, wide_body, narrow_body, *, wide_h=420, narrow_h=700):
+    wide=svg_wrap(label,wide_body,760,wide_h,label_en=label_en)
+    narrow=svg_wrap(label+" 모바일",narrow_body,320,narrow_h,label_en=label_en+" mobile")
+    return f'<div class="viz-wide">{wide}</div><div class="viz-narrow">{narrow}</div>'
 def text(x,y,ko,en,size=16,weight=700,anchor="middle",fill="var(--viz-ink)"): return f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-size="{size}" font-weight="{weight}" fill="{fill}" data-en="{html.escape(en)}">{html.escape(ko)}</text>'
-def rect(x,y,w,h,fill="var(--viz-paper)",stroke="var(--viz-ink)"): return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3" fill="{fill}" stroke="{stroke}" stroke-width="2"/>'
+def rect(x,y,w,h,fill="var(--viz-paper)",stroke="var(--viz-ink)",dash=""): return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3" fill="{fill}" stroke="{stroke}" stroke-width="2"{f" stroke-dasharray=\"{dash}\"" if dash else ""}/>'
+def arrow(x1,y1,x2,y2,color="var(--viz-ink)",dash=""):
+    d=f' stroke-dasharray="{dash}"' if dash else ""
+    return f'<line x1="{x1}" y1="{y1}" x2="{x2-8}" y2="{y2}" stroke="{color}" stroke-width="2.5"{d}/><path d="M{x2-8} {y2-6} L{x2} {y2} L{x2-8} {y2+6} Z" fill="{color}"/>'
+def down_arrow(x,y1,y2,color="var(--viz-ink)",dash=""):
+    d=f' stroke-dasharray="{dash}"' if dash else ""
+    return f'<line x1="{x}" y1="{y1}" x2="{x}" y2="{y2-8}" stroke="{color}" stroke-width="2.5"{d}/><path d="M{x-6} {y2-8} L{x} {y2} L{x+6} {y2-8} Z" fill="{color}"/>'
+def up_arrow(x,y1,y2,color="var(--viz-ink)",dash=""):
+    d=f' stroke-dasharray="{dash}"' if dash else ""
+    return f'<line x1="{x}" y1="{y1}" x2="{x}" y2="{y2+8}" stroke="{color}" stroke-width="2.5"{d}/><path d="M{x-6} {y2+8} L{x} {y2} L{x+6} {y2+8} Z" fill="{color}"/>'
+def badge(x,y,w,ko,en,fill="var(--viz-orange-soft)",stroke="var(--viz-orange)"):
+    return rect(x,y,w,24,fill,stroke)+text(x+w/2,y+16,ko,en,12,700)
+def legend(y=352):
+    return (rect(18,y-15,18,14,"var(--viz-primary-soft)","var(--viz-primary)")+text(44,y-4,"학습 가능","trainable",11,600,"start")+
+            rect(135,y-15,18,14,"var(--viz-paper)","var(--viz-muted)","5 4")+text(161,y-4,"배포 고정·저장소","frozen/store",11,600,"start")+
+            f'<line x1="282" y1="{y-8}" x2="314" y2="{y-8}" stroke="var(--viz-ink)" stroke-width="2.5"/>'+text(322,y-4,"forward","forward",11,600,"start")+
+            f'<line x1="410" y1="{y-8}" x2="442" y2="{y-8}" stroke="var(--viz-accent)" stroke-width="2.5" stroke-dasharray="6 5"/>'+text(450,y-4,"평가 신호","evaluation signal",11,600,"start"))
+def mobile_legend(y):
+    return (rect(10,y,18,14,"var(--viz-primary-soft)","var(--viz-primary)")+text(36,y+12,"학습 가능","trainable",12,600,"start")+
+            rect(142,y,18,14,"var(--viz-paper)","var(--viz-muted)","5 4")+text(168,y+12,"고정·저장소","frozen/store",12,600,"start")+
+            f'<line x1="10" y1="{y+34}" x2="42" y2="{y+34}" stroke="var(--viz-ink)" stroke-width="2.5"/>'+text(50,y+38,"forward","forward",12,600,"start")+
+            f'<line x1="142" y1="{y+34}" x2="174" y2="{y+34}" stroke="var(--viz-accent)" stroke-width="2.5" stroke-dasharray="6 5"/>'+text(182,y+38,"평가·진단","evaluation",12,600,"start"))
 
 
 def reg_norm_direct():
-    b=rect(20,45,280,210,"var(--viz-primary-soft)","var(--viz-primary)")+rect(340,45,280,210,"var(--viz-orange-soft)","var(--viz-orange)")
-    b+=text(160,78,"정칙화(regularization)","regularization",18,800)+text(480,78,"정규화(normalization)","normalization",18,800)
-    b+=text(160,120,"데이터 손실 + 복잡도 벌점","data loss + complexity penalty",16)+text(480,120,"중간 신호의 평균·표준편차 조정","rescale intermediate signals",16)
-    b+=text(160,172,"목표: 일반화 격차 감소","goal: reduce generalization gap",17,800,fill="var(--viz-primary-deep)")+text(480,172,"목표: 학습 안정화","goal: stabilize training",17,800,fill="var(--viz-orange)")
-    b+=text(160,218,"weight decay · dropout","weight decay · dropout",15,600)+text(480,218,"batch norm · layer norm","batch norm · layer norm",15,600)
-    note='<math display="inline"><mrow><mi>L</mi><mo>=</mo><msub><mi>L</mi><mi>data</mi></msub><mo>+</mo><mi>λ</mi><mi>Ω</mi></mrow></math>는 왼쪽, <math display="inline"><mfrac><mrow><mi>x</mi><mo>−</mo><mi>μ</mi></mrow><mi>σ</mi></mfrac></math>는 오른쪽 목적입니다.'
-    direct_doc("reg-vs-norm-purpose",L("정칙화와 정규화는 목적이 다릅니다","regularization and normalization differ"),[("compare",L("목적 비교","purpose comparison"),svg_wrap("정칙화와 정규화 목적 비교",b))],note)
+    # 위치가 아니라 목적을 분류 기준으로 삼는다. 정칙화 안에서도 W와 activation 두 경로가 있다.
+    reg=text(18,25,"모델 forward","model forward",14,800,"start")+text(570,25,"같은 목적, 두 작용 위치","one purpose, two locations",14,800,"start")
+    reg+=badge(18,58,78,"[B,L,d]","[B,L,d]")+arrow(96,70,120,70)+rect(120,46,118,52,"var(--viz-primary-soft)","var(--viz-primary)")+text(179,77,"Attention","attention",14,800)
+    reg+=arrow(238,70,270,70)+rect(270,40,112,64,"var(--viz-primary-soft)","var(--viz-primary)")+text(326,65,"Dropout mask","dropout mask",13,800)+text(326,88,"h × m (학습 시)","h times mask",12,700)+arrow(382,70,414,70)+rect(414,46,112,52,"var(--viz-primary-soft)","var(--viz-primary)")+text(470,77,"Linear","linear",14,800)
+    reg+=text(18,142,"weight decay의 loss / optimizer 경로","weight decay loss and optimizer path",14,800,"start")
+    reg+=rect(18,162,104,48)+text(70,191,"데이터 손실","data loss",13,800)+rect(18,230,104,48,"var(--viz-paper)","var(--viz-primary)")+text(70,259,"λ·Ω(W)","lambda penalty",14,800)
+    reg+=arrow(122,186,162,186)+arrow(122,254,162,254)+rect(162,190,100,54,"var(--viz-accent-soft)","var(--viz-accent)")+text(212,222,"전체 손실","total loss",13,800)+arrow(262,217,302,217)+rect(302,190,104,54,"var(--viz-primary-soft)","var(--viz-primary)")+text(354,222,"Optimizer","optimizer",13,800)+arrow(406,217,446,217)+rect(446,190,80,54,"var(--viz-primary-soft)","var(--viz-primary)")+text(486,222,"W 갱신","update W",12,800)
+    reg+=rect(570,48,170,172,"var(--viz-paper)","var(--viz-faint)")+text(655,78,"정칙화의 분류 기준","regularization criterion",15,800)+text(590,108,"① W: weight decay","weights: weight decay",13,700,"start")+text(590,136,"② h: dropout mask","activation: dropout mask",13,700,"start")+text(590,171,"공통 목적","shared purpose",13,700,"start")+text(590,198,"과적합·gap 감소","reduce overfitting gap",14,800,"start",fill="var(--viz-primary-deep)")
+    reg+=rect(570,242,170,68,"var(--viz-paper)","var(--viz-muted)","5 4")+text(655,268,"배포 추론","deployment inference",12,700)+text(655,292,"dropout OFF","dropout off",14,800)+legend(405)
+
+    norm=text(18,25,"LayerNorm forward","layer norm forward",14,800,"start")+text(570,25,"표준화와 affine을 분리","separate standardize and affine",14,800,"start")
+    norm+=badge(18,60,78,"x [B,L,d]","x [B,L,d]")+arrow(96,72,128,72)+rect(128,42,142,66,"var(--viz-paper)","var(--viz-muted)")+text(199,67,"표준화","standardize",14,800)+text(199,91,"(x−μ)/√(σ²+ε)","standardization",12,700)
+    norm+=arrow(270,72,302,72)+rect(302,42,112,66,"var(--viz-orange-soft)","var(--viz-orange)")+text(358,67,"x̂ [B,L,d]","x-hat [B,L,d]",13,800)+text(358,91,"μ≈0 · σ≈1","mean zero std one",12,700)
+    norm+=arrow(414,72,446,72)+rect(446,42,96,66,"var(--viz-primary-soft)","var(--viz-primary)")+text(494,67,"Affine","affine",14,800)+text(494,91,"γx̂ + β","gamma xhat plus beta",13,700)
+    norm+=text(18,148,"다음 layer로 가는 실제 출력","actual output passed onward",14,800,"start")+rect(18,168,160,64,"var(--viz-orange-soft)","var(--viz-orange)")+text(98,193,"y [B,L,d]","y [B,L,d]",14,800)+text(98,216,"통계는 γ,β가 결정","statistics depend on gamma beta",12,700)+arrow(178,200,218,200)+rect(218,168,134,64,"var(--viz-primary-soft)","var(--viz-primary)")+text(285,205,"Linear","linear",14,800)
+    norm+=rect(570,48,170,172,"var(--viz-paper)","var(--viz-faint)")+text(655,78,"정규화의 목적","normalization purpose",15,800)+text(590,110,"activation을 안정화","stabilize activations",13,700,"start")+text(590,140,"shape [B,L,d] 유지","preserve shape",13,700,"start")+text(590,172,"x̂만 0·1 통계","only xhat has zero-one stats",13,700,"start")+text(590,200,"y 통계는 고정 아님","y stats not fixed",13,800,"start",fill="var(--viz-orange)")
+    norm+=rect(18,270,524,58,"var(--viz-accent-soft)","var(--viz-accent)")+text(280,295,"Dropout도 activation을 바꿉니다. 차이는 위치가 아니라 목적입니다.","dropout also changes activations; the distinction is purpose",13,800)+legend(405)
+    note='<math display="inline"><mrow><msub><mi>L</mi><mi>total</mi></msub><mo>=</mo><msub><mi>L</mi><mi>data</mi></msub><mo>+</mo><mi>λ</mi><mi>Ω</mi><mo>(</mo><mi>W</mi><mo>)</mo></mrow></math>와 dropout은 서로 다른 값에 작용하지만 과적합 억제라는 목적을 공유합니다. LayerNorm은 <math display="inline"><mrow><mi>y</mi><mo>=</mo><mi>γ</mi><mfrac><mrow><mi>x</mi><mo>−</mo><mi>μ</mi></mrow><msqrt><mrow><msup><mi>σ</mi><mn>2</mn></msup><mo>+</mo><mi>ε</mi></mrow></msqrt></mfrac><mo>+</mo><mi>β</mi></mrow></math>이므로 0·1 통계는 affine 전 x̂에만 해당합니다.'
+
+    reg_m=text(10,25,"정칙화: 목적=과적합 억제","regularization goal",15,800,"start")+rect(10,48,300,72,"var(--viz-primary-soft)","var(--viz-primary)")+text(160,75,"Attention → Dropout mask → Linear","attention dropout linear",14,800)+text(160,101,"activation h를 mask로 바꿈","dropout changes activation",13,700)+down_arrow(160,120,150)+rect(10,150,300,74,"var(--viz-paper)","var(--viz-primary)")+text(160,179,"weight decay: λ·Ω(W)","weight decay penalty",14,800)+text(160,204,"loss → optimizer → W 갱신","loss optimizer weight update",13,700)+down_arrow(160,224,254)+rect(10,254,300,96,"var(--viz-paper)","var(--viz-faint)")+text(24,280,"작용 위치는 둘","two action locations",14,800,"start")+text(24,306,"W에는 weight decay","weight decay on W",13,700,"start")+text(24,330,"h에는 dropout mask","dropout mask on h",13,700,"start")+rect(10,370,300,64,"var(--viz-accent-soft)","var(--viz-accent)")+text(160,397,"공통 목적: 일반화 gap 감소","shared goal: smaller gap",14,800)+text(160,420,"추론에서는 dropout OFF","dropout off in inference",12,700)+mobile_legend(600)
+    norm_m=text(10,25,"정규화: 목적=신호 안정","normalization goal",15,800,"start")+rect(10,48,300,60,"var(--viz-orange-soft)","var(--viz-orange)")+text(160,75,"x [B,L,d]","x shape",14,800)+text(160,97,"Attention 출력 activation","attention activation",12,700)+down_arrow(160,108,138)+rect(10,138,300,78,"var(--viz-paper)","var(--viz-muted)")+text(160,166,"표준화 x̂","standardized xhat",14,800)+text(160,191,"μ≈0 · σ≈1 · shape 유지","mean zero std one",13,700)+down_arrow(160,216,246)+rect(10,246,300,78,"var(--viz-primary-soft)","var(--viz-primary)")+text(160,274,"affine: y = γx̂ + β","affine output",14,800)+text(160,299,"γ,β는 학습 가능","gamma beta trainable",13,700)+down_arrow(160,324,354)+rect(10,354,300,88,"var(--viz-orange-soft)","var(--viz-orange)")+text(160,382,"y [B,L,d] → Linear","y to linear",14,800)+text(160,407,"y의 평균·표준편차는 고정 아님","output stats not fixed",13,700)+rect(10,466,300,68,"var(--viz-accent-soft)","var(--viz-accent)")+text(160,493,"Dropout도 activation을 바꿉니다","dropout also changes activation",13,800)+text(160,518,"구분 기준은 위치가 아니라 목적","distinction is purpose",13,800)+mobile_legend(600)
+    states=[("regularization","정칙화 경로","regularization path",responsive_wrap("정칙화가 weight와 activation에 각각 작용하는 구조","regularization acts on weights and activations",reg,reg_m,wide_h=430,narrow_h=660)),("normalization","정규화 경로","normalization path",responsive_wrap("LayerNorm의 표준화와 affine 출력을 구분한 구조","standardization and affine output in layer norm",norm,norm_m,wide_h=430,narrow_h=660))]
+    direct_doc("reg-vs-norm-purpose","정칙화와 정규화는 위치가 아니라 목적이 다릅니다",states,note,title_en="regularization and normalization differ by purpose, not location",note_en="regularization can affect weights or activations; layer norm affine output does not have fixed zero-one statistics")
+
+
+def embedding_retrieval_direct():
+    index=text(18,25,"대표 배포 구성: shared encoder","example deployment: shared encoder",14,800,"start")
+    index+=rect(18,54,112,62)+text(74,78,"원문 chunks","raw chunks",13,800)+badge(39,86,70,"[N,L]","[N,L]")+arrow(130,85,170,85)
+    index+=rect(170,44,166,82,"var(--viz-paper)","var(--viz-muted)","5 4")+text(253,70,"Document encoder","document encoder",14,800)+text(253,94,"배포 snapshot 고정","frozen deployment snapshot",12,700)+text(253,114,"학습 단계는 아래 참고","training phase noted below",11,600)
+    index+=arrow(336,85,376,85)+rect(376,54,126,62,"var(--viz-orange-soft)","var(--viz-orange)")+text(439,78,"문서 벡터","document vectors",13,800)+badge(404,86,70,"[N,d]","[N,d]")+arrow(502,85,542,85)
+    index+=rect(542,44,190,82,"var(--viz-paper)","var(--viz-muted)","5 4")+text(637,72,"Vector index","vector index",14,800)+badge(602,88,70,"[N,d]","[N,d]")
+    index+=down_arrow(74,116,186)+rect(18,186,224,70,"var(--viz-paper)","var(--viz-muted)","5 4")+text(130,212,"Raw chunk store","raw chunk store",14,800)+badge(95,222,70,"[N,L]","[N,L]")
+    index+=rect(278,176,454,104,"var(--viz-accent-soft)","var(--viz-accent)")+text(298,204,"구조 변형도 정상입니다","valid architecture variants",14,800,"start")+text(298,232,"query/document encoder는 shared 또는 분리 가능","encoders may be shared or separate",13,700,"start")+text(298,258,"retriever 학습 중에는 encoder가 trainable일 수 있음","encoders may be trainable during retrieval training",13,700,"start")+legend(405)
+
+    query=text(18,25,"질의 검색: 벡터 순위와 원문 회수","query retrieval: rank vectors then fetch text",14,800,"start")
+    query+=rect(18,48,92,58)+text(64,71,"Query","query",13,800)+badge(29,78,70,"[B,L]","[B,L]")+arrow(110,77,142,77)
+    query+=rect(142,40,128,74,"var(--viz-paper)","var(--viz-muted)","5 4")+text(206,66,"Query encoder","query encoder",13,800)+text(206,90,"shared/분리 가능","shared or separate",11,700)+arrow(270,77,302,77)
+    query+=rect(302,48,100,58,"var(--viz-orange-soft)","var(--viz-orange)")+text(352,71,"Query vec","query vector",12,800)+badge(317,78,70,"[B,d]","[B,d]")+arrow(402,77,434,77)
+    query+=rect(434,40,116,74,"var(--viz-paper)","var(--viz-muted)","5 4")+text(492,65,"ANN","ANN",14,800)+text(492,88,"유사도·top-k","similarity top-k",12,700)+arrow(550,77,582,77)
+    query+=rect(582,40,150,74,"var(--viz-orange-soft)","var(--viz-orange)")+text(657,65,"top-k ids·scores","top-k ids and scores",12,800)+badge(622,82,70,"[B,k]","[B,k]")
+    query+=rect(302,148,112,66,"var(--viz-paper)","var(--viz-muted)","5 4")+text(358,172,"Vector index","vector index",12,800)+badge(323,180,70,"[N,d]","[N,d]")+up_arrow(358,148,116)
+    query+=rect(18,250,126,66,"var(--viz-paper)","var(--viz-muted)","5 4")+text(81,274,"Chunk store","chunk store",12,800)+badge(46,282,70,"[N,L]","[N,L]")+arrow(144,283,176,283)
+    query+=rect(176,250,112,66,"var(--viz-paper)","var(--viz-muted)")+text(232,276,"ids로 fetch","fetch by ids",12,800)+arrow(288,283,320,283)
+    query+=rect(320,250,126,66,"var(--viz-orange-soft)","var(--viz-orange)")+text(383,274,"후보 chunks","candidate chunks",12,800)+badge(348,282,70,"[B,k,L]","[B,k,L]")+arrow(446,283,478,283)
+    query+=rect(478,242,112,82,"var(--viz-primary-soft)","var(--viz-primary)")+text(534,267,"Reranker","reranker",13,800)+badge(499,278,70,"score [B,k]","score [B,k]")+arrow(590,283,622,283)
+    query+=rect(622,250,110,66,"var(--viz-orange-soft)","var(--viz-orange)")+text(677,274,"Context","context",13,800)+badge(642,282,70,"[B,k,L]","[B,k,L]")
+    query+=f'<path d="M405 132 L548 132" stroke="var(--viz-accent)" stroke-width="2.5" stroke-dasharray="7 6"/>'+text(476,150,"유사도 밀집 경계","similarity crowding boundary",12,800,fill="var(--viz-accent)")+f'<path d="M657 114 L657 225 L232 225 L232 250" fill="none" stroke="var(--viz-ink)" stroke-width="2.3"/>'+legend(405)
+
+    index_m=text(10,24,"대표 배포 구성 (변형 가능)","example deployment with variants",15,800,"start")+rect(10,46,300,64)+text(160,72,"원문 chunks [N,L]","raw chunks",14,800)+text(160,96,"두 저장 경로로 분기","split into two stores",12,700)+down_arrow(160,110,140)+rect(10,140,300,84,"var(--viz-primary-soft)","var(--viz-primary)")+text(160,168,"Document encoder","document encoder",14,800)+text(160,193,"학습 시 trainable · 배포 snapshot 고정","trainable then frozen snapshot",12,700)+down_arrow(160,224,254)+rect(10,254,300,72,"var(--viz-paper)","var(--viz-muted)","5 4")+text(160,280,"Vector index [N,d]","vector index",14,800)+text(160,304,"학습 모듈이 아닌 데이터 저장소","data store not trainable module",12,700)+rect(10,346,300,72,"var(--viz-paper)","var(--viz-muted)","5 4")+text(160,372,"Raw chunk store [N,L]","raw chunk store",14,800)+text(160,396,"ids로 원문을 다시 가져옵니다","fetch raw text by ids",12,700)+rect(10,438,300,92,"var(--viz-accent-soft)","var(--viz-accent)")+text(160,466,"shared는 대표 구성일 뿐","shared is only an example",13,800)+text(160,491,"query/document encoder 분리 가능","separate encoders are valid",13,700)+text(160,514,"retriever 학습 중 trainable 가능","trainable retrieval is valid",12,700)+mobile_legend(620)
+    query_m=text(10,24,"질의 검색: 순위 뒤 원문 회수","rank then fetch raw chunks",15,800,"start")+rect(10,46,300,64,"var(--viz-paper)","var(--viz-muted)","5 4")+text(160,72,"Query [B,L] → encoder → [B,d]","query to embedding",14,800)+text(160,96,"shared/분리 encoder 모두 가능","shared or separate",12,700)+down_arrow(160,110,140)+rect(10,140,300,82,"var(--viz-paper)","var(--viz-muted)","5 4")+text(160,166,"Vector index [N,d] → ANN","vector index to ANN",14,800)+text(160,190,"top-k ids·scores [B,k]","top-k ids scores",13,700)+text(160,211,"유사도 밀집은 이 경계","crowding at this boundary",12,800,fill="var(--viz-accent)")+down_arrow(160,222,252)+rect(10,252,300,82,"var(--viz-paper)","var(--viz-muted)","5 4")+text(160,278,"Chunk store [N,L]","chunk store",14,800)+text(160,302,"ids로 후보 chunks [B,k,L] fetch","fetch candidate chunks",13,700)+down_arrow(160,334,364)+rect(10,364,300,82,"var(--viz-primary-soft)","var(--viz-primary)")+text(160,390,"Reranker → score [B,k]","reranker scores",14,800)+text(160,416,"score 순서로 chunks 재배열","reorder chunks by scores",12,700)+down_arrow(160,446,476)+rect(10,476,300,62,"var(--viz-orange-soft)","var(--viz-orange)")+text(160,503,"Context [B,k,L]","context",14,800)+text(160,525,"점수가 아니라 원문 token 묶음","raw tokens not score vector",12,700)+mobile_legend(620)
+    note='<math display="inline"><mrow><mi>S</mi><mo>=</mo><msub><mi>Q</mi><mrow><mi>B</mi><mo>×</mo><mi>d</mi></mrow></msub><msup><msub><mi>D</mi><mrow><mi>N</mi><mo>×</mo><mi>d</mi></mrow></msub><mi>T</mi></msup></mrow></math>의 [B,N] 점수에서 top-k ids를 얻고, 그 ids로 [N,L] chunk store의 원문을 회수합니다. shared/frozen encoder는 대표 배포 구성이지 필수 조건이 아닙니다.'
+    states=[("index","문서 인덱싱","document indexing",responsive_wrap("문서 벡터 index와 원문 chunk store를 함께 만드는 대표 인덱싱 구조","example indexing creates both vector index and raw chunk store",index,index_m,wide_h=430,narrow_h=680)),("query","질의 검색","query retrieval",responsive_wrap("query와 vector index 비교 뒤 ids로 원문 chunk를 회수하고 재랭킹하는 구조","retrieve ids then fetch and rerank raw chunks",query,query_m,wide_h=430,narrow_h=680))]
+    direct_doc("embedding-retrieval-shape-flow","임베딩 검색은 벡터 순위 뒤 원문을 회수합니다",states,note,title_en="embedding retrieval ranks vectors then fetches raw chunks",note_en="shared frozen encoders are one deployment option; top-k ids fetch raw chunks before reranking")
 
 
 def sparsity_direct():
@@ -348,19 +437,58 @@ def deploy_direct():
 
 
 def rag_direct():
-    labels=[("질문 임베딩","query embedding"),("ANN 후보 top-k","ANN candidates top-k"),("재랭킹","reranker"),("최종 문맥","final context")]
-    b=""
-    for i,(ko,en) in enumerate(labels):
-        x=10+i*157; b+=rect(x,60,135,64,"var(--viz-primary-soft)" if i==1 else "var(--viz-paper)","var(--viz-primary)" if i==1 else "var(--viz-ink)")+text(x+67,98,ko,en,14,800)
-        if i<3: b+=f'<path d="M{x+137} 92 L{x+155} 92" stroke="var(--viz-ink)" stroke-width="3"/><path d="M{x+155} 92 l-8 -6 v12 z" fill="var(--viz-ink)"/>'
-    b+=text(235,175,"recall@k = r / R","recall@k = r / R",17,800,fill="var(--viz-primary-deep)")+text(405,175,"precision@k = r / k","precision@k = r / k",17,800,fill="var(--viz-orange)")+text(320,225,"1위 품질은 hit@1·MRR로 별도 확인","rank quality: hit@1 or MRR",15,700)
-    note='전체 관련 문서 수 <math display="inline"><mi>R</mi></math>, top-k 안 관련 문서 수 <math display="inline"><mi>r</mi></math>입니다. recall@k의 분모는 R, precision@k의 분모는 k입니다.'
-    direct_doc("rag-eval-pipeline",L("RAG 단계별 검색 평가","retrieval evaluation by RAG stage"),[("pipeline",L("평가 흐름","evaluation flow"),svg_wrap("RAG 네 단계와 recall precision 정의",b))],note)
+    def pipeline(highlight):
+        b=text(18,24,"벡터 검색","vector retrieval",14,800,"start")+rect(18,44,92,58)+text(64,68,"Query","query",13,800)+badge(29,76,70,"[B,L]","[B,L]")+arrow(110,73,142,73)
+        b+=rect(142,36,112,74,"var(--viz-paper)","var(--viz-muted)","5 4")+text(198,62,"Embedding","embedding",13,800)+badge(163,76,70,"[B,d]","[B,d]")+arrow(254,73,286,73)
+        b+=rect(286,36,100,74,"var(--viz-paper)","var(--viz-muted)")+text(336,62,"ANN","ANN",14,800)+text(336,87,"top-k","top-k",12,700)+arrow(386,73,418,73)
+        b+=rect(418,36,142,74,"var(--viz-orange-soft)","var(--viz-orange)")+text(489,61,"ids · scores","ids and scores",13,800)+badge(454,76,70,"[B,k]","[B,k]")
+        b+=rect(286,130,100,64,"var(--viz-paper)","var(--viz-muted)","5 4")+text(336,154,"Vector index","vector index",12,800)+badge(301,162,70,"[N,d]","[N,d]")+up_arrow(336,130,112)
+        b+=text(18,222,"원문 회수 → 생성","fetch raw chunks then generate",14,800,"start")+rect(18,238,98,64,"var(--viz-paper)","var(--viz-muted)","5 4")+text(67,262,"Chunk store","chunk store",12,800)+badge(32,270,70,"[N,L]","[N,L]")+arrow(116,270,144,270)
+        b+=rect(144,238,92,64,"var(--viz-paper)","var(--viz-muted)")+text(190,264,"ids로 fetch","fetch by ids",12,800)+arrow(236,270,264,270)
+        b+=rect(264,238,104,64,"var(--viz-orange-soft)","var(--viz-orange)")+text(316,260,"후보 chunks","candidate chunks",11,800)+badge(281,270,70,"[B,k,L]","[B,k,L]")+arrow(368,270,396,270)
+        b+=rect(396,230,94,80,"var(--viz-primary-soft)","var(--viz-primary)")+text(443,255,"Reranker","reranker",12,800)+badge(408,266,70,"[B,k]","[B,k]")+arrow(490,270,518,270)
+        b+=rect(518,238,92,64,"var(--viz-orange-soft)","var(--viz-orange)")+text(564,260,"Context","context",12,800)+badge(529,270,70,"[B,k,L]","[B,k,L]")+arrow(610,270,638,270)
+        b+=rect(638,230,52,80,"var(--viz-primary-soft)","var(--viz-primary)")+text(664,260,"LLM","generator",12,800)+arrow(690,270,712,270)+rect(712,238,40,64,"var(--viz-accent-soft)","var(--viz-accent)")+text(732,263,"답","answer",12,800)+text(732,286,"[B,T]","[B,T]",11,700)
+        b+=f'<path d="M489 110 L489 210 L190 210 L190 238" fill="none" stroke="var(--viz-ink)" stroke-width="2.3"/>'
+        if highlight=="retrieval":
+            # One stepped boundary keeps ANN/ids/index and the lower candidate/reranker
+            # stages together without accidentally enclosing Context or the generator.
+            b+='<path d="M276 24 H570 V206 H500 V322 H254 V218 H276 Z" fill="none" stroke="var(--viz-accent)" stroke-width="2"/>'+text(423,19,"검색 경계","retrieval boundary",13,800,fill="var(--viz-accent)")
+            b+=text(443,224,"순위 경계","ranking boundary",11,800,fill="var(--viz-accent)")
+            b+=rect(18,330,220,66,"var(--viz-accent-soft)","var(--viz-accent)")+text(128,353,"recall@k = r / R","recall at k equals r over R",14,800)+text(128,378,"R=전체 관련 · r=검색된 관련","R all relevant r retrieved relevant",11,700)
+            b+=rect(270,330,220,66,"var(--viz-accent-soft)","var(--viz-accent)")+text(380,353,"precision@k = r / k","precision at k equals r over k",14,800)+text(380,378,"k=후보 수","k candidates",11,700)
+            b+=rect(522,330,220,66,"var(--viz-accent-soft)","var(--viz-accent)")+text(632,353,"hit@1 · MRR","hit at one and MRR",14,800)+text(632,378,"1위·순위 품질은 별도","rank quality separate",11,700)
+            # Candidate metrics point to ANN/top-k output; rank metrics point to Reranker.
+            b+='<path d="M128 330 V318 H300 V302" fill="none" stroke="var(--viz-accent)" stroke-width="2.2" stroke-dasharray="7 6"/>'
+            b+='<path d="M380 330 V318 H332 V302" fill="none" stroke="var(--viz-accent)" stroke-width="2.2" stroke-dasharray="7 6"/>'
+            b+='<path d="M632 330 V318 H443 V310" fill="none" stroke="var(--viz-accent)" stroke-width="2.2" stroke-dasharray="7 6"/>'
+        else:
+            b+=rect(508,218,244,104,"none","var(--viz-accent)")+text(630,213,"답변 경계","answer boundary",13,800,fill="var(--viz-accent)")
+            b+=rect(270,338,220,58,"var(--viz-accent-soft)","var(--viz-accent)")+text(380,363,"문맥 충실성","context faithfulness",13,800)+text(380,383,"문맥을 근거로 답했는가","grounded in context",11,700)
+            b+=rect(522,338,220,58,"var(--viz-accent-soft)","var(--viz-accent)")+text(632,363,"답변 정확성","answer correctness",13,800)+text(632,383,"질문의 정답을 맞혔는가","is the answer correct",11,700)
+            for x in (380,632): b+=f'<line x1="{x}" y1="338" x2="{x}" y2="322" stroke="var(--viz-accent)" stroke-width="2.2" stroke-dasharray="7 6"/>'
+        b+=legend(452)
+        return b
+    def pipeline_mobile(highlight):
+        b=text(10,24,"RAG 전체 경로","full RAG path",15,800,"start")+rect(10,44,300,66,"var(--viz-paper)","var(--viz-muted)","5 4")+text(160,70,"Query [B,L] → Embedding [B,d]","query embedding",14,800)+text(160,94,"Vector index [N,d]와 ANN 비교","compare with vector index",12,700)+down_arrow(160,110,140)
+        b+=rect(10,140,300,70,"var(--viz-orange-soft)","var(--viz-orange)")+text(160,166,"top-k ids · scores [B,k]","top-k ids and scores",14,800)+text(160,192,"벡터 순위 결과","vector ranking result",12,700)+down_arrow(160,210,240)
+        b+=rect(10,240,300,76,"var(--viz-paper)","var(--viz-muted)","5 4")+text(160,266,"Chunk store [N,L]에서 ids로 fetch","fetch chunks by ids",14,800)+text(160,292,"후보 chunks [B,k,L]","candidate chunks",13,700)+down_arrow(160,316,346)
+        b+=rect(10,346,300,72,"var(--viz-primary-soft)","var(--viz-primary)")+text(160,372,"Reranker score [B,k]","reranker scores",14,800)+text(160,397,"score 순서로 원문을 재배열","reorder raw chunks",12,700)+down_arrow(160,418,448)
+        b+=rect(10,448,300,72,"var(--viz-orange-soft)","var(--viz-orange)")+text(160,474,"Context [B,k,L]","context",14,800)+text(160,499,"→ LLM → Answer [B,T]","LLM to answer",13,700)
+        if highlight=="retrieval":
+            b+=rect(10,548,300,142,"var(--viz-accent-soft)","var(--viz-accent)")+text(160,574,"검색 경계 지표","retrieval metrics",14,800)+text(24,601,"ANN 후보: recall@k = r/R","ANN candidate recall formula",13,800,"start")+text(24,624,"ANN 후보: precision@k = r/k","ANN candidate precision formula",13,800,"start")+text(24,647,"R=전체 관련 · r=검색된 관련 · k=후보","variable definitions",12,700,"start")+text(24,672,"Reranker 순위: hit@1 · MRR","reranker rank metrics",12,800,"start")
+        else:
+            b+=rect(10,548,300,120,"var(--viz-accent-soft)","var(--viz-accent)")+text(160,574,"답변 경계 지표","answer metrics",14,800)+text(24,604,"문맥 충실성: 문맥을 근거로 답했는가","context faithfulness",12,800,"start")+text(24,636,"답변 정확성: 질문의 정답을 맞혔는가","answer correctness",12,800,"start")
+        b+=mobile_legend(730)
+        return b
+    note='검색 경계에서 <math display="inline"><mrow><mi>recall</mi><mo>@</mo><mi>k</mi><mo>=</mo><mi>r</mi><mo>/</mo><mi>R</mi></mrow></math>, <math display="inline"><mrow><mi>precision</mi><mo>@</mo><mi>k</mi><mo>=</mo><mi>r</mi><mo>/</mo><mi>k</mi></mrow></math>를 계산합니다. R은 전체 관련 문서 수, r은 top-k 안의 관련 문서 수, k는 후보 수이며 hit@1·MRR은 순위 품질을 따로 봅니다.'
+    states=[("retrieval","검색 경계","retrieval boundary",responsive_wrap("RAG 전체 구조와 검색 경계의 recall precision hit one MRR 정의","full RAG pipeline with retrieval metric definitions",pipeline("retrieval"),pipeline_mobile("retrieval"),wide_h=480,narrow_h=790)),("answer","답변 경계","answer boundary",responsive_wrap("RAG 전체 구조와 답변 경계의 문맥 충실성 답변 정확성 평가","full RAG pipeline with faithfulness and correctness",pipeline("answer"),pipeline_mobile("answer"),wide_h=480,narrow_h=790))]
+    direct_doc("rag-eval-pipeline","RAG는 검색과 답변 경계를 따로 평가합니다",states,note,title_en="evaluate RAG retrieval and answer boundaries separately",note_en="retrieval metrics keep r R k definitions; answer metrics diagnose faithfulness and correctness")
 
 
 def main():
-    train_val(); true_trend(); dartboard(); ushape(); reg_norm_direct(); weight_decay(); layer_norm(); sparsity_direct(); cosine_hist(); close_scores(); scaling(); slope_triangle(); budget(); deploy_direct(); loss_pattern(); rag_direct()
-    print("generated 16 visible HTML assets")
+    train_val(); true_trend(); dartboard(); ushape(); reg_norm_direct(); weight_decay(); layer_norm(); sparsity_direct(); cosine_hist(); close_scores(); embedding_retrieval_direct(); scaling(); slope_triangle(); budget(); deploy_direct(); loss_pattern(); rag_direct()
+    print("generated 17 HTML assets (16 visible + 1 proposed)")
 
 
 if __name__ == "__main__":

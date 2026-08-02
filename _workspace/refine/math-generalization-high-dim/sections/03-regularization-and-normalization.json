@@ -27,7 +27,7 @@
         "type": "visual",
         "viz": "reg-vs-norm-purpose",
         "caption": "이름은 닮았지만 하는 일이 다른 두 장치",
-        "body_md": "위 그림이 두 장치를 목적 기준으로 나눈 지도입니다. 왼쪽 **regularization** 흐름을 보면, 데이터를 맞히는 손실 $L_{\\text{data}}(w)$ 옆에 주황색 벌점 항 $\\lambda\\,\\Omega(w)$가 **더해져** 전체 손실 $L_{\\text{total}}(w)$이 만들어집니다 — 목적은 \"잡음 외우기 금지\", 즉 일반화 격차를 줄이는 것입니다.\n\n오른쪽 **normalization** 흐름에서는 어느 층의 activation 막대들이 제각각의 크기로 퍼져 있다가(spread out), $(x-\\mu)/\\sigma$ 변환을 지나 평균 0·표준편차 1 근처로 가지런히 맞춰집니다 — 목적은 층 사이 신호가 폭발하거나 사라지지 않게 하는 \"학습 안정화\"입니다. 이름은 닮았지만 왼쪽은 **무엇을 배울지에 벌점**을, 오른쪽은 **신호의 크기에 정돈**을 가하는, 서로 다른 문제를 푸는 장치입니다."
+        "body_md": "그림은 두 장치를 **어디에 작용하는가**와 **왜 쓰는가**를 함께 보되, 분류 기준은 목적이라는 점을 강조합니다. 같은 activation을 바꾸더라도 dropout은 과적합 억제, layer norm은 학습 신호 안정화가 목적입니다.\n\n**[정칙화 경로]**에서는 weight decay의 $\\lambda\\Omega(W)$가 loss/optimizer 경로에서 가중치 $W$를 제한하고, dropout mask $m$은 forward에서 activation $h$를 $h\\odot m$으로 바꿉니다. 작용 위치는 weight와 activation 두 곳이지만 목적은 일반화 격차와 과적합을 줄이는 것으로 같습니다. dropout은 학습 중에만 적용되고 배포 추론에서는 꺼집니다.\n\n**[정규화 경로]**에서는 먼저 $\\hat{x}=(x-\\mu)/\\sqrt{\\sigma^2+\\epsilon}$로 표준화해 $\\hat{x}$의 평균을 0, 표준편차를 1 근처로 맞춥니다. 실제 LayerNorm 출력은 학습 가능한 $\\gamma,\\beta$를 적용한 $y=\\gamma\\hat{x}+\\beta$이므로 shape $[B,L,d]$는 유지되지만 $y$의 평균과 표준편차가 항상 0과 1인 것은 아닙니다. 이 affine 단계가 특징별 scale과 shift를 다시 학습하게 합니다."
       },
       {
         "type": "text",

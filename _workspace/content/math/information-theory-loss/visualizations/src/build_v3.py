@@ -563,6 +563,55 @@ def _direct_html(viz_id, title, purpose, states, groups, math_spec, math_js, not
         doc = doc.replace("</head>", mobile_css + "</head>", 1)
         doc = doc.replace("</svg></div><p class=\"note\">",
                           "</svg>" + mobile_pipeline + "</div><p class=\"note\">", 1)
+    if viz_id == "softmax-stability-states":
+        mobile_softmax = '''<div class="softmax-mobile" aria-label="softmax 안정화 모바일 계산판">
+<div class="mobile-frame frame on" data-state="overflow">
+  <div class="mobile-label" data-en="input logits">입력 logits</div>
+  <div class="mobile-number-row"><b>1000</b><b>999</b><b>998</b></div>
+  <div class="mobile-arrow" aria-hidden="true">↓</div><div class="mobile-op" data-en="apply exponential">exp(·) 적용</div>
+  <div class="mobile-arrow" aria-hidden="true">↓</div><div class="mobile-number-row danger"><b>inf</b><b>inf</b><b>inf</b></div>
+  <div class="mobile-result danger"><strong data-en="normalization fails">정규화 실패</strong><b>inf / inf → nan</b></div>
+</div>
+<div class="mobile-frame frame" data-state="shifted">
+  <div class="mobile-label" data-en="subtract maximum 1000">최댓값 1000을 먼저 뺍니다</div>
+  <div class="mobile-op"><span data-en="z minus max z">z − max(z)</span></div>
+  <div class="mobile-arrow" aria-hidden="true">↓</div><div class="mobile-number-row safe"><b>0</b><b>−1</b><b>−2</b></div>
+  <div class="mobile-arrow" aria-hidden="true">↓</div><div class="mobile-op safe" data-en="apply exponential">exp(·) 적용</div>
+  <div class="mobile-arrow" aria-hidden="true">↓</div><div class="mobile-number-row safe"><b>1.000</b><b>0.368</b><b>0.135</b></div>
+  <div class="mobile-result safe"><strong data-en="finite sum">합 1.503</strong><span data-en="all finite">모두 유한</span></div>
+</div>
+<div class="mobile-frame frame" data-state="same-result">
+  <div class="mobile-label" data-en="finite exponential blocks">유한한 지수 블록</div>
+  <div class="mobile-number-row safe"><b>1.000</b><b>0.368</b><b>0.135</b></div>
+  <div class="mobile-arrow" aria-hidden="true">↓</div><div class="mobile-op" data-en="divide each by 1.503">각 값을 합 1.503으로 나누기</div>
+  <div class="mobile-arrow" aria-hidden="true">↓</div><div class="mobile-number-row safe result"><b>0.665</b><b>0.245</b><b>0.090</b></div>
+  <div class="mobile-equation"><math aria-label="두 softmax 식은 같다"><mfrac><msup><mi>e</mi><mi>z</mi></msup><mrow><mo>Σ</mo><msup><mi>e</mi><mi>z</mi></msup></mrow></mfrac><mo>=</mo><mfrac><msup><mi>e</mi><mrow><mi>z</mi><mo>−</mo><mi>m</mi></mrow></msup><mrow><mo>Σ</mo><msup><mi>e</mi><mrow><mi>z</mi><mo>−</mo><mi>m</mi></mrow></msup></mrow></mfrac></math></div>
+  <div class="mobile-result safe"><strong data-en="mathematically identical">수학적으로 동일</strong><span data-en="computationally safe">계산은 안전</span></div>
+</div></div>'''
+        mobile_softmax_css = '''<style>
+.softmax-mobile{display:none}
+@media(max-width:420px){
+  .stage>svg{display:none}.softmax-mobile{display:block}
+  .softmax-mobile .mobile-frame.on{display:grid;gap:7px}.softmax-mobile .mobile-frame:not(.on){display:none}
+  .mobile-label{text-align:center;color:var(--viz-muted);font-size:13px;font-weight:800}
+  .mobile-number-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .mobile-number-row b{min-width:0;border:2px solid var(--viz-ink);background:var(--viz-paper);border-radius:3px;padding:10px 2px;text-align:center;font-size:19px;font-variant-numeric:tabular-nums}
+  .mobile-number-row.safe b{border-color:var(--viz-primary);background:var(--viz-primary-soft);color:var(--viz-primary)}
+  .mobile-number-row.danger b{border-color:var(--viz-orange);background:var(--viz-orange-soft);color:var(--viz-accent)}
+  .mobile-number-row.result b{font-size:20px}
+  .mobile-arrow{text-align:center;color:var(--viz-primary);font-size:20px;font-weight:900;line-height:1}
+  .mobile-op,.mobile-result,.mobile-equation{border:1px solid var(--viz-faint);background:var(--viz-paper);border-radius:3px;padding:8px;text-align:center;font-size:14px;font-weight:800}
+  .mobile-op.safe,.mobile-result.safe{border:2px solid var(--viz-primary);background:var(--viz-primary-soft);color:var(--viz-primary)}
+  .mobile-result.danger{display:grid;gap:3px;border:2px solid var(--viz-orange);background:var(--viz-orange-soft);color:var(--viz-accent);font-size:16px}
+  .mobile-result.safe{display:flex;justify-content:center;gap:8px;align-items:baseline;font-size:15px}
+  .mobile-equation{font-size:17px;overflow:hidden}
+}
+</style>'''
+        doc = doc.replace("</head>", mobile_softmax_css + "</head>", 1)
+        doc,count = re.subn(r'</svg></div>(<p class="note")',
+                            lambda m: "</svg>" + mobile_softmax + "</div>" + m.group(1),
+                            doc,count=1)
+        assert count == 1, "softmax mobile insertion anchor lost"
     (BASE/f"{viz_id}.html").write_text(doc,encoding="utf-8")
 
 
@@ -582,14 +631,86 @@ def build_one_hot_grid():
 
 
 def build_softmax_stability():
-    groups={
-      "overflow":'<text x="380" y="55" text-anchor="middle" class="accent" font-size="22" font-weight="900">그대로 exp — overflow</text><text x="380" y="120" text-anchor="middle" font-size="22">z = [1000, 999, 998]</text><path class="arrow" d="M380 145 V205"/><text x="380" y="245" text-anchor="middle" class="accent" font-size="25" font-weight="900">exp(z) = [inf, inf, inf]</text><text x="380" y="300" text-anchor="middle" class="muted" font-size="18">inf / inf → nan</text>',
-      "shifted":'<text x="380" y="55" text-anchor="middle" class="primary" font-size="22" font-weight="900">최댓값 빼기 — 안전</text><text x="380" y="120" text-anchor="middle" font-size="22">z − max(z) = [0, −1, −2]</text><path class="arrow" d="M380 145 V205"/><text x="380" y="245" text-anchor="middle" class="primary" font-size="24" font-weight="900">exp = [1.000, 0.368, 0.135]</text><text x="380" y="300" text-anchor="middle" class="muted" font-size="18">합 = 1.503 · 모두 유한</text>',
-      "same-result":'<text x="380" y="60" text-anchor="middle" font-size="22" font-weight="900">결과는 동일</text><text x="380" y="135" text-anchor="middle" font-size="21">e^z / Σe^z = e^(z−m) / Σe^(z−m)</text><rect class="soft" x="150" y="190" width="460" height="78" rx="3"/><text x="380" y="239" text-anchor="middle" class="primary" font-size="25" font-weight="900">softmax = [0.665, 0.245, 0.090]</text><text x="380" y="320" text-anchor="middle" class="muted" font-size="18">같은 값이라면 컴퓨터에서 안전한 계산 순서를 고릅니다</text>'}
+    card_x = (122, 310, 498)
+
+    def cards(values, y, klass="box", number_class="", prefix=""):
+        out = []
+        for i, (x, value) in enumerate(zip(card_x, values)):
+            out.append(
+                f'<rect class="{klass}" x="{x}" y="{y}" width="140" height="62" rx="3"/>'
+                f'<text x="{x + 70}" y="{y + 40}" text-anchor="middle" '
+                f'class="{number_class}" font-size="24" font-weight="900" '
+                f'data-en="{prefix}{value}">{value}</text>'
+            )
+        return "".join(out)
+
+    overflow = ''.join([
+        '<text x="380" y="31" text-anchor="middle" class="muted" font-size="15" '
+        'font-weight="800" data-en="input logits">입력 logits</text>',
+        cards(("1000", "999", "998"), 48, prefix="logit "),
+        '<path class="arrow" d="M380 112 V143"/>',
+        '<rect class="warn" x="310" y="145" width="140" height="42" rx="3"/>',
+        '<text x="380" y="172" text-anchor="middle" font-size="19" font-weight="900" '
+        'data-en="apply exponential">exp(·) 적용</text>',
+        '<path class="arrow" d="M380 189 V220"/>',
+        cards(("inf", "inf", "inf"), 222, "warn", "accent", "exp result "),
+        '<rect class="warn" x="122" y="318" width="516" height="70" rx="3"/>',
+        '<text x="380" y="347" text-anchor="middle" class="accent" font-size="20" '
+        'font-weight="900" data-en="normalization fails">정규화 실패</text>',
+        '<text x="380" y="374" text-anchor="middle" class="accent" font-size="22" '
+        'font-weight="900" data-en="infinity divided by infinity becomes nan">inf / inf → nan</text>',
+    ])
+    shifted = ''.join([
+        '<text x="380" y="28" text-anchor="middle" class="muted" font-size="15" '
+        'font-weight="800" data-en="subtract the maximum 1000">최댓값 1000을 먼저 뺍니다</text>',
+        '<rect class="box" x="154" y="42" width="452" height="46" rx="3"/>',
+        '<text x="380" y="72" text-anchor="middle" font-size="19" font-weight="900" '
+        'data-en="z minus max z">z − max(z)</text>',
+        '<path class="arrow" d="M380 90 V112"/>',
+        cards(("0", "−1", "−2"), 114, "soft", "primary", "shifted logit "),
+        '<path class="arrow" d="M380 178 V207"/>',
+        '<rect class="soft" x="310" y="209" width="140" height="40" rx="3"/>',
+        '<text x="380" y="235" text-anchor="middle" class="primary" font-size="19" '
+        'font-weight="900" data-en="apply exponential">exp(·) 적용</text>',
+        '<path class="arrow" d="M380 251 V278"/>',
+        cards(("1.000", "0.368", "0.135"), 280, "soft", "primary", "exp result "),
+        '<rect class="box" x="218" y="367" width="324" height="44" rx="3"/>',
+        '<text x="380" y="395" text-anchor="middle" class="primary" font-size="19" '
+        'font-weight="900" data-en="finite sum 1.503">합 1.503 · 모두 유한</text>',
+    ])
+    same_result = ''.join([
+        '<text x="380" y="29" text-anchor="middle" class="muted" font-size="15" '
+        'font-weight="800" data-en="finite exponential blocks">유한한 지수 블록</text>',
+        cards(("1.000", "0.368", "0.135"), 46, "soft", "primary", "exp result "),
+        '<rect class="box" x="245" y="133" width="270" height="44" rx="3"/>',
+        '<text x="380" y="161" text-anchor="middle" font-size="19" font-weight="900" '
+        'data-en="divide each value by 1.503">각 값을 합 1.503으로 나누기</text>',
+        '<path class="arrow" d="M380 179 V205"/>',
+        cards(("0.665", "0.245", "0.090"), 207, "soft", "primary", "softmax "),
+        '<foreignObject x="120" y="292" width="520" height="58"><div xmlns="http://www.w3.org/1999/xhtml" '
+        'class="svg-math"><math aria-label="두 softmax 식은 같다"><mfrac><msup><mi>e</mi><mi>z</mi></msup>'
+        '<mrow><mo>Σ</mo><msup><mi>e</mi><mi>z</mi></msup></mrow></mfrac><mo>=</mo>'
+        '<mfrac><msup><mi>e</mi><mrow><mi>z</mi><mo>−</mo><mi>m</mi></mrow></msup>'
+        '<mrow><mo>Σ</mo><msup><mi>e</mi><mrow><mi>z</mi><mo>−</mo><mi>m</mi></mrow></msup>'
+        '</mrow></mfrac></math></div></foreignObject>',
+        '<rect class="soft" x="218" y="362" width="324" height="48" rx="3"/>',
+        '<text x="380" y="392" text-anchor="middle" class="primary" font-size="20" '
+        'font-weight="900" data-en="mathematically identical, computationally safe">수학적으로 동일 · 계산은 안전</text>',
+    ])
+    groups={"overflow":overflow,"shifted":shifted,"same-result":same_result}
     z=[1000,999,998]
     spec={"kind":"numeric","fixture":{"z":z},"claims":[{"id":"stable-top","shown_as":"첫 확률 0.665","js":"VIZMATH.softmaxAt(z,0)","ref":"exp(z[0]-max(z))/sum(exp(x-max(z)) for x in z)","value":1/(1+math.exp(-1)+math.exp(-2)),"tol":5e-4,"in_asset":"0.665"}]}
     states=[("overflow","그대로 exp — overflow","큰 logits가 inf가 되는 상태"),("shifted","최댓값 빼기 — 안전","최댓값을 빼 유한하게 계산하는 상태"),("same-result","결과는 동일","안정화 전후 softmax가 같은 상태")]
-    _direct_html("softmax-stability-states","softmax 안정화 — 같은 식, 안전한 순서","큰 logits에 exp를 직접 적용한 실패와 최댓값 빼기 경로를 비교",states,groups,spec,COMMON_JS,'최댓값 <math><mi>m</mi><mo>=</mo><mi>max</mi><mo>(</mo><mi>z</mi><mo>)</mo></math>을 빼면 수학적 결과와 순위는 유지되면서 overflow를 피합니다.')
+    _direct_html("softmax-stability-states","softmax 안정화 — 같은 식, 안전한 순서","큰 logits에 exp를 직접 적용한 실패와 최댓값 빼기 경로를 비교",states,groups,spec,COMMON_JS,'최댓값 <math><mi>m</mi><mo>=</mo><mi>max</mi><mo>(</mo><mi>z</mi><mo>)</mo></math>을 빼면 수학적 결과와 순위는 유지되면서 overflow를 피합니다.', english={
+        "title": "Softmax stabilization — same formula, safe order",
+        "purpose": "Compare direct exponentiation failure with the maximum-shift path",
+        "note": "Subtracting the maximum preserves the mathematical result and ranking while avoiding overflow.",
+        "states": {
+            "overflow": {"label": "Direct exp — overflow"},
+            "shifted": {"label": "Subtract maximum — safe"},
+            "same-result": {"label": "Same result"},
+        },
+    })
 
 
 def build_mutual_information_grid():
@@ -721,6 +842,7 @@ if __name__ == "__main__":
         "mutual-information-joint-grid": build_mutual_information_grid,
         "log-sum-exp-equality-grid": build_log_sum_exp_grid,
         "loss-family-pipeline": build_loss_pipeline,
+        "softmax-stability-states": build_softmax_stability,
     }
     if len(sys.argv) == 1:
         build_all()

@@ -116,7 +116,7 @@
         "type": "visual",
         "viz": "rag-eval-pipeline",
         "caption": "검색 단계마다 따로 재는 평가 지표",
-        "body_md": "위 그림은 RAG의 검색 파이프라인과 각 단계의 평가 지표를 함께 그린 흐름도입니다. 질문이 **query embedding**에서 벡터로 바뀌고, 파란 **ANN search** 단계가 수백만 문서 중 후보 top-k를 빠르게 좁히며, 주황 **reranker**가 그 후보들의 순서를 정밀하게 다시 매긴 뒤 **final context**로 LLM에 들어갑니다.\n\n점선 아래가 배포 전 점검 포인트입니다. 전체 관련 문서 수를 $R$, top-k 안에 들어온 관련 문서 수를 $r$라고 하면 **recall@k**는 $r/R$입니다. 반면 **precision@k**는 top-k 중 관련 문서의 비율이므로 $r/k$입니다. 관련 문서가 하나뿐인 단순 평가에서만 recall@k가 \"정답 문서가 top-k 안에 있는가\"라는 0 또는 1 판정과 같아집니다. 최종 1위가 맞는지는 precision의 정의가 아니라 hit@1이나 MRR 같은 순위 지표로 따로 봅니다. 이렇게 지표의 분모를 구분해야 ANN 후보 누락과 재랭킹 순서 실패를 서로 다른 원인으로 진단할 수 있습니다."
+        "body_md": "그림은 query에서 answer까지의 RAG 구조 전체를 고정하고, 점선 평가 신호가 어느 경계에 연결되는지만 바꿉니다. ANN의 top-k ids·scores $[B,k]$가 나오면 ids로 chunk store $[N,L]$에서 후보 원문 $[B,k,L]$을 가져오고, reranker score로 원문 순서를 바꿔 context를 만듭니다. vector index와 chunk store는 모두 학습 모듈이 아니라 배포 시 조회하는 데이터 저장소입니다.\n\n**[검색 경계]**에서는 전체 관련 문서 수를 $R$, top-k 안의 관련 문서 수를 $r$, 후보 수를 $k$라고 둡니다. 후보 누락은 $\\mathrm{recall@}k=r/R$, 후보 순도는 $\\mathrm{precision@}k=r/k$로 구분합니다. 최종 1위와 전체 순위 품질은 precision의 정의가 아니라 hit@1과 MRR로 따로 봅니다. 그림의 붉은 검색 경계는 ANN 후보 생성부터 reranker까지 감쌉니다. recall·precision 점선은 ANN 후보 단계에, hit@1·MRR 점선은 reranker에 직접 닿으므로 후보를 못 가져온 실패와 순서를 잘못 매긴 실패를 나눌 수 있습니다.\n\n**[답변 경계]**에서는 context $[B,k,L]$가 LLM generator를 거쳐 answer $[B,T]$가 되는 구간을 봅니다. 문맥 충실성(context faithfulness)은 답변이 주어진 문맥을 근거로 했는지, 답변 정확성(answer correctness)은 질문의 정답을 맞혔는지 평가합니다. 검색이 성공해도 생성이 문맥을 무시할 수 있으므로 두 경계를 나누어야 실패 원인을 찾을 수 있습니다."
       },
       {
         "type": "text",

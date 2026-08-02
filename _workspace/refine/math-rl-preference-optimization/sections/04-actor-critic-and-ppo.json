@@ -69,6 +69,12 @@
         "body_md": "> **한 줄 정리** — Actor는 행동을 고르고, Critic은 상태의 기대값을 평가하며, advantage는 실제 결과가 기대보다 얼마나 좋았는지를 나타냅니다."
       },
       {
+        "type": "visual",
+        "viz": "actor-critic-architecture",
+        "caption": "공유 상태 표현에서 actor와 critic이 갈라지고, PPO loss와 value loss가 서로 다른 head를 업데이트합니다",
+        "body_md": "버튼을 누르면 해당 단계의 완결 패널로 교체됩니다. $B$는 batch, $T$는 rollout 길이, $A$는 행동 수입니다.\n\n**[1. rollout]** 공유 encoder 뒤에서 Actor logits와 Critic value가 갈라집니다. 행동을 뽑을 때 같은 logits에서 옛 log-확률을 기록하고, 환경은 보상을 돌려줍니다. 세 값은 buffer에 저장합니다.\n\n**[2. advantage]** reward $[B,T]$와 critic value $[B,T]$가 함께 GAE로 들어가 advantage $[B,T]$와 return target을 만듭니다.\n\n**[3. PPO update]** 새·옛 log-확률과 advantage가 PPO loss로 합류해 Actor를 갱신하고, value와 return target은 value loss로 합류해 Critic을 갱신합니다. 옛 정책은 고정됩니다."
+      },
+      {
         "type": "text",
         "body_md": "<br>\n\n---\n\n<br>"
       },
