@@ -1,0 +1,470 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>표준화 전후 OCSVM 거리</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="lof-ocsvm-density-v5">표준화 전후 OCSVM 거리</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="raw" aria-pressed="true" data-en="raw units">원 단위</button><button type="button" data-state="scaled" aria-pressed="false" data-en="z-score">표준화</button></div>
+<div class="stage"><div class="frame on" data-state="raw"><svg role="img" aria-label="원 단위에서 큰 rpm 단위가 거리 대부분을 차지하는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="lof-ocsvm-density-v5-raw-figure_1">
+  <g id="lof-ocsvm-density-v5-raw-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="lof-ocsvm-density-v5-raw-axes_1">
+   <g id="lof-ocsvm-density-v5-raw-patch_2">
+    <path d="M 234.72 152.64
+L 442.08 152.64
+Q 447.84 152.64 447.84 146.88
+L 447.84 112.32
+Q 447.84 106.56 442.08 106.56
+L 234.72 106.56
+Q 228.96 106.56 228.96 112.32
+L 228.96 146.88
+Q 228.96 152.64 234.72 152.64
+z
+" clip-path="url(#lof-ocsvm-density-v5-raw-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-patch_3">
+    <path d="M 457.92 152.64
+L 665.28 152.64
+Q 671.04 152.64 671.04 146.88
+L 671.04 112.32
+Q 671.04 106.56 665.28 106.56
+L 457.92 106.56
+Q 452.16 106.56 452.16 112.32
+L 452.16 146.88
+Q 452.16 152.64 457.92 152.64
+z
+" clip-path="url(#lof-ocsvm-density-v5-raw-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-patch_4">
+    <path d="M 234.72 210.24
+L 442.08 210.24
+Q 447.84 210.24 447.84 204.48
+L 447.84 169.92
+Q 447.84 164.16 442.08 164.16
+L 234.72 164.16
+Q 228.96 164.16 228.96 169.92
+L 228.96 204.48
+Q 228.96 210.24 234.72 210.24
+z
+" clip-path="url(#lof-ocsvm-density-v5-raw-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-patch_5">
+    <path d="M 457.92 210.24
+L 665.28 210.24
+Q 671.04 210.24 671.04 204.48
+L 671.04 169.92
+Q 671.04 164.16 665.28 164.16
+L 457.92 164.16
+Q 452.16 164.16 452.16 169.92
+L 452.16 204.48
+Q 452.16 210.24 457.92 210.24
+z
+" clip-path="url(#lof-ocsvm-density-v5-raw-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-patch_6">
+    <path d="M 234.72 267.84
+L 442.08 267.84
+Q 447.84 267.84 447.84 262.08
+L 447.84 227.52
+Q 447.84 221.76 442.08 221.76
+L 234.72 221.76
+Q 228.96 221.76 228.96 227.52
+L 228.96 262.08
+Q 228.96 267.84 234.72 267.84
+z
+" clip-path="url(#lof-ocsvm-density-v5-raw-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-patch_7">
+    <path d="M 457.92 267.84
+L 665.28 267.84
+Q 671.04 267.84 671.04 262.08
+L 671.04 227.52
+Q 671.04 221.76 665.28 221.76
+L 457.92 221.76
+Q 452.16 221.76 452.16 227.52
+L 452.16 262.08
+Q 452.16 267.84 457.92 267.84
+z
+" clip-path="url(#lof-ocsvm-density-v5-raw-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-patch_8">
+    <path d="M 234.72 325.44
+L 442.08 325.44
+Q 447.84 325.44 447.84 319.68
+L 447.84 285.12
+Q 447.84 279.36 442.08 279.36
+L 234.72 279.36
+Q 228.96 279.36 228.96 285.12
+L 228.96 319.68
+Q 228.96 325.44 234.72 325.44
+z
+" clip-path="url(#lof-ocsvm-density-v5-raw-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-patch_9">
+    <path d="M 457.92 325.44
+L 665.28 325.44
+Q 671.04 325.44 671.04 319.68
+L 671.04 285.12
+Q 671.04 279.36 665.28 279.36
+L 457.92 279.36
+Q 452.16 279.36 452.16 285.12
+L 452.16 319.68
+Q 452.16 325.44 457.92 325.44
+z
+" clip-path="url(#lof-ocsvm-density-v5-raw-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-patch_10">
+    <path d="M 234.72 383.04
+L 442.08 383.04
+Q 447.84 383.04 447.84 377.28
+L 447.84 342.72
+Q 447.84 336.96 442.08 336.96
+L 234.72 336.96
+Q 228.96 336.96 228.96 342.72
+L 228.96 377.28
+Q 228.96 383.04 234.72 383.04
+z
+" clip-path="url(#lof-ocsvm-density-v5-raw-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-patch_11">
+    <path d="M 457.92 383.04
+L 665.28 383.04
+Q 671.04 383.04 671.04 377.28
+L 671.04 342.72
+Q 671.04 336.96 665.28 336.96
+L 457.92 336.96
+Q 452.16 336.96 452.16 342.72
+L 452.16 377.28
+Q 452.16 383.04 457.92 383.04
+z
+" clip-path="url(#lof-ocsvm-density-v5-raw-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">표준화 전 OCSVM 거리</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_2">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="338.4" y="134.21792" transform="rotate(-0 338.4 134.21792)">특징(특징(feature))</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="561.6" y="134.21792" transform="rotate(-0 561.6 134.21792)">rpm , 토크</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_4">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="338.4" y="191.81792" transform="rotate(-0 338.4 191.81792)">p0-p1 제곱거리</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_5">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="561.6" y="191.81792" transform="rotate(-0 561.6 191.81792)">40004.000</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_6">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="338.4" y="249.41792" transform="rotate(-0 338.4 249.41792)">p0-p2 제곱거리</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_7">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="561.6" y="249.41792" transform="rotate(-0 561.6 249.41792)">2900.000</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_8">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="338.4" y="307.01792" transform="rotate(-0 338.4 307.01792)">RBF 유사도 p0-p1</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_9">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="561.6" y="307.01792" transform="rotate(-0 561.6 307.01792)">0.000</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_10">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="338.4" y="364.61792" transform="rotate(-0 338.4 364.61792)">RBF 유사도 p0-p2</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_11">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="561.6" y="364.61792" transform="rotate(-0 561.6 364.61792)">0.000</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-raw-text_12">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="468" transform="rotate(-0 460.8 468)">원시: large rpm 단위 dominates the distance  |  nearest to p0 = p2</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="lof-ocsvm-density-v5-raw-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="scaled"><svg role="img" aria-label="표준화 뒤 두 특징이 거리에 고르게 기여하는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="lof-ocsvm-density-v5-scaled-figure_1">
+  <g id="lof-ocsvm-density-v5-scaled-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="lof-ocsvm-density-v5-scaled-axes_1">
+   <g id="lof-ocsvm-density-v5-scaled-patch_2">
+    <path d="M 234.72 152.64
+L 442.08 152.64
+Q 447.84 152.64 447.84 146.88
+L 447.84 112.32
+Q 447.84 106.56 442.08 106.56
+L 234.72 106.56
+Q 228.96 106.56 228.96 112.32
+L 228.96 146.88
+Q 228.96 152.64 234.72 152.64
+z
+" clip-path="url(#lof-ocsvm-density-v5-scaled-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-patch_3">
+    <path d="M 457.92 152.64
+L 665.28 152.64
+Q 671.04 152.64 671.04 146.88
+L 671.04 112.32
+Q 671.04 106.56 665.28 106.56
+L 457.92 106.56
+Q 452.16 106.56 452.16 112.32
+L 452.16 146.88
+Q 452.16 152.64 457.92 152.64
+z
+" clip-path="url(#lof-ocsvm-density-v5-scaled-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-patch_4">
+    <path d="M 234.72 210.24
+L 442.08 210.24
+Q 447.84 210.24 447.84 204.48
+L 447.84 169.92
+Q 447.84 164.16 442.08 164.16
+L 234.72 164.16
+Q 228.96 164.16 228.96 169.92
+L 228.96 204.48
+Q 228.96 210.24 234.72 210.24
+z
+" clip-path="url(#lof-ocsvm-density-v5-scaled-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-patch_5">
+    <path d="M 457.92 210.24
+L 665.28 210.24
+Q 671.04 210.24 671.04 204.48
+L 671.04 169.92
+Q 671.04 164.16 665.28 164.16
+L 457.92 164.16
+Q 452.16 164.16 452.16 169.92
+L 452.16 204.48
+Q 452.16 210.24 457.92 210.24
+z
+" clip-path="url(#lof-ocsvm-density-v5-scaled-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-patch_6">
+    <path d="M 234.72 267.84
+L 442.08 267.84
+Q 447.84 267.84 447.84 262.08
+L 447.84 227.52
+Q 447.84 221.76 442.08 221.76
+L 234.72 221.76
+Q 228.96 221.76 228.96 227.52
+L 228.96 262.08
+Q 228.96 267.84 234.72 267.84
+z
+" clip-path="url(#lof-ocsvm-density-v5-scaled-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-patch_7">
+    <path d="M 457.92 267.84
+L 665.28 267.84
+Q 671.04 267.84 671.04 262.08
+L 671.04 227.52
+Q 671.04 221.76 665.28 221.76
+L 457.92 221.76
+Q 452.16 221.76 452.16 227.52
+L 452.16 262.08
+Q 452.16 267.84 457.92 267.84
+z
+" clip-path="url(#lof-ocsvm-density-v5-scaled-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-patch_8">
+    <path d="M 234.72 325.44
+L 442.08 325.44
+Q 447.84 325.44 447.84 319.68
+L 447.84 285.12
+Q 447.84 279.36 442.08 279.36
+L 234.72 279.36
+Q 228.96 279.36 228.96 285.12
+L 228.96 319.68
+Q 228.96 325.44 234.72 325.44
+z
+" clip-path="url(#lof-ocsvm-density-v5-scaled-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-patch_9">
+    <path d="M 457.92 325.44
+L 665.28 325.44
+Q 671.04 325.44 671.04 319.68
+L 671.04 285.12
+Q 671.04 279.36 665.28 279.36
+L 457.92 279.36
+Q 452.16 279.36 452.16 285.12
+L 452.16 319.68
+Q 452.16 325.44 457.92 325.44
+z
+" clip-path="url(#lof-ocsvm-density-v5-scaled-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-patch_10">
+    <path d="M 234.72 383.04
+L 442.08 383.04
+Q 447.84 383.04 447.84 377.28
+L 447.84 342.72
+Q 447.84 336.96 442.08 336.96
+L 234.72 336.96
+Q 228.96 336.96 228.96 342.72
+L 228.96 377.28
+Q 228.96 383.04 234.72 383.04
+z
+" clip-path="url(#lof-ocsvm-density-v5-scaled-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-patch_11">
+    <path d="M 457.92 383.04
+L 665.28 383.04
+Q 671.04 383.04 671.04 377.28
+L 671.04 342.72
+Q 671.04 336.96 665.28 336.96
+L 457.92 336.96
+Q 452.16 336.96 452.16 342.72
+L 452.16 377.28
+Q 452.16 383.04 457.92 383.04
+z
+" clip-path="url(#lof-ocsvm-density-v5-scaled-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">표준화 뒤 OCSVM 거리</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_2">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="338.4" y="134.21792" transform="rotate(-0 338.4 134.21792)">특징(특징(feature))</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="561.6" y="134.21792" transform="rotate(-0 561.6 134.21792)">z(rpm) , z(토크)</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_4">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="338.4" y="191.81792" transform="rotate(-0 338.4 191.81792)">p0-p1 제곱거리</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_5">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="561.6" y="191.81792" transform="rotate(-0 561.6 191.81792)">5.588</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_6">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="338.4" y="249.41792" transform="rotate(-0 338.4 249.41792)">p0-p2 제곱거리</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_7">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="561.6" y="249.41792" transform="rotate(-0 561.6 249.41792)">5.291</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_8">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="338.4" y="307.01792" transform="rotate(-0 338.4 307.01792)">RBF 유사도 p0-p1</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_9">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="561.6" y="307.01792" transform="rotate(-0 561.6 307.01792)">0.061</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_10">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="338.4" y="364.61792" transform="rotate(-0 338.4 364.61792)">RBF 유사도 p0-p2</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_11">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="561.6" y="364.61792" transform="rotate(-0 561.6 364.61792)">0.071</text>
+   </g>
+   <g id="lof-ocsvm-density-v5-scaled-text_12">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="468" transform="rotate(-0 460.8 468)">표준화: both features contribute comparably  |  nearest to p0 = p2</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="lof-ocsvm-density-v5-scaled-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="raw"><strong>관찰</strong> — 원 단위에서 큰 rpm 단위가 거리 대부분을 차지하는 상태</p><p class="story" data-state="scaled"><strong>관찰</strong> — 표준화 뒤 두 특징이 거리에 고르게 기여하는 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 세 행의 고정 NumPy fixture에서 원 단위·표준화 거리와 RBF 유사도를 계산했으며 benchmark가 아닙니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"points": [[1000.0, 40.0], [1200.0, 42.0], [1050.0, 60.0]]}, "claims": [{"id": "raw_d01_sq", "shown_as": "raw_d01_sq", "js": "VIZMATH.sqdist(points[0],points[1])", "ref": "sum([(points[0][j]-points[1][j])**2 for j in range(2)])", "value": 40004.0, "tol": 1e-09, "in_asset": "40004.000"}, {"id": "raw_d02_sq", "shown_as": "raw_d02_sq", "js": "VIZMATH.sqdist(points[0],points[2])", "ref": "sum([(points[0][j]-points[2][j])**2 for j in range(2)])", "value": 2900.0, "tol": 1e-09, "in_asset": "2900.000"}, {"id": "scaled_d01_sq", "shown_as": "scaled_d01_sq", "js": "VIZMATH.sqdist(VIZMATH.standardized(points)[0],VIZMATH.standardized(points)[1])", "ref": "sum([((points[0][j]-sum([r[j] for r in points])/len(points))/(sum([(r[j]-sum([q[j] for q in points])/len(points))**2 for r in points])/len(points))**0.5 - (points[1][j]-sum([r[j] for r in points])/len(points))/(sum([(r[j]-sum([q[j] for q in points])/len(points))**2 for r in points])/len(points))**0.5)**2 for j in range(2)])", "value": 5.5879120879120885, "tol": 1e-09, "in_asset": "5.588"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

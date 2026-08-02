@@ -1,0 +1,104 @@
+{
+  "id": "tsne-neighbor-map",
+  "title": "t-SNE — 가까운 이웃을 펼치는 지도",
+  "body": {
+    "katex": true,
+    "citations": [
+      "vanderMaaten2008-tsne"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 고차원 표본의 가까운 이웃 관계를 2차원에서 탐색해 국소 패턴·오류 후보·중복 후보를 발견할 때 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **주경로와 심화** — 주경로는 't-SNE는 이웃 확률을 맞춥니다'와 'perplexity는 유효 이웃 규모를 조절합니다'부터 't-SNE는 새 표본 serving 좌표계가 아닙니다'까지(이웃 확률·perplexity·축은 의미 없음·seed·trustworthiness·label 색·serving 한계)입니다. 'heavy tail은 crowded center를 펼칩니다'(heavy tail·Student-t 수학)는 **심화**이므로 처음에는 훑어도 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이 절에서 배우는 것\n\nt-SNE가 이웃 확률을 맞추는 원리, perplexity·seed의 영향, 좌표 해석의 금지선을 trustworthiness와 반복 실행으로 확인합니다.\n\n> <span data-color=\"muted\">**핵심** — 그림의 모양보다 보존 지표·실행 경계·artifact 계약으로 판단합니다.</span>"
+      },
+      {
+        "type": "text",
+        "body_md": "### t-SNE는 이웃 확률을 맞춥니다\n\n원공간에서 가까운 쌍의 조건부 확률을 만들고, 2차원에서는 Student-t 분포로 만든 확률과 가깝게 조정합니다. 절대 좌표보다 '누가 누구의 이웃인지'가 중심입니다.\n\nt-SNE는 국소 이웃 확률을 보존하려는 방법이므로 절대 좌표나 전역 거리를 해석하면 안 됩니다. 원공간 이웃표 없이 섬 모양만 설명한 결과는 보류해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "tsne-neighbor-map-v1",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[가까운 이웃]** 가까운 이웃을 선택해 확률 연결선이 굵어진 상태입니다.\n\n**[먼 이웃]** 먼 이웃을 선택해 확률 연결선이 얇은 상태입니다.",
+        "caption": "거리 → 이웃 확률로의 변환"
+      },
+      {
+        "type": "collapse",
+        "title": "심화 — heavy tail이 crowded center를 펼치는 이유",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "### (심화) heavy tail은 crowded center를 펼칩니다\n\n저차원 Student-t 분포의 두꺼운 꼬리는 서로 다른 이웃 무리를 더 멀리 놓을 여지를 줍니다. 이것이 군집의 실제 전역 간격을 보존한다는 뜻은 아닙니다.\n\n서로 멀리 그려졌다는 이유만으로 원공간 집단 차이가 크다고 결론내리면 안 됩니다. 섬 사이 빈 공간에는 물리적 의미가 없습니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### perplexity는 유효 이웃 규모를 조절합니다\n\n작은 값은 더 국소적인 이웃에 집중하고, 큰 값은 넓은 주변을 평균냅니다. 표본 수보다 작아야 하며 한 값의 그림을 진실로 고정하지 않습니다.\n\nperplexity는 유효 이웃 규모를 바꾸므로 한 값의 그림만 선택하면 확인 편향이 생깁니다. 같은 subset·seed에서 여러 값을 비교하고 반복되는 이웃만 보고해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "tsne-neighbor-map-v2",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[이웃 규모 10]** 작은 perplexity에서 국소 무리가 더 조밀한 상태입니다.\n\n**[이웃 규모 30]** 큰 perplexity에서 넓은 주변이 반영된 상태입니다.",
+        "caption": "perplexity 10 vs 30"
+      },
+      {
+        "type": "text",
+        "body_md": "### 축 방향과 좌표 크기는 의미가 없습니다\n\nt-SNE 1축이 '획 굵기', 2축이 '기울기'라는 식의 해석은 근거가 없습니다. 회전·반사·이동된 배치는 같은 이웃 구조를 나타낼 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### seed는 다른 지역 최적점을 만들 수 있습니다\n\n비볼록 최적화라 같은 데이터와 설정도 초기화에 따라 배치가 달라집니다. 여러 seed의 작은 배치를 나란히 보고 반복되는 이웃만 신뢰합니다.\n\n좌표가 달라진 것을 곧 구조 붕괴로 보지 말고, seed별 이웃 overlap과 trustworthiness를 비교해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "tsne-neighbor-map-v3",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[초깃값 1]** seed 1 배치와 공통 이웃 edge입니다.\n\n**[초깃값 2]** seed 2 — 회전됐지만 반복되는 국소 연결입니다.\n\n**[초깃값 3]** seed 3 — 반복되는 국소 구조 확인입니다.",
+        "caption": "seed별 small multiples — 반복되는 연결"
+      },
+      {
+        "type": "text",
+        "body_md": "### trustworthiness는 거짓 이웃을 정량화합니다\n\n저차원에서 가까워졌지만 원공간에서는 가깝지 않은 점을 벌점으로 계산합니다. 1에 가까울수록 국소 이웃 보존이 낫지만 모든 구조 보존을 보증하지 않습니다.\n\n$k$를 명시하고 neighbor overlap·대표 거리표와 함께 해석해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### label 색은 계산 뒤에 입힙니다\n\n정답 label을 최적화 입력에 넣지 않고, 투영 완료 뒤 진단용 색으로만 사용합니다. label이 잘 갈라져 보이는 그림 하나로 일반화 성능을 주장하지 않습니다.\n\nlabel을 투영 계산 입력에 넣으면 감독 정보 누입이 생깁니다. 잘 분리된 색만으로 일반화 성능을 주장하지 말고 원표본과 holdout metric을 확인해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "tsne-neighbor-map-v4",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[높은 overlap]** 원공간과 투영 이웃이 대부분 겹치는 상태입니다.\n\n**[거짓 이웃]** 투영에서 거짓 이웃이 새로 들어온 상태입니다.",
+        "caption": "원공간 이웃 vs 투영 이웃"
+      },
+      {
+        "type": "text",
+        "body_md": "### t-SNE는 새 표본 serving 좌표계가 아닙니다\n\nsklearn `TSNE`에는 일반적인 `transform` 계약이 없습니다. 탐색 배치를 버전으로 저장하되, 새 표본 온라인 좌표가 필요하면 별도 parametric 모델이나 다른 방법을 검토합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "tsne-neighbor-map-v5",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[기준 설정]** 재현에 필요한 설정 전체를 담은 기준 카드입니다.\n\n**[perplexity 변경]** perplexity를 바꿔 artifact hash가 달라진 상태입니다.\n\n**[seed 변경]** seed를 바꿔 artifact hash가 달라진 상태입니다.",
+        "caption": "탐색 artifact 카드 — 재현 조건"
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-tsne-neighbor-map-situation",
+    "nb-tsne-neighbor-map-approach",
+    "nb-tsne-neighbor-map-structure",
+    "nb-tsne-neighbor-map-prompt",
+    "ml-13-03-tsne-map",
+    "nb-tsne-neighbor-map-bridge",
+    "ml-13-03-perplexity",
+    "nb-tsne-neighbor-map-reading",
+    "nb-tsne-neighbor-map-pitfalls"
+  ]
+}

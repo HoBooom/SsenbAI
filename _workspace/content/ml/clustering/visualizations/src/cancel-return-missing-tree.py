@@ -13,7 +13,7 @@
 import sys
 from pathlib import Path
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv  # noqa: E402

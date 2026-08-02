@@ -10,10 +10,10 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/gmm-vs-hdbscan-schema")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "gmm-vs-hdbscan-schema"
 
 # 상태별 구체 예시
 EX = {

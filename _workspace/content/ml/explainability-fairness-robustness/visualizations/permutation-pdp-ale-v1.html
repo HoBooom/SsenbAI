@@ -1,6 +1,6 @@
-<!-- Purpose: compare what permutation importance, PDP and ALE each manipulate in the data table and what each one measures. Data source: hardcoded fixture, deterministic. No randomness (the "shuffle" shown is one fixed illustrative permutation). -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Three inspection manipulations</title><style>
+<!-- DESIGN v3.1 · source-sha256=6eac6d8048771b915d1105d1160d7ddd32df0aec47081d50568c3314ac549b81 · Source note: Purpose: compare what permutation importance, PDP and ALE each manipulate in the data table and what each one measures. Data source: hardcoded fixture, deterministic. No randomness (the "shuffle" shown is one fixed illustrative permutation). -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>세 해석 조작 비교</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -23,42 +23,46 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .cell .v.t{font-size:12.5px;line-height:1.35}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Explainability &middot; what each tool changes</div>
-<h1>Three inspection manipulations</h1>
-<div class="steps" id="tabs" role="group" aria-label="inspection tool"></div>
-<div class="stage"><svg viewBox="0 0 720 216" role="img" aria-label="mini data table showing which cells each tool rewrites before scoring"><g id="g"></g></svg></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">설명 가능성 &middot; 각 도구가 바꾸는 대상</div>
+<h1>세 해석 조작 비교</h1>
+<div class="steps" id="tabs" role="group" aria-label="세 해석 조작 비교 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 720 216" role="img" aria-label="세 해석 조작 비교 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">rows fed to model</div><div class="v" id="r1">-</div></div>
-<div class="cell"><div class="k">counterfactual asked</div><div class="v t" id="r2">-</div></div>
-<div class="cell"><div class="k">quantity measured</div><div class="v t" id="r3">-</div></div>
+<div class="cell"><div class="k">모델 입력 행</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">묻는 반사실</div><div class="v t" id="r2">-</div></div>
+<div class="cell"><div class="k">측정량</div><div class="v t" id="r3">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["Permutation", "PDP", "ALE"];(function(){
 var OBS=[0.2,0.5,0.9,1.4,1.8,2.3];               /* observed x1 column */
 var PERM=[1.8,0.2,2.3,0.5,1.4,0.9];              /* one fixed illustrative shuffle */
 var GRID=1.5;                                     /* PDP grid value */
 var BIN=[0.5,1.0];                                /* ALE bin: rows 2 and 3 fall inside */
 var S=[
- {head:"column shuffled",
+ {head:"열을 섞음",
   cells:OBS.map(function(_,i){return{t:PERM[i].toFixed(1),hot:true,dim:false}}),
-  m1:"accuracy 0.770 → ?",m2:"drop after shuffle",bracket:false,
-  r1:"6 of 6",r2:"what if this column carried no signal?",r3:"baseline metric − shuffled metric",
-  note:"Permutation keeps every row real but destroys the link between x1 and the target by shuffling the column. Importance = how much the held-out metric falls. Nothing synthetic is created — but correlated columns can stand in for the shuffled one."},
- {head:"forced to v = "+GRID.toFixed(1),
+  m1:"정확도 0.770 → ?",m2:"감소 이후 섞기",bracket:false,
+  r1:"6개 중 6개",r2:"이 열에 신호가 없다면?",r3:"기준 지표 − 섞은 뒤 지표",
+  note:"열의 행 순서를 섞어 목표와의 연결을 끊습니다."},
+ {head:"v 값으로 강제 = "+GRID.toFixed(1),
   cells:OBS.map(function(){return{t:GRID.toFixed(1),hot:true,dim:false}}),
-  m1:"mean prediction",m2:"over all 6 rows",bracket:false,
-  r1:"6 of 6",r2:"what if every row had x1 = 1.5?",r3:"mean f(x) at the grid value",
-  note:"PDP overwrites x1 with one grid value on every row — including rows whose other features never co-occur with x1 = 1.5 in real data — then averages the predictions. Repeat per grid value to trace the curve."},
- {head:"bin rows → edges",
+  m1:"평균 예측",m2:"6개 행 전체",bracket:false,
+  r1:"6개 중 6개",r2:"모든 행의 x1이 1.5라면?",r3:"격자 값에서 평균 f(x)",
+  note:"모든 행의 한 특징을 같은 격자 값으로 강제합니다."},
+ {head:"구간 행 → 경계",
   cells:OBS.map(function(v,i){var inb=(i===1||i===2);return{t:inb?BIN[0].toFixed(1)+" → "+BIN[1].toFixed(1):v.toFixed(1),hot:inb,dim:!inb}}),
-  m1:"mean f(hi) − f(lo)",m2:"in-bin rows only",bracket:true,
-  r1:"2 of 6",r2:"small move inside the observed range?",r3:"mean local Δ, accumulated + centered",
-  note:"ALE never leaves the data: only the rows already inside the bin ["+BIN[0].toFixed(1)+", "+BIN[1].toFixed(1)+") are nudged to its edges, and the local prediction differences are accumulated across bins. Correlation-safe by construction."}];
+  m1:"평균 f(상한) − f(하한)",m2:"구간 안 행만",bracket:true,
+  r1:"6개 중 2개",r2:"관측 범위 안의 작은 이동입니까?",r3:"지역 Δ 평균을 누적하고 중심화",
+  note:"관측 구간 안의 행만 두 경계로 복사해 지역 차이를 냅니다."}];
 function esc(s){return s}
 function render(k){
  var st=S[k],g="",rowY=function(i){return 46+i*26};
- g+='<text x="103" y="34" font-size="11.5" font-weight="800" text-anchor="middle" fill="var(--viz-muted)">observed x1</text>';
+ g+='<text x="103" y="34" font-size="11.5" font-weight="800" text-anchor="middle" fill="var(--viz-muted)">관측된 x1</text>';
  g+='<text x="298" y="34" font-size="11.5" font-weight="800" text-anchor="middle" fill="'+(st.cells.some(function(c){return c.hot})?'var(--viz-accent)':'var(--viz-muted)')+'">'+esc(st.head)+'</text>';
  for(var i=0;i<6;i++){
   var y=rowY(i);
@@ -67,7 +71,7 @@ function render(k){
   var c=st.cells[i];
   g+='<rect x="238" y="'+y+'" width="120" height="22" rx="2" fill="'+(c.hot?'var(--viz-accent-soft)':'var(--viz-paper)')+'" stroke="'+(c.hot?'var(--viz-accent)':'var(--viz-hairline)')+'"'+(c.hot?' stroke-width="1.5"':'')+'/>'
    +'<text x="298" y="'+(y+15)+'" font-size="12" font-weight="'+(c.hot?'800':'600')+'" text-anchor="middle" fill="'+(c.hot?'var(--viz-accent)':(c.dim?'var(--viz-muted)':'var(--viz-ink)'))+'" style="font-variant-numeric:tabular-nums">'+c.t+'</text>';
-  if(c.dim)g+='<text x="366" y="'+(y+15)+'" font-size="10" font-weight="600" fill="var(--viz-muted)">kept</text>';
+  if(c.dim)g+='<text x="366" y="'+(y+15)+'" font-size="10" font-weight="600" fill="var(--viz-muted)">유지</text>';
  }
  if(st.bracket){
   var y1=rowY(1),y2=rowY(2)+22;
@@ -82,22 +86,51 @@ function render(k){
   +'<line x1="152" y1="126" x2="230" y2="126" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>'
   +'<line x1="364" y1="126" x2="426" y2="126" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>'
   +'<rect x="432" y="100" width="118" height="52" rx="3" fill="var(--viz-primary-soft)" stroke="var(--viz-primary-deep)" stroke-width="1.5"/>'
-  +'<text x="491" y="131" font-size="13" font-weight="800" text-anchor="middle" fill="var(--viz-primary-deep)">model f(x)</text>'
+  +'<text x="491" y="131" font-size="13" font-weight="800" text-anchor="middle" fill="var(--viz-primary-deep)">모델 f(x)</text>'
   +'<line x1="552" y1="126" x2="586" y2="126" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>'
   +'<rect x="590" y="94" width="126" height="64" rx="3" fill="var(--viz-paper)" stroke="var(--viz-hairline)"/>'
-  +'<text x="653" y="112" font-size="10.5" font-weight="800" text-anchor="middle" fill="var(--viz-muted)">MEASURE</text>'
+  +'<text x="653" y="112" font-size="10.5" font-weight="800" text-anchor="middle" fill="var(--viz-muted)">측정</text>'
   +'<text x="653" y="130" font-size="11.5" font-weight="800" text-anchor="middle" fill="var(--viz-ink)">'+esc(st.m1)+'</text>'
   +'<text x="653" y="146" font-size="11" font-weight="600" text-anchor="middle" fill="var(--viz-ink-70)">'+esc(st.m2)+'</text>';
- document.getElementById('g').innerHTML=g;
- document.getElementById('r1').textContent=st.r1;
- document.getElementById('r2').textContent=st.r2;
- document.getElementById('r3').textContent=st.r3;
- document.getElementById('story').textContent=st.note;
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r1").textContent=st.r1;
+ document.getElementById("r2").textContent=st.r2;
+ document.getElementById("r3").textContent=st.r3;
+ document.getElementById("story").textContent=st.note;
 }
-var t=document.getElementById('tabs');
-["Permutation","PDP","ALE"].forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+var t=document.getElementById("tabs");
+["순열 중요도","PDP","ALE"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.setAttribute('aria-pressed',i===0?'true':'false');
  b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
  t.appendChild(b)});
 render(0);
-})();</script></body></html>
+})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="permutation-pdp-ale-v1-state-1-description">원인: 순열 중요도 조건을 선택했습니다. 화면 변화: 열의 행 순서를 섞어 목표와의 연결을 끊습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 순열 중요도 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="permutation-pdp-ale-v1-state-2-description">원인: PDP 조건을 선택했습니다. 화면 변화: 모든 행의 한 특징을 같은 격자 값으로 강제합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 PDP 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="permutation-pdp-ale-v1-state-3-description">원인: ALE 조건을 선택했습니다. 화면 변화: 관측 구간 안의 행만 두 경계로 복사해 지역 차이를 냅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 ALE 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Three inspection manipulations", "states_en": ["Permutation", "PDP", "ALE"], "learner_strings_en": ["'+OBS[i].toFixed(1)+'", "'+c.t+'", "'+esc(st.head)+'", "'+esc(st.m1)+'", "'+esc(st.m2)+'", "';\n  if(c.dim)g+='", "';\n  var c=st.cells[i];\n  g+='", "';\n document.getElementById('g').innerHTML=g;\n document.getElementById('r1').textContent=st.r1;\n document.getElementById('r2').textContent=st.r2;\n document.getElementById('r3').textContent=st.r3;\n document.getElementById('story').textContent=st.note;\n}\nvar t=document.getElementById('tabs');\n[\"Permutation\",\"PDP\",\"ALE\"].forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');\n b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};\n t.appendChild(b)});\nrender(0);\n})();", "';\n for(var i=0;i", "';\n g+='", "';\n }\n g+='", "';\n }\n if(st.bracket){\n  var y1=rowY(1),y2=rowY(2)+22;\n  g+='", "(function(){\nvar OBS=[0.2,0.5,0.9,1.4,1.8,2.3];               /* observed x1 column */\nvar PERM=[1.8,0.2,2.3,0.5,1.4,0.9];              /* one fixed illustrative shuffle */\nvar GRID=1.5;                                     /* PDP grid value */\nvar BIN=[0.5,1.0];                                /* ALE bin: rows 2 and 3 fall inside */\nvar S=[\n {head:\"column shuffled\",\n  cells:OBS.map(function(_,i){return{t:PERM[i].toFixed(1),hot:true,dim:false}}),\n  m1:\"accuracy 0.770 → ?\",m2:\"drop after shuffle\",bracket:false,\n  r1:\"6 of 6\",r2:\"what if this column carried no signal?\",r3:\"baseline metric − shuffled metric\",\n  note:\"Permutation keeps every row real but destroys the link between x1 and the target by shuffling the column. Importance = how much the held-out metric falls. Nothing synthetic is created — but correlated columns can stand in for the shuffled one.\"},\n {head:\"forced to v = \"+GRID.toFixed(1),\n  cells:OBS.map(function(){return{t:GRID.toFixed(1),hot:true,dim:false}}),\n  m1:\"mean prediction\",m2:\"over all 6 rows\",bracket:false,\n  r1:\"6 of 6\",r2:\"what if every row had x1 = 1.5?\",r3:\"mean f(x) at the grid value\",\n  note:\"PDP overwrites x1 with one grid value on every row — including rows whose other features never co-occur with x1 = 1.5 in real data — then averages the predictions. Repeat per grid value to trace the curve.\"},\n {head:\"bin rows → edges\",\n  cells:OBS.map(function(v,i){var inb=(i===1||i===2);return{t:inb?BIN[0].toFixed(1)+\" → \"+BIN[1].toFixed(1):v.toFixed(1),hot:inb,dim:!inb}}),\n  m1:\"mean f(hi) − f(lo)\",m2:\"in-bin rows only\",bracket:true,\n  r1:\"2 of 6\",r2:\"small move inside the observed range?\",r3:\"mean local Δ, accumulated + centered\",\n  note:\"ALE never leaves the data: only the rows already inside the bin [\"+BIN[0].toFixed(1)+\", \"+BIN[1].toFixed(1)+\") are nudged to its edges, and the local prediction differences are accumulated across bins. Correlation-safe by construction.\"}];\nfunction esc(s){return s}\nfunction render(k){\n var st=S[k],g=\"\",rowY=function(i){return 46+i*26};\n g+='", ") are nudged to its edges, and the local prediction differences are accumulated across bins. Correlation-safe by construction.", "2 of 6", "6 of 6", "ALE", "ALE never leaves the data: only the rows already inside the bin [", "Explainability · what each tool changes", "Inter", "MEASURE", "PDP", "PDP overwrites x1 with one grid value on every row — including rows whose other features never co-occur with x1 = 1.5 in real data — then averages the predictions. Repeat per grid value to trace the curve.", "Permutation", "Permutation keeps every row real but destroys the link between x1 and the target by shuffling the column. Importance = how much the held-out metric falls. Nothing synthetic is created — but correlated columns can stand in for the shuffled one.", "Pretendard", "Three inspection manipulations", "accuracy 0.770 → ?", "baseline metric − shuffled metric", "bin", "bin rows → edges", "column shuffled", "counterfactual asked", "drop after shuffle", "forced to v =", "group", "in-bin rows only", "inspection tool", "kept", "mean f(hi) − f(lo)", "mean f(x) at the grid value", "mean local Δ, accumulated + centered", "mean prediction", "mini data table showing which cells each tool rewrites before scoring", "model f(x)", "observed x1", "over all 6 rows", "quantity measured", "rows fed to model", "shuffle", "small move inside the observed range?", "v t", "what if every row had x1 = 1.5?", "what if this column carried no signal?", "width=device-width,initial-scale=1"], "source_sha256": "6eac6d8048771b915d1105d1160d7ddd32df0aec47081d50568c3314ac549b81"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"observed": [0.2, 0.5, 0.9, 1.4, 1.8, 2.3], "lo": 0.5, "hi": 1.0}, "claims": [{"id": "ale-bin-support", "shown_as": "ALE 구간 안의 행 수", "js": "VIZMATH.countInBin(observed,lo,hi)", "ref": "sum(1 for x in observed if lo <= x < hi)", "value": 2, "tol": 1e-09, "in_asset": "6개 중 2개"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "순열 중요도", "description_id": "permutation-pdp-ale-v1-state-1-description", "description": "원인: 순열 중요도 조건을 선택했습니다. 화면 변화: 열의 행 순서를 섞어 목표와의 연결을 끊습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 순열 중요도 조건의 영향을 확인할 수 있습니다."}, {"label": "PDP", "description_id": "permutation-pdp-ale-v1-state-2-description", "description": "원인: PDP 조건을 선택했습니다. 화면 변화: 모든 행의 한 특징을 같은 격자 값으로 강제합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 PDP 조건의 영향을 확인할 수 있습니다."}, {"label": "ALE", "description_id": "permutation-pdp-ale-v1-state-3-description", "description": "원인: ALE 조건을 선택했습니다. 화면 변화: 관측 구간 안의 행만 두 경계로 복사해 지역 차이를 냅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 ALE 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"세 해석 조작 비교"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

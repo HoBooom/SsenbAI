@@ -1,0 +1,97 @@
+{
+  "id": "lof-ocsvm-density",
+  "title": "LOF·One-Class SVM — 지역 밀도와 경계",
+  "body": {
+    "katex": true,
+    "citations": [
+      "sklearn-lof",
+      "sklearn-ocsvm"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 여러 밀도 군집 안의 지역 이상에는 LOF를, 정상 reference로 신규 요청을 판정할 때는 novelty LOF나 OCSVM을 비교합니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — LOF 모드는 데이터 역할 계약이고, OCSVM은 scaling된 RBF 경계입니다. 서로 다른 score를 같은 확률처럼 합치지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### LOF는 이웃보다 성긴 점을 찾습니다\n\n멀리 있는 작은 군집도 자체 밀도가 높으면 정상일 수 있습니다. LOF는 probe의 지역 밀도를 이웃 밀도와 비교하므로 거리 metric과 이웃 수가 의미 있는 데이터에서 씁니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lof-ocsvm-density-v1",
+        "caption": "두 밀도 cluster와 local outlier",
+        "body_md": "같은 점과 이웃 규칙에서 probe만 바꿉니다.\n\n**[지역 이상점]** — 가까운 이웃보다 성겨 LOF가 크게 나옵니다.\n\n**[먼 정상점]** — 전역으로 멀어도 자기 군집 밀도와 비슷해 LOF가 1에 가깝습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### n_neighbors는 locality의 크기입니다\n\nk가 작으면 noise·duplicate에 민감하고, 크면 다른 cluster까지 이웃으로 섞입니다. 정상 mode의 최소 표본 수와 seed 반복 top-k overlap으로 후보를 비교합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lof-ocsvm-density-v2",
+        "caption": "k에 따른 neighborhood 팽창",
+        "body_md": "점 위치와 거리 metric은 고정하고 이웃 수만 바꿉니다.\n\n**[이웃 3개]** — 매우 국소적인 반경을 봅니다.\n\n**[이웃 10개]** — 같은 mode의 넓은 구조를 포함합니다.\n\n**[이웃 30개]** — 다른 cluster까지 들어와 지역 비교가 전역화됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### train 탐색과 신규 scoring을 분리합니다\n\n기본 `novelty=False`는 train 내부에서 `fit_predict`와 `negative_outlier_factor_`를 쓰는 모드입니다. 신규 요청은 정상 train에 `novelty=True`로 fit한 객체에서만 `predict`·`decision_function`을 호출합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lof-ocsvm-density-v3",
+        "caption": "LOF 두 모드의 API 상태도",
+        "body_md": "train과 new partition은 고정하고 허용 API lane을 바꿉니다.\n\n**[학습 내부 탐색]** — train의 후보를 찾지만 신규 요청 predict 경로는 없습니다.\n\n**[신규 요청]** — 정상 reference를 fit하고 새 행만 score합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### OCSVM은 scaling된 정상 영역을 감쌉니다\n\nRBF One-Class SVM은 정상점 대부분을 포함하는 비선형 경계를 만듭니다. `nu`는 실제 고장률이 아니고, gamma가 너무 크면 train noise를 따라 작은 섬과 구멍을 만들 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lof-ocsvm-density-v4",
+        "caption": "RBF 정상 경계의 gamma 변화",
+        "body_md": "정상 train·nu·grid는 고정하고 gamma만 바꿉니다.\n\n**[낮은 gamma]** — 경계가 넓고 매끄럽습니다.\n\n**[중간 gamma]** — 이 fixture의 정상 구조를 적당히 감쌉니다.\n\n**[높은 gamma]** — 경계가 잘게 휘어 noise에 민감해집니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### scaler는 모델 artifact의 일부입니다\n\nRBF 거리는 수치 단위에 민감합니다. rpm과 torque의 원 단위를 그대로 쓰면 큰 수치 축이 거리를 지배하므로 `StandardScaler`를 정상 train에 fit해 OCSVM과 함께 저장합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lof-ocsvm-density-v5",
+        "caption": "scaling 전후 OCSVM 거리",
+        "body_md": "세 점·scaler 통계·gamma는 고정하고 좌표계만 바꿉니다.\n\n**[원 단위]** — 큰 rpm 차이가 거리 대부분을 차지합니다.\n\n**[표준화]** — 두 특징이 비교 가능한 크기로 기여합니다."
+      },
+      {
+        "type": "collapse",
+        "title": "더 살펴보기 — OCSVM 비용과 score adapter",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "kernel OCSVM은 표본 수가 커질수록 학습·메모리 비용이 빠르게 늘 수 있습니다. 모델별 score name·direction·offset·scaler를 adapter에 저장하고 공통 UI에서는 rank나 검증된 정책으로만 비교합니다. 원시 score 평균은 금지합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기\n\n오른쪽 실습은 기본 LOF의 train 전용 계약을 확인한 뒤, 별도 정상 reference에서 novelty LOF와 scaled OCSVM을 신규 probe에 적용합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리\n\n> **한 줄 정리** — LOF는 지역 밀도와 모드 계약을, OCSVM은 scaling·gamma·nu·비용 계약을 요구하며 score는 확률이 아닙니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-lof-ocsvm-density-situation",
+    "nb-lof-ocsvm-density-approach",
+    "nb-lof-ocsvm-density-structure",
+    "nb-lof-ocsvm-density-prompt",
+    "ml-14-03-lof-outlier",
+    "nb-lof-ocsvm-density-bridge",
+    "ml-14-03-novelty-boundary",
+    "nb-lof-ocsvm-density-reading",
+    "nb-lof-ocsvm-density-pitfalls"
+  ]
+}

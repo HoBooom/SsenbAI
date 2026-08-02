@@ -1,0 +1,390 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>2차원 점을 고립시키는 무작위 절단</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="isolation-forest-v1">2차원 점을 고립시키는 무작위 절단</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="outlier" aria-pressed="true" data-en="outlier (short path)">외곽점</button><button type="button" data-state="inlier" aria-pressed="false" data-en="inlier (long path)">중심점</button></div>
+<div class="stage"><div class="frame on" data-state="outlier"><svg role="img" aria-label="외곽 점이 한 번의 cut으로 고립되는 짧은 path 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="isolation-forest-v1-outlier-figure_1">
+  <g id="isolation-forest-v1-outlier-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="isolation-forest-v1-outlier-axes_1">
+   <g id="isolation-forest-v1-outlier-patch_2">
+    <path d="M 73.728 456.192
+L 626.688 456.192
+L 626.688 62.208
+L 73.728 62.208
+L 73.728 456.192
+z
+" style="fill: none"/>
+   </g>
+   <g id="isolation-forest-v1-outlier-PathCollection_1">
+    <defs>
+     <path id="isolation-forest-v1-outlier-m7c2eebdf3e" d="M 0 3.708099
+C 0.983399 3.708099 1.926654 3.317391 2.622022 2.622022
+C 3.317391 1.926654 3.708099 0.983399 3.708099 0
+C 3.708099 -0.983399 3.317391 -1.926654 2.622022 -2.622022
+C 1.926654 -3.317391 0.983399 -3.708099 0 -3.708099
+C -0.983399 -3.708099 -1.926654 -3.317391 -2.622022 -2.622022
+C -3.317391 -1.926654 -3.708099 -0.983399 -3.708099 0
+C -3.708099 0.983399 -3.317391 1.926654 -2.622022 2.622022
+C -1.926654 3.317391 -0.983399 3.708099 0 3.708099
+z
+" style="stroke: var(--viz-primary)"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v1-outlier-p4c01c37fe9)">
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="433.199616" y="101.157166" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="422.540891" y="142.157907" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="415.552967" y="145.641627" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="435.47999" y="65.253956" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="414.100064" y="132.846004" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="452.112414" y="99.15282" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="437.23229" y="143.532583" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="432.019744" y="87.486396" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="381.121219" y="127.231663" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="359.560991" y="155.911008" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="361.863594" y="119.560438" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="384.092696" y="102.104541" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="439.219396" y="117.900183" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="335.735279" y="130.026683" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="431.274664" y="107.549831" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="373.924729" y="127.925875" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="395.276266" y="139.339531" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-outlier-m7c2eebdf3e" x="474.216415" y="139.294627" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v1-outlier-PathCollection_2">
+    <defs>
+     <path id="isolation-forest-v1-outlier-m19eef0acfc" d="M -0 6.708204
+L 6.708204 0
+L 0 -6.708204
+L -6.708204 -0
+z
+" style="stroke: var(--viz-orange)"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v1-outlier-p4c01c37fe9)">
+     <use xlink:href="#isolation-forest-v1-outlier-m19eef0acfc" x="543.744" y="200.1024" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v1-outlier-matplotlib.axis_1"/>
+   <g id="isolation-forest-v1-outlier-matplotlib.axis_2"/>
+   <g id="isolation-forest-v1-outlier-line2d_1">
+    <path d="M 493.9776 456.192
+L 493.9776 62.208
+" clip-path="url(#isolation-forest-v1-outlier-p4c01c37fe9)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 1.4"/>
+   </g>
+   <g id="isolation-forest-v1-outlier-patch_3">
+    <path d="M 73.728 456.192
+L 73.728 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v1-outlier-patch_4">
+    <path d="M 626.688 456.192
+L 626.688 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v1-outlier-patch_5">
+    <path d="M 73.728 456.192
+L 626.688 456.192
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v1-outlier-patch_6">
+    <path d="M 73.728 62.208
+L 626.688 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v1-outlier-text_1">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="350.208" y="56.208" transform="rotate(-0 350.208 56.208)">무작위 절단으로 한 점을 고립합니다</text>
+   </g>
+   <g id="isolation-forest-v1-outlier-PathCollection_3">
+    <path d="M 543.744 206.810604
+C 545.523036 206.810604 547.229448 206.103785 548.487416 204.845816
+C 549.745385 203.587848 550.452204 201.881436 550.452204 200.1024
+C 550.452204 198.323364 549.745385 196.616952 548.487416 195.358984
+C 547.229448 194.101015 545.523036 193.394196 543.744 193.394196
+C 541.964964 193.394196 540.258552 194.101015 539.000584 195.358984
+C 537.742615 196.616952 537.035796 198.323364 537.035796 200.1024
+C 537.035796 201.881436 537.742615 203.587848 539.000584 204.845816
+C 540.258552 206.103785 541.964964 206.810604 543.744 206.810604
+L 543.744 206.810604
+z
+" clip-path="url(#isolation-forest-v1-outlier-p4c01c37fe9)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.6"/>
+   </g>
+  </g>
+  <g id="isolation-forest-v1-outlier-axes_2">
+   <g id="isolation-forest-v1-outlier-text_2">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="663.552" y="101.6064" transform="rotate(-0 663.552 101.6064)">isolation 경로(경로(path))</text>
+   </g>
+   <g id="isolation-forest-v1-outlier-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="663.552" y="160.704" transform="rotate(-0 663.552 160.704)">target: 이상점(이상점(outlier))</text>
+   </g>
+   <g id="isolation-forest-v1-outlier-text_4">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="663.552" y="219.8016" transform="rotate(-0 663.552 219.8016)">절단 to isolate = 1</text>
+   </g>
+   <g id="isolation-forest-v1-outlier-text_5">
+    <text style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(663.552 276.404267)">이상점(이상점(outlier)): few 절단</text>
+    <text style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(663.552 290.71872)">정상점(정상점(inlier)): many 절단</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="isolation-forest-v1-outlier-p4c01c37fe9">
+   <rect x="73.728" y="62.208" width="552.96" height="393.984"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="inlier"><svg role="img" aria-label="밀집 점이 여러 cut 뒤에야 고립되는 긴 path 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="isolation-forest-v1-inlier-figure_1">
+  <g id="isolation-forest-v1-inlier-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="isolation-forest-v1-inlier-axes_1">
+   <g id="isolation-forest-v1-inlier-patch_2">
+    <path d="M 73.728 456.192
+L 626.688 456.192
+L 626.688 62.208
+L 73.728 62.208
+L 73.728 456.192
+z
+" style="fill: none"/>
+   </g>
+   <g id="isolation-forest-v1-inlier-PathCollection_1">
+    <defs>
+     <path id="isolation-forest-v1-inlier-m7c2eebdf3e" d="M 0 3.708099
+C 0.983399 3.708099 1.926654 3.317391 2.622022 2.622022
+C 3.317391 1.926654 3.708099 0.983399 3.708099 0
+C 3.708099 -0.983399 3.317391 -1.926654 2.622022 -2.622022
+C 1.926654 -3.317391 0.983399 -3.708099 0 -3.708099
+C -0.983399 -3.708099 -1.926654 -3.317391 -2.622022 -2.622022
+C -3.317391 -1.926654 -3.708099 -0.983399 -3.708099 0
+C -3.708099 0.983399 -3.317391 1.926654 -2.622022 2.622022
+C -1.926654 3.317391 -0.983399 3.708099 0 3.708099
+z
+" style="stroke: var(--viz-primary)"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v1-inlier-p4c01c37fe9)">
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="433.199616" y="101.157166" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="422.540891" y="142.157907" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="415.552967" y="145.641627" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="435.47999" y="65.253956" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="414.100064" y="132.846004" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="452.112414" y="99.15282" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="437.23229" y="143.532583" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="432.019744" y="87.486396" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="381.121219" y="127.231663" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="359.560991" y="155.911008" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="361.863594" y="119.560438" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="384.092696" y="102.104541" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="439.219396" y="117.900183" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="335.735279" y="130.026683" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="431.274664" y="107.549831" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="373.924729" y="127.925875" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="395.276266" y="139.339531" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v1-inlier-m7c2eebdf3e" x="474.216415" y="139.294627" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v1-inlier-PathCollection_2">
+    <defs>
+     <path id="isolation-forest-v1-inlier-m19eef0acfc" d="M -0 6.708204
+L 6.708204 0
+L 0 -6.708204
+L -6.708204 -0
+z
+" style="stroke: var(--viz-orange)"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v1-inlier-p4c01c37fe9)">
+     <use xlink:href="#isolation-forest-v1-inlier-m19eef0acfc" x="543.744" y="200.1024" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v1-inlier-matplotlib.axis_1"/>
+   <g id="isolation-forest-v1-inlier-matplotlib.axis_2"/>
+   <g id="isolation-forest-v1-inlier-line2d_1">
+    <path d="M 416.5632 456.192
+L 416.5632 62.208
+" clip-path="url(#isolation-forest-v1-inlier-p4c01c37fe9)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 1.4"/>
+   </g>
+   <g id="isolation-forest-v1-inlier-line2d_2">
+    <path d="M 73.728 190.2528
+L 626.688 190.2528
+" clip-path="url(#isolation-forest-v1-inlier-p4c01c37fe9)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 1.4"/>
+   </g>
+   <g id="isolation-forest-v1-inlier-line2d_3">
+    <path d="M 455.2704 456.192
+L 455.2704 62.208
+" clip-path="url(#isolation-forest-v1-inlier-p4c01c37fe9)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 1.4"/>
+   </g>
+   <g id="isolation-forest-v1-inlier-line2d_4">
+    <path d="M 73.728 155.7792
+L 626.688 155.7792
+" clip-path="url(#isolation-forest-v1-inlier-p4c01c37fe9)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 1.4"/>
+   </g>
+   <g id="isolation-forest-v1-inlier-line2d_5">
+    <path d="M 438.6816 456.192
+L 438.6816 62.208
+" clip-path="url(#isolation-forest-v1-inlier-p4c01c37fe9)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 1.4"/>
+   </g>
+   <g id="isolation-forest-v1-inlier-patch_3">
+    <path d="M 73.728 456.192
+L 73.728 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v1-inlier-patch_4">
+    <path d="M 626.688 456.192
+L 626.688 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v1-inlier-patch_5">
+    <path d="M 73.728 456.192
+L 626.688 456.192
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v1-inlier-patch_6">
+    <path d="M 73.728 62.208
+L 626.688 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v1-inlier-text_1">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="350.208" y="56.208" transform="rotate(-0 350.208 56.208)">무작위 절단으로 한 점을 고립합니다</text>
+   </g>
+   <g id="isolation-forest-v1-inlier-PathCollection_3">
+    <path d="M 433.199616 107.86537
+C 434.978652 107.86537 436.685064 107.158551 437.943032 105.900582
+C 439.201001 104.642614 439.90782 102.936202 439.90782 101.157166
+C 439.90782 99.378129 439.201001 97.671718 437.943032 96.413749
+C 436.685064 95.155781 434.978652 94.448962 433.199616 94.448962
+C 431.420579 94.448962 429.714168 95.155781 428.456199 96.413749
+C 427.198231 97.671718 426.491412 99.378129 426.491412 101.157166
+C 426.491412 102.936202 427.198231 104.642614 428.456199 105.900582
+C 429.714168 107.158551 431.420579 107.86537 433.199616 107.86537
+L 433.199616 107.86537
+z
+" clip-path="url(#isolation-forest-v1-inlier-p4c01c37fe9)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.6"/>
+   </g>
+  </g>
+  <g id="isolation-forest-v1-inlier-axes_2">
+   <g id="isolation-forest-v1-inlier-text_2">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="663.552" y="101.6064" transform="rotate(-0 663.552 101.6064)">isolation 경로(경로(path))</text>
+   </g>
+   <g id="isolation-forest-v1-inlier-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="663.552" y="160.704" transform="rotate(-0 663.552 160.704)">target: 정상점(정상점(inlier))</text>
+   </g>
+   <g id="isolation-forest-v1-inlier-text_4">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="663.552" y="219.8016" transform="rotate(-0 663.552 219.8016)">절단 to isolate = 5</text>
+   </g>
+   <g id="isolation-forest-v1-inlier-text_5">
+    <text style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(663.552 276.404267)">이상점(이상점(outlier)): few 절단</text>
+    <text style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(663.552 290.71872)">정상점(정상점(inlier)): many 절단</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="isolation-forest-v1-inlier-p4c01c37fe9">
+   <rect x="73.728" y="62.208" width="552.96" height="393.984"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="outlier"><strong>관찰</strong> — 외곽 점이 한 번의 cut으로 고립되는 짧은 path 상태</p><p class="story" data-state="inlier"><strong>관찰</strong> — 밀집 점이 여러 cut 뒤에야 고립되는 긴 path 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 수동 cut 위치와 path 길이를 사용한 교육용 도식이며 scikit-learn 측정값이 아닙니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"path_lengths": [1, 5]}, "claims": [{"id": "shortest_manual_path", "shown_as": "shortest_manual_path", "js": "Math.min(...path_lengths)", "ref": "min(path_lengths)", "value": 1.0, "tol": 1e-09, "in_asset": "절단 to isolate = 1"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

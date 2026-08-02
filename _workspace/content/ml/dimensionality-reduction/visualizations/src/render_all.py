@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """13장 차원축소 — 30개 시각자료(설계안 V1~V5 × 6절) 전량 렌더 + index.json 생성.
-프레임 내 한글 금지(영문·수식·숫자만) · 1280×720 고정 · 결정론. Korean 해설은 concept.visual.body_md.
+가시 문구 한국어 · 1280×720 고정 · 결정론. 기술 용어는 필요한 경우 원어를 병기합니다.
 실행: tools/viz/.venv/bin/python render_all.py
 """
 import json
@@ -30,13 +30,13 @@ def reg(viz_id, title, section, states):
 def pca_v1():
     vid = "pca-axis-v1"
     for state, keep in [("pc1", 1), ("pc1-pc2", 2)]:
-        fig, ax = blank_ax("64 block-count features  ->  low-dim axes")
+        fig, ax = blank_ax("64개 block-count 특성 → 저차원 축")
         # 64 input cells as an 8x8 grid on the left
         for i in range(8):
             for j in range(8):
                 ax.add_patch(Rectangle((0.7 + j * 0.34, 5.2 - i * 0.34), 0.3, 0.3,
                              facecolor=PRIMARY_FILL, edgecolor=PRIMARY, linewidth=0.8))
-        ax.text(2.06, 5.75, "input: 64 cells (8x8)", ha="center", fontsize=13, color=MUTED, fontweight="bold")
+        ax.text(2.06, 5.75, "입력: 64칸(8×8)", ha="center", fontsize=13, color=MUTED, fontweight="bold")
         # arrows to output axes
         for k in range(keep):
             arrow(ax, 3.6, 4.0 - k * 0.0, 6.4, 4.3 - k * 1.6, color=PRIMARY, lw=3)
@@ -44,10 +44,10 @@ def pca_v1():
         # residual (dropped) shown dashed
         if keep == 1:
             arrow(ax, 3.6, 3.2, 6.4, 1.3, color=MUTED, lw=2, style="-|>", ls="--")
-            box(ax, 6.5, 0.9, 2.2, 0.9, "residual\n(PC2..64 dropped)", face=CANVAS, edge=FAINT, tcol=MUTED, fs=12)
+            box(ax, 6.5, 0.9, 2.2, 0.9, "잔차\n(PC2~64 제거)", face=CANVAS, edge=FAINT, tcol=MUTED, fs=12)
         else:
-            box(ax, 6.5, 0.9, 2.2, 0.9, "residual\n(PC3..64 dropped)", face=CANVAS, edge=FAINT, tcol=MUTED, fs=12)
-        ax.text(9.9, 3.0, f"kept axes = {keep}\nnot fully\nreconstructible",
+            box(ax, 6.5, 0.9, 2.2, 0.9, "잔차\n(PC3~64 제거)", face=CANVAS, edge=FAINT, tcol=MUTED, fs=12)
+        ax.text(9.9, 3.0, f"남긴 축 = {keep}\n완전 복원은\n불가능",
                 ha="left", va="center", fontsize=14, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "64차원에서 평면으로", "pca-axis", [
@@ -61,8 +61,8 @@ def pca_v2():
     t = rng.normal(size=(24,))
     pts = np.c_[t * 2.2 + rng.normal(0, 0.4, 24), t * 0.9 + rng.normal(0, 0.4, 24)]
     pts -= pts.mean(0)
-    for state, deg, lab in [("deg0", 0, "0 deg"), ("deg30", 30, "30 deg"), ("pc", None, "PC angle")]:
-        fig, ax = blank_ax("First principal component = max projection variance")
+    for state, deg, lab in [("deg0", 0, "0도"), ("deg30", 30, "30도"), ("pc", None, "PC 축")]:
+        fig, ax = blank_ax("첫 주성분 = 투영 분산이 가장 큰 축")
         cx, cy, sc = 4.4, 3.4, 0.6
         # axis direction
         if deg is None:
@@ -86,8 +86,8 @@ def pca_v2():
             s = (p @ v)
             fx, fy = cx + s * v[0] * sc, cy + s * v[1] * sc
             ax.plot([cx + p[0] * sc, fx], [cy + p[1] * sc, fy], color=FAINT, lw=0.8, zorder=1)
-        ax.text(6.4, 6.0, f"candidate axis: {lab}", ha="center", fontsize=16, color=ORANGE, fontweight="bold")
-        ax.text(6.4, 0.6, f"projection variance = {var:.2f}", ha="center", fontsize=18, color=PRIMARY, fontweight="bold")
+        ax.text(6.4, 6.0, f"후보 축: {lab}", ha="center", fontsize=16, color=ORANGE, fontweight="bold")
+        ax.text(6.4, 0.6, f"투영 분산 = {var:.2f}", ha="center", fontsize=18, color=PRIMARY, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "회전하는 주성분 축", "pca-axis", [
         ("deg0", "0 deg", "후보 축이 0도일 때의 투영 분산"),
@@ -99,11 +99,11 @@ def pca_v3():
     P = np.array([[3000., 39.], [3800., 42.], [3300., 35.], [4200., 48.]])  # mass(g), bill(mm)
     ids = ["A", "B", "C", "D"]
     for state in ["raw", "zscore"]:
-        fig, ax = blank_ax("Scaling changes the PCA axis direction")
+        fig, ax = blank_ax("스케일을 바꾸면 PCA 축 방향도 달라집니다")
         if state == "raw":
-            Q = P.copy(); xlab, ylab = "mass (g)", "bill (mm)"; panel = "raw units (g, mm)"
+            Q = P.copy(); xlab, ylab = "몸무게(g)", "부리 길이(mm)"; panel = "원 단위(g, mm)"
         else:
-            Q = (P - P.mean(0)) / P.std(0); xlab, ylab = "z(mass)", "z(bill)"; panel = "z-score"
+            Q = (P - P.mean(0)) / P.std(0); xlab, ylab = "z(몸무게)", "z(부리 길이)"; panel = "표준점수(z-score)"
         # normalize to panel coords
         q = (Q - Q.min(0)) / (Q.max(0) - Q.min(0) + 1e-9)
         for (px, py), lid in zip(q, ids):
@@ -115,7 +115,7 @@ def pca_v3():
         ax.text(6.4, 6.05, panel, ha="center", fontsize=17, color=ORANGE, fontweight="bold")
         ax.text(2.5, 0.7, xlab, fontsize=14, color=MUTED, fontweight="bold")
         ax.text(1.4, 5.2, ylab, fontsize=14, color=MUTED, fontweight="bold", rotation=90)
-        ax.text(9.6, 3.2, f"PC1 dir\n[{w[0]:+.2f}, {w[1]:+.2f}]", ha="left", va="center",
+        ax.text(9.6, 3.2, f"PC1 방향\n[{w[0]:+.2f}, {w[1]:+.2f}]", ha="left", va="center",
                 fontsize=15, color=PRIMARY, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "원 스케일과 표준화 비교", "pca-axis", [
@@ -125,7 +125,7 @@ def pca_v3():
 def pca_v4():
     vid = "pca-axis-v4"
     for state, sign in [("plus-v", 1), ("minus-v", -1)]:
-        fig, ax = blank_ax("Component sign is arbitrary: +v and -v are the same axis")
+        fig, ax = blank_ax("성분 부호는 임의입니다: +v와 -v는 같은 축입니다")
         cx, cy = 6.4, 3.4
         v = np.array([0.8, 0.55]) * sign
         L = 3.6
@@ -136,16 +136,16 @@ def pca_v4():
         s = data @ (v / np.linalg.norm(v))
         rec = (v / np.linalg.norm(v)) * s
         ax.add_patch(Circle((cx + data[0], cy + data[1]), 0.16, facecolor=ORANGE, edgecolor=INK, lw=1.5))
-        ax.text(cx + data[0] + 0.25, cy + data[1] - 0.3, "data", fontsize=14, color=ORANGE, fontweight="bold")
+        ax.text(cx + data[0] + 0.25, cy + data[1] - 0.3, "원본", fontsize=14, color=ORANGE, fontweight="bold")
         ax.add_patch(Circle((cx + rec[0], cy + rec[1]), 0.16, facecolor=PRIMARY, edgecolor=INK, lw=1.5))
-        ax.text(cx + rec[0] - 0.1, cy + rec[1] + 0.35, "recon", fontsize=14, color=PRIMARY, fontweight="bold")
+        ax.text(cx + rec[0] - 0.1, cy + rec[1] + 0.35, "복원", fontsize=14, color=PRIMARY, fontweight="bold")
         ax.plot([cx + data[0], cx + rec[0]], [cy + data[1], cy + rec[1]], color=FAINT, lw=1.6, ls="--")
         # loading arrow
         style = "-|>" if sign > 0 else "-|>"
         ax.add_patch(FancyArrowPatch((cx, cy), (cx + v[0] * 2, cy + v[1] * 2), arrowstyle=style,
                      mutation_scale=22, color=PRIMARY, lw=3, linestyle="-" if sign > 0 else (0, (4, 2))))
         ax.text(6.4, 6.0, f"loading = {'+v' if sign>0 else '-v'}", ha="center", fontsize=17, color=PRIMARY, fontweight="bold")
-        ax.text(6.4, 0.7, f"coordinate = {s*sign:+.2f}   |   recon distance = {np.linalg.norm(data-rec):.2f} (unchanged)",
+        ax.text(6.4, 0.7, f"좌표 = {s*sign:+.2f}   |   복원 거리 = {np.linalg.norm(data-rec):.2f} (동일)",
                 ha="center", fontsize=15, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "부호가 뒤집힌 같은 축", "pca-axis", [
@@ -154,22 +154,22 @@ def pca_v4():
 
 def pca_v5():
     vid = "pca-axis-v5"
-    nodes = [("schema", "v3"), ("scaler", "a91c.."), ("PCA", "7f20.."), ("coords", "ok")]
-    checks = {"pass": (None, None), "fail-order": (0, "col order"), "fail-comp": (2, "component hash")}
+    nodes = [("스키마", "v3"), ("스케일러", "a91c.."), ("PCA", "7f20.."), ("좌표", "ok")]
+    checks = {"pass": (None, None), "fail-order": (0, "열 순서"), "fail-comp": (2, "성분 hash")}
     for state, (bad, msg) in checks.items():
-        fig, ax = blank_ax("PCA artifact contract: one mismatch closes the gate")
+        fig, ax = blank_ax("PCA artifact 계약: 하나라도 다르면 gate가 닫힙니다")
         x = 1.0
         for i, (nm, hh) in enumerate(nodes):
             ok = not (bad == i)
             face = GREEN_FILL if ok else RED_FILL
             edge = GREEN if ok else RED
-            box(ax, x, 3.0, 2.2, 1.4, f"{nm}\n{hh}\n{'PASS' if ok else 'FAIL'}",
+            box(ax, x, 3.0, 2.2, 1.4, f"{nm}\n{hh}\n{'통과' if ok else '실패'}",
                 face=face, edge=edge, tcol=(GREEN if ok else RED), fs=14)
             if i < 3:
                 arrow(ax, x + 2.2, 3.7, x + 2.85, 3.7, color=(MUTED if bad is None or i < bad else FAINT), lw=2.6)
             x += 3.05
         gate = bad is None
-        ax.text(6.4, 1.6, ("GATE OPEN — deploy" if gate else f"GATE CLOSED — {msg} mismatch"),
+        ax.text(6.4, 1.6, ("GATE 열림 — 배포 가능" if gate else f"GATE 닫힘 — {msg} 불일치"),
                 ha="center", fontsize=19, color=(GREEN if gate else RED), fontweight="bold")
         save(fig, vid, state)
     reg(vid, "PCA artifact 계약", "pca-axis", [
@@ -190,12 +190,12 @@ def ev_v1():
     for state, k in [("k5", 5), ("k10", 10), ("k20", 20), ("k40", 40)]:
         fig = chart_fig(); ax = fig.add_axes([0.09, 0.12, 0.86, 0.76])
         n = 45
-        ax.bar(range(1, n + 1), ratios[:n], color=PRIMARY_FILL, edgecolor=PRIMARY, linewidth=0.8, label="per-component")
-        ax.plot(range(1, n + 1), cum[:n], color=ORANGE, lw=2.6, marker="o", ms=3, label="cumulative")
+        ax.bar(range(1, n + 1), ratios[:n], color=PRIMARY_FILL, edgecolor=PRIMARY, linewidth=0.8, label="성분별")
+        ax.plot(range(1, n + 1), cum[:n], color=ORANGE, lw=2.6, marker="o", ms=3, label="누적")
         ax.axvline(k, color=INK, lw=2, ls="--")
-        ax.text(k + 0.6, 0.9, f"k={k}\ncum={cum[k-1]:.3f}", fontsize=15, color=INK, fontweight="bold")
-        ax.set_xlabel("component index", fontsize=13); ax.set_ylabel("variance ratio", fontsize=13)
-        ax.set_title("Scree plot — per-component and cumulative variance", fontsize=17, color=INK, fontweight="bold")
+        ax.text(k + 0.6, 0.9, f"k={k}\n누적={cum[k-1]:.3f}", fontsize=15, color=INK, fontweight="bold")
+        ax.set_xlabel("성분 번호", fontsize=13); ax.set_ylabel("분산 비율", fontsize=13)
+        ax.set_title("Scree plot — 성분별 분산과 누적 분산", fontsize=17, color=INK, fontweight="bold")
         ax.set_ylim(0, 1.02); ax.legend(fontsize=12, loc="center right")
         ax.spines[["top", "right"]].set_visible(False)
         fig.savefig(Path(__file__).resolve().parent.parent / "frames" / vid / f"{state}.webp", dpi=100, facecolor=CANVAS) if (Path(__file__).resolve().parent.parent / "frames" / vid).exists() else None
@@ -213,10 +213,10 @@ def ev_v2():
     # 3D point, plane, projection — schematic 2D rendering
     pts = {"A": np.array([2.2, 3.4]), "B": np.array([4.1, 4.6]), "C": np.array([1.4, 2.1])}
     for state, key in [("pA", "A"), ("pB", "B"), ("pC", "C")]:
-        fig, ax = blank_ax("PCA reconstruction: point -> plane -> approx point")
+        fig, ax = blank_ax("PCA 복원: 원본점 → 평면 → 근사점")
         # plane as a slanted band
         ax.plot([1.5, 10.5], [2.0, 4.4], color=PRIMARY, lw=3)
-        ax.text(9.6, 4.7, "PCA plane", color=PRIMARY, fontsize=14, fontweight="bold")
+        ax.text(9.6, 4.7, "PCA 평면", color=PRIMARY, fontsize=14, fontweight="bold")
         for k, p in pts.items():
             px, py = 2.0 + p[0], 1.2 + p[1]
             active = (k == key)
@@ -228,10 +228,10 @@ def ev_v2():
                 a = np.array([1.5, 2.0]); b = np.array([10.5, 4.4]); d = (b - a) / np.linalg.norm(b - a)
                 foot = a + np.dot(np.array([px, py]) - a, d) * d
                 ax.add_patch(Circle(foot, 0.16, facecolor=PRIMARY, edgecolor=INK, lw=1.4, zorder=4))
-                ax.text(foot[0] + 0.15, foot[1] - 0.35, "R (recon)", fontsize=13, color=PRIMARY, fontweight="bold")
+                ax.text(foot[0] + 0.15, foot[1] - 0.35, "R (복원)", fontsize=13, color=PRIMARY, fontweight="bold")
                 ax.plot([px, foot[0]], [py, foot[1]], color=RED, lw=2.4, ls="--")
                 resid = np.linalg.norm(np.array([px, py]) - foot)
-                ax.text(6.4, 0.7, f"residual length = {resid:.2f}  (dropped direction = reconstruction error)",
+                ax.text(6.4, 0.7, f"잔차 길이 = {resid:.2f}  (제거된 방향 = 복원 오차)",
                         ha="center", fontsize=15, color=RED, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "점에서 평면으로, 다시 근사점으로", "explained-variance-reconstruction", [
@@ -249,7 +249,7 @@ def ev_v3():
         rec = pca.inverse_transform(pca.transform(X[idx:idx + 1]))[0].reshape(8, 8)
         resid = np.abs(sample - rec)
         fig = chart_fig()
-        for col, (mat, ttl, cmap) in enumerate([(sample, "input", "Blues"), (rec, f"recon k={k}", "Blues"), (resid, "abs residual", "Oranges")]):
+        for col, (mat, ttl, cmap) in enumerate([(sample, "입력", "Blues"), (rec, f"복원 k={k}", "Blues"), (resid, "절대 잔차", "Oranges")]):
             ax = fig.add_axes([0.04 + col * 0.32, 0.14, 0.28, 0.66])
             ax.imshow(mat, cmap=cmap, vmin=0, vmax=1)
             for i in range(8):
@@ -257,7 +257,7 @@ def ev_v3():
                     ax.text(j, i, f"{mat[i, j]*16:.0f}", ha="center", va="center", fontsize=7,
                             color=INK)
             ax.set_title(ttl, fontsize=14, color=INK, fontweight="bold"); ax.axis("off")
-        fig.text(0.5, 0.9, "8x8 block-count: input / reconstruction / residual", ha="center", fontsize=17, color=INK, fontweight="bold")
+        fig.text(0.5, 0.9, "8×8 block-count: 입력 / 복원 / 잔차", ha="center", fontsize=17, color=INK, fontweight="bold")
         (Path(__file__).resolve().parent.parent / "frames" / vid).mkdir(parents=True, exist_ok=True)
         fig.savefig(Path(__file__).resolve().parent.parent / "frames" / vid / f"{state}.webp", dpi=100, facecolor=CANVAS)
         plt.close(fig)
@@ -275,18 +275,17 @@ def ev_v4():
         var.append(pca.explained_variance_ratio_.sum())
         mse.append(np.mean((X - pca.inverse_transform(Z)) ** 2))
     lat = [1.0, 1.9, 3.6, 7.0]  # frozen synthetic latency units
-    for state, focus in [("mse", "reconstruction MSE"), ("latency", "latency")]:
+    for state, focus in [("mse", "복원 MSE"), ("latency", "지연 시간")]:
         fig = chart_fig(); ax = fig.add_axes([0.1, 0.13, 0.85, 0.74])
-        ax.plot(ks, mse, color=PRIMARY, marker="o", lw=2.6, ms=8, label="reconstruction MSE")
+        ax.plot(ks, mse, color=PRIMARY, marker="o", lw=2.6, ms=8, label="복원 MSE")
         ax2 = ax.twinx()
-        ax2.plot(ks, lat, color=ORANGE, marker="s", lw=2.6, ms=8, ls="--", label="latency (frozen)")
-        ax.set_xlabel("number of components k", fontsize=13)
-        ax.set_ylabel("reconstruction MSE", color=PRIMARY, fontsize=13)
-        ax2.set_ylabel("latency (frozen units)", color=ORANGE, fontsize=13)
-        hi = "MSE" if focus.startswith("recon") else "latency"
-        ax.set_title(f"Pareto view — cost vs components  (focus: {focus})", fontsize=16, color=INK, fontweight="bold")
+        ax2.plot(ks, lat, color=ORANGE, marker="s", lw=2.6, ms=8, ls="--", label="지연 시간(동결 단위)")
+        ax.set_xlabel("성분 수 k", fontsize=13)
+        ax.set_ylabel("복원 MSE", color=PRIMARY, fontsize=13)
+        ax2.set_ylabel("지연 시간(동결 단위)", color=ORANGE, fontsize=13)
+        ax.set_title(f"Pareto 비교 — 성분 수와 비용  (강조: {focus})", fontsize=16, color=INK, fontweight="bold")
         for k, m, v in zip(ks, mse, var):
-            ax.annotate(f"var={v:.3f}", (k, m), textcoords="offset points", xytext=(0, 12), fontsize=10, color=MUTED)
+            ax.annotate(f"분산={v:.3f}", (k, m), textcoords="offset points", xytext=(0, 12), fontsize=10, color=MUTED)
         ax.spines[["top"]].set_visible(False); ax2.spines[["top"]].set_visible(False)
         (Path(__file__).resolve().parent.parent / "frames" / vid).mkdir(parents=True, exist_ok=True)
         fig.savefig(Path(__file__).resolve().parent.parent / "frames" / vid / f"{state}.webp", dpi=100, facecolor=CANVAS)
@@ -306,20 +305,20 @@ def ev_v5():
         b0 = mse_rows(base); b1 = mse_rows(cur)
         fig = chart_fig(); ax = fig.add_axes([0.08, 0.13, 0.6, 0.74])
         bins = np.linspace(0, max(b0.max(), b1.max()), 30)
-        ax.hist(b0, bins=bins, color=FAINT, edgecolor=MUTED, label="baseline", alpha=0.9)
-        ax.hist(b1, bins=bins, histtype="step", color=ORANGE, lw=2.6, label=f"current (+{shift})")
-        ax.set_xlabel("per-sample reconstruction MSE", fontsize=13); ax.set_ylabel("count", fontsize=13)
-        ax.set_title(f"Reconstruction-error monitor (shift={shift})", fontsize=16, color=INK, fontweight="bold")
+        ax.hist(b0, bins=bins, color=FAINT, edgecolor=MUTED, label="기준", alpha=0.9)
+        ax.hist(b1, bins=bins, histtype="step", color=ORANGE, lw=2.6, label=f"현재(+{shift})")
+        ax.set_xlabel("표본별 복원 MSE", fontsize=13); ax.set_ylabel("표본 수", fontsize=13)
+        ax.set_title(f"복원 오차 모니터(shift={shift})", fontsize=16, color=INK, fontweight="bold")
         ax.legend(fontsize=12); ax.spines[["top", "right"]].set_visible(False)
         # top residual feature list panel
         resid_feat = ((base - pca.inverse_transform(pca.transform(base))) ** 2).mean(0)
         resid_feat_c = ((cur - pca.inverse_transform(pca.transform(cur))) ** 2).mean(0)
         top = np.argsort(resid_feat_c - resid_feat)[::-1][:5]
         ax2 = fig.add_axes([0.72, 0.13, 0.25, 0.74]); ax2.axis("off")
-        ax2.text(0, 1.0, "top residual features", fontsize=13, color=INK, fontweight="bold", transform=ax2.transAxes)
+        ax2.text(0, 1.0, "잔차 증가 상위 특성", fontsize=13, color=INK, fontweight="bold", transform=ax2.transAxes)
         for i, f in enumerate(top):
-            ax2.text(0, 0.9 - i * 0.12, f"feat[{f:02d}]  d={resid_feat_c[f]-resid_feat[f]:+.4f}",
-                     fontsize=12, color=PRIMARY, transform=ax2.transAxes, family="monospace")
+            ax2.text(0, 0.9 - i * 0.12, f"특성[{f:02d}]  차이={resid_feat_c[f]-resid_feat[f]:+.4f}",
+                     fontsize=12, color=PRIMARY, transform=ax2.transAxes)
         (Path(__file__).resolve().parent.parent / "frames" / vid).mkdir(parents=True, exist_ok=True)
         fig.savefig(Path(__file__).resolve().parent.parent / "frames" / vid / f"{state}.webp", dpi=100, facecolor=CANVAS)
         plt.close(fig)
@@ -336,7 +335,7 @@ def ts_v1():
     dist = np.linalg.norm(nb - q, axis=1)
     prob = np.exp(-dist ** 2 / 2); prob /= prob.sum()
     for state, sel in [("near", 0), ("far", 4)]:
-        fig, ax = blank_ax("From distance to neighbor probability")
+        fig, ax = blank_ax("거리에서 이웃 확률로")
         ax.add_patch(Circle(q, 0.2, facecolor=ORANGE, edgecolor=INK, lw=1.6, zorder=5))
         ax.text(q[0], q[1] + 0.4, "q", fontsize=15, color=ORANGE, fontweight="bold", ha="center")
         for i, (p, d, pr) in enumerate(zip(nb, dist, prob)):
@@ -346,7 +345,7 @@ def ts_v1():
             ax.add_patch(Circle(p, 0.16, facecolor=(PRIMARY if hl else MUTED), edgecolor=INK, lw=1.2, zorder=5))
             ax.text(p[0] + 0.2, p[1] + 0.2, f"n{i}", fontsize=12, color=INK, fontweight="bold")
             if hl:
-                ax.text(6.4, 0.7, f"neighbor n{i}: dist={d:.2f}  ->  prob={pr:.3f}",
+                ax.text(6.4, 0.7, f"이웃 n{i}: 거리={d:.2f}  →  확률={pr:.3f}",
                         ha="center", fontsize=16, color=PRIMARY, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "거리에서 이웃 확률로", "tsne-neighbor-map", [
@@ -363,12 +362,12 @@ def ts_v2():
         return c[base] + rng.normal(0, spread, (36, 2))
     L10, L30 = layout(0.6), layout(1.3)
     for state, (Z, p) in [("perp10", (L10, 10)), ("perp30", (L30, 30))]:
-        fig, ax = blank_ax(f"t-SNE map — perplexity = {p}")
+        fig, ax = blank_ax(f"t-SNE 지도 — perplexity = {p}")
         marks = ["o", "^", "s"]
         for cls in range(3):
             m = base == cls
             ax.scatter(2 + Z[m, 0] * 0.7, 1.5 + Z[m, 1] * 0.7, marker=marks[cls],
-                       s=90, facecolor=PRIMARY_FILL, edgecolor=PRIMARY, linewidth=1.4, label=f"class {cls}")
+                       s=90, facecolor=PRIMARY_FILL, edgecolor=PRIMARY, linewidth=1.4, label=f"클래스 {cls}")
         for i in range(0, 36, 6):
             ax.text(2 + Z[i, 0] * 0.7 + 0.1, 1.5 + Z[i, 1] * 0.7 + 0.1, str(i), fontsize=9, color=MUTED)
         ax.legend(fontsize=12, loc="upper right")
@@ -388,7 +387,7 @@ def ts_v3():
         return pts @ R.T
     for state, rot in [("seed1", 0), ("seed2", 120), ("seed3", 240)]:
         Z = layout(rot)
-        fig, ax = blank_ax(f"seed small multiples — seed rotation {rot} deg")
+        fig, ax = blank_ax(f"seed별 비교 — 회전 {rot}도")
         for cls in range(3):
             m = base == cls
             ax.scatter(6.4 + Z[m, 0] * 0.6, 3.4 + Z[m, 1] * 0.6, s=100,
@@ -399,7 +398,7 @@ def ts_v3():
                 if base[i] == base[j] and np.linalg.norm(Z[i] - Z[j]) < 1.2:
                     ax.plot([6.4 + Z[i, 0] * 0.6, 6.4 + Z[j, 0] * 0.6],
                             [3.4 + Z[i, 1] * 0.6, 3.4 + Z[j, 1] * 0.6], color=ORANGE, lw=1.6, zorder=1)
-        ax.text(6.4, 0.7, "island positions rotate, but common local edges (orange) repeat",
+        ax.text(6.4, 0.7, "섬의 위치는 회전해도 공통 국소 연결(주황색)은 반복됩니다",
                 ha="center", fontsize=14, color=ORANGE, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "seed별 small multiples", "tsne-neighbor-map", [
@@ -412,10 +411,10 @@ def ts_v4():
     orig = [12, 7, 41, 33, 5]
     proj = {"match": [12, 7, 41, 88, 5], "mismatch": [12, 90, 91, 33, 5]}
     for state in ["match", "mismatch"]:
-        fig, ax = blank_ax("Original-space vs projected kNN (k=5)  for query 12")
+        fig, ax = blank_ax("query 12의 원공간·투영공간 kNN 비교(k=5)")
         pj = proj[state]
-        ax.text(2.2, 5.2, "original kNN", fontsize=15, color=PRIMARY, fontweight="bold")
-        ax.text(2.2, 3.0, "projected kNN", fontsize=15, color=ORANGE, fontweight="bold")
+        ax.text(2.2, 5.2, "원공간 kNN", fontsize=15, color=PRIMARY, fontweight="bold")
+        ax.text(2.2, 3.0, "투영공간 kNN", fontsize=15, color=ORANGE, fontweight="bold")
         for i, (o, p) in enumerate(zip(orig, pj)):
             box(ax, 4.4 + i * 1.5, 4.6, 1.2, 0.9, str(o), face=PRIMARY_FILL, edge=PRIMARY, tcol=PRIMARY, fs=16)
             common = o in orig and p in orig
@@ -424,7 +423,7 @@ def ts_v4():
             box(ax, 4.4 + i * 1.5, 2.4, 1.2, 0.9, f"{p}\n{sym}", face=ORANGE_FILL if p != o else GREEN_FILL,
                 edge=col, tcol=col, fs=15)
         miss = [o for o in orig if o not in pj]
-        ax.text(6.4, 1.1, f"= common,  + new false neighbor,  missed: {miss if miss else 'none'}",
+        ax.text(6.4, 1.1, f"= 공통,  + 새 거짓 이웃,  누락: {miss if miss else '없음'}",
                 ha="center", fontsize=14, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "원공간 이웃과 투영 이웃 대조", "tsne-neighbor-map", [
@@ -433,11 +432,11 @@ def ts_v4():
 
 def ts_v5():
     vid = "tsne-neighbor-map-v5"
-    fields = [("data hash", "9f2a1c"), ("scale", "0..1"), ("perplexity", "30"),
-              ("seed", "42"), ("max_iter", "500"), ("coords file", "coords.npy"), ("trust@5", "0.994")]
+    fields = [("데이터 hash", "9f2a1c"), ("스케일", "0..1"), ("perplexity", "30"),
+              ("seed", "42"), ("max_iter", "500"), ("좌표 파일", "coords.npy"), ("trust@5", "0.994")]
     changed = {"base": None, "perp-changed": 2, "seed-changed": 3}
     for state, ci in changed.items():
-        fig, ax = blank_ax("t-SNE exploration artifact card")
+        fig, ax = blank_ax("t-SNE 탐색 artifact 카드")
         for i, (k, v) in enumerate(fields):
             row_y = 5.6 - i * 0.66
             hot = (ci == i)
@@ -445,7 +444,7 @@ def ts_v5():
             if state == "seed-changed" and i == 3: v = "7"
             box(ax, 3.0, row_y, 3.0, 0.55, k, face=CANVAS, edge=(RED if hot else FAINT),
                 tcol=(RED if hot else MUTED), fs=13)
-            box(ax, 6.1, row_y, 3.6, 0.55, v + ("  CHANGE" if hot else ""),
+            box(ax, 6.1, row_y, 3.6, 0.55, v + ("  변경" if hot else ""),
                 face=(RED_FILL if hot else CANVAS), edge=(RED if hot else INK),
                 tcol=(RED if hot else INK), fs=13)
         ah = "a1b2c3" if state == "base" else ("d4e5f6" if state == "perp-changed" else "77aa99")

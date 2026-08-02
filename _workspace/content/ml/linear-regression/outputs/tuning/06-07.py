@@ -1,5 +1,5 @@
 # 검증 환경: python 3.13.3 · scikit-learn 1.9.0 · numpy 2.5.1 · pandas 3.0.3 (tools/viz/.venv)
-"""6.7 손잡이 돌리기 재현 — Ridge의 alpha.
+"""6.7 `-tuning` 재현 재현 — Ridge의 alpha.
 
 nb-06-07-tuning 표의 모든 수치를 그대로 찍습니다.
 fixture·분할(random_state=42, 13/5/6)·분위수(0.8, method="higher")는

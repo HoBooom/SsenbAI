@@ -1,0 +1,363 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>LOF 두 모드의 API 상태도</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="lof-ocsvm-density-v3">LOF 두 모드의 API 상태도</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="outlier-mode" aria-pressed="true" data-en="novelty=False">학습 내부 탐색</button><button type="button" data-state="novelty-mode" aria-pressed="false" data-en="novelty=True">신규 요청</button></div>
+<div class="stage"><div class="frame on" data-state="outlier-mode"><svg role="img" aria-label="train 탐색 모드의 허용·금지 호출을 강조한 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="lof-ocsvm-density-v3-outlier-mode-figure_1">
+  <g id="lof-ocsvm-density-v3-outlier-mode-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="lof-ocsvm-density-v3-outlier-mode-axes_1">
+   <g id="lof-ocsvm-density-v3-outlier-mode-patch_2">
+    <path d="M 61.92 131.04
+L 398.88 131.04
+Q 404.64 131.04 404.64 125.28
+L 404.64 83.52
+Q 404.64 77.76 398.88 77.76
+L 61.92 77.76
+Q 56.16 77.76 56.16 83.52
+L 56.16 125.28
+Q 56.16 131.04 61.92 131.04
+z
+" clip-path="url(#lof-ocsvm-density-v3-outlier-mode-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-patch_3">
+    <path d="M 61.92 195.84
+L 398.88 195.84
+Q 404.64 195.84 404.64 190.08
+L 404.64 151.92
+Q 404.64 146.16 398.88 146.16
+L 61.92 146.16
+Q 56.16 146.16 56.16 151.92
+L 56.16 190.08
+Q 56.16 195.84 61.92 195.84
+z
+" clip-path="url(#lof-ocsvm-density-v3-outlier-mode-p1d96caeb3b)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-patch_4">
+    <path d="M 61.92 257.04
+L 398.88 257.04
+Q 404.64 257.04 404.64 251.28
+L 404.64 213.12
+Q 404.64 207.36 398.88 207.36
+L 61.92 207.36
+Q 56.16 207.36 56.16 213.12
+L 56.16 251.28
+Q 56.16 257.04 61.92 257.04
+z
+" clip-path="url(#lof-ocsvm-density-v3-outlier-mode-p1d96caeb3b)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-patch_5">
+    <path d="M 61.92 318.24
+L 398.88 318.24
+Q 404.64 318.24 404.64 312.48
+L 404.64 274.32
+Q 404.64 268.56 398.88 268.56
+L 61.92 268.56
+Q 56.16 268.56 56.16 274.32
+L 56.16 312.48
+Q 56.16 318.24 61.92 318.24
+z
+" clip-path="url(#lof-ocsvm-density-v3-outlier-mode-p1d96caeb3b)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-patch_6">
+    <path d="M 465.12 131.04
+L 802.08 131.04
+Q 807.84 131.04 807.84 125.28
+L 807.84 83.52
+Q 807.84 77.76 802.08 77.76
+L 465.12 77.76
+Q 459.36 77.76 459.36 83.52
+L 459.36 125.28
+Q 459.36 131.04 465.12 131.04
+z
+" clip-path="url(#lof-ocsvm-density-v3-outlier-mode-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-patch_7">
+    <path d="M 465.12 195.84
+L 802.08 195.84
+Q 807.84 195.84 807.84 190.08
+L 807.84 151.92
+Q 807.84 146.16 802.08 146.16
+L 465.12 146.16
+Q 459.36 146.16 459.36 151.92
+L 459.36 190.08
+Q 459.36 195.84 465.12 195.84
+z
+" clip-path="url(#lof-ocsvm-density-v3-outlier-mode-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-patch_8">
+    <path d="M 465.12 257.04
+L 802.08 257.04
+Q 807.84 257.04 807.84 251.28
+L 807.84 213.12
+Q 807.84 207.36 802.08 207.36
+L 465.12 207.36
+Q 459.36 207.36 459.36 213.12
+L 459.36 251.28
+Q 459.36 257.04 465.12 257.04
+z
+" clip-path="url(#lof-ocsvm-density-v3-outlier-mode-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-patch_9">
+    <path d="M 465.12 318.24
+L 802.08 318.24
+Q 807.84 318.24 807.84 312.48
+L 807.84 274.32
+Q 807.84 268.56 802.08 268.56
+L 465.12 268.56
+Q 459.36 268.56 459.36 274.32
+L 459.36 312.48
+Q 459.36 318.24 465.12 318.24
+z
+" clip-path="url(#lof-ocsvm-density-v3-outlier-mode-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">LOF 두 모드의 허용·금지 호출</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="230.4" y="109.01792" transform="rotate(-0 230.4 109.01792)">novelty=False  (학습(학습(train)) exploration)</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="230.4" y="175.262695" transform="rotate(-0 230.4 175.262695)">fit_predict(X_train)  OK</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="230.4" y="236.462695" transform="rotate(-0 230.4 236.462695)">negative_outlier_factor_  OK</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-accent)" x="230.4" y="297.662695" transform="rotate(-0 230.4 297.662695)">predict(X_new)  NONE</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-text_6">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="633.6" y="109.01792" transform="rotate(-0 633.6 109.01792)">novelty=True  (new-요청 점수 계산)</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-text_7">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="633.6" y="175.262695" transform="rotate(-0 633.6 175.262695)">fit(X_train_normal)  OK</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-text_8">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="633.6" y="236.462695" transform="rotate(-0 633.6 236.462695)">predict(X_new)  OK</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="633.6" y="297.662695" transform="rotate(-0 633.6 297.662695)">fit_predict on 학습(학습(train))  MIX</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-outlier-mode-text_10">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="468" transform="rotate(-0 460.8 468)">기본 모드는 신규 데이터 예측 경로가 없습니다 — 두 모드를 섞지 않습니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="lof-ocsvm-density-v3-outlier-mode-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="novelty-mode"><svg role="img" aria-label="신규 요청 scoring 모드의 허용·금지 호출을 강조한 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="lof-ocsvm-density-v3-novelty-mode-figure_1">
+  <g id="lof-ocsvm-density-v3-novelty-mode-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="lof-ocsvm-density-v3-novelty-mode-axes_1">
+   <g id="lof-ocsvm-density-v3-novelty-mode-patch_2">
+    <path d="M 61.92 131.04
+L 398.88 131.04
+Q 404.64 131.04 404.64 125.28
+L 404.64 83.52
+Q 404.64 77.76 398.88 77.76
+L 61.92 77.76
+Q 56.16 77.76 56.16 83.52
+L 56.16 125.28
+Q 56.16 131.04 61.92 131.04
+z
+" clip-path="url(#lof-ocsvm-density-v3-novelty-mode-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-patch_3">
+    <path d="M 61.92 195.84
+L 398.88 195.84
+Q 404.64 195.84 404.64 190.08
+L 404.64 151.92
+Q 404.64 146.16 398.88 146.16
+L 61.92 146.16
+Q 56.16 146.16 56.16 151.92
+L 56.16 190.08
+Q 56.16 195.84 61.92 195.84
+z
+" clip-path="url(#lof-ocsvm-density-v3-novelty-mode-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-patch_4">
+    <path d="M 61.92 257.04
+L 398.88 257.04
+Q 404.64 257.04 404.64 251.28
+L 404.64 213.12
+Q 404.64 207.36 398.88 207.36
+L 61.92 207.36
+Q 56.16 207.36 56.16 213.12
+L 56.16 251.28
+Q 56.16 257.04 61.92 257.04
+z
+" clip-path="url(#lof-ocsvm-density-v3-novelty-mode-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-patch_5">
+    <path d="M 61.92 318.24
+L 398.88 318.24
+Q 404.64 318.24 404.64 312.48
+L 404.64 274.32
+Q 404.64 268.56 398.88 268.56
+L 61.92 268.56
+Q 56.16 268.56 56.16 274.32
+L 56.16 312.48
+Q 56.16 318.24 61.92 318.24
+z
+" clip-path="url(#lof-ocsvm-density-v3-novelty-mode-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-patch_6">
+    <path d="M 465.12 131.04
+L 802.08 131.04
+Q 807.84 131.04 807.84 125.28
+L 807.84 83.52
+Q 807.84 77.76 802.08 77.76
+L 465.12 77.76
+Q 459.36 77.76 459.36 83.52
+L 459.36 125.28
+Q 459.36 131.04 465.12 131.04
+z
+" clip-path="url(#lof-ocsvm-density-v3-novelty-mode-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-patch_7">
+    <path d="M 465.12 195.84
+L 802.08 195.84
+Q 807.84 195.84 807.84 190.08
+L 807.84 151.92
+Q 807.84 146.16 802.08 146.16
+L 465.12 146.16
+Q 459.36 146.16 459.36 151.92
+L 459.36 190.08
+Q 459.36 195.84 465.12 195.84
+z
+" clip-path="url(#lof-ocsvm-density-v3-novelty-mode-p1d96caeb3b)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-patch_8">
+    <path d="M 465.12 257.04
+L 802.08 257.04
+Q 807.84 257.04 807.84 251.28
+L 807.84 213.12
+Q 807.84 207.36 802.08 207.36
+L 465.12 207.36
+Q 459.36 207.36 459.36 213.12
+L 459.36 251.28
+Q 459.36 257.04 465.12 257.04
+z
+" clip-path="url(#lof-ocsvm-density-v3-novelty-mode-p1d96caeb3b)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-patch_9">
+    <path d="M 465.12 318.24
+L 802.08 318.24
+Q 807.84 318.24 807.84 312.48
+L 807.84 274.32
+Q 807.84 268.56 802.08 268.56
+L 465.12 268.56
+Q 459.36 268.56 459.36 274.32
+L 459.36 312.48
+Q 459.36 318.24 465.12 318.24
+z
+" clip-path="url(#lof-ocsvm-density-v3-novelty-mode-p1d96caeb3b)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">LOF 두 모드의 허용·금지 호출</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="109.01792" transform="rotate(-0 230.4 109.01792)">novelty=False  (학습(학습(train)) exploration)</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="175.262695" transform="rotate(-0 230.4 175.262695)">fit_predict(X_train)  OK</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="236.462695" transform="rotate(-0 230.4 236.462695)">negative_outlier_factor_  OK</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="297.662695" transform="rotate(-0 230.4 297.662695)">predict(X_new)  NONE</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-text_6">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="633.6" y="109.01792" transform="rotate(-0 633.6 109.01792)">novelty=True  (new-요청 점수 계산)</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-text_7">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="633.6" y="175.262695" transform="rotate(-0 633.6 175.262695)">fit(X_train_normal)  OK</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-text_8">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="633.6" y="236.462695" transform="rotate(-0 633.6 236.462695)">predict(X_new)  OK</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-accent)" x="633.6" y="297.662695" transform="rotate(-0 633.6 297.662695)">fit_predict on 학습(학습(train))  MIX</text>
+   </g>
+   <g id="lof-ocsvm-density-v3-novelty-mode-text_10">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="468" transform="rotate(-0 460.8 468)">기본 모드는 신규 데이터 예측 경로가 없습니다 — 두 모드를 섞지 않습니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="lof-ocsvm-density-v3-novelty-mode-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="outlier-mode"><strong>관찰</strong> — train 탐색 모드의 허용·금지 호출을 강조한 상태</p><p class="story" data-state="novelty-mode"><strong>관찰</strong> — 신규 요청 scoring 모드의 허용·금지 호출을 강조한 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. scikit-learn LOF의 두 API 모드를 설명하는 계약 도식이며 측정 benchmark가 아닙니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {"state_ids": ["outlier-mode", "novelty-mode"]}, "claims": []}</script>
+
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

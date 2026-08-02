@@ -1,0 +1,554 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>검토자 근거 패널</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="sensor-anomaly-ops-review-v4">검토자 근거 패널</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="episode-A" aria-pressed="true" data-en="episode A">에피소드 A</button><button type="button" data-state="episode-B" aria-pressed="false" data-en="episode B">에피소드 B</button></div>
+<div class="stage"><div class="frame on" data-state="episode-A"><svg role="img" aria-label="EP-A를 선택해 모든 패널이 같은 시간창으로 갱신된 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="sensor-anomaly-ops-review-v4-episode-A-figure_1">
+  <g id="sensor-anomaly-ops-review-v4-episode-A-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="sensor-anomaly-ops-review-v4-episode-A-axes_1">
+   <g id="sensor-anomaly-ops-review-v4-episode-A-patch_2">
+    <path d="M 244.8 208.8
+L 316.8 208.8
+L 316.8 126
+L 244.8 126
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b)" style="fill: var(--viz-accent-soft); opacity: 0.5"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-patch_3">
+    <path d="M 619.2 147.6
+L 826.56 147.6
+L 826.56 127.44
+L 619.2 127.44
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-patch_4">
+    <path d="M 619.2 176.4
+L 711.36 176.4
+L 711.36 156.24
+L 619.2 156.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-patch_5">
+    <path d="M 619.2 205.2
+L 780.48 205.2
+L 780.48 185.04
+L 619.2 185.04
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-patch_6">
+    <path d="M 40.32 217.44
+L 434.88 217.44
+Q 440.64 217.44 440.64 211.68
+L 440.64 97.92
+Q 440.64 92.16 434.88 92.16
+L 40.32 92.16
+Q 34.56 92.16 34.56 97.92
+L 34.56 211.68
+Q 34.56 217.44 40.32 217.44
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-line2d_1">
+    <path d="M 57.6 180
+L 63.945763 173.414315
+L 70.291525 167.286365
+L 76.637288 162.042072
+L 82.983051 158.045937
+L 89.328814 155.57571
+L 95.674576 154.803084
+L 102.020339 155.781759
+L 108.366102 158.443714
+L 114.711864 162.603929
+L 121.057627 167.973251
+L 127.40339 174.178488
+L 133.749153 180.788347
+L 140.094915 187.343412
+L 146.440678 193.388075
+L 152.786441 198.502207
+L 159.132203 202.330349
+L 165.477966 204.60643
+L 171.823729 205.172251
+L 178.169492 203.988484
+L 184.515254 201.137408
+L 190.861017 196.817185
+L 197.20678 191.328089
+L 203.552542 185.05164
+L 209.898305 178.424078
+L 216.244068 171.906051
+L 222.589831 165.950589
+L 228.935593 160.971627
+L 235.281356 157.315224
+L 241.627119 155.235517
+L 247.972881 126.077056
+L 254.318644 127.464754
+L 260.664407 130.502162
+L 267.010169 134.978164
+L 273.355932 140.581659
+L 279.701695 146.923177
+L 286.047458 153.561954
+L 292.39322 160.036564
+L 298.738983 165.896993
+L 305.084746 170.735913
+L 311.430508 174.216997
+L 317.776271 176.098294
+L 324.122034 176.249045
+L 330.467797 174.658772
+L 336.813559 171.438007
+L 343.159322 166.810607
+L 349.505085 161.098199
+L 355.850847 154.69782
+L 362.19661 148.054326
+L 368.542373 141.629471
+L 374.888136 135.869812
+L 381.233898 131.175672
+L 387.579661 127.873314
+L 393.925424 126.192268
+L 400.271186 126.249375
+L 406.616949 128.040665
+L 412.962712 131.441635
+L 419.308475 136.215902
+L 425.654237 142.031633
+L 432 148.484608
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-patch_7">
+    <path d="M 465.12 217.44
+L 881.28 217.44
+Q 887.04 217.44 887.04 211.68
+L 887.04 97.92
+Q 887.04 92.16 881.28 92.16
+L 465.12 92.16
+Q 459.36 92.16 459.36 97.92
+L 459.36 211.68
+Q 459.36 217.44 465.12 217.44
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-patch_8">
+    <path d="M 40.32 354.24
+L 298.08 354.24
+Q 303.84 354.24 303.84 348.48
+L 303.84 241.92
+Q 303.84 236.16 298.08 236.16
+L 40.32 236.16
+Q 34.56 236.16 34.56 241.92
+L 34.56 348.48
+Q 34.56 354.24 40.32 354.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-patch_9">
+    <path d="M 328.32 354.24
+L 586.08 354.24
+Q 591.84 354.24 591.84 348.48
+L 591.84 241.92
+Q 591.84 236.16 586.08 236.16
+L 328.32 236.16
+Q 322.56 236.16 322.56 241.92
+L 322.56 348.48
+Q 322.56 354.24 328.32 354.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-patch_10">
+    <path d="M 616.32 354.24
+L 881.28 354.24
+Q 887.04 354.24 887.04 348.48
+L 887.04 241.92
+Q 887.04 236.16 881.28 236.16
+L 616.32 236.16
+Q 610.56 236.16 610.56 241.92
+L 610.56 348.48
+Q 610.56 354.24 616.32 354.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">검토 근거 패널 — 모든 패널은 같은 시간창을 봅니다</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="57.6" y="115.2" transform="rotate(-0 57.6 115.2)">에피소드(에피소드(episode)) timeline  EP-A 09:12-09:18</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="482.4" y="115.2" transform="rotate(-0 482.4 115.2)">key 특징(특징(feature)) deviation (vs 정상 ref)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_4">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="612" y="141.427471" transform="rotate(-0 612 141.427471)">토크</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_5">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="612" y="170.227471" transform="rotate(-0 612 170.227471)">rpm</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_6">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="612" y="199.027471" transform="rotate(-0 612 199.027471)">vibration</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_7">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="57.6" y="259.2" transform="rotate(-0 57.6 259.2)">similar 정상</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_8">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="57.6" y="309.6" transform="rotate(-0 57.6 309.6)">similar 정상: 3 windows</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="345.6" y="259.2" transform="rotate(-0 345.6 259.2)">정비 log</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_10">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="345.6" y="309.6" transform="rotate(-0 345.6 309.6)">최근 정비: 12d ago</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="633.6" y="259.2" transform="rotate(-0 633.6 259.2)">피드백 (필수)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_12">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="633.6" y="288" transform="rotate(-0 633.6 288)">( ) 고장(고장(fault))</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_13">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="633.6" y="311.04" transform="rotate(-0 633.6 311.04)">( ) 정상 변동</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_14">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="633.6" y="334.08" transform="rotate(-0 633.6 334.08)">( ) 센서 오류</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_15">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="633.6" y="357.12" transform="rotate(-0 633.6 357.12)">( ) 정보 부족</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-A-text_16">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="439.2" transform="rotate(-0 460.8 439.2)">검토자는 원시 점수뿐 아니라 맥락과 센서 품질을 함께 봅니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="sensor-anomaly-ops-review-v4-episode-A-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="episode-B"><svg role="img" aria-label="EP-B를 선택해 다른 feature deviation과 정비 이력이 표시된 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="sensor-anomaly-ops-review-v4-episode-B-figure_1">
+  <g id="sensor-anomaly-ops-review-v4-episode-B-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="sensor-anomaly-ops-review-v4-episode-B-axes_1">
+   <g id="sensor-anomaly-ops-review-v4-episode-B-patch_2">
+    <path d="M 244.8 208.8
+L 316.8 208.8
+L 316.8 126
+L 244.8 126
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b)" style="fill: var(--viz-accent-soft); opacity: 0.5"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-patch_3">
+    <path d="M 619.2 147.6
+L 688.32 147.6
+L 688.32 127.44
+L 619.2 127.44
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-patch_4">
+    <path d="M 619.2 176.4
+L 815.04 176.4
+L 815.04 156.24
+L 619.2 156.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-patch_5">
+    <path d="M 619.2 205.2
+L 757.44 205.2
+L 757.44 185.04
+L 619.2 185.04
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-patch_6">
+    <path d="M 40.32 217.44
+L 434.88 217.44
+Q 440.64 217.44 440.64 211.68
+L 440.64 97.92
+Q 440.64 92.16 434.88 92.16
+L 40.32 92.16
+Q 34.56 92.16 34.56 97.92
+L 34.56 211.68
+Q 34.56 217.44 40.32 217.44
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-line2d_1">
+    <path d="M 57.6 180
+L 63.945763 173.414315
+L 70.291525 167.286365
+L 76.637288 162.042072
+L 82.983051 158.045937
+L 89.328814 155.57571
+L 95.674576 154.803084
+L 102.020339 155.781759
+L 108.366102 158.443714
+L 114.711864 162.603929
+L 121.057627 167.973251
+L 127.40339 174.178488
+L 133.749153 180.788347
+L 140.094915 187.343412
+L 146.440678 193.388075
+L 152.786441 198.502207
+L 159.132203 202.330349
+L 165.477966 204.60643
+L 171.823729 205.172251
+L 178.169492 203.988484
+L 184.515254 201.137408
+L 190.861017 196.817185
+L 197.20678 191.328089
+L 203.552542 185.05164
+L 209.898305 178.424078
+L 216.244068 171.906051
+L 222.589831 165.950589
+L 228.935593 160.971627
+L 235.281356 157.315224
+L 241.627119 155.235517
+L 247.972881 140.477056
+L 254.318644 141.864754
+L 260.664407 144.902162
+L 267.010169 149.378164
+L 273.355932 154.981659
+L 279.701695 161.323177
+L 286.047458 167.961954
+L 292.39322 174.436564
+L 298.738983 180.296993
+L 305.084746 185.135913
+L 311.430508 188.616997
+L 317.776271 190.498294
+L 324.122034 190.649045
+L 330.467797 189.058772
+L 336.813559 185.838007
+L 343.159322 181.210607
+L 349.505085 175.498199
+L 355.850847 169.09782
+L 362.19661 162.454326
+L 368.542373 156.029471
+L 374.888136 150.269812
+L 381.233898 145.575672
+L 387.579661 142.273314
+L 393.925424 140.592268
+L 400.271186 140.649375
+L 406.616949 142.440665
+L 412.962712 145.841635
+L 419.308475 150.615902
+L 425.654237 156.431633
+L 432 162.884608
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-patch_7">
+    <path d="M 465.12 217.44
+L 881.28 217.44
+Q 887.04 217.44 887.04 211.68
+L 887.04 97.92
+Q 887.04 92.16 881.28 92.16
+L 465.12 92.16
+Q 459.36 92.16 459.36 97.92
+L 459.36 211.68
+Q 459.36 217.44 465.12 217.44
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-patch_8">
+    <path d="M 40.32 354.24
+L 298.08 354.24
+Q 303.84 354.24 303.84 348.48
+L 303.84 241.92
+Q 303.84 236.16 298.08 236.16
+L 40.32 236.16
+Q 34.56 236.16 34.56 241.92
+L 34.56 348.48
+Q 34.56 354.24 40.32 354.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-patch_9">
+    <path d="M 328.32 354.24
+L 586.08 354.24
+Q 591.84 354.24 591.84 348.48
+L 591.84 241.92
+Q 591.84 236.16 586.08 236.16
+L 328.32 236.16
+Q 322.56 236.16 322.56 241.92
+L 322.56 348.48
+Q 322.56 354.24 328.32 354.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-patch_10">
+    <path d="M 616.32 354.24
+L 881.28 354.24
+Q 887.04 354.24 887.04 348.48
+L 887.04 241.92
+Q 887.04 236.16 881.28 236.16
+L 616.32 236.16
+Q 610.56 236.16 610.56 241.92
+L 610.56 348.48
+Q 610.56 354.24 616.32 354.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">검토 근거 패널 — 모든 패널은 같은 시간창을 봅니다</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="57.6" y="115.2" transform="rotate(-0 57.6 115.2)">에피소드(에피소드(episode)) timeline  EP-B 14:03-14:05</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="482.4" y="115.2" transform="rotate(-0 482.4 115.2)">key 특징(특징(feature)) deviation (vs 정상 ref)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_4">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="612" y="141.427471" transform="rotate(-0 612 141.427471)">토크</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_5">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="612" y="170.227471" transform="rotate(-0 612 170.227471)">rpm</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_6">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="612" y="199.027471" transform="rotate(-0 612 199.027471)">tool_wear</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_7">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="57.6" y="259.2" transform="rotate(-0 57.6 259.2)">similar 정상</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_8">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="57.6" y="309.6" transform="rotate(-0 57.6 309.6)">similar 정상: 1 기간창(기간창(window))</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="345.6" y="259.2" transform="rotate(-0 345.6 259.2)">정비 log</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_10">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="345.6" y="309.6" transform="rotate(-0 345.6 309.6)">최근 정비: 2d ago</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="633.6" y="259.2" transform="rotate(-0 633.6 259.2)">피드백 (필수)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_12">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="633.6" y="288" transform="rotate(-0 633.6 288)">( ) 고장(고장(fault))</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_13">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="633.6" y="311.04" transform="rotate(-0 633.6 311.04)">( ) 정상 변동</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_14">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="633.6" y="334.08" transform="rotate(-0 633.6 334.08)">( ) 센서 오류</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_15">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="633.6" y="357.12" transform="rotate(-0 633.6 357.12)">( ) 정보 부족</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v4-episode-B-text_16">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="439.2" transform="rotate(-0 460.8 439.2)">검토자는 원시 점수뿐 아니라 맥락과 센서 품질을 함께 봅니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="sensor-anomaly-ops-review-v4-episode-B-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="episode-A"><strong>관찰</strong> — EP-A를 선택해 모든 패널이 같은 시간창으로 갱신된 상태</p><p class="story" data-state="episode-B"><strong>관찰</strong> — EP-B를 선택해 다른 feature deviation과 정비 이력이 표시된 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"episode_a": [12, 18], "episode_b": [3, 5]}, "claims": [{"id": "episode_a_minutes", "shown_as": "episode_a_minutes", "js": "VIZMATH.minutes(episode_a[0],episode_a[1])", "ref": "episode_a[1]-episode_a[0]", "value": 6.0, "tol": 1e-09, "in_asset": "09:12-09:18"}, {"id": "episode_b_minutes", "shown_as": "episode_b_minutes", "js": "VIZMATH.minutes(episode_b[0],episode_b[1])", "ref": "episode_b[1]-episode_b[0]", "value": 2.0, "tol": 1e-09, "in_asset": "14:03-14:05"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

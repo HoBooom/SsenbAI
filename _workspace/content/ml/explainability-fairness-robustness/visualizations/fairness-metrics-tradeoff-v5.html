@@ -1,6 +1,6 @@
-<!-- Calibration vs error-parity conflict triangle: with different base rates, calibrated scores, equal error rates and maximal utility cannot hold simultaneously; each priority moves the operating point toward one corner. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Calibration vs error-parity conflict triangle</title><style>
+<!-- DESIGN v3.1 · source-sha256=2e82280e2a53109acd67248108a36efebce54d32c7c24a4dc59671236c960660 · Source note: Calibration vs error-parity conflict triangle: with different base rates, calibrated scores, equal error rates and maximal utility cannot hold simultaneously; each priority moves the operating point toward one corner. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>보정–오차 균등 상충 삼각형</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -22,31 +22,35 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<p class="kicker">An impossibility, not a bug</p>
-<h1>Calibration vs error parity: you cannot reach every corner</h1>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<p class="kicker">오류가 아니라 동시에 만족할 수 없는 조건</p>
+<h1>보정–오차 균등 상충 삼각형</h1>
 <div class="steps" id="tabs" role="group"></div>
-<div class="stage"><svg viewBox="0 0 700 225" role="img" aria-label="triangle of calibration, error parity and utility with the current operating point"><g id="g"></g></svg></div>
+<div class="stage"><svg viewBox="0 0 700 225" role="img" aria-label="보정–오차 균등 상충 삼각형 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">calibration gap</div><div class="v" id="cal">-</div></div>
-<div class="cell"><div class="k">TPR/FPR gap</div><div class="v" id="err">-</div></div>
-<div class="cell"><div class="k">utility</div><div class="v" id="uti">-</div></div>
+<div class="cell"><div class="k">보정(보정) 격차</div><div class="v" id="cal">-</div></div>
+<div class="cell"><div class="k">TPR/FPR 격차</div><div class="v" id="err">-</div></div>
+<div class="cell"><div class="k">효용</div><div class="v" id="uti">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["calibration first", "error parity first", "utility first"];(function(){
 var VX=[[350,32],[145,192],[555,192]];
-var VLBL=[["Calibration","score means the same for every group"],
- ["Error parity","equal TPR / FPR"],
- ["Utility","predictive accuracy"]];
+var VLBL=[["보정(보정)","모든 집단에서 점수의 의미가 같음"],
+ ["오차 균등","TPR·FPR이 같음"],
+ ["효용","예측 정확도"]];
 var STEPS=[
- {label:"calibration first",x:350,y:74,cal:0.01,err:0.14,uti:0.88,
-  story:"Prioritize calibration: scores are honest per group (gap 0.01), but with different base rates the error-rate gap opens to 0.14. Calibration and equal error rates cannot both hold - the Kleinberg / Chouldechova impossibility."},
- {label:"error parity first",x:250,y:160,cal:0.09,err:0.02,uti:0.83,
-  story:"Prioritize equal TPR/FPR: the error gap closes to 0.02, but scores become mis-calibrated (gap 0.09) and utility drops to 0.83. Equalizing errors bends the scores away from honesty."},
- {label:"utility first",x:450,y:160,cal:0.06,err:0.11,uti:0.91,
-  story:"Prioritize accuracy: utility peaks at 0.91 while both fairness gaps stay open (0.06 and 0.11). The operating point can slide along the triangle, never sit on all three corners - which corner to give up is a policy choice."}];
-function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ {label:"보정 우선",x:350,y:74,cal:0.01,err:0.14,uti:0.88,
+  story:"보정 격차를 줄이면 오차 격차와 효용 문제가 남습니다."},
+ {label:"오차 균등 우선",x:250,y:160,cal:0.09,err:0.02,uti:0.83,
+  story:"TPR·FPR 격차를 줄인 대가를 봅니다."},
+ {label:"효용 우선",x:450,y:160,cal:0.06,err:0.11,uti:0.91,
+  story:"효용 0.91에서도 두 공정성 격차가 남음을 봅니다."}];
+function tabs(labels,cb){var t=document.getElementById("tabs");labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.onclick=function(){cb(i);
  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
 tabs(STEPS.map(function(s){return s.label}),render);
@@ -66,11 +70,40 @@ function render(k){
   g+='<line x1="'+s.x+'" y1="'+s.y+'" x2="'+v[0]+'" y2="'+v[1]+'" stroke="var(--viz-hairline)" stroke-width="1" stroke-dasharray="3 3"/>';
  });
  g+='<circle cx="'+s.x+'" cy="'+s.y+'" r="9" fill="var(--viz-accent)" stroke="#fff" stroke-width="2"/>'
- +'<text x="'+(s.x+16)+'" y="'+(s.y+4)+'" font-size="11" font-weight="800" fill="var(--viz-accent)">operating point</text>';
- document.getElementById('g').innerHTML=g;
- document.getElementById('cal').textContent=s.cal.toFixed(2);
- document.getElementById('err').textContent=s.err.toFixed(2);
- document.getElementById('uti').textContent=s.uti.toFixed(2);
- document.getElementById('story').textContent=s.story;
+ +'<text x="'+(s.x+16)+'" y="'+(s.y+4)+'" font-size="11" font-weight="800" fill="var(--viz-accent)">운영점</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("cal").textContent=s.cal.toFixed(2);
+ document.getElementById("err").textContent=s.err.toFixed(2);
+ document.getElementById("uti").textContent=s.uti.toFixed(2);
+ document.getElementById("story").textContent=s.story;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="fairness-metrics-tradeoff-v5-state-1-description">원인: 보정 우선 조건을 선택했습니다. 화면 변화: 보정 격차를 줄이면 오차 격차와 효용 문제가 남습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 보정 우선 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="fairness-metrics-tradeoff-v5-state-2-description">원인: 오차 균등 우선 조건을 선택했습니다. 화면 변화: TPR·FPR 격차를 줄인 대가를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 오차 균등 우선 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="fairness-metrics-tradeoff-v5-state-3-description">원인: 효용 우선 조건을 선택했습니다. 화면 변화: 효용 0.91에서도 두 공정성 격차가 남음을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 효용 우선 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Calibration vs error parity: you cannot reach every corner", "states_en": ["calibration first", "error parity first", "utility first"], "learner_strings_en": ["'+VLBL[i][0]+'", "'+VLBL[i][1]+'", "';\n VX.forEach(function(v,i){\n  var anchor=i===0?'middle':(i===1?'end':'start');\n  var lx=i===0?v[0]:(i===1?v[0]+6:v[0]-6);\n  var ly=i===0?v[1]-14:v[1]+18;\n  var ly2=i===0?v[1]-2:v[1]+32;\n  g+='", "';\n document.getElementById('g').innerHTML=g;\n document.getElementById('cal').textContent=s.cal.toFixed(2);\n document.getElementById('err').textContent=s.err.toFixed(2);\n document.getElementById('uti').textContent=s.uti.toFixed(2);\n document.getElementById('story').textContent=s.story;\n}\nrender(0);})();", "';\n });\n VX.forEach(function(v){\n  g+='", "';\n });\n g+='", "(function(){\nvar VX=[[350,32],[145,192],[555,192]];\nvar VLBL=[[\"Calibration\",\"score means the same for every group\"],\n [\"Error parity\",\"equal TPR / FPR\"],\n [\"Utility\",\"predictive accuracy\"]];\nvar STEPS=[\n {label:\"calibration first\",x:350,y:74,cal:0.01,err:0.14,uti:0.88,\n  story:\"Prioritize calibration: scores are honest per group (gap 0.01), but with different base rates the error-rate gap opens to 0.14. Calibration and equal error rates cannot both hold - the Kleinberg / Chouldechova impossibility.\"},\n {label:\"error parity first\",x:250,y:160,cal:0.09,err:0.02,uti:0.83,\n  story:\"Prioritize equal TPR/FPR: the error gap closes to 0.02, but scores become mis-calibrated (gap 0.09) and utility drops to 0.83. Equalizing errors bends the scores away from honesty.\"},\n {label:\"utility first\",x:450,y:160,cal:0.06,err:0.11,uti:0.91,\n  story:\"Prioritize accuracy: utility peaks at 0.91 while both fairness gaps stay open (0.06 and 0.11). The operating point can slide along the triangle, never sit on all three corners - which corner to give up is a policy choice.\"}];\nfunction tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);\n t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};\n t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}\ntabs(STEPS.map(function(s){return s.label}),render);\nfunction render(k){\n var s=STEPS[k],g='';\n g+='", "An impossibility, not a bug", "Calibration", "Calibration vs error parity: you cannot reach every corner", "Calibration vs error-parity conflict triangle", "Error parity", "Inter", "Pretendard", "Prioritize accuracy: utility peaks at 0.91 while both fairness gaps stay open (0.06 and 0.11). The operating point can slide along the triangle, never sit on all three corners - which corner to give up is a policy choice.", "Prioritize calibration: scores are honest per group (gap 0.01), but with different base rates the error-rate gap opens to 0.14. Calibration and equal error rates cannot both hold - the Kleinberg / Chouldechova impossibility.", "Prioritize equal TPR/FPR: the error gap closes to 0.02, but scores become mis-calibrated (gap 0.09) and utility drops to 0.83. Equalizing errors bends the scores away from honesty.", "TPR/FPR gap", "Utility", "calibration first", "calibration gap", "equal TPR / FPR", "error parity first", "group", "operating point", "predictive accuracy", "score means the same for every group", "triangle of calibration, error parity and utility with the current operating point", "utility", "utility first", "width=device-width,initial-scale=1"], "source_sha256": "2e82280e2a53109acd67248108a36efebce54d32c7c24a4dc59671236c960660"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"utilities": [0.88, 0.83, 0.91]}, "claims": [{"id": "maximum-utility", "shown_as": "세 우선순위 중 최대 효용", "js": "Math.max.apply(null,utilities)", "ref": "max(utilities)", "value": 0.91, "tol": 1e-09, "in_asset": "0.91"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "보정 우선", "description_id": "fairness-metrics-tradeoff-v5-state-1-description", "description": "원인: 보정 우선 조건을 선택했습니다. 화면 변화: 보정 격차를 줄이면 오차 격차와 효용 문제가 남습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 보정 우선 조건의 영향을 확인할 수 있습니다."}, {"label": "오차 균등 우선", "description_id": "fairness-metrics-tradeoff-v5-state-2-description", "description": "원인: 오차 균등 우선 조건을 선택했습니다. 화면 변화: TPR·FPR 격차를 줄인 대가를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 오차 균등 우선 조건의 영향을 확인할 수 있습니다."}, {"label": "효용 우선", "description_id": "fairness-metrics-tradeoff-v5-state-3-description", "description": "원인: 효용 우선 조건을 선택했습니다. 화면 변화: 효용 0.91에서도 두 공정성 격차가 남음을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 효용 우선 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"보정–오차 균등 상충 삼각형"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

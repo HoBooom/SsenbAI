@@ -13,11 +13,11 @@ from pathlib import Path
 import numpy as np
 from sklearn.cluster import DBSCAN
 
-sys.path.insert(0, "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clusterviz as cv
 from matplotlib.patches import Circle
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/eps-fragment-vs-merge")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "eps-fragment-vs-merge"
 
 # 결정론 고정 author fixture (하드코딩 좌표).
 # 각 blob = 반경 0.30 오각형(이웃 간격 0.35) → eps=0.25에선 이웃 부족(noise),

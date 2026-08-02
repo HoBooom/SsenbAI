@@ -1,0 +1,123 @@
+{
+  "id": "segment-profile-review",
+  "title": "고객 세그먼트 심의 — profile에서 action까지",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 거래 line을 재현 가능한 고객 profile로 만들고, 중립 군집·사람 해석·holdout action·모니터링을 하나의 종단 승인 자료로 묶을 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 취소·반품·식별자 결측·통화·기준일을 고정하지 않으면 RFM의 한 숫자도 재현할 수 없습니다. 이번 절에서는 이 기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 고객보다 먼저 거래 line을 심의합니다\n\nOnline Retail II의 한 행은 invoice 안의 상품 line입니다. 고객 군집 입력은 고객 한 명당 한 행이어야 하므로 먼저 거래 품질을 검사하고 고객별로 집계합니다. 원본은 두 Excel 시트에 1,067,371행이며 2009-12-01부터 2011-12-09까지입니다.\n\n원본 조건은 겹칩니다. 취소 prefix `C` 19,494행, `Quantity <= 0` 22,950행, `Price <= 0` 6,207행, Customer ID 결측 243,007행을 각각 보고하되 합계를 제거 행 수로 쓰지 않습니다. 조건을 모두 적용한 양수 식별 구매는 805,549행입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "transaction-to-customer-lineage",
+        "caption": "네 flag의 겹침을 lineage로 보존합니다",
+        "body_md": "이 자료는 **transaction line과 customer profile의 분석 단위 차이, 제외 조건의 겹침**을 이해시킵니다. 두 시트→schema 검증→취소/수량/가격/ID flags→valid line→invoice→customer RFM의 DAG입니다.\n\n**[cancel]·[quantity]·[price]·[id-missing]** 버튼으로 flag 노드를 선택하면 정의·겹치는 조건·보존 audit table이 변합니다. 이것이 변하는 요소입니다.\n\n관찰할 점은, 네 제외 count(19,494 / 22,950 / 6,207 / 243,007)를 더하면 중복 행을 여러 번 세므로 실제 제거 수와 다르다는 것입니다. 유효 805,549행, 36,969 invoice, 5,878고객으로 이어집니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### cancellation과 return을 양수 매출에서 분리합니다\n\nUCI 설명은 invoice code가 `C`로 시작하면 cancellation이라고 명시합니다. cancellation line과 음수 Quantity를 양수 구매에 더하면 frequency와 monetary의 의미가 깨집니다. 이 장의 기본 RFM은 `not C ∧ Quantity>0 ∧ Price>0`인 구매만 합산합니다.\n\n이 선택은 반품 행동을 버린다는 뜻이 아닙니다. return count·return GBP·return rate를 별도 feature와 품질 보고서로 만들 수 있지만 원구매와 취소의 연결 규칙, 부분 반품, 기간 경계, price 차이를 업무 담당자가 확정해야 합니다. 이번 기본 RFM에 net sales처럼 섞지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### Customer ID 결측은 임의 고객으로 만들지 않습니다\n\nCustomer ID가 없으면 line을 어떤 고객에 집계할지 알 수 없습니다. 같은 invoice를 하나의 익명 고객으로 보거나 모두 `UNKNOWN`에 모으면 서로 다른 사람의 구매를 거대한 한 profile로 합칠 수 있습니다. 고객 RFM에서는 제외하고 결측률·매출·국가·기간을 별도 데이터 품질 slice로 보존합니다.\n\nCustomer ID는 모델 feature가 아니라 집계·lineage·join key입니다. 군집 입력에서 제거하되 결과 registry의 subject key로 안전하게 연결합니다. 원본 ID를 로그·export에 노출할지는 개인정보·접근 정책을 따릅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "cancel-return-missing-tree",
+        "caption": "한 번의 drop 대신 audit branch로 나눕니다",
+        "body_md": "이 자료는 **서로 다른 품질 상태를 한 번의 drop으로 숨기지 않고 audit branch로 보존하는 이유**를 이해시킵니다. invoice prefix, Quantity, Price, Customer ID 네 조건의 결정 트리와 `purchase/return-audit/unidentified/invalid-price` 출구입니다.\n\n**[purchase]·[return-audit]·[unidentified]·[invalid-price]** 버튼으로 실습 1의 행을 선택하면 활성 flag·기본 RFM 포함 여부·audit 목적지가 변합니다. 이것이 변하는 요소입니다.\n\n관찰할 점은, `489464` 행은 Quantity·Price·Customer ID 조건을 동시에 위반한다는 것입니다. 각 출구에 포함 여부·이유 코드를 텍스트로 제공합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### monetary의 통화와 기준일을 고정합니다\n\nUCI의 `Price`는 sterling 단가입니다. 이 장은 `monetary_gbp = Quantity × Price`를 계산하며 환율 변환이나 세금·배송비·원가를 추정하지 않습니다. 서로 다른 통화를 합치는 데이터라면 먼저 currency code·환율 source·적용 시점을 계약해야 합니다.\n\nrecency는 실행일의 오늘과 마지막 구매일 차이가 아닙니다. 마지막 유효 거래일 2011-12-09 다음 날인 2011-12-10을 reference date로 고정하고 날짜 단위로 계산합니다. 그래야 다음 달에 코드를 다시 실행해도 같은 값이 나옵니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### RFM의 세 축을 정확히 정의합니다\n\n이 장의 Recency는 `reference_date - 마지막 유효 구매 날짜`의 day 수, Frequency는 고유 유효 invoice 수, Monetary는 유효 line의 GBP 합입니다. 같은 invoice의 여러 상품 line은 frequency를 한 번만 세고 monetary에는 모두 합산합니다.\n\n반복 고객의 많은 상품 line을 거래 횟수로 오해하면 frequency가 상품 basket 크기로 바뀝니다. 일·주·월 frequency를 원하는 경우 별도 정의입니다. feature 이름에 window·unit·aggregation을 포함하고 SQL·코드 hash를 artifact에 남깁니다."
+      },
+      {
+        "type": "formula",
+        "katex": "M=\\sum_{\\text{valid lines}} \\text{Quantity}\\times\\text{Price}",
+        "note": "유효 구매 line의 $\\text{Quantity}\\times\\text{Price}$를 모두 더한 GBP 합이 Monetary입니다. 반품·취소는 더하지 않습니다.",
+        "plain": "정상 구매 줄의 금액을 모두 합친 값",
+        "vars": [
+          {
+            "sym": "M",
+            "meaning": "고객의 monetary (GBP)"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "rfm-calculation-receipt",
+        "caption": "line을 invoice·customer로 접어 R·F·M을 만듭니다",
+        "body_md": "이 자료는 **line→invoice→customer 집계와 기준일 recency 계산**을 이해시킵니다. 고객 12347의 두 축약 line에서 last date·unique invoice·line amount를 합치는 계산표입니다.\n\n**[recency]·[frequency]·[monetary]** 버튼에 따라 사용 column·중복 규칙·결과가 강조됩니다. 이것이 변하는 요소입니다.\n\n관찰할 점은, frequency는 두 invoice이고 monetary는 35.10 GBP이며 recency는 3일이어서 결과가 `3, 2, 35.10`이 된다는 것입니다. 이 숫자는 cluster 이름이나 가치가 아닙니다. reference date 2011-12-10을 고정해 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### transform은 긴 꼬리와 시점에 맞춥니다\n\n전체 정제 RFM 5,878고객에서 monetary는 일부 큰 구매로 긴 꼬리를 가집니다. 실습 2는 frequency와 monetary에 `log1p`를 적용하고 recency는 day 값을 유지한 뒤 세 축을 StandardScaler로 맞춥니다. 변환 선택이 업무 가치의 진실은 아니며 sensitivity 검토가 필요합니다.\n\ntransformer는 fit snapshot의 통계와 feature 순서를 저장합니다. serving 때 새 고객 하나까지 포함해 평균·표준편차를 다시 계산하지 않습니다. `recency_days`, `log1p_frequency`, `log1p_monetary_gbp`의 정확한 순서를 manifest에 둡니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### cluster를 먼저 중립 profile로 등록합니다\n\nK-means raw label 0·1·2는 실행 내부 index입니다. 실습 2는 원단위 centroid 문자열의 SHA-256 prefix로 `profile_9cf78ad3` 같은 중립 ID를 만듭니다. hash는 가치 순서가 아니며 centroid가 바뀌면 새 profile version이 필요하다는 것을 드러냅니다.\n\nregistry에는 model·transform version, centroid·spread, support, 대표·경계 행, stability, 생성 시점, 이전 profile과의 split·merge 관계를 둡니다. `VIP`, `이탈`, `충성` 같은 이름은 거래 패턴만으로 자동 생성하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "raw-label-to-neutral-registry",
+        "caption": "실행 내부 번호를 버전 가능한 중립 ID로",
+        "body_md": "이 자료는 **실행 내부 번호와 버전 가능한 중립 profile ID를 분리**하는 과정을 이해시킵니다. raw labels→원단위 centroid signature→hash ID→support/spread evidence→사람 설명 필드의 변환 카드입니다.\n\n**[profile_9cf78ad3]·[profile_f037864d]·[profile_fb6189f8]** 버튼으로 profile을 선택하면 구성 customer ID·centroid·사람 검토 상태가 변합니다. 이것이 변하는 요소입니다.\n\n관찰할 점은, hash 순서와 raw label은 고객 가치·우선순위가 아니라는 것입니다. 소수 둘째 자리 centroid signature와 SHA-256 prefix 8자를 복사 가능한 텍스트로 제공합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### profile 해석은 관측 사실과 가설을 분리합니다\n\n`profile_f037864d`의 교육 표본 centroid가 recency 21.75, frequency 18.75, monetary 6,926.92라는 것은 표본 안 관측 요약입니다. 이를 “충성 고객”이나 “VIP”라고 부르는 것은 추가 해석이며 전체 모집단·수익·만족·동의를 증명하지 않습니다.\n\nprofile sheet는 먼저 support, median·quantile, feature distribution, 대표·경계 행, country·기간 slice, stability를 보여 줍니다. 사람은 업무 정의와 피해 가능성을 검토해 허용 설명·금지 설명을 작성합니다. 작은 15고객 표본은 pipeline contract용이며 실제 캠페인 승인의 근거가 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### action은 사람 정책과 holdout을 통과합니다\n\n실습 2의 `message_A/B/C_holdout`은 저자가 만든 human-review **fixture**입니다. 실제 검토자가 승인했다는 기록이 아니며 `production_approval`은 false입니다. profile마다 서로 다른 메시지 실험 slot이 연결되는 schema만 보여 줍니다.\n\n실제 action 정책은 eligibility·동의·연락 빈도·혜택 비용·보호 대상·제외 조건·owner·만료일을 포함합니다. randomized holdout에서 incremental outcome과 complaint·unsubscribe 같은 guardrail을 측정합니다. 구매가 많다는 이유만으로 더 높은 혜택이나 연락을 자동 배정하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "profile-review-holdout-monitoring",
+        "caption": "fixture가 complete여도 production은 막혀 있습니다",
+        "body_md": "이 자료는 **군집 생성과 고객 action 사이의 승인·실험·보호 단계**를 이해시킵니다. neutral profile→review fixture/production review→eligibility→randomized holdout→outcome/guardrail→continue/stop의 상태도입니다.\n\n**[profile]·[review]·[holdout]·[monitoring]** 버튼으로 상태를 선택하면 필요한 증거·책임자·가능한 다음 전이가 변합니다. 이것이 변하는 요소입니다.\n\n관찰할 점은, 교육 fixture가 complete여도 production approval이 false이면 실제 고객 action으로 나갈 수 없다는 것입니다. 각 상태에 `실행 가능/불가` 문자와 차단 사유를 표시합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### serving과 monitoring은 profile version을 추적합니다\n\nK-means serving은 고정 transformer로 새 RFM을 변환하고 저장된 중심의 최근접 raw label을 얻은 뒤 registry에서 neutral profile ID로 매핑합니다. 응답에는 model·transform·profile-registry·policy version, 거리, eligibility, production approval을 넣습니다. reference date와 관측 window가 맞지 않으면 점수화하지 않습니다.\n\n라벨이 없는 운영에서는 feature missing·범위, centroid distance, profile support·비중, assignment margin, schema error, action exposure를 즉시 봅니다. cluster 비중 변화는 drift 신호이며 고객 가치 변화나 캠페인 실패의 자동 증거가 아닙니다. rollout은 shadow→limited holdout→reviewed expansion 순서로 진행하고 bundle 단위로 rollback합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026 프롬프트와 하네스\n\nAI 도구에는 공식 source·license·hash, two-sheet schema, cancellation·return·missing policy, GBP, fixed reference date, RFM 식, transform fit snapshot, clustering config, neutral naming, human approval, holdout, monitoring을 구조화해 전달합니다. `VIP`·`churn`·`low value` 자동 이름과 거래만으로 만든 심리 설명을 금지합니다.\n\n하네스는 raw·valid 행 수, flag overlap, unique invoice·customer 수, reference date, currency, feature order, transform checksum, centroid hash, support, stability, production approval false-by-default를 검사합니다. 종단 통과식은 `data_ok ∧ rfm_ok ∧ stability_ok ∧ registry_ok ∧ human_reviewed ∧ experiment_safe ∧ monitoring_ready`이며, 교육 fixture의 `human_review_fixture=True`는 실제 `human_reviewed`를 대신하지 않습니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-12-06-retail-clean-rfm",
+    "ml-12-06-profile-action-contract"
+  ]
+}

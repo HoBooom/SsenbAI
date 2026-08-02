@@ -48,7 +48,7 @@ for n_bins in (3, 5, 10, 20):
     print(f"         true_rate={np.round(true_rate, 3).tolist()}")
 
 print()
-# 모델 쪽 손잡이도 한 칸 돌려 봅니다 — 보정 방식 자체입니다.
+# 모델 쪽 설정도 한 칸 돌려 봅니다 — 보정 방식 자체입니다.
 isotonic = CalibratedClassifierCV(search.best_estimator_, method="isotonic", cv=3).fit(X_train, y_train)
 p_iso = isotonic.predict_proba(X_test)[:, 1]
 print(f"method=isotonic brier={brier_score_loss(y_test, p_iso):.3f} "

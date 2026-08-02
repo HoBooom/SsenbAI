@@ -1,0 +1,113 @@
+{
+  "id": "churn-e2e-review",
+  "title": "이탈 예측 종단 심의 — artifact에서 serving까지",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 이탈 모델을 노트북 밖으로 옮기며 데이터 시점부터 롤백까지 하나의 승인 계약으로 묶을 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 배포 단위는 모델 파일 하나가 아니라 feature·calibrator·threshold·schema·monitoring을 포함한 bundle입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 재현 가능한 서비스는 증거 사슬입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "원천 snapshot, 관측·라벨 창, 제외 열, feature 순서와 dtype, 모델, calibrator, threshold, 응답 schema, 환경 버전, 승인 증거가 함께 있어야 같은 서비스를 재현할 수 있습니다. 모델 bytes만 같다는 사실은 충분하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-07-evidence-chain",
+        "body_md": "이 그림은 model artifact 하나와 재현 가능한 서비스 bundle의 차이를 이해시킵니다. 일곱 노드(data snapshot→…→approval)와 각 version·hash·owner·created_at 필드를 고정한 채 노드를 선택하면 입력·출력·검증 증거·롤백 대상이 바뀝니다. threshold나 feature 순서만 달라도 같은 model bytes가 다른 의사결정을 낸다는 점을 관찰하세요.",
+        "caption": "모델 파일 하나 대 재현 가능한 bundle"
+      },
+      {
+        "type": "text",
+        "body_md": "### 점수화 시점에 알 수 있는 값만 허용합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "Iranian Churn 특징은 처음 9개월 집계, 다음 3개월은 planning gap, 라벨은 12개월 말입니다. 점수화 순간에는 `Churn`과 미래 결과를 입력할 수 없습니다. 익명 ID, 정의가 불명확한 `Status`, `Age`와 중복되는 `Age Group` 동시 투입도 보류합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-07-observation-gap",
+        "body_md": "이 그림은 관측 가능 특징과 아직 알 수 없는 라벨을 시간축에서 분리해 이해시킵니다. UCI의 9개월 입력, 3개월 간격, 12개월 말 이탈 정의를 고정한 채 월 구간을 선택하면 허용 특징·금지 특징·가능한 업무 행동이 바뀝니다. 점수화 순간에는 `Churn`과 미래의 결과를 입력으로 사용할 수 없다는 점을 관찰하세요.",
+        "caption": "month 1-9 관측 · 10-12 gap · month 12 label"
+      },
+      {
+        "type": "text",
+        "body_md": "### manifest와 checksum을 함께 검증합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "XGBoost 장기 model IO는 JSON·UBJ를 사용하고 framework version, objective, feature order, best iteration, calibrator·threshold version, checksum을 manifest에 남깁니다. manifest와 model checksum이 다르면 canary 출력 비교 전에 배포를 거부합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-07-manifest-checksum",
+        "body_md": "이 그림은 모델 바이트와 사람이 읽을 수 있는 운영 계약이 함께 버전되어야 함을 이해시킵니다. checksum, framework version, feature order, objective, best iteration, threshold 필드를 고정한 채 artifact version을 선택하면 호환 schema·canary 출력·rollback 대상이 바뀝니다. manifest와 checksum이 맞지 않으면 점수 비교 전에 배포를 거부한다는 점을 관찰하세요.",
+        "caption": "model checksum ↔ manifest ↔ calibrator·threshold·schema version"
+      },
+      {
+        "type": "text",
+        "body_md": "### 라벨 전과 라벨 후 모니터링을 나눕니다"
+      },
+      {
+        "type": "text",
+        "body_md": "라벨이 오기 전에는 schema 오류, 결측·unknown, feature·score 분포, latency, action rate를 볼 수 있습니다. PSI 변화는 조사 신호이지 recall 하락의 증거가 아닙니다. 12개월 말 라벨이 성숙한 뒤 같은 cohort의 PR-AUC·Brier·calibration·slice 오류를 계산합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-07-delayed-label-dashboard",
+        "body_md": "이 그림은 운영 즉시 가능한 검증과 12개월 말 이후 가능한 성능 평가를 구분해 이해시킵니다. schema·latency·feature/score drift와 PR-AUC·calibration·slice 두 지표군을 고정한 채 cohort와 maturity 상태를 선택하면 활성 지표·결측 사유·비교 기준이 바뀝니다. 라벨 미성숙 구간에서 PSI가 변해도 recall 저하라고 선언할 수 없다는 점을 관찰하세요.",
+        "caption": "pre-label 운영 패널 대 label-ready 평가 패널"
+      },
+      {
+        "type": "text",
+        "body_md": "### 승격과 롤백은 같은 bundle 단위입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "새 bundle은 shadow·제한 canary에서 schema·latency·score·정책 action을 확인합니다. 라벨이 아직 없다면 운영 안정성만 판단할 수 있습니다. 반려 시 이전 model뿐 아니라 호환되는 transformer·calibrator·threshold·schema·policy 전체로 돌아갑니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-07-canary-rollback",
+        "body_md": "이 그림은 승격·롤백이 상호 호환되는 전체 bundle 단위임을 이해시킵니다. 네 단계(champion→shadow→canary→promote), schema·latency·score·label-ready gate, 전체 bundle version을 고정한 채 단계를 선택하면 필요한 증거·트래픽 비중·중단·롤백 조건이 바뀝니다. canary의 label이 아직 없으면 운영 안정성 통과와 성능 승격을 같은 판정으로 합치지 않는다는 점을 관찰하세요.",
+        "caption": "champion → shadow → canary → promote, 그리고 rollback"
+      },
+      {
+        "type": "collapse",
+        "title": "서빙 실패·경보·사람 심의",
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "계약 밖 추가 열이나 결측을 조용히 0으로 채우지 않고 명시적으로 거부합니다. timeout에 임의 확률 0을 반환하지 않습니다. 경보는 upstream schema, 계절성, 정책, 버전 혼합, 로깅을 조사한 뒤 재학습 판단으로 이어집니다. 연령·요금제 slice와 고객 조치의 피해 가능성은 데이터·모델·서비스 owner가 함께 검토하며, 확률을 고객 의도에 대한 인과 사실로 표현하지 않습니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "text",
+        "body_md": "오른쪽에서 UCI 실제 행으로 artifact 왕복과 확률 일치를 확인한 뒤, 잘못된 feature 요청 거부와 지연 라벨 monitoring 계약을 검사합니다.\n\n> **한 줄 정리** — 이탈 서비스는 시점·feature·artifact·정책·monitoring·rollback이 서로 맞는 bundle로만 승인합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-churn-e2e-review-intro",
+    "churn-e2e-review-situation",
+    "churn-e2e-review-approach",
+    "churn-e2e-review-structure",
+    "churn-e2e-review-prompt",
+    "ml-09-07-artifact-roundtrip",
+    "churn-e2e-review-bridge",
+    "ml-09-07-serving-monitor",
+    "churn-e2e-review-reading",
+    "churn-e2e-review-pitfalls"
+  ]
+}

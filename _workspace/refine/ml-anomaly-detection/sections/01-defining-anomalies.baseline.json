@@ -1,0 +1,113 @@
+{
+  "id": "defining-anomalies",
+  "title": "무엇을 이상으로 정의할 것인가",
+  "body": {
+    "katex": true,
+    "citations": [
+      "uci-ai4i-2020"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 모델을 고르기 전에 어떤 설비·시점·맥락의 변화가 조사할 가치가 있는지와 정상 기준·alert 단위·조치 비용을 정의할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이 절에서 배우는 것\n\n통계적으로 드문 값과 운영상 위험한 사건을 구분하고, 관찰 단위·맥락·시간창을 어떻게 계약하는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 드물다는 사실만으로 고장이 아니며, 정상 범위·맥락·조치 가능성·오류 비용을 합쳐 “검토할 이상”을 정의합니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 이상은 데이터가 아니라 목적이 정의합니다\n\n센서 torque가 높은 값이어도 고부하 모드에서는 정상일 수 있고, 보통 값이어도 저부하 모드에서는 비정상일 수 있습니다. anomaly score는 모델이 학습한 정상 패턴에서 벗어난 정도이며 fault verdict가 아닙니다."
+      },
+      {
+        "type": "visual",
+        "viz": "defining-anomalies-v1",
+        "body_md": "이 그림은 rare에서 action까지의 정의 사슬을 sensor event→context→anomaly score→rule→human review→fault label 흐름으로 보여 줍니다. 설비 A·한 시점·score는 고정하고 운전 모드와 조치 비용을 바꾸면 alert 여부가 달라집니다. 같은 score라도 맥락과 정책에 따라 조사 대상이 되기도, 안 되기도 한다는 점을 관찰하세요.",
+        "caption": "rare에서 action까지의 정의 사슬"
+      },
+      {
+        "type": "text",
+        "body_md": "### point·contextual·collective anomaly를 구분합니다\n\npoint anomaly는 한 행 자체가 멀리 떨어진 경우입니다. contextual anomaly는 운전 모드·계절·제품 type을 고려할 때 이상인 경우입니다. collective anomaly는 각 값은 정상 범위지만 연속 순서나 조합이 비정상인 경우입니다.\n\n고장 전 진동이 천천히 상승하는 패턴은 단일 시점 threshold로 놓칠 수 있습니다. rolling slope, change point, window embedding처럼 정의에 맞는 관찰 단위를 먼저 만듭니다."
+      },
+      {
+        "type": "visual",
+        "viz": "defining-anomalies-v2",
+        "body_md": "이 그림은 같은 센서에서 point·contextual·collective 이상이 어떻게 다르게 보이는지 세 패널로 보여 줍니다. 60분 센서축과 mode 구간은 고정하고 anomaly 유형을 전환하면 강조되는 패턴이 spike·야간 mode의 보통값·완만한 연속 상승으로 바뀝니다. collective 패턴이 개별 점 threshold를 넘지 않을 수 있다는 점을 관찰하세요.",
+        "caption": "세 종류 anomaly의 센서 타임라인"
+      },
+      {
+        "type": "formula",
+        "katex": "z_g = \\dfrac{x - \\mu_g}{\\sigma_g}",
+        "note": "같은 운전 mode 그룹 $g$ 안의 평균·표준편차로 재는 맥락 z-score — 전역 z와 결론이 달라질 수 있습니다",
+        "vars": [
+          {
+            "sym": "x",
+            "meaning": "관측값"
+          },
+          {
+            "sym": "\\mu_g",
+            "meaning": "그룹 $g$의 평균"
+          },
+          {
+            "sym": "\\sigma_g",
+            "meaning": "그룹 $g$의 표준편차"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 관찰 단위와 horizon을 고정합니다\n\n한 행이 1초 센서인지, 10분 평균인지, 작업 cycle 요약인지에 따라 score가 달라집니다. alert는 행, window, episode, machine 중 어떤 단위인지 정하고 중복 알림을 묶는 cooldown을 설계합니다.\n\n고장 예측이면 “지금 고장인가”와 “24시간 안에 고장할 것인가”를 구분합니다. feature cutoff 이후의 센서·정비 기록이 입력에 들어가지 않도록 event time과 label horizon을 고정합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "defining-anomalies-v3",
+        "body_md": "이 그림은 sampling·window·episode 집계가 alert 수와 의미를 바꾸는 과정을 1초 raw series→5분 feature window→score→cooldown episode로 보여 줍니다. sampling rate·window 길이·stride는 고정하고 window·cooldown 값을 조절하면 단계별 행 수와 alert 수가 달라집니다. 같은 spike 묶음이 여러 행 alert에서 한 episode로 줄어드는 것을 관찰하세요.",
+        "caption": "원시 센서에서 alert episode까지"
+      },
+      {
+        "type": "text",
+        "body_md": "### AI4I 2020은 반복해서 합성 데이터로 읽습니다\n\nAI4I 2020 Predictive Maintenance는 실제 산업 패턴을 반영하도록 만든 **합성 데이터**입니다. UCI 기준 10,000행과 6개 모델 입력 특징을 가지며 CC BY 4.0입니다. 실제 설비에서 측정한 고장 이력이 아닙니다.\n\n공기·공정 온도, 회전 속도, torque, tool wear 같은 값과 합성 failure mode 규칙을 학습할 수 있습니다. 그러나 이 합성 규칙에서 높은 성능이 나와도 실제 공장 고장률·센서 noise·정비 정책·안전성을 증명하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "defining-anomalies-v4",
+        "body_md": "이 그림은 AI4I 데이터의 공식 속성과 실제 운영 일반화 한계를 동시에 담은 provenance 카드입니다. UCI metadata·DOI·CC BY 4.0은 고정하고 feature를 선택하면 단위·가용 시점·누수 검토가 펼쳐집니다. 공개 라이선스와 실제 설비 사용 적합성이 별개라는 점을 관찰하세요.",
+        "caption": "AI4I 합성 생성 맥락 카드"
+      },
+      {
+        "type": "text",
+        "body_md": "### 정상 데이터도 오염되어 있을 수 있습니다\n\n비지도 학습은 label을 쓰지 않지만 train이 완전히 정상이라는 보장은 없습니다. 정비 직전 구간, sensor 교체, startup·shutdown 같은 상태가 섞이면 모델의 정상 경계가 달라집니다.\n\n정상 학습 기간을 domain expert와 고르고 known incident window는 별도 보관합니다. contamination parameter를 실제 고장률이라고 보지 않고 threshold 설계 가정으로 취급합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "defining-anomalies-v5",
+        "body_md": "이 그림은 label이 없다는 것과 정상이라는 것이 다름을 시간축 위에 운전 mode·정비·sensor 교체·incident window와 train 포함 상태로 겹쳐 보여 줍니다. 30일 timeline과 사건 log는 고정하고 train window를 이동합니다. known incident가 train에 들어가면 경계가 그 패턴을 정상으로 흡수할 수 있다는 점을 관찰하세요.",
+        "caption": "정상 학습창 오염 지도"
+      },
+      {
+        "type": "text",
+        "body_md": "### 비지도 탐색과 label 회고 평가를 분리합니다\n\n탐색 단계에서는 fault label을 feature 선택·parameter·threshold에 사용하지 않습니다. score와 sensor 맥락을 보고 candidate event를 만듭니다. 잠긴 과거 기간에서 label을 열어 precision@k·recall·lead time을 회고 평가합니다.\n\nlabel을 본 뒤 detector를 바꾸면 그 기간은 더 이상 독립 평가가 아닙니다. 새 시간 holdout을 만들고 실험 lineage를 갱신합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 누수 ID와 결과 변수를 제거합니다\n\nAI4I의 UID·Product ID는 식별 목적이며 신규 설비 일반화에서 shortcut이 될 수 있습니다. Machine failure과 TWF·HDF·PWF·OSF·RNF 같은 결과 target을 anomaly detector 입력으로 넣으면 답을 미리 본 누수입니다.\n\n각 특징의 생성 시점과 serving 가용성을 data contract에 기록합니다. 정비 후에만 기록되는 필드는 offline에서 강해 보여도 예측 시점에는 사용할 수 없습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### alert의 가치는 검토 가능한 action에서 생깁니다\n\n현장팀이 하루 20건만 검토할 수 있다면 score 상위 20개와 episode aggregation이 핵심입니다. alarm flood는 실제 fault를 놓치게 만들 수 있으므로 alert budget·cooldown·severity를 정의합니다.\n\nfalse alert 비용, missed fault 비용, 조기 경보 lead time, 검토자 피로를 비용표에 넣습니다. score threshold를 모델 개발자가 단독으로 결정하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 asset, sensor unit, operating mode, event time, window, horizon, known incident, review budget, 금지 feature를 요구합니다. 출력은 anomaly 정의, 탐색 단계, 회고 평가 계획, alert 단위와 한계를 구조화합니다.\n\n하네스는 schema·단위·timestamp 순서·target leakage·train incident overlap을 검사합니다. anomaly score를 fault label로 이름 붙이거나 AI4I를 실제 센서 데이터라고 서술하면 발행을 차단합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 한 줄 정리\n\n> <span data-color=\"emphasis\">**한 줄 정리**</span> — 이상은 드문 값이 아니라 맥락·시간창·조치 비용으로 정의한 검토 대상이며, score는 fault 판정이 아니고 비지도 탐색과 label 회고 평가를 분리합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-14-01-context-rule",
+    "ml-14-01-context-zscore"
+  ]
+}

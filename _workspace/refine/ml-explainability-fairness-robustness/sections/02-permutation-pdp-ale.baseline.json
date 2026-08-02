@@ -1,0 +1,201 @@
+{
+  "id": "permutation-pdp-ale",
+  "title": "permutation importance·PDP·ALE",
+  "body": {
+    "katex": true,
+    "citations": [
+      "UCI-Adult",
+      "sklearn-inspection"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — held-out 성능에 대한 의존, 평균 예측 반응, 지역 구간 효과를 서로 다른 관점에서 검사하고, 상관 특징·비현실 조합의 함정을 줄일 때 쓰입니다. 처음 배우는 분은 이 부분을 '모델 코드를 쓰기 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — permutation은 열과 목표의 관계를 깨고, PDP는 한 특징을 grid 값으로 강제해 평균하며, ALE는 관측 구간 안의 지역 예측 차이를 누적합니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**주경로와 심화**</span> — 주경로는 '세 도구는 서로 다른 조작을 합니다'부터 'PDP는 상관 특징에서 비현실 조합을 만듭니다'까지와 'WDBC에서는 설명보다 적용 경계가 먼저입니다'·'불확실성과 안정성을 함께 보고합니다'(세 도구 차이·permutation importance·상관 특징·PDP·PDP의 비현실 조합 함정·적용 경계·불확실성)입니다. '(심화) ALE는 관측 구간 안의 지역 차이를 누적합니다'의 ALE는 **심화**이며, 처음에는 permutation과 PDP만으로 충분합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 세 도구는 서로 다른 조작을 합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "결과가 모두 특징별 차트처럼 보여도 측정하는 양과 가정이 다릅니다. 도구 이름, 평가 분할, 지표, grid/bin, 상관 관계를 모델 카드에 기록해 혼동을 막습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v1",
+        "caption": "같은 표에 세 가지 다른 조작을 가합니다",
+        "body_md": "이 그림은 같은 표에서 permutation(열 섞기), PDP(grid 값으로 강제), ALE(구간 안 low/high 복사)가 각각 어떤 행을 만드는지 세 갈래로 보여 줍니다.\n\n도구를 전환하면 변형된 행이 강조됩니다.\n\n각 도구가 모델에게 묻는 반사실적 조건이 서로 다르다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### permutation importance는 평가 지표의 감소입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "held-out에서 기준 점수를 구하고, 한 열을 섞어 성능이 얼마나 떨어지는지 여러 번 측정합니다. 모델 종류를 가리지 않고 실제 평가 지표와 연결되지만, 모델이 이미 쓸 만한 성능을 내야 해석 가치가 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "평균이 음수로 나오는 것은 잡음·반복 변동·가짜 의존 때문일 수 있습니다. 곧바로 '해로운 특징'이라고 단정하지 않고, 반복 분포와 '제거 후 재학습' 실험을 구분합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v2",
+        "caption": "중요도는 한 번의 값이 아니라 분포입니다",
+        "body_md": "이 그림은 기준 점수에서 여러 번의 섞기 점수, 그리고 감소의 평균·표준편차로 이어지는 단계와 분포를 보여 줍니다.\n\n특징을 선택하면 그 특징의 반복 분포가 나타납니다.\n\n평균이 같아도 반복 변동이 다를 수 있다는 점을 관찰하세요. 이 개념은 실습 `ml-15-02-permutation`과 연결됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 상관 특징은 서로를 대신합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "A와 B가 같은 신호를 담으면 A만 섞어도 B가 예측을 유지해 두 중요도가 모두 작아질 수 있습니다. 반대로 학습 기반 불순도 중요도(MDI)는 둘에 중요도를 나눠 줄 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "상관 클러스터를 확인하고, 묶음 permutation·특징 제거 후 재학습·도메인 특징 계열을 보조로 사용합니다. 묶음 permutation도 현실의 결합 분포를 완전히 보존하지는 못합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v3",
+        "caption": "단독 섞기와 묶음 섞기의 감소가 다릅니다",
+        "body_md": "이 그림은 A와 B의 상관 관계와, A만/B만/A+B를 섞었을 때의 성능 감소 막대를 함께 보여 줍니다.\n\n섞는 특징 집합을 선택하면 해당 감소가 강조됩니다.\n\n단독 감소의 합보다 묶음 감소가 더 클 수 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### PDP는 평균적인 반응을 보여 줍니다"
+      },
+      {
+        "type": "text",
+        "body_md": "특징 j를 grid 값 v로 모든 행에 강제하고 모델 예측을 평균합니다. 곡선은 모델의 평균 반응이며 실제 개별 사례의 변화나 인과 효과가 아닙니다. ICE는 행별 곡선을 보여 상호작용의 이질성을 드러냅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v4",
+        "caption": "PDP는 여러 ICE 곡선의 평균입니다",
+        "body_md": "이 그림은 여러 개의 ICE 곡선과 그것을 평균한 굵은 PDP 곡선을, 두 부분집단 색으로 겹쳐 보여 줍니다.\n\n부분집단이나 특징을 전환하면 곡선 묶음이 바뀝니다.\n\n평균은 평평해도 부분집단별 곡선의 방향이 서로 반대일 수 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### PDP는 상관 특징에서 비현실 조합을 만듭니다"
+      },
+      {
+        "type": "text",
+        "body_md": "Adult에서 학력과 직업·나이처럼 연관된 특징을 한 값으로 고정하면 학습 데이터에 거의 없는 조합이 생깁니다. 모델은 이 외삽(extrapolation) 영역에서 임의의 예측을 내고, PDP는 그것을 평균합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "결합 support, 볼록 껍질, 최근접 이웃 거리를 표시하고, support가 낮은 grid는 음영으로 처리합니다. 곡선을 행동 권고로 바꾸지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v5",
+        "caption": "강제한 grid 값이 실제 분포를 벗어납니다",
+        "body_md": "이 그림은 두 상관 특징의 산점도와, PDP가 만든 수직 합성 행, 그리고 support 밀도를 겹쳐 보여 줍니다.\n\ngrid 점을 선택하면 그 값으로 강제된 행들이 나타납니다.\n\n극단 grid에서는 많은 합성 조합이 support 밖에 놓인다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) ALE는 관측 구간 안의 지역 차이를 누적합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "특징을 분위수 구간(bin)으로 나누고, 그 구간의 실제 행만 low/high 경계로 바꾸어 예측 차이를 평균합니다. 이 지역 효과를 누적하고 중심을 맞춰 곡선을 만듭니다. 상관 데이터에서 PDP보다 support를 덜 벗어나는 직관이 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "ALE도 bin 수·경계·표본과 모델에 의존하며 인과 효과가 아닙니다. 작은 bin, 범주형, 강한 상호작용에서는 불확실성과 2D ALE를 함께 검토합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v6",
+        "caption": "구간별 차이를 누적해 곡선을 만듭니다",
+        "body_md": "이 그림은 분위수 구간, 구간 안의 행, 두 경계의 예측, 지역 효과, 누적 곡선의 다섯 단계를 보여 줍니다.\n\nbin을 선택하면 포함된 행과 그 구간의 예측 차이가 강조됩니다.\n\n각 bin이 그 구간에 실제로 존재한 행의 다른 특징 값을 유지한다는 점을 관찰하세요. 이 원리는 실습 `ml-15-02-pdp-ale`와 연결됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### WDBC에서는 설명보다 적용 경계가 먼저입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "WDBC의 texture·radius·perimeter 특징은 상관이 강할 수 있어 중요도 가림과 PDP support 문제가 큽니다. 이 1993년 교육 자료는 의료 진단용이 아니며, 설명 차트가 임상적 타당성을 제공하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "상관 클러스터와 외부 기관·장비 shift를 검토하고, 결과를 '이 스냅숏에서의 모델 행동'으로만 제한합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 불확실성과 안정성을 함께 보고합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "permutation 반복 표준편차, fold·seed 순위, PDP 부트스트랩 밴드, ALE bin support를 제공합니다. 곡선의 작은 요동을 의미 있는 임계점으로 해석하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "후보 모델 사이에서 설명이 달라지면 예측 성능뿐 아니라 의존 구조의 변화도 릴리스 검토에 포함합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026: 프롬프트와 검증 하네스"
+      },
+      {
+        "type": "text",
+        "body_md": "프롬프트는 모델·데이터 버전, held-out 분할, 지표, 상관 클러스터, grid/bin, support 임계값을 요구합니다. 출력은 측정량·관찰·한계·금지된 인과 주장을 구조화합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "하네스는 permutation 기준선, seed, 묶음 섞기, PDP support, ALE bin 개수와 재현성을 검사합니다. SHAP/Fairlearn 미설치 환경에서 그 결과를 생성했다고 주장하면 차단합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — permutation은 held-out 지표에 대한 의존, PDP는 강제 grid 평균 반응, ALE는 관측 bin의 지역 효과 누적이며, 상관·support·반복 불확실성을 함께 보지 않으면 해석을 과장하기 쉽습니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-15-02-permutation",
+    "ml-15-02-pdp-ale"
+  ]
+}

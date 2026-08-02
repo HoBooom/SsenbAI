@@ -14,12 +14,12 @@ from pathlib import Path
 
 import numpy as np
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/responsibility-vs-density")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "responsibility-vs-density"
 
 MU = np.array([-1.0, 1.0])
 VAR = np.array([1.0, 1.0])

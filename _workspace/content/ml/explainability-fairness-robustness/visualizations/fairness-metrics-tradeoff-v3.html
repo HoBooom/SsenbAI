@@ -1,6 +1,6 @@
-<!-- TPR gap denominator anatomy: TPR = TP / actual positives; with only 8 actual positives per group the gap between groups jumps and even flips sign as the threshold moves. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>TPR gap denominator anatomy</title><style>
+<!-- DESIGN v3.1 · source-sha256=2cafab89574260924e7dd427560c2db6d16ba765ffc63ae10ed118b4ef256633 · Source note: TPR gap denominator anatomy: TPR = TP / actual positives; with only 8 actual positives per group the gap between groups jumps and even flips sign as the threshold moves. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>TPR 격차의 분모 해부</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -24,38 +24,42 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<p class="kicker">Equal opportunity, under the hood</p>
-<h1>TPR gap anatomy: the denominator is only 8 people</h1>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<p class="kicker">기회 균등(TPR), 계산 구조</p>
+<h1>TPR 격차의 분모 해부</h1>
 <div class="steps" id="tabs" role="group"></div>
 <div class="legend">
-<span><span class="sw" style="background:var(--viz-primary)"></span>group A caught (TP)</span>
-<span><span class="sw" style="background:var(--viz-orange)"></span>group B caught (TP)</span>
-<span><span class="sw" style="background:var(--viz-cream);border:1px solid var(--viz-hairline)"></span>missed (FN)</span>
+<span><span class="sw" style="background:var(--viz-primary)"></span>집단 A 잡은 수 (TP)</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>집단 B 잡은 수 (TP)</span>
+<span><span class="sw" style="background:var(--viz-cream);border:1px solid var(--viz-hairline)"></span>놓친 수 (FN)</span>
 </div>
-<div class="stage"><svg viewBox="0 0 700 170" role="img" aria-label="actual positives of both groups as squares, caught versus missed"><g id="g"></g></svg></div>
+<div class="stage"><svg viewBox="0 0 700 170" role="img" aria-label="TPR 격차의 분모 해부 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">group A TPR (TP / 8)</div><div class="v" id="ta">-</div></div>
-<div class="cell"><div class="k">group B TPR (TP / 8)</div><div class="v" id="tb">-</div></div>
-<div class="cell"><div class="k">TPR gap A - B</div><div class="v" id="gap">-</div></div>
+<div class="cell"><div class="k">집단 A TPR (TP / 8)</div><div class="v" id="ta">-</div></div>
+<div class="cell"><div class="k">집단 B TPR (TP / 8)</div><div class="v" id="tb">-</div></div>
+<div class="cell"><div class="k">TPR 격차 A - B</div><div class="v" id="gap">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["low threshold", "mid threshold", "high threshold"];(function(){
 var POS=8;
 var STEPS=[
- {label:"low threshold",a:6,b:7,
-  story:"Low threshold: A catches 6/8 (TPR 0.75), B catches 7/8 (TPR 0.88). Gap -0.13: B looks ahead."},
- {label:"mid threshold",a:5,b:4,
-  story:"Mid threshold: A 5/8 (0.62) vs B 4/8 (0.50). The gap flips sign to +0.12 - one threshold step reversed which group looks disadvantaged, because each person is worth 0.125 of TPR."},
- {label:"high threshold",a:3,b:2,
-  story:"High threshold: A 3/8 (0.38) vs B 2/8 (0.25), gap +0.13. With denominators this small, a TPR gap is noisy - report the raw counts behind the rates, not the rates alone."}];
-function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ {label:"낮은 임곗값",a:6,b:7,
+  story:"실제 양성 8명 중 잡아낸 수와 놓친 수를 함께 봅니다."},
+ {label:"중간 임곗값",a:5,b:4,
+  story:"임곗값 이동이 두 집단의 TPR 격차를 바꿉니다."},
+ {label:"높은 임곗값",a:3,b:2,
+  story:"3/8과 2/8의 작은 분모에서 차이가 불안정함을 봅니다."}];
+function tabs(labels,cb){var t=document.getElementById("tabs");labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.onclick=function(){cb(i);
  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
 tabs(STEPS.map(function(s){return s.label}),render);
 function pool(x0,caught,fill,name,tpr){
- var g='<text x="'+x0+'" y="30" font-size="12" font-weight="800" fill="var(--viz-ink)">'+name+' - actual positives: 8</text>';
+ var g='<text x="'+x0+'" y="30" font-size="12" font-weight="800" fill="var(--viz-ink)">'+name+' - 실제 양성: 8</text>';
  for(var i=0;i<POS;i++){
   var col=i%4,row=i<4?0:1,x=x0+col*44,y=44+row*44,on=i<caught;
   g+='<rect x="'+x+'" y="'+y+'" width="36" height="36" rx="3" fill="'+(on?fill:'var(--viz-cream)')+'" stroke="'+(on?'var(--viz-ink)':'var(--viz-hairline)')+'" stroke-width="1.5" style="transition:fill .25s"/>';
@@ -64,16 +68,45 @@ function pool(x0,caught,fill,name,tpr){
  return g;}
 function render(k){
  var s=STEPS[k],ta=s.a/POS,tb=s.b/POS,gap=ta-tb;
- var g=pool(30,s.a,'var(--viz-primary)','Group A',ta.toFixed(2))
-  +pool(400,s.b,'var(--viz-orange)','Group B',tb.toFixed(2));
- g+='<text x="298" y="100" font-size="12" font-weight="900" text-anchor="middle" fill="var(--viz-accent)">gap</text>'
+ var g=pool(30,s.a,'var(--viz-primary)','집단 A',ta.toFixed(2))
+  +pool(400,s.b,'var(--viz-orange)','집단 B',tb.toFixed(2));
+ g+='<text x="298" y="100" font-size="12" font-weight="900" text-anchor="middle" fill="var(--viz-accent)">격차</text>'
  +'<text x="298" y="118" font-size="14" font-weight="900" text-anchor="middle" fill="var(--viz-accent)">'+(gap>=0?'+':'')+gap.toFixed(2)+'</text>';
- document.getElementById('g').innerHTML=g;
- document.getElementById('ta').textContent=ta.toFixed(2)+' ('+s.a+'/8)';
- document.getElementById('tb').textContent=tb.toFixed(2)+' ('+s.b+'/8)';
- var ge=document.getElementById('gap');
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("ta").textContent=ta.toFixed(2)+' ('+s.a+'/8)';
+ document.getElementById("tb").textContent=tb.toFixed(2)+' ('+s.b+'/8)';
+ var ge=document.getElementById("gap");
  ge.textContent=(gap>=0?'+':'')+gap.toFixed(2);
  ge.style.color='var(--viz-accent)';
- document.getElementById('story').textContent=s.story;
+ document.getElementById("story").textContent=s.story;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="fairness-metrics-tradeoff-v3-state-1-description">원인: 낮은 임곗값 조건을 선택했습니다. 화면 변화: 실제 양성 8명 중 잡아낸 수와 놓친 수를 함께 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 낮은 임곗값 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="fairness-metrics-tradeoff-v3-state-2-description">원인: 중간 임곗값 조건을 선택했습니다. 화면 변화: 임곗값 이동이 두 집단의 TPR 격차를 바꿉니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 중간 임곗값 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="fairness-metrics-tradeoff-v3-state-3-description">원인: 높은 임곗값 조건을 선택했습니다. 화면 변화: 3/8과 2/8의 작은 분모에서 차이가 불안정함을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 높은 임곗값 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "TPR gap anatomy: the denominator is only 8 people", "states_en": ["low threshold", "mid threshold", "high threshold"], "learner_strings_en": ["'+name+' - actual positives: 8", "';\n for(var i=0;i", "';\n return g;}\nfunction render(k){\n var s=STEPS[k],ta=s.a/POS,tb=s.b/POS,gap=ta-tb;\n var g=pool(30,s.a,'var(--viz-primary)','Group A',ta.toFixed(2))\n  +pool(400,s.b,'var(--viz-orange)','Group B',tb.toFixed(2));\n g+='", "';\n }\n g+='", "(function(){\nvar POS=8;\nvar STEPS=[\n {label:\"low threshold\",a:6,b:7,\n  story:\"Low threshold: A catches 6/8 (TPR 0.75), B catches 7/8 (TPR 0.88). Gap -0.13: B looks ahead.\"},\n {label:\"mid threshold\",a:5,b:4,\n  story:\"Mid threshold: A 5/8 (0.62) vs B 4/8 (0.50). The gap flips sign to +0.12 - one threshold step reversed which group looks disadvantaged, because each person is worth 0.125 of TPR.\"},\n {label:\"high threshold\",a:3,b:2,\n  story:\"High threshold: A 3/8 (0.38) vs B 2/8 (0.25), gap +0.13. With denominators this small, a TPR gap is noisy - report the raw counts behind the rates, not the rates alone.\"}];\nfunction tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);\n t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};\n t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}\ntabs(STEPS.map(function(s){return s.label}),render);\nfunction pool(x0,caught,fill,name,tpr){\n var g='", "=0?'+':'')+gap.toFixed(2)+'", "=0?'+':'')+gap.toFixed(2);\n ge.style.color='var(--viz-accent)';\n document.getElementById('story').textContent=s.story;\n}\nrender(0);})();", "Equal opportunity, under the hood", "Group A", "Group B", "High threshold: A 3/8 (0.38) vs B 2/8 (0.25), gap +0.13. With denominators this small, a TPR gap is noisy - report the raw counts behind the rates, not the rates alone.", "Inter", "Low threshold: A catches 6/8 (TPR 0.75), B catches 7/8 (TPR 0.88). Gap -0.13: B looks ahead.", "Mid threshold: A 5/8 (0.62) vs B 4/8 (0.50). The gap flips sign to +0.12 - one threshold step reversed which group looks disadvantaged, because each person is worth 0.125 of TPR.", "Pretendard", "TP '+caught+' / 8  ->  TPR '+tpr+'", "TPR gap A - B", "TPR gap anatomy: the denominator is only 8 people", "TPR gap denominator anatomy", "actual positives of both groups as squares, caught versus missed", "gap", "group", "group A TPR (TP / 8)", "group A caught (TP)", "group B TPR (TP / 8)", "group B caught (TP)", "high threshold", "low threshold", "mid threshold", "missed (FN)", "width=device-width,initial-scale=1"], "source_sha256": "2cafab89574260924e7dd427560c2db6d16ba765ffc63ae10ed118b4ef256633"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"caught": 6, "actual_positives": 8}, "claims": [{"id": "low-threshold-a-tpr", "shown_as": "낮은 임곗값에서 집단 A의 TPR", "js": "caught/actual_positives", "ref": "Rational(caught,actual_positives)", "value": 0.75, "tol": 1e-09, "in_asset": "0.75"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "낮은 임곗값", "description_id": "fairness-metrics-tradeoff-v3-state-1-description", "description": "원인: 낮은 임곗값 조건을 선택했습니다. 화면 변화: 실제 양성 8명 중 잡아낸 수와 놓친 수를 함께 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 낮은 임곗값 조건의 영향을 확인할 수 있습니다."}, {"label": "중간 임곗값", "description_id": "fairness-metrics-tradeoff-v3-state-2-description", "description": "원인: 중간 임곗값 조건을 선택했습니다. 화면 변화: 임곗값 이동이 두 집단의 TPR 격차를 바꿉니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 중간 임곗값 조건의 영향을 확인할 수 있습니다."}, {"label": "높은 임곗값", "description_id": "fairness-metrics-tradeoff-v3-state-3-description", "description": "원인: 높은 임곗값 조건을 선택했습니다. 화면 변화: 3/8과 2/8의 작은 분모에서 차이가 불안정함을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 높은 임곗값 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"TPR 격차의 분모 해부"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

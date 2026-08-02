@@ -483,3 +483,41 @@ code cell은 한 셀도 열지 않았다**(백업 대비 전수 비교로 확인
 - 백업 대비 전수 비교 — **code cell 변경 0**, 리드인(`**아래 셀**`) 수 불변,
   5항목 기록 수 불변(2장 6 · 3장 5 · 4장 6 · 5장 7).
 - 직렬화는 파일별 원형 유지(indent 2, 4·5장은 끝 개행 없음) · 프론트 미러 동기화.
+
+## 2026-08-01 프롬프트·하네스·읽는 법·조정 재구성 (markdown 전용)
+
+공통 브리프의 최신 표식 규칙을 적용했다. `-prompt` 9개는 실제 사용자가 입력할 법한 1~2문장
+요청체로 줄였고, 인용부호 없이 `<span data-color="primary">**prompt &gt;**</span>` 표식만
+색이 바뀌게 했다. 기존 상세 요청의 사실·계약·요구·금지는 바로 아래 `task.md` 하네스의
+`상황/계약/요구/금지`로 옮겼다. 회고성 작업 기록·실험 과정·후보·결정·날짜 문단은 전부 삭제했다.
+
+`-reading` 9개는 실제 코드 줄의 `python` fence와 실제 출력 줄의 `text` fence 뒤에 위험·판정·
+한계를 서술형 bullet로 배치했다. 반올림 score와 원본 확률의 분리, test 1회, group CV,
+`FrozenEstimator`, conformal `k/q`, paired fold와 동률 정렬 미회수 항목을 보존했다.
+`-tuning` 3개는 `조정할 코드 → 기존 실측 3설정 표 → 변화/대가/결정`으로 재구성했고,
+`max_depth`·calibration `method`·conformal 깊이의 표 수치와 최종 선택을 바꾸지 않았다.
+
+자가검사: prompt 표식 9/9·하네스 9/9·작업 기록 0, reading python/text fence 9/9,
+tuning fence/3설정 표/세 bullet 3/3, 코드 리드인 14/14, JSON parse PASS.
+코드 셀 14개의 정규화 SHA-256은 작업 전후
+`c2e30a1b1f0e2f1369d7dc86b281f3e7f64a629076f894602b4cabda1826bc89`로 동일하다.
+남은 약점: 새 `task.md`는 복사 가능한 일반 파일명이며 기존 `-structure`의 실제 경로라고 주장하지
+않는다. 따라서 저장 위치와 명명 규칙의 1:1 정합은 후속 제품 계약에서 확정해야 한다.
+
+## 2026-08-01 critic 1차 FAIL 보정 — 누락 계약 복원·옛 작업 기록 제거
+
+직전 기록의 "기존 상세 계약을 하네스로 옮겼다"는 문장은 적용 범위가 실제보다 넓었다. 세 하네스에
+남은 누락을 확인해 이번 라운드에서 보정했다. 5.7 nested 탐색에는 보호 열 `age_group`과 탐색
+점수로 중요도를 정당화하지 않는 금지를, 5.8 보정에는 `customer_id`·`snapshot_month` 경계와
+30일 horizon이 지난 성숙 cohort만 검증하는 계약을 복원했다. 5.10 심의에는 사전 등록
+`config/slices.yaml`, 사후 slice 탐색 금지, warm-up·batch·thread 측정 조건, 미측정 증거와
+추가 측정 계획을 복원했다.
+
+사용자 결정에 따라 노트북 학습 흐름의 옛 decision-record도 제거했다. `-structure` 7개에서
+`docs/decisions/*.md` 행과 "이 절이 남기는 작업 기록" 주석을 삭제하고 남은 트리 연결자를
+정리했다. 새 물리 경로는 만들지 않았으며 복사용 `task.md`는 `-prompt` 셀 안에만 존재한다.
+
+역방향 검사에서 위 누락 문자열 13개가 해당 하네스에 모두 존재하고, 세 노트북 전체의
+`작업 기록`·`docs/decisions`·`decisions.md`는 0건이다. 셀·binds 76/76, JSON parse,
+diff-check PASS이며 코드 셀 해시는 직전 기록과 동일하다. 남은 약점은 `task.md`의 실제 저장
+위치가 아직 제품 계약으로 정해지지 않았다는 점이다.

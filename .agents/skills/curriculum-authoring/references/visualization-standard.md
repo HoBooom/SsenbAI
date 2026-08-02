@@ -117,9 +117,7 @@ write2d_mpl(OUT, title="…", purpose="one-sentence purpose", kicker="…", h1="
 ```json
 { "id": "{viz_id}", "title": "{Korean title}", "type": "interactive",
   "bound_section": "{section_id}", "asset": "{viz_id}.html",
-  "sandbox": { "iframe_attrs": "allow-scripts",
-    "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
-    "max_height_px": 600 } }
+  "sandbox": { "max_height_px": 600 } }
 ```
 
 5. **Eyeball it**: click every state — 0 console errors, no layout jump, MathML renders, no next-state answer leaks. Only human eyes catch these.
@@ -135,7 +133,8 @@ write2d_mpl(OUT, title="…", purpose="one-sentence purpose", kicker="…", h1="
 - [ ] Paths B·C: re-running `src/{viz_id}.py` reproduces the committed `.html` byte-identical
 - [ ] `body_md` one paragraph per state (§6), labels verbatim-match buttons
 - [ ] Numbers in body commentary match asset numbers
-- [ ] `sandbox.max_height_px` holds the measured render height (it is a FIXED height — under-declaring clips silently; measure narrow and wide widths with all states clicked)
+- [ ] No `100vh`/root `height:100%` vertical coupling; natural body height can shrink after the iframe resizes
+- [ ] `sandbox.max_height_px` is a measured fallback and safety cap; at narrow and wide widths, click every state and confirm auto-fit leaves no vertical scrollbar or meaningless bottom gap
 
 ## 9. Legacy frames → v3.1 migration
 

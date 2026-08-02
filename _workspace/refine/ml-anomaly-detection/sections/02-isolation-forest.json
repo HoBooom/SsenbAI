@@ -1,0 +1,111 @@
+{
+  "id": "isolation-forest",
+  "title": "Isolation Forest와 isolation path",
+  "body": {
+    "katex": true,
+    "citations": [
+      "sklearn-isolation-forest"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 라벨이 부족한 표 데이터에서 외곽 행을 빠르게 조사 순서로 세울 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 무작위 cut에서 짧은 경로로 고립되는 행일수록 더 비정상적입니다. score·offset·alert policy·고장 확인은 서로 다른 단계입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 정의를 세웠다면 이제 수천 행의 조사 순서를 만들어야 합니다\n\n앞 절에서 이상은 mode·시간창·조치 목적이 만든 후보라고 정했습니다. 그러나 센서 행이 사람이 볼 수 없을 만큼 많으면 후보를 모두 검토할 수 없습니다. Isolation Forest는 정답 label을 맞히는 대신, 무작위 cut에서 **얼마나 빨리 혼자 남는가**로 외곽 행을 앞세웁니다. 이 값도 고장 확률이 아니라 조사 순서를 위한 detector score입니다. 그렇다면 외곽점이 실제로 더 빨리 고립되는지 어디서부터 확인할까요? 한 tree의 cut은 우연일 수 있으므로, 다음에는 여러 tree의 경로를 어떻게 셀지 확인합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "isolation-forest-v1",
+        "caption": "2D 점을 고립시키는 무작위 cut",
+        "body_md": "같은 점 구름에서 선택한 점만 바꿔 필요한 cut을 비교합니다.\n\n**[외곽점]** — 군집 밖 점은 한 번의 cut으로 고립됩니다.\n\n**[중심점]** — 밀집한 점은 여러 cut 뒤에야 혼자 남습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### path length는 여러 tree에서 검산합니다\n\nroot 깊이를 0으로 두면 방문 node 수에서 1을 뺀 값이 edge 수입니다. 실제 sklearn score에는 작은 leaf 보정이 더 들어가므로 raw depth 평균을 공식 score로 부르지 않습니다. edge 수를 검산했으면 이 길이가 sklearn의 score와 어떤 방향으로 연결되는지 구분해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "isolation-forest-v2",
+        "caption": "tree 다섯 개의 path ledger",
+        "body_md": "train 8점·다섯 tree·seed를 고정하고 probe 열을 바꿉니다.\n\n**[중심 probe]** — 중심 0.0은 평균 path 3.0입니다.\n\n**[경계 probe]** — 0.18도 이 fixture에서는 평균 path 3.0입니다.\n\n**[외곽 probe]** — 3.0은 모든 tree에서 path 1로 가장 빨리 고립됩니다."
+      },
+      {
+        "type": "formula",
+        "katex": "s(x)=2^{-\\mathbb{E}[h(x)]/c(n)}",
+        "note": "평균 path가 짧을수록 원 논문의 이상 점수는 1에 가까워집니다. sklearn API의 반환 방향은 별도 계약으로 확인합니다.",
+        "vars": [
+          {
+            "sym": "h(x)",
+            "meaning": "한 tree의 isolation path 길이"
+          },
+          {
+            "sym": "c(n)",
+            "meaning": "subsample 크기 n의 정규화 상수"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### sklearn score 방향과 offset을 고정합니다\n\n`score_samples`는 낮을수록 더 비정상이고 `decision_function = score_samples - offset_`입니다. decision이 0 아래면 `predict=-1`입니다. 다른 도구의 방향이 다를 수 있으므로 score name·direction·offset을 artifact와 UI에 함께 기록합니다. 방향을 잠갔다면 tree를 더 늘릴 때 순위 안정성과 비용이 어디서 균형을 이루는지 물어야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "isolation-forest-v3",
+        "caption": "raw score에서 decision으로의 축 변환",
+        "body_md": "여덟 raw score와 offset은 고정하고 행만 바꿉니다.\n\n**[정상 행]** — raw에서 offset을 빼면 decision 0 위, label 1입니다.\n\n**[외곽 행]** — 더 낮은 raw는 decision 0 아래로 내려가 label -1입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 안정성 plateau와 비용을 함께 봅니다\n\n`max_samples`가 너무 작으면 정상 구조를 놓치고, tree 수가 많으면 top-k는 안정되지만 node·latency는 계속 늘어납니다. seed 반복의 rank overlap과 실제 latency가 멈춤점을 정합니다. tree 수만 늘려도 특징 대부분이 잡음이면 유효한 cut이 줄어드는데, 이 문제는 어떻게 드러날까요?"
+      },
+      {
+        "type": "visual",
+        "viz": "isolation-forest-v4",
+        "caption": "max_samples·tree 수와 rank 안정성",
+        "body_md": "같은 snapshot에서 무엇을 강조할지만 바꿉니다.\n\n**[순위 안정성]** — tree 수가 늘며 top-20 Jaccard가 plateau에 접근합니다.\n\n**[비용]** — 같은 구간에서도 latency는 계속 증가합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 무관 특징은 유효한 cut 기회를 희석합니다\n\nscale 자체보다 단위 오류·긴 tail·범주 인코딩·중복 특징을 먼저 봅니다. 고차원 잡음이 많으면 signal feature를 고를 확률이 낮아져 rank가 흔들릴 수 있습니다. 전역 cut이 여러 정상 군집을 충분히 설명하지 못한다면, 다음 절에서는 자기 이웃과 비교하는 지역 detector가 필요합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "isolation-forest-v5",
+        "caption": "무관 특징이 path를 소비하는 과정",
+        "body_md": "signal 두 개와 anomaly 행은 고정하고 잡음 특징 수를 바꿉니다.\n\n**[잡음 없음]** — cut 대부분이 signal에 쓰입니다.\n\n**[잡음 10개]** — signal 선택 비율과 top-k overlap이 낮아집니다.\n\n**[잡음 100개]** — 같은 tree budget으로는 잡음이 cut 기회를 지배합니다."
+      },
+      {
+        "type": "collapse",
+        "title": "더 살펴보기 — contamination과 설명의 한계",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "contamination은 path 학습보다 offset을 정하는 판정 가정에 가깝고 실제 fault prevalence가 아닙니다. 짧은 path를 만든 feature를 보여도 인과 원인을 증명하지는 못하므로 센서 품질·mode·정비 log를 사람이 함께 봅니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기\n\n오른쪽 실습은 3.0의 음수 decision과 -1 판정을 확인한 뒤, 같은 원리를 probe별 tree path로 검산합니다. 표의 score와 그림의 path를 함께 읽으면 원리와 라이브러리 계약을 한 번에 검산할 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리\n\n> **한 줄 정리** — Isolation Forest는 짧은 평균 path로 조사 순서를 만들며, score 방향·seed·rank 안정성·alert policy가 결과의 일부입니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-isolation-forest-situation",
+    "nb-isolation-forest-approach",
+    "nb-isolation-forest-structure",
+    "nb-isolation-forest-prompt",
+    "ml-14-02-isolation-score",
+    "nb-isolation-forest-bridge",
+    "ml-14-02-path-length",
+    "nb-isolation-forest-reading",
+    "nb-isolation-forest-pitfalls"
+  ]
+}

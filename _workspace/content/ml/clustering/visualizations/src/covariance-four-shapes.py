@@ -13,12 +13,12 @@ from pathlib import Path
 
 import numpy as np
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/covariance-four-shapes")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "covariance-four-shapes"
 
 CENTER = (0.0, 0.0)
 N_SIGMA = 2.0

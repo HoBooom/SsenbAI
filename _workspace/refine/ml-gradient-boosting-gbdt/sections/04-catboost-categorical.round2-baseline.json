@@ -1,0 +1,133 @@
+{
+  "id": "catboost-categorical",
+  "title": "CatBoost — 범주형 처리와 ordered statistics",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 요금제·지역처럼 범주형 특징이 많고 target encoding 누수를 줄여야 할 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — CatBoost의 ordered 통계는 현재 행의 정답을 보지 않고 앞선 행의 정보만 사용해 범주 신호를 만듭니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 전체 target 평균은 자기 정답을 볼 수 있습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "train 전체에서 category별 target 평균을 만든 뒤 같은 행에 붙이면 한 번만 등장한 category는 자신의 label을 그대로 특징으로 받습니다. CatBoost의 ordered statistic은 순열에서 현재 행보다 앞에 나온 같은 category만 집계해 이 자기 참조를 줄입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-04-full-vs-prefix-mean",
+        "body_md": "이 그림은 전체 category mean이 train 행 자신의 label을 포함하는 누수였음을 이해시킵니다. `payg, contract, vip` 순서·라벨·prior 0.5를 고정한 채 행을 선택하면 통계에 포함된 이전 행의 연결선이 바뀝니다. 첫 `payg` 행은 자신의 label 1을 보지 않고 prior 0.5만 받는다는 점을 관찰하세요.",
+        "caption": "자기 라벨을 본 평균 대 보지 않은 통계"
+      },
+      {
+        "type": "text",
+        "body_md": "### 현재 label은 통계를 계산한 뒤에만 반영합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "앞서 본 같은 category의 양성 수를 $P_{i,c}$, 행 수를 $N_{i,c}$, prior를 $a$라고 두면 간단한 접두사 통계는 아래와 같습니다. `payg` 라벨 순서가 `1,0,1`이고 prior가 `0.5`이면 값은 `0.500, 0.750, 0.500`입니다. 현재 $y_i$는 계산 뒤 카운터에 들어갑니다."
+      },
+      {
+        "type": "formula",
+        "katex": "CTR_i = \\dfrac{P_{i,c} + a}{N_{i,c} + 1}",
+        "vars": [
+          {
+            "sym": "P_{i,c}",
+            "meaning": "행 $i$ 앞에 나온 category $c$의 양성 수"
+          },
+          {
+            "sym": "N_{i,c}",
+            "meaning": "행 $i$ 앞에 나온 category $c$의 행 수"
+          },
+          {
+            "sym": "a",
+            "meaning": "prior(사전 확률로 완충하는 값)"
+          }
+        ],
+        "note": "현재 행 앞에 나온 같은 category의 라벨만 집계합니다.",
+        "plain": "내 앞에 나온 같은 값들의 이탈 비율에 prior를 섞습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-04-prefix-counter-receipt",
+        "body_md": "이 그림은 현재 행이 신호를 받기 전에 이전 행만 집계된다는 순서를 이해시킵니다. category·label·prior·순서를 고정한 채 next 버튼을 누르면 이전 count와 분자가 변한 뒤 다음 행 CTR이 바뀝니다. 현재 label은 CTR을 계산한 다음에만 카운터에 들어간다는 점을 관찰하세요.",
+        "caption": "positive_so_far · count_so_far · CTR 영수증"
+      },
+      {
+        "type": "text",
+        "body_md": "### ordered boosting은 gradient 쪽 자기 참조도 줄입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "ordered statistics가 범주 변환을 다룬다면 ordered boosting은 같은 행을 학습한 모델 예측으로 그 행의 gradient를 만드는 prediction shift를 줄이려는 설계입니다. 두 장치 모두 현재 행의 label을 현재 행의 신호에 바로 넣지 않는다는 동기를 공유하지만 역할은 다릅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-04-two-rails",
+        "body_md": "이 그림은 범주 변환과 gradient 생성에서 순서가 하는 역할을 분리해 이해시킵니다. 6행 순서·prefix 경계·현재 행 금지선을 고정한 채 행 순서를 바꾸면 사용 가능한 이전 행과 중간 값이 바뀝니다. 두 레일 모두 현재 행의 label을 현재 행의 특징·gradient에 바로 넣지 않는다는 점을 관찰하세요.",
+        "caption": "ordered statistics 레일과 ordered boosting 레일"
+      },
+      {
+        "type": "text",
+        "body_md": "### 범주 조합은 표현력과 희소성을 함께 키웁니다"
+      },
+      {
+        "type": "text",
+        "body_md": "`tariff×channel` 조합은 단일 특징에서 보이지 않던 상호작용을 드러낼 수 있지만 support 1~2인 칸도 만듭니다. 작은 칸의 높은 이탈률을 업무 규칙으로 승격하지 않고 validation 개선, model size, unknown rate를 함께 봅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-04-combination-grid",
+        "body_md": "이 그림은 범주 조합이 상호작용을 보이지만 희귀 칸을 만든다는 교환을 이해시킵니다. category 목록·support·rate·minimum support 선을 고정한 채 단일 특징·조합 상태를 전환하면 격자 강조와 희귀 경고가 바뀝니다. 조합으로 rate 차이가 보여도 support 1·2의 칸은 업무 규칙으로 승격시키지 않는다는 점을 관찰하세요.",
+        "caption": "범주 조합의 희소 격자"
+      },
+      {
+        "type": "text",
+        "body_md": "### category schema도 bundle의 일부입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "`1=payg`, `2=contract` mapping, 문자열 정규화, missing token, unknown 정책, `cat_features` 목록을 학습과 서빙에서 똑같이 재현해야 합니다. 이 장은 `Status`와 중복 파생인 `Age Group` 동시 투입을 보류합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-04-category-schema-line",
+        "body_md": "이 그림은 code mapping·category 타입·unknown policy가 모델 파일 밖의 artifact임을 이해시킵니다. `1=payg`, `2=contract`, age group string, 금지 `status`를 고정한 채 valid·unknown·missing 입력 상태를 전환하면 validator 판정과 라우팅이 바뀝니다. model이 있어도 mapping을 분실하면 학습 때와 다른 category를 서빙한다는 점을 관찰하세요.",
+        "caption": "UCI code → 문자 category → cat_features → validator"
+      },
+      {
+        "type": "collapse",
+        "title": "시간 순서·재현성·실행 경계",
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "ordered 학습 순열은 실제 시간 순서와 같은 뜻이 아닙니다. 시간 문제가 있으면 train·validation 경계를 먼저 시간으로 고정합니다. GPU 학습은 합산 순서 차이로 바이트 결정론이 보장되지 않을 수 있어 seed뿐 아니라 device·version·thread·data order를 기록합니다. 현재 런타임에는 CatBoost가 없어 접두사 계산과 API 계약만 실행하며 `library_executed False`를 명시합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "text",
+        "body_md": "오른쪽에서 prefix-only 통계의 업데이트 순서를 계산하고, CatBoost 실행 전 category mapping과 `cat_features` 계약을 검사합니다.\n\n> **한 줄 정리** — ordered 통계와 boosting은 자기 label이 현재 행의 특징·gradient에 스며드는 경로를 줄이며, category schema를 모델과 함께 배포해야 합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-catboost-categorical-intro",
+    "catboost-categorical-situation",
+    "catboost-categorical-approach",
+    "catboost-categorical-structure",
+    "catboost-categorical-prompt",
+    "ml-09-04-ordered-statistic",
+    "catboost-categorical-bridge",
+    "ml-09-04-category-contract",
+    "catboost-categorical-reading",
+    "catboost-categorical-pitfalls"
+  ]
+}

@@ -1,0 +1,402 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>조기 신호와 지연 성능 모니터</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="sensor-anomaly-ops-review-v6">조기 신호와 지연 성능 모니터</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="recent" aria-pressed="true" data-en="recent window">최근 기간</button><button type="button" data-state="mature" aria-pressed="false" data-en="matured window">성숙 완료</button></div>
+<div class="stage"><div class="frame on" data-state="recent"><svg role="img" aria-label="최근 window라 즉시 지표만 보이고 성능 지표는 pending인 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="sensor-anomaly-ops-review-v6-recent-figure_1">
+  <g id="sensor-anomaly-ops-review-v6-recent-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="sensor-anomaly-ops-review-v6-recent-axes_1">
+   <g id="sensor-anomaly-ops-review-v6-recent-line2d_1">
+    <path d="M 43.2 187.2
+L 878.4 187.2
+" clip-path="url(#sensor-anomaly-ops-review-v6-recent-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-line2d_2">
+    <path d="M 43.2 352.8
+L 878.4 352.8
+" clip-path="url(#sensor-anomaly-ops-review-v6-recent-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-patch_2">
+    <path d="M 90.72 228.24
+L 290.88 228.24
+Q 296.64 228.24 296.64 222.48
+L 296.64 166.32
+Q 296.64 160.56 290.88 160.56
+L 90.72 160.56
+Q 84.96 160.56 84.96 166.32
+L 84.96 222.48
+Q 84.96 228.24 90.72 228.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-recent-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-patch_3">
+    <path d="M 328.32 228.24
+L 528.48 228.24
+Q 534.24 228.24 534.24 222.48
+L 534.24 166.32
+Q 534.24 160.56 528.48 160.56
+L 328.32 160.56
+Q 322.56 160.56 322.56 166.32
+L 322.56 222.48
+Q 322.56 228.24 328.32 228.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-recent-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-patch_4">
+    <path d="M 565.92 228.24
+L 766.08 228.24
+Q 771.84 228.24 771.84 222.48
+L 771.84 166.32
+Q 771.84 160.56 766.08 160.56
+L 565.92 160.56
+Q 560.16 160.56 560.16 166.32
+L 560.16 222.48
+Q 560.16 228.24 565.92 228.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-recent-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-line2d_3">
+    <path d="M 460.8 417.6
+L 460.8 302.4
+" clip-path="url(#sensor-anomaly-ops-review-v6-recent-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.66,2.88; stroke-dashoffset: 0; stroke: var(--viz-ink); stroke-width: 1.8"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-patch_5">
+    <path d="M 90.72 393.84
+L 290.88 393.84
+Q 296.64 393.84 296.64 388.08
+L 296.64 331.92
+Q 296.64 326.16 290.88 326.16
+L 90.72 326.16
+Q 84.96 326.16 84.96 331.92
+L 84.96 388.08
+Q 84.96 393.84 90.72 393.84
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-recent-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-patch_6">
+    <path d="M 328.32 393.84
+L 528.48 393.84
+Q 534.24 393.84 534.24 388.08
+L 534.24 331.92
+Q 534.24 326.16 528.48 326.16
+L 328.32 326.16
+Q 322.56 326.16 322.56 331.92
+L 322.56 388.08
+Q 322.56 393.84 328.32 393.84
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-recent-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-patch_7">
+    <path d="M 565.92 393.84
+L 766.08 393.84
+Q 771.84 393.84 771.84 388.08
+L 771.84 331.92
+Q 771.84 326.16 766.08 326.16
+L 565.92 326.16
+Q 560.16 326.16 560.16 331.92
+L 560.16 388.08
+Q 560.16 393.84 565.92 393.84
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-recent-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">즉시 신호와 라벨 지연 성능을 나눠 봅니다</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="43.2" y="144" transform="rotate(-0 43.2 144)">immediate (라벨(라벨(label))-free)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-green)" x="43.2" y="313.2" transform="rotate(-0 43.2 313.2)">라벨(라벨(label))-delayed (30-일 horizon)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(135.043125 191.505469)">알림(알림(alert)) rate</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(174.465937 205.819922)">0.375</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(399.707813 191.505469)">큐 대기 시간</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(419.35875 205.819922)">6분</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(643.875937 191.505469)">지연 시간</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(645.674062 205.819922)">120 ms</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="291.6" transform="rotate(-0 460.8 291.6)">라벨 성숙 시점</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_8">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(115.588125 357.105469)">정밀도(정밀도(precision))@k</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(127.2075 371.419922)">미성숙(미성숙(pending))</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(372.4425 357.105469)">재현율(재현율(recall))</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(364.8075 371.419922)">미성숙(미성숙(pending))</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_10">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(643.875937 357.105469)">선행 시간</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(602.4075 371.419922)">미성숙(미성숙(pending))</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-recent-text_11">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-accent)" x="460.8" y="468" transform="rotate(-0 460.8 468)">최근 기간창은 라벨이 미성숙해 알림 성능을 아직 확정할 수 없습니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="sensor-anomaly-ops-review-v6-recent-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="mature"><svg role="img" aria-label="label이 성숙한 과거 window라 성능 지표가 확정된 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="sensor-anomaly-ops-review-v6-mature-figure_1">
+  <g id="sensor-anomaly-ops-review-v6-mature-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="sensor-anomaly-ops-review-v6-mature-axes_1">
+   <g id="sensor-anomaly-ops-review-v6-mature-line2d_1">
+    <path d="M 43.2 187.2
+L 878.4 187.2
+" clip-path="url(#sensor-anomaly-ops-review-v6-mature-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-line2d_2">
+    <path d="M 43.2 352.8
+L 878.4 352.8
+" clip-path="url(#sensor-anomaly-ops-review-v6-mature-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-patch_2">
+    <path d="M 90.72 228.24
+L 290.88 228.24
+Q 296.64 228.24 296.64 222.48
+L 296.64 166.32
+Q 296.64 160.56 290.88 160.56
+L 90.72 160.56
+Q 84.96 160.56 84.96 166.32
+L 84.96 222.48
+Q 84.96 228.24 90.72 228.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-mature-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-patch_3">
+    <path d="M 328.32 228.24
+L 528.48 228.24
+Q 534.24 228.24 534.24 222.48
+L 534.24 166.32
+Q 534.24 160.56 528.48 160.56
+L 328.32 160.56
+Q 322.56 160.56 322.56 166.32
+L 322.56 222.48
+Q 322.56 228.24 328.32 228.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-mature-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-patch_4">
+    <path d="M 565.92 228.24
+L 766.08 228.24
+Q 771.84 228.24 771.84 222.48
+L 771.84 166.32
+Q 771.84 160.56 766.08 160.56
+L 565.92 160.56
+Q 560.16 160.56 560.16 166.32
+L 560.16 222.48
+Q 560.16 228.24 565.92 228.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-mature-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-line2d_3">
+    <path d="M 460.8 417.6
+L 460.8 302.4
+" clip-path="url(#sensor-anomaly-ops-review-v6-mature-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.66,2.88; stroke-dashoffset: 0; stroke: var(--viz-ink); stroke-width: 1.8"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-patch_5">
+    <path d="M 90.72 393.84
+L 290.88 393.84
+Q 296.64 393.84 296.64 388.08
+L 296.64 331.92
+Q 296.64 326.16 290.88 326.16
+L 90.72 326.16
+Q 84.96 326.16 84.96 331.92
+L 84.96 388.08
+Q 84.96 393.84 90.72 393.84
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-mature-p1d96caeb3b)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-patch_6">
+    <path d="M 328.32 393.84
+L 528.48 393.84
+Q 534.24 393.84 534.24 388.08
+L 534.24 331.92
+Q 534.24 326.16 528.48 326.16
+L 328.32 326.16
+Q 322.56 326.16 322.56 331.92
+L 322.56 388.08
+Q 322.56 393.84 328.32 393.84
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-mature-p1d96caeb3b)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-patch_7">
+    <path d="M 565.92 393.84
+L 766.08 393.84
+Q 771.84 393.84 771.84 388.08
+L 771.84 331.92
+Q 771.84 326.16 766.08 326.16
+L 565.92 326.16
+Q 560.16 326.16 560.16 331.92
+L 560.16 388.08
+Q 560.16 393.84 565.92 393.84
+z
+" clip-path="url(#sensor-anomaly-ops-review-v6-mature-p1d96caeb3b)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">즉시 신호와 라벨 지연 성능을 나눠 봅니다</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="43.2" y="144" transform="rotate(-0 43.2 144)">immediate (라벨(라벨(label))-free)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-green)" x="43.2" y="313.2" transform="rotate(-0 43.2 313.2)">라벨(라벨(label))-delayed (30-일 horizon)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(135.043125 191.505469)">알림(알림(alert)) rate</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(174.465937 205.819922)">0.375</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(399.707813 191.505469)">큐 대기 시간</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(419.35875 205.819922)">6분</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(643.875937 191.505469)">지연 시간</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(645.674062 205.819922)">120 ms</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="291.6" transform="rotate(-0 460.8 291.6)">라벨 성숙 시점</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_8">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(115.588125 357.105469)">정밀도(정밀도(precision))@k</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(174.328125 371.419922)">0.667</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(372.4425 357.105469)">재현율(재현율(recall))</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(415.268438 371.419922)">0.80</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_10">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(643.875937 357.105469)">선행 시간</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(651.954375 371.419922)">3.2 h</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v6-mature-text_11">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="460.8" y="468" transform="rotate(-0 460.8 468)">과거 기간창은 라벨이 성숙해 성능 지표를 확정할 수 있습니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="sensor-anomaly-ops-review-v6-mature-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="recent"><strong>관찰</strong> — 최근 window라 즉시 지표만 보이고 성능 지표는 pending인 상태</p><p class="story" data-state="mature"><strong>관찰</strong> — label이 성숙한 과거 window라 성능 지표가 확정된 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"alerts": 3, "events": 8, "tp": 2, "reviewed": 3, "caught": 4, "known_faults": 5, "lead_hours": 16, "lead_cases": 5}, "claims": [{"id": "alert_rate", "shown_as": "alert_rate", "js": "alerts/events", "ref": "Rational(alerts,events)", "value": 0.375, "tol": 1e-09, "in_asset": "0.375"}, {"id": "mature_precision", "shown_as": "mature_precision", "js": "tp/reviewed", "ref": "Rational(tp,reviewed)", "value": 0.6666666666666666, "tol": 1e-12, "in_asset": "0.667"}, {"id": "mature_recall", "shown_as": "mature_recall", "js": "caught/known_faults", "ref": "Rational(caught,known_faults)", "value": 0.8, "tol": 1e-12, "in_asset": "0.80"}, {"id": "mean_lead_time", "shown_as": "mean_lead_time", "js": "lead_hours/lead_cases", "ref": "Rational(lead_hours,lead_cases)", "value": 3.2, "tol": 1e-12, "in_asset": "3.2 h"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

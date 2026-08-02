@@ -1,6 +1,6 @@
-<!-- Purpose: show that developer, reviewer and operator each need a different explanation contract (needed explanation vs forbidden interpretation). Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Explanation contract per audience</title><style>
+<!-- DESIGN v3.1 · source-sha256=f25929809dc82147cdb94f5e26a1a17173ef2ff15a78807f0c58bc13945c5d12 · Source note: Purpose: show that developer, reviewer and operator each need a different explanation contract (needed explanation vs forbidden interpretation). Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>사용자별 설명 계약</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -27,39 +27,63 @@ tr.hi td.forbid{color:var(--viz-accent);font-weight:700}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Explainability</div>
-<h1>Explanation contract per audience</h1>
-<div class="steps" id="tabs" role="group" aria-label="audience"></div>
-<div class="stage"><table aria-label="explanation contract table">
-<thead><tr><th>audience</th><th>decision they make</th><th>needed explanation</th><th>forbidden interpretation</th></tr></thead>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">설명 가능성</div>
+<h1>사용자별 설명 계약</h1>
+<div class="steps" id="tabs" role="group" aria-label="사용자별 설명 계약 인터랙티브 시각자료"></div>
+<div class="stage"><table aria-label="사용자별 설명 계약 인터랙티브 시각자료">
+<thead><tr><th>사용자</th><th>내리는 결정</th><th>필요한 설명</th><th>금지 해석</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div class="readout">
-<div class="cell"><div class="k">this audience needs</div><div class="v" id="need">-</div></div>
-<div class="cell"><div class="k">must never read it as</div><div class="v" id="forbid" style="color:var(--viz-accent)">-</div></div>
+<div class="cell"><div class="k">이 사용자에게 필요한 근거</div><div class="v" id="need">-</div></div>
+<div class="cell"><div class="k">이렇게 해석하면 안 됩니다</div><div class="v" id="forbid" style="color:var(--viz-accent)">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["Developer", "Reviewer", "Operator"];(function(){
 var ROWS=[
- ["Developer","detect leakage & instability","global ranking + local counterexamples","“this feature is the cause”"],
- ["Reviewer","judge safety, fairness, ops risk","slice errors + stability report","sign-off from one chart"],
- ["Operator","what to check or escalate","one prediction's evidence + uncertainty","a definitive personal reason"]];
+ ["개발자","누수와 불안정성 탐지","전역 순위와 국소 반례","“이 특징이 원인이다”"],
+ ["검토자","안전·공정성·운영 위험 판단","슬라이스 오류와 안정성 보고서","차트 하나만으로 승인"],
+ ["운영자","확인하거나 에스컬레이션할 항목","한 예측의 근거와 불확실성","개인에 대한 확정적 이유"]];
 var NOTES=[
- "The developer uses the same importance chart to hunt leakage and unstable features; needing global rank plus local counterexamples, but never a causal verdict.",
- "The reviewer decides about risk, so one pretty explanation is not evidence; they need slice-level errors and stability across retrains before any approval.",
- "The operator acts on single cases: the evidence behind one prediction plus its uncertainty, never a definitive reason announced to the person affected."];
-var tabs=document.getElementById('tabs');
-["Developer","Reviewer","Operator"].forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ "누수·불안정성을 찾을 전역 순위와 국소 반례를 봅니다.",
+ "집단 오류와 반복 안정성을 승인 근거로 봅니다.",
+ "한 사례의 근거와 불확실성으로 확인·에스컬레이션을 정합니다."];
+var tabs=document.getElementById("tabs");
+["개발자","검토자","운영자"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.setAttribute('aria-pressed',i===0?'true':'false');
  b.onclick=function(){render(i)};tabs.appendChild(b);});
 function render(k){
  tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
  var h='';
  ROWS.forEach(function(r,i){
   h+='<tr'+(i===k?' class="hi"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td'+(i===k?' class="forbid"':'')+'>'+r[3]+'</td></tr>';});
- document.getElementById('tb').innerHTML=h;
- document.getElementById('need').textContent=ROWS[k][2];
- document.getElementById('forbid').textContent=ROWS[k][3];
- document.getElementById('story').textContent=NOTES[k];
+ document.getElementById("tb").innerHTML=h;
+ document.getElementById("need").textContent=ROWS[k][2];
+ document.getElementById("forbid").textContent=ROWS[k][3];
+ document.getElementById("story").textContent=NOTES[k];
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="global-local-explanations-v1-state-1-description">원인: 개발자 조건을 선택했습니다. 화면 변화: 누수·불안정성을 찾을 전역 순위와 국소 반례를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 개발자 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="global-local-explanations-v1-state-2-description">원인: 검토자 조건을 선택했습니다. 화면 변화: 집단 오류와 반복 안정성을 승인 근거로 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 검토자 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="global-local-explanations-v1-state-3-description">원인: 운영자 조건을 선택했습니다. 화면 변화: 한 사례의 근거와 불확실성으로 확인·에스컬레이션을 정합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 운영자 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Explanation contract per audience", "states_en": ["Developer", "Reviewer", "Operator"], "learner_strings_en": ["'+r[0]+'", "'+r[1]+'", "'+r[2]+'", "'+r[3]+'", "';});\n document.getElementById('tb').innerHTML=h;\n document.getElementById('need').textContent=ROWS[k][2];\n document.getElementById('forbid').textContent=ROWS[k][3];\n document.getElementById('story').textContent=NOTES[k];\n}\nrender(0);})();", "(function(){\nvar ROWS=[\n [\"Developer\",\"detect leakage & instability\",\"global ranking + local counterexamples\",\"“this feature is the cause”\"],\n [\"Reviewer\",\"judge safety, fairness, ops risk\",\"slice errors + stability report\",\"sign-off from one chart\"],\n [\"Operator\",\"what to check or escalate\",\"one prediction's evidence + uncertainty\",\"a definitive personal reason\"]];\nvar NOTES=[\n \"The developer uses the same importance chart to hunt leakage and unstable features; needing global rank plus local counterexamples, but never a causal verdict.\",\n \"The reviewer decides about risk, so one pretty explanation is not evidence; they need slice-level errors and stability across retrains before any approval.\",\n \"The operator acts on single cases: the evidence behind one prediction plus its uncertainty, never a definitive reason announced to the person affected.\"];\nvar tabs=document.getElementById('tabs');\n[\"Developer\",\"Reviewer\",\"Operator\"].forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');\n b.onclick=function(){render(i)};tabs.appendChild(b);});\nfunction render(k){\n tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});\n var h='';\n ROWS.forEach(function(r,i){\n  h+='", "Developer", "Explainability", "Explanation contract per audience", "Inter", "Operator", "Pretendard", "Reviewer", "The operator acts on single cases: the evidence behind one prediction plus its uncertainty, never a definitive reason announced to the person affected.", "a definitive personal reason", "audience", "decision they make", "detect leakage & instability", "explanation contract table", "forbidden interpretation", "global ranking + local counterexamples", "group", "judge safety, fairness, ops risk", "must never read it as", "needed explanation", "one prediction's evidence + uncertainty", "sign-off from one chart", "slice errors + stability report", "this audience needs", "what to check or escalate", "width=device-width,initial-scale=1", "“this feature is the cause”"], "source_sha256": "f25929809dc82147cdb94f5e26a1a17173ef2ff15a78807f0c58bc13945c5d12"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+
+<script>(function(){
+var states=[{"label": "개발자", "description_id": "global-local-explanations-v1-state-1-description", "description": "원인: 개발자 조건을 선택했습니다. 화면 변화: 누수·불안정성을 찾을 전역 순위와 국소 반례를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 개발자 조건의 영향을 확인할 수 있습니다."}, {"label": "검토자", "description_id": "global-local-explanations-v1-state-2-description", "description": "원인: 검토자 조건을 선택했습니다. 화면 변화: 집단 오류와 반복 안정성을 승인 근거로 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 검토자 조건의 영향을 확인할 수 있습니다."}, {"label": "운영자", "description_id": "global-local-explanations-v1-state-3-description", "description": "원인: 운영자 조건을 선택했습니다. 화면 변화: 한 사례의 근거와 불확실성으로 확인·에스컬레이션을 정합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 운영자 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"사용자별 설명 계약"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

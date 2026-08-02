@@ -1,0 +1,131 @@
+{
+  "id": "dbscan-hdbscan-density",
+  "title": "DBSCAN·HDBSCAN — 밀도와 이상점",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 볼록 중심으로 설명하기 어려운 모양을 밀도로 연결하고, 어느 고밀도 집합에도 안정적으로 속하지 않는 관측을 noise로 남길 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — DBSCAN은 반경 안에 충분한 이웃이 있는 core point를 연결하고, 연결되지 않은 점은 noise로 남깁니다. 이번 절에서는 이 기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> **주경로와 심화** — 주경로는 '중심 대신 이웃의 밀도를 봅니다'부터 'DBSCAN의 메모리 경계를 확인합니다'까지의 DBSCAN(밀도·연결·eps·min_samples·metric·메모리)입니다. 'HDBSCAN은 여러 밀도 높이를 적분합니다'부터 'membership strength는 GMM posterior가 아닙니다'까지의 HDBSCAN 내부 이론(밀도 적분·min_cluster_size·membership)은 **심화**이며, '여러 밀도에서 지속되는 군집을 자동으로 고른다'는 결론 위주로 읽어도 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 중심 대신 이웃의 밀도를 봅니다\n\nK-means가 중심까지 거리를 최소화한다면 DBSCAN은 각 점 주위의 `eps` neighborhood를 봅니다. 반경 `eps` 안에 자기 자신을 포함해 `min_samples` 이상이 있으면 core point입니다. 서로 도달 가능한 core를 이어 cluster를 만들고, core 근처의 non-core는 border point로 포함할 수 있습니다.\n\n어느 cluster에도 연결되지 않은 점은 label `-1`입니다. 이는 데이터 오류나 나쁜 고객이라는 판정이 아니라 현재 scale·metric·`eps`·`min_samples` 아래에서 고밀도 집합에 속하지 않았다는 알고리즘 상태입니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\bigl|\\{\\,q : d(p,q)\\le \\varepsilon\\,\\}\\bigr| \\ge \\text{minPts}",
+        "note": "점 $p$의 반경 $\\varepsilon$ 안(자기 자신 포함) 이웃 수가 `min_samples` 이상이면 $p$는 core point입니다.",
+        "plain": "반경 안에 친구가 충분히 많으면 ‘핵심 점’",
+        "vars": [
+          {
+            "sym": "\\varepsilon",
+            "meaning": "이웃 반경 `eps`"
+          },
+          {
+            "sym": "\\text{minPts}",
+            "meaning": "core 판정 최소 이웃 수 `min_samples`"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "core-border-noise-radius",
+        "caption": "반경 원 안 이웃 수가 core를 정합니다",
+        "body_md": "이 자료는 **한 점의 반경 이웃 수가 core 여부와 연결 확장을 만드는 과정**을 이해시킵니다. 실습 1의 12개 점, `eps=0.25`, `min_samples=3`, 자기 포함 규칙을 고정합니다.\n\n**[core]·[border]·[noise]** 버튼으로 점 상태를 선택하면 neighbor index·거리·core 판정·연결 cluster가 변합니다. 이것이 변하는 요소입니다.\n\n관찰할 점은, index 10·11은 어느 core neighborhood에도 포함되지 않아 `-1`로 남는다는 것입니다. 상태를 `CORE/BORDER/NOISE` 문자와 기호로 반복합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### density-reachable 연결이 휜 모양을 따릅니다\n\ncore $p$의 eps 안에 있는 점 $q$는 $p$로부터 직접 density-reachable입니다. core 사슬로 이어지는 점들은 한 cluster가 될 수 있습니다. 그래서 초승달·고리처럼 하나의 중심에서 볼록하게 보이지 않는 모양도 국소 이웃을 따라 연결할 수 있습니다.\n\nborder point는 여러 cluster의 neighborhood에 걸칠 수 있습니다. scikit-learn 문서는 같은 데이터와 순서에서는 결정론적이지만 행 순서가 바뀌면 cluster label과 일부 non-core 배정이 달라질 수 있다고 설명합니다. 입력 snapshot·정렬·metric을 artifact에 남깁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### eps는 거리 단위의 density 손잡이입니다\n\n`eps`가 너무 작으면 대부분 noise가 되고 cluster가 조각납니다. 너무 크면 가까운 집합 사이의 낮은 밀도 간격까지 다리로 연결해 하나로 합칠 수 있습니다. `eps`는 원 단위에서 해석되므로 scaling 전 monetary GBP가 거리를 지배하면 작은 축의 밀도 구조가 사라집니다.\n\nk-distance plot의 knee는 후보를 찾는 heuristic이지 유일한 정답 증명이 아닙니다. 고정된 preprocessing·metric·minimum support에서 후보를 비교하고, 기간·표본 변화의 stability와 업무 설명을 함께 봅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "eps-fragment-vs-merge",
+        "caption": "작으면 조각나고 크면 다리로 합쳐집니다",
+        "body_md": "이 자료는 **반경이 작을 때의 fragmentation과 클 때의 merging**을 이해시킵니다. 같은 두 점 구름과 중간 bridge 점을 고정합니다.\n\n**[small]·[review]·[large]** 버튼으로 eps 상태를 바꾸면 core 수·cluster 수·noise 수·bridge 연결이 변합니다. 이것이 변하는 요소입니다.\n\n관찰할 점은, cluster 수만 최적화하면 큰 eps의 과도한 병합을 좋은 결과로 오해할 수 있다는 것입니다. 반경 값·cluster/noise count를 숫자로 제공합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### min_samples는 필요한 국소 증거량입니다\n\n`min_samples`가 커질수록 core가 되려면 더 높은 밀도가 필요합니다. 작은 값은 얇은 연결과 우연한 점 무리를 cluster로 만들 수 있고, 큰 값은 작은 진짜 집합을 noise로 보낼 수 있습니다. sample size·차원·중복·측정 노이즈를 함께 고려합니다.\n\nscikit-learn DBSCAN에서 이웃 수는 sample weight의 영향을 받을 수 있습니다. 중복 거래 line을 고객 수처럼 넣으면 특정 고객·상품 주변 density가 부풀 수 있습니다. 고객 RFM처럼 분석 단위 하나당 한 행으로 정제한 뒤 사용합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### metric과 차원이 이웃을 다시 정의합니다\n\n유클리드·맨해튼·cosine·사전 계산 거리마다 neighborhood가 다릅니다. 표준화만으로 범주형·순환형·텍스트 embedding의 의미가 자동 해결되지 않습니다. mixed data에는 Gower 같은 별도 거리 또는 목적에 맞는 representation을 검토합니다.\n\n고차원에서는 점 사이 거리가 비슷해지는 distance concentration이 생길 수 있습니다. 차원 축소를 쓰면 fit 범위·손실 정보·random seed를 기록하고, 축소 그림에서만 잘 나뉜다는 이유로 원공간 cluster를 승인하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "metric-neighborhood-shape",
+        "caption": "같은 eps 숫자도 metric이 이웃을 바꿉니다",
+        "body_md": "이 자료는 **같은 eps 숫자도 metric에 따라 다른 이웃 집합을 만든다**는 점을 이해시킵니다. 중심점 주위 유클리드 원·맨해튼 마름모와 선택된 이웃 ID를 고정 좌표로 그립니다.\n\n**[euclidean]**과 **[manhattan]** 버튼으로 metric을 선택하면 경계 모양·neighbor count·core 판정이 변합니다. 이것이 변하는 요소입니다.\n\n관찰할 점은, 알고리즘 이름보다 metric·scale 계약이 실제 density 의미를 결정한다는 것입니다. 각 경계 식과 포함된 점 ID를 텍스트로 제공합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### DBSCAN의 메모리 경계를 확인합니다\n\nscikit-learn DBSCAN은 설정에 따라 neighborhood를 bulk-compute하여 최악의 경우 $O(n^2)$ 메모리를 사용할 수 있습니다. eps가 크고 `min_samples`가 작아 평균 이웃 수가 커지면 위험합니다. fit 전에 표본 수·예상 neighbor count·메모리 budget을 점검합니다.\n\n공식 문서는 sparse radius-neighborhood graph를 chunk로 미리 계산하거나, 중복점을 압축하고 `sample_weight`를 쓰거나, OPTICS를 검토하는 방법을 설명합니다. 실제 환경에서 peak memory와 latency를 측정하며 라이브러리 이름만으로 확장성을 선언하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) HDBSCAN은 여러 밀도 높이를 적분합니다\n\nDBSCAN이 eps 한 값을 자른다면 HDBSCAN은 core distance와 pairwise distance로 mutual reachability distance를 만들고 밀도 계층을 구성합니다. 여러 높이에서 나타났다 사라지는 cluster의 지속성을 보고 선택하므로 서로 다른 density의 집합에 더 유연할 수 있습니다.\n\nscikit-learn은 HDBSCAN을 variable density·noise를 다루는 계층적 방법으로 설명합니다. `cluster_selection_method=\"eom\"`은 excess of mass로 지속적인 cluster를, `\"leaf\"`는 더 세밀하고 균질한 leaf를 선택합니다. 둘은 같은 정답의 표시 방식이 아니라 다른 선택 정책입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "density-tree-persistence",
+        "caption": "밀도 계층에서 오래 지속되는 무리를 고릅니다",
+        "body_md": "이 자료는 **HDBSCAN이 eps 하나가 아니라 밀도 계층에서 지속되는 집합을 선택함**을 이해시킵니다. 실습 2의 dense 30·sparse 30·noise 3 구조를 고정합니다.\n\n**[high-cut]·[mid-cut]·[low-cut]** 버튼으로 밀도 cut을 움직이면 세부 cluster의 출현·병합·noise 상태가 변합니다. 이것이 변하는 요소입니다.\n\n관찰할 점은, 서로 다른 퍼짐의 두 집합이 같은 고정 eps 없이 각각 선택될 수 있다는 것입니다. tree branch에 행 범위·support·선택 여부를 문자로 표시합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) min_cluster_size와 min_samples를 분리합니다\n\n`min_cluster_size`는 집합을 cluster로 인정할 최소 표본 수입니다. `min_samples`는 core distance를 계산할 이웃 수로 density 보수성을 조절하며, scikit-learn 구현에서는 점 자신을 포함합니다. `None`이면 `min_cluster_size`를 따릅니다.\n\n두 값을 동시에 바꾸면 cluster 크기와 noise 민감도 가설이 섞입니다. 한 실험 protocol에서 역할을 분리해 비교하고 support·noise rate·stability를 기록합니다. 다른 `hdbscan` 패키지와 scikit-learn은 `min_samples`의 자기 포함 정의가 다를 수 있어 구현을 명시합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) membership strength는 GMM posterior가 아닙니다\n\nHDBSCAN `probabilities_`는 배정된 cluster에 얼마나 강하게 속하는지를 persistence에 비례해 나타냅니다. noise는 0입니다. 모든 cluster에 대한 posterior 합이 1인 GMM responsibility 행렬과 다릅니다.\n\n실습 2의 clustered membership 최솟값 `0.325`는 그 점의 고객 가치나 오류 확률이 아닙니다. `-1`도 자동 삭제하지 않고 원본 행·feature quality·새로운 profile 가능성·정책 영향을 사람이 검토합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "gmm-vs-hdbscan-schema",
+        "caption": "이름은 둘 다 probability, 의미는 다릅니다",
+        "body_md": "이 자료는 **두 API의 probability라는 이름이 다른 표본 공간과 의미를 가짐**을 이해시킵니다. GMM의 합 1 벡터와 HDBSCAN의 label+strength scalar를 schema 카드로 비교합니다.\n\n**[clustered]·[boundary]·[noise]** 버튼으로 행을 선택하면 각 출력과 금지 해석이 변합니다. 이것이 변하는 요소입니다.\n\n관찰할 점은, HDBSCAN noise에는 component posterior vector가 없고 strength는 0이라는 것입니다. 수식·자료형·예시 JSON을 텍스트로 제공합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026 프롬프트와 하네스\n\nAI 도구에는 분석 단위, feature transform, metric, 행 정렬, DBSCAN `eps`·`min_samples`, HDBSCAN `min_cluster_size`·`min_samples`·selection method, memory budget, minimum support를 전달합니다. noise를 삭제하거나 가치명으로 바꾸지 말고 원인 조사 큐로 남기게 합니다.\n\n하네스는 finite input, scale artifact, neighbor count 분포, cluster·noise support, 행 순서 perturbation, peak memory, membership schema를 검사합니다. scikit-learn HDBSCAN에는 일반적인 새 행 `predict`가 없으므로 fit data label을 serving prediction처럼 노출하지 않습니다. 새 행 정책은 재학습 cadence나 별도 승인된 assigner로 정의합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — DBSCAN은 **고정 반경의 core 사슬**, HDBSCAN은 **여러 밀도 높이에서 지속되는 계층 구조**로 cluster와 noise를 찾습니다. 결과는 scale·metric·밀도 설정·행 구성에 의존하며 noise와 membership strength는 가치 판단이 아닙니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-12-04-dbscan-density",
+    "ml-12-04-hdbscan-hierarchy"
+  ]
+}

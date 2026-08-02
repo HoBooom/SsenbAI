@@ -424,3 +424,100 @@ fixture·지표가 바뀌는 것을 명시하는 기존 문장을 **한 글자�
 - 패치 스크립트를 재실행하면 첫 앵커에서 `AssertionError`로 멈춘다(교체 대상이 실제로 사라졌다는
   역방향 확인).
 - `sync-viz-assets.py` 실행 · 미러 `frontend/src/content/ml/<slug>/concept.json` 동기화.
+
+
+## 라운드 — 기록 `.md` 사실성 감사 (2·3·4·5장)
+
+`scripts/check_record_facts.py`(기록이 인용한 backtick 토큰·수치가 그 절 코드·`static_output`·
+다른 markdown에 실재하는지 대조) 결과와 본 채점 지적을 함께 처리했다. **markdown 셀만 수정했고
+code cell은 한 셀도 열지 않았다**(백업 대비 전수 비교로 확인). 원칙은 셋 — 실측으로 고치거나,
+근거를 만들 수 없으면 지우거나, 아직 없는 산출물은 "제안"임이 문면에서 분명하게.
+
+### 고친 것 (5장)
+
+- **5.10 `## 실험 과정` 4** — "순위층·확률층·결정층 3층 표를 만들고". `ml-11-07-release-gates`가
+  내는 표는 후보 / mean AP / 최악 slice / recall / contacts / p95 / 차단된 게이트이고
+  **Brier·reliability는 이 절 어느 셀에서도 계산되지 않는다.** 실제로 한 일(게이트 넷을 이름
+  붙은 조건으로 걸어 `boosting`이 세 항목에 동시에 걸린 것)로 바꾸고, 확률층은 계산하지
+  않았음을 명시했다. `scorecard.csv`의 3층은 `-structure`의 **설계**로 남는다.
+- **5.8 `## 실험 과정` 1** — "집합 교집합으로 셈". 이 절 셀은 `train_test_split` 두 번뿐이고
+  교집합 assert는 5.9에 있다. "두 번 나눠 세 역할이 서로 다른 행을 쓰게 했고, 겹침은 분할이
+  구조로 막아 이 절에서는 따로 세지 않았다"로 고쳤다.
+- **5.8 `## 실험 과정` 4** — "bin 별 (평균 예측, 실제 양성률, **support**) 표로 저장". 출력은
+  `raw bin: predicted=… observed=…` 두 값뿐이고 support는 계산도 출력도 되지 않는다. 게다가
+  같은 절 실수 표가 `bin support를 안 그림`을 **이 자리의 실수로** 지목한다. 출력한 두 값만
+  적고 support가 없다는 사실을 그대로 남겨 실수 표와 방향을 맞췄다.
+- **5.6 `## 고른 것과 그 이유`** — `new_entity → StratifiedGroupKFold`인데 이 절 코드는
+  `GroupKFold(n_splits=5)`이고 `StratifiedGroupKFold`는 네 챕터에서 이 한 줄에만 있었다.
+  splitter를 바꾸지 말라는 문서가 다른 이름을 부르고 있어 `GroupKFold`로 맞췄다.
+- **5.3 `## 상황`** — "평가도 같은 세계에서 셉니다"가 거짓. 배포값을 고르는
+  `ml-11-02-cost-curve`는 반올림 없이 훑고 사이 bridge가 "반올림을 걷어 냅니다"라고 적는다.
+  "동률 규칙은 반올림된 세계, 비용 곡선은 원본 확률 — 두 세계가 갈린 채로 남아 있다"로 고쳤다.
+  기록 끝의 "무엇이 정본인가는 여기서 답이 나오지 않는다"와도 이제 어긋나지 않는다.
+- **5.3 `## 실험 과정` 1** — "지난 정책 artifact 의 다섯 개와 다릅니다"를 뒷받침하는 근거가 절
+  어디에도 없어(직전 격자에 대한 서술 자체가 없다) 버리고, 참인 부분(훑기 **전에** 등록)만 남겼다.
+- **5.3 `-reading`** — "간격을 **100분의 1**까지 줄여 후보를 10개에서 461개로". 실측: 0.01이면
+  47개, **461개는 `0.001`에서만** 나온다(전역 최소 0.504, feasible은 0.55·183,000·99로 불변 —
+  `-reading`의 실측 인용은 전부 참이라 그대로 두고 간격 표기만 고쳤다).
+- **5.1 "만들지 않는다" 닫는 문장** — 이 절의 사유(한 절 뒤 `metric_contract.yaml`이 받을 내용을
+  지금 적으면 장 초입부터 정본이 둘이 된다)로 바꿨다. 5.2는 이미 틀을 깨고 있어 두었다.
+
+### 참으로 판정해 그대로 둔 것 (검사기 잔여 항목)
+
+- `5.10`·`gate`(5.5) — 5.10에 `ml-11-07-release-gates` 셀이 실재하고 `blocked = [gate for gate, ok …]`로
+  게이트가 실제로 후보를 떨어뜨린다.
+- `oof/*.parquet`(5.5) — "이 **장**이 만드는 것"이라 적었고, 5.10 `-structure`의
+  `artifacts/oof/{logistic,forest,boosting}.parquet`가 그것이다.
+- `selected_on`·`selected_on == "validation"`(5.10) — 5.2 계약 파일에 `selected_on: validation`
+  줄이 실재하고, 유예-회수 장부(`check_deferral_ledger.py`)가 **5.5가 미룬 게이트를 5.10 기록이
+  회수한다**고 등록한 항목이다. 회수 문면("gate 단계가 report 앞에 선다")도 5.10 구조와 맞는다.
+  지우면 장부가 깨진다.
+
+### 검증
+
+- `check_record_facts.py` 2·3·4·5장 — 남은 항목은 위에 한 줄씩 참/제안 사유를 적은 것뿐.
+  0으로 만들려고 참인 문장을 지우지 않았다.
+- `check_tuning_tables.py`(17셀 unmeasured 0) · `check_prose_citations.py`(0) ·
+  `check_deferral_ledger.py`(consistent) · `check_risk_lines.py`(all consistent) 전부 통과.
+- `validate_concept.py` 4챕터 전부 게이트 통과 · `binds_cells` 총집합 == 셀 id 집합 · 중복 0.
+- 백업 대비 전수 비교 — **code cell 변경 0**, 리드인(`**아래 셀**`) 수 불변,
+  5항목 기록 수 불변(2장 6 · 3장 5 · 4장 6 · 5장 7).
+- 직렬화는 파일별 원형 유지(indent 2, 4·5장은 끝 개행 없음) · 프론트 미러 동기화.
+
+## 2026-08-01 프롬프트·하네스·읽는 법·조정 재구성 (markdown 전용)
+
+공통 브리프의 최신 표식 규칙을 적용했다. `-prompt` 9개는 실제 사용자가 입력할 법한 1~2문장
+요청체로 줄였고, 인용부호 없이 `<span data-color="primary">**prompt &gt;**</span>` 표식만
+색이 바뀌게 했다. 기존 상세 요청의 사실·계약·요구·금지는 바로 아래 `task.md` 하네스의
+`상황/계약/요구/금지`로 옮겼다. 회고성 작업 기록·실험 과정·후보·결정·날짜 문단은 전부 삭제했다.
+
+`-reading` 9개는 실제 코드 줄의 `python` fence와 실제 출력 줄의 `text` fence 뒤에 위험·판정·
+한계를 서술형 bullet로 배치했다. 반올림 score와 원본 확률의 분리, test 1회, group CV,
+`FrozenEstimator`, conformal `k/q`, paired fold와 동률 정렬 미회수 항목을 보존했다.
+`-tuning` 3개는 `조정할 코드 → 기존 실측 3설정 표 → 변화/대가/결정`으로 재구성했고,
+`max_depth`·calibration `method`·conformal 깊이의 표 수치와 최종 선택을 바꾸지 않았다.
+
+자가검사: prompt 표식 9/9·하네스 9/9·작업 기록 0, reading python/text fence 9/9,
+tuning fence/3설정 표/세 bullet 3/3, 코드 리드인 14/14, JSON parse PASS.
+코드 셀 14개의 정규화 SHA-256은 작업 전후
+`c2e30a1b1f0e2f1369d7dc86b281f3e7f64a629076f894602b4cabda1826bc89`로 동일하다.
+남은 약점: 새 `task.md`는 복사 가능한 일반 파일명이며 기존 `-structure`의 실제 경로라고 주장하지
+않는다. 따라서 저장 위치와 명명 규칙의 1:1 정합은 후속 제품 계약에서 확정해야 한다.
+
+## 2026-08-01 critic 1차 FAIL 보정 — 누락 계약 복원·옛 작업 기록 제거
+
+직전 기록의 "기존 상세 계약을 하네스로 옮겼다"는 문장은 적용 범위가 실제보다 넓었다. 세 하네스에
+남은 누락을 확인해 이번 라운드에서 보정했다. 5.7 nested 탐색에는 보호 열 `age_group`과 탐색
+점수로 중요도를 정당화하지 않는 금지를, 5.8 보정에는 `customer_id`·`snapshot_month` 경계와
+30일 horizon이 지난 성숙 cohort만 검증하는 계약을 복원했다. 5.10 심의에는 사전 등록
+`config/slices.yaml`, 사후 slice 탐색 금지, warm-up·batch·thread 측정 조건, 미측정 증거와
+추가 측정 계획을 복원했다.
+
+사용자 결정에 따라 노트북 학습 흐름의 옛 decision-record도 제거했다. `-structure` 7개에서
+`docs/decisions/*.md` 행과 "이 절이 남기는 작업 기록" 주석을 삭제하고 남은 트리 연결자를
+정리했다. 새 물리 경로는 만들지 않았으며 복사용 `task.md`는 `-prompt` 셀 안에만 존재한다.
+
+역방향 검사에서 위 누락 문자열 13개가 해당 하네스에 모두 존재하고, 세 노트북 전체의
+`작업 기록`·`docs/decisions`·`decisions.md`는 0건이다. 셀·binds 76/76, JSON parse,
+diff-check PASS이며 코드 셀 해시는 직전 기록과 동일하다. 남은 약점은 `task.md`의 실제 저장
+위치가 아직 제품 계약으로 정해지지 않았다는 점이다.

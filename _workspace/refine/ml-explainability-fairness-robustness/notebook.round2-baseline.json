@@ -1,0 +1,761 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "nb-global-local-explanations-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n한 모델의 전역 계수와 사례별 기여를 같은 로짓 공간에서 검산하고, 인과 설명으로 넘어가지 않는 출력이 필요합니다."
+    },
+    {
+      "id": "global-local-explanations-situation",
+      "type": "markdown",
+      "source": "## 15.1 실습 — 전역 계수와 국소 기여를 분리합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 seed 3의 240행·4특징 합성 분류, 둘째 셀은 계수 3개·사례 2개인 명시적 선형 fixture입니다. |\n| **실행 경계** | 외부 다운로드 없이 고정 seed·STATIC 출력만 사용합니다. |\n\n**요청** — 한 모델의 전역 계수와 사례별 기여를 같은 로짓 공간에서 검산하고, 인과 설명으로 넘어가지 않는 출력이 필요합니다."
+    },
+    {
+      "id": "global-local-explanations-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n계수만 나열하면 사례별 방향을 놓치고, 사례 기여만 보면 모델 전체 의존을 놓칩니다. fitted pipeline의 로짓 복원과 별도 baseline fixture를 차례로 확인합니다."
+    },
+    {
+      "id": "global-local-explanations-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`synthetic rows → fitted scaler·logistic → coefficient×scaled row → logit`과 `fixed coefficient·background → case deltas`를 분리합니다."
+    },
+    {
+      "id": "global-local-explanations-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 전역 계수랑 한 사례의 local contribution을 같은 출력에서 보여줘. 합이 모델 logit과 맞는지 확인하고, 두 번째 예시에서는 같은 계수가 사례마다 반대 방향 기여를 만드는 것도 찍어줘. 인과 효과라고 쓰지는 말아줘.\n\n### 하네스 — global-local-audit\n\n```markdown\n# global-local-audit.md\n## 상황\n첫 셀은 seed 3의 240행·4특징 합성 분류, 둘째 셀은 계수 3개·사례 2개인 명시적 선형 fixture입니다.\n## 계약\n고정 seed·pipeline·background를 사용하고 로짓 척도에서 합을 검산합니다.\n## 요구\n전역 절댓값 계수, 국소 기여, 절편, 합 로짓, 사례별 total을 출력합니다.\n## 금지\n기여를 원인·개인 가치·권리 결정의 정당화로 부르지 않습니다.\n```\n\n**아래 셀** — fitted scaler와 logistic에서 한 행의 국소 기여를 복원합니다."
+    },
+    {
+      "id": "ml-15-01-global-local-linear",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "선형 model의 global coefficient와 local 기여를 복원합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=240, n_features=4, n_informative=3,\n    n_redundant=0, random_state=3\n)\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)\nscaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\nprint(\"global abs coef:\", [round(float(value), 3) for value in np.abs(model.coef_[0])])\nprint(\"local contributions:\", [round(float(value), 3) for value in contribution])\nprint(\"intercept:\", f\"{model.intercept_[0]:.3f}\")\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=240, n_features=4, n_informative=3,\n    n_redundant=0, random_state=3\n)\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "scaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"global abs coef:\", [round(float(value), 3) for value in np.abs(model.coef_[0])])\nprint(\"local contributions:\", [round(float(value), 3) for value in contribution])\nprint(\"intercept:\", f\"{model.intercept_[0]:.3f}\")\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=240, n_features=4, n_informative=3,\n    n_redundant=0, random_state=3\n)\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)",
+                  "scaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()",
+                  "print(\"global abs coef:\", [round(float(value), 3) for value in np.abs(model.coef_[0])])\nprint(\"local contributions:\", [round(float(value), 3) for value in contribution])\nprint(\"intercept:\", f\"{model.intercept_[0]:.3f}\")\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")"
+                ]
+              },
+              "static_output": "global abs coef: [0.672, 0.225, 0.187, 2.2]\nlocal contributions: [-0.273, 0.158, -0.036, 2.038]\nintercept: -0.035\nsum logit: 1.852\nmodel logit: 1.852",
+              "reveal_on_complete": true,
+              "hints": [
+                "fitted scaler·model에서 표준화 값과 coefficient를 곱해 local 기여를 만들고 intercept와 더해 logit을 복원합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "global-local-explanations-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n같은 모델 API에서 벗어나 계수·background·사례를 완전히 고정한 두 행 fixture로 바꿉니다. 계수는 그대로 두고 사례 값만 바뀔 때 방향이 뒤집히는지 확인합니다.\n\n**아래 셀** — 같은 전역 계수가 두 사례에서 다른 국소 기여를 만드는지 확인합니다."
+    },
+    {
+      "id": "ml-15-01-local-cases",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "같은 global coefficient가 사례마다 다른 기여를 만드는지 확인합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\ncoefficient = np.array([0.8, -0.5, 0.3])\ncases = np.array([\n    [2.0, 0.0, 1.0],\n    [-1.0, 2.0, 1.0],\n])\nbackground = np.array([0.5, 0.5, 0.5])\ncontributions = (cases - background) * coefficient\nfor index, row in enumerate(contributions):\n    print(\n        f\"case={index} \"\n        f\"contributions={[round(float(value), 2) for value in row]} \"\n        f\"total={row.sum():.2f}\"\n    )\nprint(\"global abs:\", np.abs(coefficient).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "coefficient = np.array([0.8, -0.5, 0.3])\ncases = np.array([\n    [2.0, 0.0, 1.0],\n    [-1.0, 2.0, 1.0],\n])\nbackground = np.array([0.5, 0.5, 0.5])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "contributions = (cases - background) * coefficient\nfor index, row in enumerate(contributions):\n    print(\n        f\"case={index} \"\n        f\"contributions={[round(float(value), 2) for value in row]} \"\n        f\"total={row.sum():.2f}\"\n    )"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"global abs:\", np.abs(coefficient).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "coefficient = np.array([0.8, -0.5, 0.3])\ncases = np.array([\n    [2.0, 0.0, 1.0],\n    [-1.0, 2.0, 1.0],\n])\nbackground = np.array([0.5, 0.5, 0.5])",
+                  "contributions = (cases - background) * coefficient\nfor index, row in enumerate(contributions):\n    print(\n        f\"case={index} \"\n        f\"contributions={[round(float(value), 2) for value in row]} \"\n        f\"total={row.sum():.2f}\"\n    )",
+                  "print(\"global abs:\", np.abs(coefficient).tolist())"
+                ]
+              },
+              "static_output": "case=0 contributions=[1.2, 0.25, 0.15] total=1.60\ncase=1 contributions=[-1.2, -0.75, 0.15] total=-1.80\nglobal abs: [0.8, 0.5, 0.3]",
+              "reveal_on_complete": true,
+              "hints": [
+                "같은 baseline과 coefficient로 사례별 기여를 계산해 global 크기와 대조합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "global-local-explanations-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\nsum logit: 1.852\nmodel logit: 1.852\ncase=0 ... total=1.60\ncase=1 ... total=-1.80\n```\n\n- **판정** — 로짓 합은 정확히 일치하고 같은 계수의 사례별 total은 반대입니다. 이는 모델 산술의 일관성을 증명할 뿐 인과나 결정 정당성을 증명하지 않습니다."
+    },
+    {
+      "id": "global-local-explanations-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 척도 혼합 | `pipeline.predict_proba(...)와 logit 기여를 바로 더함` | 합이 맞지 않는데도 설명처럼 보입니다 |\n| baseline 누락 | `cases * coefficient` | 무엇과 비교한 기여인지 사라집니다 |"
+    },
+    {
+      "id": "nb-permutation-pdp-ale-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n반복 permutation의 평균·변동과, 강제 grid PDP·bin-local ALE의 차이를 같은 절에서 검산합니다."
+    },
+    {
+      "id": "permutation-pdp-ale-situation",
+      "type": "markdown",
+      "source": "## 15.2 실습 — Permutation·PDP·ALE 조작을 구분합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 360행·5특징 분류 held-out, 둘째 셀은 상관된 300행·2특징 회귀 fixture입니다. |\n| **실행 경계** | 외부 다운로드 없이 고정 seed·STATIC 출력만 사용합니다. |\n\n**요청** — 반복 permutation의 평균·변동과, 강제 grid PDP·bin-local ALE의 차이를 같은 절에서 검산합니다."
+    },
+    {
+      "id": "permutation-pdp-ale-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n한 번의 shuffle과 한 곡선만 보면 변동·support를 숨깁니다. held-out 반복 분포를 먼저 고정하고 상관 회귀 fixture로 조작 방식을 비교합니다."
+    },
+    {
+      "id": "permutation-pdp-ale-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`held-out split → repeated permutation → mean/std` 뒤 `correlated rows → PDP grid → ALE quantile bins → centering`으로 이어집니다."
+    },
+    {
+      "id": "permutation-pdp-ale-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> held-out permutation importance를 반복해서 평균이랑 표준편차까지 보여줘. 이어서 상관된 두 특징에서 PDP는 모든 행을 grid로 바꾸고 ALE는 bin 행만 경계로 바꾸는 차이가 코드에 드러나게 해줘. 둘 다 인과 효과라고 말하지 마.\n\n### 하네스 — inspection-operators\n\n```markdown\n# inspection-operators.md\n## 상황\n첫 셀은 360행·5특징 분류 held-out, 둘째 셀은 상관된 300행·2특징 회귀 fixture입니다.\n## 계약\n분류와 회귀 fixture의 seed·split·thread·grid·bin edge를 고정합니다.\n## 요구\n기준 점수, importance mean/std, PDP 값, ALE edge·effect·centered 값을 출력합니다.\n## 금지\n작은 음수를 해로운 특징으로 단정하거나 PDP·ALE를 같은 estimand로 부르지 않습니다.\n```\n\n**아래 셀** — held-out 열을 8회 섞어 성능 감소의 평균과 변동을 계산합니다."
+    },
+    {
+      "id": "ml-15-02-permutation",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "held-out permutation importance와 반복 변동을 계산합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=360, n_features=5, n_informative=3,\n    n_redundant=0, shuffle=False, random_state=8\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)\nmodel = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nprint(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [\n    round(float(value), 3) for value in result.importances_mean\n])\nprint(\"importance std:\", [\n    round(float(value), 3) for value in result.importances_std\n])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=360, n_features=5, n_informative=3,\n    n_redundant=0, shuffle=False, random_state=8\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [\n    round(float(value), 3) for value in result.importances_mean\n])\nprint(\"importance std:\", [\n    round(float(value), 3) for value in result.importances_std\n])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=360, n_features=5, n_informative=3,\n    n_redundant=0, shuffle=False, random_state=8\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)",
+                  "model = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
+                  "print(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [\n    round(float(value), 3) for value in result.importances_mean\n])\nprint(\"importance std:\", [\n    round(float(value), 3) for value in result.importances_std\n])"
+                ]
+              },
+              "static_output": "baseline: 0.770\nimportance mean: [0.086, 0.136, 0.168, -0.004, 0.002]\nimportance std: [0.037, 0.021, 0.033, 0.006, 0.009]",
+              "reveal_on_complete": true,
+              "hints": [
+                "train과 held-out을 나눈 뒤 permutation_importance로 accuracy drop의 평균과 표준편차를 봅니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "permutation-pdp-ale-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n분류 held-out에서 상관된 회귀 fixture로 데이터를 바꿉니다. 이제 중요도 순위가 아니라 PDP의 강제 조합과 ALE의 관측 구간 조작을 비교합니다.\n\n**아래 셀** — 같은 상관 fixture에서 PDP와 교육용 ALE를 계산합니다."
+    },
+    {
+      "id": "ml-15-02-pdp-ale",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "상관 fixture에서 PDP와 교육용 ALE를 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.ensemble import RandomForestRegressor\n\nrng = np.random.default_rng(2)\nx1 = rng.normal(size=300)\nx2 = x1 * 0.9 + rng.normal(scale=0.25, size=300)\nX = np.column_stack([x1, x2])\ny = 2 * x1 + x2**2\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)\ngrid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\nale = ale - np.average(ale, weights=counts)\nprint(\"pdp:\", [round(float(value), 3) for value in pd_values])\nprint(\"ale edges:\", [round(float(value), 3) for value in edges])\nprint(\"ale effects:\", [round(float(value), 3) for value in effects])\nprint(\"ale centered:\", [round(float(value), 3) for value in ale])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "rng = np.random.default_rng(2)\nx1 = rng.normal(size=300)\nx2 = x1 * 0.9 + rng.normal(scale=0.25, size=300)\nX = np.column_stack([x1, x2])\ny = 2 * x1 + x2**2\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "grid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\nale = ale - np.average(ale, weights=counts)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"pdp:\", [round(float(value), 3) for value in pd_values])\nprint(\"ale edges:\", [round(float(value), 3) for value in edges])\nprint(\"ale effects:\", [round(float(value), 3) for value in effects])\nprint(\"ale centered:\", [round(float(value), 3) for value in ale])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "rng = np.random.default_rng(2)\nx1 = rng.normal(size=300)\nx2 = x1 * 0.9 + rng.normal(scale=0.25, size=300)\nX = np.column_stack([x1, x2])\ny = 2 * x1 + x2**2\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)",
+                  "grid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\nale = ale - np.average(ale, weights=counts)",
+                  "print(\"pdp:\", [round(float(value), 3) for value in pd_values])\nprint(\"ale edges:\", [round(float(value), 3) for value in edges])\nprint(\"ale effects:\", [round(float(value), 3) for value in effects])\nprint(\"ale centered:\", [round(float(value), 3) for value in ale])"
+                ]
+              },
+              "static_output": "pdp: [-0.878, 0.23, 2.909]\nale edges: [-2.686, -0.538, 0.412, 2.846]\nale effects: [0.222, 1.828, 3.675]\nale centered: [-2.444, -0.616, 3.06]",
+              "reveal_on_complete": true,
+              "hints": [
+                "모든 행의 x1을 grid로 강제하는 PDP와, 관측 bin 안에서만 low/high를 바꾸는 ALE를 나눠 계산합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "permutation-pdp-ale-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\nchanged[:, 0] = grid_value\neffects.append((model.predict(high) - model.predict(low)).mean())\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\nbaseline: 0.770\nimportance mean: [0.086, 0.136, 0.168, -0.004, 0.002]\npdp: [-0.878, 0.23, 2.909]\nale centered: [-2.444, -0.616, 3.06]\n```\n\n- **판정** — Permutation은 held-out 의존과 반복 변동을, PDP·ALE는 서로 다른 데이터 조작의 반응을 보여 줍니다. 값의 단위가 같아도 같은 질문의 답은 아닙니다."
+    },
+    {
+      "id": "permutation-pdp-ale-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 한 번만 섞기 | `n_repeats=1` | 우연한 순위와 음수를 확정합니다 |\n| PDP를 관측 변화로 오해 | `changed[:, 0] = grid_value` | support 밖 합성 행을 실제 사례처럼 읽습니다 |"
+    },
+    {
+      "id": "nb-shap-correlated-features-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\nSHAP 패키지 실행이 아니라 baseline·상관 masking 원리를 명시적으로 시뮬레이션합니다."
+    },
+    {
+      "id": "shap-correlated-features-situation",
+      "type": "markdown",
+      "source": "## 15.3 실습 — SHAP 원리와 미설치 경계를 분리합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 계수 3개·background 2개인 NumPy fixture, 둘째 셀은 상관된 500행·3특징 분류 fixture입니다. |\n| **실행 경계** | 외부 다운로드 없이 고정 seed·STATIC 출력만 사용합니다. |\n\n**요청** — SHAP 패키지 실행이 아니라 baseline·상관 masking 원리를 명시적으로 시뮬레이션합니다."
+    },
+    {
+      "id": "shap-correlated-features-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\nSHAP이 없는 환경에서 결과를 가장하지 않습니다. 선형 기여 합과 단독·묶음 permutation을 각각 계산해 background와 상관 대체를 관찰합니다."
+    },
+    {
+      "id": "shap-correlated-features-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`coefficient·x·backgrounds → additive deltas`와 `correlated pair → logistic → individual/joint permutation`을 분리합니다."
+    },
+    {
+      "id": "shap-correlated-features-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 지금 환경에 SHAP이 없으니까 실행한 척하지 말아줘. 대신 background 두 개에서 선형 기여가 어떻게 바뀌는지 계산하고, 상관된 A·B는 따로 섞을 때랑 같이 섞을 때 성능 감소가 어떻게 다른지도 보여줘.\n\n### 하네스 — attribution-boundary\n\n```markdown\n# attribution-boundary.md\n## 상황\n첫 셀은 계수 3개·background 2개인 NumPy fixture, 둘째 셀은 상관된 500행·3특징 분류 fixture입니다.\n## 계약\nSHAP 미설치와 explicit simulation을 출력 해석에 명시하고 seed·background를 고정합니다.\n## 요구\nbackground별 기여·delta, prediction, 단독 importance, 묶음 drop을 출력합니다.\n## 금지\n시뮬레이션을 SHAP value·인과 원인·공정성 승인으로 부르지 않습니다.\n```\n\n**아래 셀** — 두 background에서 선형 기여와 합을 계산합니다."
+    },
+    {
+      "id": "ml-15-03-background-contribution",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "background에 따른 선형 기여 변화를 계산합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\n# Explicit linear contribution simulation; SHAP did not run.\ncoefficient = np.array([1.2, -0.7, 0.4])\nx = np.array([2.0, 1.0, 3.0])\nbackgrounds = [\n    np.array([0.0, 0.0, 0.0]),\n    np.array([1.0, 1.0, 1.0]),\n]\nfor index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(\n        f\"background={index} \"\n        f\"contributions={[round(float(value), 2) for value in contribution]} \"\n        f\"delta={contribution.sum():.2f}\"\n    )\nprint(\"prediction:\", f\"{coefficient @ x:.2f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "# Explicit linear contribution simulation; SHAP did not run.\ncoefficient = np.array([1.2, -0.7, 0.4])\nx = np.array([2.0, 1.0, 3.0])\nbackgrounds = [\n    np.array([0.0, 0.0, 0.0]),\n    np.array([1.0, 1.0, 1.0]),\n]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "for index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(\n        f\"background={index} \"\n        f\"contributions={[round(float(value), 2) for value in contribution]} \"\n        f\"delta={contribution.sum():.2f}\"\n    )"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"prediction:\", f\"{coefficient @ x:.2f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "# Explicit linear contribution simulation; SHAP did not run.\ncoefficient = np.array([1.2, -0.7, 0.4])\nx = np.array([2.0, 1.0, 3.0])\nbackgrounds = [\n    np.array([0.0, 0.0, 0.0]),\n    np.array([1.0, 1.0, 1.0]),\n]",
+                  "for index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(\n        f\"background={index} \"\n        f\"contributions={[round(float(value), 2) for value in contribution]} \"\n        f\"delta={contribution.sum():.2f}\"\n    )",
+                  "print(\"prediction:\", f\"{coefficient @ x:.2f}\")"
+                ]
+              },
+              "static_output": "background=0 contributions=[2.4, -0.7, 1.2] delta=2.90\nbackground=1 contributions=[1.2, -0.0, 0.8] delta=2.00\nprediction: 2.90",
+              "reveal_on_complete": true,
+              "hints": [
+                "background를 바꿔 가며 coefficient×(x−background)로 기여를 계산하고 예측은 그대로임을 확인합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "shap-correlated-features-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n계수 3개 산술 fixture에서 상관된 500행 분류 fixture로 바꿉니다. 이제 background가 아니라 단독 masking이 상관 대체를 얼마나 숨기는지 확인합니다.\n\n**아래 셀** — 상관 특징을 단독·묶음으로 섞어 성능 감소를 비교합니다."
+    },
+    {
+      "id": "ml-15-03-correlated-masking",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "상관 특징의 단독·묶음 permutation masking을 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\n\nrng = np.random.default_rng(4)\nx1 = rng.normal(size=500)\nx2 = x1 + rng.normal(scale=0.05, size=500)\nnoise = rng.normal(size=500)\ny = (x1 + rng.normal(scale=0.5, size=500) > 0).astype(int)\nX = np.column_stack([x1, x2, noise])\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)\nmodel = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))\nprint(\"baseline:\", f\"{baseline:.3f}\")\nprint(\"individual:\", [\n    round(float(value), 3) for value in individual.importances_mean\n])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")\nprint(\"coefficients:\", [round(float(value), 3) for value in model.coef_[0]])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "rng = np.random.default_rng(4)\nx1 = rng.normal(size=500)\nx2 = x1 + rng.normal(scale=0.05, size=500)\nnoise = rng.normal(size=500)\ny = (x1 + rng.normal(scale=0.5, size=500) > 0).astype(int)\nX = np.column_stack([x1, x2, noise])\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"baseline:\", f\"{baseline:.3f}\")\nprint(\"individual:\", [\n    round(float(value), 3) for value in individual.importances_mean\n])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")\nprint(\"coefficients:\", [round(float(value), 3) for value in model.coef_[0]])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "rng = np.random.default_rng(4)\nx1 = rng.normal(size=500)\nx2 = x1 + rng.normal(scale=0.05, size=500)\nnoise = rng.normal(size=500)\ny = (x1 + rng.normal(scale=0.5, size=500) > 0).astype(int)\nX = np.column_stack([x1, x2, noise])\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)",
+                  "model = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))",
+                  "print(\"baseline:\", f\"{baseline:.3f}\")\nprint(\"individual:\", [\n    round(float(value), 3) for value in individual.importances_mean\n])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")\nprint(\"coefficients:\", [round(float(value), 3) for value in model.coef_[0]])"
+                ]
+              },
+              "static_output": "baseline: 0.850\nindividual: [0.136, 0.14, -0.008]\njoint correlated drop: 0.348\ncoefficients: [1.419, 1.411, -0.1]",
+              "reveal_on_complete": true,
+              "hints": [
+                "상관 쌍을 함께 섞는 joint permutation과 단독 permutation의 drop을 비교합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "shap-correlated-features-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\ncontribution = coefficient * (x - background)\nchanged[:, [0, 1]] = changed[permutation][:, [0, 1]]\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\nbackground=0 ... delta=2.90\nbackground=1 ... delta=2.00\nindividual: [0.136, 0.14, -0.008]\njoint correlated drop: 0.348\n```\n\n- **판정** — 예측이 같아도 background delta는 달라지고, 상관 pair의 묶음 감소는 단독 감소보다 큽니다. 모두 원리 시뮬레이션이며 SHAP 실행 증거가 아닙니다."
+    },
+    {
+      "id": "shap-correlated-features-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 실행 가장 | `shap.Explainer(...)  # 미설치인데 결과라고 기록` | 재현할 package·object가 없습니다 |\n| 상관 열 단독 해석 | `permutation_importance(...)` | 대체 신호 때문에 각 중요도를 과소평가합니다 |"
+    },
+    {
+      "id": "nb-sensitive-attributes-slice-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n집단별 confusion count·TPR·FPR과 같은 80%의 Wilson interval 폭을 계산합니다."
+    },
+    {
+      "id": "sensitive-attributes-slice-situation",
+      "type": "markdown",
+      "source": "## 15.4 실습 — 집단 오류와 support를 함께 봅니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 A 8행·B 6행의 명시적 label/prediction, 둘째 셀은 8/10·800/1000 성공 count입니다. |\n| **실행 경계** | 외부 다운로드 없이 고정 seed·STATIC 출력만 사용합니다. |\n\n**요청** — 집단별 confusion count·TPR·FPR과 같은 80%의 Wilson interval 폭을 계산합니다."
+    },
+    {
+      "id": "sensitive-attributes-slice-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n비율만 비교하면 작은 분모를 숨깁니다. count를 먼저 고정하고 같은 point rate에서 support가 구간 폭을 어떻게 바꾸는지 확인합니다."
+    },
+    {
+      "id": "sensitive-attributes-slice-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`group mask → confusion count → TPR/FPR` 뒤 `success/total → Wilson center·half → interval width`로 이어집니다."
+    },
+    {
+      "id": "sensitive-attributes-slice-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> A·B 집단별 TP, FP, FN, TN이랑 TPR·FPR을 count부터 보여줘. 이어서 8/10과 800/1000이 둘 다 80%여도 Wilson 구간 폭이 얼마나 다른지 계산해줘. 작은 표본 gap을 확정 결론처럼 쓰지는 마.\n\n### 하네스 — slice-support-audit\n\n```markdown\n# slice-support-audit.md\n## 상황\n첫 셀은 A 8행·B 6행의 명시적 label/prediction, 둘째 셀은 8/10·800/1000 성공 count입니다.\n## 계약\n집단 배열·label order·Wilson z를 고정하고 count와 rate를 함께 출력합니다.\n## 요구\n집단별 n·네 count·TPR·FPR과 두 interval·width를 출력합니다.\n## 금지\n분모 0을 0으로 채우거나 작은 집단 차이를 고정 특성으로 일반화하지 않습니다.\n```\n\n**아래 셀** — 집단별 confusion count와 TPR·FPR을 계산합니다."
+    },
+    {
+      "id": "ml-15-04-group-errors",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "group별 confusion count와 TPR·FPR을 계산합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\nsensitive_group = np.array([\"A\"] * 8 + [\"B\"] * 6)\ny_true = np.array([1, 1, 1, 0, 0, 0, 0, 0,\n                   1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 0, 1, 0, 0, 0, 0,\n                   1, 0, 1, 0, 0, 0])\nfor group in (\"A\", \"B\"):\n    mask = sensitive_group == group\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    print(\n        f\"group={group} n={mask.sum()} tp={tp} fp={fp} fn={fn} tn={tn} \"\n        f\"tpr={tp / (tp + fn):.3f} fpr={fp / (fp + tn):.3f}\"\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "sensitive_group = np.array([\"A\"] * 8 + [\"B\"] * 6)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "y_true = np.array([1, 1, 1, 0, 0, 0, 0, 0,\n                   1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 0, 1, 0, 0, 0, 0,\n                   1, 0, 1, 0, 0, 0])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for group in (\"A\", \"B\"):\n    mask = sensitive_group == group\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    print(\n        f\"group={group} n={mask.sum()} tp={tp} fp={fp} fn={fn} tn={tn} \"\n        f\"tpr={tp / (tp + fn):.3f} fpr={fp / (fp + tn):.3f}\"\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "sensitive_group = np.array([\"A\"] * 8 + [\"B\"] * 6)",
+                  "y_true = np.array([1, 1, 1, 0, 0, 0, 0, 0,\n                   1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 0, 1, 0, 0, 0, 0,\n                   1, 0, 1, 0, 0, 0])",
+                  "for group in (\"A\", \"B\"):\n    mask = sensitive_group == group\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    print(\n        f\"group={group} n={mask.sum()} tp={tp} fp={fp} fn={fn} tn={tn} \"\n        f\"tpr={tp / (tp + fn):.3f} fpr={fp / (fp + tn):.3f}\"\n    )"
+                ]
+              },
+              "static_output": "group=A n=8 tp=2 fp=1 fn=1 tn=4 tpr=0.667 fpr=0.200\ngroup=B n=6 tp=1 fp=1 fn=1 tn=3 tpr=0.500 fpr=0.250",
+              "reveal_on_complete": true,
+              "hints": [
+                "confusion_matrix를 group mask별로 구하고 TP/(TP+FN)·FP/(FP+TN)을 분모까지 함께 봅니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sensitive-attributes-slice-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n집단 예측 14행에서 성공 count 두 쌍으로 데이터를 바꿉니다. 같은 비율이라도 support에 따라 근거 정밀도가 달라지는지 확인합니다.\n\n**아래 셀** — 같은 80%의 Wilson interval을 support별로 비교합니다."
+    },
+    {
+      "id": "ml-15-04-support-interval",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "같은 80% rate의 Wilson interval을 비교합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\ndef wilson_interval(success, total, z=1.96):\n    proportion = success / total\n    denominator = 1 + z**2 / total\n    center = (proportion + z**2 / (2 * total)) / denominator\n    half = z * np.sqrt(\n        proportion * (1 - proportion) / total\n        + z**2 / (4 * total**2)\n    ) / denominator\n    return center - half, center + half\n\nfor name, success, total in ((\"small\", 8, 10), (\"large\", 800, 1000)):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "def wilson_interval(success, total, z=1.96):\n    proportion = success / total\n    denominator = 1 + z**2 / total"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    center = (proportion + z**2 / (2 * total)) / denominator\n    half = z * np.sqrt(\n        proportion * (1 - proportion) / total\n        + z**2 / (4 * total**2)\n    ) / denominator\n    return center - half, center + half"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for name, success, total in ((\"small\", 8, 10), (\"large\", 800, 1000)):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "def wilson_interval(success, total, z=1.96):\n    proportion = success / total\n    denominator = 1 + z**2 / total",
+                  "    center = (proportion + z**2 / (2 * total)) / denominator\n    half = z * np.sqrt(\n        proportion * (1 - proportion) / total\n        + z**2 / (4 * total**2)\n    ) / denominator\n    return center - half, center + half",
+                  "for name, success, total in ((\"small\", 8, 10), (\"large\", 800, 1000)):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )"
+                ]
+              },
+              "static_output": "small rate=0.800 interval=(0.490,0.943) width=0.453\nlarge rate=0.800 interval=(0.774,0.824) width=0.050",
+              "reveal_on_complete": true,
+              "hints": [
+                "같은 0.8 비율이라도 표본 수에 따라 Wilson interval 폭이 달라지는지 확인합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sensitive-attributes-slice-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\nmask = sensitive_group == group\nproportion = success / total\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\ngroup=A n=8 ... tpr=0.667 fpr=0.200\ngroup=B n=6 ... tpr=0.500 fpr=0.250\nsmall ... width=0.453\nlarge ... width=0.050\n```\n\n- **판정** — A·B rate 차이는 보이지만 실제 양성 support가 3·2로 작습니다. 같은 0.8도 n=10과 1000의 구간 폭이 크게 달라 point estimate만으로 결론낼 수 없습니다."
+    },
+    {
+      "id": "sensitive-attributes-slice-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 분모 누락 | `print(tpr)` | 작은 집단의 한 건 차이를 숨깁니다 |\n| 측정 불가를 0으로 대체 | `tpr = 0 if positives == 0 else ...` | 데이터 부재를 성능 0으로 바꿉니다 |"
+    },
+    {
+      "id": "nb-fairness-metrics-tradeoff-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\nDP·TPR·FPR gap과 공통·집단별 임곗값의 여러 지표 변화를 계산합니다."
+    },
+    {
+      "id": "fairness-metrics-tradeoff-situation",
+      "type": "markdown",
+      "source": "## 15.5 실습 — 공정성 지표와 임곗값 상충을 계산합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 A·B 각 8행, 둘째 셀은 A·B 각 6행의 명시적 score·label fixture입니다. |\n| **실행 경계** | 외부 다운로드 없이 고정 seed·STATIC 출력만 사용합니다. |\n\n**요청** — DP·TPR·FPR gap과 공통·집단별 임곗값의 여러 지표 변화를 계산합니다."
+    },
+    {
+      "id": "fairness-metrics-tradeoff-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n한 metric gap만 최소화하면 다른 오류를 숨깁니다. 같은 fixture에서 선택률·TPR·FPR을 나란히 계산하고 정책 두 개를 비교합니다."
+    },
+    {
+      "id": "fairness-metrics-tradeoff-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`group confusion → three rates → A-B gaps` 뒤 `fixed probabilities → common/group thresholds → policy rows`로 이어집니다."
+    },
+    {
+      "id": "fairness-metrics-tradeoff-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 선택률이 같은데 TPR·FPR은 다른 반례를 count로 보여줘. 이어서 공통 threshold랑 A·B별 threshold를 적용했을 때 선택률, TPR, FPR이 같이 어떻게 움직이는지도 찍어줘. Fairlearn 결과인 척하거나 한 정책을 자동 승인하지 마.\n\n### 하네스 — fairness-policy-review\n\n```markdown\n# fairness-policy-review.md\n## 상황\n첫 셀은 A·B 각 8행, 둘째 셀은 A·B 각 6행의 명시적 score·label fixture입니다.\n## 계약\nFairlearn 미설치와 explicit simulation을 명시하고 label order·tie rule·score를 고정합니다.\n## 요구\n집단별 세 rate, A-B gap, 정책별 임곗값과 세 rate를 출력합니다.\n## 금지\nDP gap 0을 공정성 증명으로 쓰거나 집단별 임곗값을 사람 심의 없이 승인하지 않습니다.\n```\n\n**아래 셀** — 선택률·TPR·FPR과 집단 간 차이를 계산합니다."
+    },
+    {
+      "id": "ml-15-05-fairness-gaps",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "DP·TPR·FPR 차이를 명시적으로 계산합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ngroup = np.array([\"A\"] * 8 + [\"B\"] * 8)\ny_true = np.array([1, 1, 1, 1, 0, 0, 0, 0,\n                   1, 1, 1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 1, 0, 1, 0, 0, 0,\n                   1, 1, 0, 0, 1, 1, 0, 0])\nmetrics = {}\nfor name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n    print(name, {key: round(float(value), 3) for key, value in metrics[name].items()})\nprint(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "group = np.array([\"A\"] * 8 + [\"B\"] * 8)\ny_true = np.array([1, 1, 1, 1, 0, 0, 0, 0,\n                   1, 1, 1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 1, 0, 1, 0, 0, 0,\n                   1, 1, 0, 0, 1, 1, 0, 0])\nmetrics = {}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "for name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n    print(name, {key: round(float(value), 3) for key, value in metrics[name].items()})"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "group = np.array([\"A\"] * 8 + [\"B\"] * 8)\ny_true = np.array([1, 1, 1, 1, 0, 0, 0, 0,\n                   1, 1, 1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 1, 0, 1, 0, 0, 0,\n                   1, 1, 0, 0, 1, 1, 0, 0])\nmetrics = {}",
+                  "for name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n    print(name, {key: round(float(value), 3) for key, value in metrics[name].items()})",
+                  "print(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")"
+                ]
+              },
+              "static_output": "A {'selection': 0.5, 'tpr': 0.75, 'fpr': 0.25}\nB {'selection': 0.5, 'tpr': 0.5, 'fpr': 0.5}\ndp difference: 0.000\ntpr difference: 0.250\nfpr difference: -0.250",
+              "reveal_on_complete": true,
+              "hints": [
+                "selection·TPR·FPR을 group별로 계산해 DP gap이 0이어도 오류 parity는 남는지 봅니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fairness-metrics-tradeoff-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\nbinary prediction 16행에서 연속 확률 12행으로 데이터를 바꿉니다. 공통·집단별 임곗값이 여러 metric을 동시에 움직이는지 확인합니다.\n\n**아래 셀** — 두 임곗값 정책의 선택률·TPR·FPR을 비교합니다."
+    },
+    {
+      "id": "ml-15-05-threshold-tradeoff",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "공통·group threshold의 trade-off를 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ngroup = np.array([\"A\"] * 6 + [\"B\"] * 6)\ny_true = np.array([1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0])\nprobability = np.array([\n    0.90, 0.70, 0.55, 0.60, 0.40, 0.20,\n    0.75, 0.58, 0.42, 0.65, 0.35, 0.10,\n])\nfor threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(\n        f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows)\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "group = np.array([\"A\"] * 6 + [\"B\"] * 6)\ny_true = np.array([1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "probability = np.array([\n    0.90, 0.70, 0.55, 0.60, 0.40, 0.20,\n    0.75, 0.58, 0.42, 0.65, 0.35, 0.10,\n])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "for threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(\n        f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows)\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "group = np.array([\"A\"] * 6 + [\"B\"] * 6)\ny_true = np.array([1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0])",
+                  "probability = np.array([\n    0.90, 0.70, 0.55, 0.60, 0.40, 0.20,\n    0.75, 0.58, 0.42, 0.65, 0.35, 0.10,\n])",
+                  "for threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(\n        f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows)\n    )"
+                ]
+              },
+              "static_output": "tA=0.5 tB=0.5 A:sel=0.67,tpr=1.00,fpr=0.33 B:sel=0.50,tpr=0.67,fpr=0.33\ntA=0.6 tB=0.4 A:sel=0.50,tpr=0.67,fpr=0.33 B:sel=0.67,tpr=1.00,fpr=0.33",
+              "reveal_on_complete": true,
+              "hints": [
+                "공통 threshold와 group threshold를 같은 fixture에서 비교해 개선과 악화를 함께 확인합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fairness-metrics-tradeoff-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\n\"selection\": y_pred[mask].mean(),\nprobability >= threshold_a,\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\ndp difference: 0.000\ntpr difference: 0.250\nfpr difference: -0.250\ntA=0.6 tB=0.4 A:sel=0.50,tpr=0.67,fpr=0.33 B:sel=0.67,tpr=1.00,fpr=0.33\n```\n\n- **판정** — 선택률 parity는 다른 오류 parity를 보장하지 않습니다. 집단별 정책은 B TPR을 올리면서 A TPR과 선택률 방향을 바꾸므로 무료 개선이 아닙니다."
+    },
+    {
+      "id": "fairness-metrics-tradeoff-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 한 지표만 승인 | `if abs(dp_gap) < 0.01: release = True` | TPR·FPR과 label 피해를 숨깁니다 |\n| 정책을 모델 성능으로 포장 | `np.where(group == \"A\", ...)` | 집단별 행동 규칙의 법적·운영 책임을 지웁니다 |"
+    },
+    {
+      "id": "nb-robustness-model-card-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n잡음·열 정렬 손상의 AUC 하락을 재현하고 support·use boundary·review gate와 hash로 묶습니다."
+    },
+    {
+      "id": "robustness-model-card-situation",
+      "type": "markdown",
+      "source": "## 15.6 실습 — Stress 결과를 model card gate로 연결합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 500행·8특징 합성 분류 held-out, 둘째 셀은 risk literal과 네 독립 gate입니다. |\n| **실행 경계** | 외부 다운로드 없이 고정 seed·STATIC 출력만 사용합니다. |\n\n**요청** — 잡음·열 정렬 손상의 AUC 하락을 재현하고 support·use boundary·review gate와 hash로 묶습니다."
+    },
+    {
+      "id": "robustness-model-card-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n평균 AUC 하나나 model card 문장만으로 release하지 않습니다. paired stress를 측정하고 독립 gate 중 하나라도 실패하면 차단합니다."
+    },
+    {
+      "id": "robustness-model-card-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`fixed pipeline → baseline/noise/corruption AUC → worst drop` 뒤 `risk literal → checks → canonical JSON → release/hash`로 이어집니다."
+    },
+    {
+      "id": "robustness-model-card-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 같은 held-out에서 baseline, Gaussian noise, feature row-roll AUC를 비교하고 worst drop을 찍어줘. 이어서 stress, 작은 slice support, 금지 용도, fairness review를 독립 gate로 묶어서 하나라도 실패하면 release false가 되게 하고 evidence hash도 남겨줘.\n\n### 하네스 — robustness-release-gate\n\n```markdown\n# robustness-release-gate.md\n## 상황\n첫 셀은 500행·8특징 합성 분류 held-out, 둘째 셀은 risk literal과 네 독립 gate입니다.\n## 계약\nseed·split·thread·stress transform·risk literal·canonical JSON 직렬화를 고정합니다.\n## 요구\n세 AUC·worst drop, gate별 결과·failed 목록·release·SHA-256을 출력합니다.\n## 금지\nsupport 실패를 평균 성능으로 상쇄하거나 Adult 권리 결정·WDBC 임상 사용을 허용하지 않습니다.\n```\n\n**아래 셀** — 동일 held-out에 두 stress를 적용해 AUC와 최악 하락을 계산합니다."
+    },
+    {
+      "id": "ml-15-06-robustness-stress",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "noise·feature corruption stress에서 AUC를 비교합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=500, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)\nmodel = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X_train, y_train)\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\ncorrupted_auc = roc_auc_score(\n    y_test, model.predict_proba(X_corrupted)[:, 1]\n)\nprint(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X, y = make_classification(\n    n_samples=500, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "model = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X_train, y_train)\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\ncorrupted_auc = roc_auc_score(\n    y_test, model.predict_proba(X_corrupted)[:, 1]\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X, y = make_classification(\n    n_samples=500, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)",
+                  "model = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X_train, y_train)\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\ncorrupted_auc = roc_auc_score(\n    y_test, model.predict_proba(X_corrupted)[:, 1]\n)",
+                  "print(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")"
+                ]
+              },
+              "static_output": "baseline auc: 0.783\nnoise auc: 0.724\ncorrupted auc: 0.648\nworst drop: 0.135",
+              "reveal_on_complete": true,
+              "hints": [
+                "noise와 feature corruption을 같은 y_test에 적용해 AUC 하락 폭을 비교합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "robustness-model-card-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n500행 예측 fixture에서 측정값을 요약한 risk literal로 바꿉니다. 이제 숫자를 model card의 독립 gate와 변경 감지 hash로 묶습니다.\n\n**아래 셀** — 근거 packet의 독립 gate와 release 결정을 계산합니다."
+    },
+    {
+      "id": "ml-15-06-model-card-gate",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "model card risk gate와 content hash를 만듭니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import hashlib\nimport json\n\nrisks = {\n    \"baseline_auc\": 0.84,\n    \"noise_auc\": 0.79,\n    \"shift_auc\": 0.76,\n    \"small_slice_n\": 18,\n    \"medical_use_allowed\": False,\n    \"fairness_review\": \"required\",\n}\nchecks = {\n    \"stress_drop\": risks[\"baseline_auc\"]\n        - min(risks[\"noise_auc\"], risks[\"shift_auc\"]) <= 0.10,\n    \"slice_support\": risks[\"small_slice_n\"] >= 30,\n    \"use_boundary\": not risks[\"medical_use_allowed\"],\n    \"fairness_review\": risks[\"fairness_review\"] == \"required\",\n}\ncanonical = json.dumps(\n    {\"risks\": risks, \"checks\": checks},\n    sort_keys=True, separators=(\",\", \":\"),\n)\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"card sha256:\", hashlib.sha256(canonical.encode()).hexdigest())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "risks = {\n    \"baseline_auc\": 0.84,\n    \"noise_auc\": 0.79,\n    \"shift_auc\": 0.76,\n    \"small_slice_n\": 18,\n    \"medical_use_allowed\": False,\n    \"fairness_review\": \"required\",\n}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "checks = {\n    \"stress_drop\": risks[\"baseline_auc\"]\n        - min(risks[\"noise_auc\"], risks[\"shift_auc\"]) <= 0.10,\n    \"slice_support\": risks[\"small_slice_n\"] >= 30,\n    \"use_boundary\": not risks[\"medical_use_allowed\"],\n    \"fairness_review\": risks[\"fairness_review\"] == \"required\",\n}\ncanonical = json.dumps(\n    {\"risks\": risks, \"checks\": checks},\n    sort_keys=True, separators=(\",\", \":\"),\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"card sha256:\", hashlib.sha256(canonical.encode()).hexdigest())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "risks = {\n    \"baseline_auc\": 0.84,\n    \"noise_auc\": 0.79,\n    \"shift_auc\": 0.76,\n    \"small_slice_n\": 18,\n    \"medical_use_allowed\": False,\n    \"fairness_review\": \"required\",\n}",
+                  "checks = {\n    \"stress_drop\": risks[\"baseline_auc\"]\n        - min(risks[\"noise_auc\"], risks[\"shift_auc\"]) <= 0.10,\n    \"slice_support\": risks[\"small_slice_n\"] >= 30,\n    \"use_boundary\": not risks[\"medical_use_allowed\"],\n    \"fairness_review\": risks[\"fairness_review\"] == \"required\",\n}\ncanonical = json.dumps(\n    {\"risks\": risks, \"checks\": checks},\n    sort_keys=True, separators=(\",\", \":\"),\n)",
+                  "print(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"card sha256:\", hashlib.sha256(canonical.encode()).hexdigest())"
+                ]
+              },
+              "static_output": "checks: {'stress_drop': True, 'slice_support': False, 'use_boundary': True, 'fairness_review': True}\nrelease: False\nfailed: ['slice_support']\ncard sha256: 2ebb7f7428716f3aa1598dc6c9c1afed45c08592ef26e7c1ec310b14e4ccc775",
+              "reveal_on_complete": true,
+              "hints": [
+                "네 gate를 각각 평가하고 하나라도 실패하면 release가 막히며, canonical JSON을 sha256으로 봉인합니다."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "robustness-model-card-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nprint(\"release:\", all(checks.values()))\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\nbaseline auc: 0.783\nnoise auc: 0.724\ncorrupted auc: 0.648\nrelease: False\nfailed: ['slice_support']\n```\n\n- **판정** — 열 정렬 손상이 가장 큰 0.135 하락을 만들고, 별도 카드에서는 작은 slice n=18이 gate를 실패시킵니다. 생성 도구나 평균 성능은 이 실패를 상쇄하지 못합니다."
+    },
+    {
+      "id": "robustness-model-card-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 비현실 stress를 발생 빈도로 해석 | `np.roll(X_corrupted[:, 6], 17)` | guardrail 시험을 운영 예측으로 오해합니다 |\n| 독립 gate 상쇄 | `release = mean(checks.values()) > 0.75` | 치명적 실패 하나를 다른 PASS가 지웁니다 |"
+    }
+  ]
+}

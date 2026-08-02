@@ -1,0 +1,108 @@
+{
+  "id": "sensor-anomaly-ops-review",
+  "title": "센서 이상 운영 심의 — alert에서 feedback까지",
+  "body": {
+    "katex": true,
+    "citations": [
+      "uci-ai4i-2020"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — anomaly detector를 센서 ingestion·episode alert·사람 검토·정비 결과·재학습으로 연결하고, flood·silence·drift·rollback을 심의할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이 절에서 배우는 것\n\n연속 score를 현장 workflow에 넣으면서 모델·정책·사람 feedback의 계약과 안전 장치를 어떻게 운영하는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 매초 threshold를 넘는 score를 각각 ticket로 만들지 않고 같은 설비·원인의 연속 hit를 episode로 묶어 현장팀이 검토 가능한 사건으로 만듭니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 운영 단위는 alert episode입니다\n\ncooldown, minimum duration, severity escalation, recovery 조건을 정책으로 정의합니다. 너무 짧은 cooldown은 alarm flood를, 너무 긴 cooldown은 새로운 fault를 합쳐 놓침을 만들 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v1",
+        "body_md": "이 그림은 point score와 현장 ticket 수의 차이를 초 단위 score→threshold hit→cooldown merge→episode ID→ticket 타임라인으로 보여 줍니다. 20분 score·threshold는 고정하고 cooldown과 recovery rule을 조절합니다. 연속 hit 다섯 개가 하나 또는 여러 episode로 바뀐다는 점을 관찰하세요.",
+        "caption": "raw hit에서 episode ticket까지"
+      },
+      {
+        "type": "text",
+        "body_md": "### serving 전에 sensor contract를 검증합니다\n\nsensor name, unit, sampling rate, timezone, machine ID, valid range, missing·late event policy를 schema로 검사합니다. K와 °C, rpm과 rad/s가 바뀌면 score가 크게 흔들리므로 단위 metadata를 값과 함께 versioning합니다.\n\nlate event로 window가 수정될 때 재계산 여부와 이미 발송된 alert 처리도 정합니다. invalid input을 정상값 0으로 조용히 채우지 않고 quarantine·data quality alert로 분리합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v2",
+        "body_md": "이 그림은 모델 score 전에 차단해야 할 데이터 품질 오류를 정상 요청·단위 오류·timestamp 역전·missing sensor가 validator에서 분기되는 상태도로 보여 줍니다. schema version·unit·range·오류 code는 고정하고 요청 fixture를 선택합니다. 잘못된 sensor payload가 detector에 도달하지 않는다는 점을 관찰하세요.",
+        "caption": "sensor ingestion schema gate"
+      },
+      {
+        "type": "text",
+        "body_md": "### model artifact와 policy artifact를 분리합니다\n\ndetector에는 scaler·feature order·window transform·score direction·library version이 들어갑니다. policy에는 threshold, top-k, cooldown, severity, routing, rollback이 들어갑니다. 둘을 별도 version으로 조합해 prediction log에 남깁니다.\n\nthreshold만 바꿔도 alert workload와 missed fault 비용이 바뀌므로 코드 없는 설정 변경이라도 심의 대상입니다. shadow replay로 과거 score에 새 policy를 적용해 영향을 확인합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v3",
+        "body_md": "이 그림은 score 생성과 alert 의사결정의 독립 versioning을 detector v1/v2 행과 policy p1/p2 열의 조합별 alert count·overlap matrix로 보여 줍니다. replay score·event ID·policy rule은 고정하고 조합을 선택하면 변경 원인과 영향이 표시됩니다. model이 같아도 policy 변경만으로 alert 수가 달라진다는 점을 관찰하세요.",
+        "caption": "detector×policy 조합 matrix"
+      },
+      {
+        "type": "text",
+        "body_md": "### 사람 검토 queue에는 맥락과 선택 이유를 제공합니다\n\nticket에는 score 하나가 아니라 주변 sensor plot, 운전 mode, 최근 정비, 유사 과거 episode, data quality flag, model·policy version을 제공합니다. reviewer가 fault, 정상 변동, sensor 오류, 정보 부족을 구분할 수 있어야 합니다.\n\nanomaly score를 “고장 90%”로 표시하지 않습니다. 원인 설명도 “torque가 고장을 일으켰다”가 아니라 “이 window가 정상 reference와 다른 주요 관찰”로 제한합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v4",
+        "body_md": "이 그림은 사람이 score를 검토 가능한 사건과 데이터 품질 맥락으로 바꾸는 과정을 episode timeline·주요 feature deviation·similar normal·maintenance log·feedback form의 UI wireframe으로 보여 줍니다. 필수 evidence field와 feedback label은 고정하고 episode를 선택하면 모든 패널이 같은 시간창으로 갱신됩니다. reviewer가 score만 보지 않고 전후 맥락과 sensor quality를 확인한다는 점을 관찰하세요.",
+        "caption": "reviewer evidence panel"
+      },
+      {
+        "type": "text",
+        "body_md": "### feedback은 label이 아니라 provenance가 있는 사건 기록입니다\n\nreviewer 판단, 정비 작업, 부품 교체, 후속 fault, confidence, timestamp를 별도 event로 저장합니다. 의견 불일치와 미확정 상태를 보존하고 단일 0/1로 즉시 덮어쓰지 않습니다.\n\nalert된 사례만 review되면 selection bias가 생깁니다. 낮은 score random audit와 실제 fault log를 함께 수집해 missed event를 찾습니다. feedback을 재학습에 넣기 전 label guideline·adjudication·maturity를 검사합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v5",
+        "body_md": "이 그림은 사람 feedback이 지연된 여러 event에서 성숙 label로 만들어짐을 alert ID를 중심으로 review·work order·failure event·adjudication이 연결되는 event graph로 보여 줍니다. ID schema·label state·maturity rule은 고정하고 사건을 선택하면 연결된 evidence와 상태 전이가 표시됩니다. pending feedback은 음성 label이 아니며 재학습에서 제외된다는 점을 관찰하세요.",
+        "caption": "alert–review–maintenance–label 계보"
+      },
+      {
+        "type": "text",
+        "body_md": "### monitoring은 label 전과 후를 나눕니다\n\nlabel 전에는 input schema error, missing, mode mix, score distribution, alert rate, queue age, serving latency를 봅니다. label 성숙 후에는 episode precision, known fault recall, lead time, slice별 performance를 계산합니다.\n\nalert rate 급증을 detector drift로 바로 단정하지 않습니다. 실제 process 변화, sensor calibration, ingestion duplicate, policy version 오류를 순서대로 triage합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v6",
+        "body_md": "이 그림은 즉시 관찰 지표와 label 이후 성능 지표의 시간 차이를 request→score/alert monitor와 30일 후 feedback metric이 나뉘는 이중 타임라인으로 보여 줍니다. label horizon·alert SLA·metric 정의는 고정하고 날짜와 machine slice를 전환합니다. 최근 alert 성능은 label이 성숙하기 전에는 확정할 수 없다는 점을 관찰하세요.",
+        "caption": "조기 신호와 지연 성능 monitor"
+      },
+      {
+        "type": "text",
+        "body_md": "### retraining은 alert에 대한 자동 반사가 아닙니다\n\nscore drift나 alert flood가 생겼다고 자동 재학습하면 실제 fault regime를 정상으로 흡수할 수 있습니다. data quality와 process change를 조사하고 known incident window를 제외한 새 reference를 승인합니다.\n\n새 detector는 shadow에서 이전 policy와 비교하고 time holdout·random audit를 통과한 뒤 canary로 배포합니다. rollback artifact와 전환 조건을 먼저 준비합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 안전과 보안 경계를 둡니다\n\nanomaly detector가 설비 정지를 자동 명령한다면 false alert 비용이 매우 큽니다. 고위험 action에는 이중 확인·rate limit·manual override·fail-safe가 필요합니다. 모델은 보조 신호로 시작합니다.\n\n공격자가 sensor 값을 조작하거나 alert queue를 flood할 수 있으므로 authentication, input rate, immutable log, access control을 검토합니다. prompt나 LLM 설명이 control command를 직접 실행하지 못하게 권한을 분리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 schema, model·policy version, review capacity, escalation, label maturity, rollback을 입력 계약으로 요구합니다. 출력은 triage summary와 누락 evidence만 제안하며 fault verdict·정비 명령을 자동 확정하지 않습니다.\n\n하네스는 golden sensor fixtures, score replay, cooldown·top-k rule, monitoring query, rollback smoke를 검증합니다. AI4I는 끝까지 **합성 데이터**로 표시하고 실제 공장 승인에는 현장 shadow·canary·사람 검토 증거를 요구합니다."
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "sklearn",
+        "code": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nrng=np.random.default_rng(7)\nn=500\namount   = np.abs(rng.normal(50, 30, n))      # 결제 금액(만원)\nhour     = rng.integers(0,24,n)               # 결제 시각\nvelocity = rng.poisson(2, n)                   # 최근 1시간 거래 수\nforeign  = rng.binomial(1,0.05,n)             # 해외 결제 여부\n# 알려진 사기 15건 주입: 큰 금액 + 새벽 + 다발 + 해외\nfraud_idx=rng.choice(n,15,replace=False)\namount[fraud_idx]   = rng.uniform(300,600,15)\nhour[fraud_idx]     = rng.integers(1,5,15)\nvelocity[fraud_idx] = rng.integers(8,20,15)\nforeign[fraud_idx]  = 1\ny=np.zeros(n,int); y[fraud_idx]=1\n\nX=np.column_stack([amount,hour,velocity,foreign])\niso=IsolationForest(n_estimators=200,contamination=0.03,random_state=0).fit(X)\nscore=-iso.score_samples(X)      # 클수록 이상 (비지도: 라벨 없이 학습)\n\nbudget=20                        # 조사팀이 하루 20건만 조사 가능\ntop=np.argsort(score)[::-1][:budget]\nprint(f\"주입 사기: {y.sum()}건 / 전체 {n}건\")\nprint(f\"alert budget top-{budget}: 적발 {int(y[top].sum())}건\")\nprint(f\"precision@{budget} = {y[top].sum()/budget:.2f}   사기 recall = {y[top].sum()/y.sum():.2f}\")",
+        "explanation_md": "**코드 실습 · 이상 점수에서 조사 큐까지 (결제)** — 앞의 episode 실습이 \"언제 묶을까\"였다면, 이 실습은 \"무엇부터 조사할까\"입니다. IsolationForest가 결제에 이상 점수를 매기고, 조사팀의 하루 처리 용량(alert budget)만큼만 top-k를 조사 큐에 올립니다. 교육용 합성 결제 500건입니다.\n\n관찰: 라벨 없이 학습한 이상 점수라도, 조사 용량만큼 상위 20건만 올리면 15건의 사기를 모두 잡고(recall 1.00) 그 안의 75%가 실제 사기입니다(precision@20 0.75). 나머지 5건의 오탐은 \"정상인데 특이한\" 거래이며, 이것을 0으로 만들려 threshold를 낮추면 조사 큐가 폭발합니다. **이상 점수는 확률이 아니라 조사 우선순위**이고, budget·precision@k·recall을 함께 보며 threshold를 정하는 것이 운영입니다. 실제로는 여기에 Flow 01의 episode 묶기와 Flow 04의 무작위 감사를 더합니다.",
+        "static_output": "주입 사기: 15건 / 전체 500건\nalert budget top-20: 적발 15건\nprecision@20 = 0.75   사기 recall = 1.00"
+      },
+      {
+        "type": "text",
+        "body_md": "### 한 줄 정리\n\n> <span data-color=\"emphasis\">**한 줄 정리**</span> — 센서 이상 운영은 score를 episode로 묶고 schema·정책·사람 feedback·지연 label·monitoring·rollback을 연결하는 시스템이며 자동 fault 판정과 분리해야 합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-14-06-alert-cooldown",
+    "ml-14-06-monitor-feedback"
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "id": "ml-as-tool-in-ai-systems",
+  "title": "기계학습을 AI 시스템의 도구로 배치하기",
+  "body": {
+    "katex": false,
+    "citations": [],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 고객 문의·제조 검사·문서 답변처럼 규칙, ML, 딥러닝, LLM, 사람이 함께 움직이는 서비스에서 중간 결정을 설계할 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — ML은 AI 시스템 전체가 아니라 빠른 router·scorer·ranker·gate입니다. 점수와 행동을 분리하고 다른 구성요소와 실패를 나눠야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 모델 이름보다 시스템이 내려야 할 결정을 먼저 봅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "고객지원에서는 문의를 자동 답변·검토·상담원 경로로 나눠야 하고, 제조에서는 이미지 신호와 센서를 합쳐 통과·재검사·정지를 결정해야 합니다. RAG에서는 검색 근거가 충분한지 보고 자동 답변을 보류할 수 있어야 합니다. 세 장면 모두 하나의 모델이 처음부터 끝까지 책임지는 문제가 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "| 장면 | ML이 맡는 중간 결정 | 다음 책임 주체 |\n|---|---|---|\n| 고객지원 | 유형·긴급도·답변 위험 점수 | LLM 초안과 상담원 승인 |\n| 제조 검사 | 결함·센서 결합 위험 점수 | 안전 규칙과 작업자 |\n| RAG | query·검색 품질·답변 위험 점수 | 검색기·LLM·전문가 |"
+      },
+      {
+        "type": "text",
+        "body_md": "이 표는 도구 목록이 아니라 책임 경계입니다. ML이 빠른 점수화를 맡으면 비용이 큰 LLM이나 사람 검토를 필요한 요청에 집중할 수 있지만, 점수가 틀렸을 때 fallback이 없다면 시스템 위험은 그대로 남습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 규칙·ML·딥러닝·LLM·사람은 서로 다른 질문에 답합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "결과가 규정으로 완전히 정해지면 규칙은 판단 근거를 직접 추적하기 쉽습니다. 이미지·음성·긴 문장에서 표현을 뽑는 일은 딥러닝이, 정형 특징으로 확률·순위를 빠르게 내는 일은 전통 ML이, 열린 문장을 생성하고 근거를 종합하는 일은 LLM이 잘합니다. 권리·안전·큰 비용이 걸린 최종 판단은 사람이 맡습니다. 이는 성능 순위가 아니라 한 시스템 안에서 실패를 분리하는 설계입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 같은 모델도 router·scorer·ranker·gate가 될 수 있습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "Router는 다음 경로를 고르고, scorer는 위험이나 성공 가능성을 숫자로 내며, ranker는 후보 순서를 정하고, gate는 다음 단계를 허용하거나 보류합니다. 같은 로지스틱 회귀도 출력이 어디에 소비되는지에 따라 역할이 달라집니다. 그래서 모델 이름보다 입력, 출력, 행동 주체, 실패 시 fallback을 먼저 적습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 점수와 행동을 분리해야 설명·공정성·강건성을 다시 물을 수 있습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "모델 점수 `0.78`과 자동 답변 전송은 다른 사건입니다. 정책은 threshold, 처리 용량, 금지 조건, 사용자 권리와 현재 시스템 상태를 보고 행동을 정합니다. 모델과 정책을 따로 버전 관리해야 score drift와 행동 변경을 구분할 수 있습니다. 앞 절의 설명은 점수가 생긴 이유를, fairness audit은 경로가 집단별로 달라지는지를, stress test는 입력 변화에도 fallback이 작동하는지를 확인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "```text\n특징 → ML score → 정책(threshold·capacity·금지 조건) → LLM/규칙/사람 경로\n```"
+      },
+      {
+        "type": "text",
+        "body_md": "### 시스템 전체의 성공과 비용을 함께 평가합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "ML AUC가 올라도 상담원 queue, LLM 호출 비용, p95 지연, 근거 없는 답변이나 집단별 오류가 나빠질 수 있습니다. 따라서 최종 업무 성공률·오류 비용·자동 처리율·사람 검토량·fallback 작동 여부를 같은 release report에 둡니다. 이 증거를 매번 같은 방식으로 만들려면 다음 절의 운영 하네스가 필요합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 결정 경로를 작은 정책으로 확인합니다"
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "python",
+        "code": "def choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= 0.70:\n        return \"human\"\n    if ml_risk >= 0.35:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\ncases = [\n    (False, 0.12, True),\n    (False, 0.48, True),\n    (False, 0.81, True),\n    (False, 0.20, False),\n]\nprint([choose_route(*case) for case in cases])",
+        "explanation_md": "이 코드는 모델 학습 코드가 아닙니다. 모델 점수를 시스템 행동으로 바꾸는 정책 계약입니다. 실제 서비스에서는 threshold, 모델 버전, 정책 버전, 선택 이유를 함께 기록합니다.",
+        "static_output": "['llm_auto', 'llm_with_review', 'human', 'human']"
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — ML은 복잡한 AI 시스템에서 빠른 중간 결정을 맡으며 점수·정책·사람 책임·fallback을 분리할 때 안전한 도구가 됩니다."
+      }
+    ]
+  },
+  "binds_cells": []
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """V9-5-1 train.validation loss divergence — round axis, train vs val curves.
 
-Fixed validation trace = [.681,.642,.615,.604,.603,.605,.607,.606], patience=2,
+Fixed validation trace = [.681,.642,.615,.604,.603,.605,.607], patience=2,
 min_delta=0.0005 -> best round=5, stop round=7. Train curve stays below val and
 keeps dropping. States: best-round, stop-round. Fixed layout across states.
 Frames 1280x720. No CJK inside frame — ASCII + mathtext only.
@@ -12,9 +12,9 @@ from ch9common import *
 
 VIZ = "ml-09-05-train-val-divergence"
 
-ROUNDS = [1, 2, 3, 4, 5, 6, 7, 8]
-VAL = [0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607, 0.606]
-TRAIN = [0.640, 0.590, 0.545, 0.512, 0.486, 0.466, 0.449, 0.435]
+ROUNDS = [1, 2, 3, 4, 5, 6, 7]
+VAL = [0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607]
+TRAIN = [0.640, 0.590, 0.545, 0.512, 0.486, 0.466, 0.449]
 BEST_R = 5
 STOP_R = 7
 
@@ -25,7 +25,7 @@ LMIN, LMAX = 0.43, 0.69
 
 
 def xmap(r):
-    return PX0 + (r - 1) / 7.0 * (PX1 - PX0)
+    return PX0 + (r - ROUNDS[0]) / (ROUNDS[-1] - ROUNDS[0]) * (PX1 - PX0)
 
 
 def ymap(v):

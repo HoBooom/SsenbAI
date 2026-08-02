@@ -1,0 +1,77 @@
+<!-- Common vs group-specific threshold scorecard: switching policy shifts every group metric (selection rate, TPR, FPR) and flips the gaps, showing mitigation is a new policy, not a free fix. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Common vs group threshold scorecard</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<p class="kicker">Mitigation is a policy change</p>
+<h1>Common vs group-specific thresholds: every metric moves</h1>
+<div class="steps" id="tabs" role="group"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-primary)"></span>group A</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>group B</span>
+</div>
+<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="bar chart of selection rate, TPR and FPR for both groups under the chosen threshold policy"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">threshold A / B</div><div class="v" id="thr">-</div></div>
+<div class="cell"><div class="k">TPR gap A - B</div><div class="v" id="gt">-</div></div>
+<div class="cell"><div class="k">selection gap A - B</div><div class="v" id="gs">-</div></div>
+<div class="cell"><div class="k">FPR gap A - B</div><div class="v" id="gf">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var METRICS=["selection rate","TPR","FPR"];
+var STEPS=[
+ {label:"common threshold",thr:"0.5 / 0.5",a:[0.67,1.00,0.33],b:[0.50,0.67,0.33],
+  story:"One threshold (0.5) for everyone: A gets selection 0.67 and TPR 1.00, while B gets 0.50 and 0.67 - the common rule leaves a +0.33 TPR gap at equal FPR."},
+ {label:"group thresholds",thr:"0.6 / 0.4",a:[0.50,0.67,0.33],b:[0.67,1.00,0.33],
+  story:"Group thresholds (0.6 for A, 0.4 for B) lift B's TPR to 1.00 - but A's TPR falls to 0.67 and the selection gap flips sign. Every group metric moved: mitigation is a new policy with its own winners and losers, not a free fix."}];
+var CX=[135,350,565],BW=52,Y0=168,H=130;
+function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+tabs(STEPS.map(function(s){return s.label}),render);
+function bar(x,v,fill){var h=v*H;
+ return '<rect x="'+x+'" y="'+(Y0-h)+'" width="'+BW+'" height="'+h+'" rx="3" fill="'+fill+'" style="transition:all .3s"/>'
+ +'<text x="'+(x+BW/2)+'" y="'+(Y0-h-6)+'" font-size="12" font-weight="900" text-anchor="middle" fill="var(--viz-ink)">'+v.toFixed(2)+'</text>';}
+function render(k){
+ var s=STEPS[k],g='';
+ g+='<line x1="30" y1="'+Y0+'" x2="670" y2="'+Y0+'" stroke="var(--viz-ink)" stroke-width="1.5"/>';
+ METRICS.forEach(function(m,i){
+  var cx=CX[i],gap=s.a[i]-s.b[i];
+  g+=bar(cx-BW-4,s.a[i],'var(--viz-primary)')+bar(cx+4,s.b[i],'var(--viz-orange)')
+  +'<text x="'+cx+'" y="'+(Y0+18)+'" font-size="11.5" font-weight="800" text-anchor="middle" fill="var(--viz-ink)">'+m+'</text>'
+  +'<text x="'+cx+'" y="'+(Y0+32)+'" font-size="11" font-weight="900" text-anchor="middle" fill="'+(gap===0?'var(--viz-muted)':'var(--viz-accent)')+'">gap '+(gap>0?'+':'')+gap.toFixed(2)+'</text>';
+ });
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('thr').textContent=s.thr;
+ var gt=s.a[1]-s.b[1],gs=s.a[0]-s.b[0],gf=s.a[2]-s.b[2];
+ var et=document.getElementById('gt'),es=document.getElementById('gs'),ef=document.getElementById('gf');
+ et.textContent=(gt>0?'+':'')+gt.toFixed(2);et.style.color=gt===0?'var(--viz-ink)':'var(--viz-accent)';
+ es.textContent=(gs>0?'+':'')+gs.toFixed(2);es.style.color=gs===0?'var(--viz-ink)':'var(--viz-accent)';
+ ef.textContent=(gf>0?'+':'')+gf.toFixed(2);ef.style.color=gf===0?'var(--viz-ink)':'var(--viz-accent)';
+ document.getElementById('story').textContent=s.story;
+}
+render(0);})();</script></body></html>

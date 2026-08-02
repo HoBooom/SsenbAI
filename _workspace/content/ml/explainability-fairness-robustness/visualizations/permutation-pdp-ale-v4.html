@@ -1,6 +1,6 @@
-<!-- Purpose: show that the PDP is the pointwise mean of individual ICE curves, so a flat PDP can hide two subgroups whose curves move in opposite directions. Data source: hardcoded fixture, deterministic (6 ICE curves; PDP computed as their mean). No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>PDP average with ICE fan</title><style>
+<!-- DESIGN v3.1 · source-sha256=7c2b53f8db0c57b907cf2b643ed31a7ea03f0c5739934d055cb4464d9a1ba08d · Source note: Purpose: show that the PDP is the pointwise mean of individual ICE curves, so a flat PDP can hide two subgroups whose curves move in opposite directions. Data source: hardcoded fixture, deterministic (6 ICE curves; PDP computed as their mean). No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>PDP 평균과 ICE 곡선 묶음</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -25,34 +25,38 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .cell .v.t{font-size:15px}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Explainability &middot; the mean can lie</div>
-<h1>PDP is the mean of the ICE fan</h1>
-<div class="steps" id="tabs" role="group" aria-label="which rows to highlight"></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">설명 가능성 &middot; 평균이 이질성을 가릴 수 있습니다</div>
+<h1>PDP 평균과 ICE 곡선 묶음</h1>
+<div class="steps" id="tabs" role="group" aria-label="PDP 평균과 ICE 곡선 묶음 인터랙티브 시각자료"></div>
 <div class="legend">
-<span><span class="sw" style="background:var(--viz-primary)"></span>group A ICE</span>
-<span><span class="sw" style="background:var(--viz-orange)"></span>group B ICE</span>
-<span><span class="sw" style="background:var(--viz-accent)"></span>PDP (mean of all ICE)</span>
+<span><span class="sw" style="background:var(--viz-primary)"></span>집단 A ICE</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>집단 B ICE</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>PDP(모든 ICE의 평균)</span>
 </div>
-<div class="stage"><svg viewBox="0 0 720 226" role="img" aria-label="six ICE curves diverging while their PDP mean stays flat"><g id="g"></g></svg></div>
+<div class="stage"><svg viewBox="0 0 720 226" role="img" aria-label="PDP 평균과 ICE 곡선 묶음 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">PDP slope / unit x</div><div class="v" id="r1">-</div></div>
-<div class="cell"><div class="k">highlighted ICE slope</div><div class="v t" id="r2">-</div></div>
-<div class="cell"><div class="k">fan spread at x = 2</div><div class="v" id="r3">-</div></div>
+<div class="cell"><div class="k">x 한 단위당 PDP 기울기</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">강조한 ICE 기울기</div><div class="v t" id="r2">-</div></div>
+<div class="cell"><div class="k">x=2에서 ICE 분산</div><div class="v" id="r3">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["All rows", "Group A", "Group B"];(function(){
 var X=[-2,-1,0,1,2];
 var A=[[-1.7,-0.9,0.1,1.0,1.9],[-1.5,-0.7,0.3,1.2,2.1],[-1.9,-1.1,-0.1,0.8,1.7]]; /* rising, slope +0.90 */
 var B=[[1.8,1.0,0.0,-0.9,-1.8],[2.0,1.2,0.2,-0.7,-1.6],[1.6,0.8,-0.2,-1.1,-2.0]]; /* falling, slope -0.90 */
 var PDP=X.map(function(_,j){var s=0;A.forEach(function(c){s+=c[j]});B.forEach(function(c){s+=c[j]});return s/6}); /* = 0.05 flat */
 var S=[
  {aCol:"var(--viz-primary)",aW:1.8,aOp:.7,bCol:"var(--viz-orange)",bW:1.8,bOp:.7,slope:"+0.90 / −0.90",
-  note:"The heavy line is the PDP: the pointwise mean of all 6 ICE curves. It sits flat at "+PDP[0].toFixed(2)+" — yet not a single row behaves flatly. The average has manufactured a response no customer actually has."},
+  note:"상반된 ICE를 평균해 PDP 기울기가 0.00이 되는 모습을 봅니다."},
  {aCol:"var(--viz-primary)",aW:2.6,aOp:1,bCol:"var(--viz-hairline)",bW:1.6,bOp:1,slope:"+0.90",
-  note:"Group A rows rise steadily: slope +0.90 per unit of x. For these rows the feature strongly increases the prediction."},
+  note:"상승하는 ICE 기울기 +0.90을 봅니다."},
  {aCol:"var(--viz-hairline)",aW:1.6,aOp:1,bCol:"var(--viz-orange)",bW:2.6,bOp:1,slope:"−0.90",
-  note:"Group B falls at −0.90, cancelling group A exactly in the average. A flat PDP can hide two opposite subpopulations — always look at the ICE fan before trusting the mean curve."}];
+  note:"하락하는 ICE 기울기 -0.90을 봅니다."}];
 var X0=60,XW=157.5,YC=113,YK=42;
 function px(x){return X0+(x+2)*XW}
 function py(v){return YC-v*YK}
@@ -70,18 +74,47 @@ function render(k){
  g+=line(PDP,"var(--viz-accent)",3.5,1);
  PDP.forEach(function(v,j){g+='<circle cx="'+px(X[j]).toFixed(1)+'" cy="'+py(v).toFixed(1)+'" r="8" fill="var(--viz-accent)" stroke="#fff" stroke-width="2"/>'});
  g+='<text x="'+(px(2)+18)+'" y="'+(py(PDP[4])+4).toFixed(1)+'" font-size="11.5" font-weight="800" fill="var(--viz-accent)">PDP</text>';
- document.getElementById('g').innerHTML=g;
+ document.getElementById("g").innerHTML=g;
  var pdpSlope=(PDP[4]-PDP[0])/4;
- document.getElementById('r1').textContent=pdpSlope.toFixed(2);
- document.getElementById('r2').textContent=st.slope;
+ document.getElementById("r1").textContent=pdpSlope.toFixed(2);
+ document.getElementById("r2").textContent=st.slope;
  var all=A.concat(B).map(function(c){return c[4]});
- document.getElementById('r3').textContent=(Math.max.apply(null,all)-Math.min.apply(null,all)).toFixed(1);
- document.getElementById('story').textContent=st.note;
+ document.getElementById("r3").textContent=(Math.max.apply(null,all)-Math.min.apply(null,all)).toFixed(1);
+ document.getElementById("story").textContent=st.note;
 }
-var t=document.getElementById('tabs');
-["All rows","Group A","Group B"].forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+var t=document.getElementById("tabs");
+["전체 행","집단 A","집단 B"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.setAttribute('aria-pressed',i===0?'true':'false');
  b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
  t.appendChild(b)});
 render(0);
-})();</script></body></html>
+})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="permutation-pdp-ale-v4-state-1-description">원인: 전체 행 조건을 선택했습니다. 화면 변화: 상반된 ICE를 평균해 PDP 기울기가 0.00이 되는 모습을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 행 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="permutation-pdp-ale-v4-state-2-description">원인: 집단 A 조건을 선택했습니다. 화면 변화: 상승하는 ICE 기울기 +0.90을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 A 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="permutation-pdp-ale-v4-state-3-description">원인: 집단 B 조건을 선택했습니다. 화면 변화: 하락하는 ICE 기울기 -0.90을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 B 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "PDP is the mean of the ICE fan", "states_en": ["All rows", "Group A", "Group B"], "learner_strings_en": ["'+x+'", "';\n A.forEach(function(c){g+=line(c,st.aCol,st.aW,st.aOp)});\n B.forEach(function(c){g+=line(c,st.bCol,st.bW,st.bOp)});\n g+=line(PDP,\"var(--viz-accent)\",3.5,1);\n PDP.forEach(function(v,j){g+='", "';\n document.getElementById('g').innerHTML=g;\n var pdpSlope=(PDP[4]-PDP[0])/4;\n document.getElementById('r1').textContent=pdpSlope.toFixed(2);\n document.getElementById('r2').textContent=st.slope;\n var all=A.concat(B).map(function(c){return c[4]});\n document.getElementById('r3').textContent=(Math.max.apply(null,all)-Math.min.apply(null,all)).toFixed(1);\n document.getElementById('story').textContent=st.note;\n}\nvar t=document.getElementById('tabs');\n[\"All rows\",\"Group A\",\"Group B\"].forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');\n b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};\n t.appendChild(b)});\nrender(0);\n})();", "';\n}\nfunction render(k){\n var st=S[k],g=\"\";\n X.forEach(function(x){g+='", "'});\n g+='", "(function(){\nvar X=[-2,-1,0,1,2];\nvar A=[[-1.7,-0.9,0.1,1.0,1.9],[-1.5,-0.7,0.3,1.2,2.1],[-1.9,-1.1,-0.1,0.8,1.7]]; /* rising, slope +0.90 */\nvar B=[[1.8,1.0,0.0,-0.9,-1.8],[2.0,1.2,0.2,-0.7,-1.6],[1.6,0.8,-0.2,-1.1,-2.0]]; /* falling, slope -0.90 */\nvar PDP=X.map(function(_,j){var s=0;A.forEach(function(c){s+=c[j]});B.forEach(function(c){s+=c[j]});return s/6}); /* = 0.05 flat */\nvar S=[\n {aCol:\"var(--viz-primary)\",aW:1.8,aOp:.7,bCol:\"var(--viz-orange)\",bW:1.8,bOp:.7,slope:\"+0.90 / −0.90\",\n  note:\"The heavy line is the PDP: the pointwise mean of all 6 ICE curves. It sits flat at \"+PDP[0].toFixed(2)+\" — yet not a single row behaves flatly. The average has manufactured a response no customer actually has.\"},\n {aCol:\"var(--viz-primary)\",aW:2.6,aOp:1,bCol:\"var(--viz-hairline)\",bW:1.6,bOp:1,slope:\"+0.90\",\n  note:\"Group A rows rise steadily: slope +0.90 per unit of x. For these rows the feature strongly increases the prediction.\"},\n {aCol:\"var(--viz-hairline)\",aW:1.6,aOp:1,bCol:\"var(--viz-orange)\",bW:2.6,bOp:1,slope:\"−0.90\",\n  note:\"Group B falls at −0.90, cancelling group A exactly in the average. A flat PDP can hide two opposite subpopulations — always look at the ICE fan before trusting the mean curve.\"}];\nvar X0=60,XW=157.5,YC=113,YK=42;\nfunction px(x){return X0+(x+2)*XW}\nfunction py(v){return YC-v*YK}\nfunction line(c,col,w,op){\n return '", "All rows", "Explainability · the mean can lie", "Group A", "Group A rows rise steadily: slope +0.90 per unit of x. For these rows the feature strongly increases the prediction.", "Group B", "Group B falls at −0.90, cancelling group A exactly in the average. A flat PDP can hide two opposite subpopulations — always look at the ICE fan before trusting the mean curve.", "Inter", "PDP", "PDP (mean of all ICE)", "PDP average with ICE fan", "PDP is the mean of the ICE fan", "PDP slope / unit x", "Pretendard", "The heavy line is the PDP: the pointwise mean of all 6 ICE curves. It sits flat at", "fan spread at x = 2", "group", "group A ICE", "group B ICE", "highlighted ICE slope", "six ICE curves diverging while their PDP mean stays flat", "v t", "which rows to highlight", "width=device-width,initial-scale=1", "— yet not a single row behaves flatly. The average has manufactured a response no customer actually has."], "source_sha256": "7c2b53f8db0c57b907cf2b643ed31a7ea03f0c5739934d055cb4464d9a1ba08d"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"pdp_left": 0.05, "pdp_right": 0.05, "x_left": -2, "x_right": 2}, "claims": [{"id": "pdp-slope", "shown_as": "상반된 ICE가 상쇄된 PDP 기울기", "js": "(pdp_right-pdp_left)/(x_right-x_left)", "ref": "(pdp_right-pdp_left)/(x_right-x_left)", "value": 0.0, "tol": 1e-09, "in_asset": "0.00"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "전체 행", "description_id": "permutation-pdp-ale-v4-state-1-description", "description": "원인: 전체 행 조건을 선택했습니다. 화면 변화: 상반된 ICE를 평균해 PDP 기울기가 0.00이 되는 모습을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 행 조건의 영향을 확인할 수 있습니다."}, {"label": "집단 A", "description_id": "permutation-pdp-ale-v4-state-2-description", "description": "원인: 집단 A 조건을 선택했습니다. 화면 변화: 상승하는 ICE 기울기 +0.90을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 A 조건의 영향을 확인할 수 있습니다."}, {"label": "집단 B", "description_id": "permutation-pdp-ale-v4-state-3-description", "description": "원인: 집단 B 조건을 선택했습니다. 화면 변화: 하락하는 ICE 기울기 -0.90을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 B 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"PDP 평균과 ICE 곡선 묶음"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

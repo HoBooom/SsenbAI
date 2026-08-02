@@ -1,0 +1,76 @@
+<!-- Same selection rate, different errors: two groups share selection rate 0.50 yet differ in TPR/FPR, showing parity in one metric hides disparity in others. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Same selection rate, different errors</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<p class="kicker">Demographic parity is not enough</p>
+<h1>Same selection rate, different errors</h1>
+<div class="steps" id="tabs" role="group"></div>
+<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="confusion matrix of the selected group with derived rates"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">selection rate</div><div class="v" id="sel">-</div></div>
+<div class="cell"><div class="k">TPR</div><div class="v" id="tpr">-</div></div>
+<div class="cell"><div class="k">FPR</div><div class="v" id="fpr">-</div></div>
+<div class="cell"><div class="k">DP gap A vs B</div><div class="v" id="gap">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var GROUPS=[
+ {label:"group A",tp:3,fn:1,fp:1,tn:3,
+  story:"Group A: selection rate 0.50 with TPR 0.75 and FPR 0.25. Now switch to group B - the selection rate will not move."},
+ {label:"group B",tp:2,fn:2,fp:2,tn:2,
+  story:"Group B also selects 0.50 - the demographic-parity gap is 0.00 - yet TPR fell 0.75 to 0.50 and FPR doubled 0.25 to 0.50. Parity in one metric can hide disparity in the others."}];
+function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+tabs(GROUPS.map(function(x){return x.label}),render);
+function cellBox(x,y,n,tag,fill,stroke){
+ return '<rect x="'+x+'" y="'+y+'" width="96" height="72" rx="3" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.5"/>'
+ +'<text x="'+(x+48)+'" y="'+(y+38)+'" font-size="24" font-weight="900" text-anchor="middle" fill="var(--viz-ink)">'+n+'</text>'
+ +'<text x="'+(x+48)+'" y="'+(y+58)+'" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+tag+'</text>';}
+function render(k){
+ var d=GROUPS[k],n=d.tp+d.fn+d.fp+d.tn;
+ var sel=(d.tp+d.fp)/n,tpr=d.tp/(d.tp+d.fn),fpr=d.fp/(d.fp+d.tn);
+ var g='';
+ g+='<text x="188" y="24" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">pred +</text>'
+ +'<text x="290" y="24" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">pred -</text>'
+ +'<text x="132" y="72" font-size="11" font-weight="700" text-anchor="end" fill="var(--viz-muted)">actual +</text>'
+ +'<text x="132" y="150" font-size="11" font-weight="700" text-anchor="end" fill="var(--viz-muted)">actual -</text>';
+ g+=cellBox(140,32,d.tp,'TP','var(--viz-primary-soft)','var(--viz-primary)');
+ g+=cellBox(242,32,d.fn,'FN','var(--viz-orange-soft)','var(--viz-orange)');
+ g+=cellBox(140,110,d.fp,'FP','var(--viz-orange-soft)','var(--viz-orange)');
+ g+=cellBox(242,110,d.tn,'TN','var(--viz-paper)','var(--viz-hairline)');
+ g+='<text x="380" y="58" font-size="13" font-weight="800" fill="var(--viz-ink)">selection = (TP+FP)/'+n+' = '+sel.toFixed(2)+'</text>'
+ +'<text x="380" y="94" font-size="13" font-weight="800" fill="var(--viz-accent)">TPR = TP/(TP+FN) = '+tpr.toFixed(2)+'</text>'
+ +'<text x="380" y="130" font-size="13" font-weight="800" fill="var(--viz-accent)">FPR = FP/(FP+TN) = '+fpr.toFixed(2)+'</text>'
+ +'<text x="380" y="164" font-size="11" font-weight="600" fill="var(--viz-muted)">'+d.label+' - n = '+n+'</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('sel').textContent=sel.toFixed(2);
+ var t=document.getElementById('tpr'),f=document.getElementById('fpr');
+ t.textContent=tpr.toFixed(2);f.textContent=fpr.toFixed(2);
+ t.style.color='var(--viz-accent)';f.style.color='var(--viz-accent)';
+ document.getElementById('gap').textContent='0.00';
+ document.getElementById('story').textContent=d.story;
+}
+render(0);})();</script></body></html>

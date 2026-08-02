@@ -1,11 +1,12 @@
 "use client";
 
+import { Children, isValidElement, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
 import { remarkStyleSpans } from "@/lib/remark-style-spans";
-import { FencedPre } from "./FencedCode";
+import { FencedPre, PromptCliCard } from "./FencedCode";
 
 /**
  * CommonMark 한국어 엣지케이스 보정: "**집합(set)**은"처럼 닫는 **(또는 이탤릭의
@@ -17,6 +18,21 @@ const KO_BOLD_EDGE = /([^\w\s*가-힣])(\*{1,2})(?=[가-힣])/g;
 
 function fixKoreanEmphasis(body: string): string {
   return body.replace(KO_BOLD_EDGE, "$1​$2");
+}
+
+function textContent(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (!isValidElement(node)) return "";
+  const props = node.props as { children?: ReactNode };
+  return Children.toArray(props.children).map(textContent).join("");
+}
+
+/** 제한 스타일 스팬으로 만든 정확한 `<primary>prompt ></primary>` 표식만 CLI로 승격한다. */
+function isPromptParagraph(children: ReactNode): boolean {
+  const [first] = Children.toArray(children);
+  if (!isValidElement(first)) return false;
+  const props = first.props as { children?: ReactNode; "data-color"?: string };
+  return props["data-color"] === "primary" && textContent(first).trim() === "prompt >";
 }
 
 /** Renders concept body_md with KaTeX math ($...$ and $$...$$). */
@@ -47,6 +63,14 @@ export function MarkdownKatex({
           // fenced 코드 블록 → 언어별 IDE/터미널/diff 카드(FencedCode, 2026-07-23).
           // 인라인 code 칩(.concept-prose code)은 그대로 유지된다.
           pre: ({ node: _node, children }) => <FencedPre>{children}</FencedPre>,
+          // ML 코드 이해 섹션의 `prompt >` 문단은 실제 CLI 입력 카드로 보인다.
+          // 정확한 표식만 감지하므로 일반 primary 색상 문단은 기존 렌더를 유지한다.
+          p: ({ node: _node, children, ...props }) =>
+            isPromptParagraph(children) ? (
+              <PromptCliCard>{children}</PromptCliCard>
+            ) : (
+              <p {...props}>{children}</p>
+            ),
         }}
       >
         {fixKoreanEmphasis(body)}

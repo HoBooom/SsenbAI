@@ -1,0 +1,145 @@
+{
+  "id": "dbscan-hdbscan-density",
+  "title": "DBSCAN·HDBSCAN — 밀도와 이상점",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 휘어진 모양이나 명시적 노이즈가 있는 데이터에서 중심 수를 먼저 정하지 않고 밀집한 이웃을 연결할 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — DBSCAN은 하나의 반경으로 core·border·noise를 만들고, HDBSCAN은 여러 밀도 수준에서 오래 남는 군집을 고릅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이웃 수로 핵심점을 정의합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "반경 $\\varepsilon$ 안에 자기 자신을 포함해 `min_samples`개 이상이 있으면 core입니다. core와 연결된 non-core는 border, 어느 core 이웃에도 들지 못하면 noise `-1`입니다. noise는 오류나 저가치 판정이 아닙니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\bigl|\\{\\,q : d(p,q)\\le \\varepsilon\\,\\}\\bigr| \\ge \\text{minPts}",
+        "note": "점 $p$의 반경 $\\varepsilon$ 안(자기 자신 포함) 이웃 수가 `min_samples` 이상이면 $p$는 core point입니다.",
+        "plain": "반경 안에 친구가 충분히 많으면 ‘핵심 점’",
+        "vars": [
+          {
+            "sym": "\\varepsilon",
+            "meaning": "이웃 반경 `eps`"
+          },
+          {
+            "sym": "\\text{minPts}",
+            "meaning": "core 판정 최소 이웃 수 `min_samples`"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "core-border-noise-radius",
+        "caption": "반경 원 안 이웃 수가 core를 정합니다",
+        "body_md": "버튼으로 상태를 바꾸며 **핵심점·경계점·노이즈**의 판단 근거를 비교합니다.\n\n**[핵심점]** — 12개 점에 eps=0.25 원을 겹쳐 min_samples=3을 만족하는 core 점이 큰 원으로 강조된 상태\n\n**[경계점]** — core 근처의 non-core border 후보가 작은 원으로 표시되고 이 fixture에서는 border가 없음을 보여 주는 상태\n\n**[노이즈]** — index 10·11이 어느 core neighborhood에도 들지 못해 x 기호 noise -1로 남은 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### 반경이 작으면 조각나고 크면 합쳐집니다"
+      },
+      {
+        "type": "text",
+        "body_md": "작은 ε은 많은 점을 noise로 남기고, 큰 ε은 bridge를 통해 다른 집합을 합칠 수 있습니다. k-distance의 무릎은 후보 출발점일 뿐 support와 인접 ε 사이 ARI를 함께 봅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "eps-fragment-vs-merge",
+        "caption": "작으면 조각나고 크면 다리로 합쳐집니다",
+        "body_md": "버튼으로 상태를 바꾸며 **반경에 따른 조각남과 합쳐짐**의 판단 근거를 비교합니다.\n\n**[작은 반경]** — 작은 eps에서 대부분 점이 noise가 되고 cluster가 조각난 상태\n\n**[검토 반경]** — 중간 eps에서 두 점 구름이 각각 cluster가 되고 bridge 점이 애매한 상태\n\n**[큰 반경]** — 큰 eps에서 bridge를 통해 두 구름이 하나로 병합된 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### 거리 함수가 이웃 모양을 바꿉니다"
+      },
+      {
+        "type": "text",
+        "body_md": "같은 ε이라도 유클리드는 원, 맨해튼은 마름모 이웃을 만듭니다. 범주형·고차원·희소 데이터에서는 거리 자체가 업무상 비슷함을 나타내는지 먼저 확인합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "metric-neighborhood-shape",
+        "caption": "같은 eps 숫자도 metric이 이웃을 바꿉니다",
+        "body_md": "버튼으로 상태를 바꾸며 **거리 함수가 만드는 이웃 모양**의 판단 근거를 비교합니다.\n\n**[유클리드]** — 중심점 주위 유클리드 원 경계와 그 안에 든 이웃 ID가 표시된 상태\n\n**[맨해튼]** — 같은 eps 숫자에서 맨해튼 마름모 경계와 다른 이웃 집합이 표시된 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### HDBSCAN은 지속되는 가지를 고릅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "HDBSCAN은 상호 도달 거리의 계층에서 여러 밀도 수준을 훑고 오래 남는 가지를 선택합니다. `min_cluster_size`와 `min_samples`는 작은 집합 허용과 보수성을 각각 바꿉니다."
+      },
+      {
+        "type": "visual",
+        "viz": "density-tree-persistence",
+        "caption": "밀도 계층에서 오래 지속되는 무리를 고릅니다",
+        "body_md": "버튼으로 상태를 바꾸며 **밀도 계층에서 오래 남는 군집**의 판단 근거를 비교합니다.\n\n**[높은 밀도]** — 아래 dense30·sparse30·noise3 구름 위 condensed tree에서 높은 밀도 cut이 세부 cluster를 분리한 상태\n\n**[중간 밀도]** — 중간 밀도 cut에서 두 집합이 각각 지속되는 cluster로 선택된 상태\n\n**[낮은 밀도]** — 낮은 밀도 cut에서 branch가 병합되며 세 고립점이 noise로 남는 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### 출력 계약을 모델별로 구분합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "GMM은 모든 점에 합이 1인 posterior 벡터를 주지만 HDBSCAN은 label과 선택된 군집 안의 membership strength를 냅니다. noise의 strength 0을 GMM posterior처럼 해석하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "gmm-vs-hdbscan-schema",
+        "caption": "이름은 둘 다 probability, 의미는 다릅니다",
+        "body_md": "버튼으로 상태를 바꾸며 **GMM과 HDBSCAN 출력 계약**의 판단 근거를 비교합니다.\n\n**[군집 내부]** — clustered 행에서 GMM은 합 1 벡터 [p0,p1], HDBSCAN은 label>=0과 strength scalar를 내는 schema 카드 상태\n\n**[경계]** — boundary 행에서 GMM responsibility가 애매하고 HDBSCAN strength가 낮은 상태\n\n**[노이즈]** — noise 행에서 HDBSCAN label -1과 strength 0이며 GMM과 달리 posterior 벡터가 없음을 보여 주는 상태"
+      },
+      {
+        "type": "collapse",
+        "title": "더 살펴보기 — 서로 다른 밀도와 운영 비용",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "DBSCAN의 단일 ε은 조밀한 집합과 성긴 집합을 동시에 맞추기 어렵습니다. HDBSCAN은 이 문제를 완화하지만 고차원 거리 집중과 파라미터 민감성은 남습니다. 대규모에서는 인덱스·metric·메모리와 최악 시간 비용을 대표 데이터로 측정합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "text",
+        "body_md": "오른쪽 실습에서는 이 절의 두 판단을 같은 문제 상황으로 연결합니다. 첫 셀은 핵심 메커니즘이나 데이터 계약을 실행하고, 둘째 셀은 결과를 운영 판단으로 확장합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "군집 번호·높은 내부 점수·반복된 분할은 각각 가치 순서·보편적 정답·행동 효과를 뜻하지 않습니다. 모델이 실제로 출력한 범위와 사람이 승인해야 할 범위를 분리해 읽습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 밀도 군집의 `-1`은 선택한 이웃 계약의 결과이며, 반경·거리·계층 설정과 support 안정성을 함께 심의해야 합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-dbscan-hdbscan-density-situation",
+    "nb-dbscan-hdbscan-density-approach",
+    "nb-dbscan-hdbscan-density-structure",
+    "nb-dbscan-hdbscan-density-prompt",
+    "ml-12-04-dbscan-density",
+    "nb-dbscan-hdbscan-density-bridge",
+    "ml-12-04-hdbscan-hierarchy",
+    "nb-dbscan-hdbscan-density-reading",
+    "nb-dbscan-hdbscan-density-pitfalls"
+  ]
+}

@@ -1,7 +1,7 @@
 # 시각자료 iframe 샌드박스 · CSP 소유권 계약
 
-> **상태: 초안 (리더 판단 대기).** 방향 결정 §2는 리더 제시안(병합)과 **다르다** — 채택 여부를 리더가 판정한다.
-> 정본 반영: `docs/content-schema.md` §6·§6.2 개정 완료(이 문서 §7).
+> **상태: 확정.** 2026-08-02 자동 높이 보고 계약(§5)을 추가했다.
+> 정본 반영: CSP·폰트·자동 높이 의미를 `docs/content-schema.md` §6·§6.3에 동기화 완료했다.
 >
 > **소유**: tech-lead. **구현**: frontend-engineer(`VisualizationFrame.tsx`·`next.config.ts`·`types.ts`).
 > **범위**: `type:"interactive"|"plot"|"animation"` 자산을 srcDoc iframe으로 렌더할 때의
@@ -11,7 +11,7 @@
 
 ---
 
-## 0. 실측 사실 (2026-07-30, 전 레슨 스캔)
+## 0. 초판 착수 전 실측 사실 (2026-07-30, 전 레슨 스캔)
 
 | 항목 | 실측 |
 |---|---:|
@@ -24,7 +24,8 @@
 | csp 값이 표준 3-directive 문자열 | 135 |
 | csp 값이 그 외 | **1** (`math/optimization` `lr-schedule` — `script-src` 없음) |
 
-**적용 여부: 0건.** `VisualizationFrame.tsx`는 `item.sandbox?.max_height_px`만 읽고 `csp`를 읽지 않는다.
+**당시 적용 여부: 0건.** 당시 `VisualizationFrame.tsx`는 `item.sandbox?.max_height_px`만 읽고 `csp`를
+읽지 않았다. 이후 §3·§4 계약은 렌더러에 구현됐으며, 이 표는 그 결정의 역사적 근거다.
 `<iframe>`에 `csp` 속성도, srcDoc 안에 `<meta http-equiv="Content-Security-Policy">`도 없다.
 즉 136개 선언은 **한 번도 집행된 적이 없다**. 자산 HTML은 실질 CSP 무방비 상태다.
 
@@ -32,11 +33,14 @@
 
 | 검사 | 결과 | 함의 |
 |---|---:|---|
-| `data:` URI (`src=`/`url()`) | 0 | `img-src data:` 불요 |
-| `<img>` 태그 | 0 | `img-src` 불요 |
+| `data:` URI (`src=`/`url()`) | 초판 0 | 초판 뒤 ML 13장 v3.1 이관 자산 30개가 추가됨 |
+| `<img>` 태그 | 초판 0 | 현재 위 30개가 커밋 WebP를 자체완결 HTML에 내장함 |
 | 외부 `https://` 참조 | 0 | `connect-src`·`script-src <host>` 불요 |
 | MathML `<math>` | 7 | CSP가 가져오는 리소스 아님 — 영향 없음 |
 | `lr-schedule.html`의 `<script>` | **0** | 유일한 비표준 csp는 스크립트 없는 자산 |
+
+위 표는 첫 집행 전 기준선이다. 2026-08-02 ML 13장 frames→v3.1 이관 뒤 현재 스캔에서는
+`data:image/webp;base64,…`를 가진 HTML이 30개이며, 이 후속 변화가 §3.1의 `img-src data:` 근거다.
 
 → **`default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'` + `font-src`로
 136건 전부가 현행 그대로 동작한다.** 첫 집행에 따른 회귀는 없다(단 §4의 높이 파급은 별개).
@@ -101,6 +105,7 @@ frontend-engineer 작업이 순수 additive가 된다.
 
 ```
 default-src 'none';
+img-src    data:;
 script-src 'unsafe-inline';
 style-src  'unsafe-inline';
 font-src   <FONT_ORIGINS>;
@@ -108,6 +113,8 @@ font-src   <FONT_ORIGINS>;
 
 - **`default-src 'none'`이 바닥이다.** 여기 열거되지 않은 fetch directive는 전부 차단된다.
   자산은 자체완결이므로(§0 실측: 외부 참조 0) 이것이 옳다.
+- **`img-src data:`는 커밋된 래스터를 HTML 안에 내장한 v3.1 이관 자산 전용이다.** `https:`나
+  부모 오리진은 열지 않으며, 스크립트·미디어·하위 프레임은 계속 `default-src 'none'`에 막힌다.
 - **`<FONT_ORIGINS>`는 렌더러가 srcDoc에 주입하는 `@font-face`의 `src` 오리진 전체**를 절대
   오리진으로 나열한 것이다. 아래 §3.3의 `'self'` 함정을 반드시 읽는다.
 - 이 문자열의 유일한 소유자는 렌더러다. 콘텐츠·게이트·저작자는 관여하지 않는다.
@@ -135,9 +142,9 @@ iframe이 `sandbox="allow-scripts"`(no `allow-same-origin`) + srcDoc이므로 �
 
 ### 3.4 자산이 base보다 넓은 권한을 필요로 할 때
 
-**자산이 직접 선언하지 않는다.** 현재 그런 자산은 0건이다(§0). 장래에 필요해지면
-(예: `img-src data:`), 렌더러 쪽 **자산 타입 또는 명시적 허용 목록**으로 확장하고 이 계약을
-개정한다. 콘텐츠 파일의 자유 문자열로 되돌리지 않는다.
+**자산이 직접 선언하지 않는다.** 현재 base는 커밋된 래스터를 HTML에 내장하는 자산을 위해
+`img-src data:`만 허용한다. 그 밖의 권한이 장래에 필요해지면 렌더러 쪽 **자산 타입 또는 명시적
+허용 목록**으로 확장하고 이 계약을 개정한다. 콘텐츠 파일의 자유 문자열로 되돌리지 않는다.
 
 ---
 
@@ -185,12 +192,14 @@ Google Fonts(`fonts.gstatic.com`)는 3번을 이미 만족하지만 1·2번은 �
 계약: **렌더러의 폰트 토큰 주입은 자산 문서보다 뒤에 놓이거나(권장) 그와 동등한 우선순위 수단으로
 자산의 `:root` 값을 덮어써야 한다.** 콘텐츠 122건을 고치는 방식으로 해결하지 않는다.
 
-### 4.5 파급 — `max_height_px` 재조정은 별건이다
+### 4.5 파급 — 높이 보고는 폰트 고정 뒤에도 다시 일어나야 한다
 
 폰트가 결정론적으로 바뀌면 **자산 렌더 높이가 바뀐다.** 136건의 `max_height_px`는 "열람자 OS
 로컬 폰트"라는 비결정 조건에서 눈으로 맞춘 값이다. 폰트 고정 후 잘림·과잉 여백이 생길 수 있다.
 
-이 계약은 그 값을 바꾸지 않는다. **콘텐츠 파일 변경이므로 리더가 판단·배정한다**(§8-1).
+§5 자동 높이는 `document.fonts.ready` 뒤 다시 측정해 이 차이를 흡수한다. 따라서 빈 공간을 없애기
+위한 136건 일괄 수치 재조정은 하지 않는다. 다만 실제 자연 높이가 안전 상한을 넘는 자산은
+반응형 레이아웃 개선 또는 근거 있는 상한 변경이 필요하다(§8-1).
 
 ---
 
@@ -200,7 +209,7 @@ Google Fonts(`fonts.gstatic.com`)는 3번을 이미 만족하지만 1·2번은 �
 "sandbox": {
   "iframe_attrs": "allow-scripts",   // 규범적이지만 값은 사실상 고정. 렌더러가 하드코딩한다.
   "csp": "…",                        // [deprecated 2026-07-30] 무시됨. 유효 CSP는 렌더러 소유.
-  "max_height_px": 480               // 고정 높이(최댓값 아님). 자산이 이 높이에 맞춰야 한다.
+  "max_height_px": 480               // 자동 맞춤 전 폴백 높이 + 보고값의 안전 상한.
 }
 ```
 
@@ -208,7 +217,7 @@ Google Fonts(`fonts.gstatic.com`)는 3번을 이미 만족하지만 1·2번은 �
 |---|---|---|---|
 | `iframe_attrs` | 렌더러 | `allow-scripts`만. `allow-same-origin` 영구 금지 | 적어도 되고 안 적어도 된다(무시) |
 | `csp` | **렌더러** | 유효 CSP는 §3.1 base. 자산 값은 읽지 않음 | **적지 않는다** |
-| `max_height_px` | 저작자 | iframe의 **고정 픽셀 높이** | **적는다**(생략 시 480) |
+| `max_height_px` | 저작자 | 자동 맞춤 전 **폴백 높이 + 안전 상한** | **적는다**(생략 시 480) |
 
 - **`sandbox` 블록 자체는 계속 필수다** — 게이트 §8-3이 존재를 검사한다. `max_height_px`만 담아도
   된다.
@@ -216,29 +225,108 @@ Google Fonts(`fonts.gstatic.com`)는 3번을 이미 만족하지만 1·2번은 �
   리터럴로 적는다. `csp`와 같은 종류의 선언-미집행이지만, 값이 렌더러 하드코딩과 일치하므로
   실질 위험은 없다. 소유권은 동일하게 렌더러다.
 
-### 5.1 `max_height_px`는 최댓값이 아니다 — 고정 높이다
+### 5.1 높이 결정 — 고정값에서 보고 기반 자동 맞춤으로 전환
 
-```tsx
-// VisualizationFrame.tsx:36,44
-const maxH = item.sandbox?.max_height_px ?? 480;
-<iframe … style={{ height: `${maxH}px` }} />
+opaque origin이라 부모가 iframe DOM을 직접 읽을 수는 없지만, sandbox를 약화하지 않고 자식이
+`postMessage`로 자연 높이를 **보고**할 수 있다. 부모는 그 값을 신뢰하지 않고 §5.3 규칙으로 검증한다.
+
+`max_height_px`는 다음 두 역할만 한다.
+
+1. 첫 보고 전, 브리지 실패, 자산 JS 오류 때의 **폴백 높이**
+2. 자식이 비정상적으로 큰 값을 보내도 레이아웃을 장악하지 못하게 하는 **콘텐츠별 안전 상한**
+
+정상 경로의 iframe viewport 높이는 `min(보고한 자연 높이 + 측정 여유, max_height_px)`다.
+최소 높이는 120px, 전역 절대 상한은 1600px로 고정한다. 유효하지 않은 `max_height_px`는 480px를
+사용하며, 유효한 선언값도 `[120, 1600]`으로 제한한다. iframe 테두리 때문에 CSS `height`와
+`clientHeight`가 다를 수 있으므로 부모는 `offsetHeight - clientHeight`를 더하거나
+`box-sizing:content-box`로 맞춘다. **목표는 CSS 박스 높이가 아니라 iframe viewport가 보고 높이를
+수용하는 것**이다.
+
+`content-box`를 쓸 때 `width:100%`는 좌우 테두리만큼 부모를 넘긴다. 렌더러는 콘텐츠 폭에서 실제
+테두리 폭을 빼 iframe 외곽 폭이 부모의 100%를 넘지 않게 한다. 부모의 `overflow:hidden`으로 이
+오차를 감추지 않는다.
+
+상한에 걸린 경우 스크롤을 `hidden`으로 감추지 않는다. 내부 스크롤은 잘림을 막는 실패 안전장치이며,
+그 자산은 반응형 레이아웃을 줄이거나 근거를 갖고 `max_height_px`를 올리는 검수 대상으로 남긴다.
+필드명은 호환을 위해 유지한다.
+
+### 5.2 자식 → 부모 메시지 계약
+
+렌더러는 CSP·폰트 블록과 같은 `srcDoc` 주입 경로에 자동 높이 브리지를 넣는다. 메시지는 다음
+판별 유니온 하나만 사용한다.
+
+```ts
+type VizFrameMessageV1 = {
+  scope: "ssenbai.viz-frame";
+  version: 1;
+  kind: "height";
+  channel: string; // 마운트마다 crypto.randomUUID()/getRandomValues로 만든 128-bit급 nonce
+  height: number;  // CSS px 단위의 자연 콘텐츠 높이
+};
 ```
 
-`max-height`가 아니라 `height`다. 결과:
+- `channel`은 **클라이언트 effect 안에서만** `crypto.randomUUID()` 또는 `crypto.getRandomValues()`로
+  만들고 srcDoc 브리지에 주입한다. SSR 문자열·React
+  render 중 난수 생성은 금지한다(하이드레이션 불일치 방지).
+- 자식은 주입받은 정확한 부모 `window.location.origin`을 `targetOrigin`으로 써서
+  `parent.postMessage(message, parentOrigin)`을 호출한다. `"*"`를 쓰지 않는다.
+- 보고는 `requestAnimationFrame`으로 한 프레임에 하나로 합치고, 직전 정수 높이와 같으면 보내지
+  않는다. 부모도 1px 미만 변화는 적용하지 않으며 iframe 높이에 transition을 두지 않는다.
 
-- 자산이 이보다 **크면 잘린다**(iframe 내부 스크롤 — 학습자가 못 볼 수 있다).
-- 자산이 이보다 **작으면 빈 공간이 남는다**.
-- iframe은 콘텐츠에 맞춰 늘어나지 않는다(opaque origin이라 높이 자동 측정 불가).
+### 5.3 부모 수신 검증 — `origin:"null"`만으로 믿지 않는다
 
-이름이 `max_`로 시작해 저작자가 반복적으로 "상한"으로 오해했다. 스키마 문면을 §7에서 교정한다.
-**필드명 자체는 바꾸지 않는다** — 136건 콘텐츠 + 타입 + 게이트를 동시에 건드리는 breaking rename이고,
-문면 교정으로 오해는 제거된다.
+`allow-same-origin` 없는 srcDoc 메시지의 `event.origin`은 `"null"`이다. 모든 opaque iframe이 같은
+값이므로 출처 인증값으로 쓸 수 없다. 부모는 아래 조건을 **전부** 만족할 때만 높이를 적용한다.
+
+1. `event.source === iframeRef.current?.contentWindow`
+2. `event.origin === "null"` (sandbox가 계속 opaque임을 확인하는 보조 단언)
+3. `data.scope/version/kind`가 위 리터럴과 정확히 일치
+4. `data.channel`이 현재 effect가 만든 nonce와 일치(이전 srcDoc의 지연 메시지 차단)
+5. `height`가 finite number이고 0보다 큼
+
+통과한 값도 `Math.ceil`한 뒤 §5.1 범위로 clamp한다. `html`·상한이 바뀌거나 컴포넌트가
+언마운트되면 listener·observer를 정리하고 channel을 폐기한다. 자산 자체는 channel을 알고 있으므로
+자기 iframe의 상한 안에서 값을 고를 수 있다. **보안 경계는 값의 진실성이 아니라 source 결속 +
+부모 clamp**이며, sandbox/CSP가 권한 경계를 계속 담당한다.
+
+### 5.4 자연 높이 측정 및 재보고 시점
+
+자식은 `document.body.scrollHeight`와 body 콘텐츠의 아래 경계(`getBoundingClientRect`) 중 큰 값을
+기준으로 자연 높이를 계산하고 2px 이하의 반올림 여유를 더한다. `document.documentElement.scrollHeight`
+하나 또는 모든 후보의 단순 `max`는 쓰지 않는다. root scrollHeight는 현재 iframe viewport를 최솟값으로
+포함해, 818px iframe 안의 634px 콘텐츠를 다시 818px로 보고하여 **축소를 영구 차단**하기 때문이다.
+
+다음 사건마다 측정을 예약한다.
+
+- `DOMContentLoaded`와 `window.load`
+- `ResizeObserver`로 `body`(필수), `documentElement`(보조) 크기 변경
+- `MutationObserver`로 subtree의 child/text/`class`·`style`·`hidden` 변경
+- `window.resize` — 같이보기 ↔ 개념만 전환과 반응형 폭 변화
+- `document.fonts.ready` 및 지원 시 `loadingdone` — `font-display:swap` 뒤 줄바꿈 변화
+
+Observer 미지원이나 브리지 예외가 나도 자산 동작을 막지 않는다. 초기 `max_height_px`가 그대로 남는
+것이 폴백이다. 부모가 높이를 적용하면 자식 `resize`가 다시 올 수 있으므로 양쪽의 rAF 합치기·동일값
+무시 규칙으로 1~2회 안에 수렴해야 한다.
+
+자동 맞춤 대상 자산은 `html/body` 또는 주 컨테이너를 `100vh`, `height:100%`처럼 iframe의 현재
+세로 크기에 결합하지 않는다. 이 패턴은 높이 측정의 고정점을 만들어 여백을 자연 높이로 오인한다.
+반면 폭 반응형 CSS·canvas `width:100%`는 허용하며 폭 변화 뒤 재보고해야 한다.
+
+### 5.5 적용 범위와 비목표
+
+- `type:"interactive"|"plot"|"animation"`의 모든 srcDoc iframe에 동일 적용한다. 11~15장만 분기해
+  렌더러 동작을 둘로 만들지 않는다. `type:"frames"`는 계속 대상 밖이다.
+- 이 계약은 **세로 높이**를 맞춘다. 가로 스크롤은 자산이 `max-width:100%`·반응형 레이아웃으로
+  해결해야 하며, 렌더러가 `overflow:hidden`으로 숨기지 않는다.
+- 버튼으로 상태를 바꿨을 때 큰 상태와 작은 상태 모두 다시 맞춘다. 가장 큰 상태 높이를 모든 상태에
+  고정해 두지 않는다.
 
 ---
 
 ## 6. frontend-engineer 작업 목록 (이 계약이 요구하는 것)
 
 > 파일 소유는 frontend-engineer다. 이 계약은 **무엇을 보장해야 하는지**만 정한다. 구현 방식은 자유.
+> 1~7은 기존 CSP·폰트 구현, 8~11은 2026-08-02 자동 높이 후속이다.
 
 1. `VisualizationFrame.tsx` — srcDoc `<head>` **최상단**에 §3.1 base CSP `<meta>` 삽입.
    자산이 완전 문서(`<!DOCTYPE html>…`)임을 전제로 `<head>` 내부에 넣는다(§3.2).
@@ -253,19 +341,36 @@ const maxH = item.sandbox?.max_height_px ?? 480;
 7. **검증**: 개발·프로덕션 양쪽 오리진에서 iframe 내부 `document.fonts.check(...)`가 true이고,
    콘솔에 CSP violation이 0인지 확인. `lr-schedule`(스크립트 0)·Plotly 3D 자산·MathML 자산 7건을
    표본에 포함한다.
+8. `VisualizationFrame.tsx` — CSP·폰트 주입 블록에 §5.2 자동 높이 브리지를 추가하고, effect가
+   listener를 먼저 등록한 뒤 channel을 포함한 `srcdoc`을 설정한다. cleanup은 listener와 현재
+   channel을 모두 폐기한다.
+9. `VisualizationFrame.tsx` — 유효 메시지만 부모에서 clamp하여 iframe viewport 높이에 적용한다.
+   `sandbox="allow-scripts"`는 유지하고 `allow-same-origin`·`overflow:hidden`·`scrolling="no"`를
+   추가하지 않는다.
+10. **자동 높이 단위 검증**: 정상 보고, 잘못된 `source`·`origin`·channel·판별자, `NaN`/`Infinity`/
+    문자열/음수, 최소·콘텐츠 상한·전역 상한 clamp, 새 html 뒤 이전 channel 지연 메시지, cleanup을
+    각각 단언한다.
+11. **브라우저 검증**: ML 11~15장의 iframe 전부를 개념만·같이보기와 840px·360px 폭에서 확인한다.
+    로드·폰트 완료·각 버튼 상태 전환 뒤 `scrollHeight <= clientHeight + 2`, 하단 여유
+    `clientHeight - body.scrollHeight <= 4`, 가로 `scrollWidth <= clientWidth + 1`, 콘솔·pageerror 0을
+    단언한다. 상한 도달 자산은 숨기지 말고 별도 실패 목록으로 남긴다. 부모에서 frame DOM 직접
+    접근이 `SecurityError`인 것도 함께 확인해 opaque-origin 유지 증거로 삼는다.
 
 **이 계약이 요구하지 않는 것**: 토큰 주입의 색상 부분(`--color-*`) 정리는 §8-2의 별건이다.
 
 ---
 
-## 7. `docs/content-schema.md` 반영
+## 7. `docs/content-schema.md` 반영 상태
 
 §6 도입부 · §6.2에 다음을 반영했다(2026-07-30 개정).
 
 - `sandbox.csp` deprecated·렌더러 단독 소유 선언, 신규 저작 시 미기재.
-- `max_height_px` = 고정 높이 명시(최댓값 아님).
+- `max_height_px` = 첫 보고 전 폴백 + 콘텐츠별 안전 상한. 정상 경로는 보고 기반 자동 맞춤.
 - 폰트 = 렌더러 보장 사항, 자산은 `var(--viz-font)`만 사용.
 - "부모가 iframe에 토큰을 주입해 덮어쓴다"는 기존 문면을 실제 동작에 맞게 교정(§8-2).
+
+2026-08-02에 §6.3의 (2)와 신규 자산의 viewport 결합형 세로 CSS 금지 규칙까지 동기화했다.
+필드명·JSON shape·API 타입은 바뀌지 않으므로 데이터 마이그레이션은 없다.
 
 ---
 
@@ -276,7 +381,7 @@ const maxH = item.sandbox?.max_height_px ?? 480;
 | # | 대상 | 내용 |
 |---|---|---|
 | 1 | `visualizations/index.json` 136건의 `sandbox.csp` | 죽은 필드로 남는다. **지금 지울 필요 없다.** 해당 레슨을 다른 사유로 손댈 때 함께 제거하는 편승 정리를 권한다(일괄 변경은 개선 루프와 충돌). |
-| 2 | 136건의 `max_height_px` | §4.5 — 폰트 고정 후 실측 재조정 필요. 개선 루프 안에서 절 단위로 처리하는 게 자연스럽다. |
+| 2 | 136건의 `max_height_px` | 자동 맞춤의 기존 폴백·상한으로 그대로 쓴다. **빈 공간 제거 목적으로 일괄 수정하지 않는다.** 브라우저 전수 검증에서 자연 높이가 상한을 넘은 자산만 반응형 레이아웃 우선으로 보정한다. |
 | 3 | `math/optimization` `lr-schedule` | csp 비표준(무해, 위 1과 함께 정리). 별도로 이 자산은 `<script>`가 0개라 `viz-math`/`viz-math-js` 블록이 없다 — 게이트 §8-15-4(mathcheck)를 통과하는지 확인 대상. **이 계약 범위 밖.** |
 
 ### 8-2. 토큰 주입 네임스페이스 불일치 — 별건, 결정 필요
@@ -324,7 +429,9 @@ const maxH = item.sandbox?.max_height_px ?? 480;
   Pretendard·JetBrains Mono는 자체 호스팅(`/fonts/*.woff2`)이다. iframe 안에 어느 조합까지 넣을지는
   디자인 판단이라 §3.1에서 `<FONT_ORIGINS>` 자리표시자로 두고 렌더러에 위임했다.
 - **`lr-schedule`이 mathcheck를 통과하는지** — 실행해 보지 않았다(§8-1-3).
-- **폰트 고정 후 실제 높이 변화폭** — 측정하지 않았다. 136건 중 몇 건이 재조정 대상인지 모른다.
+- **브라우저별 자연 높이 측정 오차** — 계약은 2px 측정 여유와 `<= 2px` overflow 허용으로 정했지만,
+  Chromium 외 엔진에서 충분한지는 구현 검증 전에는 확정할 수 없다. 오차를 키우더라도 4px 이내로
+  제한하고 근거를 기록한다.
 
 ---
 
@@ -332,4 +439,5 @@ const maxH = item.sandbox?.max_height_px ?? 480;
 
 | 날짜 | 변경 | 사유 |
 |---|---|---|
+| 2026-08-02 | `postMessage` + observer 기반 자동 높이 계약 확정; `max_height_px`를 폴백·안전 상한으로 재정의 | ML 11~15장 실측에서 iframe 818px 대비 자연 높이 634px/515px로 과잉 여백, 일부 상태·폭에서 내부 스크롤 발생 |
 | 2026-07-30 | 초판 | `sandbox.csp` 136건이 선언만 되고 집행된 적 없음이 실측으로 드러남 + opaque-origin iframe 폰트 폴백 문제 |

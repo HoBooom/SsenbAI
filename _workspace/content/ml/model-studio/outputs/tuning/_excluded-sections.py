@@ -1,7 +1,7 @@
 # 검증 환경: python 3.13.3 · scikit-learn 1.9.0 · numpy 2.5.1 · pandas 3.0.3 (tools/viz/.venv)
 """9장에서 `-tuning` 셀을 만들지 **않기로** 한 절(9.2 · 9.4 · 9.6)의 실측 근거.
 
-각 절 `-reading` 말미의 "왜 손잡이가 아닌가" 한 줄이 인용하는 숫자를 여기서 찍습니다.
+각 절 `-reading` 말미의 "왜 조정 대상이 아닌가" 한 줄이 인용하는 숫자를 여기서 찍습니다.
 fixture·분할·seed 는 각 절의 code cell과 글자 그대로 같습니다.
 실행: MPLBACKEND=Agg tools/viz/.venv/bin/python outputs/tuning/_excluded-sections.py
 """
@@ -40,7 +40,7 @@ for C in (0.1, 1.0, 10.0):
     print(f"  C={C:<6} mean={score.mean():.3f} spread={score.std():.3f}")
 
 # ---------- 9.6 C·gamma·k — ml-07-06-studio-benchmark 과 동일한 cv ----------
-print("\n[9.6] 후보 안쪽 손잡이 vs 후보 사이 간격")
+print("\n[9.6] 후보 안쪽 설정 vs 후보 사이 간격")
 for name, model in (("kNN(k=5)", make_pipeline(StandardScaler(), KNeighborsClassifier(5))),
                     ("GaussianNB", GaussianNB()),
                     ("RBF_SVM(C=1)", make_pipeline(StandardScaler(), SVC(C=1.0, gamma="scale")))):

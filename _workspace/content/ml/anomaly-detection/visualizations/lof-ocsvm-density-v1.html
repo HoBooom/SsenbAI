@@ -1,0 +1,478 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>두 밀도 군집과 지역 이상점</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="lof-ocsvm-density-v1">두 밀도 군집과 지역 이상점</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="probe-local-outlier" aria-pressed="true" data-en="local outlier">지역 이상점</button><button type="button" data-state="probe-far-normal" aria-pressed="false" data-en="far normal">먼 정상점</button></div>
+<div class="stage"><div class="frame on" data-state="probe-local-outlier"><svg role="img" aria-label="조밀한 무리 옆에서 이웃 대비 성긴 점의 LOF가 큰 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="lof-ocsvm-density-v1-probe-local-outlier-figure_1">
+  <g id="lof-ocsvm-density-v1-probe-local-outlier-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="lof-ocsvm-density-v1-probe-local-outlier-axes_1">
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-patch_2">
+    <path d="M 73.728 456.192
+L 645.12 456.192
+L 645.12 62.208
+L 73.728 62.208
+L 73.728 456.192
+z
+" style="fill: none"/>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-PathCollection_1">
+    <defs>
+     <path id="lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" d="M 0 3.354102
+C 0.889518 3.354102 1.742724 3.000693 2.371708 2.371708
+C 3.000693 1.742724 3.354102 0.889518 3.354102 0
+C 3.354102 -0.889518 3.000693 -1.742724 2.371708 -2.371708
+C 1.742724 -3.000693 0.889518 -3.354102 0 -3.354102
+C -0.889518 -3.354102 -1.742724 -3.000693 -2.371708 -2.371708
+C -3.000693 -1.742724 -3.354102 -0.889518 -3.354102 0
+C -3.354102 0.889518 -3.000693 1.742724 -2.371708 2.371708
+C -1.742724 3.000693 -0.889518 3.354102 0 3.354102
+z
+" style="stroke: var(--viz-primary)"/>
+    </defs>
+    <g clip-path="url(#lof-ocsvm-density-v1-probe-local-outlier-pb484dd67d5)">
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="165.767465" y="263.215423" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="207.865046" y="244.051203" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="147.775777" y="259.319583" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="166.282476" y="255.784091" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="148.379548" y="253.643502" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="181.896834" y="222.988332" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="183.374268" y="247.466412" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="150.471616" y="207.426878" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="142.789764" y="233.877949" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="171.619583" y="279.439371" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="165.685763" y="274.64451" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="184.529541" y="261.729413" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="204.571569" y="301.248692" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="177.561441" y="279.701583" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="191.723313" y="307.878103" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+    </g>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-PathCollection_2">
+    <defs>
+     <path id="lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" d="M 0 3.354102
+C 0.889518 3.354102 1.742724 3.000693 2.371708 2.371708
+C 3.000693 1.742724 3.354102 0.889518 3.354102 0
+C 3.354102 -0.889518 3.000693 -1.742724 2.371708 -2.371708
+C 1.742724 -3.000693 0.889518 -3.354102 0 -3.354102
+C -0.889518 -3.354102 -1.742724 -3.000693 -2.371708 -2.371708
+C -3.000693 -1.742724 -3.354102 -0.889518 -3.354102 0
+C -3.354102 0.889518 -3.000693 1.742724 -2.371708 2.371708
+C -1.742724 3.000693 -0.889518 3.354102 0 3.354102
+z
+" style="stroke: var(--viz-orange)"/>
+    </defs>
+    <g clip-path="url(#lof-ocsvm-density-v1-probe-local-outlier-pb484dd67d5)">
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="443.675034" y="244.019125" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="378.503535" y="188.037484" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="473.524997" y="186.474333" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="518.12051" y="329.975287" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="417.728043" y="273.886787" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="506.051275" y="197.734292" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="422.762629" y="303.058096" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="417.726491" y="301.399761" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="449.718703" y="268.721054" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="580.912469" y="295.777739" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="446.815975" y="226.076747" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="408.855565" y="285.826086" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+    </g>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-PathCollection_3">
+    <defs>
+     <path id="lof-ocsvm-density-v1-probe-local-outlier-md0c85d943e" d="M -0 6.324555
+L 6.324555 0
+L 0 -6.324555
+L -6.324555 -0
+z
+" style="stroke: var(--viz-accent)"/>
+    </defs>
+    <g clip-path="url(#lof-ocsvm-density-v1-probe-local-outlier-pb484dd67d5)">
+     <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-md0c85d943e" x="250.340073" y="186.9696" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-matplotlib.axis_1"/>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-matplotlib.axis_2"/>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-patch_3">
+    <path d="M 73.728 456.192
+L 73.728 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-patch_4">
+    <path d="M 645.12 456.192
+L 645.12 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-patch_5">
+    <path d="M 73.728 456.192
+L 645.12 456.192
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-patch_6">
+    <path d="M 73.728 62.208
+L 645.12 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-text_1">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="359.424" y="56.208" transform="rotate(-0 359.424 56.208)">지역 밀도와 전역 거리를 비교합니다</text>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-legend_1">
+    <g id="lof-ocsvm-density-v1-probe-local-outlier-patch_7">
+     <path d="M 81.428 108.251164
+L 157.413938 108.251164
+Q 159.613938 108.251164 159.613938 106.051164
+L 159.613938 69.908
+Q 159.613938 67.708 157.413938 67.708
+L 81.428 67.708
+Q 79.228 67.708 79.228 69.908
+L 79.228 106.051164
+Q 79.228 108.251164 81.428 108.251164
+z
+" style="fill: var(--viz-paper); opacity: 0.8; stroke: var(--viz-faint); stroke-linejoin: miter"/>
+    </g>
+    <g id="lof-ocsvm-density-v1-probe-local-outlier-PathCollection_4">
+     <g>
+      <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-ma59b39e83c" x="94.628" y="79.688762" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     </g>
+    </g>
+    <g id="lof-ocsvm-density-v1-probe-local-outlier-text_2">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="114.428" y="82.576262" transform="rotate(-0 114.428 82.576262)">조밀 영역</text>
+    </g>
+    <g id="lof-ocsvm-density-v1-probe-local-outlier-PathCollection_5">
+     <g>
+      <use xlink:href="#lof-ocsvm-density-v1-probe-local-outlier-m6f8030ad3f" x="94.628" y="98.310344" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     </g>
+    </g>
+    <g id="lof-ocsvm-density-v1-probe-local-outlier-text_3">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="114.428" y="101.197844" transform="rotate(-0 114.428 101.197844)">희소 영역</text>
+    </g>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-PathCollection_6">
+    <path d="M 250.340073 194.040668
+C 252.215342 194.040668 254.014057 193.295616 255.340073 191.9696
+C 256.666088 190.643585 257.411141 188.844869 257.411141 186.9696
+C 257.411141 185.094331 256.666088 183.295616 255.340073 181.9696
+C 254.014057 180.643585 252.215342 179.898532 250.340073 179.898532
+C 248.464804 179.898532 246.666088 180.643585 245.340073 181.9696
+C 244.014057 183.295616 243.269005 185.094331 243.269005 186.9696
+C 243.269005 188.844869 244.014057 190.643585 245.340073 191.9696
+C 246.666088 193.295616 248.464804 194.040668 250.340073 194.040668
+L 250.340073 194.040668
+z
+" clip-path="url(#lof-ocsvm-density-v1-probe-local-outlier-pb484dd67d5)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.6"/>
+   </g>
+  </g>
+  <g id="lof-ocsvm-density-v1-probe-local-outlier-axes_2">
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-text_4">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="672.768" y="101.6064" transform="rotate(-0 672.768 101.6064)">탐사점</text>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-text_5">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="672.768" y="164.64384" transform="rotate(-0 672.768 164.64384)">local 이상점(이상점(outlier))</text>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-text_6">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="672.768" y="235.56096" transform="rotate(-0 672.768 235.56096)">LOF = 3.08</text>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-local-outlier-text_7">
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(672.768 274.993014)">LOF ~ 1: 이웃과 비슷함</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(672.768 288.114596)">이웃</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(672.768 301.236178)">LOF &gt;&gt; 1: 이웃보다 희소함</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(672.768 314.35776)">than 이웃</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="lof-ocsvm-density-v1-probe-local-outlier-pb484dd67d5">
+   <rect x="73.728" y="62.208" width="571.392" height="393.984"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="probe-far-normal"><svg role="img" aria-label="멀리 있어도 자기 무리 밀도가 높아 LOF가 1에 가까운 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="lof-ocsvm-density-v1-probe-far-normal-figure_1">
+  <g id="lof-ocsvm-density-v1-probe-far-normal-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="lof-ocsvm-density-v1-probe-far-normal-axes_1">
+   <g id="lof-ocsvm-density-v1-probe-far-normal-patch_2">
+    <path d="M 73.728 456.192
+L 645.12 456.192
+L 645.12 62.208
+L 73.728 62.208
+L 73.728 456.192
+z
+" style="fill: none"/>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-PathCollection_1">
+    <defs>
+     <path id="lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" d="M 0 3.354102
+C 0.889518 3.354102 1.742724 3.000693 2.371708 2.371708
+C 3.000693 1.742724 3.354102 0.889518 3.354102 0
+C 3.354102 -0.889518 3.000693 -1.742724 2.371708 -2.371708
+C 1.742724 -3.000693 0.889518 -3.354102 0 -3.354102
+C -0.889518 -3.354102 -1.742724 -3.000693 -2.371708 -2.371708
+C -3.000693 -1.742724 -3.354102 -0.889518 -3.354102 0
+C -3.354102 0.889518 -3.000693 1.742724 -2.371708 2.371708
+C -1.742724 3.000693 -0.889518 3.354102 0 3.354102
+z
+" style="stroke: var(--viz-primary)"/>
+    </defs>
+    <g clip-path="url(#lof-ocsvm-density-v1-probe-far-normal-pb484dd67d5)">
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="165.767465" y="263.215423" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="207.865046" y="244.051203" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="147.775777" y="259.319583" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="166.282476" y="255.784091" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="148.379548" y="253.643502" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="181.896834" y="222.988332" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="183.374268" y="247.466412" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="150.471616" y="207.426878" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="142.789764" y="233.877949" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="171.619583" y="279.439371" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="165.685763" y="274.64451" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="184.529541" y="261.729413" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="204.571569" y="301.248692" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="177.561441" y="279.701583" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="191.723313" y="307.878103" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+    </g>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-PathCollection_2">
+    <defs>
+     <path id="lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" d="M 0 3.354102
+C 0.889518 3.354102 1.742724 3.000693 2.371708 2.371708
+C 3.000693 1.742724 3.354102 0.889518 3.354102 0
+C 3.354102 -0.889518 3.000693 -1.742724 2.371708 -2.371708
+C 1.742724 -3.000693 0.889518 -3.354102 0 -3.354102
+C -0.889518 -3.354102 -1.742724 -3.000693 -2.371708 -2.371708
+C -3.000693 -1.742724 -3.354102 -0.889518 -3.354102 0
+C -3.354102 0.889518 -3.000693 1.742724 -2.371708 2.371708
+C -1.742724 3.000693 -0.889518 3.354102 0 3.354102
+z
+" style="stroke: var(--viz-orange)"/>
+    </defs>
+    <g clip-path="url(#lof-ocsvm-density-v1-probe-far-normal-pb484dd67d5)">
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="443.675034" y="244.019125" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="378.503535" y="188.037484" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="473.524997" y="186.474333" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="518.12051" y="329.975287" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="417.728043" y="273.886787" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="506.051275" y="197.734292" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="422.762629" y="303.058096" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="417.726491" y="301.399761" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="449.718703" y="268.721054" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="580.912469" y="295.777739" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="446.815975" y="226.076747" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="408.855565" y="285.826086" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+    </g>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-PathCollection_3">
+    <defs>
+     <path id="lof-ocsvm-density-v1-probe-far-normal-md0c85d943e" d="M -0 6.324555
+L 6.324555 0
+L 0 -6.324555
+L -6.324555 -0
+z
+" style="stroke: var(--viz-accent)"/>
+    </defs>
+    <g clip-path="url(#lof-ocsvm-density-v1-probe-far-normal-pb484dd67d5)">
+     <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-md0c85d943e" x="250.340073" y="186.9696" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-matplotlib.axis_1"/>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-matplotlib.axis_2"/>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-patch_3">
+    <path d="M 73.728 456.192
+L 73.728 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-patch_4">
+    <path d="M 645.12 456.192
+L 645.12 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-patch_5">
+    <path d="M 73.728 456.192
+L 645.12 456.192
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-patch_6">
+    <path d="M 73.728 62.208
+L 645.12 62.208
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-text_1">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="359.424" y="56.208" transform="rotate(-0 359.424 56.208)">지역 밀도와 전역 거리를 비교합니다</text>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-legend_1">
+    <g id="lof-ocsvm-density-v1-probe-far-normal-patch_7">
+     <path d="M 81.428 108.251164
+L 157.413938 108.251164
+Q 159.613938 108.251164 159.613938 106.051164
+L 159.613938 69.908
+Q 159.613938 67.708 157.413938 67.708
+L 81.428 67.708
+Q 79.228 67.708 79.228 69.908
+L 79.228 106.051164
+Q 79.228 108.251164 81.428 108.251164
+z
+" style="fill: var(--viz-paper); opacity: 0.8; stroke: var(--viz-faint); stroke-linejoin: miter"/>
+    </g>
+    <g id="lof-ocsvm-density-v1-probe-far-normal-PathCollection_4">
+     <g>
+      <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-ma59b39e83c" x="94.628" y="79.688762" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary)"/>
+     </g>
+    </g>
+    <g id="lof-ocsvm-density-v1-probe-far-normal-text_2">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="114.428" y="82.576262" transform="rotate(-0 114.428 82.576262)">조밀 영역</text>
+    </g>
+    <g id="lof-ocsvm-density-v1-probe-far-normal-PathCollection_5">
+     <g>
+      <use xlink:href="#lof-ocsvm-density-v1-probe-far-normal-m6f8030ad3f" x="94.628" y="98.310344" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange)"/>
+     </g>
+    </g>
+    <g id="lof-ocsvm-density-v1-probe-far-normal-text_3">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="114.428" y="101.197844" transform="rotate(-0 114.428 101.197844)">희소 영역</text>
+    </g>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-PathCollection_6">
+    <path d="M 463.313455 266.271068
+C 465.188724 266.271068 466.987439 265.526015 468.313455 264.2
+C 469.63947 262.873985 470.384522 261.075269 470.384522 259.2
+C 470.384522 257.324731 469.63947 255.526015 468.313455 254.2
+C 466.987439 252.873984 465.188724 252.128932 463.313455 252.128932
+C 461.438185 252.128932 459.63947 252.873984 458.313455 254.2
+C 456.987439 255.526015 456.242387 257.324731 456.242387 259.2
+C 456.242387 261.075269 456.987439 262.873985 458.313455 264.2
+C 459.63947 265.526015 461.438185 266.271068 463.313455 266.271068
+L 463.313455 266.271068
+z
+" clip-path="url(#lof-ocsvm-density-v1-probe-far-normal-pb484dd67d5)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.6"/>
+   </g>
+  </g>
+  <g id="lof-ocsvm-density-v1-probe-far-normal-axes_2">
+   <g id="lof-ocsvm-density-v1-probe-far-normal-text_4">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="672.768" y="101.6064" transform="rotate(-0 672.768 101.6064)">탐사점</text>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-text_5">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="672.768" y="164.64384" transform="rotate(-0 672.768 164.64384)">far 정상</text>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-text_6">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="672.768" y="235.56096" transform="rotate(-0 672.768 235.56096)">LOF = 1.03</text>
+   </g>
+   <g id="lof-ocsvm-density-v1-probe-far-normal-text_7">
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(672.768 274.993014)">LOF ~ 1: 이웃과 비슷함</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(672.768 288.114596)">이웃</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(672.768 301.236178)">LOF &gt;&gt; 1: 이웃보다 희소함</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(672.768 314.35776)">than 이웃</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="lof-ocsvm-density-v1-probe-far-normal-pb484dd67d5">
+   <rect x="73.728" y="62.208" width="571.392" height="393.984"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="probe-local-outlier"><strong>관찰</strong> — 조밀한 무리 옆에서 이웃 대비 성긴 점의 LOF가 큰 상태</p><p class="story" data-state="probe-far-normal"><strong>관찰</strong> — 멀리 있어도 자기 무리 밀도가 높아 LOF가 1에 가까운 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 고정 seed로 만든 점 fixture에 scikit-learn LOF를 적용해 측정했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"lrd": [2.5151027490384132, 1.5314172336677627, 2.2536443577647183, 2.362300636575411, 2.239818613185873, 1.5306897678327689, 1.9140553135877436, 1.3996679103714154, 1.7447431233275525, 2.5913717144698754, 2.600040872700632, 2.5029268442264523, 1.3837624639419301, 2.5913717144698754, 1.4840934215324257, 1.1003337149042975, 0.6334794210256847, 0.6861948409928779, 0.49145361201226406, 1.0653871868811384, 0.6344547375858852, 1.1406196589727453, 1.1406196589727453, 1.0374651446732435, 0.4157463368449517, 0.8971704738412135, 1.115807293285571, 0.6380418606088366], "neighbors": [[3, 10, 9, 13, 2], [6, 11, 5, 13, 3], [4, 0, 3, 8, 10], [0, 10, 4, 6, 2], [2, 8, 3, 0, 10], [6, 3, 11, 1, 7], [11, 3, 5, 0, 1], [8, 5, 4, 2, 3], [4, 2, 7, 3, 0], [13, 10, 0, 11, 3], [9, 0, 13, 3, 11], [6, 13, 0, 3, 9], [14, 13, 11, 9, 10], [9, 10, 11, 0, 3], [12, 13, 9, 10, 11], [25, 23, 19, 26, 21], [25, 19, 15, 26, 17], [20, 25, 15, 23, 19], [24, 23, 21, 15, 22], [26, 22, 21, 23, 15], [17, 25, 15, 23, 18], [22, 26, 19, 23, 15], [21, 26, 19, 23, 15], [15, 19, 25, 21, 22], [18, 20, 23, 17, 15], [15, 23, 17, 19, 26], [19, 22, 21, 23, 15], [1, 5, 6, 11, 3]], "local_i": 27, "far_i": 23}, "claims": [{"id": "local_lof", "shown_as": "local_lof", "js": "VIZMATH.lof(lrd,neighbors,local_i)", "ref": "sum([lrd[i] for i in neighbors[local_i]])/(len(neighbors[local_i])*lrd[local_i])", "value": 3.0848727657145316, "tol": 1e-12, "in_asset": "LOF = 3.08"}, {"id": "far_lof", "shown_as": "far_lof", "js": "VIZMATH.lof(lrd,neighbors,far_i)", "ref": "sum([lrd[i] for i in neighbors[far_i]])/(len(neighbors[far_i])*lrd[far_i])", "value": 1.0302284796768393, "tol": 1e-12, "in_asset": "LOF = 1.03"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

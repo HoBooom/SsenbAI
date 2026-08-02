@@ -1,0 +1,74 @@
+<!-- Purpose: show per-slice baseline-to-stress slopes where the overall metric barely drops (0.86 to 0.85) while a small slice (n=120) collapses (0.84 to 0.64), so averages hide slice failures. Data: hardcoded fixture, deterministic; no randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Per-slice drop under stress</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Hidden failures</div>
+<h1>Per-slice drop under stress</h1>
+<div class="steps" id="tabs" role="group" aria-label="slice"></div>
+<div class="stage"><svg viewBox="0 0 700 226" role="img" aria-label="slope chart of metric from baseline to stress per slice"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">baseline metric</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">after stress</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">drop</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">slice size n</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var S=[["overall",0.86,0.85,4200],["group A",0.88,0.86,2600],["small slice",0.84,0.64,120]];
+var NOTES=[
+ "The overall metric barely moves under stress (0.86 to 0.85). Read alone, it says the model is robust.",
+ "Group A is also stable (0.88 to 0.86). Large slices like this dominate the overall average and set its shape.",
+ "The small slice collapses from 0.84 to 0.64, but with n=120 out of 4200 the overall average hides it. Robustness must be reported per slice, not as one number."];
+var X1=185,X2=520;
+function yv(v){return 16+(0.92-v)*190/0.32}
+function render(k){
+ var g='<text x="'+X1+'" y="12" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">baseline</text>'
+  +'<text x="'+X2+'" y="12" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">after stress</text>'
+  +'<line x1="'+X1+'" y1="18" x2="'+X1+'" y2="214" stroke="var(--viz-hairline)" stroke-width="1"/>'
+  +'<line x1="'+X2+'" y1="18" x2="'+X2+'" y2="214" stroke="var(--viz-hairline)" stroke-width="1"/>';
+ S.forEach(function(s,i){var sel=i===k,y1=yv(s[1]),y2=yv(s[2]);
+  g+='<line x1="'+X1+'" y1="'+y1+'" x2="'+X2+'" y2="'+y2+'" stroke="'+(sel?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="'+(sel?3:1.5)+'"/>';});
+ S.forEach(function(s,i){var sel=i===k,y1=yv(s[1]),y2=yv(s[2]),c=sel?'var(--viz-accent)':'var(--viz-hairline)';
+  g+='<circle cx="'+X1+'" cy="'+y1+'" r="8" fill="'+c+'" stroke="#fff" stroke-width="2"/>'
+   +'<circle cx="'+X2+'" cy="'+y2+'" r="8" fill="'+c+'" stroke="#fff" stroke-width="2"/>'
+   +'<text x="'+(X1-14)+'" y="'+(y1+4)+'" font-size="11.5" text-anchor="end" font-weight="'+(sel?'800':'600')+'" fill="'+(sel?'var(--viz-ink)':'var(--viz-muted)')+'">'+s[0]+' '+s[1].toFixed(2)+'</text>'
+   +'<text x="'+(X2+14)+'" y="'+(y2+4)+'" font-size="11.5" font-weight="'+(sel?'800':'600')+'" fill="'+(sel?'var(--viz-ink)':'var(--viz-muted)')+'">'+s[2].toFixed(2)+' (n='+s[3]+')</text>';});
+ document.getElementById('g').innerHTML=g;
+ var s=S[k];
+ document.getElementById('r0').textContent=s[1].toFixed(2);
+ document.getElementById('r1').textContent=s[2].toFixed(2);
+ var d=document.getElementById('r2');
+ d.textContent=(s[2]-s[1]).toFixed(2);
+ d.style.color='var(--viz-accent)';
+ document.getElementById('r3').textContent=s[3];
+ document.getElementById('story').textContent=NOTES[k];
+}
+var t=document.getElementById('tabs');
+['overall','group A','small slice'].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script></body></html>

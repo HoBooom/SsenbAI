@@ -1,0 +1,108 @@
+{
+  "id": "shap-correlated-features",
+  "title": "SHAP와 상관 특징의 함정",
+  "body": {
+    "katex": true,
+    "citations": [
+      "UCI-Adult",
+      "UCI-WDBC"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**어디에 쓰이나요?**</span> — 가법적 기여의 합과 baseline 직관을 배우되, background·masker·상관 구조가 기여 배분을 바꾼다는 조건 아래 SHAP 결과를 검토할 때 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 합은 맞아도 척도와 masker를 먼저 확인합니다\n\n가법 설명은 baseline과 특징 기여의 합으로 출력을 복원합니다. 확률·로짓을 섞지 않고, 빠진 특징을 어떤 background로 채웠는지 기록합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v1",
+        "caption": "baseline에서 기여를 더해 예측에 도달합니다",
+        "body_md": "**[로짓 척도]** baseline -0.30과 기여 합이 로짓 1.00을 복원합니다.\n\n**[확률 척도]** 확률 공간에서는 모든 값과 합의 의미가 달라짐을 봅니다.\n\n**판단** — 스케일이 바뀌면 같은 예측이라도 기여 값과 합의 의미가 달라진다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v2",
+        "caption": "'특징 제거'는 background로 채워 구현됩니다",
+        "body_md": "**[공집합]** 모든 특징을 background로 채운 값이 baseline이 됩니다.\n\n**[{f1}]** f1만 유지하고 f2·f3을 background로 채웁니다.\n\n**[{f1,f2}]** f1·f2를 유지하고 f3만 채웁니다.\n\n**[전체 연합]** 모든 특징을 유지한 실제 행의 예측 0.74에 도달합니다.\n\n**판단** — 같은 연합이라도 masker 규칙에 따라 합성 행이 달라진다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### background와 상관 특징이 이야기의 기준을 바꿉니다\n\n같은 예측도 전체·동료집단 background에 따라 gap과 몫이 달라집니다. 상관 특징 A·B의 합은 비슷해도 각 몫은 masking 가정에 따라 달라져 원인 비율로 읽을 수 없습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "f(x)=E[f(X)]+\\sum_j \\phi_j",
+        "note": "baseline과 국소 기여의 합이 같은 출력 척도의 예측을 복원",
+        "plain": "기여 합은 맞아도 각 몫은 background와 masking 가정에 조건부입니다",
+        "vars": [
+          {
+            "sym": "E[f(X)]",
+            "meaning": "background의 기대 출력"
+          },
+          {
+            "sym": "\\phi_j",
+            "meaning": "특징 j에 배분된 국소 기여"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v3",
+        "caption": "전체 기준과 peer 기준의 설명이 다릅니다",
+        "body_md": "이 그림은 같은 행에 대해 전체 baseline과 peer baseline의 워터폴을, background 분포 미니 플롯과 함께 보여 줍니다.\n\n**[전체 배경]** 전체 평균 0.90 대비 예측 2.90의 기여를 봅니다.\n\n**[동료 집단 배경]** 동료 평균 1.60을 쓰면 같은 예측의 gap이 1.30으로 줄어듭니다.\n\n**판단** — 출력은 같지만 baseline 차이와 특징 배분이 달라진다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v4",
+        "caption": "같은 신호가 여러 방식으로 배분됩니다",
+        "body_md": "이 그림은 A와 B가 거의 같은 상관 구름과, 주변/조건부/묶음 masking 세 가지의 기여 막대를 보여 줍니다.\n\n**[주변부 마스킹]** A에 1.40, B에 0.10을 배분하는 가정을 봅니다.\n\n**[조건부 마스킹]** A와 B가 0.75씩 나눠 갖는 가정을 봅니다.\n\n**[A+B 묶음]** 묶음 전체 1.50만 정의하고 내부 몫은 정하지 않습니다.\n\n**판단** — 전체 차이는 비슷해도 A와 B의 몫은 달라진다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### 실행한 도구와 설명한 원리를 구분합니다\n\n현재 환경에는 **SHAP이 설치되어 있지 않습니다.** 아래 실습은 NumPy·sklearn으로 만든 **명시적 결정론적 시뮬레이션**이며 SHAP 실행 결과가 아닙니다. Adult 권리 결정과 WDBC 진단·치료에 이 설명을 사용하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v5",
+        "caption": "global 막대는 지역 기여 행렬의 집계입니다",
+        "body_md": "이 그림은 행×특징 기여 히트맵에서 절댓값을 취하고 열 평균을 내는 계산 흐름을 보여 줍니다.\n\n**[전체 행]** 전체 표본에서 열별 mean |phi| 순위를 냅니다.\n\n**[슬라이스 X]** 표본 구성이 바뀌면 f2가 1위가 됨을 봅니다.\n\n**[슬라이스 Y]** f3가 f2를 앞서며 global 순위가 달라짐을 봅니다.\n\n**판단** — slice 구성이 바뀌면 global 순위도 바뀐다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v6",
+        "caption": "개념 시뮬레이션과 실제 실행 증거를 구분합니다",
+        "body_md": "이 그림은 선형 기여·permutation 시뮬레이션과, 실제 SHAP explainer 설정을 분리한 경계 카드를 보여 줍니다.\n\n**[선형 시뮬레이션]** NumPy 산술로 baseline 의존만 설명합니다.\n\n**[순열 마스킹]** sklearn permutation으로 상관 대체만 설명합니다.\n\n**[SHAP 설명기]** 패키지가 미설치라 실제 실행 근거가 없음을 명시합니다.\n\n**판단** — 현재 출력에는 SHAP 객체나 패키지 메타데이터가 없다는 점을 관찰하세요."
+      },
+      {
+        "type": "collapse",
+        "title": "심화 — 실제 SHAP 도입 시 남길 계약",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "package version, explainer, output scale, masker, background row ID·hash, approximation, seed, runtime을 기록합니다. local sum·표본별 global rank·상관 cluster 안정성을 검증하고, 민감 속성 기여가 작다는 이유로 공정성을 승인하지 않습니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**한 줄 정리**</span> — SHAP의 가법 합은 baseline·masker·특징 의존에 조건부이며, 상관 특징의 credit과 global 순위는 유일한 원인 설명이 아닙니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-shap-correlated-features-intro",
+    "shap-correlated-features-situation",
+    "shap-correlated-features-approach",
+    "shap-correlated-features-structure",
+    "shap-correlated-features-prompt",
+    "ml-15-03-background-contribution",
+    "shap-correlated-features-bridge",
+    "ml-15-03-correlated-masking",
+    "shap-correlated-features-reading",
+    "shap-correlated-features-pitfalls"
+  ]
+}

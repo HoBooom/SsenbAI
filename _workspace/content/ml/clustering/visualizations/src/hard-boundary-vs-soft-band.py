@@ -13,12 +13,12 @@ from pathlib import Path
 
 import numpy as np
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/hard-boundary-vs-soft-band")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "hard-boundary-vs-soft-band"
 
 # 공유 모델: 두 1D 가우시안 means[0,4] var[1.44,1.44] weights[0.5,0.5]
 MU = np.array([0.0, 4.0])

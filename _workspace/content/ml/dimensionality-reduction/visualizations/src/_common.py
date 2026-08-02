@@ -1,14 +1,26 @@
-"""ML v2 viz 공통 헬퍼 — Paper & Ink 팔레트 · 1280×720 고정 프레임 · 프레임 내 한글 금지.
+"""ML 13장 시각자료 공통 헬퍼 — Paper & Ink 팔레트 · 1280×720 고정 프레임 · 한국어 가시 문구.
 content-schema §6.1 frames. 결정론(하드코딩 데이터). 상태 간 크기 고정을 위해 bbox_inches 미사용.
 """
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 from matplotlib.patches import Rectangle, FancyArrowPatch, FancyBboxPatch, Circle
 import numpy as np
 
-plt.rcParams["font.family"] = "DejaVu Sans"
+# 저장소가 실행되는 macOS에서는 한글 glyph를 포함한 시스템 글꼴을 명시해
+# CI와 로컬에서 같은 제목·축·범례가 사각형으로 깨지지 않게 합니다.
+_FONT_CANDIDATES = [
+    Path("/System/Library/Fonts/AppleSDGothicNeo.ttc"),
+    Path("/System/Library/Fonts/Supplemental/AppleGothic.ttf"),
+]
+_FONT_PATH = next((path for path in _FONT_CANDIDATES if path.exists()), None)
+if _FONT_PATH:
+    font_manager.fontManager.addfont(_FONT_PATH)
+    plt.rcParams["font.family"] = font_manager.FontProperties(fname=_FONT_PATH).get_name()
+else:
+    plt.rcParams["font.family"] = ["Noto Sans CJK KR", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
 CANVAS = "#ffffff"; INK = "#37352f"

@@ -1,0 +1,106 @@
+{
+  "id": "embedding-projection-search",
+  "title": "이미지·임베딩 투영과 검색 사례",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Jolliffe2002-pca"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 이미지 표현이나 임베딩을 압축해 후보 검색을 빠르게 하고, 투영 품질을 실제 최근접 검색과 운영 지표로 검증할 때 씁니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이 절에서 배우는 것\n\n표현 provenance→fit 경계→PCA index→검색 평가→drift monitoring→재색인의 전체 운영 경로를 설계합니다.\n\n> <span data-color=\"muted\">**TL;DR** — 어떤 데이터 상황에서 이 기법을 선택하고, 학습 뒤 어떤 오류·지표·배포 조건을 확인하는지 연결합니다.</span>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 검색은 투영 그림이 아니라 순위 시스템입니다\n\nquery를 같은 전처리와 투영으로 바꾸고 index에서 가까운 후보를 반환합니다. 2D 시각화가 좋아도 원래 retrieval 목적의 recall과 latency가 나쁘면 사용할 수 없습니다.\n\n2D 그림이 좋아도 recall과 latency가 기준을 못 넘으면 검색용 투영으로 채택하면 안 됩니다."
+      },
+      {
+        "type": "visual",
+        "viz": "embedding-projection-search-v1",
+        "body_md": "이 그림은 학습 artifact와 검색 serving의 경계를 연결합니다. raw input→feature extractor→scaler→PCA→ANN index→candidate의 DAG에서 old/new artifact 경로를 전환합니다. query와 corpus가 반드시 같은 artifact를 통과해야 함을 확인하세요.",
+        "caption": "query-to-index 경로 DAG"
+      },
+      {
+        "type": "text",
+        "body_md": "### Optical Digits는 원시 사진이 아닌 8×8 block-count 표현입니다\n\n32×32 이진 숫자 이미지를 겹치지 않는 4×4 블록으로 나눠 count를 세므로 64개 feature가 됩니다. 검색 결과는 이 표현의 유사성이지 원시 사진 전체의 지각적 유사성이라고 단정하지 않습니다.\n\n후보 유사성을 원시 사진의 지각적 유사성으로 확대 해석하지 말고 표현 범위를 명시해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### PCA 검색은 차원과 거리 오차를 절충합니다\n\n성분 수를 줄이면 메모리와 거리 계산은 줄지만 가까운 후보 순서가 바뀔 수 있습니다. 원공간 top-k를 기준으로 recall@k와 label agreement를 비교합니다.\n\n원공간 top-k 대비 recall과 label agreement를 비교하지 않은 차원 선택은 보류해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "embedding-projection-search-v2",
+        "body_md": "이 그림은 압축이 검색 순위를 어떻게 바꾸는지 보여 줍니다. query 하나의 원공간 top-5와 PCA(10·30차원) top-5 ID를 두 줄로 표시합니다. 공통 후보(=)와 탈락·진입 후보(±)를 직접 세어 보세요.",
+        "caption": "원공간 vs PCA 이웃 순위"
+      },
+      {
+        "type": "text",
+        "body_md": "### embedding metric은 학습 목적과 맞춥니다\n\n방향을 학습한 normalized embedding에는 cosine, 크기까지 의미 있는 표현에는 Euclidean이 적합할 수 있습니다. PCA 전후 normalization 순서도 artifact에 포함합니다.\n\nnorm 자체가 정보인데 무조건 cosine을 쓰면 순위가 왜곡될 수 있으므로 두 metric의 후보를 검토해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 정량 평가에는 relevance 정의가 필요합니다\n\n같은 숫자 label, 사람의 유사성 판단, 클릭·구매 같은 행동 중 무엇을 relevant로 볼지 정합니다. label agreement는 교육용 proxy이지 실제 검색 만족도를 대체하지 않습니다.\n\ndigits label agreement를 실제 검색 만족도로 바꾸어 말하지 말고 제품별 판단 set을 따로 마련해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "embedding-projection-search-v3",
+        "body_md": "이 그림은 offline 품질과 시스템 비용을 함께 보여 주는 retrieval 평가 보드입니다. recall@5·MRR·label agreement·p95 latency·index bytes 카드가 있고, 차원 10·30별로 전환됩니다. 한 지표를 올릴 때 다른 비용이 악화되는지 확인하세요.",
+        "caption": "retrieval 평가 보드 — 품질과 비용"
+      },
+      {
+        "type": "text",
+        "body_md": "### query와 corpus split은 중복을 통제합니다\n\n동일 원본의 augmentation이 양쪽에 있으면 검색이 쉬워 보입니다. source ID 기준으로 split하고 자기 자신은 neighbor 목록에서 제외합니다.\n\nsource ID group split과 자기 자신 제외가 증명되지 않으면 retrieval metric을 다시 계산해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이미지 thumbnail은 민감 정보 정책을 따릅니다\n\n투영 점 클릭으로 원본을 보여 줄 때 접근권한, 마스킹, 보존 기간을 적용합니다. embedding도 membership·attribute 누출 위험이 있어 공개 범위를 제한합니다.\n\n권한 없는 candidate는 좌표가 있어도 원본을 표시하지 않아야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "embedding-projection-search-v4",
+        "body_md": "이 그림은 후보의 표현·모델·권한 출처를 추적하는 provenance 카드입니다. candidate ID 옆에 source hash·feature version·index version·access badge가 있습니다. 같은 좌표라도 권한 없는 원본은 표시하지 않음(DENY)을 확인하세요.",
+        "caption": "검색 결과 provenance 카드"
+      },
+      {
+        "type": "text",
+        "body_md": "### reconstruction error는 표현 drift의 보조 신호입니다\n\n기준 PCA 부분공간에 잘 맞지 않는 새 batch는 오차가 늘 수 있습니다. 조명·센서·feature extractor 버전 변화와 정상 신규 class를 구분해 조사합니다.\n\nreconstruction error 증가는 보조 신호이지 원인 진단이 아니므로, 자동 차단하면 정상 입력을 버릴 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 재학습과 재색인은 원자적으로 전환합니다\n\n새 PCA로 query만 바꾸고 corpus index는 예전 좌표로 두면 거리가 무의미합니다. feature extractor·PCA·index를 묶어 shadow 검증한 뒤 한 버전으로 전환합니다.\n\nencoder·PCA·index를 한 bundle로 shadow 검증하고 원자적으로 전환해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "embedding-projection-search-v5",
+        "body_md": "이 그림은 부분 업데이트로 생기는 좌표계 불일치를 막는 blue-green 전환입니다. old/new encoder-PCA-index 세트와 shadow query 비교 후 switch가 있습니다. query와 corpus version이 같을 때만 traffic이 열림을 확인하세요.",
+        "caption": "blue-green index 전환"
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026 prompt와 하네스는 end-to-end 증거를 요구합니다\n\nAI 도구가 검색 사례를 생성하면 고정 query 결과, 원공간 대비 recall, latency fixture, drift 반례, schema hash를 실행합니다. 설명 승인과 개인정보 검토도 배포 gate에 포함합니다.\n\n부분 단계만 PASS하거나 실제 권한 검토가 빠지면 최종 사람 승인을 보류해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드 실습 · recall@k와 중복 문서의 함정\n\n'검색 실패를 먼저 측정한다'와 '중복 조각이 recall을 부풀린다'를 실제로 계산합니다. 같은 문서가 거의 같은 조각으로 여러 번 색인되면, top-k가 그 문서로 채워져 **다른 정답 문서를 밀어냅니다.**\n\n- 실행 환경: Python 3, scikit-learn 1.8"
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "sklearn",
+        "code": "from sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.metrics.pairwise import cosine_similarity\nimport numpy as np\n\n# (doc_id, 텍스트). '환불' 문서가 거의 같은 조각 3개로 중복 색인됨.\ncorpus = [\n (\"환불\", \"구매 후 7일 이내 미개봉 상품은 반품 환불이 가능합니다\"),\n (\"환불\", \"구매 후 7일 안에 미개봉이면 반품 환불이 됩니다\"),\n (\"환불\", \"7일 이내 미개봉 상품 반품 환불 가능\"),\n (\"교환\", \"제품 하자는 30일 이내 반품 없이 무상 교환이 가능합니다\"),\n (\"배송\", \"주문은 영업일 기준 2일 내 출고됩니다\"),\n (\"휴가\", \"연차는 입사 1년 후 15일이 부여됩니다\"),\n]\nids=[c[0] for c in corpus]; texts=[c[1] for c in corpus]\n# 한국어 조사 문제를 피하려 문자 n-gram으로 임베딩을 흉내\nvec=TfidfVectorizer(analyzer=\"char_wb\",ngram_range=(2,3)).fit(texts)\nD=vec.transform(texts)\n\n# 이 질문은 환불·교환 두 문서가 모두 정답(반품 관련)\nq=\"상품 반품 규정 환불 교환\"; gold={\"환불\",\"교환\"}\nsims=cosine_similarity(vec.transform([q]),D)[0]\norder=np.argsort(sims)[::-1]\n\ndef topk_ids(k, dedup):\n    out=[]\n    for i in order:\n        if dedup and ids[i] in out: continue   # 문서 단위로 중복 제거\n        out.append(ids[i])\n        if len(out)>=k: break\n    return out\n\nfor k in (2,3):\n    raw=topk_ids(k,False); ded=topk_ids(k,True)\n    r_raw=len(gold & set(raw))/len(gold); r_ded=len(gold & set(ded))/len(gold)\n    print(f\"top{k} 중복포함 {raw} 고유문서 recall={r_raw:.2f}\")\n    print(f\"top{k} dedup후  {ded} 고유문서 recall={r_ded:.2f}\")",
+        "explanation_md": "관찰: 중복 조각을 그대로 두면 top-2가 `환불·환불`로 채워져 정답 문서의 절반(교환)을 놓칩니다(recall 0.50). 문서 단위로 중복을 제거하면 같은 top-2가 `환불·교환`이 되어 recall 1.00이 됩니다. 2D 투영이 예뻐 보이는지가 아니라 **이 recall@k 숫자가 검색 품질의 첫 기준**이며, 평가 전에 중복·같은 thread 누수를 먼저 정리해야 한다는 뜻입니다.",
+        "static_output": "top2 중복포함 ['환불', '환불'] 고유문서 recall=0.50\ntop2 dedup후  ['환불', '교환'] 고유문서 recall=1.00\ntop3 중복포함 ['환불', '환불', '교환'] 고유문서 recall=1.00\ntop3 dedup후  ['환불', '교환', '배송'] 고유문서 recall=1.00"
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-13-06-pca-retrieval",
+    "ml-13-06-drift-monitor"
+  ]
+}

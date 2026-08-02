@@ -1,6 +1,6 @@
-<!-- Purpose: show the lineage of the Adult income label — 1994 labor market and census measurement feed a >$50K rule that becomes the label a model reproduces — and where bias enters at each stage. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Label pipeline and historical context</title><style>
+<!-- DESIGN v3.1 · source-sha256=16bb2cd56aeb5460238741cea2c00fd4092872d47a52dbdfe1aeb35bef9269c3 · Source note: Purpose: show the lineage of the Adult income label — 1994 labor market and census measurement feed a >$50K rule that becomes the label a model reproduces — and where bias enters at each stage. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>레이블 파이프라인과 과거 맥락</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -22,33 +22,37 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Label lineage</div>
-<h1>Label pipeline and historical context</h1>
-<div class="steps" id="tabs" role="group" aria-label="pipeline stage selector"></div>
-<div class="stage"><svg viewBox="0 0 700 158" role="img" aria-label="pipeline from world and measurement to label, model and decision"><g id="g"></g></svg></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">레이블 계보</div>
+<h1>레이블 파이프라인과 과거 맥락</h1>
+<div class="steps" id="tabs" role="group" aria-label="레이블 파이프라인과 과거 맥락 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 158" role="img" aria-label="레이블 파이프라인과 과거 맥락 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">bias entering here</div><div class="v" id="bias" style="font-size:12.5px;color:var(--viz-accent)">-</div></div>
-<div class="cell"><div class="k">upstream of the model?</div><div class="v" id="up">-</div></div>
-<div class="cell"><div class="k">model audit alone fixes it?</div><div class="v" id="fix">-</div></div>
+<div class="cell"><div class="k">편향 유입 지점</div><div class="v" id="bias" style="font-size:12.5px;color:var(--viz-accent)">-</div></div>
+<div class="cell"><div class="k">모델 이전 단계입니까?</div><div class="v" id="up">-</div></div>
+<div class="cell"><div class="k">모델 감사만으로 해결됩니까?</div><div class="v" id="fix">-</div></div>
 </div>
 <p class="note" id="note"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["world", "measurement", "label rule", "model & decision"];(function(){
 /* boxes: [x, y, w, label] — indices: 0 labor market, 1 census survey, 2 income rule, 3 label, 4 model, 5 decision */
-var B=[[16,18,140,"labor market 1994"],[16,102,140,"census survey"],[212,60,150,"income &gt; $50K rule"],[408,60,96,"label"],[548,18,136,"model"],[548,102,136,"decision"]];
+var B=[[16,18,140,"1994년 노동시장"],[16,102,140,"인구조사 설문"],[212,60,150,"소득 &gt; $50K 규칙"],[408,60,96,"레이블"],[548,18,136,"모델"],[548,102,136,"결정"]];
 var ARROWS=[[156,40,212,78],[156,124,212,102],[362,82,408,82],[504,82,548,44],[504,82,548,120]];
 var S=[
- {hi:[0],bias:"1994 labor-market structure already sets who earns more",up:"YES",fix:"NO",
-  note:"The world stage: the income gap the model will learn was created by the 1994 labor market. A model audit can reveal it, but cannot repair the society that produced the data."},
- {hi:[1],bias:"survey and response bias distort what gets recorded",up:"YES",fix:"NO",
-  note:"The measurement stage: the census records answers, not ground truth. Measurement and response bias flow straight into every downstream number."},
- {hi:[2,3],bias:"the >$50K cutoff is a 1994 convention, not neutral truth",up:"YES",fix:"NO",
-  note:"The label stage: 'income > $50K' is an arbitrary 1994 rule turned into a binary label. An observed label mirrors past social structure — it is not a neutral target."},
- {hi:[4,5],bias:"the model reproduces label patterns; a label is not a justification",up:"NO",fix:"PARTLY",
-  note:"The model and decision stage: the model faithfully reproduces whatever the label encodes. Auditing here measures the damage, but deciding to act on the label is a separate, human responsibility."}];
+ {hi:[0],bias:"1994년 노동시장 구조가 소득 격차를 이미 형성함",up:"예",fix:"아니요",
+  note:"1994 노동시장 구조가 레이블보다 앞에 있음을 봅니다."},
+ {hi:[1],bias:"설문·응답 편향이 기록을 왜곡함",up:"예",fix:"아니요",
+  note:"설문·응답 편향이 기록 단계에 들어옴을 봅니다."},
+ {hi:[2,3],bias:">$50K 기준은 1994년의 관례이며 중립적 진실이 아닙니다",up:"예",fix:"아니요",
+  note:"소득 기준을 능력이나 자격의 진실로 바꾸지 않습니다."},
+ {hi:[4,5],bias:"모델은 레이블 패턴을 재현할 뿐, 레이블이 정당화 근거는 아님",up:"아니요",fix:"일부",
+  note:"모델 감사와 레이블 사용 정당성은 별도 사람 책임임을 봅니다."}];
 var t=document.getElementById("tabs");
-["world","measurement","label rule","model & decision"].forEach(function(l,i){
- var b=document.createElement("button");b.textContent=l;
+["현실 세계","측정","레이블 규칙","모델·결정"].forEach(function(l,i){
+ var b=document.createElement("button");b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.onclick=function(){render(i);
   t.querySelectorAll("button").forEach(function(x,xi){x.setAttribute("aria-pressed",xi===i?"true":"false")});};
  t.appendChild(b);});
@@ -65,4 +69,24 @@ function render(i){var s=S[i],g="";
  document.getElementById("up").textContent=s.up;
  document.getElementById("fix").textContent=s.fix;
  document.getElementById("note").textContent=s.note;}
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="sensitive-attributes-slice-v6-state-1-description">원인: 현실 세계 조건을 선택했습니다. 화면 변화: 1994 노동시장 구조가 레이블보다 앞에 있음을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 현실 세계 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="sensitive-attributes-slice-v6-state-2-description">원인: 측정 조건을 선택했습니다. 화면 변화: 설문·응답 편향이 기록 단계에 들어옴을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 측정 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="sensitive-attributes-slice-v6-state-3-description">원인: 레이블 규칙 조건을 선택했습니다. 화면 변화: 소득 기준을 능력이나 자격의 진실로 바꾸지 않습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 레이블 규칙 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="sensitive-attributes-slice-v6-state-4-description">원인: 모델·결정 조건을 선택했습니다. 화면 변화: 모델 감사와 레이블 사용 정당성은 별도 사람 책임임을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 모델·결정 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Label pipeline and historical context", "states_en": ["world", "measurement", "label rule", "model & decision"], "learner_strings_en": ["$50K' is an arbitrary 1994 rule turned into a binary label. An observed label mirrors past social structure — it is not a neutral target.\"},\n {hi:[4,5],bias:\"the model reproduces label patterns; a label is not a justification\",up:\"NO\",fix:\"PARTLY\",\n  note:\"The model and decision stage: the model faithfully reproduces whatever the label encodes. Auditing here measures the damage, but deciding to act on the label is a separate, human responsibility.\"}];\nvar t=document.getElementById(\"tabs\");\n[\"world\",\"measurement\",\"label rule\",\"model & decision\"].forEach(function(l,i){\n var b=document.createElement(\"button\");b.textContent=l;\n b.onclick=function(){render(i);\n  t.querySelectorAll(\"button\").forEach(function(x,xi){x.setAttribute(\"aria-pressed\",xi===i?\"true\":\"false\")});};\n t.appendChild(b);});\nt.querySelectorAll(\"button\")[0].setAttribute(\"aria-pressed\",\"true\");\nfunction render(i){var s=S[i],g=\"\";\n g+='", "'+b[3]+'", "';\n  g+='", "';\n ARROWS.forEach(function(a){\n  g+='", "';});\n document.getElementById(\"g\").innerHTML=g;\n document.getElementById(\"bias\").textContent=s.bias;\n document.getElementById(\"up\").textContent=s.up;\n document.getElementById(\"fix\").textContent=s.fix;\n document.getElementById(\"note\").textContent=s.note;}\nrender(0);})();", "1994 labor-market structure already sets who earns more", "=0;\n  g+='", "Inter", "Label lineage", "Label pipeline and historical context", "NO", "PARTLY", "Pretendard", "The measurement stage: the census records answers, not ground truth. Measurement and response bias flow straight into every downstream number.", "The model and decision stage: the model faithfully reproduces whatever the label encodes. Auditing here measures the damage, but deciding to act on the label is a separate, human responsibility.", "The world stage: the income gap the model will learn was created by the 1994 labor market. A model audit can reveal it, but cannot repair the society that produced the data.", "YES", "bias entering here", "census survey", "decision", "group", "label", "label rule", "labor market 1994", "measurement", "model", "model & decision", "model audit alone fixes it?", "pipeline from world and measurement to label, model and decision", "pipeline stage selector", "survey and response bias distort what gets recorded", "the >$50K cutoff is a 1994 convention, not neutral truth", "the model reproduces label patterns; a label is not a justification", "upstream of the model?", "width=device-width,initial-scale=1", "world"], "source_sha256": "16bb2cd56aeb5460238741cea2c00fd4092872d47a52dbdfe1aeb35bef9269c3"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+
+<script>(function(){
+var states=[{"label": "현실 세계", "description_id": "sensitive-attributes-slice-v6-state-1-description", "description": "원인: 현실 세계 조건을 선택했습니다. 화면 변화: 1994 노동시장 구조가 레이블보다 앞에 있음을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 현실 세계 조건의 영향을 확인할 수 있습니다."}, {"label": "측정", "description_id": "sensitive-attributes-slice-v6-state-2-description", "description": "원인: 측정 조건을 선택했습니다. 화면 변화: 설문·응답 편향이 기록 단계에 들어옴을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 측정 조건의 영향을 확인할 수 있습니다."}, {"label": "레이블 규칙", "description_id": "sensitive-attributes-slice-v6-state-3-description", "description": "원인: 레이블 규칙 조건을 선택했습니다. 화면 변화: 소득 기준을 능력이나 자격의 진실로 바꾸지 않습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 레이블 규칙 조건의 영향을 확인할 수 있습니다."}, {"label": "모델·결정", "description_id": "sensitive-attributes-slice-v6-state-4-description", "description": "원인: 모델·결정 조건을 선택했습니다. 화면 변화: 모델 감사와 레이블 사용 정당성은 별도 사람 책임임을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 모델·결정 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"레이블 파이프라인과 과거 맥락"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

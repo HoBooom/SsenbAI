@@ -407,3 +407,27 @@ code cell은 한 셀도 열지 않았다**(백업 대비 전수 비교로 확인
 - 백업 대비 전수 비교 — **code cell 변경 0**, 리드인(`**아래 셀**`) 수 불변,
   5항목 기록 수 불변(2장 6 · 3장 5 · 4장 6 · 5장 7).
 - 직렬화는 파일별 원형 유지(indent 2, 4·5장은 끝 개행 없음) · 프론트 미러 동기화.
+
+## 2026-08-01 프롬프트→하네스·읽는 법 재구성 (markdown 전용)
+
+공통 브리프 `_workspace/refine/ml-code-understanding/BRIEF.md`와 갱신된 `notebook-authoring.md`를 적용했습니다. 변경 대상은 `-prompt` 7개, `-reading` 7개, `-tuning` 2개로 **총 16개 markdown 셀**입니다.
+
+- 프롬프트는 수치 전처리·clip 순서·범주 인코딩·target encoding·시간 feature·ColumnTransformer·schema parity의 실제 업무 요청체로 줄였습니다. 각 셀에 인용부호 없는 `<span data-color="primary">**prompt &gt;**</span>` 표식을 정확히 한 번만 두었습니다.
+- 기존 계약·요구·금지는 이어지는 복사 가능한 작업 하네스 `.md`의 `상황/계약/요구/금지`로 옮겼습니다. 회고성 `작업 기록`·실험 과정·후보·결정·날짜 문단을 삭제하고, 코드 직전 `**아래 셀** —` 리드인을 유지했습니다.
+- `-reading` 7개는 실제 코드 `python` fence와 실측 `text` fence, 서술형 `위험/판정/한계`로 정리했습니다. 저장 median 52.5, clip 11/59와 순서 결과 15/20, one-hot 세 열·unknown, OOF 0.444/0.833·C fallback 0.667, safe/leak 14.67/20.0·gap 2, 입력 4→출력 5와 lineage 1+1+3, schema FAIL·vector parity True/False를 보존했습니다.
+- `-tuning` 2개 모두 정확한 파라미터 줄 → 기존 3설정 실측표 → `변화/대가/결정` 순입니다. `min_frequency` 없음/2/3과 최종 미설정, smoothing 0/2/50과 최종 2, 모든 표 수치와 대가를 유지했습니다.
+- 모든 코드 셀 객체와 전체 cell id·순서는 라운드 전 백업과 완전 동일합니다. 기존 4.2 순서 대조가 4.6의 impute·scale만 회수한다는 범위 한계와, fixture에 `available_at`·`label_resolved_at`이 없다는 한계도 되돌리지 않았습니다.
+
+자가검사: JSON parse 통과 · prompt마다 표식 1/하네스 1/회고 기록 0 · reading마다 python/text fence · tuning마다 fence/3설정 표/변화·대가·결정 · fence 안 모든 코드·출력 줄의 실재 확인을 통과했습니다. 새 하네스 이름은 실제 경로로 주장하지 않는 복사용 작업명이며, 물리 파일 생성과 구조 문서 연결은 이번 markdown 라운드 범위 밖입니다.
+
+추가 실행 검증: backend `validate_notebook`·`validate_concept` 위반 0 · 외부 검증 venv로 tuning 재현 스크립트 2개 재실행 후 표 30값 전량 대조 · `check_prose_citations.py` unresolved 0 · `check_risk_lines.py` all consistent · `check_deferral_ledger.py` consistent.
+
+## 2026-08-01 크리틱 1차 반영 — 레거시 기록 경로 제거
+
+크리틱이 지적한 구조 문서 회귀만 국소 수정했습니다. **6개 `-structure` markdown 셀**에서 `docs/decisions/*.md` 행과 `작업 기록` 설명을 제거했습니다.
+
+- 수치 전처리, clip·log, target encoding, 시간 feature, ColumnTransformer, schema parity의 구조도는 실제 코드·설정·artifact·report 경로만 남깁니다.
+- 프롬프트 아래 하네스는 복사 가능한 문서 본문으로 유지하되, 새 물리 경로를 구조도에 주장하지 않습니다.
+- 직전 기록의 잘못된 `+##` 헤더를 정상 Markdown 헤더로 바로잡았습니다.
+
+코드 셀 객체·출력·cell id·순서·`binds_cells`는 수정하지 않았고, 새 파일도 만들지 않았습니다.

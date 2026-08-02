@@ -1,0 +1,95 @@
+<!-- Equalized odds in ROC space: two groups have different ROC curves, so any common (FPR, TPR) target forces group-specific thresholds or randomization. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Equalized odds in ROC space</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<p class="kicker">Equalized odds</p>
+<h1>One (FPR, TPR) target, two different ROC curves</h1>
+<div class="steps" id="tabs" role="group"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-primary)"></span>ROC group A</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>ROC group B</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>common target</span>
+</div>
+<div class="stage"><svg viewBox="0 0 700 212" role="img" aria-label="ROC curves of two groups with a common FPR TPR target point"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">target FPR</div><div class="v" id="tf">-</div></div>
+<div class="cell"><div class="k">target TPR</div><div class="v" id="tt">-</div></div>
+<div class="cell"><div class="k">A curve @ target FPR</div><div class="v" id="ca">-</div></div>
+<div class="cell"><div class="k">B curve @ target FPR</div><div class="v" id="cb">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var F=[0,0.05,0.12,0.22,0.35,0.5,0.7,1];
+var A=[0,0.35,0.55,0.70,0.82,0.90,0.96,1];
+var B=[0,0.315,0.495,0.63,0.738,0.81,0.864,0.90];
+var STEPS=[
+ {label:"conservative",f:0.12,t:0.52,ca:0.55,cb:0.50,
+  story:"Conservative target (FPR 0.12, TPR 0.52): at this FPR the curves give A 0.55 but B only 0.50. To land both groups on the same point, B needs a looser rule or randomization between thresholds - one shared cutoff cannot do it."},
+ {label:"neutral",f:0.22,t:0.63,ca:0.70,cb:0.63,
+  story:"Neutral target (FPR 0.22, TPR 0.63): B's curve passes through it, but A's curve is above at 0.70 - A must be operated below its own curve, giving up achievable recall to satisfy the constraint."},
+ {label:"aggressive",f:0.35,t:0.74,ca:0.82,cb:0.74,
+  story:"Aggressive target (FPR 0.35, TPR 0.74): more recall for everyone, but everyone also pays the higher FPR, and A still sacrifices 0.08 of achievable TPR. Equalized odds is a constraint you pay for, not a knob you turn for free."}];
+var X0=60,Y0=186,W=360,H=170;
+function px(f){return X0+f*W}function py(t){return Y0-t*H}
+function poly(ts){var p=[];for(var i=0;i<F.length;i++)p.push(px(F[i])+','+py(ts[i]));return p.join(' ')}
+function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+tabs(STEPS.map(function(s){return s.label}),render);
+function render(k){
+ var s=STEPS[k],g='';
+ g+='<line x1="'+X0+'" y1="'+Y0+'" x2="'+(X0+W)+'" y2="'+Y0+'" stroke="var(--viz-ink)" stroke-width="1.5"/>'
+ +'<line x1="'+X0+'" y1="'+Y0+'" x2="'+X0+'" y2="'+py(1)+'" stroke="var(--viz-ink)" stroke-width="1.5"/>'
+ +'<line x1="'+X0+'" y1="'+Y0+'" x2="'+(X0+W)+'" y2="'+py(1)+'" stroke="var(--viz-hairline)" stroke-width="1" stroke-dasharray="4 4"/>'
+ +'<text x="'+(X0+W/2)+'" y="'+(Y0+24)+'" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">FPR</text>'
+ +'<text x="'+(X0-34)+'" y="'+(Y0-H/2)+'" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">TPR</text>'
+ +'<text x="'+X0+'" y="'+(Y0+16)+'" font-size="10" font-weight="600" text-anchor="middle" fill="var(--viz-muted)">0</text>'
+ +'<text x="'+(X0+W)+'" y="'+(Y0+16)+'" font-size="10" font-weight="600" text-anchor="middle" fill="var(--viz-muted)">1</text>'
+ +'<text x="'+(X0-12)+'" y="'+(py(1)+4)+'" font-size="10" font-weight="600" text-anchor="middle" fill="var(--viz-muted)">1</text>';
+ g+='<polyline points="'+poly(A)+'" fill="none" stroke="var(--viz-primary)" stroke-width="2.5"/>'
+ +'<polyline points="'+poly(B)+'" fill="none" stroke="var(--viz-orange)" stroke-width="2.5"/>'
+ +'<text x="'+(px(0.7)+8)+'" y="'+(py(A[6])-8)+'" font-size="11" font-weight="800" fill="var(--viz-primary)">A</text>'
+ +'<text x="'+(px(0.7)+8)+'" y="'+(py(B[6])+14)+'" font-size="11" font-weight="800" fill="var(--viz-orange)">B</text>';
+ g+='<line x1="'+px(s.f)+'" y1="'+Y0+'" x2="'+px(s.f)+'" y2="'+py(1)+'" stroke="var(--viz-muted)" stroke-width="1" stroke-dasharray="3 3"/>'
+ +'<line x1="'+(px(s.f)-10)+'" y1="'+py(s.ca)+'" x2="'+(px(s.f)+10)+'" y2="'+py(s.ca)+'" stroke="var(--viz-primary)" stroke-width="2.5"/>'
+ +'<line x1="'+(px(s.f)-10)+'" y1="'+py(s.cb)+'" x2="'+(px(s.f)+10)+'" y2="'+py(s.cb)+'" stroke="var(--viz-orange)" stroke-width="2.5"/>'
+ +'<circle cx="'+px(s.f)+'" cy="'+py(s.t)+'" r="8.5" fill="var(--viz-accent)" stroke="#fff" stroke-width="2"/>';
+ g+='<text x="455" y="60" font-size="12" font-weight="900" fill="var(--viz-accent)">target FPR '+s.f.toFixed(2)+' - TPR '+s.t.toFixed(2)+'</text>'
+ +'<text x="455" y="84" font-size="11.5" font-weight="700" fill="var(--viz-primary)">A curve here: TPR '+s.ca.toFixed(2)+'</text>'
+ +'<text x="455" y="104" font-size="11.5" font-weight="700" fill="var(--viz-orange)">B curve here: TPR '+s.cb.toFixed(2)+'</text>'
+ +'<text x="455" y="134" font-size="11" font-weight="600" fill="var(--viz-muted)">one shared score cutoff cannot</text>'
+ +'<text x="455" y="150" font-size="11" font-weight="600" fill="var(--viz-muted)">put both groups on this point:</text>'
+ +'<text x="455" y="166" font-size="11" font-weight="600" fill="var(--viz-muted)">group-specific thresholds or</text>'
+ +'<text x="455" y="182" font-size="11" font-weight="600" fill="var(--viz-muted)">randomization is required.</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('tf').textContent=s.f.toFixed(2);
+ document.getElementById('tt').textContent=s.t.toFixed(2);
+ document.getElementById('ca').textContent=s.ca.toFixed(2);
+ document.getElementById('cb').textContent=s.cb.toFixed(2);
+ document.getElementById('story').textContent=s.story;
+}
+render(0);})();</script></body></html>

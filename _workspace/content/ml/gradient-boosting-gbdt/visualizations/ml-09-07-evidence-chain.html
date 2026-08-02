@@ -1,0 +1,1005 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>모델 파일 하나 대 재현 가능한 bundle</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">이탈 예측 E2E 심의</p>
+<h1>모델 파일 하나 대 재현 가능한 bundle</h1>
+<div class="steps" role="group" aria-label="모델 파일 하나 대 재현 가능한 bundle 상태 선택"><button type="button" data-s="model-file" data-en="model file" aria-pressed="false" aria-describedby="ml-09-07-evidence-chain-model-file-description">모델 파일</button><button type="button" data-s="full-bundle" data-en="full bundle" aria-pressed="true" aria-describedby="ml-09-07-evidence-chain-full-bundle-description">전체 bundle</button><button type="button" data-s="threshold-change" data-en="threshold change" aria-pressed="false" aria-describedby="ml-09-07-evidence-chain-threshold-change-description">임곗값 변경</button></div>
+<div class="stage" role="region" aria-label="모델 파일 하나 대 재현 가능한 bundle 시각자료"><div class="frame" data-s="model-file"><svg role="img" aria-label="모델 파일 하나 대 재현 가능한 bundle — 모델-file" aria-describedby="ml-09-07-evidence-chain-model-file-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="model-file-figure_1">
+  <g id="model-file-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="model-file-axes_1">
+   <g id="model-file-line2d_1">
+    <path d="M 48.24 233.28
+L 121.68 233.28
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="model-file-line2d_2">
+    <path d="M 173.52 233.28
+L 246.96 233.28
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="model-file-line2d_3">
+    <path d="M 298.8 233.28
+L 372.24 233.28
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="model-file-line2d_4">
+    <path d="M 424.08 233.28
+L 497.52 233.28
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="model-file-line2d_5">
+    <path d="M 549.36 233.28
+L 622.8 233.28
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="model-file-line2d_6">
+    <path d="M 674.64 233.28
+L 748.08 233.28
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="model-file-line2d_7">
+    <path d="M 799.92 233.28
+L 873.36 233.28
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="model-file-patch_2">
+    <path d="M 38.16 331.2
+L 131.76 331.2
+L 131.76 172.8
+L 38.16 172.8
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-faint); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-file-patch_3">
+    <path d="M 163.44 331.2
+L 257.04 331.2
+L 257.04 172.8
+L 163.44 172.8
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-faint); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-file-patch_4">
+    <path d="M 288.72 331.2
+L 382.32 331.2
+L 382.32 172.8
+L 288.72 172.8
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-file-patch_5">
+    <path d="M 414 331.2
+L 507.6 331.2
+L 507.6 172.8
+L 414 172.8
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-faint); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-file-patch_6">
+    <path d="M 539.28 331.2
+L 632.88 331.2
+L 632.88 172.8
+L 539.28 172.8
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-faint); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-file-patch_7">
+    <path d="M 664.56 331.2
+L 758.16 331.2
+L 758.16 172.8
+L 664.56 172.8
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-faint); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-file-patch_8">
+    <path d="M 789.84 331.2
+L 883.44 331.2
+L 883.44 172.8
+L 789.84 172.8
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-faint); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-file-patch_9">
+    <path d="M 131.76 252
+Q 147.6 252 160.533112 252
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 154.133112 248.8
+L 160.533112 252
+L 154.133112 255.2
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="model-file-patch_10">
+    <path d="M 257.04 252
+Q 272.88 252 285.813112 252
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 279.413112 248.8
+L 285.813112 252
+L 279.413112 255.2
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="model-file-patch_11">
+    <path d="M 382.32 252
+Q 398.16 252 411.093112 252
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 404.693112 248.8
+L 411.093112 252
+L 404.693112 255.2
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="model-file-patch_12">
+    <path d="M 507.6 252
+Q 523.44 252 536.373112 252
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 529.973112 248.8
+L 536.373112 252
+L 529.973112 255.2
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="model-file-patch_13">
+    <path d="M 632.88 252
+Q 648.72 252 661.653112 252
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 655.253112 248.8
+L 661.653112 252
+L 655.253112 255.2
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="model-file-patch_14">
+    <path d="M 758.16 252
+Q 774 252 786.933112 252
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 780.533112 248.8
+L 786.933112 252
+L 780.533112 255.2
+z
+" clip-path="url(#model-file-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="model-file-text_1">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="158.566875" transform="rotate(-0 147.6 158.566875)">1</text>
+   </g>
+   <g id="model-file-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="272.88" y="158.566875" transform="rotate(-0 272.88 158.566875)">2</text>
+   </g>
+   <g id="model-file-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="398.16" y="158.566875" transform="rotate(-0 398.16 158.566875)">3</text>
+   </g>
+   <g id="model-file-text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="523.44" y="158.566875" transform="rotate(-0 523.44 158.566875)">4</text>
+   </g>
+   <g id="model-file-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="648.72" y="158.566875" transform="rotate(-0 648.72 158.566875)">5</text>
+   </g>
+   <g id="model-file-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="774" y="158.566875" transform="rotate(-0 774 158.566875)">6</text>
+   </g>
+   <g id="model-file-text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="84.96" y="197.698281" transform="rotate(-0 84.96 197.698281)">데이터(data)</text>
+   </g>
+   <g id="model-file-text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="84.96" y="219.298281" transform="rotate(-0 84.96 219.298281)">기술 값 — snapshot</text>
+   </g>
+   <g id="model-file-text_9">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="84.96" y="256.91125" transform="rotate(-0 84.96 256.91125)">v26-03</text>
+   </g>
+   <g id="model-file-text_10">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="84.96" y="279.95125" transform="rotate(-0 84.96 279.95125)">기술 값 — sha:4c1a</text>
+   </g>
+   <g id="model-file-text_11">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="84.96" y="303.35875" transform="rotate(-0 84.96 303.35875)">o:데이터(data)</text>
+   </g>
+   <g id="model-file-text_12">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="210.24" y="197.692266" transform="rotate(-0 210.24 197.692266)">특징(feature)</text>
+   </g>
+   <g id="model-file-text_13">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="210.24" y="218.792969" transform="rotate(-0 210.24 218.792969)">기술 값 — contract</text>
+   </g>
+   <g id="model-file-text_14">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="210.24" y="256.91125" transform="rotate(-0 210.24 256.91125)">v7</text>
+   </g>
+   <g id="model-file-text_15">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="210.24" y="279.95125" transform="rotate(-0 210.24 279.95125)">기술 값 — sha:8b2e</text>
+   </g>
+   <g id="model-file-text_16">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="210.24" y="302.99125" transform="rotate(-0 210.24 302.99125)">o:ml</text>
+   </g>
+   <g id="model-file-text_17">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="335.52" y="197.192969" transform="rotate(-0 335.52 197.192969)">모델+</text>
+   </g>
+   <g id="model-file-text_18">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="335.52" y="219.298281" transform="rotate(-0 335.52 219.298281)">보정기(calibrator)</text>
+   </g>
+   <g id="model-file-text_19">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="335.52" y="256.91125" transform="rotate(-0 335.52 256.91125)">v3</text>
+   </g>
+   <g id="model-file-text_20">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="335.52" y="279.95125" transform="rotate(-0 335.52 279.95125)">기술 값 — sha:9f3a</text>
+   </g>
+   <g id="model-file-text_21">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="335.52" y="302.99125" transform="rotate(-0 335.52 302.99125)">o:ml</text>
+   </g>
+   <g id="model-file-text_22">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="208.498281" transform="rotate(-0 460.8 208.498281)">임곗값(threshold)</text>
+   </g>
+   <g id="model-file-text_23">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="256.91125" transform="rotate(-0 460.8 256.91125)">v3</text>
+   </g>
+   <g id="model-file-text_24">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="279.95125" transform="rotate(-0 460.8 279.95125)">t=0.50</text>
+   </g>
+   <g id="model-file-text_25">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="302.99125" transform="rotate(-0 460.8 302.99125)">o:ml</text>
+   </g>
+   <g id="model-file-text_26">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="586.08" y="197.192969" transform="rotate(-0 586.08 197.192969)">서빙</text>
+   </g>
+   <g id="model-file-text_27">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="586.08" y="219.298281" transform="rotate(-0 586.08 219.298281)">스키마(schema)</text>
+   </g>
+   <g id="model-file-text_28">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="586.08" y="256.91125" transform="rotate(-0 586.08 256.91125)">v5</text>
+   </g>
+   <g id="model-file-text_29">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="586.08" y="279.95125" transform="rotate(-0 586.08 279.95125)">기술 값 — sha:1d7c</text>
+   </g>
+   <g id="model-file-text_30">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="586.08" y="302.99125" transform="rotate(-0 586.08 302.99125)">기술 값 — o:svc</text>
+   </g>
+   <g id="model-file-text_31">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="711.36" y="208.438984" transform="rotate(-0 711.36 208.438984)">기술 값 — monitoring</text>
+   </g>
+   <g id="model-file-text_32">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="711.36" y="256.91125" transform="rotate(-0 711.36 256.91125)">v2</text>
+   </g>
+   <g id="model-file-text_33">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="711.36" y="279.95125" transform="rotate(-0 711.36 279.95125)">기술 값 — sha:6e5b</text>
+   </g>
+   <g id="model-file-text_34">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="711.36" y="302.99125" transform="rotate(-0 711.36 302.99125)">기술 값 — o:svc</text>
+   </g>
+   <g id="model-file-text_35">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="836.64" y="207.992969" transform="rotate(-0 836.64 207.992969)">승인</text>
+   </g>
+   <g id="model-file-text_36">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="836.64" y="256.91125" transform="rotate(-0 836.64 256.91125)">v1</text>
+   </g>
+   <g id="model-file-text_37">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="836.64" y="279.95125" transform="rotate(-0 836.64 279.95125)">기술 값 — sha:2a0f</text>
+   </g>
+   <g id="model-file-text_38">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="836.64" y="302.99125" transform="rotate(-0 836.64 302.99125)">기술 값 — o:rev</text>
+   </g>
+   <g id="model-file-text_39">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">모델 파일 하나 대 재현 가능한 bundle</text>
+   </g>
+   <g id="model-file-text_40">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="86.608594" transform="rotate(-0 460.8 86.608594)">단일 모델 파일은 일곱 구성 노드 중 하나일 뿐입니다</text>
+   </g>
+   <g id="model-file-text_41">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 모델 파일 하나 대 재현 가능한 bundle의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="model-file-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame on" data-s="full-bundle"><svg role="img" aria-label="모델 파일 하나 대 재현 가능한 bundle — 전체-bundle" aria-describedby="ml-09-07-evidence-chain-full-bundle-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="full-bundle-figure_1">
+  <g id="full-bundle-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="full-bundle-axes_1">
+   <g id="full-bundle-line2d_1">
+    <path d="M 48.24 233.28
+L 121.68 233.28
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="full-bundle-line2d_2">
+    <path d="M 173.52 233.28
+L 246.96 233.28
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="full-bundle-line2d_3">
+    <path d="M 298.8 233.28
+L 372.24 233.28
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="full-bundle-line2d_4">
+    <path d="M 424.08 233.28
+L 497.52 233.28
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="full-bundle-line2d_5">
+    <path d="M 549.36 233.28
+L 622.8 233.28
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="full-bundle-line2d_6">
+    <path d="M 674.64 233.28
+L 748.08 233.28
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="full-bundle-line2d_7">
+    <path d="M 799.92 233.28
+L 873.36 233.28
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="full-bundle-patch_2">
+    <path d="M 38.16 331.2
+L 131.76 331.2
+L 131.76 172.8
+L 38.16 172.8
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="full-bundle-patch_3">
+    <path d="M 163.44 331.2
+L 257.04 331.2
+L 257.04 172.8
+L 163.44 172.8
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="full-bundle-patch_4">
+    <path d="M 288.72 331.2
+L 382.32 331.2
+L 382.32 172.8
+L 288.72 172.8
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="full-bundle-patch_5">
+    <path d="M 414 331.2
+L 507.6 331.2
+L 507.6 172.8
+L 414 172.8
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="full-bundle-patch_6">
+    <path d="M 539.28 331.2
+L 632.88 331.2
+L 632.88 172.8
+L 539.28 172.8
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="full-bundle-patch_7">
+    <path d="M 664.56 331.2
+L 758.16 331.2
+L 758.16 172.8
+L 664.56 172.8
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="full-bundle-patch_8">
+    <path d="M 789.84 331.2
+L 883.44 331.2
+L 883.44 172.8
+L 789.84 172.8
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="full-bundle-patch_9">
+    <path d="M 131.76 252
+Q 147.6 252 160.533112 252
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 154.133112 248.8
+L 160.533112 252
+L 154.133112 255.2
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="full-bundle-patch_10">
+    <path d="M 257.04 252
+Q 272.88 252 285.813112 252
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 279.413112 248.8
+L 285.813112 252
+L 279.413112 255.2
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="full-bundle-patch_11">
+    <path d="M 382.32 252
+Q 398.16 252 411.093112 252
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 404.693112 248.8
+L 411.093112 252
+L 404.693112 255.2
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="full-bundle-patch_12">
+    <path d="M 507.6 252
+Q 523.44 252 536.373112 252
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 529.973112 248.8
+L 536.373112 252
+L 529.973112 255.2
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="full-bundle-patch_13">
+    <path d="M 632.88 252
+Q 648.72 252 661.653112 252
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 655.253112 248.8
+L 661.653112 252
+L 655.253112 255.2
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="full-bundle-patch_14">
+    <path d="M 758.16 252
+Q 774 252 786.933112 252
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 780.533112 248.8
+L 786.933112 252
+L 780.533112 255.2
+z
+" clip-path="url(#full-bundle-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="full-bundle-text_1">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="158.566875" transform="rotate(-0 147.6 158.566875)">1</text>
+   </g>
+   <g id="full-bundle-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="272.88" y="158.566875" transform="rotate(-0 272.88 158.566875)">2</text>
+   </g>
+   <g id="full-bundle-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="398.16" y="158.566875" transform="rotate(-0 398.16 158.566875)">3</text>
+   </g>
+   <g id="full-bundle-text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="523.44" y="158.566875" transform="rotate(-0 523.44 158.566875)">4</text>
+   </g>
+   <g id="full-bundle-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="648.72" y="158.566875" transform="rotate(-0 648.72 158.566875)">5</text>
+   </g>
+   <g id="full-bundle-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="774" y="158.566875" transform="rotate(-0 774 158.566875)">6</text>
+   </g>
+   <g id="full-bundle-text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="84.96" y="197.698281" transform="rotate(-0 84.96 197.698281)">데이터(data)</text>
+   </g>
+   <g id="full-bundle-text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="84.96" y="219.298281" transform="rotate(-0 84.96 219.298281)">기술 값 — snapshot</text>
+   </g>
+   <g id="full-bundle-text_9">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="84.96" y="256.91125" transform="rotate(-0 84.96 256.91125)">v26-03</text>
+   </g>
+   <g id="full-bundle-text_10">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="84.96" y="279.95125" transform="rotate(-0 84.96 279.95125)">기술 값 — sha:4c1a</text>
+   </g>
+   <g id="full-bundle-text_11">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="84.96" y="303.35875" transform="rotate(-0 84.96 303.35875)">o:데이터(data)</text>
+   </g>
+   <g id="full-bundle-text_12">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="210.24" y="197.692266" transform="rotate(-0 210.24 197.692266)">특징(feature)</text>
+   </g>
+   <g id="full-bundle-text_13">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="210.24" y="218.792969" transform="rotate(-0 210.24 218.792969)">기술 값 — contract</text>
+   </g>
+   <g id="full-bundle-text_14">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="210.24" y="256.91125" transform="rotate(-0 210.24 256.91125)">v7</text>
+   </g>
+   <g id="full-bundle-text_15">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="210.24" y="279.95125" transform="rotate(-0 210.24 279.95125)">기술 값 — sha:8b2e</text>
+   </g>
+   <g id="full-bundle-text_16">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="210.24" y="302.99125" transform="rotate(-0 210.24 302.99125)">o:ml</text>
+   </g>
+   <g id="full-bundle-text_17">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="335.52" y="197.192969" transform="rotate(-0 335.52 197.192969)">모델+</text>
+   </g>
+   <g id="full-bundle-text_18">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="335.52" y="219.298281" transform="rotate(-0 335.52 219.298281)">보정기(calibrator)</text>
+   </g>
+   <g id="full-bundle-text_19">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="335.52" y="256.91125" transform="rotate(-0 335.52 256.91125)">v3</text>
+   </g>
+   <g id="full-bundle-text_20">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="335.52" y="279.95125" transform="rotate(-0 335.52 279.95125)">기술 값 — sha:9f3a</text>
+   </g>
+   <g id="full-bundle-text_21">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="335.52" y="302.99125" transform="rotate(-0 335.52 302.99125)">o:ml</text>
+   </g>
+   <g id="full-bundle-text_22">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="208.498281" transform="rotate(-0 460.8 208.498281)">임곗값(threshold)</text>
+   </g>
+   <g id="full-bundle-text_23">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="460.8" y="256.91125" transform="rotate(-0 460.8 256.91125)">v3</text>
+   </g>
+   <g id="full-bundle-text_24">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="460.8" y="279.95125" transform="rotate(-0 460.8 279.95125)">t=0.50</text>
+   </g>
+   <g id="full-bundle-text_25">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="460.8" y="302.99125" transform="rotate(-0 460.8 302.99125)">o:ml</text>
+   </g>
+   <g id="full-bundle-text_26">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="586.08" y="197.192969" transform="rotate(-0 586.08 197.192969)">서빙</text>
+   </g>
+   <g id="full-bundle-text_27">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="586.08" y="219.298281" transform="rotate(-0 586.08 219.298281)">스키마(schema)</text>
+   </g>
+   <g id="full-bundle-text_28">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="586.08" y="256.91125" transform="rotate(-0 586.08 256.91125)">v5</text>
+   </g>
+   <g id="full-bundle-text_29">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="586.08" y="279.95125" transform="rotate(-0 586.08 279.95125)">기술 값 — sha:1d7c</text>
+   </g>
+   <g id="full-bundle-text_30">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="586.08" y="302.99125" transform="rotate(-0 586.08 302.99125)">기술 값 — o:svc</text>
+   </g>
+   <g id="full-bundle-text_31">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="711.36" y="208.438984" transform="rotate(-0 711.36 208.438984)">기술 값 — monitoring</text>
+   </g>
+   <g id="full-bundle-text_32">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="711.36" y="256.91125" transform="rotate(-0 711.36 256.91125)">v2</text>
+   </g>
+   <g id="full-bundle-text_33">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="711.36" y="279.95125" transform="rotate(-0 711.36 279.95125)">기술 값 — sha:6e5b</text>
+   </g>
+   <g id="full-bundle-text_34">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="711.36" y="302.99125" transform="rotate(-0 711.36 302.99125)">기술 값 — o:svc</text>
+   </g>
+   <g id="full-bundle-text_35">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="836.64" y="207.992969" transform="rotate(-0 836.64 207.992969)">승인</text>
+   </g>
+   <g id="full-bundle-text_36">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="836.64" y="256.91125" transform="rotate(-0 836.64 256.91125)">v1</text>
+   </g>
+   <g id="full-bundle-text_37">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="836.64" y="279.95125" transform="rotate(-0 836.64 279.95125)">기술 값 — sha:2a0f</text>
+   </g>
+   <g id="full-bundle-text_38">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="836.64" y="302.99125" transform="rotate(-0 836.64 302.99125)">기술 값 — o:rev</text>
+   </g>
+   <g id="full-bundle-text_39">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">모델 파일 하나 대 재현 가능한 bundle</text>
+   </g>
+   <g id="full-bundle-text_40">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="86.608594" transform="rotate(-0 460.8 86.608594)">해당 재현 가능한 bundle = 모든 일곱 버전이 지정된 노드</text>
+   </g>
+   <g id="full-bundle-text_41">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 모델 파일 하나 대 재현 가능한 bundle의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="full-bundle-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="threshold-change"><svg role="img" aria-label="모델 파일 하나 대 재현 가능한 bundle — 임곗값(threshold)-변경" aria-describedby="ml-09-07-evidence-chain-threshold-change-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="threshold-change-figure_1">
+  <g id="threshold-change-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="threshold-change-axes_1">
+   <g id="threshold-change-line2d_1">
+    <path d="M 48.24 233.28
+L 121.68 233.28
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="threshold-change-line2d_2">
+    <path d="M 173.52 233.28
+L 246.96 233.28
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="threshold-change-line2d_3">
+    <path d="M 298.8 233.28
+L 372.24 233.28
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="threshold-change-line2d_4">
+    <path d="M 424.08 233.28
+L 497.52 233.28
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="threshold-change-line2d_5">
+    <path d="M 549.36 233.28
+L 622.8 233.28
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="threshold-change-line2d_6">
+    <path d="M 674.64 233.28
+L 748.08 233.28
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="threshold-change-line2d_7">
+    <path d="M 799.92 233.28
+L 873.36 233.28
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="threshold-change-patch_2">
+    <path d="M 38.16 331.2
+L 131.76 331.2
+L 131.76 172.8
+L 38.16 172.8
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-faint); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-change-patch_3">
+    <path d="M 163.44 331.2
+L 257.04 331.2
+L 257.04 172.8
+L 163.44 172.8
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-faint); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-change-patch_4">
+    <path d="M 288.72 331.2
+L 382.32 331.2
+L 382.32 172.8
+L 288.72 172.8
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-change-patch_5">
+    <path d="M 414 331.2
+L 507.6 331.2
+L 507.6 172.8
+L 414 172.8
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-change-patch_6">
+    <path d="M 539.28 331.2
+L 632.88 331.2
+L 632.88 172.8
+L 539.28 172.8
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-change-patch_7">
+    <path d="M 664.56 331.2
+L 758.16 331.2
+L 758.16 172.8
+L 664.56 172.8
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-faint); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-change-patch_8">
+    <path d="M 789.84 331.2
+L 883.44 331.2
+L 883.44 172.8
+L 789.84 172.8
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-faint); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-change-patch_9">
+    <path d="M 131.76 252
+Q 147.6 252 160.533112 252
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 154.133112 248.8
+L 160.533112 252
+L 154.133112 255.2
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="threshold-change-patch_10">
+    <path d="M 257.04 252
+Q 272.88 252 285.813112 252
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 279.413112 248.8
+L 285.813112 252
+L 279.413112 255.2
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="threshold-change-patch_11">
+    <path d="M 382.32 252
+Q 398.16 252 411.093112 252
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 404.693112 248.8
+L 411.093112 252
+L 404.693112 255.2
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="threshold-change-patch_12">
+    <path d="M 507.6 252
+Q 523.44 252 536.373112 252
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 529.973112 248.8
+L 536.373112 252
+L 529.973112 255.2
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="threshold-change-patch_13">
+    <path d="M 632.88 252
+Q 648.72 252 661.653112 252
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 655.253112 248.8
+L 661.653112 252
+L 655.253112 255.2
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="threshold-change-patch_14">
+    <path d="M 758.16 252
+Q 774 252 786.933112 252
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+    <path d="M 780.533112 248.8
+L 786.933112 252
+L 780.533112 255.2
+z
+" clip-path="url(#threshold-change-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g id="threshold-change-text_1">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="158.566875" transform="rotate(-0 147.6 158.566875)">1</text>
+   </g>
+   <g id="threshold-change-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="272.88" y="158.566875" transform="rotate(-0 272.88 158.566875)">2</text>
+   </g>
+   <g id="threshold-change-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="398.16" y="158.566875" transform="rotate(-0 398.16 158.566875)">3</text>
+   </g>
+   <g id="threshold-change-text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="523.44" y="158.566875" transform="rotate(-0 523.44 158.566875)">4</text>
+   </g>
+   <g id="threshold-change-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="648.72" y="158.566875" transform="rotate(-0 648.72 158.566875)">5</text>
+   </g>
+   <g id="threshold-change-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="774" y="158.566875" transform="rotate(-0 774 158.566875)">6</text>
+   </g>
+   <g id="threshold-change-text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="84.96" y="197.698281" transform="rotate(-0 84.96 197.698281)">데이터(data)</text>
+   </g>
+   <g id="threshold-change-text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="84.96" y="219.298281" transform="rotate(-0 84.96 219.298281)">기술 값 — snapshot</text>
+   </g>
+   <g id="threshold-change-text_9">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="84.96" y="256.91125" transform="rotate(-0 84.96 256.91125)">v26-03</text>
+   </g>
+   <g id="threshold-change-text_10">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="84.96" y="279.95125" transform="rotate(-0 84.96 279.95125)">기술 값 — sha:4c1a</text>
+   </g>
+   <g id="threshold-change-text_11">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="84.96" y="303.35875" transform="rotate(-0 84.96 303.35875)">o:데이터(data)</text>
+   </g>
+   <g id="threshold-change-text_12">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="210.24" y="197.692266" transform="rotate(-0 210.24 197.692266)">특징(feature)</text>
+   </g>
+   <g id="threshold-change-text_13">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="210.24" y="218.792969" transform="rotate(-0 210.24 218.792969)">기술 값 — contract</text>
+   </g>
+   <g id="threshold-change-text_14">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="210.24" y="256.91125" transform="rotate(-0 210.24 256.91125)">v7</text>
+   </g>
+   <g id="threshold-change-text_15">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="210.24" y="279.95125" transform="rotate(-0 210.24 279.95125)">기술 값 — sha:8b2e</text>
+   </g>
+   <g id="threshold-change-text_16">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="210.24" y="302.99125" transform="rotate(-0 210.24 302.99125)">o:ml</text>
+   </g>
+   <g id="threshold-change-text_17">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="335.52" y="197.192969" transform="rotate(-0 335.52 197.192969)">모델+</text>
+   </g>
+   <g id="threshold-change-text_18">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="335.52" y="219.298281" transform="rotate(-0 335.52 219.298281)">보정기(calibrator)</text>
+   </g>
+   <g id="threshold-change-text_19">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="335.52" y="256.91125" transform="rotate(-0 335.52 256.91125)">v3</text>
+   </g>
+   <g id="threshold-change-text_20">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="335.52" y="279.95125" transform="rotate(-0 335.52 279.95125)">기술 값 — sha:9f3a</text>
+   </g>
+   <g id="threshold-change-text_21">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="335.52" y="302.99125" transform="rotate(-0 335.52 302.99125)">o:ml</text>
+   </g>
+   <g id="threshold-change-text_22">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="208.498281" transform="rotate(-0 460.8 208.498281)">임곗값(threshold)</text>
+   </g>
+   <g id="threshold-change-text_23">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="460.8" y="256.91125" transform="rotate(-0 460.8 256.91125)">v3-&gt;v4</text>
+   </g>
+   <g id="threshold-change-text_24">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="460.8" y="279.95125" transform="rotate(-0 460.8 279.95125)">t .50&gt;.35</text>
+   </g>
+   <g id="threshold-change-text_25">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="460.8" y="302.99125" transform="rotate(-0 460.8 302.99125)">o:ml</text>
+   </g>
+   <g id="threshold-change-text_26">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="586.08" y="197.192969" transform="rotate(-0 586.08 197.192969)">서빙</text>
+   </g>
+   <g id="threshold-change-text_27">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="586.08" y="219.298281" transform="rotate(-0 586.08 219.298281)">스키마(schema)</text>
+   </g>
+   <g id="threshold-change-text_28">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="586.08" y="256.91125" transform="rotate(-0 586.08 256.91125)">v5</text>
+   </g>
+   <g id="threshold-change-text_29">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="586.08" y="279.95125" transform="rotate(-0 586.08 279.95125)">기술 값 — sha:1d7c</text>
+   </g>
+   <g id="threshold-change-text_30">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="586.08" y="302.99125" transform="rotate(-0 586.08 302.99125)">기술 값 — o:svc</text>
+   </g>
+   <g id="threshold-change-text_31">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="711.36" y="208.438984" transform="rotate(-0 711.36 208.438984)">기술 값 — monitoring</text>
+   </g>
+   <g id="threshold-change-text_32">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="711.36" y="256.91125" transform="rotate(-0 711.36 256.91125)">v2</text>
+   </g>
+   <g id="threshold-change-text_33">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="711.36" y="279.95125" transform="rotate(-0 711.36 279.95125)">기술 값 — sha:6e5b</text>
+   </g>
+   <g id="threshold-change-text_34">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="711.36" y="302.99125" transform="rotate(-0 711.36 302.99125)">기술 값 — o:svc</text>
+   </g>
+   <g id="threshold-change-text_35">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="836.64" y="207.992969" transform="rotate(-0 836.64 207.992969)">승인</text>
+   </g>
+   <g id="threshold-change-text_36">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="836.64" y="256.91125" transform="rotate(-0 836.64 256.91125)">v1</text>
+   </g>
+   <g id="threshold-change-text_37">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="836.64" y="279.95125" transform="rotate(-0 836.64 279.95125)">기술 값 — sha:2a0f</text>
+   </g>
+   <g id="threshold-change-text_38">
+    <text style="font-weight: 700; font-size: 8px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="836.64" y="302.99125" transform="rotate(-0 836.64 302.99125)">기술 값 — o:rev</text>
+   </g>
+   <g id="threshold-change-text_39">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">모델 파일 하나 대 재현 가능한 bundle</text>
+   </g>
+   <g id="threshold-change-text_40">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.216797" transform="rotate(-0 460.8 87.216797)">같은 모델 bytes, 변경된 임곗값(threshold) 및 특징(feature) 순서</text>
+   </g>
+   <g id="threshold-change-text_41">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 모델 파일 하나 대 재현 가능한 bundle의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="threshold-change-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description" id="ml-09-07-evidence-chain-model-file-description" data-s="model-file" hidden><p class="desktop-story">원인: 모델 파일 하나만 남기고 데이터·코드·지표 연결을 생략했기 때문입니다. 화면: 끊어진 증거 사슬이 표시됩니다. 판단: 모델 파일만으로는 결과를 재현할 수 없음을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>모델 파일</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>모델 파일 하나만 남기고 데이터·코드·지표 연결을 생략했기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>끊어진 증거 사슬이 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">기술 값 — sha:4c1a</span><span class="evidence-item">기술 값 — sha:8b2e</span><span class="evidence-item">기술 값 — sha:9f3a</span><span class="evidence-item">t=0.50</span><span class="evidence-item">기술 값 — sha:1d7c</span><span class="evidence-item">기술 값 — sha:6e5b</span><span class="evidence-item">기술 값 — sha:2a0f</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>모델 파일만으로는 결과를 재현할 수 없음을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description on" id="ml-09-07-evidence-chain-full-bundle-description" data-s="full-bundle"><p class="desktop-story">원인: 모델·데이터·코드·지표 버전을 한 bundle로 묶기 때문입니다. 화면: 모든 증거 노드가 연결되어 표시됩니다. 판단: 같은 산출물을 다시 검증할 수 있음을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>전체 bundle</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>모델·데이터·코드·지표 버전을 한 bundle로 묶기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>모든 증거 노드가 연결되어 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">v26-03</span><span class="evidence-item">v7</span><span class="evidence-item">v3</span><span class="evidence-item">v3</span><span class="evidence-item">v5</span><span class="evidence-item">v2</span><span class="evidence-item">v1</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">기술 값 — sha:4c1a</span><span class="evidence-item">기술 값 — sha:8b2e</span><span class="evidence-item">기술 값 — sha:9f3a</span><span class="evidence-item">t=0.50</span><span class="evidence-item">기술 값 — sha:1d7c</span><span class="evidence-item">기술 값 — sha:6e5b</span><span class="evidence-item">기술 값 — sha:2a0f</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>같은 산출물을 다시 검증할 수 있음을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-07-evidence-chain-threshold-change-description" data-s="threshold-change" hidden><p class="desktop-story">원인: 모델은 그대로 두고 임곗값만 바꾸더라도 정책 결과가 달라지기 때문입니다. 화면: 임곗값(threshold) 변경가 새 버전 노드로 표시됩니다. 판단: 의사결정 경계 변경도 독립적으로 기록해야 함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>임곗값 변경</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>모델은 그대로 두고 임곗값만 바꾸더라도 정책 결과가 달라지기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>임곗값(threshold) 변경가 새 버전 노드로 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">기술 값 — sha:4c1a</span><span class="evidence-item">기술 값 — sha:8b2e</span><span class="evidence-item">기술 값 — sha:9f3a</span><span class="evidence-item">t .50&gt;.35</span><span class="evidence-item">기술 값 — sha:1d7c</span><span class="evidence-item">기술 값 — sha:6e5b</span><span class="evidence-item">기술 값 — sha:2a0f</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>의사결정 경계 변경도 독립적으로 기록해야 함을 확인할 수 있습니다.</p></div></div></div></div></div>
+
+<script type="application/json" id="viz-language-en">{"title_en": "모델 파일 하나 대 재현 가능한 bundle", "section_en": "churn-e2e-review", "states": [{"id": "model-file", "label_en": "model file", "alt_en": "A lone model file cannot be reproduced or audited on its own."}, {"id": "full-bundle", "label_en": "full bundle", "alt_en": "A reproducible bundle ties model, data snapshot, code and metrics together."}, {"id": "threshold-change", "label_en": "threshold change", "alt_en": "Even a threshold change gets its own versioned evidence entry."}], "learner_strings_en": ["a single model file is only one node of seven", "approval", "calibrator", "contract", "data", "feature", "full-bundle", "model+", "model-file", "monitoring", "o:data", "o:ml", "o:rev", "o:svc", "same model bytes, changed threshold and feature order", "schema", "serving", "sha:1d7c", "sha:2a0f", "sha:4c1a", "sha:6e5b", "sha:8b2e", "sha:9f3a", "snapshot", "t .50>.35", "t=0.50", "the reproducible bundle = all seven versioned nodes", "threshold", "threshold-change", "v1", "v2", "v26-03", "v3", "v3->v4", "v5", "v7", "모델 파일 하나 대 재현 가능한 bundle", "원인: 모델·데이터·코드·지표 버전을 한 bundle로 묶기 때문입니다. 화면: 모든 증거 노드가 연결되어 표시됩니다. 판단: 같은 산출물을 다시 검증할 수 있음을 확인할 수 있습니다.", "원인: 모델은 그대로 두고 임곗값만 바꾸더라도 정책 결과가 달라지기 때문입니다. 화면: threshold change가 새 버전 노드로 표시됩니다. 판단: 의사결정 경계 변경도 독립적으로 기록해야 함을 확인할 수 있습니다.", "전체 bundle"], "legacy_source": "src/ml-09-07-evidence-chain.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

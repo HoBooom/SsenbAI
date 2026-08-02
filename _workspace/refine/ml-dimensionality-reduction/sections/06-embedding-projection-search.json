@@ -1,0 +1,104 @@
+{
+  "id": "embedding-projection-search",
+  "title": "이미지·임베딩 투영과 검색 사례",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Jolliffe2002-pca"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 임베딩을 압축해 후보 검색 비용을 줄이고, 검색 품질과 입력 drift를 운영 지표로 감시할 때 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마지막 보존 대상은 실제 검색 판단입니다\n\n앞 절까지 분산·이웃·시각 안정성을 확인했습니다. 그러나 검색 시스템의 목표는 query와 관련 있는 후보를 빠르게 올리는 것입니다. feature extractor→scaler→PCA→index를 하나의 버전 묶음으로 만들고, query와 corpus가 같은 묶음을 지나게 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "embedding-projection-search-v1",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[아티팩트 v1]** old artifact 경로 — query와 corpus가 같은 버전 통과입니다.\n\n**[아티팩트 v2]** new artifact 경로 — 두 경로 버전 일치입니다.",
+        "caption": "query-to-index 경로 DAG"
+      },
+      {
+        "type": "text",
+        "body_md": "### 자료 출처와 검색 순위를 함께 읽습니다\n\n실습의 digits 64열은 원시 사진이 아니라 8×8 block-count 표현과 같은 계열입니다. 이 표현을 PCA 30축으로 줄인 뒤 최근접 후보의 ID·label·거리를 기록합니다. 압축 전후 top-k가 얼마나 겹치는지 보아야 PCA가 검색에 충분한지 알 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "embedding-projection-search-v2",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[PCA 10차원]** 10차원 압축에서 이웃 순위가 바뀐 상태입니다.\n\n**[PCA 30차원]** 30차원 압축에서 원공간 순위와 대부분 일치입니다.",
+        "caption": "원공간 vs PCA 이웃 순위"
+      },
+      {
+        "type": "text",
+        "body_md": "### relevance 정의가 있어야 품질을 잴 수 있습니다\n\n연습에서는 같은 숫자 label을 관련 후보로 간주하지만, 실제 검색에서는 사람 판정·클릭·업무 규칙 중 무엇이 정답인지 먼저 정해야 합니다. recall@k·MRR·label agreement와 p95 latency·index 크기를 함께 비교해 품질과 비용의 절충을 고릅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "embedding-projection-search-v3",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[PCA 10차원]** 10차원: 품질 낮지만 지연·용량 작음입니다.\n\n**[PCA 30차원]** 30차원: 품질 높지만 지연·용량 큼입니다.",
+        "caption": "retrieval 평가 보드 — 품질과 비용"
+      },
+      {
+        "type": "text",
+        "body_md": "### 중복과 권한이 평가를 부풀리지 않게 합니다\n\n같은 원본의 복제본이 query와 corpus 양쪽에 있으면 검색이 쉬워져 recall@k가 과장됩니다. 원본 단위로 split하고, 후보 ID에 source hash·feature version·index version·접근 권한을 붙입니다. 민감한 thumbnail은 가까운 후보여도 권한이 없으면 표시하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "embedding-projection-search-v4",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[접근 허용]** 권한이 있어 원본 thumbnail을 표시하는 상태입니다.\n\n**[접근 거부]** 권한이 없어 좌표는 있어도 원본을 숨기는 상태입니다.",
+        "caption": "검색 결과 provenance 카드"
+      },
+      {
+        "type": "text",
+        "body_md": "### 복원 오차는 표현 drift의 보조 경보입니다\n\n기준 batch에 fit한 PCA로 새 batch를 복원하고 MSE 분포를 비교합니다. 평균 비율이 오르면 입력이 기존 부분공간에서 멀어졌을 가능성이 있지만, 데이터 품질·계절성·검색 지표를 함께 확인한 뒤 재학습을 결정합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "**재학습과 재색인은 한 번에 전환합니다.** 새 encoder·PCA·index를 따로 교체하면 query와 corpus 좌표계가 어긋납니다. shadow query로 후보와 거리를 비교한 뒤 세 artifact의 version이 모두 맞을 때만 traffic을 새 묶음으로 전환합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "embedding-projection-search-v5",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[shadow 검증]** 새 bundle을 shadow로 검증하고 traffic은 OLD에 둔 상태입니다.\n\n**[원자 전환]** 원자적으로 NEW bundle로 전환한 상태입니다.",
+        "caption": "blue-green index 전환"
+      },
+      {
+        "type": "collapse",
+        "title": "보충 실습 — 중복 문서가 recall@k를 부풀리는 과정",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "### 코드 실습 · recall@k와 중복 문서의 함정\n\n'검색 실패를 먼저 측정한다'와 '중복 조각이 recall을 부풀린다'를 실제로 계산합니다. 같은 문서가 거의 같은 조각으로 여러 번 색인되면, top-k가 그 문서로 채워져 **다른 정답 문서를 밀어냅니다.**\n\n- 실행 환경: Python 3, scikit-learn 1.8"
+          },
+          {
+            "type": "code",
+            "language": "python",
+            "framework": "sklearn",
+            "code": "from sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.metrics.pairwise import cosine_similarity\nimport numpy as np\n\n# (doc_id, 텍스트). '환불' 문서가 거의 같은 조각 3개로 중복 색인됨.\ncorpus = [\n (\"환불\", \"구매 후 7일 이내 미개봉 상품은 반품 환불이 가능합니다\"),\n (\"환불\", \"구매 후 7일 안에 미개봉이면 반품 환불이 됩니다\"),\n (\"환불\", \"7일 이내 미개봉 상품 반품 환불 가능\"),\n (\"교환\", \"제품 하자는 30일 이내 반품 없이 무상 교환이 가능합니다\"),\n (\"배송\", \"주문은 영업일 기준 2일 내 출고됩니다\"),\n (\"휴가\", \"연차는 입사 1년 후 15일이 부여됩니다\"),\n]\nids=[c[0] for c in corpus]; texts=[c[1] for c in corpus]\n# 한국어 조사 문제를 피하려 문자 n-gram으로 임베딩을 흉내\nvec=TfidfVectorizer(analyzer=\"char_wb\",ngram_range=(2,3)).fit(texts)\nD=vec.transform(texts)\n\n# 이 질문은 환불·교환 두 문서가 모두 정답(반품 관련)\nq=\"상품 반품 규정 환불 교환\"; gold={\"환불\",\"교환\"}\nsims=cosine_similarity(vec.transform([q]),D)[0]\norder=np.argsort(sims)[::-1]\n\ndef topk_ids(k, dedup):\n    out=[]\n    for i in order:\n        if dedup and ids[i] in out: continue   # 문서 단위로 중복 제거\n        out.append(ids[i])\n        if len(out)>=k: break\n    return out\n\nfor k in (2,3):\n    raw=topk_ids(k,False); ded=topk_ids(k,True)\n    r_raw=len(gold & set(raw))/len(gold); r_ded=len(gold & set(ded))/len(gold)\n    print(f\"top{k} 중복포함 {raw} 고유문서 recall={r_raw:.2f}\")\n    print(f\"top{k} dedup후  {ded} 고유문서 recall={r_ded:.2f}\")",
+            "explanation_md": "관찰: 중복 조각을 그대로 두면 top-2가 `환불·환불`로 채워져 정답 문서의 절반(교환)을 놓칩니다(recall 0.50). 문서 단위로 중복을 제거하면 같은 top-2가 `환불·교환`이 되어 recall 1.00이 됩니다. 2D 투영이 예뻐 보이는지가 아니라 **이 recall@k 숫자가 검색 품질의 첫 기준**이며, 평가 전에 중복·같은 thread 누수를 먼저 정리해야 한다는 뜻입니다.",
+            "static_output": "top2 중복포함 ['환불', '환불'] 고유문서 recall=0.50\ntop2 dedup후  ['환불', '교환'] 고유문서 recall=1.00\ntop3 중복포함 ['환불', '환불', '교환'] 고유문서 recall=1.00\ntop3 dedup후  ['환불', '교환', '배송'] 고유문서 recall=1.00"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "이 장의 결론은 ‘2차원 그림을 만들었다’가 아닙니다. 보존 목표를 먼저 정하고, PCA의 분산·복원, 비선형 지도의 이웃, 시각 검증, 검색 순위와 drift까지 같은 증거 묶음으로 연결해야 차원축소를 안전하게 사용할 수 있습니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-embedding-projection-search-situation",
+    "nb-embedding-projection-search-approach",
+    "nb-embedding-projection-search-structure",
+    "nb-embedding-projection-search-prompt",
+    "ml-13-06-pca-retrieval",
+    "nb-embedding-projection-search-bridge",
+    "ml-13-06-drift-monitor",
+    "nb-embedding-projection-search-reading",
+    "nb-embedding-projection-search-pitfalls"
+  ]
+}

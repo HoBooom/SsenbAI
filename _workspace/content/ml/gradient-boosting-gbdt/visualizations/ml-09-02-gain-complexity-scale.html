@@ -1,0 +1,604 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>손실 감소 대 복잡도 비용의 저울</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">XGBoost 정규화와 분할</p>
+<h1>손실 감소 대 복잡도 비용의 저울</h1>
+<div class="steps" role="group" aria-label="손실 감소 대 복잡도 비용의 저울 상태 선택"><button type="button" data-s="no-regularization" data-en="정규화 없음" aria-pressed="true" aria-describedby="ml-09-02-gain-complexity-scale-no-regularization-description">정규화 없음</button><button type="button" data-s="with-regularization" data-en="정규화 적용" aria-pressed="false" aria-describedby="ml-09-02-gain-complexity-scale-with-regularization-description">정규화 적용</button></div>
+<div class="stage" role="region" aria-label="손실 감소 대 복잡도 비용의 저울 시각자료"><div class="frame on" data-s="no-regularization"><svg role="img" aria-label="손실 감소 대 복잡도 비용의 저울 — 정규화 없음" aria-describedby="ml-09-02-gain-complexity-scale-no-regularization-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="no-regularization-figure_1">
+  <g id="no-regularization-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="no-regularization-axes_1">
+   <g id="no-regularization-line2d_1">
+    <path d="M 432 352.8
+L 460.8 158.4
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="no-regularization-line2d_2">
+    <path d="M 489.6 352.8
+L 460.8 158.4
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="no-regularization-line2d_3">
+    <path d="M 283.268592 188.108569
+L 638.331408 128.691431
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 4; stroke-linecap: square"/>
+   </g>
+   <g id="no-regularization-line2d_4">
+    <path d="M 283.268592 188.108569
+L 283.268592 224.108569
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="no-regularization-line2d_5">
+    <path d="M 638.331408 128.691431
+L 638.331408 164.691431
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="no-regularization-patch_2">
+    <path d="M 388.8 374.4
+L 532.8 374.4
+L 532.8 352.8
+L 388.8 352.8
+z
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="no-regularization-patch_3">
+    <path d="M 218.468592 249.308569
+L 348.068592 249.308569
+L 348.068592 224.828569
+L 218.468592 224.828569
+z
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="no-regularization-patch_4">
+    <path d="M 573.531408 189.891431
+L 703.131408 189.891431
+L 703.131408 165.411431
+L 573.531408 165.411431
+z
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="no-regularization-patch_5">
+    <path d="M 61.2 450
+L 212.4 450
+L 212.4 405.36
+L 61.2 405.36
+z
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="no-regularization-patch_6">
+    <path d="M 223.2 450
+L 374.4 450
+L 374.4 405.36
+L 223.2 405.36
+z
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="no-regularization-patch_7">
+    <path d="M 385.2 450
+L 536.4 450
+L 536.4 405.36
+L 385.2 405.36
+z
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="no-regularization-patch_8">
+    <path d="M 547.2 450
+L 698.4 450
+L 698.4 405.36
+L 547.2 405.36
+z
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="no-regularization-patch_9">
+    <path d="M 709.2 450
+L 860.4 450
+L 860.4 405.36
+L 709.2 405.36
+z
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="no-regularization-text_1">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="283.268592" y="240.877163" transform="rotate(-0 283.268592 240.877163)">10.3333</text>
+   </g>
+   <g id="no-regularization-text_2">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="283.268592" y="269.042397" transform="rotate(-0 283.268592 269.042397)">L + R leaf 점수</text>
+   </g>
+   <g id="no-regularization-text_3">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="638.331408" y="181.460025" transform="rotate(-0 638.331408 181.460025)">2.2857</text>
+   </g>
+   <g id="no-regularization-text_4">
+    <!-- 부모 + $\gamma$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(616.831408 209.951431)">
+     <text>
+      <tspan x="0" y="-0.4375" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">부</tspan>
+      <tspan x="10.803223" y="-0.4375" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">모</tspan>
+      <tspan x="21.606445" y="-0.4375" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="24.487305" y="-0.4375" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="32.653809" y="-0.4375" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="35.534668" y="-0.4375" style="font-style: oblique; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">γ</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="no-regularization-text_5">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="136.8" y="420.773828" transform="rotate(-0 136.8 420.773828)">왼쪽 점수</text>
+   </g>
+   <g id="no-regularization-text_6">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="136.8" y="441.568594" transform="rotate(-0 136.8 441.568594)">9.0000</text>
+   </g>
+   <g id="no-regularization-text_7">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="298.8" y="420.773828" transform="rotate(-0 298.8 420.773828)">오른쪽 점수</text>
+   </g>
+   <g id="no-regularization-text_8">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="298.8" y="441.568594" transform="rotate(-0 298.8 441.568594)">1.3333</text>
+   </g>
+   <g id="no-regularization-text_9">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="420.773828" transform="rotate(-0 460.8 420.773828)">부모</text>
+   </g>
+   <g id="no-regularization-text_10">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="441.568594" transform="rotate(-0 460.8 441.568594)">2.2857</text>
+   </g>
+   <g id="no-regularization-text_11">
+    <!-- $\gamma$ 비용 -->
+    <g style="fill: var(--viz-muted)" transform="translate(606.8 421.2875)">
+     <text>
+      <tspan x="0" y="-0.015625" style="font-style: oblique; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">γ</tspan>
+      <tspan x="7.397461" y="-0.015625" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="10.27832" y="-0.015625" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">비</tspan>
+      <tspan x="21.081543" y="-0.015625" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">용</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="no-regularization-text_12">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="622.8" y="441.568594" transform="rotate(-0 622.8 441.568594)">0.0000</text>
+   </g>
+   <g id="no-regularization-text_13">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="784.8" y="421.280664" transform="rotate(-0 784.8 421.280664)">이득(gain)</text>
+   </g>
+   <g id="no-regularization-text_14">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="784.8" y="441.568594" transform="rotate(-0 784.8 441.568594)">4.0238</text>
+   </g>
+   <g id="no-regularization-text_15">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">손실 감소 대 복잡도 비용의 저울</text>
+   </g>
+   <g id="no-regularization-text_16">
+    <!-- $G_L=-6,\ H_L=4,\ G_R=2,\ H_R=3,\ \lambda=2,\ \gamma=0.5$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(286.275 86.925)">
+     <text>
+      <tspan x="0" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="70.969434" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="129.02627" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="188.873145" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="248.375782" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="297.770264" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">γ</tspan>
+      <tspan x="11.623535" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">L</tspan>
+      <tspan x="82.248731" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">L</tspan>
+      <tspan x="140.649805" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">R</tspan>
+      <tspan x="200.152442" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">R</tspan>
+      <tspan x="20.805908" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="36.296631" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">−</tspan>
+      <tspan x="48.86499" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">6</tspan>
+      <tspan x="58.408447" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="91.431104" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="106.921826" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">4</tspan>
+      <tspan x="116.465283" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="151.277979" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="166.768701" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+      <tspan x="176.312158" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="210.780616" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="226.271338" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">3</tspan>
+      <tspan x="235.814795" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="260.175098" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="275.665821" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+      <tspan x="285.209278" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="309.569581" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="325.060303" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">0</tspan>
+      <tspan x="334.60376" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">.</tspan>
+      <tspan x="339.371827" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">5</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="no-regularization-patch_10">
+    <path d="M 72 139.68
+L 403.2 139.68
+L 403.2 105.12
+L 72 105.12
+z
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="no-regularization-patch_11">
+    <path d="M 619.2 139.68
+L 806.4 139.68
+L 806.4 105.12
+L 619.2 105.12
+z
+" clip-path="url(#no-regularization-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="no-regularization-text_17">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 손실 감소 대 복잡도 비용의 저울의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="no-regularization-text_18">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="237.6" y="125.700781" transform="rotate(-0 237.6 125.700781)">정규화 없음</text>
+   </g>
+   <g id="no-regularization-text_19">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="712.8" y="125.700781" transform="rotate(-0 712.8 125.700781)">SPLIT 유지</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="no-regularization-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="with-regularization"><svg role="img" aria-label="손실 감소 대 복잡도 비용의 저울 — 포함-정규화" aria-describedby="ml-09-02-gain-complexity-scale-with-regularization-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="with-regularization-figure_1">
+  <g id="with-regularization-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="with-regularization-axes_1">
+   <g id="with-regularization-line2d_1">
+    <path d="M 432 352.8
+L 460.8 158.4
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="with-regularization-line2d_2">
+    <path d="M 489.6 352.8
+L 460.8 158.4
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="with-regularization-line2d_3">
+    <path d="M 281.35488 172.522637
+L 640.24512 144.277363
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 4; stroke-linecap: square"/>
+   </g>
+   <g id="with-regularization-line2d_4">
+    <path d="M 281.35488 172.522637
+L 281.35488 208.522637
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="with-regularization-line2d_5">
+    <path d="M 640.24512 144.277363
+L 640.24512 180.277363
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="with-regularization-patch_2">
+    <path d="M 388.8 374.4
+L 532.8 374.4
+L 532.8 352.8
+L 388.8 352.8
+z
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="with-regularization-patch_3">
+    <path d="M 216.55488 233.722637
+L 346.15488 233.722637
+L 346.15488 209.242637
+L 216.55488 209.242637
+z
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="with-regularization-patch_4">
+    <path d="M 575.44512 205.477363
+L 705.04512 205.477363
+L 705.04512 180.997363
+L 575.44512 180.997363
+z
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="with-regularization-patch_5">
+    <path d="M 61.2 450
+L 212.4 450
+L 212.4 405.36
+L 61.2 405.36
+z
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="with-regularization-patch_6">
+    <path d="M 223.2 450
+L 374.4 450
+L 374.4 405.36
+L 223.2 405.36
+z
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="with-regularization-patch_7">
+    <path d="M 385.2 450
+L 536.4 450
+L 536.4 405.36
+L 385.2 405.36
+z
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="with-regularization-patch_8">
+    <path d="M 547.2 450
+L 698.4 450
+L 698.4 405.36
+L 547.2 405.36
+z
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="with-regularization-patch_9">
+    <path d="M 709.2 450
+L 860.4 450
+L 860.4 405.36
+L 709.2 405.36
+z
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="with-regularization-text_1">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="281.35488" y="225.291231" transform="rotate(-0 281.35488 225.291231)">6.8000</text>
+   </g>
+   <g id="with-regularization-text_2">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="281.35488" y="253.456465" transform="rotate(-0 281.35488 253.456465)">L + R leaf 점수</text>
+   </g>
+   <g id="with-regularization-text_3">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="640.24512" y="197.045957" transform="rotate(-0 640.24512 197.045957)">2.2778</text>
+   </g>
+   <g id="with-regularization-text_4">
+    <!-- 부모 + $\gamma$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(618.74512 225.537363)">
+     <text>
+      <tspan x="0" y="-0.4375" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">부</tspan>
+      <tspan x="10.803223" y="-0.4375" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">모</tspan>
+      <tspan x="21.606445" y="-0.4375" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="24.487305" y="-0.4375" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="32.653809" y="-0.4375" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="35.534668" y="-0.4375" style="font-style: oblique; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">γ</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="with-regularization-text_5">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="136.8" y="420.773828" transform="rotate(-0 136.8 420.773828)">왼쪽 점수</text>
+   </g>
+   <g id="with-regularization-text_6">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="136.8" y="441.568594" transform="rotate(-0 136.8 441.568594)">6.0000</text>
+   </g>
+   <g id="with-regularization-text_7">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="298.8" y="420.773828" transform="rotate(-0 298.8 420.773828)">오른쪽 점수</text>
+   </g>
+   <g id="with-regularization-text_8">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="298.8" y="441.568594" transform="rotate(-0 298.8 441.568594)">0.8000</text>
+   </g>
+   <g id="with-regularization-text_9">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="420.773828" transform="rotate(-0 460.8 420.773828)">부모</text>
+   </g>
+   <g id="with-regularization-text_10">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="441.568594" transform="rotate(-0 460.8 441.568594)">1.7778</text>
+   </g>
+   <g id="with-regularization-text_11">
+    <!-- $\gamma$ 비용 -->
+    <g style="fill: var(--viz-muted)" transform="translate(606.8 421.2875)">
+     <text>
+      <tspan x="0" y="-0.015625" style="font-style: oblique; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">γ</tspan>
+      <tspan x="7.397461" y="-0.015625" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="10.27832" y="-0.015625" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">비</tspan>
+      <tspan x="21.081543" y="-0.015625" style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); fill: var(--viz-muted)">용</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="with-regularization-text_12">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="622.8" y="441.568594" transform="rotate(-0 622.8 441.568594)">0.5000</text>
+   </g>
+   <g id="with-regularization-text_13">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="784.8" y="421.280664" transform="rotate(-0 784.8 421.280664)">이득(gain)</text>
+   </g>
+   <g id="with-regularization-text_14">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="784.8" y="441.568594" transform="rotate(-0 784.8 441.568594)">2.0111</text>
+   </g>
+   <g id="with-regularization-text_15">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">손실 감소 대 복잡도 비용의 저울</text>
+   </g>
+   <g id="with-regularization-text_16">
+    <!-- $G_L=-6,\ H_L=4,\ G_R=2,\ H_R=3,\ \lambda=2,\ \gamma=0.5$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(286.275 86.925)">
+     <text>
+      <tspan x="0" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="70.969434" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="129.02627" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="188.873145" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="248.375782" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="297.770264" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">γ</tspan>
+      <tspan x="11.623535" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">L</tspan>
+      <tspan x="82.248731" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">L</tspan>
+      <tspan x="140.649805" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">R</tspan>
+      <tspan x="200.152442" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">R</tspan>
+      <tspan x="20.805908" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="36.296631" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">−</tspan>
+      <tspan x="48.86499" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">6</tspan>
+      <tspan x="58.408447" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="91.431104" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="106.921826" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">4</tspan>
+      <tspan x="116.465283" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="151.277979" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="166.768701" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+      <tspan x="176.312158" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="210.780616" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="226.271338" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">3</tspan>
+      <tspan x="235.814795" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="260.175098" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="275.665821" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+      <tspan x="285.209278" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="309.569581" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="325.060303" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">0</tspan>
+      <tspan x="334.60376" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">.</tspan>
+      <tspan x="339.371827" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">5</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="with-regularization-patch_10">
+    <path d="M 72 139.68
+L 403.2 139.68
+L 403.2 105.12
+L 72 105.12
+z
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="with-regularization-patch_11">
+    <path d="M 619.2 139.68
+L 806.4 139.68
+L 806.4 105.12
+L 619.2 105.12
+z
+" clip-path="url(#with-regularization-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="with-regularization-text_17">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 손실 감소 대 복잡도 비용의 저울의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="with-regularization-text_18">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="237.6" y="125.700781" transform="rotate(-0 237.6 125.700781)">포함-정규화</text>
+   </g>
+   <g id="with-regularization-text_19">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="712.8" y="125.700781" transform="rotate(-0 712.8 125.700781)">SPLIT 유지</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="with-regularization-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description on" id="ml-09-02-gain-complexity-scale-no-regularization-description" data-s="no-regularization"><p class="desktop-story">원인: 분할의 손실 감소만 평가하고 복잡도 비용을 빼지 않기 때문입니다. 화면: 손실 감소 쪽으로 기운 저울이 표시됩니다. 판단: 작은 개선도 분할로 채택될 수 있음을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>정규화 없음</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>분할의 손실 감소만 평가하고 복잡도 비용을 빼지 않기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>손실 감소 쪽으로 기운 저울이 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">GL=−6, HL=4, GR=2, HR=3, λ=2, γ=0.5</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">2.2857</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">10.3333</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">9.0000</span><span class="evidence-item">1.3333</span><span class="evidence-item">2.2857</span><span class="evidence-item">0.0000</span><span class="evidence-item">4.0238</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>작은 개선도 분할로 채택될 수 있음을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-02-gain-complexity-scale-with-regularization-description" data-s="with-regularization" hidden><p class="desktop-story">원인: lambda와 gamma로 leaf 값과 새 분할에 비용을 부과하기 때문입니다. 화면: 손실 감소와 복잡도 비용이 함께 저울에 표시됩니다. 판단: 정규화 뒤에도 남는 이득만 분할 근거가 됨을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>정규화 적용</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>lambda와 gamma로 leaf 값과 새 분할에 비용을 부과하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>손실 감소와 복잡도 비용이 함께 저울에 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">GL=−6, HL=4, GR=2, HR=3, λ=2, γ=0.5</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">2.2778</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">6.8000</span><span class="evidence-item">부모 + γ</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">6.0000</span><span class="evidence-item">0.8000</span><span class="evidence-item">1.7778</span><span class="evidence-item">0.5000</span><span class="evidence-item">2.0111</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>정규화 뒤에도 남는 이득만 분할 근거가 됨을 확인할 수 있습니다.</p></div></div></div></div></div>
+<p class="math-equivalent" aria-label="수식과 수치의 텍스트 표현"><strong>수치 확인</strong> — 정규화한 분할 이득을 fixture에서 다시 계산한 기준값은 2.0111입니다.</p>
+<script type="application/json" id="viz-language-en">{"title_en": "손실 감소 대 복잡도 비용의 저울", "section_en": "xgboost-regularization-splits", "states": [{"id": "no-regularization", "label_en": "정규화 없음", "alt_en": "Without lambda/gamma the split gain is judged on loss reduction alone."}, {"id": "with-regularization", "label_en": "정규화 적용", "alt_en": "Regularization lambda and gamma add a complexity price the split's gain must clear."}], "learner_strings_en": ["$G_L=-6,\\ H_L=4,\\ G_R=2,\\ H_R=3,\\ \\lambda=2,\\ \\gamma=0.5$", "$\\gamma$ cost", "L + R leaf score", "SPLIT KEPT", "gain", "left score", "no-regularization", "parent", "parent + $\\gamma$", "right score", "with-regularization", "원인: lambda와 gamma로 leaf 값과 새 분할에 비용을 부과하기 때문입니다. 화면: 손실 감소와 복잡도 비용이 함께 저울에 표시됩니다. 판단: 정규화 뒤에도 남는 이득만 분할 근거가 됨을 확인할 수 있습니다."], "legacy_source": "src/ml-09-02-gain-complexity-scale.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"gl": -6, "hl": 4, "gr": 2, "hr": 3, "lam": 2, "gamma": 0.5}, "claims": [{"id": "regularized-gain", "shown_as": "정규화한 분할 이득", "js": "VIZMATH.gain(gl,hl,gr,hr,lam,gamma)", "ref": "Rational(1,2)*(gl**2/(hl+lam)+gr**2/(hr+lam)-(gl+gr)**2/(hl+hr+lam))-gamma", "value": 2.0111, "tol": 5e-05, "in_asset": "2.0111"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function mean(xs){return xs.reduce(function(a,b){return a+b;},0)/xs.length;}
+function mse(a,b){return mean(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function firstRound(eta,target,maxRound){for(var n=1;n<=maxRound;n++){if(1-Math.pow(1-eta,n)>=target)return n;}return null;}
+function gain(gl,hl,gr,hr,lam,gamma){var s=function(g,h){return g*g/(h+lam);};return .5*(s(gl,hl)+s(gr,hr)-s(gl+gr,hl+hr))-gamma;}
+function bestHistGain(gs,hs,lam){var best=-Infinity;for(var k=0;k<gs.length-1;k++){var gl=gs.slice(0,k+1).reduce(function(a,b){return a+b;},0),hl=hs.slice(0,k+1).reduce(function(a,b){return a+b;},0),gr=gs.slice(k+1).reduce(function(a,b){return a+b;},0),hr=hs.slice(k+1).reduce(function(a,b){return a+b;},0);best=Math.max(best,gain(gl,hl,gr,hr,lam,0));}return best;}
+function binCount(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function smoothedRate(pos,total,prior){return (pos+prior)/(total+2*prior);}
+function argmin1(xs){var k=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[k])k=i;return k+1;}
+function stopRound(losses,patience,minDelta){var best=Infinity,stale=0;for(var i=0;i<losses.length;i++){if(losses[i]<best-minDelta){best=losses[i];stale=0;}else{stale++;if(stale>=patience)return i+1;}}return losses.length;}
+function bestFeasibleTrees(rows,cap,floor){var ok=rows.filter(function(r){return r[0]<=cap&&r[1]>=floor;});ok.sort(function(a,b){return b[1]-a[1];});return ok[0][2];}
+function psi(ref,live){var sr=ref.reduce(function(a,b){return a+b;},0),sl=live.reduce(function(a,b){return a+b;},0),z=0;for(var i=0;i<ref.length;i++){var p=ref[i]/sr,q=live[i]/sl;z+=(q-p)*Math.log(q/p);}return z;}
+return {mean:mean,mse:mse,sigmoid:sigmoid,firstRound:firstRound,gain:gain,bestHistGain:bestHistGain,binCount:binCount,smoothedRate:smoothedRate,argmin1:argmin1,stopRound:stopRound,bestFeasibleTrees:bestFeasibleTrees,psi:psi};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

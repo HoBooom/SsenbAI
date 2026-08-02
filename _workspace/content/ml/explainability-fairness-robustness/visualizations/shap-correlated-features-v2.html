@@ -1,6 +1,6 @@
-<!-- Purpose: show that a Shapley coalition's "missing feature" is implemented by a masker that fills absent features from a background dataset, so f(S) - and hence every SHAP value - depends on that masker choice. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Coalitions and the masker</title><style>
+<!-- DESIGN v3.1 · source-sha256=73e9315fe77adcfa70129311111af0503ba5c54340cc377e2d849c3ff4054bba · Source note: Purpose: show that a Shapley coalition's "missing feature" is implemented by a masker that fills absent features from a background dataset, so f(S) - and hence every SHAP value - depends on that masker choice. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>연합과 마스커</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -24,47 +24,51 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
 .legend{display:flex;gap:12px;font-size:11.5px;font-weight:600;margin:0 0 6px;flex-wrap:wrap}
 .legend .sw{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:-1px}
-</style></head><body>
-<div class="kicker">SHAP &middot; What &ldquo;missing&rdquo; means</div>
-<h1>Coalitions and the masker</h1>
-<div class="steps" id="tabs" role="group" aria-label="coalition"></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">SHAP &middot; ‘빠짐’을 정의하는 방법</div>
+<h1>연합과 마스커</h1>
+<div class="steps" id="tabs" role="group" aria-label="연합과 마스커 인터랙티브 시각자료"></div>
 <div class="legend">
-<span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>kept (real value x)</span>
-<span><span class="sw" style="background:var(--viz-cream);border:1px solid var(--viz-hairline)"></span>masked &larr; background</span>
-<span><span class="sw" style="background:var(--viz-accent);border-radius:50%"></span>f(S) of this coalition</span>
+<span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-primary)"></span>유지(실제 값 x)</span>
+<span><span class="sw" style="background:var(--viz-cream);border:1px solid var(--viz-hairline)"></span>마스킹 &larr; 배경 데이터</span>
+<span><span class="sw" style="background:var(--viz-accent);border-radius:50%"></span>이 연합의 f(S)</span>
 </div>
-<div class="stage"><svg viewBox="0 0 720 208" role="img" aria-label="feature row with kept vs masked features, and model value per coalition on a number line"><g id="g"></g></svg></div>
+<div class="stage"><svg viewBox="0 0 720 208" role="img" aria-label="연합과 마스커 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">kept features</div><div class="v" id="rKeep" style="font-size:14.5px">-</div></div>
-<div class="cell"><div class="k">filled from background</div><div class="v" id="rMask" style="font-size:14.5px">-</div></div>
-<div class="cell"><div class="k">model value f(S)</div><div class="v" id="rF">-</div></div>
-<div class="cell"><div class="k">gain vs previous</div><div class="v" id="rD">-</div></div>
+<div class="cell"><div class="k">유지 특징</div><div class="v" id="rKeep" style="font-size:14.5px">-</div></div>
+<div class="cell"><div class="k">배경 데이터로 채움</div><div class="v" id="rMask" style="font-size:14.5px">-</div></div>
+<div class="cell"><div class="k">모델 값 f(S)</div><div class="v" id="rF">-</div></div>
+<div class="cell"><div class="k">직전 대비 이득</div><div class="v" id="rD">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["{ }", "{f1}", "{f1,f2}", "{f1,f2,f3}"];(function(){
 var F=[0.30,0.52,0.61,0.74];
 var SC=[
- {keep:[],label:"{ }",story:"The empty coalition keeps nothing: the masker fills f1, f2 and f3 from background rows. Its model value 0.30 IS the baseline E[f(X)]."},
- {keep:[0],label:"{f1}",story:"Keep f1, fill f2 and f3 from the background. \"f2 is missing\" is not a model concept - the masker defines it by substitution."},
- {keep:[0,1],label:"{f1,f2}",story:"Keep f1 and f2, fill only f3. A different masker (marginal vs conditional, different background) builds different synthetic rows here."},
- {keep:[0,1,2],label:"{f1,f2,f3}",story:"The full coalition is the real row: f = 0.74, the prediction. SHAP values are weighted averages of gains between coalitions - so they inherit every masker choice."}
+ {keep:[],label:"공집합",story:"모든 특징을 배경 데이터로 채운 값이 기준이 됩니다."},
+ {keep:[0],label:"{f1}",story:"f1만 유지하고 f2·f3을 배경 데이터로 채웁니다."},
+ {keep:[0,1],label:"{f1,f2}",story:"f1·f2를 유지하고 f3만 배경 데이터로 채웁니다."},
+ {keep:[0,1,2],label:"전체 연합",story:"모든 특징을 유지한 실제 행의 예측 0.74에 도달합니다."}
 ];
-var t=document.getElementById('tabs');
-SC.forEach(function(s,i){var b=document.createElement('button');b.textContent=s.label;
+var t=document.getElementById("tabs");
+SC.forEach(function(s,i){var b=document.createElement('button');b.textContent=s.label;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.onclick=function(){render(i);
   t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b);});
 t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');
 function render(k){
  var s=SC[k],g='';
- g+='<text x="16" y="20" font-size="11" font-weight="800" fill="var(--viz-muted)">ROW FED TO THE MODEL</text>';
+ g+='<text x="16" y="20" font-size="11" font-weight="800" fill="var(--viz-muted)">모델에 입력한 행</text>';
  for(var i=0;i<3;i++){
   var kept=s.keep.indexOf(i)>=0,x=16+i*236;
   g+='<rect x="'+x+'" y="30" width="216" height="46" rx="3" fill="'+(kept?'var(--viz-primary-soft)':'var(--viz-cream)')+'" stroke="'+(kept?'var(--viz-primary)':'var(--viz-hairline)')+'" stroke-width="1.5"/>'
    +'<text x="'+(x+12)+'" y="49" font-size="12" font-weight="800" fill="'+(kept?'var(--viz-primary-deep)':'var(--viz-muted)')+'">f'+(i+1)+'</text>'
-   +'<text x="'+(x+12)+'" y="66" font-size="11" fill="'+(kept?'var(--viz-ink)':'var(--viz-muted)')+'" font-weight="600">'+(kept?'kept: real value x'+(i+1):'masked &#8592; background')+'</text>';
+   +'<text x="'+(x+12)+'" y="66" font-size="11" fill="'+(kept?'var(--viz-ink)':'var(--viz-muted)')+'" font-weight="600">'+(kept?'유지: 실제 값 x'+(i+1):'마스킹 ← 배경 값')+'</text>';
  }
- g+='<text x="16" y="118" font-size="11" font-weight="800" fill="var(--viz-muted)">MODEL VALUE f(S)</text>';
+ g+='<text x="16" y="118" font-size="11" font-weight="800" fill="var(--viz-muted)">모델 값 f(S)</text>';
  var y=158,x0=70,x1=670,lo=0.24,hi=0.80;
  function X(v){return x0+(v-lo)/(hi-lo)*(x1-x0)}
  g+='<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+'" stroke="var(--viz-ink)" stroke-width="1.4"/>';
@@ -75,15 +79,44 @@ function render(k){
   g+='<circle cx="'+cx+'" cy="'+y+'" r="8" fill="'+(cur?'var(--viz-accent)':'var(--viz-primary)')+'" stroke="#fff" stroke-width="2"'+(cur?'':' opacity="0.55"')+'/>'
    +'<text x="'+cx+'" y="'+(y-16)+'" font-size="'+(cur?12.5:11)+'" text-anchor="middle" font-weight="'+(cur?900:600)+'" fill="'+(cur?'var(--viz-accent)':'var(--viz-muted)')+'">'+F[i].toFixed(2)+'</text>'
    +'<text x="'+cx+'" y="'+(y+22)+'" font-size="10.5" text-anchor="middle" font-weight="'+(cur?800:600)+'" fill="'+(cur?'var(--viz-ink)':'var(--viz-muted)')+'">'+c.label+'</text>';});
- g+='<text x="'+X(0.30)+'" y="'+(y+38)+'" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)" font-weight="600">baseline</text>'
-  +'<text x="'+X(0.74)+'" y="'+(y+38)+'" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)" font-weight="600">prediction</text>';
- document.getElementById('g').innerHTML=g;
- var kept=s.keep.map(function(i){return 'f'+(i+1)}).join(', ')||'none';
- var masked=[0,1,2].filter(function(i){return s.keep.indexOf(i)<0}).map(function(i){return 'f'+(i+1)}).join(', ')||'none';
- document.getElementById('rKeep').textContent=kept;
- document.getElementById('rMask').textContent=masked;
- document.getElementById('rF').textContent=F[k].toFixed(2)+(k===0?' (base)':(k===3?' (pred)':''));
- document.getElementById('rD').textContent=k===0?'-':'+'+(F[k]-F[k-1]).toFixed(2);
- document.getElementById('story').textContent=s.story;
+ g+='<text x="'+X(0.30)+'" y="'+(y+38)+'" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)" font-weight="600">기준</text>'
+  +'<text x="'+X(0.74)+'" y="'+(y+38)+'" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)" font-weight="600">예측</text>';
+ document.getElementById("g").innerHTML=g;
+ var kept=s.keep.map(function(i){return 'f'+(i+1)}).join(', ')||'없음';
+ var masked=[0,1,2].filter(function(i){return s.keep.indexOf(i)<0}).map(function(i){return 'f'+(i+1)}).join(', ')||'없음';
+ document.getElementById("rKeep").textContent=kept;
+ document.getElementById("rMask").textContent=masked;
+ document.getElementById("rF").textContent=F[k].toFixed(2)+(k===0?' (기준)':(k===3?' (예측)':''));
+ document.getElementById("rD").textContent=k===0?'-':'+'+(F[k]-F[k-1]).toFixed(2);
+ document.getElementById("story").textContent=s.story;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="shap-correlated-features-v2-state-1-description">원인: 공집합 조건을 선택했습니다. 화면 변화: 모든 특징을 배경 데이터로 채운 값이 기준이 됩니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 공집합 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="shap-correlated-features-v2-state-2-description">원인: {f1} 조건을 선택했습니다. 화면 변화: f1만 유지하고 f2·f3을 배경 데이터로 채웁니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 {f1} 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="shap-correlated-features-v2-state-3-description">원인: {f1,f2} 조건을 선택했습니다. 화면 변화: f1·f2를 유지하고 f3만 배경 데이터로 채웁니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 {f1,f2} 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="shap-correlated-features-v2-state-4-description">원인: 전체 연합 조건을 선택했습니다. 화면 변화: 모든 특징을 유지한 실제 행의 예측 0.74에 도달합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 연합 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Coalitions and the masker", "states_en": ["{ }", "{f1}", "{f1,f2}", "{f1,f2,f3}"], "learner_strings_en": ["'+(kept?'kept: real value x'+(i+1):'masked ← background')+'", "'+F[i].toFixed(2)+'", "'+c.label+'", "';\n [0.3,0.4,0.5,0.6,0.7].forEach(function(v){\n  g+='", "';\n document.getElementById('g').innerHTML=g;\n var kept=s.keep.map(function(i){return 'f'+(i+1)}).join(', ')||'none';\n var masked=[0,1,2].filter(function(i){return s.keep.indexOf(i)", "';\n for(var i=0;i", "';\n var y=158,x0=70,x1=670,lo=0.24,hi=0.80;\n function X(v){return x0+(v-lo)/(hi-lo)*(x1-x0)}\n g+='", "';\n }\n g+='", "';});\n SC.forEach(function(c,i){\n  var cx=X(F[i]),cur=i===k;\n  g+='", "';});\n g+='", "(base)", "(function(){\nvar F=[0.30,0.52,0.61,0.74];\nvar SC=[\n {keep:[],label:\"{ }\",story:\"The empty coalition keeps nothing: the masker fills f1, f2 and f3 from background rows. Its model value 0.30 IS the baseline E[f(X)].\"},\n {keep:[0],label:\"{f1}\",story:\"Keep f1, fill f2 and f3 from the background. \\\"f2 is missing\\\" is not a model concept - the masker defines it by substitution.\"},\n {keep:[0,1],label:\"{f1,f2}\",story:\"Keep f1 and f2, fill only f3. A different masker (marginal vs conditional, different background) builds different synthetic rows here.\"},\n {keep:[0,1,2],label:\"{f1,f2,f3}\",story:\"The full coalition is the real row: f = 0.74, the prediction. SHAP values are weighted averages of gains between coalitions - so they inherit every masker choice.\"}\n];\nvar t=document.getElementById('tabs');\nSC.forEach(function(s,i){var b=document.createElement('button');b.textContent=s.label;\n b.onclick=function(){render(i);\n  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};\n t.appendChild(b);});\nt.querySelectorAll('button')[0].setAttribute('aria-pressed','true');\nfunction render(k){\n var s=SC[k],g='';\n g+='", "(pred)", "=0,x=16+i*236;\n  g+='", "Coalitions and the masker", "Inter", "Keep f1 and f2, fill only f3. A different masker (marginal vs conditional, different background) builds different synthetic rows here.", "Keep f1, fill f2 and f3 from the background. \\\"f2 is missing\\\" is not a model concept - the masker defines it by substitution.", "MODEL VALUE f(S)", "Pretendard", "ROW FED TO THE MODEL", "SHAP · What “missing” means", "The empty coalition keeps nothing: the masker fills f1, f2 and f3 from background rows. Its model value 0.30 IS the baseline E[f(X)].", "The full coalition is the real row: f = 0.74, the prediction. SHAP values are weighted averages of gains between coalitions - so they inherit every masker choice.", "baseline", "coalition", "f'+(i+1)+'", "f(S) of this coalition", "feature row with kept vs masked features, and model value per coalition on a number line", "filled from background", "font-size:14.5px", "gain vs previous", "group", "kept (real value x)", "kept features", "kept: real value x", "masked ← background", "missing feature", "model value f(S)", "none", "prediction", "rD", "rF", "rKeep", "rMask", "width=device-width,initial-scale=1", "{f1,f2,f3}", "{f1,f2}", "{f1}"], "source_sha256": "73e9315fe77adcfa70129311111af0503ba5c54340cc377e2d849c3ff4054bba"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"baseline": 0.3, "coalition_gains": [0.22, 0.09, 0.13]}, "claims": [{"id": "full-coalition-prediction", "shown_as": "빈 연합에서 전체 연합까지의 예측 합", "js": "baseline+VIZMATH.sum(coalition_gains)", "ref": "baseline+sum(coalition_gains)", "value": 0.74, "tol": 1e-09, "in_asset": "0.74"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "공집합", "description_id": "shap-correlated-features-v2-state-1-description", "description": "원인: 공집합 조건을 선택했습니다. 화면 변화: 모든 특징을 배경 데이터로 채운 값이 기준이 됩니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 공집합 조건의 영향을 확인할 수 있습니다."}, {"label": "{f1}", "description_id": "shap-correlated-features-v2-state-2-description", "description": "원인: {f1} 조건을 선택했습니다. 화면 변화: f1만 유지하고 f2·f3을 배경 데이터로 채웁니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 {f1} 조건의 영향을 확인할 수 있습니다."}, {"label": "{f1,f2}", "description_id": "shap-correlated-features-v2-state-3-description", "description": "원인: {f1,f2} 조건을 선택했습니다. 화면 변화: f1·f2를 유지하고 f3만 배경 데이터로 채웁니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 {f1,f2} 조건의 영향을 확인할 수 있습니다."}, {"label": "전체 연합", "description_id": "shap-correlated-features-v2-state-4-description", "description": "원인: 전체 연합 조건을 선택했습니다. 화면 변화: 모든 특징을 유지한 실제 행의 예측 0.74에 도달합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 연합 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"연합과 마스커"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

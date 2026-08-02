@@ -1,6 +1,6 @@
-<!-- Purpose: map four global explanation tools (coefficient, impurity, permutation, PDP) to what each measures and its characteristic trap. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Map of global explanation tools</title><style>
+<!-- DESIGN v3.1 · source-sha256=d0dcfc1ed0a924370b7b08d494a1f70960f606996a6ab3cfe8e92dbd789865a8 · Source note: Purpose: map four global explanation tools (coefficient, impurity, permutation, PDP) to what each measures and its characteristic trap. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>전역 설명 도구 지도</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -27,42 +27,66 @@ tr.hi td.trap{color:var(--viz-accent);font-weight:700}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Global explanations</div>
-<h1>Map of global explanation tools</h1>
-<div class="steps" id="tabs" role="group" aria-label="tool"></div>
-<div class="stage"><table aria-label="global explanation tool comparison">
-<thead><tr><th>tool</th><th>what it measures</th><th>computed from</th><th>the trap</th><th>causal claim</th></tr></thead>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">전역 설명</div>
+<h1>전역 설명 도구 지도</h1>
+<div class="steps" id="tabs" role="group" aria-label="전역 설명 도구 지도 인터랙티브 시각자료"></div>
+<div class="stage"><table aria-label="전역 설명 도구 지도 인터랙티브 시각자료">
+<thead><tr><th>도구</th><th>측정 대상</th><th>계산 근거</th><th>해석 함정</th><th>인과 주장</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div class="readout">
-<div class="cell"><div class="k">answers the question</div><div class="v" id="q">-</div></div>
-<div class="cell"><div class="k">the trap</div><div class="v" id="trap" style="color:var(--viz-accent)">-</div></div>
+<div class="cell"><div class="k">답하는 질문</div><div class="v" id="q">-</div></div>
+<div class="cell"><div class="k">해석 함정</div><div class="v" id="trap" style="color:var(--viz-accent)">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["Coefficient", "Impurity", "Permutation", "PDP"];(function(){
 var ROWS=[
- ["Coefficient","direction & size of learned weight (scale-conditional)","trained parameters","scaling & multicollinearity flip ranks","none"],
- ["Impurity importance","total split gain accumulated in training","fitted trees (train data)","biased to high-cardinality; train-only view","none"],
- ["Permutation importance","held-out score drop when a feature is shuffled","eval split + metric","correlated substitutes make it look small","none"],
- ["PDP","average prediction response along one feature","grid forced onto all rows","averages over unrealistic combinations","none"]];
-var Q=["what weight did the model learn?","which splits did training use?","what does held-out performance depend on?","how does the average prediction move?"];
+ ["계수","학습 가중치의 방향·크기(척도에 따라 달라짐)","학습된 파라미터","스케일링·다중공선성이 순위를 바꿈","없음"],
+ ["불순도 중요도","훈련 중 누적된 분할 이득","학습된 트리(훈련 데이터)","고유값이 많은 특징에 편향되고 훈련 데이터만 봄","없음"],
+ ["순열 중요도","평가용 특징을 섞었을 때 점수 감소","평가 분할과 지표","상관 특징이 대신해 중요도가 작아 보일 수 있음","없음"],
+ ["PDP","평균 예측 반응 따라 하나 특징","모든 행에 강제한 격자 값","비현실적 조합까지 평균냄","없음"]];
+var Q=["모델이 어떤 가중치를 학습했습니까?","훈련에서 어떤 분할을 사용했습니까?","평가용 성능이 무엇에 의존합니까?","평균 예측이 어떻게 움직입니까?"];
 var NOTES=[
- "A coefficient shows direction and size, but only under its scale and link function; two correlated features can trade weight and flip the ranking.",
- "Impurity importance is a training-time bookkeeping number: it rewards features with many split points and says nothing about held-out behavior.",
- "Permutation importance asks the held-out question directly, yet when two features carry the same signal, shuffling one lets the other cover for it.",
- "PDP draws the average response curve, but forcing a grid value onto every row creates feature combinations no real customer has."];
-var tabs=document.getElementById('tabs');
-["Coefficient","Impurity","Permutation","PDP"].forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ "학습된 가중치의 방향과 크기를 척도 조건 아래 읽습니다.",
+ "훈련 중 누적된 분할 이득이며 평가용 근거가 아님을 봅니다.",
+ "평가용 열을 섞었을 때 성능 감소를 봅니다.",
+ "한 특징을 격자 값에 고정한 평균 예측 반응을 봅니다."];
+var tabs=document.getElementById("tabs");
+["계수","불순도 중요도","순열 중요도","PDP"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.setAttribute('aria-pressed',i===0?'true':'false');
  b.onclick=function(){render(i)};tabs.appendChild(b);});
 function render(k){
  tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
  var h='';
  ROWS.forEach(function(r,i){
   h+='<tr'+(i===k?' class="hi"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td'+(i===k?' class="trap"':'')+'>'+r[3]+'</td><td>'+r[4]+'</td></tr>';});
- document.getElementById('tb').innerHTML=h;
- document.getElementById('q').textContent=Q[k];
- document.getElementById('trap').textContent=ROWS[k][3];
- document.getElementById('story').textContent=NOTES[k];
+ document.getElementById("tb").innerHTML=h;
+ document.getElementById("q").textContent=Q[k];
+ document.getElementById("trap").textContent=ROWS[k][3];
+ document.getElementById("story").textContent=NOTES[k];
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="global-local-explanations-v2-state-1-description">원인: 계수 조건을 선택했습니다. 화면 변화: 학습된 가중치의 방향과 크기를 척도 조건 아래 읽습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 계수 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="global-local-explanations-v2-state-2-description">원인: 불순도 중요도 조건을 선택했습니다. 화면 변화: 훈련 중 누적된 분할 이득이며 평가용 근거가 아님을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 불순도 중요도 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="global-local-explanations-v2-state-3-description">원인: 순열 중요도 조건을 선택했습니다. 화면 변화: 평가용 열을 섞었을 때 성능 감소를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 순열 중요도 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="global-local-explanations-v2-state-4-description">원인: PDP 조건을 선택했습니다. 화면 변화: 한 특징을 격자 값에 고정한 평균 예측 반응을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 PDP 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Map of global explanation tools", "states_en": ["Coefficient", "Impurity", "Permutation", "PDP"], "learner_strings_en": ["'+r[0]+'", "'+r[1]+'", "'+r[2]+'", "'+r[3]+'", "'+r[4]+'", "';});\n document.getElementById('tb').innerHTML=h;\n document.getElementById('q').textContent=Q[k];\n document.getElementById('trap').textContent=ROWS[k][3];\n document.getElementById('story').textContent=NOTES[k];\n}\nrender(0);})();", "(function(){\nvar ROWS=[\n [\"Coefficient\",\"direction & size of learned weight (scale-conditional)\",\"trained parameters\",\"scaling & multicollinearity flip ranks\",\"none\"],\n [\"Impurity importance\",\"total split gain accumulated in training\",\"fitted trees (train data)\",\"biased to high-cardinality; train-only view\",\"none\"],\n [\"Permutation importance\",\"held-out score drop when a feature is shuffled\",\"eval split + metric\",\"correlated substitutes make it look small\",\"none\"],\n [\"PDP\",\"average prediction response along one feature\",\"grid forced onto all rows\",\"averages over unrealistic combinations\",\"none\"]];\nvar Q=[\"what weight did the model learn?\",\"which splits did training use?\",\"what does held-out performance depend on?\",\"how does the average prediction move?\"];\nvar NOTES=[\n \"A coefficient shows direction and size, but only under its scale and link function; two correlated features can trade weight and flip the ranking.\",\n \"Impurity importance is a training-time bookkeeping number: it rewards features with many split points and says nothing about held-out behavior.\",\n \"Permutation importance asks the held-out question directly, yet when two features carry the same signal, shuffling one lets the other cover for it.\",\n \"PDP draws the average response curve, but forcing a grid value onto every row creates feature combinations no real customer has.\"];\nvar tabs=document.getElementById('tabs');\n[\"Coefficient\",\"Impurity\",\"Permutation\",\"PDP\"].forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');\n b.onclick=function(){render(i)};tabs.appendChild(b);});\nfunction render(k){\n tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});\n var h='';\n ROWS.forEach(function(r,i){\n  h+='", "Coefficient", "Global explanations", "Impurity", "Impurity importance", "Impurity importance is a training-time bookkeeping number: it rewards features with many split points and says nothing about held-out behavior.", "Inter", "Map of global explanation tools", "PDP", "PDP draws the average response curve, but forcing a grid value onto every row creates feature combinations no real customer has.", "Permutation", "Permutation importance", "Permutation importance asks the held-out question directly, yet when two features carry the same signal, shuffling one lets the other cover for it.", "Pretendard", "answers the question", "average prediction response along one feature", "averages over unrealistic combinations", "biased to high-cardinality; train-only view", "causal claim", "computed from", "correlated substitutes make it look small", "direction & size of learned weight (scale-conditional)", "eval split + metric", "fitted trees (train data)", "global explanation tool comparison", "grid forced onto all rows", "group", "held-out score drop when a feature is shuffled", "how does the average prediction move?", "none", "scaling & multicollinearity flip ranks", "the trap", "tool", "total split gain accumulated in training", "trained parameters", "what does held-out performance depend on?", "what it measures", "what weight did the model learn?", "which splits did training use?", "width=device-width,initial-scale=1"], "source_sha256": "d0dcfc1ed0a924370b7b08d494a1f70960f606996a6ab3cfe8e92dbd789865a8"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+
+<script>(function(){
+var states=[{"label": "계수", "description_id": "global-local-explanations-v2-state-1-description", "description": "원인: 계수 조건을 선택했습니다. 화면 변화: 학습된 가중치의 방향과 크기를 척도 조건 아래 읽습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 계수 조건의 영향을 확인할 수 있습니다."}, {"label": "불순도 중요도", "description_id": "global-local-explanations-v2-state-2-description", "description": "원인: 불순도 중요도 조건을 선택했습니다. 화면 변화: 훈련 중 누적된 분할 이득이며 평가용 근거가 아님을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 불순도 중요도 조건의 영향을 확인할 수 있습니다."}, {"label": "순열 중요도", "description_id": "global-local-explanations-v2-state-3-description", "description": "원인: 순열 중요도 조건을 선택했습니다. 화면 변화: 평가용 열을 섞었을 때 성능 감소를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 순열 중요도 조건의 영향을 확인할 수 있습니다."}, {"label": "PDP", "description_id": "global-local-explanations-v2-state-4-description", "description": "원인: PDP 조건을 선택했습니다. 화면 변화: 한 특징을 격자 값에 고정한 평균 예측 반응을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 PDP 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"전역 설명 도구 지도"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

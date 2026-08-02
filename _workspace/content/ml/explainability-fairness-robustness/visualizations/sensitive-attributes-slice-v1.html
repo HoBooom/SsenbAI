@@ -1,6 +1,6 @@
-<!-- Purpose: show how one aggregate confusion matrix (accuracy 0.71) hides different per-group TPR/FPR when decomposed into Group A and Group B. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>From one aggregate to group matrices</title><style>
+<!-- DESIGN v3.1 · source-sha256=11c0f3984bdaba3246d390b49cfb119b06e14be82de376c2a0151f84d0e82fd4 · Source note: Purpose: show how one aggregate confusion matrix (accuracy 0.71) hides different per-group TPR/FPR when decomposed into Group A and Group B. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>전체에서 집단 행렬로 분해</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -22,35 +22,39 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Fairness audit</div>
-<h1>From one aggregate to group matrices</h1>
-<div class="steps" id="tabs" role="group" aria-label="view selector"></div>
-<div class="stage"><svg viewBox="0 0 700 186" role="img" aria-label="confusion matrix for the selected view"><g id="g"></g></svg></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">공정성 감사</div>
+<h1>전체에서 집단 행렬로 분해</h1>
+<div class="steps" id="tabs" role="group" aria-label="전체에서 집단 행렬로 분해 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 186" role="img" aria-label="전체에서 집단 행렬로 분해 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">accuracy</div><div class="v" id="acc">-</div></div>
+<div class="cell"><div class="k">정확도</div><div class="v" id="acc">-</div></div>
 <div class="cell"><div class="k">TPR</div><div class="v" id="tpr">-</div></div>
 <div class="cell"><div class="k">FPR</div><div class="v" id="fpr">-</div></div>
-<div class="cell"><div class="k">TPR gap vs overall</div><div class="v" id="gap" style="color:var(--viz-accent)">-</div></div>
+<div class="cell"><div class="k">전체 대비 TPR 격차</div><div class="v" id="gap" style="color:var(--viz-accent)">-</div></div>
 </div>
 <p class="note" id="note"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["overall", "group A", "group B"];(function(){
 var S=[
- {name:"Overall",n:14,tp:3,fn:2,fp:2,tn:7,
+ {name:"전체",n:14,tp:3,fn:2,fp:2,tn:7,
   sel:"5/14 = 0.36",tprF:"3/(3+2) = 0.60",fprF:"2/(2+7) = 0.22",accF:"10/14 = 0.71",
   acc:"0.71",tpr:"0.60",fpr:"0.22",gap:"—",
-  note:"One aggregate matrix: accuracy 0.71, TPR 0.60, FPR 0.22. These averages say nothing about how errors are distributed across groups."},
- {name:"Group A",n:8,tp:2,fn:1,fp:1,tn:4,
+  note:"합계 행렬의 평균만으로 집단 오류를 알 수 없음을 봅니다."},
+ {name:"집단 A",n:8,tp:2,fn:1,fp:1,tn:4,
   sel:"3/8 = 0.38",tprF:"2/(2+1) = 0.67",fprF:"1/(1+4) = 0.20",accF:"6/8 = 0.75",
   acc:"0.75",tpr:"0.67",fpr:"0.20",gap:"+0.07",
-  note:"Group A: TPR 0.67, FPR 0.20 — but only 3 actual positives, so each case moves the rate a lot."},
- {name:"Group B",n:6,tp:1,fn:1,fp:1,tn:3,
+  note:"TPR 0.667·FPR 0.200과 작은 양성 표본 수를 봅니다."},
+ {name:"집단 B",n:6,tp:1,fn:1,fp:1,tn:3,
   sel:"2/6 = 0.33",tprF:"1/(1+1) = 0.50",fprF:"1/(1+3) = 0.25",accF:"4/6 = 0.67",
   acc:"0.67",tpr:"0.50",fpr:"0.25",gap:"−0.10",
-  note:"Group B: TPR 0.50, FPR 0.25. The cells sum back to the aggregate, but the error structure differs by group — always slice before you sign off."}];
+  note:"TPR 0.500·FPR 0.250의 다른 오류 구조를 봅니다."}];
 var t=document.getElementById("tabs");
-["overall","group A","group B"].forEach(function(l,i){
- var b=document.createElement("button");b.textContent=l;
+["전체","집단 A","집단 B"].forEach(function(l,i){
+ var b=document.createElement("button");b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.onclick=function(){render(i);
   t.querySelectorAll("button").forEach(function(x,xi){x.setAttribute("aria-pressed",xi===i?"true":"false")});};
  t.appendChild(b);});
@@ -60,23 +64,52 @@ function cellRect(x,y,fill,count,lab){
  +'<text x="'+(x+36)+'" y="'+(y+40)+'" font-size="24" font-weight="900" text-anchor="middle" fill="var(--viz-ink)">'+count+'</text>'
  +'<text x="'+(x+36)+'" y="'+(y+60)+'" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+lab+'</text>';}
 function render(i){var s=S[i],g="";
- g+='<text x="120" y="20" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="start">pred +</text>';
- g+='<text x="264" y="20" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="end">pred −</text>';
- g+='<text x="112" y="70" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="end">actual +</text>';
- g+='<text x="112" y="142" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="end">actual −</text>';
+ g+='<text x="120" y="20" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="start">예측 +</text>';
+ g+='<text x="264" y="20" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="end">예측 −</text>';
+ g+='<text x="112" y="70" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="end">실제 +</text>';
+ g+='<text x="112" y="142" font-size="11" font-weight="700" fill="var(--viz-muted)" text-anchor="end">실제 −</text>';
  g+=cellRect(120,30,"var(--viz-primary-soft)",s.tp,"TP");
  g+=cellRect(192,30,"var(--viz-orange-soft)",s.fn,"FN");
  g+=cellRect(120,102,"var(--viz-orange-soft)",s.fp,"FP");
  g+=cellRect(192,102,"var(--viz-paper)",s.tn,"TN");
  g+='<text x="330" y="46" font-size="14" font-weight="900" fill="var(--viz-ink)">'+s.name+' — n = '+s.n+'</text>';
- g+='<text x="330" y="78" font-size="12.5" font-weight="700" fill="var(--viz-ink)">selection = '+s.sel+'</text>';
+ g+='<text x="330" y="78" font-size="12.5" font-weight="700" fill="var(--viz-ink)">선택률 = '+s.sel+'</text>';
  g+='<text x="330" y="104" font-size="12.5" font-weight="700" fill="var(--viz-primary-deep)">TPR = '+s.tprF+'</text>';
  g+='<text x="330" y="130" font-size="12.5" font-weight="700" fill="var(--viz-orange)">FPR = '+s.fprF+'</text>';
- g+='<text x="330" y="156" font-size="12.5" font-weight="700" fill="var(--viz-ink)">accuracy = '+s.accF+'</text>';
+ g+='<text x="330" y="156" font-size="12.5" font-weight="700" fill="var(--viz-ink)">정확도 = '+s.accF+'</text>';
  document.getElementById("g").innerHTML=g;
  document.getElementById("acc").textContent=s.acc;
  document.getElementById("tpr").textContent=s.tpr;
  document.getElementById("fpr").textContent=s.fpr;
  document.getElementById("gap").textContent=s.gap;
  document.getElementById("note").textContent=s.note;}
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="sensitive-attributes-slice-v1-state-1-description">원인: 전체 조건을 선택했습니다. 화면 변화: 합계 행렬의 평균만으로 집단 오류를 알 수 없음을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="sensitive-attributes-slice-v1-state-2-description">원인: 집단 A 조건을 선택했습니다. 화면 변화: TPR 0.667·FPR 0.200과 작은 양성 표본 수를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 A 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="sensitive-attributes-slice-v1-state-3-description">원인: 집단 B 조건을 선택했습니다. 화면 변화: TPR 0.500·FPR 0.250의 다른 오류 구조를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 B 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "From one aggregate to group matrices", "states_en": ["overall", "group A", "group B"], "learner_strings_en": ["'+count+'", "'+lab+'", "'+s.name+' — n = '+s.n+'", "';\n document.getElementById(\"g\").innerHTML=g;\n document.getElementById(\"acc\").textContent=s.acc;\n document.getElementById(\"tpr\").textContent=s.tpr;\n document.getElementById(\"fpr\").textContent=s.fpr;\n document.getElementById(\"gap\").textContent=s.gap;\n document.getElementById(\"note\").textContent=s.note;}\nrender(0);})();", "';\n g+='", "';\n g+=cellRect(120,30,\"var(--viz-primary-soft)\",s.tp,\"TP\");\n g+=cellRect(192,30,\"var(--viz-orange-soft)\",s.fn,\"FN\");\n g+=cellRect(120,102,\"var(--viz-orange-soft)\",s.fp,\"FP\");\n g+=cellRect(192,102,\"var(--viz-paper)\",s.tn,\"TN\");\n g+='", "';}\nfunction render(i){var s=S[i],g=\"\";\n g+='", "(function(){\nvar S=[\n {name:\"Overall\",n:14,tp:3,fn:2,fp:2,tn:7,\n  sel:\"5/14 = 0.36\",tprF:\"3/(3+2) = 0.60\",fprF:\"2/(2+7) = 0.22\",accF:\"10/14 = 0.71\",\n  acc:\"0.71\",tpr:\"0.60\",fpr:\"0.22\",gap:\"—\",\n  note:\"One aggregate matrix: accuracy 0.71, TPR 0.60, FPR 0.22. These averages say nothing about how errors are distributed across groups.\"},\n {name:\"Group A\",n:8,tp:2,fn:1,fp:1,tn:4,\n  sel:\"3/8 = 0.38\",tprF:\"2/(2+1) = 0.67\",fprF:\"1/(1+4) = 0.20\",accF:\"6/8 = 0.75\",\n  acc:\"0.75\",tpr:\"0.67\",fpr:\"0.20\",gap:\"+0.07\",\n  note:\"Group A: TPR 0.67, FPR 0.20 — but only 3 actual positives, so each case moves the rate a lot.\"},\n {name:\"Group B\",n:6,tp:1,fn:1,fp:1,tn:3,\n  sel:\"2/6 = 0.33\",tprF:\"1/(1+1) = 0.50\",fprF:\"1/(1+3) = 0.25\",accF:\"4/6 = 0.67\",\n  acc:\"0.67\",tpr:\"0.50\",fpr:\"0.25\",gap:\"−0.10\",\n  note:\"Group B: TPR 0.50, FPR 0.25. The cells sum back to the aggregate, but the error structure differs by group — always slice before you sign off.\"}];\nvar t=document.getElementById(\"tabs\");\n[\"overall\",\"group A\",\"group B\"].forEach(function(l,i){\n var b=document.createElement(\"button\");b.textContent=l;\n b.onclick=function(){render(i);\n  t.querySelectorAll(\"button\").forEach(function(x,xi){x.setAttribute(\"aria-pressed\",xi===i?\"true\":\"false\")});};\n t.appendChild(b);});\nt.querySelectorAll(\"button\")[0].setAttribute(\"aria-pressed\",\"true\");\nfunction cellRect(x,y,fill,count,lab){\n return '", "FN", "FP", "FPR", "FPR = '+s.fprF+'", "Fairness audit", "From one aggregate to group matrices", "Group A", "Group A: TPR 0.67, FPR 0.20 — but only 3 actual positives, so each case moves the rate a lot.", "Group B", "Group B: TPR 0.50, FPR 0.25. The cells sum back to the aggregate, but the error structure differs by group — always slice before you sign off.", "Inter", "One aggregate matrix: accuracy 0.71, TPR 0.60, FPR 0.22. These averages say nothing about how errors are distributed across groups.", "Overall", "Pretendard", "TN", "TP", "TPR", "TPR = '+s.tprF+'", "TPR gap vs overall", "accuracy", "accuracy = '+s.accF+'", "actual +", "actual −", "confusion matrix for the selected view", "gap", "group", "group A", "group B", "overall", "pred +", "pred −", "selection = '+s.sel+'", "view selector", "width=device-width,initial-scale=1", "— n ="], "source_sha256": "11c0f3984bdaba3246d390b49cfb119b06e14be82de376c2a0151f84d0e82fd4"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"tp": 3, "tn": 7, "total": 14}, "claims": [{"id": "overall-accuracy", "shown_as": "전체 혼동행렬의 정확도", "js": "(tp+tn)/total", "ref": "Rational(tp+tn,total)", "value": 0.71, "tol": 0.005, "in_asset": "0.71"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "전체", "description_id": "sensitive-attributes-slice-v1-state-1-description", "description": "원인: 전체 조건을 선택했습니다. 화면 변화: 합계 행렬의 평균만으로 집단 오류를 알 수 없음을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 조건의 영향을 확인할 수 있습니다."}, {"label": "집단 A", "description_id": "sensitive-attributes-slice-v1-state-2-description", "description": "원인: 집단 A 조건을 선택했습니다. 화면 변화: TPR 0.667·FPR 0.200과 작은 양성 표본 수를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 A 조건의 영향을 확인할 수 있습니다."}, {"label": "집단 B", "description_id": "sensitive-attributes-slice-v1-state-3-description", "description": "원인: 집단 B 조건을 선택했습니다. 화면 변화: TPR 0.500·FPR 0.250의 다른 오류 구조를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 B 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"전체에서 집단 행렬로 분해"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

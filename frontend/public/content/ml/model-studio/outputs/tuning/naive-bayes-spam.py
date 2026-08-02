@@ -54,7 +54,7 @@ for alpha in (0.1, 0.01):
 print("네 건의 예측 벡터는 alpha 0.01~100 전 구간에서 [1, 1, 0, 1]로 같습니다 — "
       "틀리는 한 건도 그대로입니다.")
 
-# ---- ml-07-03-nb-terms 셀(16건 전체 fit, binary=True)에서 같은 손잡이를 다시 봅니다 ----
+# ---- ml-07-03-nb-terms 셀(16건 전체 fit, binary=True)에서 같은 설정을 다시 봅니다 ----
 print()
 vectorizer = CountVectorizer(lowercase=True, binary=True)
 X_all = vectorizer.fit_transform(list(texts))

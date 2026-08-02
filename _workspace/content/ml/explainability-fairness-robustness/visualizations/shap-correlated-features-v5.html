@@ -1,6 +1,6 @@
-<!-- Purpose: show that the "global" SHAP bar chart is just the column mean of |phi| over a sample of rows, so changing the sample/slice changes the global ranking, and mean|phi| hides sign. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>From local matrix to global mean</title><style>
+<!-- DESIGN v3.1 · source-sha256=f9ba0f52c5aa39f8bf3b44de569fc1b27e34ce5acd2266a4fea0320f25aea436 · Source note: Purpose: show that the "global" SHAP bar chart is just the column mean of |phi| over a sample of rows, so changing the sample/slice changes the global ranking, and mean|phi| hides sign. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>국소 행렬에서 전역 평균까지</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -24,33 +24,37 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
 .legend{display:flex;gap:12px;font-size:11.5px;font-weight:600;margin:0 0 6px;flex-wrap:wrap}
 .legend .sw{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:-1px}
-</style></head><body>
-<div class="kicker">SHAP &middot; Global summary</div>
-<h1>From local matrix to global mean |&phi;|</h1>
-<div class="steps" id="tabs" role="group" aria-label="row sample"></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">SHAP &middot; 전역 요약</div>
+<h1>국소 행렬에서 전역 평균까지</h1>
+<div class="steps" id="tabs" role="group" aria-label="국소 행렬에서 전역 평균까지 인터랙티브 시각자료"></div>
 <div class="legend">
-<span><span class="sw" style="background:var(--viz-accent)"></span>rank 1 in this sample</span>
-<span><span class="sw" style="background:var(--viz-primary)"></span>other features</span>
-<span style="color:var(--viz-muted)">bar = column mean of |&phi;| over sampled rows</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>이 표본에서 1위</span>
+<span><span class="sw" style="background:var(--viz-primary)"></span>나머지 특징</span>
+<span style="color:var(--viz-muted)">막대 = 표본 행의 열별 |φ| 평균</span>
 </div>
-<div class="stage"><svg viewBox="0 0 720 196" role="img" aria-label="mean absolute SHAP per feature for the selected row sample"><g id="g"></g></svg></div>
+<div class="stage"><svg viewBox="0 0 720 196" role="img" aria-label="국소 행렬에서 전역 평균까지 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">global ranking</div><div class="v" id="rRank" style="font-size:15px">-</div></div>
-<div class="cell"><div class="k">top feature (mean |&phi;|)</div><div class="v" id="rTop">-</div></div>
-<div class="cell"><div class="k">mean |&phi;| vs signed mean</div><div class="v" id="rSign" style="font-size:15px">-</div></div>
+<div class="cell"><div class="k">전역 순위</div><div class="v" id="rRank" style="font-size:15px">-</div></div>
+<div class="cell"><div class="k">상위 특징 (평균 |&phi;|)</div><div class="v" id="rTop">-</div></div>
+<div class="cell"><div class="k">평균 |&phi;| 대 부호 포함 평균</div><div class="v" id="rSign" style="font-size:15px">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["all rows", "slice X", "slice Y"];(function(){
 var SC=[
- {label:"all rows",abs:[0.42,0.31,0.12],sgn:[0.42,-0.05,0.10],
-  story:"Over the full sample f1 leads (mean |phi| 0.42). Watch f2: |phi| averages 0.31 but the SIGNED mean is only -0.05 - large mixed-sign effects cancel, so check the sign distribution separately."},
- {label:"slice X",abs:[0.20,0.55,0.10],sgn:[0.18,0.53,-0.02],
-  story:"Restrict the sample to slice X and f2 jumps to rank 1 (0.55). The \"global importance\" chart is a property of the row sample, not of the model alone."},
- {label:"slice Y",abs:[0.50,0.15,0.30],sgn:[0.50,-0.13,0.28],
-  story:"In slice Y f1 leads again but f3 overtakes f2. Before quoting a global ranking, state which rows were sampled - and remember mean |phi| hides direction."}
+ {label:"전체 행",abs:[0.42,0.31,0.12],sgn:[0.42,-0.05,0.10],
+  story:"전체 표본에서 열별 평균 |φ| 순위를 냅니다."},
+ {label:"슬라이스 X",abs:[0.20,0.55,0.10],sgn:[0.18,0.53,-0.02],
+  story:"표본 구성이 바뀌면 f2가 1위가 됨을 봅니다."},
+ {label:"슬라이스 Y",abs:[0.50,0.15,0.30],sgn:[0.50,-0.13,0.28],
+  story:"f3가 f2를 앞서며 전역 순위가 달라짐을 봅니다."}
 ];
-var t=document.getElementById('tabs');
-SC.forEach(function(s,i){var b=document.createElement('button');b.textContent=s.label;
+var t=document.getElementById("tabs");
+SC.forEach(function(s,i){var b=document.createElement('button');b.textContent=s.label;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.onclick=function(){render(i);
   t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b);});
@@ -70,14 +74,43 @@ function render(k){
   g+='<text x="'+(x0-10)+'" y="'+(y+16)+'" font-size="12" text-anchor="end" font-weight="800" fill="var(--viz-ink)">f'+(i+1)+'</text>'
    +'<rect x="'+x0+'" y="'+y+'" width="'+w+'" height="24" rx="3" fill="'+(top?'var(--viz-accent)':'var(--viz-primary)')+'"'+(top?'':' opacity="0.7"')+' style="transition:all .3s"/>'
    +'<text x="'+(x0+w+8)+'" y="'+(y+16)+'" font-size="12" font-weight="900" fill="'+(top?'var(--viz-accent)':'var(--viz-ink)')+'">'+s.abs[i].toFixed(2)+'</text>'
-   +'<text x="'+(x0+2)+'" y="'+(y+37)+'" font-size="10.5" fill="var(--viz-muted)" font-weight="600">rank '+rankOf[i]+' &middot; signed mean '+sgnf(s.sgn[i])+'</text>';
+   +'<text x="'+(x0+2)+'" y="'+(y+37)+'" font-size="10.5" fill="var(--viz-muted)" font-weight="600">순위 '+rankOf[i]+' &middot; 부호 포함 평균 '+sgnf(s.sgn[i])+'</text>';
  }
- document.getElementById('g').innerHTML=g;
- document.getElementById('rRank').textContent=order.map(function(fi){return 'f'+(fi+1)}).join(' > ');
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("rRank").textContent=order.map(function(fi){return 'f'+(fi+1)}).join(' > ');
  var topF=order[0];
- document.getElementById('rTop').textContent='f'+(topF+1)+' = '+s.abs[topF].toFixed(2);
+ document.getElementById("rTop").textContent='f'+(topF+1)+' = '+s.abs[topF].toFixed(2);
  var mix=[0,1,2].sort(function(a,b){return (Math.abs(s.abs[b])-Math.abs(s.sgn[b]))-(Math.abs(s.abs[a])-Math.abs(s.sgn[a]))})[0];
- document.getElementById('rSign').textContent='f'+(mix+1)+': '+s.abs[mix].toFixed(2)+' vs '+sgnf(s.sgn[mix]);
- document.getElementById('story').textContent=s.story;
+ document.getElementById("rSign").textContent='f'+(mix+1)+': '+s.abs[mix].toFixed(2)+' 대 '+sgnf(s.sgn[mix]);
+ document.getElementById("story").textContent=s.story;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="shap-correlated-features-v5-state-1-description">원인: 전체 행 조건을 선택했습니다. 화면 변화: 전체 표본에서 열별 평균 |φ| 순위를 냅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 행 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="shap-correlated-features-v5-state-2-description">원인: 슬라이스 X 조건을 선택했습니다. 화면 변화: 표본 구성이 바뀌면 f2가 1위가 됨을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 슬라이스 X 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="shap-correlated-features-v5-state-3-description">원인: 슬라이스 Y 조건을 선택했습니다. 화면 변화: f3가 f2를 앞서며 전역 순위가 달라짐을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 슬라이스 Y 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "From local matrix to global mean |&phi;|", "states_en": ["all rows", "slice X", "slice Y"], "learner_strings_en": ["');\n var topF=order[0];\n document.getElementById('rTop').textContent='f'+(topF+1)+' = '+s.abs[topF].toFixed(2);\n var mix=[0,1,2].sort(function(a,b){return (Math.abs(s.abs[b])-Math.abs(s.sgn[b]))-(Math.abs(s.abs[a])-Math.abs(s.sgn[a]))})[0];\n document.getElementById('rSign').textContent='f'+(mix+1)+': '+s.abs[mix].toFixed(2)+' vs '+sgnf(s.sgn[mix]);\n document.getElementById('story').textContent=s.story;\n}\nrender(0);})();", "'+s.abs[i].toFixed(2)+'", "'+v.toFixed(1)+'", "';\n var order=[0,1,2].slice().sort(function(a,b){return s.abs[b]-s.abs[a]});\n var rankOf=[0,0,0];order.forEach(function(fi,r){rankOf[fi]=r+1});\n for(var i=0;i", "';});\n g+='", "=0?'+':'')+v.toFixed(2)}\nfunction render(k){\n var s=SC[k],x0=110,x1=670,lo=0,hi=0.6,g='';\n function X(v){return x0+(v-lo)/(hi-lo)*(x1-x0)}\n [0.2,0.4,0.6].forEach(function(v){g+='", "From local matrix to global mean", "From local matrix to global mean |φ|", "In slice Y f1 leads again but f3 overtakes f2. Before quoting a global ranking, state which rows were sampled - and remember mean |phi| hides direction.", "Inter", "Over the full sample f1 leads (mean |phi| 0.42). Watch f2: |phi| averages 0.31 but the SIGNED mean is only -0.05 - large mixed-sign effects cancel, so check the sign distribution separately.", "Pretendard", "Restrict the sample to slice X and f2 jumps to rank 1 (0.55). The \\\"global importance\\\" chart is a property of the row sample, not of the model alone.", "SHAP · Global summary", "all rows", "bar = column mean of |φ| over sampled rows", "f'+(i+1)+'", "font-size:15px", "global", "global ranking", "group", "mean absolute SHAP per feature for the selected row sample", "mean |φ| vs signed mean", "other features", "rRank", "rSign", "rTop", "rank '+rankOf[i]+' · signed mean '+sgnf(s.sgn[i])+'", "rank 1 in this sample", "row sample", "slice X", "slice Y", "top feature (mean |φ|)", "width=device-width,initial-scale=1"], "source_sha256": "f9ba0f52c5aa39f8bf3b44de569fc1b27e34ce5acd2266a4fea0320f25aea436"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"slice_x_abs_phi": [0.2, 0.55, 0.1]}, "claims": [{"id": "slice-x-top-mean-abs-phi", "shown_as": "slice X에서 가장 큰 평균 절대 SHAP", "js": "Math.max.apply(null,slice_x_abs_phi)", "ref": "max(slice_x_abs_phi)", "value": 0.55, "tol": 1e-09, "in_asset": "0.55"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "전체 행", "description_id": "shap-correlated-features-v5-state-1-description", "description": "원인: 전체 행 조건을 선택했습니다. 화면 변화: 전체 표본에서 열별 평균 |φ| 순위를 냅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 행 조건의 영향을 확인할 수 있습니다."}, {"label": "슬라이스 X", "description_id": "shap-correlated-features-v5-state-2-description", "description": "원인: 슬라이스 X 조건을 선택했습니다. 화면 변화: 표본 구성이 바뀌면 f2가 1위가 됨을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 슬라이스 X 조건의 영향을 확인할 수 있습니다."}, {"label": "슬라이스 Y", "description_id": "shap-correlated-features-v5-state-3-description", "description": "원인: 슬라이스 Y 조건을 선택했습니다. 화면 변화: f3가 f2를 앞서며 전역 순위가 달라짐을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 슬라이스 Y 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"국소 행렬에서 전역 평균까지"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

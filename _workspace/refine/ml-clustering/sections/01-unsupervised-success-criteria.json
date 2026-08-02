@@ -1,0 +1,160 @@
+{
+  "id": "unsupervised-success-criteria",
+  "title": "레이블 없는 학습 문제와 성공 기준",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — “정답 열이 없는 관측을 어떻게 묶어야 다음 업무 판단에 도움이 될까?”라는 질문에 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 목적에 맞는 비슷함을 정의하고, 분할이 반복되며 안전한 행동으로 이어지는지 증거를 쌓습니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 단위나 seed가 만든 우연을 실제 집단의 성격으로 오해하지 않기 위해서입니다."
+      },
+      {
+        "type": "collapse",
+        "title": "장 전체 지도 — 여섯 절을 이 순서로 읽는 이유",
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "이 장의 목적은 군집 번호를 얻는 데 있지 않습니다. 정답 라벨이 없는 문제에서 무엇을 성공이라 부를지 정하고, 그 기준이 데이터·알고리즘·운영 판단을 통과하는지 확인하는 데 있습니다. 그래서 뒤 절은 앞 절의 결론을 입력으로 받습니다.\n\n첫째 절은 업무 목적과 성공 기준을 고정합니다. 둘째 절은 그 계약에 맞는 빠른 기준선으로 K-means의 할당·중심 이동과 스케일 민감성을 확인합니다. 셋째 절은 경계가 겹칠 때 GMM의 책임도로 불확실성을 보존합니다. 넷째 절은 중심 모양이 맞지 않을 때 DBSCAN·HDBSCAN의 이웃 밀도로 질문을 바꿉니다. 다섯째 절은 k·ε·seed·부분표본을 한 축씩 흔들어 우연한 분할을 걸러 냅니다. 여섯째 절은 Online Retail II의 거래 계보를 RFM 프로필로 연결하되, 중립 ID·사람 심의·홀드아웃이 없으면 행동하지 않는 계약으로 닫습니다. 알고리즘보다 기준이 먼저이고, 안정성보다 행동 승인이 뒤인 이유는 계산이 답하지 못하는 질문을 사람과 실험이 맡아야 하기 때문입니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 업무 질문을 성공 기준으로 번역합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "군집화에는 정답 $y$가 없으므로 정확도로 성공을 정할 수 없습니다. 한 행의 단위, 비슷함을 잴 특징, 결과를 탐색에만 쓸지 행동까지 연결할지를 먼저 씁니다. 같은 데이터도 목적이 다르면 다른 분할이 필요하다는 출발점입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "labeled-vs-unlabeled-contract",
+        "caption": "군집을 만드는 것은 데이터가 아니라 선택입니다",
+        "body_md": "버튼으로 상태를 바꾸며 **목적에 따라 달라지는 군집 계약**의 판단 근거를 비교합니다.\n\n**[캠페인]** — 캠페인 목적을 고른 상태로 purpose->unit->features->metric->partition->validation->action 일곱 계약 노드가 켜지고 허용 feature와 거리·성공 기준이 캠페인용으로 강조된 상태\n\n**[재고 관리]** — 재고 목적을 고른 상태로 같은 일곱 계약 노드가 유지되지만 허용 feature와 거리·성공 기준·금지 해석이 재고용으로 바뀐 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### 거리보다 먼저 스케일의 의미를 고정합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "거리 기반 알고리즘은 숫자의 단위를 중요도로 오해할 수 있습니다. Palmer에서 g 단위 체중은 mm 특징보다 범위가 큽니다. 표준화는 축을 비교 가능하게 만들지만 넣을 특징까지 결정하지 않으므로 변환기를 함께 기록합니다."
+      },
+      {
+        "type": "formula",
+        "katex": "d(x_i,x_j)=\\sqrt{\\sum_m (x_{im}-x_{jm})^2}",
+        "note": "각 특징 $m$의 차이를 제곱해 더한 뒤 제곱근을 취한 두 관측의 거리입니다. 단위가 큰 축이 합을 지배합니다.",
+        "plain": "축마다 벌어진 정도를 모아 하나의 “얼마나 먼가”로 만든 값",
+        "vars": [
+          {
+            "sym": "x_{im}",
+            "meaning": "관측 $i$의 $m$번째 특징 값"
+          },
+          {
+            "sym": "m",
+            "meaning": "특징(축) 번호"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "scaling-distance-ellipse",
+        "caption": "큰 숫자 단위가 ‘비슷함’의 정의를 독점합니다",
+        "body_md": "버튼으로 상태를 바꾸며 **원단위와 표준화 뒤 거리 비교**의 판단 근거를 비교합니다.\n\n**[원단위]** — bill length mm x body mass g 산점도에서 실제 세 행의 원 단위 거리가 체중 축에 의해 지배되어 최근접 점이 정해지는 상태\n\n**[표준화]** — 같은 세 행을 표준화한 뒤 축 간격이 고르게 펴져 최근접 점과 거리 기여도가 달라진 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### 정답 대신 네 층의 증거를 쌓습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "첫 층은 silhouette 같은 내부 구조입니다. 이어서 seed·부분표본 안정성, 다른 기간의 재현, 홀드아웃 행동 효과를 확인합니다. 앞 층은 뒤 층으로 갈 자격일 뿐 다음 층의 증거를 대신하지 못합니다."
+      },
+      {
+        "type": "formula",
+        "katex": "s=\\frac{b-a}{\\max(a,b)}",
+        "note": "자기 군집 응집 $a$와 이웃 군집 분리 $b$의 상대 차이입니다. $-1$에서 $1$ 사이이고 클수록 좋습니다.",
+        "plain": "“내 무리 안은 가깝고 옆 무리와는 먼가”를 한 숫자로",
+        "vars": [
+          {
+            "sym": "a",
+            "meaning": "자기 군집 내 평균 거리"
+          },
+          {
+            "sym": "b",
+            "meaning": "가장 가까운 다른 군집까지 평균 거리"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "success-criteria-layers",
+        "caption": "성공 기준은 한 겹이 아니라 네 겹입니다",
+        "body_md": "버튼으로 상태를 바꾸며 **군집 성공 기준의 네 겹**의 판단 근거를 비교합니다.\n\n**[내부 구조]** — 네 겹 동심원에서 intrinsic geometry 축만 강조되고 silhouette 같은 내부 지표와 그 실패 모드가 표시된 상태\n\n**[재표본 안정성]** — resampling stability 축이 강조되어 seed·subsample 재현 증거가 필요함을 보여 주는 상태\n\n**[홀드아웃]** — holdout behavior 축이 강조되어 시간 밖 profile 재현 증거가 필요함을 보여 주는 상태\n\n**[행동 효과]** — action outcome 축이 강조되어 실험 기반 효과 증거와 반려 gate가 필요함을 보여 주는 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### 번호가 아니라 같은 쌍을 비교합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "군집 ID 0·1·2는 가치 순서가 아닌 실행 안의 이름입니다. 번호가 달라도 같은 점들이 함께 묶이면 같은 분할이므로 ARI나 co-membership으로 비교합니다. 이 기준이 뒤의 안정성 검토를 가능하게 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "label-permutation-partition",
+        "caption": "번호가 달라도 같은 무리면 같은 partition입니다",
+        "body_md": "버튼으로 상태를 바꾸며 **번호가 바뀌어도 같은 분할**의 판단 근거를 비교합니다.\n\n**[실행 A]** — 아홉 점에 실행 A의 번호 1/0/2가 붙고 세 경계와 co-membership 격자가 표시된 상태\n\n**[실행 B]** — 같은 아홉 점에 실행 B의 번호 0/2/1이 붙지만 경계와 같은 군집 쌍은 유지되고 ARI 1.0이 표시된 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### 프로필과 행동 승인 사이에 사람을 둡니다"
+      },
+      {
+        "type": "text",
+        "body_md": "Palmer의 `species`는 네 수치로 군집을 만든 뒤 감사에만 쓰며 fit에는 넣지 않습니다. 고객 프로필도 중립 ID·사람 검토·홀드아웃을 통과해야 합니다. 군집 번호나 내부 점수는 연락 권한이 아닙니다."
+      },
+      {
+        "type": "visual",
+        "viz": "profile-to-action-evidence",
+        "caption": "profile을 만든다고 연락 권한이 생기지 않습니다",
+        "body_md": "버튼으로 상태를 바꾸며 **프로필에서 행동까지 필요한 증거**의 판단 근거를 비교합니다.\n\n**[프로필]** — neutral profile 단계가 강조되어 중립 ID 생성만으로는 아직 연락 권한이 없음을 보여 주는 상태\n\n**[정책 적격성]** — policy eligibility 단계가 강조되어 사람 해석과 대상 조건이 필요함을 보여 주는 상태\n\n**[홀드아웃]** — randomized holdout 단계가 강조되어 효과 확정 전 실험이 필요함을 보여 주는 상태\n\n**[결과·보호지표]** — outcome/guardrail 단계가 강조되어 고객 보호 지표와 중단 조건이 필요함을 보여 주는 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "text",
+        "body_md": "오른쪽 첫 셀은 Palmer 네 수치만 fit하고 사후 ARI를 분리합니다. 둘째 셀은 번호가 달라도 같은 분할임을 보인 뒤 `action_ready=False`로 닫습니다. 다음 절은 이 계약 아래 K-means의 원인을 추적합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "사후 ARI 1.0은 균형 표본 12행의 관찰일 뿐 전체 성능·예측력·인과가 아닙니다. 표준화도 정답을 만들지 않습니다. 목적·변환·검증 층을 함께 기록합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 정답 라벨이 없을수록 목적과 성공 기준을 먼저 고정하고, 번호가 아닌 분할·안정성·행동 증거를 차례로 확인해야 합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-unsupervised-success-criteria-situation",
+    "nb-unsupervised-success-criteria-approach",
+    "nb-unsupervised-success-criteria-structure",
+    "nb-unsupervised-success-criteria-prompt",
+    "ml-12-01-palmer-unlabeled-audit",
+    "nb-unsupervised-success-criteria-bridge",
+    "ml-12-01-label-permutation",
+    "nb-unsupervised-success-criteria-reading",
+    "nb-unsupervised-success-criteria-pitfalls"
+  ]
+}

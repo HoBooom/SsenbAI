@@ -24,9 +24,11 @@ export function FormulaDisplay({
   pathPrefix?: string;
 }) {
   return (
-    <div className="relative text-center">
+    <div className="relative min-w-0 max-w-full text-center">
       {pathPrefix && <LockBadge label="공식" />}
-      <div className="text-[21px]">
+      {/* 긴 수식은 카드 안에서만 가로로 읽습니다. 수식의 min-content 폭이
+          모바일 본문 전체를 밀어내지 않도록 스크롤 경계를 이 레이어에 둡니다. */}
+      <div className="ssb-scroll min-w-0 max-w-full overflow-x-auto overflow-y-hidden text-[21px]">
         <MarkdownKatex body={`$$${formula.katex}$$`} inheritSize />
       </div>
       {!!formula.vars?.length && (

@@ -1,0 +1,65 @@
+<!-- Purpose: show that developer, reviewer and operator each need a different explanation contract (needed explanation vs forbidden interpretation). Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Explanation contract per audience</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.2}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid var(--viz-hairline);padding:6px 8px;text-align:left;vertical-align:top;line-height:1.35}
+thead th{background:var(--viz-cream);font-weight:700;font-size:11.5px;color:var(--viz-ink-70)}
+tr.hi td{background:var(--viz-primary-soft);border-color:var(--viz-primary)}
+tr.hi td:first-child{font-weight:900}
+tr.hi td.forbid{color:var(--viz-accent);font-weight:700}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Explainability</div>
+<h1>Explanation contract per audience</h1>
+<div class="steps" id="tabs" role="group" aria-label="audience"></div>
+<div class="stage"><table aria-label="explanation contract table">
+<thead><tr><th>audience</th><th>decision they make</th><th>needed explanation</th><th>forbidden interpretation</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<div class="readout">
+<div class="cell"><div class="k">this audience needs</div><div class="v" id="need">-</div></div>
+<div class="cell"><div class="k">must never read it as</div><div class="v" id="forbid" style="color:var(--viz-accent)">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var ROWS=[
+ ["Developer","detect leakage & instability","global ranking + local counterexamples","“this feature is the cause”"],
+ ["Reviewer","judge safety, fairness, ops risk","slice errors + stability report","sign-off from one chart"],
+ ["Operator","what to check or escalate","one prediction's evidence + uncertainty","a definitive personal reason"]];
+var NOTES=[
+ "The developer uses the same importance chart to hunt leakage and unstable features; needing global rank plus local counterexamples, but never a causal verdict.",
+ "The reviewer decides about risk, so one pretty explanation is not evidence; they need slice-level errors and stability across retrains before any approval.",
+ "The operator acts on single cases: the evidence behind one prediction plus its uncertainty, never a definitive reason announced to the person affected."];
+var tabs=document.getElementById('tabs');
+["Developer","Reviewer","Operator"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i)};tabs.appendChild(b);});
+function render(k){
+ tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
+ var h='';
+ ROWS.forEach(function(r,i){
+  h+='<tr'+(i===k?' class="hi"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td'+(i===k?' class="forbid"':'')+'>'+r[3]+'</td></tr>';});
+ document.getElementById('tb').innerHTML=h;
+ document.getElementById('need').textContent=ROWS[k][2];
+ document.getElementById('forbid').textContent=ROWS[k][3];
+ document.getElementById('story').textContent=NOTES[k];
+}
+render(0);})();</script></body></html>

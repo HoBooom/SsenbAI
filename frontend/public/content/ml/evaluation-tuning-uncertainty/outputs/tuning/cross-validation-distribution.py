@@ -37,7 +37,7 @@ def evaluate(n_estimators, max_depth):
     return row.mean(), group.mean(), time.perf_counter() - started
 
 
-# ---- 표: max_depth 손잡이 (n_estimators=100 고정 — 셀과 같은 값) ----
+# ---- 표: max_depth 조정값 (n_estimators=100 고정 — 셀과 같은 값) ----
 print("max_depth  row_CV  group_CV     gap")
 for depth in (None, 3, 1):
     row_mean, group_mean, _ = evaluate(100, depth)

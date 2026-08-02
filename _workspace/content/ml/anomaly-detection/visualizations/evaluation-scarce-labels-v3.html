@@ -1,0 +1,943 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>상위 k건 검토와 무작위 감사 이중 표본</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="evaluation-scarce-labels-v3">상위 k건 검토와 무작위 감사 이중 표본</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="queue-only" aria-pressed="true" data-en="queue only">조사 큐만</button><button type="button" data-state="queue-plus-audit" aria-pressed="false" data-en="queue + audit">조사 큐 + 무작위 감사</button></div>
+<div class="stage"><div class="frame on" data-state="queue-only"><svg role="img" aria-label="상위 queue만 검토해 낮은 score의 놓친 fault를 관측할 수 없는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="evaluation-scarce-labels-v3-queue-only-figure_1">
+  <g id="evaluation-scarce-labels-v3-queue-only-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="evaluation-scarce-labels-v3-queue-only-axes_1">
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_2">
+    <path d="M 82.944 435.456
+L 875.52 435.456
+L 875.52 103.68
+L 82.944 103.68
+L 82.944 435.456
+z
+" style="fill: none"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_3">
+    <path d="M 82.944 435.456
+L 114.64704 435.456
+L 114.64704 359.896248
+L 82.944 359.896248
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_4">
+    <path d="M 114.64704 435.456
+L 146.35008 435.456
+L 146.35008 284.336497
+L 114.64704 284.336497
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_5">
+    <path d="M 146.35008 435.456
+L 178.05312 435.456
+L 178.05312 195.038609
+L 146.35008 195.038609
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_6">
+    <path d="M 178.05312 435.456
+L 209.75616 435.456
+L 209.75616 188.16954
+L 178.05312 188.16954
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_7">
+    <path d="M 209.75616 435.456
+L 241.4592 435.456
+L 241.4592 222.514882
+L 209.75616 222.514882
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_8">
+    <path d="M 241.4592 435.456
+L 273.16224 435.456
+L 273.16224 119.478857
+L 241.4592 119.478857
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_9">
+    <path d="M 273.16224 435.456
+L 304.86528 435.456
+L 304.86528 243.122087
+L 273.16224 243.122087
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_10">
+    <path d="M 304.86528 435.456
+L 336.56832 435.456
+L 336.56832 195.038609
+L 304.86528 195.038609
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_11">
+    <path d="M 336.56832 435.456
+L 368.27136 435.456
+L 368.27136 229.38395
+L 336.56832 229.38395
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_12">
+    <path d="M 368.27136 435.456
+L 399.9744 435.456
+L 399.9744 195.038609
+L 368.27136 195.038609
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_13">
+    <path d="M 399.9744 435.456
+L 431.67744 435.456
+L 431.67744 256.860224
+L 399.9744 256.860224
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_14">
+    <path d="M 431.67744 435.456
+L 463.38048 435.456
+L 463.38048 311.81277
+L 431.67744 311.81277
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_15">
+    <path d="M 463.38048 435.456
+L 495.08352 435.456
+L 495.08352 373.634385
+L 463.38048 373.634385
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_16">
+    <path d="M 495.08352 435.456
+L 526.78656 435.456
+L 526.78656 311.81277
+L 495.08352 311.81277
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_17">
+    <path d="M 526.78656 435.456
+L 558.4896 435.456
+L 558.4896 373.634385
+L 526.78656 373.634385
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_18">
+    <path d="M 558.4896 435.456
+L 590.19264 435.456
+L 590.19264 414.848795
+L 558.4896 414.848795
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_19">
+    <path d="M 590.19264 435.456
+L 621.89568 435.456
+L 621.89568 414.848795
+L 590.19264 414.848795
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_20">
+    <path d="M 621.89568 435.456
+L 653.59872 435.456
+L 653.59872 414.848795
+L 621.89568 414.848795
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_21">
+    <path d="M 653.59872 435.456
+L 685.30176 435.456
+L 685.30176 435.456
+L 653.59872 435.456
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_22">
+    <path d="M 685.30176 435.456
+L 717.0048 435.456
+L 717.0048 428.586932
+L 685.30176 428.586932
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_23">
+    <path d="M 717.0048 435.456
+L 748.70784 435.456
+L 748.70784 428.586932
+L 717.0048 428.586932
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_24">
+    <path d="M 748.70784 435.456
+L 780.41088 435.456
+L 780.41088 435.456
+L 748.70784 435.456
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_25">
+    <path d="M 780.41088 435.456
+L 812.11392 435.456
+L 812.11392 435.456
+L 780.41088 435.456
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_26">
+    <path d="M 812.11392 435.456
+L 843.81696 435.456
+L 843.81696 435.456
+L 812.11392 435.456
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_27">
+    <path d="M 843.81696 435.456
+L 875.52 435.456
+L 875.52 435.456
+L 843.81696 435.456
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_28">
+    <path d="M 527.784432 435.456
+L 875.52 435.456
+L 875.52 103.68
+L 527.784432 103.68
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-only-p468c9e57a8)" style="fill: var(--viz-primary-soft); opacity: 0.6; stroke: var(--viz-primary-soft); stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-matplotlib.axis_1">
+    <g id="evaluation-scarce-labels-v3-queue-only-xtick_1">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_1">
+      <defs>
+       <path id="evaluation-scarce-labels-v3-queue-only-mbd0cac88a7" d="M 0 0
+L 0 3.5
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mbd0cac88a7" x="82.944" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="82.944" y="451.972602" transform="rotate(-0 82.944 451.972602)">0.0</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-xtick_2">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_2">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mbd0cac88a7" x="241.4592" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="241.4592" y="451.972602" transform="rotate(-0 241.4592 451.972602)">0.2</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-xtick_3">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_3">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mbd0cac88a7" x="399.9744" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="399.9744" y="451.972602" transform="rotate(-0 399.9744 451.972602)">0.4</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-xtick_4">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_4">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mbd0cac88a7" x="558.4896" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="558.4896" y="451.972602" transform="rotate(-0 558.4896 451.972602)">0.6</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-xtick_5">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_5">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mbd0cac88a7" x="717.0048" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="717.0048" y="451.972602" transform="rotate(-0 717.0048 451.972602)">0.8</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-xtick_6">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_6">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mbd0cac88a7" x="875.52" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="875.52" y="451.972602" transform="rotate(-0 875.52 451.972602)">1.0</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-text_7">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="479.232" y="470.756293" transform="rotate(-0 479.232 470.756293)">이상 점수(score)</text>
+    </g>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-matplotlib.axis_2">
+    <g id="evaluation-scarce-labels-v3-queue-only-ytick_1">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_7">
+      <defs>
+       <path id="evaluation-scarce-labels-v3-queue-only-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mc93af8e3e3" x="82.944" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_8">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="440.214301" transform="rotate(-0 75.944 440.214301)">0</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-ytick_2">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_8">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mc93af8e3e3" x="82.944" y="366.765317" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_9">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="371.523618" transform="rotate(-0 75.944 371.523618)">10</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-ytick_3">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_9">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mc93af8e3e3" x="82.944" y="298.074634" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_10">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="302.832934" transform="rotate(-0 75.944 302.832934)">20</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-ytick_4">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_10">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mc93af8e3e3" x="82.944" y="229.38395" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_11">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="234.142251" transform="rotate(-0 75.944 234.142251)">30</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-ytick_5">
+     <g id="evaluation-scarce-labels-v3-queue-only-line2d_11">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-only-mc93af8e3e3" x="82.944" y="160.693267" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-only-text_12">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="165.451568" transform="rotate(-0 75.944 165.451568)">40</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-only-text_13">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="56.60982" y="269.568" transform="rotate(-90 56.60982 269.568)">개수</text>
+    </g>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_29">
+    <path d="M 82.944 435.456
+L 82.944 103.68
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-patch_30">
+    <path d="M 82.944 435.456
+L 875.52 435.456
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="535.710192" y="136.8576" transform="rotate(-0 535.710192 136.8576)">상위 20건 큐</text>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-only-text_15">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="479.232" y="97.68" transform="rotate(-0 479.232 97.68)">조사 큐만 사용 — 낮은 점수 영역은 검토되지 않습니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="evaluation-scarce-labels-v3-queue-only-p468c9e57a8">
+   <rect x="82.944" y="103.68" width="792.576" height="331.776"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="queue-plus-audit"><svg role="img" aria-label="전 구간 random audit를 더해 낮은 score fault를 드러낸 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="evaluation-scarce-labels-v3-queue-plus-audit-figure_1">
+  <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="evaluation-scarce-labels-v3-queue-plus-audit-axes_1">
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_2">
+    <path d="M 82.944 435.456
+L 875.52 435.456
+L 875.52 103.68
+L 82.944 103.68
+L 82.944 435.456
+z
+" style="fill: none"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_3">
+    <path d="M 82.944 435.456
+L 114.64704 435.456
+L 114.64704 359.896248
+L 82.944 359.896248
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_4">
+    <path d="M 114.64704 435.456
+L 146.35008 435.456
+L 146.35008 284.336497
+L 114.64704 284.336497
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_5">
+    <path d="M 146.35008 435.456
+L 178.05312 435.456
+L 178.05312 195.038609
+L 146.35008 195.038609
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_6">
+    <path d="M 178.05312 435.456
+L 209.75616 435.456
+L 209.75616 188.16954
+L 178.05312 188.16954
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_7">
+    <path d="M 209.75616 435.456
+L 241.4592 435.456
+L 241.4592 222.514882
+L 209.75616 222.514882
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_8">
+    <path d="M 241.4592 435.456
+L 273.16224 435.456
+L 273.16224 119.478857
+L 241.4592 119.478857
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_9">
+    <path d="M 273.16224 435.456
+L 304.86528 435.456
+L 304.86528 243.122087
+L 273.16224 243.122087
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_10">
+    <path d="M 304.86528 435.456
+L 336.56832 435.456
+L 336.56832 195.038609
+L 304.86528 195.038609
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_11">
+    <path d="M 336.56832 435.456
+L 368.27136 435.456
+L 368.27136 229.38395
+L 336.56832 229.38395
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_12">
+    <path d="M 368.27136 435.456
+L 399.9744 435.456
+L 399.9744 195.038609
+L 368.27136 195.038609
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_13">
+    <path d="M 399.9744 435.456
+L 431.67744 435.456
+L 431.67744 256.860224
+L 399.9744 256.860224
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_14">
+    <path d="M 431.67744 435.456
+L 463.38048 435.456
+L 463.38048 311.81277
+L 431.67744 311.81277
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_15">
+    <path d="M 463.38048 435.456
+L 495.08352 435.456
+L 495.08352 373.634385
+L 463.38048 373.634385
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_16">
+    <path d="M 495.08352 435.456
+L 526.78656 435.456
+L 526.78656 311.81277
+L 495.08352 311.81277
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_17">
+    <path d="M 526.78656 435.456
+L 558.4896 435.456
+L 558.4896 373.634385
+L 526.78656 373.634385
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_18">
+    <path d="M 558.4896 435.456
+L 590.19264 435.456
+L 590.19264 414.848795
+L 558.4896 414.848795
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_19">
+    <path d="M 590.19264 435.456
+L 621.89568 435.456
+L 621.89568 414.848795
+L 590.19264 414.848795
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_20">
+    <path d="M 621.89568 435.456
+L 653.59872 435.456
+L 653.59872 414.848795
+L 621.89568 414.848795
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_21">
+    <path d="M 653.59872 435.456
+L 685.30176 435.456
+L 685.30176 435.456
+L 653.59872 435.456
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_22">
+    <path d="M 685.30176 435.456
+L 717.0048 435.456
+L 717.0048 428.586932
+L 685.30176 428.586932
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_23">
+    <path d="M 717.0048 435.456
+L 748.70784 435.456
+L 748.70784 428.586932
+L 717.0048 428.586932
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_24">
+    <path d="M 748.70784 435.456
+L 780.41088 435.456
+L 780.41088 435.456
+L 748.70784 435.456
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_25">
+    <path d="M 780.41088 435.456
+L 812.11392 435.456
+L 812.11392 435.456
+L 780.41088 435.456
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_26">
+    <path d="M 812.11392 435.456
+L 843.81696 435.456
+L 843.81696 435.456
+L 812.11392 435.456
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_27">
+    <path d="M 843.81696 435.456
+L 875.52 435.456
+L 875.52 435.456
+L 843.81696 435.456
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-faint); stroke: var(--viz-paper); stroke-width: 0.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_28">
+    <path d="M 527.784432 435.456
+L 875.52 435.456
+L 875.52 103.68
+L 527.784432 103.68
+z
+" clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)" style="fill: var(--viz-primary-soft); opacity: 0.6; stroke: var(--viz-primary-soft); stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-matplotlib.axis_1">
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-xtick_1">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_1">
+      <defs>
+       <path id="evaluation-scarce-labels-v3-queue-plus-audit-mbd0cac88a7" d="M 0 0
+L 0 3.5
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mbd0cac88a7" x="82.944" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="82.944" y="451.972602" transform="rotate(-0 82.944 451.972602)">0.0</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-xtick_2">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_2">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mbd0cac88a7" x="241.4592" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="241.4592" y="451.972602" transform="rotate(-0 241.4592 451.972602)">0.2</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-xtick_3">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_3">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mbd0cac88a7" x="399.9744" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="399.9744" y="451.972602" transform="rotate(-0 399.9744 451.972602)">0.4</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-xtick_4">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_4">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mbd0cac88a7" x="558.4896" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="558.4896" y="451.972602" transform="rotate(-0 558.4896 451.972602)">0.6</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-xtick_5">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_5">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mbd0cac88a7" x="717.0048" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="717.0048" y="451.972602" transform="rotate(-0 717.0048 451.972602)">0.8</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-xtick_6">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_6">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mbd0cac88a7" x="875.52" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="875.52" y="451.972602" transform="rotate(-0 875.52 451.972602)">1.0</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_7">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="479.232" y="470.756293" transform="rotate(-0 479.232 470.756293)">이상 점수(score)</text>
+    </g>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-matplotlib.axis_2">
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-ytick_1">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_7">
+      <defs>
+       <path id="evaluation-scarce-labels-v3-queue-plus-audit-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mc93af8e3e3" x="82.944" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_8">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="440.214301" transform="rotate(-0 75.944 440.214301)">0</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-ytick_2">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_8">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mc93af8e3e3" x="82.944" y="366.765317" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_9">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="371.523618" transform="rotate(-0 75.944 371.523618)">10</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-ytick_3">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_9">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mc93af8e3e3" x="82.944" y="298.074634" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_10">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="302.832934" transform="rotate(-0 75.944 302.832934)">20</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-ytick_4">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_10">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mc93af8e3e3" x="82.944" y="229.38395" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_11">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="234.142251" transform="rotate(-0 75.944 234.142251)">30</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-ytick_5">
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-line2d_11">
+      <g>
+       <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mc93af8e3e3" x="82.944" y="160.693267" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_12">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="165.451568" transform="rotate(-0 75.944 165.451568)">40</text>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_13">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="56.60982" y="269.568" transform="rotate(-90 56.60982 269.568)">개수</text>
+    </g>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_29">
+    <path d="M 82.944 435.456
+L 82.944 103.68
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_30">
+    <path d="M 82.944 435.456
+L 875.52 435.456
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="535.710192" y="136.8576" transform="rotate(-0 535.710192 136.8576)">상위 20건 큐</text>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(281.088 366.189)">audit finds low-점수(점수(score))</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(281.088 380.503453)">놓친 고장</text>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_16">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="479.232" y="97.68" transform="rotate(-0 479.232 97.68)">조사 큐 + 층화 무작위 감사 — 놓친 고장을 관찰할 수 있습니다</text>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-PathCollection_1">
+    <defs>
+     <path id="evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" d="M 0 -3.872983
+L -3.872983 3.872983
+L 3.872983 3.872983
+z
+" style="stroke: var(--viz-ink); stroke-width: 0.4"/>
+    </defs>
+    <g clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)">
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="318.710698" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="505.784922" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="257.782534" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="274.149402" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="233.592012" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="269.955099" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="167.610677" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="344.855098" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="524.123906" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="134.286772" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="217.47199" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="387.117891" y="421.717863" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+    </g>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-legend_1">
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-patch_31">
+     <path d="M 782.327656 131.101582
+L 867.82 131.101582
+Q 870.02 131.101582 870.02 128.901582
+L 870.02 111.38
+Q 870.02 109.18 867.82 109.18
+L 782.327656 109.18
+Q 780.127656 109.18 780.127656 111.38
+L 780.127656 128.901582
+Q 780.127656 131.101582 782.327656 131.101582
+z
+" style="fill: var(--viz-paper); opacity: 0.8; stroke: var(--viz-faint); stroke-linejoin: miter"/>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-PathCollection_2">
+     <g>
+      <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-m2566081869" x="795.527656" y="121.160762" style="fill: var(--viz-green); stroke: var(--viz-ink); stroke-width: 0.4"/>
+     </g>
+    </g>
+    <g id="evaluation-scarce-labels-v3-queue-plus-audit-text_17">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="815.327656" y="124.048262" transform="rotate(-0 815.327656 124.048262)">무작위 감사</text>
+    </g>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-PathCollection_3">
+    <defs>
+     <path id="evaluation-scarce-labels-v3-queue-plus-audit-mc1a04e75b2" d="M 0 -7.071068
+L -1.587554 -2.18508
+L -6.724985 -2.18508
+L -2.568716 0.834626
+L -4.156269 5.720614
+L -0 2.700907
+L 4.156269 5.720614
+L 2.568716 0.834626
+L 6.724985 -2.18508
+L 1.587554 -2.18508
+z
+" style="stroke: var(--viz-ink)"/>
+    </defs>
+    <g clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)">
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mc1a04e75b2" x="178.05312" y="407.979727" style="fill: var(--viz-accent); stroke: var(--viz-ink)"/>
+    </g>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-PathCollection_4">
+    <g clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)">
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mc1a04e75b2" x="257.31072" y="407.979727" style="fill: var(--viz-accent); stroke: var(--viz-ink)"/>
+    </g>
+   </g>
+   <g id="evaluation-scarce-labels-v3-queue-plus-audit-PathCollection_5">
+    <g clip-path="url(#evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8)">
+     <use xlink:href="#evaluation-scarce-labels-v3-queue-plus-audit-mc1a04e75b2" x="328.64256" y="407.979727" style="fill: var(--viz-accent); stroke: var(--viz-ink)"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="evaluation-scarce-labels-v3-queue-plus-audit-p468c9e57a8">
+   <rect x="82.944" y="103.68" width="792.576" height="331.776"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="queue-only"><strong>관찰</strong> — 상위 queue만 검토해 낮은 score의 놓친 fault를 관측할 수 없는 상태</p><p class="story" data-state="queue-plus-audit"><strong>관찰</strong> — 전 구간 random audit를 더해 낮은 score fault를 드러낸 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"scores": [0.5507111345005247, 0.33856950251213996, 0.187409845708142, 0.032264884612903215, 0.6958718079963024, 0.45691431799090854, 0.23098004659450944, 0.12770488303961505, 0.08693844458077665, 0.30004819185219195, 0.3262161466199205, 0.22232292081873295, 0.3009531446288334, 0.35665423741970853, 0.15297815011834123, 0.21257055573557745, 0.3715713136355394, 0.3104006206130233, 0.3773193651167633, 0.37401962862455207, 0.19529785104272254, 0.2974688841590035, 0.5592066145906319, 0.15409554740225312, 0.09354802262617828, 0.04829363896873714, 0.21529650868967343, 0.3451940765072927, 0.4211365179325976, 0.5841377651505771, 0.344316744880008, 0.3915111792213771, 0.054735053011811925, 0.2223616122388337, 0.020938836476765928, 0.3653573302787335, 0.3639565816210654, 0.10091057501568422, 0.13873292902870749, 0.5612590236820988, 0.3538288536480931, 0.47901130553993443, 0.20453799877198073, 0.28736600116857874, 0.26649799258879914, 0.20351409770665957, 0.1736340790057117, 0.13997470158040506, 0.3950332820501135, 0.4335316738019577, 0.2413407405429868, 0.5395201616105656, 0.5454560664459779, 0.6681586437285117, 0.20406111896735168, 0.4124761845806122, 0.2714837782462515, 0.04691916726766861, 0.5114065125801366, 0.6600725061605885, 0.08021913317328197, 0.38507076635183907, 0.3033797605358548, 0.1720553058194539, 0.1274197274683931, 0.45775401535251753, 0.5752174732899908, 0.12659819818990195, 0.12265837103098279, 0.21420682144180755, 0.3207609984447904, 0.5025086142301564, 0.16249873251800573, 0.5562128437386886, 0.21910607677481522, 0.4323073045979831, 0.1982314838399276, 0.29419554379516694, 0.42470043557517784, 0.20660635862686813, 0.14010003245714736, 0.3288859276129787, 0.4703189703443683, 0.2497729801247608, 0.21514308123406678, 0.31811202460578675, 0.11811902392915735, 0.2371709806609413, 0.2859339091006973, 0.2289947142622095, 0.5566405063280614, 0.36496905926963324, 0.40465799738945446, 0.014272316156690931, 0.0605746000518982, 0.2873183434657902, 0.34942343906931933, 0.2662230607168934, 0.39644726332745805, 0.13159822422043843, 0.06082299329066792, 0.2349661049403048, 0.8109374019570144, 0.3372216747862088, 0.36589691526438967, 0.5427720845805049, 0.28848991339215796, 0.062011184669731385, 0.038728154311702, 0.3729924041898205, 0.2797085552661739, 0.29267626379712663, 0.10436807149372992, 0.06113417338228562, 0.2294387118604295, 0.3837788308919335, 0.12434488886883975, 0.24366627377375977, 0.6860627725957463, 0.4393797715650322, 0.4003176075124435, 0.5335020510558801, 0.4418137838606316, 0.4069496834331261, 0.4055631901943632, 0.20602925269876454, 0.27009083980598536, 0.587647227079362, 0.1975467042180474, 0.4442271529791523, 0.5140605887151489, 0.3438899219739929, 0.15083995126781422, 0.42603690310708375, 0.08578099922792289, 0.2943776644058357, 0.31976721948833453, 0.03131044723147239, 0.29966340786853174, 0.12286113796202554, 0.06874671997130302, 0.38782936248652095, 0.25922374629011075, 0.47227262404490356, 0.1422419216109744, 0.09381632019127424, 0.10685155213389837, 0.3668891864158192, 0.30619153309033176, 0.19489339021465632, 0.588486258087013, 0.03722713137464222, 0.07903882603037547, 0.43596665155241004, 0.35613711332058323, 0.13360895255939145, 0.16296226622147206, 0.3431281090917124, 0.26155599488511355, 0.3957383611296591, 0.4137357852015608, 0.31047886621484017, 0.1471389174870628, 0.5541846494905139, 0.27074159267620956, 0.4001563274497172, 0.4124583541177374, 0.19045133069686035, 0.24068853456689823, 0.27326892586622903, 0.3715722470605948, 0.17336976627128206, 0.35786925564259936, 0.44575330096458604, 0.5044822138444509, 0.4349300468397901, 0.3838558534446273, 0.3400045436078133, 0.1197888536994081, 0.18982189207453645, 0.1289839834237097, 0.1353859757447879, 0.4762032809536544, 0.4056682962605538, 0.18962677338967, 0.2575158362960868, 0.12058897285940141, 0.09948269695785872, 0.06780919059140451, 0.217837736374586, 0.2161598532569986, 0.4956759466443477, 0.395668159668513, 0.15540015800114315, 0.3890790799393304, 0.1176267022604978, 0.39224810784765884, 0.039019014990938315, 0.23207477593898643, 0.47855284608956955, 0.08847790661415804, 0.07066577570957175, 0.11628344146472903, 0.17389602505879245, 0.09297969007192394, 0.41397921804844334, 0.5370782578780543, 0.5806518547653817, 0.554022931867242, 0.3942704711008793, 0.28558862598947166, 0.39422683275724324, 0.0822768293222384, 0.35302099207829873, 0.23917555154372275, 0.39472251943482856, 0.14946782984111398, 0.055839892359664786, 0.16763046630308523, 0.02295454191787415, 0.26907055583984874, 0.3576690514835482, 0.3256255530693616, 0.3000288801932023, 0.38842972949360466, 0.4621108679907619, 0.06477962021768986, 0.08783759293187542, 0.07631637271918652, 0.4338735896120223, 0.18249962241593184, 0.6030047513455641, 0.7714464324508604, 0.36634941399619625, 0.18014824362045423, 0.08806372378748277, 0.1816180991871719, 0.3741579286571692, 0.2945264802743909, 0.5205307265576902, 0.2470034798992545, 0.14690478182237532, 0.26609426138963416, 0.22911899416044346, 0.3304554993326328, 0.1266394566702383, 0.2940940061579498, 0.3467837472288478, 0.7007801393554186, 0.1887656291338564, 0.081207137987809, 0.43239667477672417, 0.5784365652405622, 0.15573504426425044, 0.22401184963411652, 0.3028984745438635, 0.23501165988013217, 0.09297489463724444, 0.3821229530389183, 0.09651731507481126, 0.07042669890053864, 0.312433750246573, 0.07790616286661667, 0.20182706510392512, 0.5364316939575117, 0.18892059363318134, 0.23555074198319204, 0.10363604048602659, 0.19007390127266363, 0.31569852690932837, 0.0837779632022284, 0.37966556041564015, 0.11646173679599836, 0.3497727450800596, 0.1589826044520213, 0.35029399223827196, 0.2558783713666431, 0.13473509876530235, 0.1236609176059061, 0.12914185442850848, 0.13482277952758806, 0.16314760230365113, 0.10033607655945721, 0.29888617718759325, 0.46227217256322994, 0.136903000207004, 0.415701946025067, 0.12739217949942683, 0.09796655344284297, 0.5479049123089296, 0.17407892415233703, 0.1072008554474618, 0.40673034074463205, 0.11819608181275426, 0.165004213103656, 0.08481702404962503, 0.6601835391911651, 0.3246102108386274, 0.339432906366542, 0.2001268573058871, 0.21819855944223204, 0.46170715613485747, 0.1747633613609849, 0.23802167563982515, 0.3423545103596247, 0.38043245767485284, 0.10682467985696152, 0.17611496184148623, 0.20416351068952493, 0.3461655680211054, 0.21266725403249714, 0.3990935933006419, 0.021669657271203135, 0.6140880174947789, 0.2440586631454256, 0.5042798841525666, 0.14345787134239132, 0.5124901715383187, 0.17425747754738144, 0.07738191982383637, 0.34081373485460176, 0.3075648943506104, 0.17830996571024763, 0.2089431344900105, 0.5394991884814913, 0.23125276117911225, 0.3191930568361119, 0.24694265628408027, 0.31443487815564125, 0.6034030768940365, 0.22059529136813355, 0.45355523911650864, 0.08068150625125708, 0.3183389784006927, 0.060512121292809216, 0.25933652429669907, 0.4842714045680792, 0.5530605512002938, 0.2551501995938394, 0.32428626624491647, 0.0064159531613462535, 0.4899790546418894, 0.26712931394469647, 0.37706401431091535, 0.11796326519875555, 0.44950340720946114, 0.062245561135524964, 0.1463526581050327, 0.28368436354265647, 0.23595352225784502, 0.27649356408639925, 0.2412455104268748, 0.20081652455044036, 0.2916702616027566, 0.21389125862665617, 0.37711807978966, 0.22425066651286435, 0.07676473750771487, 0.08538832546267512, 0.11284214571226012, 0.33687958119181, 0.2200057553055037, 0.557093093906078, 0.1576022244923649, 0.13374204990200597, 0.2767764132907377, 0.16973512999305976, 0.08198358797866577, 0.058059948208896206, 0.47686142501682505, 0.04296544556411863, 0.3190603484294151, 0.29937386778497654, 0.18994445884933697, 0.35402104786262467, 0.21527851525907393, 0.4052348226497484, 0.21479607709230683, 0.19674047698227748, 0.5825099130770499, 0.524617867189366, 0.017816814425152847, 0.5696322989402308, 0.12184617206080348, 0.2349663562165661, 0.46436345953008723, 0.2549416111139772, 0.231849443204088, 0.2913870936674396, 0.20771054568601996, 0.40197946869532575, 0.39678195404299144, 0.43271280129433926, 0.4693994259955394, 0.24752362719633822, 0.43073116848723225, 0.23011166560803245, 0.37548247149652836, 0.2979736991747246, 0.20336768754873258], "top_cut": 0.5612590236820988}, "claims": [{"id": "top_queue_size", "shown_as": "top_queue_size", "js": "VIZMATH.countGe(scores,top_cut)", "ref": "sum([int(x >= top_cut) for x in scores])", "value": 20.0, "tol": 1e-09, "in_asset": "상위 20건 큐"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

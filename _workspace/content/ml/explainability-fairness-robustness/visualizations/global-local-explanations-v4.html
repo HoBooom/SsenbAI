@@ -1,6 +1,6 @@
-<!-- Purpose: the same row and same prediction explained against two different baselines (population mean vs peer-group mean) yields two different contribution stories. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Two baselines, two contribution stories</title><style>
+<!-- DESIGN v3.1 · source-sha256=2bed37b5f66ce5b702e113ad2ae1093408aec16603e8563d3890012b02b6bc8f · Source note: Purpose: the same row and same prediction explained against two different baselines (population mean vs peer-group mean) yields two different contribution stories. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>두 기준의 기여 비교</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -24,31 +24,35 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Local explanation</div>
-<h1>Two baselines, two contribution stories</h1>
-<div class="steps" id="tabs" role="group" aria-label="baseline"></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">국소 설명</div>
+<h1>두 기준의 기여 비교</h1>
+<div class="steps" id="tabs" role="group" aria-label="두 기준의 기여 비교 인터랙티브 시각자료"></div>
 <div class="legend">
-<span><span class="sw" style="background:var(--viz-cream);border:1px solid var(--viz-ink)"></span>baseline level</span>
-<span><span class="sw" style="background:var(--viz-primary)"></span>contribution up</span>
-<span><span class="sw" style="background:var(--viz-orange)"></span>contribution down</span>
-<span><span class="sw" style="background:var(--viz-accent)"></span>prediction</span>
+<span><span class="sw" style="background:var(--viz-cream);border:1px solid var(--viz-ink)"></span>기준 수준</span>
+<span><span class="sw" style="background:var(--viz-primary)"></span>양의 기여</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>음의 기여</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>예측</span>
 </div>
-<div class="stage"><svg viewBox="0 0 720 220" role="img" aria-label="waterfall from baseline to prediction under two baselines"><g id="g"></g></svg></div>
+<div class="stage"><svg viewBox="0 0 720 220" role="img" aria-label="두 기준의 기여 비교 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">baseline</div><div class="v" id="base">-</div></div>
-<div class="cell"><div class="k">sum of contributions</div><div class="v" id="sum">-</div></div>
-<div class="cell"><div class="k">prediction (same!)</div><div class="v" id="pred" style="color:var(--viz-accent)">-</div></div>
+<div class="cell"><div class="k">기준</div><div class="v" id="base">-</div></div>
+<div class="cell"><div class="k">기여 합</div><div class="v" id="sum">-</div></div>
+<div class="cell"><div class="k">예측(동일)</div><div class="v" id="pred" style="color:var(--viz-accent)">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["Population baseline", "Peer-group baseline"];(function(){
 var STATES=[
- {btn:"Population baseline",baseName:"pop. mean",base:0.30,parts:[["f1",1.20],["f2",0.25],["f3",0.15]],
-  note:"Against the population mean (0.30) the story is: f1 did most of the work (+1.20). Contributions sum to +1.60 above baseline, prediction 1.90."},
- {btn:"Peer-group baseline",baseName:"peer mean",base:1.69,parts:[["f1",0.40],["f2",-0.25],["f3",0.06]],
-  note:"Against the peer-group mean (1.69) the same 1.90 prediction reads differently: f1 shrinks to +0.40 and f2 now pushes down. A contribution is always an answer to “compared to what?”"}];
-var tabs=document.getElementById('tabs');
-STATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;
+ {btn:"전체 기준",baseName:"전체 평균",base:0.30,parts:[["f1",1.20],["f2",0.25],["f3",0.15]],
+  note:"전체 평균 0.30에서 예측 1.90까지의 기여를 읽습니다."},
+ {btn:"동료집단 기준",baseName:"동료 집단 평균",base:1.69,parts:[["f1",0.40],["f2",-0.25],["f3",0.06]],
+  note:"동료집단 평균 1.69를 쓰면 같은 예측의 기여 배분이 달라짐을 봅니다."}];
+var tabs=document.getElementById("tabs");
+STATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=function(){render(i)};tabs.appendChild(b);});
 function fmt(v){return (v>=0?'+':'')+v.toFixed(2);}
 function render(k){
@@ -63,7 +67,7 @@ function render(k){
  for(var i=0;i<5;i++){
   var x=L+i*slot+(slot-bw)/2,from,to,fill,lab,name;
   if(i===0){from=0;to=st.base;fill='var(--viz-cream)';lab=st.base.toFixed(2);name=st.baseName;}
-  else if(i===4){from=0;to=pred;fill='var(--viz-accent)';lab=pred.toFixed(2);name='prediction';}
+  else if(i===4){from=0;to=pred;fill='var(--viz-accent)';lab=pred.toFixed(2);name='예측';}
   else{from=cum[i-1];to=cum[i];var c=st.parts[i-1][1];fill=c>=0?'var(--viz-primary)':'var(--viz-orange)';lab=fmt(c);name=st.parts[i-1][0];}
   var y=Y(Math.max(from,to)),h=Math.max(3,Math.abs(Y(from)-Y(to)));
   g+='<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+h+'" rx="2" fill="'+fill+'" opacity="0.9"'+(i===0?' stroke="var(--viz-ink)" stroke-width="1.2"':'')+'/>';
@@ -72,10 +76,39 @@ function render(k){
   g+='<text x="'+(x+bw/2)+'" y="'+(y-6)+'" font-size="12" font-weight="900" text-anchor="middle" fill="'+(i===4?'var(--viz-accent)':'var(--viz-ink)')+'">'+lab+'</text>';
   g+='<text x="'+(x+bw/2)+'" y="214" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+name+'</text>';
  }
- document.getElementById('g').innerHTML=g;
- document.getElementById('base').textContent=st.base.toFixed(2);
- document.getElementById('sum').textContent=fmt(pred-st.base);
- document.getElementById('pred').textContent=pred.toFixed(2);
- document.getElementById('story').textContent=st.note;
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("base").textContent=st.base.toFixed(2);
+ document.getElementById("sum").textContent=fmt(pred-st.base);
+ document.getElementById("pred").textContent=pred.toFixed(2);
+ document.getElementById("story").textContent=st.note;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="global-local-explanations-v4-state-1-description">원인: 전체 기준 조건을 선택했습니다. 화면 변화: 전체 평균 0.30에서 예측 1.90까지의 기여를 읽습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 기준 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="global-local-explanations-v4-state-2-description">원인: 동료집단 기준 조건을 선택했습니다. 화면 변화: 동료집단 평균 1.69를 쓰면 같은 예측의 기여 배분이 달라짐을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 동료집단 기준 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Two baselines, two contribution stories", "states_en": ["Population baseline", "Peer-group baseline"], "learner_strings_en": ["'+lab+'", "'+name+'", "';\n  g+='", "';\n  if(i", "';\n for(var i=0;i", "';\n }\n document.getElementById('g').innerHTML=g;\n document.getElementById('base').textContent=st.base.toFixed(2);\n document.getElementById('sum').textContent=fmt(pred-st.base);\n document.getElementById('pred').textContent=pred.toFixed(2);\n document.getElementById('story').textContent=st.note;\n}\nrender(0);})();", "';}\n  g+='", "=0?'+':'')+v.toFixed(2);}\nfunction render(k){\n tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});\n var st=STATES[k],mn=-0.05,mx=2.30,T=16,H=170,L=42,W=668,slot=W/5,bw=86;\n function Y(v){return T+(mx-v)/(mx-mn)*H;}\n var cum=[st.base],s=st.base;\n st.parts.forEach(function(p){s+=p[1];cum.push(s);});\n var pred=s;\n var g='", "=0?'var(--viz-primary)':'var(--viz-orange)';lab=fmt(c);name=st.parts[i-1][0];}\n  var y=Y(Math.max(from,to)),h=Math.max(3,Math.abs(Y(from)-Y(to)));\n  g+='", "Against the peer-group mean (1.69) the same 1.90 prediction reads differently: f1 shrinks to +0.40 and f2 now pushes down. A contribution is always an answer to “compared to what?”", "Against the population mean (0.30) the story is: f1 did most of the work (+1.20). Contributions sum to +1.60 above baseline, prediction 1.90.", "Inter", "Local explanation", "Peer-group baseline", "Population baseline", "Pretendard", "Two baselines, two contribution stories", "base", "baseline", "baseline level", "contribution down", "contribution up", "group", "peer mean", "pop. mean", "pred", "prediction", "prediction (same!)", "sum", "sum of contributions", "waterfall from baseline to prediction under two baselines", "width=device-width,initial-scale=1"], "source_sha256": "2bed37b5f66ce5b702e113ad2ae1093408aec16603e8563d3890012b02b6bc8f"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"baseline": 0.3, "parts": [1.2, 0.25, 0.15]}, "claims": [{"id": "population-prediction", "shown_as": "전체 집단 기준의 예측 합", "js": "baseline+VIZMATH.sum(parts)", "ref": "baseline+sum(parts)", "value": 1.9, "tol": 1e-09, "in_asset": "1.90"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "전체 기준", "description_id": "global-local-explanations-v4-state-1-description", "description": "원인: 전체 기준 조건을 선택했습니다. 화면 변화: 전체 평균 0.30에서 예측 1.90까지의 기여를 읽습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 기준 조건의 영향을 확인할 수 있습니다."}, {"label": "동료집단 기준", "description_id": "global-local-explanations-v4-state-2-description", "description": "원인: 동료집단 기준 조건을 선택했습니다. 화면 변화: 동료집단 평균 1.69를 쓰면 같은 예측의 기여 배분이 달라짐을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 동료집단 기준 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"두 기준의 기여 비교"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

@@ -1,0 +1,68 @@
+<!-- Purpose: map four global explanation tools (coefficient, impurity, permutation, PDP) to what each measures and its characteristic trap. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Map of global explanation tools</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.2}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid var(--viz-hairline);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.35}
+thead th{background:var(--viz-cream);font-weight:700;font-size:11.5px;color:var(--viz-ink-70)}
+tr.hi td{background:var(--viz-primary-soft);border-color:var(--viz-primary)}
+tr.hi td:first-child{font-weight:900}
+tr.hi td.trap{color:var(--viz-accent);font-weight:700}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Global explanations</div>
+<h1>Map of global explanation tools</h1>
+<div class="steps" id="tabs" role="group" aria-label="tool"></div>
+<div class="stage"><table aria-label="global explanation tool comparison">
+<thead><tr><th>tool</th><th>what it measures</th><th>computed from</th><th>the trap</th><th>causal claim</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<div class="readout">
+<div class="cell"><div class="k">answers the question</div><div class="v" id="q">-</div></div>
+<div class="cell"><div class="k">the trap</div><div class="v" id="trap" style="color:var(--viz-accent)">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var ROWS=[
+ ["Coefficient","direction & size of learned weight (scale-conditional)","trained parameters","scaling & multicollinearity flip ranks","none"],
+ ["Impurity importance","total split gain accumulated in training","fitted trees (train data)","biased to high-cardinality; train-only view","none"],
+ ["Permutation importance","held-out score drop when a feature is shuffled","eval split + metric","correlated substitutes make it look small","none"],
+ ["PDP","average prediction response along one feature","grid forced onto all rows","averages over unrealistic combinations","none"]];
+var Q=["what weight did the model learn?","which splits did training use?","what does held-out performance depend on?","how does the average prediction move?"];
+var NOTES=[
+ "A coefficient shows direction and size, but only under its scale and link function; two correlated features can trade weight and flip the ranking.",
+ "Impurity importance is a training-time bookkeeping number: it rewards features with many split points and says nothing about held-out behavior.",
+ "Permutation importance asks the held-out question directly, yet when two features carry the same signal, shuffling one lets the other cover for it.",
+ "PDP draws the average response curve, but forcing a grid value onto every row creates feature combinations no real customer has."];
+var tabs=document.getElementById('tabs');
+["Coefficient","Impurity","Permutation","PDP"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i)};tabs.appendChild(b);});
+function render(k){
+ tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
+ var h='';
+ ROWS.forEach(function(r,i){
+  h+='<tr'+(i===k?' class="hi"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td'+(i===k?' class="trap"':'')+'>'+r[3]+'</td><td>'+r[4]+'</td></tr>';});
+ document.getElementById('tb').innerHTML=h;
+ document.getElementById('q').textContent=Q[k];
+ document.getElementById('trap').textContent=ROWS[k][3];
+ document.getElementById('story').textContent=NOTES[k];
+}
+render(0);})();</script></body></html>

@@ -1,6 +1,6 @@
-<!-- Purpose: show that permutation importance is a distribution over repeated shuffles - means stabilize, whiskers show spread, and small negative values are noise, not a "harmful feature". Data source: hardcoded fixture, deterministic (all per-repeat summaries are precomputed constants). No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Permutation repeat distribution</title><style>
+<!-- DESIGN v3.1 · source-sha256=cc93c23bf693ec9408f227ce13887bd10321a6d87ac94763d84045b8b602ef41 · Source note: Purpose: show that permutation importance is a distribution over repeated shuffles - means stabilize, whiskers show spread, and small negative values are noise, not a "harmful feature". Data source: hardcoded fixture, deterministic (all per-repeat summaries are precomputed constants). No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>순열 중요도의 반복 분포</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -23,33 +23,37 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .cell .v.t{font-size:15px}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Explainability &middot; repeat the shuffle</div>
-<h1>Permutation importance is a distribution</h1>
-<div class="steps" id="tabs" role="group" aria-label="number of shuffle repeats"></div>
-<div class="stage"><svg viewBox="0 0 720 214" role="img" aria-label="accuracy drop per feature with mean and spread whiskers"><g id="g"></g></svg></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">설명 가능성 &middot; 섞기를 반복해야 하는 이유</div>
+<h1>순열 중요도의 반복 분포</h1>
+<div class="steps" id="tabs" role="group" aria-label="순열 중요도의 반복 분포 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 720 214" role="img" aria-label="순열 중요도의 반복 분포 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">shuffles per feature</div><div class="v" id="r1">-</div></div>
-<div class="cell"><div class="k">rank: f3 vs f2</div><div class="v t" id="r2">-</div></div>
-<div class="cell"><div class="k">f4 drop (mean &plusmn; sd)</div><div class="v t" id="r3">-</div></div>
+<div class="cell"><div class="k">특징별 섞기</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">순위: f3 대 f2</div><div class="v t" id="r2">-</div></div>
+<div class="cell"><div class="k">f4 감소 (평균 &plusmn; sd)</div><div class="v t" id="r3">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["1 shuffle", "10 shuffles", "8 measured shuffles"];(function(){
 var BASE=0.770;                                   /* held-out baseline accuracy */
 var F=["f1","f2","f3","f4","f5"];
 /* [mean drop, sd across repeats] per feature; n=30 row = canonical fixture */
 var S=[
- {n:1,d:[[0.049,0],[0.150,0],[0.139,0],[-0.011,0],[0.012,0]],rank:"f2 > f3 (flipped)",f4:"−0.011 (1 run)",
-  note:"One shuffle is a single random draw: this run ranks f2 above f3 and makes f4 look harmful at −0.011. A single permutation is a sample from a distribution, not the importance."},
+ {n:1,d:[[0.049,0],[0.150,0],[0.139,0],[-0.011,0],[0.012,0]],rank:"f2 > f3(순위 역전)",f4:"−0.011 (1회 실행)",
+  note:"한 번의 우연한 섞기로 f2와 f3 순위가 뒤집힙니다."},
  {n:10,d:[[0.079,0.041],[0.141,0.024],[0.161,0.036],[-0.006,0.007],[0.004,0.010]],rank:"f3 > f2",f4:"−0.006 ± 0.007",
-  note:"Ten repeats: the means settle (f3 is back on top) and the whiskers (±1 sd across repeats) show how much any single run can wander."},
- {n:30,d:[[0.086,0.037],[0.136,0.021],[0.168,0.033],[-0.004,0.006],[0.002,0.009]],rank:"f3 > f2",f4:"−0.004 ± 0.006",
-  note:"Thirty repeats: f1 +0.086±0.037, f2 +0.136±0.021, f3 +0.168±0.033. f4 (−0.004) and f5 (+0.002) sit inside their own noise band — read a small negative mean as “no measurable importance”, never as “harmful feature”."}];
+  note:"평균과 표준편차가 나타나 순위와 변동을 함께 봅니다."},
+ {n:8,d:[[0.086,0.037],[0.136,0.021],[0.168,0.033],[-0.004,0.006],[0.002,0.009]],rank:"f3 > f2",f4:"−0.004 ± 0.006",
+  note:"8회 실측에서 작은 음수인 f4가 자체 변동 범위 안임을 확인합니다."}];
 var Y0=168,K=560,CX=[110,235,360,485,610],W=84;
 function y(v){return Y0-v*K}
 function render(k){
  var st=S[k],g="";
- g+='<text x="46" y="18" font-size="12" font-weight="700" fill="var(--viz-muted)">held-out baseline accuracy = '+BASE.toFixed(3)+' &middot; bar = mean accuracy drop over '+st.n+' shuffle'+(st.n>1?'s':'')+'</text>';
+ g+='<text x="46" y="18" font-size="12" font-weight="700" fill="var(--viz-muted)">평가용 기준 정확도 = '+BASE.toFixed(3)+' &middot; 막대 = 평균 정확도 감소 · 반복 '+st.n+'회 섞기'+'</text>';
  g+='<line x1="46" y1="'+Y0+'" x2="700" y2="'+Y0+'" stroke="var(--viz-ink)" stroke-width="1.5"/>'
   +'<text x="40" y="'+(Y0+4)+'" font-size="11" font-weight="600" text-anchor="end" fill="var(--viz-muted)">0</text>';
  for(var i=0;i<5;i++){
@@ -67,16 +71,45 @@ function render(k){
   g+='<text x="'+CX[i]+'" y="'+labY.toFixed(1)+'" font-size="11.5" font-weight="800" text-anchor="middle" fill="'+(noise?'var(--viz-accent)':'var(--viz-ink)')+'" style="font-variant-numeric:tabular-nums">'+lab+'</text>'
    +'<text x="'+CX[i]+'" y="'+(Y0+22)+'" font-size="12.5" font-weight="'+(noise?'800':'700')+'" text-anchor="middle" fill="'+(noise?'var(--viz-accent)':'var(--viz-ink)')+'">'+F[i]+'</text>';
  }
- document.getElementById('g').innerHTML=g;
- document.getElementById('r1').textContent=st.n;
- document.getElementById('r2').textContent=st.rank;
- document.getElementById('r3').textContent=st.f4;
- document.getElementById('story').textContent=st.note;
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r1").textContent=st.n;
+ document.getElementById("r2").textContent=st.rank;
+ document.getElementById("r3").textContent=st.f4;
+ document.getElementById("story").textContent=st.note;
 }
-var t=document.getElementById('tabs');
-["1 shuffle","10 shuffles","30 shuffles"].forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+var t=document.getElementById("tabs");
+["1회 섞기","10회 섞기","8회 섞기"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.setAttribute('aria-pressed',i===0?'true':'false');
  b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
  t.appendChild(b)});
 render(0);
-})();</script></body></html>
+})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="permutation-pdp-ale-v2-state-1-description">원인: 1회 섞기 조건을 선택했습니다. 화면 변화: 한 번의 우연한 섞기로 f2와 f3 순위가 뒤집힙니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 1회 섞기 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="permutation-pdp-ale-v2-state-2-description">원인: 10회 섞기 조건을 선택했습니다. 화면 변화: 평균과 표준편차가 나타나 순위와 변동을 함께 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 10회 섞기 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="permutation-pdp-ale-v2-state-3-description">원인: 8회 섞기 조건을 선택했습니다. 화면 변화: 8회 실측에서 작은 음수인 f4가 자체 변동 범위 안임을 확인합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 8회 섞기 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Permutation importance is a distribution", "states_en": ["1 shuffle", "10 shuffles", "8 measured shuffles"], "learner_strings_en": ["'+F[i]+'", "'+lab+'", "';\n for(var i=0;i", "';\n g+='", "';\n }\n document.getElementById('g').innerHTML=g;\n document.getElementById('r1').textContent=st.n;\n document.getElementById('r2').textContent=st.rank;\n document.getElementById('r3').textContent=st.f4;\n document.getElementById('story').textContent=st.note;\n}\nvar t=document.getElementById('tabs');\n[\"1 shuffle\",\"10 shuffles\",\"8 measured shuffles\"].forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');\n b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};\n t.appendChild(b)});\nrender(0);\n})();", "0){\n   var yl=y(m-sd),yh=y(m+sd);\n   g+='", "1 shuffle", "10 shuffles", "1?'s':'')+'", "8 measured shuffles", "=0?'+':'−')+Math.abs(m).toFixed(3);\n  var labY=y(Math.max(m+sd,0))-7;\n  g+='", "Explainability · repeat the shuffle", "Inter", "One shuffle is a single random draw: this run ranks f2 above f3 and makes f4 look harmful at −0.011. A single permutation is a sample from a distribution, not the importance.", "Permutation importance is a distribution", "Permutation repeat distribution", "Pretendard", "Ten repeats: the means settle (f3 is back on top) and the whiskers (±1 sd across repeats) show how much any single run can wander.", "Eight measured repeats: f1 +0.086±0.037, f2 +0.136±0.021, f3 +0.168±0.033. f4 (−0.004) and f5 (+0.002) sit inside their own noise band — read a small negative mean as “no measurable importance”, never as “harmful feature”.", "accuracy drop per feature with mean and spread whiskers", "f2 > f3 (flipped)", "f2\",f4:\"−0.004 ± 0.006\",\n  note:\"Eight measured repeats: f1 +0.086±0.037, f2 +0.136±0.021, f3 +0.168±0.033. f4 (−0.004) and f5 (+0.002) sit inside their own noise band — read a small negative mean as “no measurable importance”, never as “harmful feature”.\"}];\nvar Y0=168,K=560,CX=[110,235,360,485,610],W=84;\nfunction y(v){return Y0-v*K}\nfunction render(k){\n var st=S[k],g=\"\";\n g+='", "f4 drop (mean ± sd)", "group", "harmful feature", "number of shuffle repeats", "rank: f3 vs f2", "shuffle", "shuffles per feature", "v t", "width=device-width,initial-scale=1", "−0.011 (1 run)"], "source_sha256": "cc93c23bf693ec9408f227ce13887bd10321a6d87ac94763d84045b8b602ef41", "provenance_note": "The legacy n=30 English source is preserved only in the .v2-en.html.bak file; the live canonical row uses the frozen notebook n_repeats=8 values."}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"means": [0.086, 0.136, 0.168, -0.004, 0.002]}, "claims": [{"id": "largest-mean-drop", "shown_as": "8회 순열에서 가장 큰 평균 정확도 감소", "js": "Math.max.apply(null,means)", "ref": "max(means)", "value": 0.168, "tol": 1e-09, "in_asset": "0.168"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "1회 섞기", "description_id": "permutation-pdp-ale-v2-state-1-description", "description": "원인: 1회 섞기 조건을 선택했습니다. 화면 변화: 한 번의 우연한 섞기로 f2와 f3 순위가 뒤집힙니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 1회 섞기 조건의 영향을 확인할 수 있습니다."}, {"label": "10회 섞기", "description_id": "permutation-pdp-ale-v2-state-2-description", "description": "원인: 10회 섞기 조건을 선택했습니다. 화면 변화: 평균과 표준편차가 나타나 순위와 변동을 함께 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 10회 섞기 조건의 영향을 확인할 수 있습니다."}, {"label": "8회 섞기", "description_id": "permutation-pdp-ale-v2-state-3-description", "description": "원인: 8회 섞기 조건을 선택했습니다. 화면 변화: 8회 실측에서 작은 음수인 f4가 자체 변동 범위 안임을 확인합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 8회 섞기 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"순열 중요도의 반복 분포"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

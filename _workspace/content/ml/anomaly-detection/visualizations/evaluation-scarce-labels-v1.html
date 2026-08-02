@@ -1,0 +1,703 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>점수와 세 라벨 출처의 합류</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="evaluation-scarce-labels-v1">점수와 세 라벨 출처의 합류</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="maintenance" aria-pressed="true" data-en="maintenance log">정비 기록</button><button type="button" data-state="operator" aria-pressed="false" data-en="operator review">운영자 검토</button><button type="button" data-state="downstream" aria-pressed="false" data-en="downstream failure">후속 고장</button></div>
+<div class="stage"><div class="frame on" data-state="maintenance"><svg role="img" aria-label="정비 log 출처의 지연·coverage·bias를 강조한 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="evaluation-scarce-labels-v1-maintenance-figure_1">
+  <g id="evaluation-scarce-labels-v1-maintenance-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="evaluation-scarce-labels-v1-maintenance-axes_1">
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_2">
+    <path d="M 253.905249 200.760886
+Q 345.598386 229.679491 434.732495 257.791018
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 2.4; stroke-linecap: round"/>
+    <path d="M 428.948711 252.192103
+L 434.732495 257.791018
+L 426.783093 259.058696
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_3">
+    <path d="M 253.968091 293.39666
+Q 345.601866 276.479655 435.916296 259.806222
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+    <path d="M 428.182374 257.573188
+L 435.916296 259.806222
+L 429.489515 264.65354
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_4">
+    <path d="M 253.648169 386.231638
+Q 345.598762 323.280848 436.442297 261.087966
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+    <path d="M 428.467525 262.184782
+L 436.442297 261.087966
+L 432.534887 268.125874
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_5">
+    <path d="M 253.602466 98.401849
+Q 345.601195 167.400896 436.16884 235.32663
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 432.56884 228.12663
+L 436.16884 235.32663
+L 428.24884 233.88663
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_6">
+    <path d="M 47.52 131.04
+L 247.68 131.04
+Q 253.44 131.04 253.44 125.28
+L 253.44 69.12
+Q 253.44 63.36 247.68 63.36
+L 47.52 63.36
+Q 41.76 63.36 41.76 69.12
+L 41.76 125.28
+Q 41.76 131.04 47.52 131.04
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_7">
+    <path d="M 47.52 231.84
+L 247.68 231.84
+Q 253.44 231.84 253.44 226.08
+L 253.44 173.52
+Q 253.44 167.76 247.68 167.76
+L 47.52 167.76
+Q 41.76 167.76 41.76 173.52
+L 41.76 226.08
+Q 41.76 231.84 47.52 231.84
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_8">
+    <path d="M 47.52 325.44
+L 247.68 325.44
+Q 253.44 325.44 253.44 319.68
+L 253.44 267.12
+Q 253.44 261.36 247.68 261.36
+L 47.52 261.36
+Q 41.76 261.36 41.76 267.12
+L 41.76 319.68
+Q 41.76 325.44 47.52 325.44
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_9">
+    <path d="M 47.52 419.04
+L 247.68 419.04
+Q 253.44 419.04 253.44 413.28
+L 253.44 360.72
+Q 253.44 354.96 247.68 354.96
+L 47.52 354.96
+Q 41.76 354.96 41.76 360.72
+L 41.76 413.28
+Q 41.76 419.04 47.52 419.04
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_10">
+    <path d="M 443.52 296.64
+L 622.08 296.64
+Q 627.84 296.64 627.84 290.88
+L 627.84 213.12
+Q 627.84 207.36 622.08 207.36
+L 443.52 207.36
+Q 437.76 207.36 437.76 213.12
+L 437.76 290.88
+Q 437.76 296.64 443.52 296.64
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_11">
+    <path d="M 659.52 159.84
+L 888.48 159.84
+Q 894.24 159.84 894.24 154.08
+L 894.24 105.12
+Q 894.24 99.36 888.48 99.36
+L 659.52 99.36
+Q 653.76 99.36 653.76 105.12
+L 653.76 154.08
+Q 653.76 159.84 659.52 159.84
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_12">
+    <path d="M 659.52 228.24
+L 888.48 228.24
+Q 894.24 228.24 894.24 222.48
+L 894.24 182.16
+Q 894.24 176.4 888.48 176.4
+L 659.52 176.4
+Q 653.76 176.4 653.76 182.16
+L 653.76 222.48
+Q 653.76 228.24 659.52 228.24
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_13">
+    <path d="M 659.52 289.44
+L 888.48 289.44
+Q 894.24 289.44 894.24 283.68
+L 894.24 243.36
+Q 894.24 237.6 888.48 237.6
+L 659.52 237.6
+Q 653.76 237.6 653.76 243.36
+L 653.76 283.68
+Q 653.76 289.44 659.52 289.44
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-patch_14">
+    <path d="M 659.52 350.64
+L 888.48 350.64
+Q 894.24 350.64 894.24 344.88
+L 894.24 304.56
+Q 894.24 298.8 888.48 298.8
+L 659.52 298.8
+Q 653.76 298.8 653.76 304.56
+L 653.76 344.88
+Q 653.76 350.64 659.52 350.64
+z
+" clip-path="url(#evaluation-scarce-labels-v1-maintenance-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">고장(고장(fault)) 라벨(라벨(label)) = merge of delayed, biased 근거 sources</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(136.365156 94.064258)">센서</text>
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(85.107578 109.571582)">이상 점수(점수(score))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_3">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="154.8" transform="rotate(-0 147.6 154.8)">(ranking, not a 라벨(라벨(label)))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="147.6" y="204.41792" transform="rotate(-0 147.6 204.41792)">정비 log</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_5">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="298.01792" transform="rotate(-0 147.6 298.01792)">운영자 검토</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_6">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="391.61792" transform="rotate(-0 147.6 391.61792)">후속 고장 failure</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_7">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(519.836719 248.381836)">근거</text>
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(519.836719 266.274902)">대장</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_8">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="774" y="134.21792" transform="rotate(-0 774 134.21792)">정비 log</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_9">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="774" y="206.582695" transform="rotate(-0 774 206.582695)">지연: hours-days</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_10">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="774" y="267.782695" transform="rotate(-0 774 267.782695)">포괄 범위: severe only</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_11">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="774" y="328.982695" transform="rotate(-0 774 328.982695)">편향: misses minor events</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-maintenance-text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="478.8" transform="rotate(-0 460.8 478.8)">출처마다 관찰하는 사건과 편향이 달라 어느 하나도 완전한 정답은 아닙니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="evaluation-scarce-labels-v1-maintenance-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="operator"><svg role="img" aria-label="운영자 검토 출처의 selection bias를 강조한 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="evaluation-scarce-labels-v1-operator-figure_1">
+  <g id="evaluation-scarce-labels-v1-operator-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="evaluation-scarce-labels-v1-operator-axes_1">
+   <g id="evaluation-scarce-labels-v1-operator-patch_2">
+    <path d="M 253.905249 200.760886
+Q 345.598386 229.679491 436.012009 258.194557
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+    <path d="M 430.228225 252.595642
+L 436.012009 258.194557
+L 428.062607 259.462235
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_3">
+    <path d="M 253.968091 293.39666
+Q 345.601866 276.479655 434.596951 260.049794
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 2.4; stroke-linecap: round"/>
+    <path d="M 426.863028 257.81676
+L 434.596951 260.049794
+L 428.17017 264.897111
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_4">
+    <path d="M 253.648169 386.231638
+Q 345.598762 323.280848 436.442297 261.087966
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+    <path d="M 428.467525 262.184782
+L 436.442297 261.087966
+L 432.534887 268.125874
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_5">
+    <path d="M 253.602466 98.401849
+Q 345.601195 167.400896 436.16884 235.32663
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 432.56884 228.12663
+L 436.16884 235.32663
+L 428.24884 233.88663
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_6">
+    <path d="M 47.52 131.04
+L 247.68 131.04
+Q 253.44 131.04 253.44 125.28
+L 253.44 69.12
+Q 253.44 63.36 247.68 63.36
+L 47.52 63.36
+Q 41.76 63.36 41.76 69.12
+L 41.76 125.28
+Q 41.76 131.04 47.52 131.04
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_7">
+    <path d="M 47.52 231.84
+L 247.68 231.84
+Q 253.44 231.84 253.44 226.08
+L 253.44 173.52
+Q 253.44 167.76 247.68 167.76
+L 47.52 167.76
+Q 41.76 167.76 41.76 173.52
+L 41.76 226.08
+Q 41.76 231.84 47.52 231.84
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_8">
+    <path d="M 47.52 325.44
+L 247.68 325.44
+Q 253.44 325.44 253.44 319.68
+L 253.44 267.12
+Q 253.44 261.36 247.68 261.36
+L 47.52 261.36
+Q 41.76 261.36 41.76 267.12
+L 41.76 319.68
+Q 41.76 325.44 47.52 325.44
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_9">
+    <path d="M 47.52 419.04
+L 247.68 419.04
+Q 253.44 419.04 253.44 413.28
+L 253.44 360.72
+Q 253.44 354.96 247.68 354.96
+L 47.52 354.96
+Q 41.76 354.96 41.76 360.72
+L 41.76 413.28
+Q 41.76 419.04 47.52 419.04
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_10">
+    <path d="M 443.52 296.64
+L 622.08 296.64
+Q 627.84 296.64 627.84 290.88
+L 627.84 213.12
+Q 627.84 207.36 622.08 207.36
+L 443.52 207.36
+Q 437.76 207.36 437.76 213.12
+L 437.76 290.88
+Q 437.76 296.64 443.52 296.64
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_11">
+    <path d="M 659.52 159.84
+L 888.48 159.84
+Q 894.24 159.84 894.24 154.08
+L 894.24 105.12
+Q 894.24 99.36 888.48 99.36
+L 659.52 99.36
+Q 653.76 99.36 653.76 105.12
+L 653.76 154.08
+Q 653.76 159.84 659.52 159.84
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_12">
+    <path d="M 659.52 228.24
+L 888.48 228.24
+Q 894.24 228.24 894.24 222.48
+L 894.24 182.16
+Q 894.24 176.4 888.48 176.4
+L 659.52 176.4
+Q 653.76 176.4 653.76 182.16
+L 653.76 222.48
+Q 653.76 228.24 659.52 228.24
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_13">
+    <path d="M 659.52 289.44
+L 888.48 289.44
+Q 894.24 289.44 894.24 283.68
+L 894.24 243.36
+Q 894.24 237.6 888.48 237.6
+L 659.52 237.6
+Q 653.76 237.6 653.76 243.36
+L 653.76 283.68
+Q 653.76 289.44 659.52 289.44
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-patch_14">
+    <path d="M 659.52 350.64
+L 888.48 350.64
+Q 894.24 350.64 894.24 344.88
+L 894.24 304.56
+Q 894.24 298.8 888.48 298.8
+L 659.52 298.8
+Q 653.76 298.8 653.76 304.56
+L 653.76 344.88
+Q 653.76 350.64 659.52 350.64
+z
+" clip-path="url(#evaluation-scarce-labels-v1-operator-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">고장(고장(fault)) 라벨(라벨(label)) = merge of delayed, biased 근거 sources</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(136.365156 94.064258)">센서</text>
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(85.107578 109.571582)">이상 점수(점수(score))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_3">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="154.8" transform="rotate(-0 147.6 154.8)">(ranking, not a 라벨(라벨(label)))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="204.41792" transform="rotate(-0 147.6 204.41792)">정비 log</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_5">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="147.6" y="298.01792" transform="rotate(-0 147.6 298.01792)">운영자 검토</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_6">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="391.61792" transform="rotate(-0 147.6 391.61792)">후속 고장 failure</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_7">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(519.836719 248.381836)">근거</text>
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(519.836719 266.274902)">대장</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_8">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="774" y="134.21792" transform="rotate(-0 774 134.21792)">운영자 검토</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_9">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="774" y="206.582695" transform="rotate(-0 774 206.582695)">지연: per shift</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_10">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="774" y="267.782695" transform="rotate(-0 774 267.782695)">포괄 범위: alerted only</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_11">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="774" y="328.982695" transform="rotate(-0 774 328.982695)">편향: selection on 알림</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-operator-text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="478.8" transform="rotate(-0 460.8 478.8)">출처마다 관찰하는 사건과 편향이 달라 어느 하나도 완전한 정답은 아닙니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="evaluation-scarce-labels-v1-operator-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="downstream"><svg role="img" aria-label="후속 고장 출처의 긴 지연과 예방 성공 편향을 강조한 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="evaluation-scarce-labels-v1-downstream-figure_1">
+  <g id="evaluation-scarce-labels-v1-downstream-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="evaluation-scarce-labels-v1-downstream-axes_1">
+   <g id="evaluation-scarce-labels-v1-downstream-patch_2">
+    <path d="M 253.905249 200.760886
+Q 345.598386 229.679491 436.012009 258.194557
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+    <path d="M 430.228225 252.595642
+L 436.012009 258.194557
+L 428.062607 259.462235
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_3">
+    <path d="M 253.968091 293.39666
+Q 345.601866 276.479655 435.916296 259.806222
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+    <path d="M 428.182374 257.573188
+L 435.916296 259.806222
+L 429.489515 264.65354
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_4">
+    <path d="M 253.648169 386.231638
+Q 345.598762 323.280848 435.33524 261.845874
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 2.4; stroke-linecap: round"/>
+    <path d="M 427.360468 262.942691
+L 435.33524 261.845874
+L 431.42783 268.883782
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_5">
+    <path d="M 253.602466 98.401849
+Q 345.601195 167.400896 436.16884 235.32663
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 432.56884 228.12663
+L 436.16884 235.32663
+L 428.24884 233.88663
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_6">
+    <path d="M 47.52 131.04
+L 247.68 131.04
+Q 253.44 131.04 253.44 125.28
+L 253.44 69.12
+Q 253.44 63.36 247.68 63.36
+L 47.52 63.36
+Q 41.76 63.36 41.76 69.12
+L 41.76 125.28
+Q 41.76 131.04 47.52 131.04
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_7">
+    <path d="M 47.52 231.84
+L 247.68 231.84
+Q 253.44 231.84 253.44 226.08
+L 253.44 173.52
+Q 253.44 167.76 247.68 167.76
+L 47.52 167.76
+Q 41.76 167.76 41.76 173.52
+L 41.76 226.08
+Q 41.76 231.84 47.52 231.84
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_8">
+    <path d="M 47.52 325.44
+L 247.68 325.44
+Q 253.44 325.44 253.44 319.68
+L 253.44 267.12
+Q 253.44 261.36 247.68 261.36
+L 47.52 261.36
+Q 41.76 261.36 41.76 267.12
+L 41.76 319.68
+Q 41.76 325.44 47.52 325.44
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_9">
+    <path d="M 47.52 419.04
+L 247.68 419.04
+Q 253.44 419.04 253.44 413.28
+L 253.44 360.72
+Q 253.44 354.96 247.68 354.96
+L 47.52 354.96
+Q 41.76 354.96 41.76 360.72
+L 41.76 413.28
+Q 41.76 419.04 47.52 419.04
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_10">
+    <path d="M 443.52 296.64
+L 622.08 296.64
+Q 627.84 296.64 627.84 290.88
+L 627.84 213.12
+Q 627.84 207.36 622.08 207.36
+L 443.52 207.36
+Q 437.76 207.36 437.76 213.12
+L 437.76 290.88
+Q 437.76 296.64 443.52 296.64
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_11">
+    <path d="M 659.52 159.84
+L 888.48 159.84
+Q 894.24 159.84 894.24 154.08
+L 894.24 105.12
+Q 894.24 99.36 888.48 99.36
+L 659.52 99.36
+Q 653.76 99.36 653.76 105.12
+L 653.76 154.08
+Q 653.76 159.84 659.52 159.84
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_12">
+    <path d="M 659.52 228.24
+L 888.48 228.24
+Q 894.24 228.24 894.24 222.48
+L 894.24 182.16
+Q 894.24 176.4 888.48 176.4
+L 659.52 176.4
+Q 653.76 176.4 653.76 182.16
+L 653.76 222.48
+Q 653.76 228.24 659.52 228.24
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_13">
+    <path d="M 659.52 289.44
+L 888.48 289.44
+Q 894.24 289.44 894.24 283.68
+L 894.24 243.36
+Q 894.24 237.6 888.48 237.6
+L 659.52 237.6
+Q 653.76 237.6 653.76 243.36
+L 653.76 283.68
+Q 653.76 289.44 659.52 289.44
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-patch_14">
+    <path d="M 659.52 350.64
+L 888.48 350.64
+Q 894.24 350.64 894.24 344.88
+L 894.24 304.56
+Q 894.24 298.8 888.48 298.8
+L 659.52 298.8
+Q 653.76 298.8 653.76 304.56
+L 653.76 344.88
+Q 653.76 350.64 659.52 350.64
+z
+" clip-path="url(#evaluation-scarce-labels-v1-downstream-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">고장(고장(fault)) 라벨(라벨(label)) = merge of delayed, biased 근거 sources</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(136.365156 94.064258)">센서</text>
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(85.107578 109.571582)">이상 점수(점수(score))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_3">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="154.8" transform="rotate(-0 147.6 154.8)">(ranking, not a 라벨(라벨(label)))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="204.41792" transform="rotate(-0 147.6 204.41792)">정비 log</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_5">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="147.6" y="298.01792" transform="rotate(-0 147.6 298.01792)">운영자 검토</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_6">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="147.6" y="391.61792" transform="rotate(-0 147.6 391.61792)">후속 고장 failure</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_7">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(519.836719 248.381836)">근거</text>
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(519.836719 266.274902)">대장</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_8">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="774" y="134.21792" transform="rotate(-0 774 134.21792)">후속 고장 failure</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_9">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="774" y="206.582695" transform="rotate(-0 774 206.582695)">지연: days-weeks</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_10">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="774" y="267.782695" transform="rotate(-0 774 267.782695)">포괄 범위: confirmed 고장</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_11">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="774" y="328.982695" transform="rotate(-0 774 328.982695)">편향: prevented 고장 look FP</text>
+   </g>
+   <g id="evaluation-scarce-labels-v1-downstream-text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="478.8" transform="rotate(-0 460.8 478.8)">출처마다 관찰하는 사건과 편향이 달라 어느 하나도 완전한 정답은 아닙니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="evaluation-scarce-labels-v1-downstream-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="maintenance"><strong>관찰</strong> — 정비 log 출처의 지연·coverage·bias를 강조한 상태</p><p class="story" data-state="operator"><strong>관찰</strong> — 운영자 검토 출처의 selection bias를 강조한 상태</p><p class="story" data-state="downstream"><strong>관찰</strong> — 후속 고장 출처의 긴 지연과 예방 성공 편향을 강조한 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {"state_ids": ["maintenance", "operator", "downstream"]}, "claims": []}</script>
+
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

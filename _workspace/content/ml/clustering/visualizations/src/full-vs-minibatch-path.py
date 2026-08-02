@@ -11,12 +11,12 @@
 import sys
 from pathlib import Path
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/full-vs-minibatch-path")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "full-vs-minibatch-path"
 
 # 고정 author 점구름(배경 참고용)
 CLOUD = [[2.0, 2.4], [2.6, 1.8], [3.1, 2.9], [1.7, 3.0], [2.9, 2.2],

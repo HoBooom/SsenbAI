@@ -1,5 +1,5 @@
 # 검증 환경: python 3.13.3 · scikit-learn 1.9.0 · numpy 2.5.1 (tools/viz/.venv)
-"""6.2 손잡이 판정 근거 — 이 절에는 `-tuning` 셀을 만들지 않았습니다.
+"""6.2 `-tuning` 판정 근거 — 이 절에는 `-tuning` 셀을 만들지 않았습니다.
 
 nb-06-02-reading 말미의 한 문단이 인용하는 수치를 찍습니다.
 후보는 기준선 자체(mean / median)와 손 규칙의 `w`·`b`였습니다.

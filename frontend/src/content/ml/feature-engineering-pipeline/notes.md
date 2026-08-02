@@ -356,3 +356,78 @@ DESIGN.md v2(2026-07-24)에 맞춰 개정했다: 인터랙티브 HTML 1종(targe
 `curriculum.json`의 ch4 `sub_topics[7].summary` 「…불일치를 **하네스가** 잡아냅니다」가 옛 뜻
 (배포를 막는 자동 검사)으로 남아 있어 「…불일치를 **자동 검사가** 잡아냅니다」로 고쳤다.
 검사가 잡는 항목(unseen 범주·dtype·열 순서·timezone)은 그대로다.
+
+
+## 라운드 — 기록 `.md` 사실성 감사 (2·3·4·5장)
+
+`scripts/check_record_facts.py`(기록이 인용한 backtick 토큰·수치가 그 절 코드·`static_output`·
+다른 markdown에 실재하는지 대조) 결과와 본 채점 지적을 함께 처리했다. **markdown 셀만 수정했고
+code cell은 한 셀도 열지 않았다**(백업 대비 전수 비교로 확인). 원칙은 셋 — 실측으로 고치거나,
+근거를 만들 수 없으면 지우거나, 아직 없는 산출물은 "제안"임이 문면에서 분명하게.
+
+### 고친 것 (4장)
+
+- **4.6 `## 실험 과정` 4 삭제** — "선언과 실제 step 목록을 대조하는 코드를 시험 → 정상
+  파이프라인에서 실패(아래 참조)". 이 절이 바인딩한 셀 어디에도 그 대조가 없다.
+  `transformers_`의 유일한 용도는 `source_of` 딕셔너리이고 실패하지도 않는다. **하지 않은 단계라
+  버렸다.**
+- **4.6 금지 1 재작성** — "이 절 답안에서 바로 재현됩니다"를 걷어 냈다. 실측 확인:
+  `remainder="drop"`이라도 **버릴 열이 남을 때만** 학습된 `transformers_`에 `remainder` 항목이
+  붙는다(첫 셀은 `request_id`가 남아 3항목, lineage 셀은 세 열을 다 써서 2항목). 그래서 규칙
+  자체는 참이지만 이 절 답안에서 실패가 재현되지는 않는다 → "이 절 답안에는 그 대조를 아직
+  넣지 않았습니다"로 상태를 명시했다. 4.2 기록이 같은 대조를 미뤄 둔 서술과도 방향이 맞는다.
+- **4.6 닫는 문단 `owner`** — 이 절 lineage 표에 없는 칸을 있는 것처럼 불렀다. "위 lineage 표에는
+  아직 책임자 칸이 없습니다 — 운영에서는 그 칸을 두고"로 제안임을 드러냈다.
+- **4.4 `-structure` `smoothing_m: 10` → `2`** — 코드(`... + 2 * global_mean) / (count + 2)`),
+  `-tuning` 표의 결론(`2`를 그대로 둔다), 기록(`2 채택`)이 모두 2인데 계약 파일만 10이었다.
+  기록의 유일한 직무가 "설정 파일에 들어가는 값과 그 이유"라 계약 쪽을 실측에 맞췄다.
+  `-approach`의 `m = 10`은 **다른 예제**(전체 평균 0.4, 2/2 · 100/90 판매자)의 산수이고
+  0.50 · 0.855 · 0.80 · 0.445가 전부 맞아 그대로 두었다.
+- **4.1 `## 실험 과정` 5** — "known · missing 두 행을 승인본 fixture 로 고정". 그 두 행의 실제
+  이름은 `new_1`·`new_2`이고 트리에 fixture 파일도 없다. 실제로 한 일(두 경우가 다 들어가게
+  요청 fixture를 구성)로 바꿨다.
+- **4.1 리드인 `SimpleImputer(median)` → `SimpleImputer(strategy="median")`** — 첫 인자는
+  `missing_values`라 원래 표기대로 쓰면 동작하지 않는다.
+- **4.3 "만들지 않는다" 닫는 문장** — `order` 한 줄이 바뀐 날 diff는 계약만 보여 주고 산문은
+  조용히 낡는다는, 이 절의 사유로 바꿨다.
+
+### 참으로 판정해 그대로 둔 것 (검사기 잔여 항목)
+
+- `4.2`(4.1) · `4.6`(4.2) · `4.4`(4.6) — 전부 실재하는 절 번호를 가리키는 상호 참조다.
+  4.2는 극단값, 4.6은 파이프라인, 4.4는 target encoding으로 내용도 맞는다.
+- 4.3 "만들지 않는다"가 위임한 `configs/categorical.yaml`이 `-structure` 트리에 실재한다.
+
+### 검증
+
+- `check_record_facts.py` 2·3·4·5장 — 남은 항목은 위에 한 줄씩 참/제안 사유를 적은 것뿐.
+  0으로 만들려고 참인 문장을 지우지 않았다.
+- `check_tuning_tables.py`(17셀 unmeasured 0) · `check_prose_citations.py`(0) ·
+  `check_deferral_ledger.py`(consistent) · `check_risk_lines.py`(all consistent) 전부 통과.
+- `validate_concept.py` 4챕터 전부 게이트 통과 · `binds_cells` 총집합 == 셀 id 집합 · 중복 0.
+- 백업 대비 전수 비교 — **code cell 변경 0**, 리드인(`**아래 셀**`) 수 불변,
+  5항목 기록 수 불변(2장 6 · 3장 5 · 4장 6 · 5장 7).
+- 직렬화는 파일별 원형 유지(indent 2, 4·5장은 끝 개행 없음) · 프론트 미러 동기화.
+
+## 2026-08-01 프롬프트→하네스·읽는 법 재구성 (markdown 전용)
+
+공통 브리프 `_workspace/refine/ml-code-understanding/BRIEF.md`와 갱신된 `notebook-authoring.md`를 적용했습니다. 변경 대상은 `-prompt` 7개, `-reading` 7개, `-tuning` 2개로 **총 16개 markdown 셀**입니다.
+
+- 프롬프트는 수치 전처리·clip 순서·범주 인코딩·target encoding·시간 feature·ColumnTransformer·schema parity의 실제 업무 요청체로 줄였습니다. 각 셀에 인용부호 없는 `<span data-color="primary">**prompt &gt;**</span>` 표식을 정확히 한 번만 두었습니다.
+- 기존 계약·요구·금지는 이어지는 복사 가능한 작업 하네스 `.md`의 `상황/계약/요구/금지`로 옮겼습니다. 회고성 `작업 기록`·실험 과정·후보·결정·날짜 문단을 삭제하고, 코드 직전 `**아래 셀** —` 리드인을 유지했습니다.
+- `-reading` 7개는 실제 코드 `python` fence와 실측 `text` fence, 서술형 `위험/판정/한계`로 정리했습니다. 저장 median 52.5, clip 11/59와 순서 결과 15/20, one-hot 세 열·unknown, OOF 0.444/0.833·C fallback 0.667, safe/leak 14.67/20.0·gap 2, 입력 4→출력 5와 lineage 1+1+3, schema FAIL·vector parity True/False를 보존했습니다.
+- `-tuning` 2개 모두 정확한 파라미터 줄 → 기존 3설정 실측표 → `변화/대가/결정` 순입니다. `min_frequency` 없음/2/3과 최종 미설정, smoothing 0/2/50과 최종 2, 모든 표 수치와 대가를 유지했습니다.
+- 모든 코드 셀 객체와 전체 cell id·순서는 라운드 전 백업과 완전 동일합니다. 기존 4.2 순서 대조가 4.6의 impute·scale만 회수한다는 범위 한계와, fixture에 `available_at`·`label_resolved_at`이 없다는 한계도 되돌리지 않았습니다.
+
+자가검사: JSON parse 통과 · prompt마다 표식 1/하네스 1/회고 기록 0 · reading마다 python/text fence · tuning마다 fence/3설정 표/변화·대가·결정 · fence 안 모든 코드·출력 줄의 실재 확인을 통과했습니다. 새 하네스 이름은 실제 경로로 주장하지 않는 복사용 작업명이며, 물리 파일 생성과 구조 문서 연결은 이번 markdown 라운드 범위 밖입니다.
+
+추가 실행 검증: backend `validate_notebook`·`validate_concept` 위반 0 · 외부 검증 venv로 tuning 재현 스크립트 2개 재실행 후 표 30값 전량 대조 · `check_prose_citations.py` unresolved 0 · `check_risk_lines.py` all consistent · `check_deferral_ledger.py` consistent.
+
+## 2026-08-01 크리틱 1차 반영 — 레거시 기록 경로 제거
+
+크리틱이 지적한 구조 문서 회귀만 국소 수정했습니다. **6개 `-structure` markdown 셀**에서 `docs/decisions/*.md` 행과 `작업 기록` 설명을 제거했습니다.
+
+- 수치 전처리, clip·log, target encoding, 시간 feature, ColumnTransformer, schema parity의 구조도는 실제 코드·설정·artifact·report 경로만 남깁니다.
+- 프롬프트 아래 하네스는 복사 가능한 문서 본문으로 유지하되, 새 물리 경로를 구조도에 주장하지 않습니다.
+- 직전 기록의 잘못된 `+##` 헤더를 정상 Markdown 헤더로 바로잡았습니다.
+
+코드 셀 객체·출력·cell id·순서·`binds_cells`는 수정하지 않았고, 새 파일도 만들지 않았습니다.

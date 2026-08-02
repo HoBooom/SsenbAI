@@ -1,0 +1,1074 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>대칭 성장 대 이득(gain) 우선 성장</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">LightGBM leaf-wise 성장</p>
+<h1>대칭 성장 대 이득(gain) 우선 성장</h1>
+<div class="steps" role="group" aria-label="대칭 성장 대 이득(gain) 우선 성장 상태 선택"><button type="button" data-s="round-1" data-en="round 1" aria-pressed="true" aria-describedby="ml-09-03-growth-schedules-round-1-description">1단계</button><button type="button" data-s="round-2" data-en="round 2" aria-pressed="false" aria-describedby="ml-09-03-growth-schedules-round-2-description">2단계</button><button type="button" data-s="round-3" data-en="round 3" aria-pressed="false" aria-describedby="ml-09-03-growth-schedules-round-3-description">3단계</button></div>
+<div class="stage" role="region" aria-label="대칭 성장 대 이득(gain) 우선 성장 시각자료"><div class="frame on" data-s="round-1"><svg role="img" aria-label="대칭 성장 대 이득(gain) 우선 성장 — 단계(round)-1" aria-describedby="ml-09-03-growth-schedules-round-1-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="round-1-figure_1">
+  <g id="round-1-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="round-1-axes_1">
+   <g id="round-1-patch_2">
+    <path d="M 36 154.08
+L 432 154.08
+L 432 90.72
+L 36 90.72
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_3">
+    <path d="M 36 222.48
+L 432 222.48
+L 432 159.12
+L 36 159.12
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_4">
+    <path d="M 36 290.88
+L 432 290.88
+L 432 227.52
+L 36 227.52
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_5">
+    <path d="M 36 359.28
+L 432 359.28
+L 432 295.92
+L 36 295.92
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-line2d_1">
+    <path d="M 460.8 417.6
+L 460.8 86.4
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="round-1-line2d_2">
+    <path d="M 230.4 139.68
+L 144 173.52
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-1-line2d_3">
+    <path d="M 230.4 139.68
+L 316.8 173.52
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-1-line2d_4">
+    <path d="M 144 208.08
+L 93.6 241.92
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-1-line2d_5">
+    <path d="M 144 208.08
+L 194.4 241.92
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-1-line2d_6">
+    <path d="M 691.2 139.68
+L 604.8 173.52
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-1-line2d_7">
+    <path d="M 691.2 139.68
+L 777.6 173.52
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-1-line2d_8">
+    <path d="M 777.6 208.08
+L 727.2 241.92
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-1-line2d_9">
+    <path d="M 777.6 208.08
+L 828 241.92
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-1-patch_6">
+    <path d="M 204.48 139.68
+L 256.32 139.68
+L 256.32 105.12
+L 204.48 105.12
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_7">
+    <path d="M 118.08 208.08
+L 169.92 208.08
+L 169.92 173.52
+L 118.08 173.52
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_8">
+    <path d="M 168.48 276.48
+L 220.32 276.48
+L 220.32 241.92
+L 168.48 241.92
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_9">
+    <path d="M 290.88 208.08
+L 342.72 208.08
+L 342.72 173.52
+L 290.88 173.52
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_10">
+    <path d="M 67.68 276.48
+L 119.52 276.48
+L 119.52 241.92
+L 67.68 241.92
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_11">
+    <path d="M 665.28 139.68
+L 717.12 139.68
+L 717.12 105.12
+L 665.28 105.12
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_12">
+    <path d="M 701.28 276.48
+L 753.12 276.48
+L 753.12 241.92
+L 701.28 241.92
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_13">
+    <path d="M 578.88 208.08
+L 630.72 208.08
+L 630.72 173.52
+L 578.88 173.52
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_14">
+    <path d="M 802.08 276.48
+L 853.92 276.48
+L 853.92 241.92
+L 802.08 241.92
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-patch_15">
+    <path d="M 751.68 208.08
+L 803.52 208.08
+L 803.52 173.52
+L 751.68 173.52
+z
+" clip-path="url(#round-1-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-1-text_1">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="125.192969" transform="rotate(-0 24.48 125.192969)">d0</text>
+   </g>
+   <g id="round-1-text_2">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="193.592969" transform="rotate(-0 24.48 193.592969)">d1</text>
+   </g>
+   <g id="round-1-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="261.992969" transform="rotate(-0 24.48 261.992969)">d2</text>
+   </g>
+   <g id="round-1-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="330.392969" transform="rotate(-0 24.48 330.392969)">d3</text>
+   </g>
+   <g id="round-1-text_5">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="79.408594" transform="rotate(-0 230.4 79.408594)">수준별 성장</text>
+   </g>
+   <g id="round-1-text_6">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="691.2" y="79.408594" transform="rotate(-0 691.2 79.408594)">리프 우선 성장</text>
+   </g>
+   <g id="round-1-text_7">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="79.797813" transform="rotate(-0 460.8 79.797813)">단계(round) 1</text>
+   </g>
+   <g id="round-1-text_8">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(438.042188 100.395156)">같은 초기값</text>
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(413.621094 111.974219)">트리(tree): root-&gt;L,R</text>
+   </g>
+   <g id="round-1-text_9">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="230.4" y="125.700781" transform="rotate(-0 230.4 125.700781)">기술 값 — root</text>
+   </g>
+   <g id="round-1-text_10">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="144" y="194.100781" transform="rotate(-0 144 194.100781)">L</text>
+   </g>
+   <g id="round-1-text_11">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="194.4" y="262.500781" transform="rotate(-0 194.4 262.500781)">LR</text>
+   </g>
+   <g id="round-1-text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="316.8" y="194.100781" transform="rotate(-0 316.8 194.100781)">R</text>
+   </g>
+   <g id="round-1-text_13">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="93.6" y="262.500781" transform="rotate(-0 93.6 262.500781)">LL</text>
+   </g>
+   <g id="round-1-text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="691.2" y="125.700781" transform="rotate(-0 691.2 125.700781)">기술 값 — root</text>
+   </g>
+   <g id="round-1-text_15">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="727.2" y="262.500781" transform="rotate(-0 727.2 262.500781)">RL</text>
+   </g>
+   <g id="round-1-text_16">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="604.8" y="194.100781" transform="rotate(-0 604.8 194.100781)">L</text>
+   </g>
+   <g id="round-1-text_17">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="828" y="262.500781" transform="rotate(-0 828 262.500781)">RR</text>
+   </g>
+   <g id="round-1-text_18">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="777.6" y="194.100781" transform="rotate(-0 777.6 194.100781)">R</text>
+   </g>
+   <g id="round-1-text_19">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="381.300781" transform="rotate(-0 230.4 381.300781)">확장 깊이 수준</text>
+   </g>
+   <g id="round-1-text_20">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="407.905625" transform="rotate(-0 230.4 407.905625)">(이득(gain) 아님 비교함)</text>
+   </g>
+   <g id="round-1-text_21">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="691.2" y="381.827891" transform="rotate(-0 691.2 381.827891)">선택 R  이득(gain) 0.61</text>
+   </g>
+   <g id="round-1-text_22">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="691.2" y="407.894453" transform="rotate(-0 691.2 407.894453)">(최대-이득(gain) leaf 첫 번째)</text>
+   </g>
+   <g id="round-1-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="691.2" y="447.111562" transform="rotate(-0 691.2 447.111562)">선택:  1) R 0.61</text>
+   </g>
+   <g id="round-1-text_24">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="46.961328" transform="rotate(-0 460.8 46.961328)">대칭 성장 대 이득(gain) 우선 성장</text>
+   </g>
+   <g id="round-1-text_25">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.649375" transform="rotate(-0 460.8 496.649375)">상태를 바꾸며 대칭 성장 대 이득(gain) 우선 성장의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="round-1-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="round-2"><svg role="img" aria-label="대칭 성장 대 이득(gain) 우선 성장 — 단계(round)-2" aria-describedby="ml-09-03-growth-schedules-round-2-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="round-2-figure_1">
+  <g id="round-2-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="round-2-axes_1">
+   <g id="round-2-patch_2">
+    <path d="M 36 154.08
+L 432 154.08
+L 432 90.72
+L 36 90.72
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_3">
+    <path d="M 36 222.48
+L 432 222.48
+L 432 159.12
+L 36 159.12
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_4">
+    <path d="M 36 290.88
+L 432 290.88
+L 432 227.52
+L 36 227.52
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_5">
+    <path d="M 36 359.28
+L 432 359.28
+L 432 295.92
+L 36 295.92
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-line2d_1">
+    <path d="M 460.8 417.6
+L 460.8 86.4
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="round-2-line2d_2">
+    <path d="M 230.4 139.68
+L 144 173.52
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_3">
+    <path d="M 230.4 139.68
+L 316.8 173.52
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_4">
+    <path d="M 144 208.08
+L 93.6 241.92
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_5">
+    <path d="M 144 208.08
+L 194.4 241.92
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_6">
+    <path d="M 316.8 208.08
+L 266.4 241.92
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_7">
+    <path d="M 316.8 208.08
+L 367.2 241.92
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_8">
+    <path d="M 691.2 139.68
+L 604.8 173.52
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_9">
+    <path d="M 691.2 139.68
+L 777.6 173.52
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_10">
+    <path d="M 777.6 208.08
+L 727.2 241.92
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_11">
+    <path d="M 777.6 208.08
+L 828 241.92
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_12">
+    <path d="M 828 276.48
+L 799.2 310.32
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-line2d_13">
+    <path d="M 828 276.48
+L 856.8 310.32
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-2-patch_6">
+    <path d="M 204.48 139.68
+L 256.32 139.68
+L 256.32 105.12
+L 204.48 105.12
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_7">
+    <path d="M 240.48 276.48
+L 292.32 276.48
+L 292.32 241.92
+L 240.48 241.92
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_8">
+    <path d="M 118.08 208.08
+L 169.92 208.08
+L 169.92 173.52
+L 118.08 173.52
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_9">
+    <path d="M 341.28 276.48
+L 393.12 276.48
+L 393.12 241.92
+L 341.28 241.92
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_10">
+    <path d="M 168.48 276.48
+L 220.32 276.48
+L 220.32 241.92
+L 168.48 241.92
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_11">
+    <path d="M 290.88 208.08
+L 342.72 208.08
+L 342.72 173.52
+L 290.88 173.52
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_12">
+    <path d="M 67.68 276.48
+L 119.52 276.48
+L 119.52 241.92
+L 67.68 241.92
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_13">
+    <path d="M 773.28 344.88
+L 825.12 344.88
+L 825.12 310.32
+L 773.28 310.32
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_14">
+    <path d="M 830.88 344.88
+L 882.72 344.88
+L 882.72 310.32
+L 830.88 310.32
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_15">
+    <path d="M 665.28 139.68
+L 717.12 139.68
+L 717.12 105.12
+L 665.28 105.12
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_16">
+    <path d="M 701.28 276.48
+L 753.12 276.48
+L 753.12 241.92
+L 701.28 241.92
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_17">
+    <path d="M 578.88 208.08
+L 630.72 208.08
+L 630.72 173.52
+L 578.88 173.52
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_18">
+    <path d="M 802.08 276.48
+L 853.92 276.48
+L 853.92 241.92
+L 802.08 241.92
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-patch_19">
+    <path d="M 751.68 208.08
+L 803.52 208.08
+L 803.52 173.52
+L 751.68 173.52
+z
+" clip-path="url(#round-2-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-2-text_1">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="125.192969" transform="rotate(-0 24.48 125.192969)">d0</text>
+   </g>
+   <g id="round-2-text_2">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="193.592969" transform="rotate(-0 24.48 193.592969)">d1</text>
+   </g>
+   <g id="round-2-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="261.992969" transform="rotate(-0 24.48 261.992969)">d2</text>
+   </g>
+   <g id="round-2-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="330.392969" transform="rotate(-0 24.48 330.392969)">d3</text>
+   </g>
+   <g id="round-2-text_5">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="79.408594" transform="rotate(-0 230.4 79.408594)">수준별 성장</text>
+   </g>
+   <g id="round-2-text_6">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="691.2" y="79.408594" transform="rotate(-0 691.2 79.408594)">리프 우선 성장</text>
+   </g>
+   <g id="round-2-text_7">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="79.797813" transform="rotate(-0 460.8 79.797813)">단계(round) 2</text>
+   </g>
+   <g id="round-2-text_8">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(438.042188 100.395156)">같은 초기값</text>
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(413.621094 111.974219)">트리(tree): root-&gt;L,R</text>
+   </g>
+   <g id="round-2-text_9">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="230.4" y="125.700781" transform="rotate(-0 230.4 125.700781)">기술 값 — root</text>
+   </g>
+   <g id="round-2-text_10">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="266.4" y="262.500781" transform="rotate(-0 266.4 262.500781)">RL</text>
+   </g>
+   <g id="round-2-text_11">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="144" y="194.100781" transform="rotate(-0 144 194.100781)">L</text>
+   </g>
+   <g id="round-2-text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="367.2" y="262.500781" transform="rotate(-0 367.2 262.500781)">RR</text>
+   </g>
+   <g id="round-2-text_13">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="194.4" y="262.500781" transform="rotate(-0 194.4 262.500781)">LR</text>
+   </g>
+   <g id="round-2-text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="316.8" y="194.100781" transform="rotate(-0 316.8 194.100781)">R</text>
+   </g>
+   <g id="round-2-text_15">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="93.6" y="262.500781" transform="rotate(-0 93.6 262.500781)">LL</text>
+   </g>
+   <g id="round-2-text_16">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="799.2" y="330.900781" transform="rotate(-0 799.2 330.900781)">기술 값 — RRL</text>
+   </g>
+   <g id="round-2-text_17">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="856.8" y="330.900781" transform="rotate(-0 856.8 330.900781)">기술 값 — RRR</text>
+   </g>
+   <g id="round-2-text_18">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="691.2" y="125.700781" transform="rotate(-0 691.2 125.700781)">기술 값 — root</text>
+   </g>
+   <g id="round-2-text_19">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="727.2" y="262.500781" transform="rotate(-0 727.2 262.500781)">RL</text>
+   </g>
+   <g id="round-2-text_20">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="604.8" y="194.100781" transform="rotate(-0 604.8 194.100781)">L</text>
+   </g>
+   <g id="round-2-text_21">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="828" y="262.500781" transform="rotate(-0 828 262.500781)">RR</text>
+   </g>
+   <g id="round-2-text_22">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="777.6" y="194.100781" transform="rotate(-0 777.6 194.100781)">R</text>
+   </g>
+   <g id="round-2-text_23">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="381.300781" transform="rotate(-0 230.4 381.300781)">확장 깊이 수준</text>
+   </g>
+   <g id="round-2-text_24">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="407.905625" transform="rotate(-0 230.4 407.905625)">(이득(gain) 아님 비교함)</text>
+   </g>
+   <g id="round-2-text_25">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="691.2" y="381.827891" transform="rotate(-0 691.2 381.827891)">선택 RR  이득(gain) 0.27</text>
+   </g>
+   <g id="round-2-text_26">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="691.2" y="407.894453" transform="rotate(-0 691.2 407.894453)">(최대-이득(gain) leaf 첫 번째)</text>
+   </g>
+   <g id="round-2-text_27">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="691.2" y="447.111562" transform="rotate(-0 691.2 447.111562)">선택:  1) R 0.61   2) RR 0.27</text>
+   </g>
+   <g id="round-2-text_28">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="46.961328" transform="rotate(-0 460.8 46.961328)">대칭 성장 대 이득(gain) 우선 성장</text>
+   </g>
+   <g id="round-2-text_29">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.649375" transform="rotate(-0 460.8 496.649375)">상태를 바꾸며 대칭 성장 대 이득(gain) 우선 성장의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="round-2-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="round-3"><svg role="img" aria-label="대칭 성장 대 이득(gain) 우선 성장 — 단계(round)-3" aria-describedby="ml-09-03-growth-schedules-round-3-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="round-3-figure_1">
+  <g id="round-3-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="round-3-axes_1">
+   <g id="round-3-patch_2">
+    <path d="M 36 154.08
+L 432 154.08
+L 432 90.72
+L 36 90.72
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_3">
+    <path d="M 36 222.48
+L 432 222.48
+L 432 159.12
+L 36 159.12
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_4">
+    <path d="M 36 290.88
+L 432 290.88
+L 432 227.52
+L 36 227.52
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_5">
+    <path d="M 36 359.28
+L 432 359.28
+L 432 295.92
+L 36 295.92
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-cream); opacity: 0.55; stroke: var(--viz-cream); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-line2d_1">
+    <path d="M 460.8 417.6
+L 460.8 86.4
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="round-3-line2d_2">
+    <path d="M 230.4 139.68
+L 144 173.52
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_3">
+    <path d="M 230.4 139.68
+L 316.8 173.52
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_4">
+    <path d="M 144 208.08
+L 93.6 241.92
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_5">
+    <path d="M 144 208.08
+L 194.4 241.92
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_6">
+    <path d="M 316.8 208.08
+L 266.4 241.92
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_7">
+    <path d="M 316.8 208.08
+L 367.2 241.92
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_8">
+    <path d="M 93.6 276.48
+L 64.8 310.32
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_9">
+    <path d="M 93.6 276.48
+L 122.4 310.32
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_10">
+    <path d="M 691.2 139.68
+L 604.8 173.52
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_11">
+    <path d="M 691.2 139.68
+L 777.6 173.52
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_12">
+    <path d="M 777.6 208.08
+L 727.2 241.92
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_13">
+    <path d="M 777.6 208.08
+L 828 241.92
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_14">
+    <path d="M 828 276.48
+L 799.2 310.32
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_15">
+    <path d="M 828 276.48
+L 856.8 310.32
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_16">
+    <path d="M 604.8 208.08
+L 554.4 241.92
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-line2d_17">
+    <path d="M 604.8 208.08
+L 655.2 241.92
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.7; stroke-linecap: square"/>
+   </g>
+   <g id="round-3-patch_6">
+    <path d="M 38.88 344.88
+L 90.72 344.88
+L 90.72 310.32
+L 38.88 310.32
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_7">
+    <path d="M 204.48 139.68
+L 256.32 139.68
+L 256.32 105.12
+L 204.48 105.12
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_8">
+    <path d="M 240.48 276.48
+L 292.32 276.48
+L 292.32 241.92
+L 240.48 241.92
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_9">
+    <path d="M 118.08 208.08
+L 169.92 208.08
+L 169.92 173.52
+L 118.08 173.52
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_10">
+    <path d="M 341.28 276.48
+L 393.12 276.48
+L 393.12 241.92
+L 341.28 241.92
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_11">
+    <path d="M 168.48 276.48
+L 220.32 276.48
+L 220.32 241.92
+L 168.48 241.92
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_12">
+    <path d="M 96.48 344.88
+L 148.32 344.88
+L 148.32 310.32
+L 96.48 310.32
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_13">
+    <path d="M 290.88 208.08
+L 342.72 208.08
+L 342.72 173.52
+L 290.88 173.52
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_14">
+    <path d="M 67.68 276.48
+L 119.52 276.48
+L 119.52 241.92
+L 67.68 241.92
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_15">
+    <path d="M 773.28 344.88
+L 825.12 344.88
+L 825.12 310.32
+L 773.28 310.32
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_16">
+    <path d="M 830.88 344.88
+L 882.72 344.88
+L 882.72 310.32
+L 830.88 310.32
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_17">
+    <path d="M 665.28 139.68
+L 717.12 139.68
+L 717.12 105.12
+L 665.28 105.12
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_18">
+    <path d="M 701.28 276.48
+L 753.12 276.48
+L 753.12 241.92
+L 701.28 241.92
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_19">
+    <path d="M 578.88 208.08
+L 630.72 208.08
+L 630.72 173.52
+L 578.88 173.52
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_20">
+    <path d="M 802.08 276.48
+L 853.92 276.48
+L 853.92 241.92
+L 802.08 241.92
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_21">
+    <path d="M 629.28 276.48
+L 681.12 276.48
+L 681.12 241.92
+L 629.28 241.92
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_22">
+    <path d="M 751.68 208.08
+L 803.52 208.08
+L 803.52 173.52
+L 751.68 173.52
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-patch_23">
+    <path d="M 528.48 276.48
+L 580.32 276.48
+L 580.32 241.92
+L 528.48 241.92
+z
+" clip-path="url(#round-3-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="round-3-text_1">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="125.192969" transform="rotate(-0 24.48 125.192969)">d0</text>
+   </g>
+   <g id="round-3-text_2">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="193.592969" transform="rotate(-0 24.48 193.592969)">d1</text>
+   </g>
+   <g id="round-3-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="261.992969" transform="rotate(-0 24.48 261.992969)">d2</text>
+   </g>
+   <g id="round-3-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="24.48" y="330.392969" transform="rotate(-0 24.48 330.392969)">d3</text>
+   </g>
+   <g id="round-3-text_5">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="79.408594" transform="rotate(-0 230.4 79.408594)">수준별 성장</text>
+   </g>
+   <g id="round-3-text_6">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="691.2" y="79.408594" transform="rotate(-0 691.2 79.408594)">리프 우선 성장</text>
+   </g>
+   <g id="round-3-text_7">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="79.797813" transform="rotate(-0 460.8 79.797813)">단계(round) 3</text>
+   </g>
+   <g id="round-3-text_8">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(438.042188 100.395156)">같은 초기값</text>
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(413.621094 111.974219)">트리(tree): root-&gt;L,R</text>
+   </g>
+   <g id="round-3-text_9">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="64.8" y="330.900781" transform="rotate(-0 64.8 330.900781)">기술 값 — LLL</text>
+   </g>
+   <g id="round-3-text_10">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="230.4" y="125.700781" transform="rotate(-0 230.4 125.700781)">기술 값 — root</text>
+   </g>
+   <g id="round-3-text_11">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="266.4" y="262.500781" transform="rotate(-0 266.4 262.500781)">RL</text>
+   </g>
+   <g id="round-3-text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="144" y="194.100781" transform="rotate(-0 144 194.100781)">L</text>
+   </g>
+   <g id="round-3-text_13">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="367.2" y="262.500781" transform="rotate(-0 367.2 262.500781)">RR</text>
+   </g>
+   <g id="round-3-text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="194.4" y="262.500781" transform="rotate(-0 194.4 262.500781)">LR</text>
+   </g>
+   <g id="round-3-text_15">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="122.4" y="330.900781" transform="rotate(-0 122.4 330.900781)">기술 값 — LLR</text>
+   </g>
+   <g id="round-3-text_16">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="316.8" y="194.100781" transform="rotate(-0 316.8 194.100781)">R</text>
+   </g>
+   <g id="round-3-text_17">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="93.6" y="262.500781" transform="rotate(-0 93.6 262.500781)">LL</text>
+   </g>
+   <g id="round-3-text_18">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="799.2" y="330.900781" transform="rotate(-0 799.2 330.900781)">기술 값 — RRL</text>
+   </g>
+   <g id="round-3-text_19">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="856.8" y="330.900781" transform="rotate(-0 856.8 330.900781)">기술 값 — RRR</text>
+   </g>
+   <g id="round-3-text_20">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="691.2" y="125.700781" transform="rotate(-0 691.2 125.700781)">기술 값 — root</text>
+   </g>
+   <g id="round-3-text_21">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="727.2" y="262.500781" transform="rotate(-0 727.2 262.500781)">RL</text>
+   </g>
+   <g id="round-3-text_22">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="604.8" y="194.100781" transform="rotate(-0 604.8 194.100781)">L</text>
+   </g>
+   <g id="round-3-text_23">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="828" y="262.500781" transform="rotate(-0 828 262.500781)">RR</text>
+   </g>
+   <g id="round-3-text_24">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="655.2" y="262.500781" transform="rotate(-0 655.2 262.500781)">LR</text>
+   </g>
+   <g id="round-3-text_25">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="777.6" y="194.100781" transform="rotate(-0 777.6 194.100781)">R</text>
+   </g>
+   <g id="round-3-text_26">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="554.4" y="262.500781" transform="rotate(-0 554.4 262.500781)">LL</text>
+   </g>
+   <g id="round-3-text_27">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="381.300781" transform="rotate(-0 230.4 381.300781)">확장 깊이 수준</text>
+   </g>
+   <g id="round-3-text_28">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="230.4" y="407.905625" transform="rotate(-0 230.4 407.905625)">(이득(gain) 아님 비교함)</text>
+   </g>
+   <g id="round-3-text_29">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="691.2" y="381.827891" transform="rotate(-0 691.2 381.827891)">선택 L  이득(gain) 0.22</text>
+   </g>
+   <g id="round-3-text_30">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="691.2" y="407.894453" transform="rotate(-0 691.2 407.894453)">(최대-이득(gain) leaf 첫 번째)</text>
+   </g>
+   <g id="round-3-text_31">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="691.2" y="447.111562" transform="rotate(-0 691.2 447.111562)">선택:  1) R 0.61   2) RR 0.27   3) L 0.22</text>
+   </g>
+   <g id="round-3-text_32">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="46.961328" transform="rotate(-0 460.8 46.961328)">대칭 성장 대 이득(gain) 우선 성장</text>
+   </g>
+   <g id="round-3-text_33">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.649375" transform="rotate(-0 460.8 496.649375)">상태를 바꾸며 대칭 성장 대 이득(gain) 우선 성장의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="round-3-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description on" id="ml-09-03-growth-schedules-round-1-description" data-s="round-1"><p class="desktop-story">원인: 첫 분할에서 수준별 성장와 리프 우선 성장가 같은 루트를 나누기 때문입니다. 화면: 두 성장 방식의 첫 구조가 나란히 표시됩니다. 판단: 출발점은 같아도 다음 선택 규칙이 다름을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>1단계</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>첫 분할에서 수준별 성장와 리프 우선 성장가 같은 루트를 나누기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>두 성장 방식의 첫 구조가 나란히 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">수준별 성장</span><span class="evidence-item">단계(round) 1</span><span class="evidence-item">리프 우선 성장</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">확장 깊이 수준</span><span class="evidence-item">선택 R 이득(gain) 0.61</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">선택: 1) R 0.61</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>출발점은 같아도 다음 선택 규칙이 다름을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-03-growth-schedules-round-2-description" data-s="round-2" hidden><p class="desktop-story">원인: 수준별 성장는 같은 깊이를 채우고 리프 우선 성장는 최대 이득(gain) leaf를 선택하기 때문입니다. 화면: 한쪽은 대칭이고 다른 쪽은 한 가지가 더 깊게 표시됩니다. 판단: 성장 정책이 같은 분할 수에서도 모양을 바꾼다는 점을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>2단계</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>수준별 성장는 같은 깊이를 채우고 리프 우선 성장는 최대 이득(gain) leaf를 선택하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>한쪽은 대칭이고 다른 쪽은 한 가지가 더 깊게 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">수준별 성장</span><span class="evidence-item">단계(round) 2</span><span class="evidence-item">리프 우선 성장</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">확장 깊이 수준</span><span class="evidence-item">선택 RR 이득(gain) 0.27</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">선택: 1) R 0.61 2) RR 0.27</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>성장 정책이 같은 분할 수에서도 모양을 바꾼다는 점을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-03-growth-schedules-round-3-description" data-s="round-3" hidden><p class="desktop-story">원인: 세 번째 분할에서도 각 정책의 우선순위가 유지되기 때문입니다. 화면: 같은 세 분할 예산으로 서로 다른 깊이 구조가 표시됩니다. 판단: 리프 우선 성장의 깊은 가지가 과적합·지연 심의 대상임을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>3단계</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>세 번째 분할에서도 각 정책의 우선순위가 유지되기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>같은 세 분할 예산으로 서로 다른 깊이 구조가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">수준별 성장</span><span class="evidence-item">단계(round) 3</span><span class="evidence-item">리프 우선 성장</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">확장 깊이 수준</span><span class="evidence-item">선택 L 이득(gain) 0.22</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">선택: 1) R 0.61 2) RR 0.27 3) L 0.22</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>리프 우선 성장의 깊은 가지가 과적합·지연 심의 대상임을 확인할 수 있습니다.</p></div></div></div></div></div>
+
+<script type="application/json" id="viz-language-en">{"title_en": "대칭 성장 대 gain 우선 성장", "section_en": "lightgbm-leaf-wise", "states": [{"id": "round-1", "label_en": "round 1", "alt_en": "Round 1: level-wise fills by depth while leaf-wise splits the single highest-gain leaf."}, {"id": "round-2", "label_en": "round 2", "alt_en": "Round 2: leaf-wise keeps chasing the max-gain leaf, making one branch deeper."}, {"id": "round-3", "label_en": "round 3", "alt_en": "Round 3: the two schedules diverge in shape from the same three splits."}], "learner_strings_en": ["(gain not compared)", "(max-gain leaf first)", "L", "LEAF-WISE", "LEVEL-WISE", "LL", "LLL", "LLR", "LR", "R", "RL", "RR", "RRL", "RRR", "d0", "d1", "d2", "d3", "expand depth level", "pick L  gain 0.22", "pick R  gain 0.61", "pick RR  gain 0.27", "picks:  1) R 0.61", "picks:  1) R 0.61   2) RR 0.27", "picks:  1) R 0.61   2) RR 0.27   3) L 0.22", "root", "round 1", "round 2", "round 3", "round-1", "round-2", "round-3", "same initial\ntree: root->L,R", "대칭 성장 대 gain 우선 성장", "원인: level-wise는 같은 깊이를 채우고 leaf-wise는 최대 gain leaf를 선택하기 때문입니다. 화면: 한쪽은 대칭이고 다른 쪽은 한 가지가 더 깊게 표시됩니다. 판단: 성장 정책이 같은 분할 수에서도 모양을 바꾼다는 점을 확인할 수 있습니다.", "원인: 세 번째 분할에서도 각 정책의 우선순위가 유지되기 때문입니다. 화면: 같은 세 분할 예산으로 서로 다른 깊이 구조가 표시됩니다. 판단: leaf-wise의 깊은 가지가 과적합·지연 심의 대상임을 확인할 수 있습니다.", "원인: 첫 분할에서 level-wise와 leaf-wise가 같은 루트를 나누기 때문입니다. 화면: 두 성장 방식의 첫 구조가 나란히 표시됩니다. 판단: 출발점은 같아도 다음 선택 규칙이 다름을 확인할 수 있습니다."], "legacy_source": "src/ml-09-03-growth-schedules.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

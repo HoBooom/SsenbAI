@@ -22,9 +22,9 @@ def reg(viz_id, title, section, states):
 # ===================================================== 13.4 umap-neighborhoods
 def um_v1():
     vid = "umap-neighborhoods-v1"
-    stages = [("kNN search", True), ("fuzzy graph", None), ("low-dim optimize", False)]
+    stages = [("kNN 탐색", True), ("fuzzy graph", None), ("저차원 최적화", False)]
     for state, scope in [("run-knn", 1), ("full-contract", 3)]:
-        fig, ax = blank_ax("UMAP contract (3 stages) vs this notebook's scope")
+        fig, ax = blank_ax("UMAP 3단계 계약과 이 실습의 실행 범위")
         x = 1.2
         for i, (nm, _) in enumerate(stages):
             run = i < scope and i == 0  # only kNN + weights simulated
@@ -33,12 +33,12 @@ def um_v1():
             edge = PRIMARY if simulated else FAINT
             tcol = PRIMARY if simulated else MUTED
             ls = "-" if simulated else (0, (4, 3))
-            box(ax, x, 3.0, 2.9, 1.4, nm + ("\n[simulated]" if simulated else "\n[UMAP only - locked]"),
+            box(ax, x, 3.0, 2.9, 1.4, nm + ("\n[실행]" if simulated else "\n[UMAP 전용·미실행]"),
                 face=face, edge=edge, tcol=tcol, fs=14)
             if i < 2:
                 arrow(ax, x + 2.9, 3.7, x + 3.35, 3.7, color=MUTED, lw=2.4)
             x += 4.0
-        ax.text(6.4, 1.4, "this notebook: kNN + decreasing weights only  |  no UMAP coords/perf claimed",
+        ax.text(6.4, 1.4, "이 실습: kNN + 감소 가중치만 실행 | UMAP 좌표·성능은 주장하지 않음",
                 ha="center", fontsize=14, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "UMAP 계약 세 단계", "umap-neighborhoods", [
@@ -49,16 +49,16 @@ def um_v2():
     vid = "umap-neighborhoods-v2"
     dense = np.array([[3, 3.4], [3.4, 3.6], [3.2, 3.0], [3.6, 3.2]])
     sparse = np.array([[8.5, 3.0], [9.6, 4.2], [10.2, 2.4]])
-    for state, (grp, name) in [("dense", (dense, "dense group")), ("sparse", (sparse, "sparse group"))]:
-        fig, ax = blank_ax("Local distance scale adapts to density")
+    for state, (grp, name) in [("dense", (dense, "조밀한 무리")), ("sparse", (sparse, "성긴 무리"))]:
+        fig, ax = blank_ax("국소 거리 척도는 밀도에 맞춰 달라집니다")
         for p in dense: ax.add_patch(Circle(p, 0.12, facecolor=PRIMARY, edgecolor=INK, lw=1))
         for p in sparse: ax.add_patch(Circle(p, 0.12, facecolor=ORANGE, edgecolor=INK, lw=1))
-        ax.text(3.3, 4.3, "dense", color=PRIMARY, fontsize=14, fontweight="bold")
-        ax.text(9.4, 5.0, "sparse", color=ORANGE, fontsize=14, fontweight="bold")
+        ax.text(3.3, 4.3, "조밀함", color=PRIMARY, fontsize=14, fontweight="bold")
+        ax.text(9.4, 5.0, "성김", color=ORANGE, fontsize=14, fontweight="bold")
         q = grp[0]
         nd = np.sort(np.linalg.norm(grp - q, axis=1))[1]
-        ax.add_patch(Circle(q, nd, fill=False, edgecolor=(PRIMARY if name.startswith("dense") else ORANGE), lw=2.4, ls="--"))
-        ax.text(6.4, 0.7, f"{name}: local radius to nearest neighbor = {nd:.2f}",
+        ax.add_patch(Circle(q, nd, fill=False, edgecolor=(PRIMARY if name.startswith("조밀") else ORANGE), lw=2.4, ls="--"))
+        ax.text(6.4, 0.7, f"{name}: 최근접 이웃까지의 국소 반경 = {nd:.2f}",
                 ha="center", fontsize=16, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "서로 다른 밀도의 국소 자", "umap-neighborhoods", [
@@ -69,7 +69,7 @@ def um_v3():
     vid = "umap-neighborhoods-v3"
     P = np.array([[0, 0], [1, 0], [0, 2], [3, 0], [3, 3]], float)
     for state, k in [("k2", 2), ("k3", 3), ("k4", 4)]:
-        fig, ax = blank_ax(f"n_neighbors = {k}: kNN graph edges from point 0")
+        fig, ax = blank_ax(f"n_neighbors = {k}: 점 0에서 뻗는 kNN 연결")
         for i, p in enumerate(P):
             ax.add_patch(Circle((2 + p[0] * 2, 1.5 + p[1] * 1.4), 0.2, facecolor=PRIMARY_FILL, edgecolor=PRIMARY, lw=1.6))
             ax.text(2 + p[0] * 2, 1.5 + p[1] * 1.4, str(i), ha="center", va="center", fontsize=14, color=PRIMARY, fontweight="bold")
@@ -80,7 +80,7 @@ def um_v3():
                          arrowstyle="-", color=ORANGE, lw=2.6, zorder=1))
             mid = (np.array([2, 1.5]) + np.array([2 + P[j, 0] * 2, 1.5 + P[j, 1] * 1.4])) / 2
             ax.text(mid[0], mid[1] + 0.2, f"#{n+1}", fontsize=12, color=ORANGE, fontweight="bold")
-        ax.text(6.4, 0.6, f"reach radius = {d[order[-1]]:.2f}  (larger k adds farther edges)",
+        ax.text(6.4, 0.6, f"도달 반경 = {d[order[-1]]:.2f}  (k가 커지면 더 먼 연결이 추가됨)",
                 ha="center", fontsize=15, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "n_neighbors 그래프 변화", "umap-neighborhoods", [
@@ -93,10 +93,10 @@ def um_v4():
     q = np.array([2.0, 0.0])
     vecs = {"A": np.array([2.2, 0.3]), "B": np.array([0.6, 0.6]), "C": np.array([4.0, 0.1])}
     for state, metric in [("euclidean", "euclidean"), ("cosine", "cosine")]:
-        fig, ax = blank_ax(f"metric = {metric}: nearest neighbor of query changes")
+        fig, ax = blank_ax(f"metric = {metric}: query의 최근접 이웃이 달라집니다")
         origin = np.array([2.0, 1.2])
         ax.add_patch(FancyArrowPatch(origin, origin + q, arrowstyle="-|>", mutation_scale=18, color=INK, lw=3))
-        ax.text(origin[0] + q[0] + 0.1, origin[1] + q[1] - 0.2, "query", fontsize=13, color=INK, fontweight="bold")
+        ax.text(origin[0] + q[0] + 0.1, origin[1] + q[1] - 0.2, "질의(query)", fontsize=13, color=INK, fontweight="bold")
         rows = []
         for k, v in vecs.items():
             ax.add_patch(FancyArrowPatch(origin, origin + v, arrowstyle="-|>", mutation_scale=16, color=PRIMARY, lw=2.2))
@@ -107,9 +107,9 @@ def um_v4():
         best = min(rows, key=lambda r: r[1] if metric == "euclidean" else r[2])[0]
         for i, (k, eu, cos) in enumerate(rows):
             hot = k == best
-            ax.text(8.0, 5.0 - i * 0.7, f"{k}:  euclid={eu:.2f}   cos_dist={cos:.2f}",
-                    fontsize=14, color=(RED if hot else MUTED), fontweight="bold", family="monospace")
-        ax.text(6.4, 0.6, f"nearest by {metric} = {best}", ha="center", fontsize=17, color=RED, fontweight="bold")
+            ax.text(8.0, 5.0 - i * 0.7, f"{k}:  유클리드={eu:.2f}   cosine 거리={cos:.2f}",
+                    fontsize=14, color=(RED if hot else MUTED), fontweight="bold")
+        ax.text(6.4, 0.6, f"{metric} 기준 최근접 = {best}", ha="center", fontsize=17, color=RED, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "Euclidean과 cosine 이웃 교체", "umap-neighborhoods", [
         ("euclidean", "euclidean", "Euclidean 기준 최근접"),
@@ -124,21 +124,21 @@ def um_v5():
     lat = np.array([[1.0, 1.6, 2.9], [1.0, 1.6, 2.9]])
     for state, focus in [("trust", "trust"), ("overlap", "overlap")]:
         M = trust if focus == "trust" else overlap
-        fig, ax = blank_ax(f"UMAP validation matrix — highlight: {focus}")
+        fig, ax = blank_ax(f"UMAP 검증 행렬 — 강조 지표: {focus}")
         best = np.unravel_index(np.argmax(M), M.shape)
         for r, s in enumerate(seeds):
             for c, k in enumerate(nn):
                 X, Y = 3.0 + c * 2.6, 4.4 - r * 1.7
                 hot = (r, c) == best
                 box(ax, X, Y, 2.3, 1.4,
-                    f"trust {trust[r,c]:.2f}\novlp {overlap[r,c]:.2f}\nlat {lat[r,c]:.1f}",
+                    f"trust {trust[r,c]:.2f}\n겹침 {overlap[r,c]:.2f}\n지연 {lat[r,c]:.1f}",
                     face=CANVAS, edge=(PRIMARY if hot else FAINT), tcol=INK,
                     lw=(3.2 if hot else 1.6), fs=12)
         for c, k in enumerate(nn):
             ax.text(3.0 + c * 2.6 + 1.15, 6.0, f"n_neighbors={k}", ha="center", fontsize=12, color=MUTED, fontweight="bold")
         for r, s in enumerate(seeds):
             ax.text(2.7, 4.4 - r * 1.7 + 0.7, f"seed {s}", ha="right", va="center", fontsize=12, color=MUTED, fontweight="bold")
-        ax.text(6.4, 0.6, f"best {focus} cell = seed {seeds[best[0]]}, n_neighbors {nn[best[1]]}",
+        ax.text(6.4, 0.6, f"최고 {focus} 조합 = seed {seeds[best[0]]}, n_neighbors {nn[best[1]]}",
                 ha="center", fontsize=15, color=PRIMARY, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "UMAP 검증 matrix", "umap-neighborhoods", [
@@ -157,7 +157,7 @@ def vt_v1():
         for cls, mk in [(0, "o"), (1, "^")]:
             m = lab == cls
             axL.scatter(Z[m, 0], Z[m, 1], marker=mk, s=45, facecolor=PRIMARY_FILL, edgecolor=PRIMARY)
-        axL.set_title(f"2D projection (label sep = {strength})", fontsize=14, fontweight="bold"); axL.set_xticks([]); axL.set_yticks([])
+        axL.set_title(f"2D 투영(label 간격 = {strength})", fontsize=14, fontweight="bold"); axL.set_xticks([]); axL.set_yticks([])
         # right: original-space kNN mixed with label
         Xo = rng.normal(size=(40, 2))
         from sklearn.neighbors import NearestNeighbors
@@ -167,12 +167,12 @@ def vt_v1():
                 axR.plot([Xo[i, 0], Xo[j, 0]], [Xo[i, 1], Xo[j, 1]], color=FAINT, lw=0.7, zorder=1)
         axR.scatter(Xo[:20, 0], Xo[:20, 1], marker="o", s=45, facecolor=ORANGE_FILL, edgecolor=ORANGE, zorder=3)
         axR.scatter(Xo[20:, 0], Xo[20:, 1], marker="^", s=45, facecolor=PRIMARY_FILL, edgecolor=PRIMARY, zorder=3)
-        axR.set_title("original-space kNN (labels mixed)", fontsize=14, fontweight="bold"); axR.set_xticks([]); axR.set_yticks([])
+        axR.set_title("원공간 kNN(label 혼재)", fontsize=14, fontweight="bold"); axR.set_xticks([]); axR.set_yticks([])
         from sklearn.metrics import silhouette_score
         from sklearn.manifold import trustworthiness
         sil = silhouette_score(Z, lab) if strength > 0 else silhouette_score(Z, lab)
         tw = trustworthiness(rng.normal(size=(100, 8)), Z, n_neighbors=5)
-        fig.text(0.5, 0.93, f"2D silhouette = {sil:.3f}   |   original-space trust = {tw:.3f}",
+        fig.text(0.5, 0.93, f"2D silhouette = {sil:.3f}   |   원공간 trust = {tw:.3f}",
                  ha="center", fontsize=16, color=INK, fontweight="bold")
         (Path(__file__).resolve().parent.parent / "frames" / vid).mkdir(parents=True, exist_ok=True)
         fig.savefig(Path(__file__).resolve().parent.parent / "frames" / vid / f"{state}.webp", dpi=100, facecolor=CANVAS)
@@ -184,23 +184,23 @@ def vt_v1():
 def vt_v2():
     vid = "visual-cluster-traps-v2"
     cards = {
-        "silhouette": ("cohesion/separation in the MEASURED space", "does NOT answer original-space quality or label validity"),
-        "trustworthiness": ("false neighbors newly created in 2D", "does NOT answer missed neighbors or global distortion"),
-        "overlap": ("repeated neighbor identity across seeds", "does NOT answer absolute coordinates or global scale"),
+        "silhouette": ("측정한 공간 안의 응집·분리", "원공간 품질이나 label 타당성은 답하지 않음"),
+        "trustworthiness": ("2D에서 새로 생긴 거짓 이웃", "누락 이웃이나 전역 왜곡은 답하지 않음"),
+        "overlap": ("seed 사이에서 반복되는 이웃 ID", "절대 좌표나 전역 스케일은 답하지 않음"),
     }
     for state, key in [("silhouette", "silhouette"), ("trustworthiness", "trustworthiness"), ("overlap", "overlap")]:
-        fig, ax = blank_ax("Three metrics answer different questions")
+        fig, ax = blank_ax("세 지표는 서로 다른 질문에 답합니다")
         for i, (k, (ans, notans)) in enumerate(cards.items()):
             X = 0.7 + i * 4.1
             hot = k == key
             box(ax, X, 2.2, 3.7, 2.6, "", face=(PRIMARY_FILL if hot else CANVAS),
                 edge=(PRIMARY if hot else FAINT), lw=(3 if hot else 1.6))
             ax.text(X + 1.85, 4.5, k, ha="center", fontsize=15, color=(PRIMARY if hot else INK), fontweight="bold")
-            ax.text(X + 0.15, 3.9, "answers:", fontsize=11, color=GREEN, fontweight="bold")
+            ax.text(X + 0.15, 3.9, "답하는 것:", fontsize=11, color=GREEN, fontweight="bold")
             ax.text(X + 0.15, 3.5, ans, fontsize=9.5, color=INK, wrap=True, va="top")
-            ax.text(X + 0.15, 2.95, "does not:", fontsize=11, color=RED, fontweight="bold")
+            ax.text(X + 0.15, 2.95, "답하지 않는 것:", fontsize=11, color=RED, fontweight="bold")
             ax.text(X + 0.15, 2.6, notans, fontsize=9.5, color=MUTED, wrap=True, va="top")
-        ax.text(6.4, 1.3, "all three numbers can coexist on the same layout", ha="center",
+        ax.text(6.4, 1.3, "같은 배치에서도 세 수치는 동시에 성립할 수 있습니다", ha="center",
                 fontsize=15, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "세 지표의 질문 카드", "visual-cluster-traps", [
@@ -224,13 +224,13 @@ def vt_v3():
         for cls in range(3):
             m = base == cls
             axL.scatter(Z[m, 0], Z[m, 1], s=90, facecolor=PRIMARY_FILL, edgecolor=PRIMARY)
-        axL.set_title(f"t-SNE map (seed {'1' if rot==0 else '2'}, rot {rot} deg)", fontsize=13, fontweight="bold")
+        axL.set_title(f"t-SNE 지도(seed {'1' if rot==0 else '2'}, 회전 {rot}도)", fontsize=13, fontweight="bold")
         axL.set_xticks([]); axL.set_yticks([])
         ov = np.full(24, 0.925) + rng.normal(0, 0.02, 24)
         axR.bar(range(24), np.clip(ov, 0, 1), color=ORANGE_FILL, edgecolor=ORANGE)
         axR.axhline(0.925, color=INK, ls="--", lw=1.6); axR.set_ylim(0, 1)
-        axR.set_title("per-sample 10-NN overlap", fontsize=12, fontweight="bold"); axR.set_xlabel("sample id")
-        fig.text(0.5, 0.14, "mean overlap = 0.925   |   trust seed1 0.995, seed2 0.994", ha="center",
+        axR.set_title("표본별 10-NN 겹침", fontsize=12, fontweight="bold"); axR.set_xlabel("표본 ID")
+        fig.text(0.5, 0.14, "평균 겹침 = 0.925   |   trust seed1 0.995, seed2 0.994", ha="center",
                  fontsize=15, color=INK, fontweight="bold")
         (Path(__file__).resolve().parent.parent / "frames" / vid).mkdir(parents=True, exist_ok=True)
         fig.savefig(Path(__file__).resolve().parent.parent / "frames" / vid / f"{state}.webp", dpi=100, facecolor=CANVAS)
@@ -241,10 +241,10 @@ def vt_v3():
 
 def vt_v4():
     vid = "visual-cluster-traps-v4"
-    tabs = [("8x8 count", "count map"), ("label", "label = 8"), ("nearest samples", "ids: 12,41,7"), ("provenance", "src: digits/idx033")]
+    tabs = [("8×8 count", "count 지도"), ("label", "label = 8"), ("최근접 표본", "ID: 12,41,7"), ("출처", "src: digits/idx033")]
     for state, active in [("count", 0), ("label", 1), ("neighbors", 2), ("provenance", 3)]:
-        fig, ax = blank_ax("Suspect-sample investigation (projection -> raw data)")
-        box(ax, 1.0, 5.4, 2.4, 0.9, "point id = 33", face=ORANGE_FILL, edge=ORANGE, tcol=ORANGE, fs=15)
+        fig, ax = blank_ax("의심 표본 조사(투영 → 원자료)")
+        box(ax, 1.0, 5.4, 2.4, 0.9, "점 ID = 33", face=ORANGE_FILL, edge=ORANGE, tcol=ORANGE, fs=15)
         arrow(ax, 2.2, 5.4, 2.2, 5.0, color=MUTED)
         for i, (nm, val) in enumerate(tabs):
             Y = 4.4 - i * 1.0
@@ -253,7 +253,7 @@ def vt_v4():
                 tcol=(PRIMARY if hot else MUTED), fs=13)
             if hot:
                 box(ax, 6.6, Y, 4.2, 0.8, val, face=CANVAS, edge=INK, tcol=INK, fs=13)
-        ax.text(6.4, 0.6, "visual anomaly = investigation candidate only (not a conclusion)",
+        ax.text(6.4, 0.6, "시각적 이상 = 조사 후보일 뿐 결론은 아닙니다",
                 ha="center", fontsize=14, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "의심 표본 조사 카드", "visual-cluster-traps", [
@@ -264,19 +264,19 @@ def vt_v4():
 
 def vt_v5():
     vid = "visual-cluster-traps-v5"
-    tree = [("run_9f2a1c/", 0, "data hash"), ("pipeline.json", 1, ""), ("layouts/", 1, ""),
-            ("seed1_perp20.npy", 2, ""), ("seed2_perp20.npy", 2, ""), ("failed_seed3.npy", 2, "kept failure"),
-            ("metrics.csv", 1, "trust/overlap"), ("sample_review.md", 1, ""), ("sign_off.txt", 1, "human")]
+    tree = [("run_9f2a1c/", 0, "데이터 hash"), ("pipeline.json", 1, ""), ("layouts/", 1, ""),
+            ("seed1_perp20.npy", 2, ""), ("seed2_perp20.npy", 2, ""), ("failed_seed3.npy", 2, "실패도 보존"),
+            ("metrics.csv", 1, "trust/겹침"), ("sample_review.md", 1, ""), ("sign_off.txt", 1, "사람 검토")]
     for state, hi in [("tree", None), ("selected", 3), ("review", 8)]:
-        fig, ax = blank_ax("Distortion-check evidence bundle (not just a PNG)")
+        fig, ax = blank_ax("왜곡 검증 evidence bundle(PNG 한 장이 아님)")
         for i, (nm, depth, note) in enumerate(tree):
             Y = 5.6 - i * 0.56
             hot = hi == i
-            ax.text(1.4 + depth * 0.7, Y, ("|- " + nm), fontsize=14, family="monospace",
+            ax.text(1.4 + depth * 0.7, Y, ("|- " + nm), fontsize=14,
                     color=(PRIMARY if hot else INK), fontweight="bold" if hot else "normal")
             if note:
-                ax.text(8.2, Y, note, fontsize=12, color=MUTED, family="monospace")
-        ax.text(6.4, 0.4, "full decision path preserved under one data hash", ha="center",
+                ax.text(8.2, Y, note, fontsize=12, color=MUTED)
+        ax.text(6.4, 0.4, "하나의 데이터 hash 아래에 전체 판단 경로를 보존합니다", ha="center",
                 fontsize=14, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "왜곡 검증 evidence bundle", "visual-cluster-traps", [
@@ -287,9 +287,9 @@ def vt_v5():
 # ===================================================== 13.6 embedding-projection-search
 def es_v1():
     vid = "embedding-projection-search-v1"
-    nodes = ["raw input", "feature\nextractor", "scaler", "PCA", "ANN index", "candidate"]
+    nodes = ["원시 입력", "특성\n추출기", "스케일러", "PCA", "ANN index", "후보"]
     for state, ver in [("old", "v1"), ("new", "v2")]:
-        fig, ax = blank_ax("query-to-index path: query and corpus share one artifact")
+        fig, ax = blank_ax("query-to-index 경로: query와 corpus가 한 artifact를 공유")
         x = 0.5
         for i, n in enumerate(nodes):
             box(ax, x, 4.0, 1.75, 1.2, n + f"\n[{ver}]", face=PRIMARY_FILL, edge=PRIMARY, tcol=PRIMARY, fs=11)
@@ -304,8 +304,8 @@ def es_v1():
                 ax.add_patch(FancyArrowPatch((x + 1.75, 2.2), (x + 2.0, 2.2), arrowstyle="-|>",
                              mutation_scale=16, color=ORANGE, lw=2.0, linestyle=(0, (4, 2))))
             x += 2.0
-        ax.text(2.0, 5.55, "query path", color=PRIMARY, fontsize=13, fontweight="bold")
-        ax.text(2.0, 0.9, "corpus path (same versions)", color=ORANGE, fontsize=13, fontweight="bold")
+        ax.text(2.0, 5.55, "query 경로", color=PRIMARY, fontsize=13, fontweight="bold")
+        ax.text(2.0, 0.9, "corpus 경로(같은 버전)", color=ORANGE, fontsize=13, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "query-to-index 경로", "embedding-projection-search", [
         ("old", "artifact v1", "old artifact 경로 — query와 corpus가 같은 버전 통과"),
@@ -316,9 +316,9 @@ def es_v2():
     orig = [7, 12, 33, 41, 5]
     ranks = {"dim10": [7, 12, 88, 41, 90], "dim30": [7, 12, 33, 41, 5]}
     for state in ["dim10", "dim30"]:
-        fig, ax = blank_ax(f"original-space vs PCA-{state[3:]} top-5 for query")
-        ax.text(2.0, 5.0, "original top-5", fontsize=15, color=PRIMARY, fontweight="bold")
-        ax.text(2.0, 3.0, f"PCA {state[3:]}d top-5", fontsize=15, color=ORANGE, fontweight="bold")
+        fig, ax = blank_ax(f"query의 원공간·PCA-{state[3:]} top-5 비교")
+        ax.text(2.0, 5.0, "원공간 top-5", fontsize=15, color=PRIMARY, fontweight="bold")
+        ax.text(2.0, 3.0, f"PCA {state[3:]}차원 top-5", fontsize=15, color=ORANGE, fontweight="bold")
         pr = ranks[state]
         for i, (o, p) in enumerate(zip(orig, pr)):
             box(ax, 4.3 + i * 1.5, 4.4, 1.2, 0.9, f"#{i+1}\n{o}", face=PRIMARY_FILL, edge=PRIMARY, tcol=PRIMARY, fs=13)
@@ -327,7 +327,7 @@ def es_v2():
             box(ax, 4.3 + i * 1.5, 2.4, 1.2, 0.9, f"#{i+1}\n{p} {sym}", face=(GREEN_FILL if p == o else ORANGE_FILL),
                 edge=col, tcol=col, fs=13)
         common = sum(1 for o, p in zip(orig, pr) if o == p)
-        ax.text(6.4, 1.1, f"common candidates = {common}/5  ( = same,  ± swapped )",
+        ax.text(6.4, 1.1, f"공통 후보 = {common}/5  (= 같은 순위, ± 교체)",
                 ha="center", fontsize=15, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "원공간·PCA 이웃 순위", "embedding-projection-search", [
@@ -340,14 +340,14 @@ def es_v3():
                "dim30": dict(recall=0.97, mrr=0.93, agree=0.96, p95=9.4, bytes=360)}
     for state in ["dim10", "dim30"]:
         m = metrics[state]
-        fig, ax = blank_ax(f"retrieval evaluation board — PCA {state[3:]}d")
+        fig, ax = blank_ax(f"검색 평가 보드 — PCA {state[3:]}차원")
         cards = [("recall@5", f"{m['recall']:.2f}", GREEN), ("MRR", f"{m['mrr']:.2f}", GREEN),
-                 ("label agree", f"{m['agree']:.2f}", GREEN), ("p95 latency", f"{m['p95']:.1f} ms", ORANGE),
-                 ("index bytes", f"{m['bytes']} KB", ORANGE)]
+                 ("label 일치", f"{m['agree']:.2f}", GREEN), ("p95 지연", f"{m['p95']:.1f} ms", ORANGE),
+                 ("index 용량", f"{m['bytes']} KB", ORANGE)]
         for i, (nm, val, col) in enumerate(cards):
             X = 0.7 + i * 2.42
             box(ax, X, 3.2, 2.1, 1.7, f"{nm}\n\n{val}", face=CANVAS, edge=col, tcol=col, fs=15)
-        ax.text(6.4, 1.6, "higher quality (dim30) costs more latency and bytes",
+        ax.text(6.4, 1.6, "30차원의 높은 품질은 더 큰 지연·용량 비용을 냅니다",
                 ha="center", fontsize=15, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "retrieval 평가 보드", "embedding-projection-search", [
@@ -356,21 +356,21 @@ def es_v3():
 
 def es_v4():
     vid = "embedding-projection-search-v4"
-    rows = [("source hash", "c81a.."), ("feature version", "fx_v3"), ("index version", "idx_v2"), ("access", None)]
+    rows = [("원본 hash", "c81a.."), ("특성 버전", "fx_v3"), ("index 버전", "idx_v2"), ("접근 권한", None)]
     for state, allow in [("allow", True), ("deny", False)]:
-        fig, ax = blank_ax("search result provenance card")
-        box(ax, 4.4, 5.4, 4.0, 0.9, "candidate id = 4821", face=PRIMARY_FILL, edge=PRIMARY, tcol=PRIMARY, fs=15)
+        fig, ax = blank_ax("검색 결과 provenance 카드")
+        box(ax, 4.4, 5.4, 4.0, 0.9, "후보 ID = 4821", face=PRIMARY_FILL, edge=PRIMARY, tcol=PRIMARY, fs=15)
         for i, (k, v) in enumerate(rows):
             Y = 4.3 - i * 0.85
             if v is None:
-                v = "ALLOW" if allow else "DENY"
+                v = "허용" if allow else "거부"
                 col = GREEN if allow else RED
             else:
                 col = INK
             box(ax, 3.4, Y, 2.6, 0.7, k, face=CANVAS, edge=FAINT, tcol=MUTED, fs=13)
-            box(ax, 6.1, Y, 3.0, 0.7, v, face=(GREEN_FILL if (k == 'access' or (i == 3 and allow)) else (RED_FILL if i == 3 and not allow else CANVAS)),
+            box(ax, 6.1, Y, 3.0, 0.7, v, face=(GREEN_FILL if (k == '접근 권한' or (i == 3 and allow)) else (RED_FILL if i == 3 and not allow else CANVAS)),
                 edge=col, tcol=col, fs=13)
-        ax.text(6.4, 0.6, ("thumbnail shown" if allow else "thumbnail hidden — no permission (coords exist, source not shown)"),
+        ax.text(6.4, 0.6, ("thumbnail 표시" if allow else "권한 없음 — 좌표는 있어도 원본은 숨김"),
                 ha="center", fontsize=14, color=(GREEN if allow else RED), fontweight="bold")
         save(fig, vid, state)
     reg(vid, "검색 결과 provenance 카드", "embedding-projection-search", [
@@ -380,16 +380,16 @@ def es_v4():
 def es_v5():
     vid = "embedding-projection-search-v5"
     for state, switched in [("shadow", False), ("switched", True)]:
-        fig, ax = blank_ax("blue-green index switch: query and corpus versions must match")
+        fig, ax = blank_ax("blue-green index 전환: query·corpus 버전은 같아야 합니다")
         # old bundle
-        box(ax, 0.8, 4.6, 4.6, 1.5, "OLD bundle\nencoder v1 - PCA v1 - index v1", face=CANVAS, edge=MUTED, tcol=MUTED, fs=13)
-        box(ax, 0.8, 1.3, 4.6, 1.5, "NEW bundle\nencoder v2 - PCA v2 - index v2", face=PRIMARY_FILL, edge=PRIMARY, tcol=PRIMARY, fs=13)
-        active = "NEW" if switched else "OLD"
+        box(ax, 0.8, 4.6, 4.6, 1.5, "이전 bundle\nencoder v1 - PCA v1 - index v1", face=CANVAS, edge=MUTED, tcol=MUTED, fs=13)
+        box(ax, 0.8, 1.3, 4.6, 1.5, "신규 bundle\nencoder v2 - PCA v2 - index v2", face=PRIMARY_FILL, edge=PRIMARY, tcol=PRIMARY, fs=13)
+        active = "신규" if switched else "이전"
         acol = PRIMARY if switched else MUTED
-        box(ax, 7.2, 3.0, 4.0, 1.6, f"traffic -> {active} bundle\n(query & corpus same version)",
+        box(ax, 7.2, 3.0, 4.0, 1.6, f"traffic → {active} bundle\n(query·corpus 같은 버전)",
             face=(GREEN_FILL), edge=GREEN, tcol=GREEN, fs=14)
         arrow(ax, 5.4, 5.35 if not switched else 2.05, 7.2, 3.8, color=acol, lw=3)
-        ax.text(6.4, 0.6, ("shadow query compared, traffic still on OLD" if not switched else "atomic switch done — traffic on NEW"),
+        ax.text(6.4, 0.6, ("shadow query 비교 중, traffic은 이전 버전 유지" if not switched else "원자적 전환 완료 — traffic은 신규 버전"),
                 ha="center", fontsize=15, color=INK, fontweight="bold")
         save(fig, vid, state)
     reg(vid, "blue-green index 전환", "embedding-projection-search", [

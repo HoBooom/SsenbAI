@@ -1,0 +1,755 @@
+{
+  "schema_version": "notebook.v1",
+  "cells": [
+    {
+      "id": "nb-unsupervised-success-criteria-situation",
+      "type": "markdown",
+      "source": "## 12.1 실습 — 레이블 없이 성공 기준을 세웁니다\n\n### 상황 — 코드보다 먼저 판단을 고정합니다\n\nPalmer 실제 12행을 네 수치 측정값으로만 묶고, species는 결과를 본 뒤 감사에만 씁니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 입력 | 펭귄 12행 × 수치 특징 4개 |\n| 학습에서 제외 | species |\n| 설정 | k=3, n_init=20, seed=12 |\n| 검증 | silhouette·post-hoc ARI·번호 치환 불변성 |\n\n**요청** — species를 답으로 흘리지 않고 분할의 내부 품질과 번호 치환 불변성을 확인해 주세요."
+    },
+    {
+      "id": "nb-unsupervised-success-criteria-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 버렸는지도 남깁니다\n\n| 후보 | 판단 |\n|---|---|\n| species까지 입력 | 버림 — 정답 이름을 복제합니다 |\n| raw label 일치 | 버림 — 번호 치환을 실패로 오해합니다 |\n| 수치 특징 fit + post-hoc 감사 | 선택 — 학습과 감사를 분리합니다 |\n\n선택한 방식은 모델 점수와 사람이 승인해야 할 조건을 섞지 않고, 두 코드 셀의 결과를 같은 검토 문서에 남깁니다."
+    },
+    {
+      "id": "nb-unsupervised-success-criteria-structure",
+      "type": "markdown",
+      "source": "### 구조 — 입력부터 심의까지 한 방향으로 흐릅니다\n\n```text\ndata/snapshot ──► contract.py ──► model.py ──► audit.py ──► review/report.md\n      │                 │              │              └─ 사람이 승인하는 경계\n      └─ 행·열·기간 hash └─ 설정 artifact └─ 실측 출력\n```\n\n노트북은 원리를 관찰하는 첫 셀과 운영 계약을 확인하는 둘째 셀로 나뉩니다. 두 셀의 출력은 `review/report.md`에서 합치되, 모델이 계산한 사실과 사람의 해석을 다른 필드에 둡니다."
+    },
+    {
+      "id": "nb-unsupervised-success-criteria-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> Palmer 펭귄 12행을 species 없이 수치 4개로만 k=3 군집화해줘. silhouette이랑 나중에 species로 ARI 감사하고, 실행 번호가 바뀌어도 같은 분할인지도 확인해줘.\n\n### 하네스 — 12.1 군집 검증\n\n```markdown\n# task.md\n## 상황\n- Palmer 실제 12행을 네 수치 측정값으로만 묶고, species는 결과를 본 뒤 감사에만 씁니다.\n## 계약\n- species는 fit 입력과 전처리에서 제외합니다.\n- StandardScaler와 KMeans 설정을 고정합니다.\n- raw label과 partition 비교를 분리합니다.\n- ARI 1.0을 전체 데이터 성능이나 인과로 부르지 않습니다.\n## 요구\n- 코드 출력에 설정·support·판정 근거를 복구 가능한 텍스트로 남깁니다.\n- seed와 데이터 fixture를 고정하고 결과를 재실행해 확인합니다.\n## 금지\n- 군집 번호에 가치·순서·인과를 부여하지 않습니다.\n- 내부 지표 하나로 production action을 승인하지 않습니다.\n```\n\n**아래 셀** — 표준화한 네 특징으로 K-means를 학습하고 species 미사용·silhouette·post-hoc ARI를 출력합니다."
+    },
+    {
+      "id": "ml-12-01-palmer-unlabeled-audit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "species를 fit 입력에서 제외하고 intrinsic metric과 post-hoc external audit을 분리한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score, silhouette_score\nfrom sklearn.preprocessing import StandardScaler\n\nspecies = np.array([\"Adelie\"] * 4 + [\"Gentoo\"] * 4 + [\"Chinstrap\"] * 4)\n# bill length mm, bill depth mm, flipper length mm, body mass g\nX = np.array([\n    [39.1, 18.7, 181, 3750], [39.5, 17.4, 186, 3800],\n    [40.3, 18.0, 195, 3250], [36.7, 19.3, 193, 3450],\n    [46.1, 13.2, 211, 4500], [50.0, 16.3, 230, 5700],\n    [48.7, 14.1, 210, 4450], [50.0, 15.2, 218, 5700],\n    [46.5, 17.9, 192, 3500], [50.0, 19.5, 196, 3900],\n    [51.3, 19.2, 193, 3650], [45.4, 18.7, 188, 3525],\n], dtype=float)\n\nZ = StandardScaler().fit_transform(X)\nmodel = KMeans(\n    n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\"\n).fit(Z)\ntruth_map = {name: idx for idx, name in enumerate(sorted(set(species)))}\ny_audit = np.array([truth_map[name] for name in species])\n\nprint(\"feature_shape\", Z.shape)\nprint(\"cluster_counts\", np.bincount(model.labels_).tolist())\nprint(\"silhouette\", f\"{silhouette_score(Z, model.labels_):.4f}\")\nprint(\"species_used_for_fit\", False)\nprint(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "Z = StandardScaler().fit_transform(X)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\""
+                },
+                {
+                  "id": "s3",
+                  "answer": "y_audit = np.array([truth_map[name] for name in species])"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "Z = StandardScaler().fit_transform(X)",
+                  "    n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\"",
+                  "y_audit = np.array([truth_map[name] for name in species])",
+                  "print(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")"
+                ]
+              },
+              "static_output": "feature_shape (12, 4)\ncluster_counts [4, 4, 4]\nsilhouette 0.4892\nspecies_used_for_fit False\nposthoc_ari 1.0000",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-unsupervised-success-criteria-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 판단으로 이어갑니다\n\n첫 셀은 작은 표본에서 ARI 1.0을 확인했지만, 번호 배열 자체가 재현된다는 뜻은 아닙니다. 다음 셀은 같은 세 묶음에 다른 번호를 붙여 raw equality와 partition equality를 갈라 봅니다.\n\n**아래 셀** — 두 seed의 label 번호와 co-membership을 비교하고, 행동 증거가 없음을 `False`로 남깁니다."
+    },
+    {
+      "id": "ml-12-01-label-permutation",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "raw label equality와 partition equality를 분리하고 action evidence 부재를 표시한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\n\nX = np.array([\n    [-2.0, -1.0], [-2.2, -0.8], [-1.8, -1.2],\n    [0.0, 2.0], [0.2, 2.1], [-0.2, 1.9],\n    [2.0, -1.0], [2.2, -0.9], [1.8, -1.1],\n])\na = KMeans(3, init=\"random\", n_init=1, random_state=2).fit_predict(X)\nb = KMeans(3, init=\"random\", n_init=1, random_state=5).fit_predict(X)\n\nsame_pairs_a = a[:, None] == a[None, :]\nsame_pairs_b = b[:, None] == b[None, :]\nprint(\"labels_a\", a.tolist())\nprint(\"labels_b\", b.tolist())\nprint(\"raw_labels_equal\", np.array_equal(a, b))\nprint(\"partition_ari\", f\"{adjusted_rand_score(a, b):.1f}\")\nprint(\"co_membership_equal\", np.array_equal(same_pairs_a, same_pairs_b))\nprint(\"action_ready\", False)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "a = KMeans(3, init=\"random\", n_init=1, random_state=2).fit_predict(X)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "b = KMeans(3, init=\"random\", n_init=1, random_state=5).fit_predict(X)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "same_pairs_a = a[:, None] == a[None, :]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"action_ready\", False)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "a = KMeans(3, init=\"random\", n_init=1, random_state=2).fit_predict(X)",
+                  "b = KMeans(3, init=\"random\", n_init=1, random_state=5).fit_predict(X)",
+                  "same_pairs_a = a[:, None] == a[None, :]",
+                  "print(\"action_ready\", False)"
+                ]
+              },
+              "static_output": "labels_a [1, 1, 1, 0, 0, 0, 2, 2, 2]\nlabels_b [0, 0, 0, 2, 2, 2, 1, 1, 1]\nraw_labels_equal False\npartition_ari 1.0\nco_membership_equal True\naction_ready False",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-unsupervised-success-criteria-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 계산 사실과 승인 판단을 갈라 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\nZ = StandardScaler().fit_transform(X)\nsame_pairs_a = a[:, None] == a[None, :]\n```\n\n- **위험** — 전처리·비교 기준을 바꾸면서 모델 설정까지 바꾸면 결과 차이의 원인을 분리할 수 없습니다.\n- **확인** — 위 두 줄은 이 절에서 고정한 입력 계약과 비교 단위를 코드에 직접 연결합니다.\n\n**출력에서 확인할 값**\n\n```text\nspecies_used_for_fit False\nraw_labels_equal False\npartition_ari 1.0\naction_ready False\n```\n\n- **판정** — 출력은 해당 fixture와 고정 설정에서 관찰한 사실입니다. 숫자와 boolean이 상황표·하네스의 계약을 함께 만족해야 합니다.\n- **한계** — 높은 점수·안정된 분할도 전체 모집단의 정답, 가치 순서, 행동 효과를 증명하지 않습니다."
+    },
+    {
+      "id": "nb-unsupervised-success-criteria-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 정답 누수 | `KMeans().fit(np.c_[X, species_code])` | 종 이름을 복제한 높은 ARI |\n| 번호 배열 비교 | `np.array_equal(a, b)` | 같은 분할을 불안정으로 오판 |\n| 내부 지표로 행동 승인 | `action_ready = silhouette > 0.4` | 효과·피해 증거 없이 실행 |\n\n실수는 대부분 오류를 내지 않고 그럴듯한 군집 번호를 돌려줍니다. 그래서 실행 성공이 아니라 입력 계약·비교 기준·승인 경계가 출력에 남았는지를 확인합니다."
+    },
+    {
+      "id": "nb-kmeans-assignment-update-situation",
+      "type": "markdown",
+      "source": "## 12.2 실습 — 할당·평균 갱신과 스케일 비용을 봅니다\n\n### 상황 — 코드보다 먼저 판단을 고정합니다\n\n여섯 점의 한 iteration을 손으로 따라간 뒤 Palmer 12행에서 원단위와 표준화 분할을 비교합니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 원리 fixture | 2차원 점 6개, 초기 중심 2개 |\n| 실데이터 | Palmer 수치 12행 |\n| 고정 | k=3, seed=12, n_init=20 |\n| 비교 | support·ARI |\n\n**요청** — 중심이 평균으로 이동하는 과정과 스케일 때문에 분할이 바뀌는 정도를 함께 보여 주세요."
+    },
+    {
+      "id": "nb-kmeans-assignment-update-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 버렸는지도 남깁니다\n\n| 후보 | 판단 |\n|---|---|\n| KMeans 결과만 출력 | 버림 — 갱신 원리가 보이지 않습니다 |\n| 원리 셀만 사용 | 버림 — 단위 위험을 놓칩니다 |\n| 수동 한 걸음 + sklearn 비교 | 선택 — 원리와 실무 계약을 잇습니다 |\n\n선택한 방식은 모델 점수와 사람이 승인해야 할 조건을 섞지 않고, 두 코드 셀의 결과를 같은 검토 문서에 남깁니다."
+    },
+    {
+      "id": "nb-kmeans-assignment-update-structure",
+      "type": "markdown",
+      "source": "### 구조 — 입력부터 심의까지 한 방향으로 흐릅니다\n\n```text\ndata/snapshot ──► contract.py ──► model.py ──► audit.py ──► review/report.md\n      │                 │              │              └─ 사람이 승인하는 경계\n      └─ 행·열·기간 hash └─ 설정 artifact └─ 실측 출력\n```\n\n노트북은 원리를 관찰하는 첫 셀과 운영 계약을 확인하는 둘째 셀로 나뉩니다. 두 셀의 출력은 `review/report.md`에서 합치되, 모델이 계산한 사실과 사람의 해석을 다른 필드에 둡니다."
+    },
+    {
+      "id": "nb-kmeans-assignment-update-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> K-means가 점을 할당하고 평균 중심으로 옮기는 한 사이클을 먼저 보여줘. 그다음 Palmer 12행을 같은 k·seed로 raw랑 표준화 둘 다 돌려서 분할 차이를 ARI로 비교해줘.\n\n### 하네스 — 12.2 군집 검증\n\n```markdown\n# task.md\n## 상황\n- 여섯 점의 한 iteration을 손으로 따라간 뒤 Palmer 12행에서 원단위와 표준화 분할을 비교합니다.\n## 계약\n- 수동 셀은 여섯 고정 점과 두 초기 중심만 씁니다.\n- Palmer 비교는 두 실행의 KMeans config를 동일하게 둡니다.\n- 원단위와 표준화 support·ARI를 모두 냅니다.\n- 표준화 결과를 자동 정답으로 선언하지 않습니다.\n## 요구\n- 코드 출력에 설정·support·판정 근거를 복구 가능한 텍스트로 남깁니다.\n- seed와 데이터 fixture를 고정하고 결과를 재실행해 확인합니다.\n## 금지\n- 군집 번호에 가치·순서·인과를 부여하지 않습니다.\n- 내부 지표 하나로 production action을 승인하지 않습니다.\n```\n\n**아래 셀** — 거리→할당→평균→inertia를 두 번 계산해 중심이 안정되는지 확인합니다."
+    },
+    {
+      "id": "ml-12-02-manual-kmeans",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "거리→할당→평균→inertia 계산을 한 iteration 단위로 관찰한다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nX = np.array([\n    [0.0, 0.0], [0.0, 2.0], [2.0, 0.0],\n    [8.0, 8.0], [8.0, 10.0], [10.0, 8.0],\n])\ncenters = np.array([[0.0, 0.0], [8.0, 8.0]])\n\ndef step(points, current_centers):\n    squared = ((points[:, None, :] - current_centers[None, :, :]) ** 2).sum(axis=2)\n    labels = squared.argmin(axis=1)\n    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])\n    inertia = ((points - updated[labels]) ** 2).sum()\n    return labels, updated, inertia\n\nlabels_1, centers_1, inertia_1 = step(X, centers)\nlabels_2, centers_2, inertia_2 = step(X, centers_1)\nprint(\"labels_1\", labels_1.tolist())\nprint(\"centers_1\", np.round(centers_1, 3).tolist())\nprint(\"inertia_1\", f\"{inertia_1:.3f}\")\nprint(\"labels_2\", labels_2.tolist())\nprint(\"centers_stable\", np.allclose(centers_1, centers_2))\nprint(\"inertia_2\", f\"{inertia_2:.3f}\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "centers = np.array([[0.0, 0.0], [8.0, 8.0]])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    labels = squared.argmin(axis=1)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"centers_stable\", np.allclose(centers_1, centers_2))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "centers = np.array([[0.0, 0.0], [8.0, 8.0]])",
+                  "    labels = squared.argmin(axis=1)",
+                  "    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])",
+                  "print(\"centers_stable\", np.allclose(centers_1, centers_2))"
+                ]
+              },
+              "static_output": "labels_1 [0, 0, 0, 1, 1, 1]\ncenters_1 [[0.667, 0.667], [8.667, 8.667]]\ninertia_1 10.667\nlabels_2 [0, 0, 0, 1, 1, 1]\ncenters_stable True\ninertia_2 10.667",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-kmeans-assignment-update-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 판단으로 이어갑니다\n\n한 번의 수렴은 이 fixture에서의 관찰일 뿐입니다. 실제 네 특징에는 mm와 g가 섞여 있으므로, 다음 셀은 알고리즘 설정을 그대로 두고 스케일만 바꿉니다.\n\n**아래 셀** — 원단위와 표준화 K-means의 support와 분할 ARI를 나란히 출력합니다."
+    },
+    {
+      "id": "ml-12-02-palmer-scaling",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "동일한 k·seed에서도 단위 scaling이 partition을 바꾸는지 확인한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\nfrom sklearn.preprocessing import StandardScaler\n\nX = np.array([\n    [39.1, 18.7, 181, 3750], [39.5, 17.4, 186, 3800],\n    [40.3, 18.0, 195, 3250], [36.7, 19.3, 193, 3450],\n    [46.1, 13.2, 211, 4500], [50.0, 16.3, 230, 5700],\n    [48.7, 14.1, 210, 4450], [50.0, 15.2, 218, 5700],\n    [46.5, 17.9, 192, 3500], [50.0, 19.5, 196, 3900],\n    [51.3, 19.2, 193, 3650], [45.4, 18.7, 188, 3525],\n], dtype=float)\nconfig = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")\nraw_labels = KMeans(**config).fit_predict(X)\nZ = StandardScaler().fit_transform(X)\nstd_labels = KMeans(**config).fit_predict(Z)\n\nprint(\"raw_counts\", np.bincount(raw_labels).tolist())\nprint(\"standardized_counts\", np.bincount(std_labels).tolist())\nprint(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")\nprint(\"raw_labels\", raw_labels.tolist())\nprint(\"standardized_labels\", std_labels.tolist())\nprint(\"feature_units\", [\"mm\", \"mm\", \"mm\", \"g\"])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "config = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "raw_labels = KMeans(**config).fit_predict(X)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "Z = StandardScaler().fit_transform(X)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "config = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")",
+                  "raw_labels = KMeans(**config).fit_predict(X)",
+                  "Z = StandardScaler().fit_transform(X)",
+                  "print(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")"
+                ]
+              },
+              "static_output": "raw_counts [2, 2, 8]\nstandardized_counts [4, 4, 4]\npartition_ari 0.3678\nraw_labels [2, 2, 2, 2, 0, 1, 0, 1, 2, 2, 2, 2]\nstandardized_labels [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]\nfeature_units ['mm', 'mm', 'mm', 'g']",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-kmeans-assignment-update-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 계산 사실과 승인 판단을 갈라 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\nupdated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])\nZ = StandardScaler().fit_transform(X)\n```\n\n- **위험** — 전처리·비교 기준을 바꾸면서 모델 설정까지 바꾸면 결과 차이의 원인을 분리할 수 없습니다.\n- **확인** — 위 두 줄은 이 절에서 고정한 입력 계약과 비교 단위를 코드에 직접 연결합니다.\n\n**출력에서 확인할 값**\n\n```text\ncenters_stable True\nraw_counts [2, 2, 8]\nstandardized_counts [4, 4, 4]\npartition_ari 0.3678\n```\n\n- **판정** — 출력은 해당 fixture와 고정 설정에서 관찰한 사실입니다. 숫자와 boolean이 상황표·하네스의 계약을 함께 만족해야 합니다.\n- **한계** — 높은 점수·안정된 분할도 전체 모집단의 정답, 가치 순서, 행동 효과를 증명하지 않습니다."
+    },
+    {
+      "id": "nb-kmeans-assignment-update-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 설정까지 바꿈 | `KMeans(2)와 KMeans(3)를 비교` | 스케일 영향과 k 영향이 섞임 |\n| raw label 직접 비교 | `(raw_labels == std_labels).mean()` | 번호 치환에 민감 |\n| 전역 최적 단정 | `assert centers_stable` | 한 초기값의 수렴을 최적 증명으로 오해 |\n\n실수는 대부분 오류를 내지 않고 그럴듯한 군집 번호를 돌려줍니다. 그래서 실행 성공이 아니라 입력 계약·비교 기준·승인 경계가 출력에 남았는지를 확인합니다."
+    },
+    {
+      "id": "nb-gmm-soft-clusters-situation",
+      "type": "markdown",
+      "source": "## 12.3 실습 — 부드러운 소속도와 전체 밀도를 구분합니다\n\n### 상황 — 코드보다 먼저 판단을 고정합니다\n\n겹치는 두 1차원 집단에서 E/M 한 걸음을 계산하고 sklearn GMM의 수렴·소속도 분포를 검사합니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 원리 fixture | x=0~4의 고정 7점 |\n| 실행 fixture | seed=12 Gaussian 표본 60개 |\n| 설정 | 2성분, n_init=10, reg_covar=1e-4 |\n| 검증 | 행 합·수렴·애매한 점 수 |\n\n**요청** — 거리 하나로 자르지 말고 responsibility가 어떻게 만들어지는지와 실제 GMM에서 애매한 점이 몇 개인지 보여 주세요."
+    },
+    {
+      "id": "nb-gmm-soft-clusters-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 버렸는지도 남깁니다\n\n| 후보 | 판단 |\n|---|---|\n| hard label만 출력 | 버림 — 경계 불확실성이 사라집니다 |\n| responsibility만 출력 | 버림 — 분포 밖 여부를 말하지 못합니다 |\n| 수동 EM + API 계약 | 선택 — 계산과 해석을 함께 봅니다 |\n\n선택한 방식은 모델 점수와 사람이 승인해야 할 조건을 섞지 않고, 두 코드 셀의 결과를 같은 검토 문서에 남깁니다."
+    },
+    {
+      "id": "nb-gmm-soft-clusters-structure",
+      "type": "markdown",
+      "source": "### 구조 — 입력부터 심의까지 한 방향으로 흐릅니다\n\n```text\ndata/snapshot ──► contract.py ──► model.py ──► audit.py ──► review/report.md\n      │                 │              │              └─ 사람이 승인하는 경계\n      └─ 행·열·기간 hash └─ 설정 artifact └─ 실측 출력\n```\n\n노트북은 원리를 관찰하는 첫 셀과 운영 계약을 확인하는 둘째 셀로 나뉩니다. 두 셀의 출력은 `review/report.md`에서 합치되, 모델이 계산한 사실과 사람의 해석을 다른 필드에 둡니다."
+    },
+    {
+      "id": "nb-gmm-soft-clusters-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 겹치는 두 군집에서 density×weight를 행별로 정규화해서 responsibility 만드는 과정을 보여줘. sklearn GMM도 같은 흐름으로 돌리고 수렴 여부, hard count, max probability 분포를 따로 출력해줘.\n\n### 하네스 — 12.3 군집 검증\n\n```markdown\n# task.md\n## 상황\n- 겹치는 두 1차원 집단에서 E/M 한 걸음을 계산하고 sklearn GMM의 수렴·소속도 분포를 검사합니다.\n## 계약\n- responsibility 각 행의 합은 1인지 검사합니다.\n- GMM은 n_init·seed·reg_covar를 고정합니다.\n- hard count와 애매한 점 수를 분리합니다.\n- 높은 responsibility를 정상 범위 증거로 부르지 않습니다.\n## 요구\n- 코드 출력에 설정·support·판정 근거를 복구 가능한 텍스트로 남깁니다.\n- seed와 데이터 fixture를 고정하고 결과를 재실행해 확인합니다.\n## 금지\n- 군집 번호에 가치·순서·인과를 부여하지 않습니다.\n- 내부 지표 하나로 production action을 승인하지 않습니다.\n```\n\n**아래 셀** — 고정 밀도를 정규화해 responsibility를 만들고 가중 평균으로 새 중심을 계산합니다."
+    },
+    {
+      "id": "ml-12-03-manual-em",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "density를 행별 정규화해 responsibility를 만들고 가중 평균을 갱신한다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\n\nX = np.array([-1.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0])\nmeans = np.array([0.0, 4.0])\nvariance = np.array([1.44, 1.44])\nweights = np.array([0.5, 0.5])\n\ndensity = np.exp(-0.5 * (X[:, None] - means) ** 2 / variance)\ndensity /= np.sqrt(2 * np.pi * variance)\nweighted = density * weights\nresponsibility = weighted / weighted.sum(axis=1, keepdims=True)\neffective_count = responsibility.sum(axis=0)\nupdated_weights = responsibility.mean(axis=0)\nupdated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count\n\nprint(\"responsibility\", np.round(responsibility, 3).tolist())\nprint(\"row_sums\", np.round(responsibility.sum(axis=1), 3).tolist())\nprint(\"updated_weights\", np.round(updated_weights, 3).tolist())\nprint(\"updated_means\", np.round(updated_means, 3).tolist())\nprint(\"most_ambiguous_x\", float(X[np.argmin(np.abs(responsibility[:, 0] - 0.5))]))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "weights = np.array([0.5, 0.5])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "density = np.exp(-0.5 * (X[:, None] - means) ** 2 / variance)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "responsibility = weighted / weighted.sum(axis=1, keepdims=True)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "updated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "weights = np.array([0.5, 0.5])",
+                  "density = np.exp(-0.5 * (X[:, None] - means) ** 2 / variance)",
+                  "responsibility = weighted / weighted.sum(axis=1, keepdims=True)",
+                  "updated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count"
+                ]
+              },
+              "static_output": "responsibility [[1.0, 0.0], [0.996, 0.004], [0.941, 0.059], [0.5, 0.5], [0.059, 0.941], [0.004, 0.996], [0.0, 1.0]]\nrow_sums [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]\nupdated_weights [0.5, 0.5]\nupdated_means [0.324, 3.676]\nmost_ambiguous_x 2.0",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-gmm-soft-clusters-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 판단으로 이어갑니다\n\n손계산은 업데이트 원리를 드러내지만 수렴·공분산·반복 초기화는 생략합니다. 다음 셀은 같은 판단 항목을 sklearn API 출력 계약으로 옮깁니다.\n\n**아래 셀** — 두 성분 GMM의 수렴·반복 수·가중치·hard count·소속도 분위수를 출력합니다."
+    },
+    {
+      "id": "ml-12-03-sklearn-gmm",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "convergence·component weight·hard count와 max responsibility 분포를 분리한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.mixture import GaussianMixture\n\nrng = np.random.default_rng(12)\nX = np.r_[rng.normal(-0.8, 1.0, 30), rng.normal(0.8, 1.0, 30)].reshape(-1, 1)\nmodel = GaussianMixture(\n    n_components=2,\n    covariance_type=\"full\",\n    reg_covar=1e-4,\n    n_init=10,\n    random_state=12,\n    max_iter=200,\n).fit(X)\nprobability = model.predict_proba(X)\nhard = probability.argmax(axis=1)\n\nprint(\"converged\", model.converged_)\nprint(\"iterations\", model.n_iter_)\nprint(\"component_weights\", np.round(model.weights_, 3).tolist())\nprint(\"component_means\", np.round(model.means_.ravel(), 3).tolist())\nprint(\"hard_counts\", np.bincount(hard).tolist())\nprint(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))\nprint(\n    \"membership_quantiles\",\n    np.round(np.quantile(probability.max(axis=1), [0, 0.5, 1]), 3).tolist(),\n)\nprint(\"probability_row_sums\", np.allclose(probability.sum(axis=1), 1.0))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X = np.r_[rng.normal(-0.8, 1.0, 30), rng.normal(0.8, 1.0, 30)].reshape(-1, 1)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    reg_covar=1e-4,"
+                },
+                {
+                  "id": "s3",
+                  "answer": "probability = model.predict_proba(X)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X = np.r_[rng.normal(-0.8, 1.0, 30), rng.normal(0.8, 1.0, 30)].reshape(-1, 1)",
+                  "    reg_covar=1e-4,",
+                  "probability = model.predict_proba(X)",
+                  "print(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))"
+                ]
+              },
+              "static_output": "converged True\niterations 5\ncomponent_weights [0.691, 0.309]\ncomponent_means [0.757, -1.226]\nhard_counts [41, 19]\nambiguous_count 14\nmembership_quantiles [0.516, 0.913, 1.0]\nprobability_row_sums True",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-gmm-soft-clusters-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 계산 사실과 승인 판단을 갈라 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\nresponsibility = weighted / weighted.sum(axis=1, keepdims=True)\nprobability = model.predict_proba(X)\n```\n\n- **위험** — 전처리·비교 기준을 바꾸면서 모델 설정까지 바꾸면 결과 차이의 원인을 분리할 수 없습니다.\n- **확인** — 위 두 줄은 이 절에서 고정한 입력 계약과 비교 단위를 코드에 직접 연결합니다.\n\n**출력에서 확인할 값**\n\n```text\nrow_sums [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]\nconverged True\nambiguous_count 14\nprobability_row_sums True\n```\n\n- **판정** — 출력은 해당 fixture와 고정 설정에서 관찰한 사실입니다. 숫자와 boolean이 상황표·하네스의 계약을 함께 만족해야 합니다.\n- **한계** — 높은 점수·안정된 분할도 전체 모집단의 정답, 가치 순서, 행동 효과를 증명하지 않습니다."
+    },
+    {
+      "id": "nb-gmm-soft-clusters-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 행 정규화 누락 | `responsibility = weighted` | 행 합이 1이 아님 |\n| hard label만 보존 | `model.predict(X)` | 경계 불확실성 소실 |\n| 소속도=정상성 | `inlier = proba.max(1) > .9` | 먼 점을 정상으로 오판 |\n\n실수는 대부분 오류를 내지 않고 그럴듯한 군집 번호를 돌려줍니다. 그래서 실행 성공이 아니라 입력 계약·비교 기준·승인 경계가 출력에 남았는지를 확인합니다."
+    },
+    {
+      "id": "nb-dbscan-hdbscan-density-situation",
+      "type": "markdown",
+      "source": "## 12.4 실습 — 밀도 이웃과 노이즈 출력을 읽습니다\n\n### 상황 — 코드보다 먼저 판단을 고정합니다\n\n고정 점에서 DBSCAN의 core·noise를 확인하고, 서로 다른 밀도 집합에서 HDBSCAN support와 strength를 봅니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| DBSCAN | 12점, eps=0.25, min_samples=3 |\n| HDBSCAN | 63점, min_cluster_size=10 |\n| 고정 | 행 순서·brute·n_jobs=1 |\n| 검증 | core·support·noise·strength |\n\n**요청** — DBSCAN의 core랑 noise를 분리해서 보여주고, HDBSCAN에서는 label하고 membership strength가 어떻게 다른지도 확인해 주세요."
+    },
+    {
+      "id": "nb-dbscan-hdbscan-density-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 버렸는지도 남깁니다\n\n| 후보 | 판단 |\n|---|---|\n| K-means로 대체 | 버림 — 휘어진 모양과 noise 계약이 없습니다 |\n| DBSCAN 하나의 eps | 부분 선택 — 밀도 차이에 취약합니다 |\n| DBSCAN 원리 + HDBSCAN 계층 | 선택 — 두 출력 계약을 비교합니다 |\n\n선택한 방식은 모델 점수와 사람이 승인해야 할 조건을 섞지 않고, 두 코드 셀의 결과를 같은 검토 문서에 남깁니다."
+    },
+    {
+      "id": "nb-dbscan-hdbscan-density-structure",
+      "type": "markdown",
+      "source": "### 구조 — 입력부터 심의까지 한 방향으로 흐릅니다\n\n```text\ndata/snapshot ──► contract.py ──► model.py ──► audit.py ──► review/report.md\n      │                 │              │              └─ 사람이 승인하는 경계\n      └─ 행·열·기간 hash └─ 설정 artifact └─ 실측 출력\n```\n\n노트북은 원리를 관찰하는 첫 셀과 운영 계약을 확인하는 둘째 셀로 나뉩니다. 두 셀의 출력은 `review/report.md`에서 합치되, 모델이 계산한 사실과 사람의 해석을 다른 필드에 둡니다."
+    },
+    {
+      "id": "nb-dbscan-hdbscan-density-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 두 점 구름이랑 고립점 fixture에서 DBSCAN core index·noise index 뽑아줘. 밀도가 다른 63점은 HDBSCAN으로 돌려서 군집 support, noise 수, membership strength 분위수까지 보여줘.\n\n### 하네스 — 12.4 군집 검증\n\n```markdown\n# task.md\n## 상황\n- 고정 점에서 DBSCAN의 core·noise를 확인하고, 서로 다른 밀도 집합에서 HDBSCAN support와 strength를 봅니다.\n## 계약\n- DBSCAN의 eps·min_samples·행 순서를 고정합니다.\n- HDBSCAN의 min_cluster_size·min_samples·selection method를 명시합니다.\n- label -1과 membership strength를 분리합니다.\n- noise를 오류·저가치로 이름 붙이지 않습니다.\n## 요구\n- 코드 출력에 설정·support·판정 근거를 복구 가능한 텍스트로 남깁니다.\n- seed와 데이터 fixture를 고정하고 결과를 재실행해 확인합니다.\n## 금지\n- 군집 번호에 가치·순서·인과를 부여하지 않습니다.\n- 내부 지표 하나로 production action을 승인하지 않습니다.\n```\n\n**아래 셀** — 반경 이웃으로 core index와 noise index를 분리하고 가치 판단이 아님을 출력합니다."
+    },
+    {
+      "id": "ml-12-04-dbscan-density",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "고정 eps·min_samples에서 core index, cluster count, noise index를 구분한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import DBSCAN\n\nX = np.array([\n    [0.0, 0.0], [0.1, 0.0], [0.0, 0.1], [0.1, 0.1], [0.2, 0.05],\n    [2.0, 2.0], [2.1, 2.0], [2.0, 2.1], [2.1, 2.1], [1.9, 2.05],\n    [1.0, 1.0], [4.0, 0.0],\n])\nmodel = DBSCAN(\n    eps=0.25,\n    min_samples=3,\n    metric=\"euclidean\",\n    algorithm=\"brute\",\n    n_jobs=1,\n).fit(X)\n\nprint(\"labels\", model.labels_.tolist())\nprint(\"core_indices\", model.core_sample_indices_.tolist())\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())\nprint(\"noise_is_value_judgment\", False)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    eps=0.25,"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    min_samples=3,"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"core_indices\", model.core_sample_indices_.tolist())"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    eps=0.25,",
+                  "    min_samples=3,",
+                  "print(\"core_indices\", model.core_sample_indices_.tolist())",
+                  "print(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())"
+                ]
+              },
+              "static_output": "labels [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, -1, -1]\ncore_indices [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\ncluster_count 2\nnoise_indices [10, 11]\nnoise_is_value_judgment False",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-dbscan-hdbscan-density-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 판단으로 이어갑니다\n\nDBSCAN의 단일 ε은 서로 다른 밀도를 동시에 맞추기 어렵습니다. 다음 셀은 계층에서 지속되는 집합을 고르되, posterior가 아닌 strength를 출력한다는 차이를 확인합니다.\n\n**아래 셀** — HDBSCAN의 군집 support·noise와 선택된 군집 안 membership strength를 출력합니다."
+    },
+    {
+      "id": "ml-12-04-hdbscan-hierarchy",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "HDBSCAN cluster support·noise·assigned-cluster membership strength를 구분한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import HDBSCAN\n\nrng = np.random.default_rng(12)\ndense = rng.normal([0.0, 0.0], [0.05, 0.05], size=(30, 2))\nsparse = rng.normal([1.0, 1.0], [0.20, 0.20], size=(30, 2))\noutliers = np.array([[2.0, 0.0], [-1.0, 1.0], [0.5, 2.0]])\nX = np.vstack([dense, sparse, outliers])\nmodel = HDBSCAN(\n    min_cluster_size=10,\n    min_samples=5,\n    cluster_selection_method=\"eom\",\n    metric=\"euclidean\",\n    n_jobs=1,\n    copy=True,\n).fit(X)\nclustered = model.labels_ >= 0\n\nprint(\"labels_tail\", model.labels_[-8:].tolist())\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"cluster_counts\", np.bincount(model.labels_[clustered]).tolist())\nprint(\"noise_count\", int((model.labels_ == -1).sum()))\nprint(\n    \"membership_quantiles\",\n    np.round(np.quantile(model.probabilities_[clustered], [0, 0.5, 1]), 3).tolist(),\n)\nprint(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    min_cluster_size=10,"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    min_samples=5,"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    cluster_selection_method=\"eom\","
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    min_cluster_size=10,",
+                  "    min_samples=5,",
+                  "    cluster_selection_method=\"eom\",",
+                  "print(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())"
+                ]
+              },
+              "static_output": "labels_tail [1, 1, 1, 1, 1, -1, -1, -1]\ncluster_count 2\ncluster_counts [30, 30]\nnoise_count 3\nmembership_quantiles [0.325, 0.903, 1.0]\nnoise_probabilities [0.0, 0.0, 0.0]",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-dbscan-hdbscan-density-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 계산 사실과 승인 판단을 갈라 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\nprint(\"core_indices\", model.core_sample_indices_.tolist())\ncluster_selection_method=\"eom\",\n```\n\n- **위험** — 전처리·비교 기준을 바꾸면서 모델 설정까지 바꾸면 결과 차이의 원인을 분리할 수 없습니다.\n- **확인** — 위 두 줄은 이 절에서 고정한 입력 계약과 비교 단위를 코드에 직접 연결합니다.\n\n**출력에서 확인할 값**\n\n```text\nnoise_indices [10, 11]\nnoise_is_value_judgment False\ncluster_counts [30, 30]\nnoise_count 3\n```\n\n- **판정** — 출력은 해당 fixture와 고정 설정에서 관찰한 사실입니다. 숫자와 boolean이 상황표·하네스의 계약을 함께 만족해야 합니다.\n- **한계** — 높은 점수·안정된 분할도 전체 모집단의 정답, 가치 순서, 행동 효과를 증명하지 않습니다."
+    },
+    {
+      "id": "nb-dbscan-hdbscan-density-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| noise 삭제부터 | `X = X[labels != -1]` | 원인 감사 전에 관측 소실 |\n| eps 단독 최적화 | `eps = max(silhouette_grid)` | support·안정성 무시 |\n| strength를 posterior로 읽음 | `prob = model.probabilities_` | 모델 간 출력 의미 혼동 |\n\n실수는 대부분 오류를 내지 않고 그럴듯한 군집 번호를 돌려줍니다. 그래서 실행 성공이 아니라 입력 계약·비교 기준·승인 경계가 출력에 남았는지를 확인합니다."
+    },
+    {
+      "id": "nb-k-epsilon-stability-situation",
+      "type": "markdown",
+      "source": "## 12.5 실습 — 후보 점수보다 안정성 범위를 심의합니다\n\n### 상황 — 코드보다 먼저 판단을 고정합니다\n\n같은 90점에서 K-means seed·부분표본과 DBSCAN ε 후보 세 점을 통제해 비교합니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| K-means | 90점, k=3, seed 1~4 |\n| 부분표본 | 매 5번째 행 제외, 72행 |\n| DBSCAN | eps 0.12·0.25·0.45 |\n| 검증 | pairwise ARI·support·noise |\n\n**요청** — seed랑 부분표본 때문에 분할이 얼마나 흔들리는지, eps 세 값 사이에 안정적인 구간이 있는지 자동 선택 없이 정리해 주세요."
+    },
+    {
+      "id": "nb-k-epsilon-stability-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 버렸는지도 남깁니다\n\n| 후보 | 판단 |\n|---|---|\n| 최고 silhouette 하나 | 버림 — 한 표본의 내부 기하만 봅니다 |\n| seed만 반복 | 버림 — 표본 민감성을 놓칩니다 |\n| seed·부분표본·eps 인접 비교 | 선택 — 흔들림 원인을 나눕니다 |\n\n선택한 방식은 모델 점수와 사람이 승인해야 할 조건을 섞지 않고, 두 코드 셀의 결과를 같은 검토 문서에 남깁니다."
+    },
+    {
+      "id": "nb-k-epsilon-stability-structure",
+      "type": "markdown",
+      "source": "### 구조 — 입력부터 심의까지 한 방향으로 흐릅니다\n\n```text\ndata/snapshot ──► contract.py ──► model.py ──► audit.py ──► review/report.md\n      │                 │              │              └─ 사람이 승인하는 경계\n      └─ 행·열·기간 hash └─ 설정 artifact └─ 실측 출력\n```\n\n노트북은 원리를 관찰하는 첫 셀과 운영 계약을 확인하는 둘째 셀로 나뉩니다. 두 셀의 출력은 `review/report.md`에서 합치되, 모델이 계산한 사실과 사람의 해석을 다른 필드에 둡니다."
+    },
+    {
+      "id": "nb-k-epsilon-stability-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> K-means seed 4개랑 80% 부분표본으로 ARI 안정성 계산해줘. DBSCAN은 eps 0.12, 0.25, 0.45의 support·noise·인접 ARI를 보여주되 최종 eps는 자동으로 고르지 마.\n\n### 하네스 — 12.5 군집 검증\n\n```markdown\n# task.md\n## 상황\n- 같은 90점에서 K-means seed·부분표본과 DBSCAN ε 후보 세 점을 통제해 비교합니다.\n## 계약\n- 한 번에 seed·표본·eps 중 한 축만 바꿉니다.\n- raw label이 아니라 ARI로 분할을 비교합니다.\n- support와 noise를 점수와 함께 출력합니다.\n- 안정성을 action effect로 해석하거나 eps를 자동 승인하지 않습니다.\n## 요구\n- 코드 출력에 설정·support·판정 근거를 복구 가능한 텍스트로 남깁니다.\n- seed와 데이터 fixture를 고정하고 결과를 재실행해 확인합니다.\n## 금지\n- 군집 번호에 가치·순서·인과를 부여하지 않습니다.\n- 내부 지표 하나로 production action을 승인하지 않습니다.\n```\n\n**아래 셀** — 네 seed 쌍의 ARI 범위와 80% 부분표본 예측 분할의 ARI를 출력합니다."
+    },
+    {
+      "id": "ml-12-05-kmeans-stability",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "초기화 seed pair와 80% deterministic subsample의 partition 안정성을 별도로 요약한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import itertools\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\n\nrng = np.random.default_rng(12)\nX = np.vstack([\n    rng.normal([-1.0, 0.0], 0.9, (30, 2)),\n    rng.normal([1.0, 0.0], 0.9, (30, 2)),\n    rng.normal([0.0, 1.5], 0.9, (30, 2)),\n])\nseeds = [1, 2, 3, 4]\nlabels, inertias = [], []\nfor seed in seeds:\n    model = KMeans(\n        3, init=\"random\", n_init=1, random_state=seed, algorithm=\"lloyd\"\n    ).fit(X)\n    labels.append(model.labels_)\n    inertias.append(model.inertia_)\n\npair_ari = [\n    adjusted_rand_score(labels[i], labels[j])\n    for i, j in itertools.combinations(range(len(seeds)), 2)\n]\nbase = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X)\nkeep = np.arange(len(X)) % 5 != 0\nsubsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])\n\nprint(\"seed_inertia\", [round(value, 2) for value in inertias])\nprint(\n    \"seed_ari_min_median_max\",\n    np.round([min(pair_ari), np.median(pair_ari), max(pair_ari)], 3).tolist(),\n)\nprint(\"base_counts\", np.bincount(base.labels_).tolist())\nprint(\"subsample_kept\", int(keep.sum()))\nprint(\n    \"subsample_prediction_ari\",\n    f\"{adjusted_rand_score(base.labels_, subsample.predict(X)):.3f}\",\n)\nprint(\"stability_is_action_effect\", False)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "seeds = [1, 2, 3, 4]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    adjusted_rand_score(labels[i], labels[j])"
+                },
+                {
+                  "id": "s3",
+                  "answer": "keep = np.arange(len(X)) % 5 != 0"
+                },
+                {
+                  "id": "s4",
+                  "answer": "subsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "seeds = [1, 2, 3, 4]",
+                  "    adjusted_rand_score(labels[i], labels[j])",
+                  "keep = np.arange(len(X)) % 5 != 0",
+                  "subsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])"
+                ]
+              },
+              "static_output": "seed_inertia [81.28, 81.26, 81.28, 81.26]\nseed_ari_min_median_max [0.869, 0.869, 1.0]\nbase_counts [29, 28, 33]\nsubsample_kept 72\nsubsample_prediction_ari 1.000\nstability_is_action_effect False",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-k-epsilon-stability-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 판단으로 이어갑니다\n\nseed와 부분표본 검사는 K-means의 두 민감성을 갈랐습니다. 다음 셀은 알고리즘을 DBSCAN으로 바꾸고 ε만 움직여 support·noise·인접 분할이 함께 안정되는 구간을 찾습니다.\n\n**아래 셀** — 사전 고정한 ε 세 값의 support·noise·adjacent ARI를 출력하고 선택은 보류합니다."
+    },
+    {
+      "id": "ml-12-05-eps-stability",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "사전 고정한 eps 세 점의 support·noise·adjacent ARI를 출력하되 자동 선택하지 않는다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import numpy as np\nfrom sklearn.cluster import DBSCAN\nfrom sklearn.metrics import adjusted_rand_score\n\nrng = np.random.default_rng(12)\ndense = rng.normal([0.0, 0.0], [0.05, 0.05], (30, 2))\nsparse = rng.normal([1.0, 1.0], [0.20, 0.20], (30, 2))\noutliers = np.array([[2.0, 0.0], [-1.0, 1.0], [0.5, 2.0]])\nX = np.vstack([dense, sparse, outliers])\neps_values = [0.12, 0.25, 0.45]\nlabels = [\n    DBSCAN(\n        eps=eps,\n        min_samples=5,\n        metric=\"euclidean\",\n        algorithm=\"brute\",\n        n_jobs=1,\n    ).fit_predict(X)\n    for eps in eps_values\n]\n\nfor eps, current in zip(eps_values, labels):\n    support = sorted(np.bincount(current[current >= 0]).tolist())\n    print(\n        f\"eps={eps:.2f}\",\n        \"clusters\", len(set(current) - {-1}),\n        \"noise\", int((current == -1).sum()),\n        \"support\", support,\n    )\nadjacent = [adjusted_rand_score(labels[i], labels[i + 1]) for i in range(2)]\nprint(\"adjacent_ari\", [round(value, 3) for value in adjacent])\nprint(\"chosen_eps\", None)\nprint(\"reason\", \"needs stability and domain review\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "eps_values = [0.12, 0.25, 0.45]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "        eps=eps,"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    support = sorted(np.bincount(current[current >= 0]).tolist())"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"chosen_eps\", None)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "eps_values = [0.12, 0.25, 0.45]",
+                  "        eps=eps,",
+                  "    support = sorted(np.bincount(current[current >= 0]).tolist())",
+                  "print(\"chosen_eps\", None)"
+                ]
+              },
+              "static_output": "eps=0.12 clusters 2 noise 12 support [21, 30]\neps=0.25 clusters 2 noise 3 support [30, 30]\neps=0.45 clusters 2 noise 3 support [30, 30]\nadjacent_ari [0.772, 1.0]\nchosen_eps None\nreason needs stability and domain review",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-k-epsilon-stability-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 계산 사실과 승인 판단을 갈라 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\nkeep = np.arange(len(X)) % 5 != 0\neps_values = [0.12, 0.25, 0.45]\n```\n\n- **위험** — 전처리·비교 기준을 바꾸면서 모델 설정까지 바꾸면 결과 차이의 원인을 분리할 수 없습니다.\n- **확인** — 위 두 줄은 이 절에서 고정한 입력 계약과 비교 단위를 코드에 직접 연결합니다.\n\n**출력에서 확인할 값**\n\n```text\nseed_ari_min_median_max [0.869, 0.869, 1.0]\nsubsample_prediction_ari 1.000\nadjacent_ari [0.772, 1.0]\nchosen_eps None\n```\n\n- **판정** — 출력은 해당 fixture와 고정 설정에서 관찰한 사실입니다. 숫자와 boolean이 상황표·하네스의 계약을 함께 만족해야 합니다.\n- **한계** — 높은 점수·안정된 분할도 전체 모집단의 정답, 가치 순서, 행동 효과를 증명하지 않습니다."
+    },
+    {
+      "id": "nb-k-epsilon-stability-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 여러 축 동시 변경 | `KMeans(k, random_state=s).fit(X[keep])` | 원인 분리 불가 |\n| 번호 일치율 | `(a == b).mean()` | 번호 치환을 불안정으로 계산 |\n| plateau 자동 승인 | `chosen_eps = eps_values[-1]` | 도메인·행동 검토 생략 |\n\n실수는 대부분 오류를 내지 않고 그럴듯한 군집 번호를 돌려줍니다. 그래서 실행 성공이 아니라 입력 계약·비교 기준·승인 경계가 출력에 남았는지를 확인합니다."
+    },
+    {
+      "id": "nb-segment-profile-review-situation",
+      "type": "markdown",
+      "source": "## 12.6 실습 — 거래 계보를 프로필과 행동 계약으로 닫습니다\n\n### 상황 — 코드보다 먼저 판단을 고정합니다\n\nOnline Retail II 실제 투영 14행으로 정제·RFM을 검산하고, 실제 파생 15고객으로 중립 프로필과 행동 차단 계약을 확인합니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 원자료 | Online Retail II, CC BY 4.0 |\n| 통화 | GBP |\n| 기준일 | 2011-12-10 |\n| 승인 기본값 | production_approval=False |\n\n**요청** — 취소·비양수·ID 결측을 따로 감사해서 RFM 만들고, 군집 번호 대신 중립 프로필 ID와 사람 심의·홀드아웃 차단까지 묶어 주세요."
+    },
+    {
+      "id": "nb-segment-profile-review-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 무엇을 버렸는지도 남깁니다\n\n| 후보 | 판단 |\n|---|---|\n| 제외 count 합산 | 버림 — 조건 중복을 여러 번 셉니다 |\n| raw label에 가치명 | 버림 — 번호에 가치·인과가 없습니다 |\n| 계보 + 중립 registry + 차단 | 선택 — 재현과 책임 경계를 남깁니다 |\n\n선택한 방식은 모델 점수와 사람이 승인해야 할 조건을 섞지 않고, 두 코드 셀의 결과를 같은 검토 문서에 남깁니다."
+    },
+    {
+      "id": "nb-segment-profile-review-structure",
+      "type": "markdown",
+      "source": "### 구조 — 입력부터 심의까지 한 방향으로 흐릅니다\n\n```text\ndata/snapshot ──► contract.py ──► model.py ──► audit.py ──► review/report.md\n      │                 │              │              └─ 사람이 승인하는 경계\n      └─ 행·열·기간 hash └─ 설정 artifact └─ 실측 출력\n```\n\n노트북은 원리를 관찰하는 첫 셀과 운영 계약을 확인하는 둘째 셀로 나뉩니다. 두 셀의 출력은 `review/report.md`에서 합치되, 모델이 계산한 사실과 사람의 해석을 다른 필드에 둡니다."
+    },
+    {
+      "id": "nb-segment-profile-review-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> Online Retail II 거래에서 취소, 수량·가격 0 이하, Customer ID 결측을 각각 세고 GBP 기준 RFM 만들어줘. 군집은 중립 hash ID로 등록하고 사람 심의·holdout 전에는 production 승인 false로 막아줘.\n\n### 하네스 — 12.6 군집 검증\n\n```markdown\n# task.md\n## 상황\n- Online Retail II 실제 투영 14행으로 정제·RFM을 검산하고, 실제 파생 15고객으로 중립 프로필과 행동 차단 계약을 확인합니다.\n## 계약\n- 제외 조건의 독립 count와 실제 valid 행 수를 분리합니다.\n- 통화 GBP와 reference date 2011-12-10을 고정합니다.\n- transformer·feature 순서·중립 profile registry를 versioning합니다.\n- VIP·이탈·저가치 자동 이름과 production 자동 승인을 금지합니다.\n## 요구\n- 코드 출력에 설정·support·판정 근거를 복구 가능한 텍스트로 남깁니다.\n- seed와 데이터 fixture를 고정하고 결과를 재실행해 확인합니다.\n## 금지\n- 군집 번호에 가치·순서·인과를 부여하지 않습니다.\n- 내부 지표 하나로 production action을 승인하지 않습니다.\n```\n\n**아래 셀** — 거래 품질 flag를 독립 계수하고 유효 line에서 고객별 RFM을 계산합니다."
+    },
+    {
+      "id": "ml-12-06-retail-clean-rfm",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "취소·비양수 수량·비양수 가격·Customer ID 결측을 독립 계수하고 GBP·기준일 계약으로 집계한다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from collections import defaultdict\nfrom datetime import date\n\n# invoice, date, quantity, unit price GBP, customer ID\n# UCI Online Retail II 실제 행의 RFM 열 projection입니다.\nrows = [\n    (\"529924\", \"2010-10-31\", 6, 2.95, 12347),\n    (\"581180\", \"2011-12-07\", 12, 1.45, 12347),\n    (\"524140\", \"2010-09-27\", 24, 0.55, 12348),\n    (\"568172\", \"2011-09-25\", 120, 1.25, 12348),\n    (\"506394\", \"2010-04-29\", 12, 1.65, 12349),\n    (\"577609\", \"2011-11-21\", 2, 7.50, 12349),\n    (\"532430\", \"2010-11-12\", 12, 2.10, 12352),\n    (\"574275\", \"2011-11-03\", 12, 1.65, 12352),\n    (\"529304\", \"2010-10-27\", 12, 0.65, 12353),\n    (\"553900\", \"2011-05-19\", 2, 9.95, 12353),\n    (\"550911\", \"2011-04-21\", 10, 2.08, 12354),\n    (\"C489449\", \"2009-12-01\", -12, 2.95, 16321),\n    (\"489525\", \"2009-12-01\", 1, 0.55, None),\n    (\"489464\", \"2009-12-01\", -96, 0.00, None),\n]\n\nprint(\"raw_rows\", len(rows))\nprint(\"cancel_prefix\", sum(row[0].upper().startswith(\"C\") for row in rows))\nprint(\"quantity_le_0\", sum(row[2] <= 0 for row in rows))\nprint(\"price_le_0\", sum(row[3] <= 0 for row in rows))\nprint(\"customer_id_missing\", sum(row[4] is None for row in rows))\n\nvalid = [\n    row for row in rows\n    if not row[0].upper().startswith(\"C\")\n    and row[2] > 0\n    and row[3] > 0\n    and row[4] is not None\n]\nprint(\"valid_rows\", len(valid))\n\nreference_date = date(2011, 12, 10)\naggregate = defaultdict(lambda: {\"last\": date.min, \"invoices\": set(), \"money\": 0.0})\nfor invoice, day, quantity, price, customer_id in valid:\n    current = aggregate[customer_id]\n    current[\"last\"] = max(current[\"last\"], date.fromisoformat(day))\n    current[\"invoices\"].add(invoice)\n    current[\"money\"] += quantity * price\n\nfor customer_id, values in sorted(aggregate.items()):\n    print(\n        customer_id,\n        (reference_date - values[\"last\"]).days,\n        len(values[\"invoices\"]),\n        f\"{values['money']:.2f}\",\n    )\nprint(\"currency\", \"GBP\")\nprint(\"reference_date\", reference_date.isoformat())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "print(\"cancel_prefix\", sum(row[0].upper().startswith(\"C\") for row in rows))"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    if not row[0].upper().startswith(\"C\")"
+                },
+                {
+                  "id": "s3",
+                  "answer": "reference_date = date(2011, 12, 10)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "    current[\"money\"] += quantity * price"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "print(\"cancel_prefix\", sum(row[0].upper().startswith(\"C\") for row in rows))",
+                  "    if not row[0].upper().startswith(\"C\")",
+                  "reference_date = date(2011, 12, 10)",
+                  "    current[\"money\"] += quantity * price"
+                ]
+              },
+              "static_output": "raw_rows 14\ncancel_prefix 1\nquantity_le_0 2\nprice_le_0 1\ncustomer_id_missing 2\nvalid_rows 11\n12347 3 2 35.10\n12348 76 2 163.20\n12349 19 2 34.80\n12352 37 2 45.00\n12353 205 2 27.70\n12354 233 1 20.80\ncurrency GBP\nreference_date 2011-12-10",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-segment-profile-review-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 판단으로 이어갑니다\n\n첫 셀의 14행은 정제 계약을 검산하는 축약 slice입니다. 다음 셀은 전체 정제 RFM에서 뽑은 실제 파생 15고객으로 transform·군집·중립 registry·행동 차단 schema를 확인합니다.\n\n**아래 셀** — 중립 profile ID와 support를 만들고 fixture와 실제 승인 상태를 분리합니다."
+    },
+    {
+      "id": "ml-12-06-profile-action-contract",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "log transform·scale·KMeans·neutral hash·정책 completeness·production 차단을 한 계약으로 확인한다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "import hashlib\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.preprocessing import StandardScaler\n\n# customer_id, recency_days, frequency, monetary_gbp\n# UCI 전체 정제 RFM에서 고정 표본한 실제 파생 행입니다.\nprofiles = np.array([\n    [12989, 4, 33, 13551.75], [13646, 400, 2, 326.25],\n    [14028, 551, 3, 10396.50], [14330, 624, 1, 200.63],\n    [15591, 583, 3, 217.90], [15729, 213, 3, 192.55],\n    [15796, 2, 17, 5175.83], [15810, 79, 8, 2999.04],\n    [16091, 155, 2, 315.06], [16146, 158, 4, 946.38],\n    [16965, 227, 1, 201.19], [17108, 664, 1, 174.95],\n    [17403, 37, 2, 400.57], [17491, 2, 17, 5981.07],\n    [17660, 142, 2, 359.47],\n], dtype=float)\nrfm = profiles[:, 1:]\ntransformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]\nZ = StandardScaler().fit_transform(transformed)\nmodel = KMeans(\n    n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\"\n).fit(Z)\n\nprofile_by_raw = {}\nfor raw_label in range(3):\n    center = rfm[model.labels_ == raw_label].mean(axis=0)\n    signature = \",\".join(f\"{value:.2f}\" for value in center)\n    profile_by_raw[raw_label] = (\n        \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]\n    )\nprofile_ids = np.array([profile_by_raw[label] for label in model.labels_])\n\n# 저자 human-review fixture: 실제 승인·효과 증거가 아닙니다.\npolicy = {\n    \"profile_f037864d\": \"message_A_holdout\",\n    \"profile_9cf78ad3\": \"message_B_holdout\",\n    \"profile_fb6189f8\": \"message_C_holdout\",\n}\nknown_profiles = sorted(map(str, set(profile_ids)))\nprint(\n    \"profile_support\",\n    [(profile_id, int((profile_ids == profile_id).sum())) for profile_id in known_profiles],\n)\nfor profile_id in known_profiles:\n    center = rfm[profile_ids == profile_id].mean(axis=0)\n    print(profile_id, \"centroid\", [round(float(value), 2) for value in center])\nprint(\"policy_complete\", set(known_profiles) == set(policy))\nactions = [policy[str(profile_id)] for profile_id in profile_ids]\nprint(\"action_counts\", [(action, actions.count(action)) for action in sorted(set(actions))])\nprint(\"human_review_fixture\", True)\nprint(\"production_approval\", False)\nprint(\"holdout_required\", True)\nprint(\"automatic_value_name\", False)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "transformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "Z = StandardScaler().fit_transform(transformed)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "        \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"production_approval\", False)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "transformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]",
+                  "Z = StandardScaler().fit_transform(transformed)",
+                  "        \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]",
+                  "print(\"production_approval\", False)"
+                ]
+              },
+              "static_output": "profile_support [('profile_9cf78ad3', 5), ('profile_f037864d', 4), ('profile_fb6189f8', 6)]\nprofile_9cf78ad3 centroid [564.4, 2.0, 2263.25]\nprofile_f037864d centroid [21.75, 18.75, 6926.92]\nprofile_fb6189f8 centroid [155.33, 2.33, 402.54]\npolicy_complete True\naction_counts [('message_A_holdout', 4), ('message_B_holdout', 5), ('message_C_holdout', 6)]\nhuman_review_fixture True\nproduction_approval False\nholdout_required True\nautomatic_value_name False",
+              "reveal_on_complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nb-segment-profile-review-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 계산 사실과 승인 판단을 갈라 봅니다\n\n**코드에서 먼저 볼 곳**\n\n```python\nreference_date = date(2011, 12, 10)\nprint(\"production_approval\", False)\n```\n\n- **위험** — 전처리·비교 기준을 바꾸면서 모델 설정까지 바꾸면 결과 차이의 원인을 분리할 수 없습니다.\n- **확인** — 위 두 줄은 이 절에서 고정한 입력 계약과 비교 단위를 코드에 직접 연결합니다.\n\n**출력에서 확인할 값**\n\n```text\nvalid_rows 11\ncurrency GBP\nreference_date 2011-12-10\nproduction_approval False\n```\n\n- **판정** — 출력은 해당 fixture와 고정 설정에서 관찰한 사실입니다. 숫자와 boolean이 상황표·하네스의 계약을 함께 만족해야 합니다.\n- **한계** — 높은 점수·안정된 분할도 전체 모집단의 정답, 가치 순서, 행동 효과를 증명하지 않습니다."
+    },
+    {
+      "id": "nb-segment-profile-review-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 코드에서는 이렇게 보입니다\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 제외 count 합산 | `removed = cancel + qty + price + missing` | 중복 행을 여러 번 제거로 계산 |\n| 오늘 날짜 사용 | `date.today() - last_purchase` | 재실행 때 recency 변화 |\n| 가치 이름 자동 생성 | `name = 'VIP' if monetary > ...` | 관측을 가치·의도로 비약 |\n\n실수는 대부분 오류를 내지 않고 그럴듯한 군집 번호를 돌려줍니다. 그래서 실행 성공이 아니라 입력 계약·비교 기준·승인 경계가 출력에 남았는지를 확인합니다."
+    }
+  ]
+}

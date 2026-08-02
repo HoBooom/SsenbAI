@@ -1,0 +1,72 @@
+<!-- Purpose: show that dropping a sensitive column from model input is not enough (proxies remain) and that model-input use vs audit-only storage are separate decisions. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Sensitive attribute, proxy, audit boundary</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16px;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid var(--viz-hairline);padding:7px 9px;text-align:left;font-variant-numeric:tabular-nums}
+thead th{background:var(--viz-cream);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--viz-ink-70)}
+tr.hi td{background:var(--viz-accent-soft);transition:background .2s}
+tr.hi td:first-child{font-weight:900;box-shadow:inset 3px 0 0 var(--viz-accent)}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Data governance</div>
+<h1>Sensitive attribute, proxy, audit boundary</h1>
+<div class="steps" id="tabs" role="group" aria-label="field selector"></div>
+<div class="stage">
+<table aria-label="field governance table"><thead><tr>
+<th>field</th><th>sensitivity</th><th>model input</th><th>audit use</th><th>owner</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<div class="readout">
+<div class="cell"><div class="k">model input</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">audit use</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">proxy leakage risk</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">owner</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="note"></p>
+<script>(function(){
+var ROWS=[
+ ["gender","direct sensitive","EXCLUDED","kept, access-controlled","governance"],
+ ["occupation","proxy","USED","monitored","data team"],
+ ["region","proxy","USED","monitored","data team"],
+ ["audit-only store","sensitive copy","EXCLUDED","group error metrics","security + legal"]];
+var META=[
+ {ro:["EXCLUDED","KEPT (locked)","stays via proxies","governance"],
+  note:"Gender is removed from model input — but that alone proves nothing. Keep an access-controlled copy on the audit side, or group error rates can never be computed."},
+ {ro:["USED","MONITORED","HIGH","data team"],
+  note:"Occupation is a proxy: it carries part of the gender signal. Removing the direct column does not remove the effect, so proxy features must be monitored in audits."},
+ {ro:["USED","MONITORED","HIGH","data team"],
+  note:"Region is also a proxy. Dropping a sensitive input never proves absence of sensitive effect — the audit has to measure outcomes by group."},
+ {ro:["EXCLUDED","GROUP METRICS","n/a (isolated)","security + legal"],
+  note:"The audit-only store holds the sensitive copy under strict access, purpose and retention control. Without it, per-group error rates are unmeasurable."}];
+var t=document.getElementById("tabs");
+["gender","occupation","region","audit-only store"].forEach(function(l,i){
+ var b=document.createElement("button");b.textContent=l;
+ b.onclick=function(){render(i);
+  t.querySelectorAll("button").forEach(function(x,xi){x.setAttribute("aria-pressed",xi===i?"true":"false")});};
+ t.appendChild(b);});
+t.querySelectorAll("button")[0].setAttribute("aria-pressed","true");
+function render(i){var h="";
+ ROWS.forEach(function(r,ri){
+  h+='<tr'+(ri===i?' class="hi"':'')+'>'+r.map(function(c){return "<td>"+c+"</td>";}).join("")+"</tr>";});
+ document.getElementById("tb").innerHTML=h;
+ META[i].ro.forEach(function(v,k){document.getElementById("r"+k).textContent=v;});
+ document.getElementById("note").textContent=META[i].note;}
+render(0);})();</script></body></html>

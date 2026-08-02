@@ -43,7 +43,7 @@ def evaluate(max_depth, alpha=0.10, n_estimators=200):
                 test_r2=model.score(X_test, y_test), train_r2=model.score(X_fit, y_fit))
 
 
-# ---- 표: max_depth 손잡이 (n_estimators=200, alpha=0.10 — 셀과 같은 값) ----
+# ---- 표: max_depth 조정값 (n_estimators=200, alpha=0.10 — 셀과 같은 값) ----
 print("max_depth   width  coverage  cement<300  cement>=300  test_r2  train_r2")
 for depth in (2, 8, None):
     r = evaluate(depth)
@@ -62,7 +62,7 @@ print(f"cement>=300 : 지금 {covered_now}/{high_n} 건이 구간 안, 목표 0.
       f"-> {needed - covered_now}건 부족")
 print()
 
-# ---- 표 밖에서 인용하는 값: alpha 는 손잡이가 아니라 약속입니다 ----
+# ---- 표 밖에서 인용하는 값: alpha 는 조정 대상이 아니라 약속입니다 ----
 print("alpha   width  coverage  cement<300  cement>=300")
 for alpha in (0.20, 0.10, 0.05):
     r = evaluate(8, alpha=alpha)

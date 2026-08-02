@@ -1,0 +1,79 @@
+<!-- Purpose: show how the denominator behind a rate controls its uncertainty — n=0 is not measurable, n=2 flips 50pp on one case, n=10 vs n=1000 shrink the Wilson interval from 0.453 to 0.050. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Rate denominators and interval cards</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16px;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Slice metrics</div>
+<h1>Rate denominators and interval cards</h1>
+<div class="steps" id="tabs" role="group" aria-label="denominator selector"></div>
+<div class="stage"><svg viewBox="0 0 700 158" role="img" aria-label="rate with Wilson 95 percent interval on a 0 to 1 axis"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">support (denominator)</div><div class="v" id="sup">-</div></div>
+<div class="cell"><div class="k">rate</div><div class="v" id="rate">-</div></div>
+<div class="cell"><div class="k">Wilson 95% CI</div><div class="v" id="ci" style="font-size:15px">-</div></div>
+<div class="cell"><div class="k">CI width</div><div class="v" id="w" style="color:var(--viz-accent)">-</div></div>
+</div>
+<p class="note" id="note"></p>
+<script>(function(){
+var X0=60,X1=660;
+function xp(p){return X0+p*(X1-X0);}
+var S=[
+ {lab:"0/0",sup:"0",rate:null,lo:null,hi:null,rateT:"—",ciT:"—",wT:"—",
+  note:"Denominator 0: this slice has no actual positives, so TPR simply does not exist. Report NOT MEASURABLE — never silently show 0 or 1."},
+ {lab:"1/2",sup:"2",rate:0.50,lo:0.095,hi:0.905,rateT:"0.50",ciT:"(0.095, 0.905)",wT:"0.811",flip:true,
+  note:"1/2 = 0.50, but one more positive case makes it 2/2 = 1.00 — a 50pp flip from a single person. The Wilson interval (0.095, 0.905) says the rate is essentially unknown."},
+ {lab:"8/10",sup:"10",rate:0.80,lo:0.490,hi:0.943,rateT:"0.80",ciT:"(0.490, 0.943)",wT:"0.453",
+  note:"8/10 = 0.80, yet the Wilson interval spans 0.490 to 0.943 — width 0.453. A rate from ten cases is a hint, not a finding."},
+ {lab:"800/1000",sup:"1000",rate:0.80,lo:0.774,hi:0.824,rateT:"0.80",ciT:"(0.774, 0.824)",wT:"0.050",
+  note:"800/1000 is the same 0.80, but the interval narrows to width 0.050. Always publish the denominator and the interval next to every slice rate."}];
+var t=document.getElementById("tabs");
+["n = 0","n = 2","n = 10","n = 1000"].forEach(function(l,i){
+ var b=document.createElement("button");b.textContent=l;
+ b.onclick=function(){render(i);
+  t.querySelectorAll("button").forEach(function(x,xi){x.setAttribute("aria-pressed",xi===i?"true":"false")});};
+ t.appendChild(b);});
+t.querySelectorAll("button")[0].setAttribute("aria-pressed","true");
+function render(i){var s=S[i],g="";
+ g+='<text x="'+X0+'" y="24" font-size="13" font-weight="900" fill="var(--viz-ink)">rate = successes / denominator — '+s.lab+'</text>';
+ g+='<line x1="'+X0+'" y1="110" x2="'+X1+'" y2="110" stroke="var(--viz-ink)" stroke-width="1.5"/>';
+ [0,0.25,0.5,0.75,1].forEach(function(p){
+  g+='<line x1="'+xp(p)+'" y1="110" x2="'+xp(p)+'" y2="116" stroke="var(--viz-ink)" stroke-width="1.5"/>';
+  g+='<text x="'+xp(p)+'" y="132" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+p.toFixed(2)+'</text>';});
+ if(s.rate===null){
+  g+='<rect x="'+X0+'" y="66" width="'+(X1-X0)+'" height="22" rx="3" fill="var(--viz-paper)" stroke="var(--viz-hairline)" stroke-dasharray="5 4"/>';
+  g+='<text x="'+((X0+X1)/2)+'" y="54" font-size="14" font-weight="900" text-anchor="middle" fill="var(--viz-accent)">NOT MEASURABLE — denominator = 0</text>';
+ }else{
+  g+='<rect x="'+xp(s.lo)+'" y="66" width="'+(xp(s.hi)-xp(s.lo))+'" height="22" rx="3" fill="var(--viz-accent-soft)" stroke="var(--viz-accent)" stroke-width="1.5"/>';
+  g+='<circle cx="'+xp(s.rate)+'" cy="77" r="8.5" fill="var(--viz-primary)" stroke="#fff" stroke-width="2"/>';
+  g+='<text x="'+xp(s.rate)+'" y="52" font-size="12.5" font-weight="900" text-anchor="middle" fill="var(--viz-primary-deep)">'+s.rate.toFixed(2)+'</text>';
+  if(s.flip){
+   g+='<line x1="'+(xp(0.5)+12)+'" y1="77" x2="'+(xp(1)-6)+'" y2="77" stroke="var(--viz-ink)" stroke-width="1.5" stroke-dasharray="4 4"/>';
+   g+='<text x="'+xp(1)+'" y="52" font-size="11.5" font-weight="800" text-anchor="end" fill="var(--viz-ink)">+1 case &#8594; 2/2 = 1.00 (+50pp)</text>';}
+ }
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("sup").textContent=s.sup;
+ document.getElementById("rate").textContent=s.rateT;
+ document.getElementById("ci").textContent=s.ciT;
+ document.getElementById("w").textContent=s.wT;
+ document.getElementById("note").textContent=s.note;}
+render(0);})();</script></body></html>

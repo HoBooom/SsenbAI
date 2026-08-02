@@ -1,0 +1,652 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>센서 입력 스키마 게이트</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="sensor-anomaly-ops-review-v2">센서 입력 스키마 게이트</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="valid" aria-pressed="true" data-en="valid request">정상 입력</button><button type="button" data-state="unit-error" aria-pressed="false" data-en="unit error">단위 오류</button><button type="button" data-state="timestamp-reversal" aria-pressed="false" data-en="timestamp reversal">시간 역전</button><button type="button" data-state="missing-sensor" aria-pressed="false" data-en="missing sensor">센서 누락</button></div>
+<div class="stage"><div class="frame on" data-state="valid"><svg role="img" aria-label="정상 요청이 validator를 통과해 detector로 가는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="sensor-anomaly-ops-review-v2-valid-figure_1">
+  <g id="sensor-anomaly-ops-review-v2-valid-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="sensor-anomaly-ops-review-v2-valid-axes_1">
+   <g id="sensor-anomaly-ops-review-v2-valid-patch_2">
+    <path d="M 253.997314 241.2
+Q 284.400116 241.2 312.343243 241.2
+" clip-path="url(#sensor-anomaly-ops-review-v2-valid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 305.143243 237.6
+L 312.343243 241.2
+L 305.143243 244.8
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-valid-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-patch_3">
+    <path d="M 491.317163 207.769702
+Q 543.600677 176.399594 593.583296 146.410022
+" clip-path="url(#sensor-anomaly-ops-review-v2-valid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-green); stroke-width: 2.4; stroke-linecap: round"/>
+    <path d="M 585.557163 147.027417
+L 593.583296 146.410022
+L 589.261532 153.201366
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-valid-p1d96caeb3b)" style="fill: var(--viz-green); stroke: var(--viz-green); stroke-width: 2.4; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-patch_4">
+    <path d="M 491.264429 274.709619
+Q 543.599845 309.599897 594.818949 343.745966
+" clip-path="url(#sensor-anomaly-ops-review-v2-valid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+    <path d="M 590.825108 336.756744
+L 594.818949 343.745966
+L 586.831266 342.747506
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-valid-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-patch_5">
+    <path d="M 54.72 282.24
+L 247.68 282.24
+Q 253.44 282.24 253.44 276.48
+L 253.44 205.92
+Q 253.44 200.16 247.68 200.16
+L 54.72 200.16
+Q 48.96 200.16 48.96 205.92
+L 48.96 276.48
+Q 48.96 282.24 54.72 282.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-valid-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-patch_6">
+    <path d="M 321.12 293.04
+L 485.28 293.04
+Q 491.04 293.04 491.04 287.28
+L 491.04 195.12
+Q 491.04 189.36 485.28 189.36
+L 321.12 189.36
+Q 315.36 189.36 315.36 195.12
+L 315.36 287.28
+Q 315.36 293.04 321.12 293.04
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-valid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-patch_7">
+    <path d="M 601.92 174.24
+L 838.08 174.24
+Q 843.84 174.24 843.84 168.48
+L 843.84 112.32
+Q 843.84 106.56 838.08 106.56
+L 601.92 106.56
+Q 596.16 106.56 596.16 112.32
+L 596.16 168.48
+Q 596.16 174.24 601.92 174.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-valid-p1d96caeb3b)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-patch_8">
+    <path d="M 601.92 375.84
+L 838.08 375.84
+Q 843.84 375.84 843.84 370.08
+L 843.84 313.92
+Q 843.84 308.16 838.08 308.16
+L 601.92 308.16
+Q 596.16 308.16 596.16 313.92
+L 596.16 370.08
+Q 596.16 375.84 601.92 375.84
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-valid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">센서 입력 스키마 게이트 이전 점수 계산</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(140.829375 238.305469)">요청</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(129.075937 252.619922)">정상 요청</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(388.940391 225.425098)">스키마</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(388.940391 238.54668)">검증기</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(374.159141 251.668262)">(단위 / 범위 /</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(377.467734 264.789844)">순서 / 누락)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="720" y="145.01792" transform="rotate(-0 720 145.01792)">탐지기.점수(점수(score))()</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(704.326875 339.105469)">격리 +</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(649.82625 353.419922)">data-품질 알림(알림(alert))</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-valid-text_6">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="478.8" transform="rotate(-0 460.8 478.8)">유효하지 않은 센서 입력은 격리하며 0으로 조용히 채우지 않습니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="sensor-anomaly-ops-review-v2-valid-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="unit-error"><svg role="img" aria-label="단위 오류가 range 검사에서 quarantine되는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="sensor-anomaly-ops-review-v2-unit-error-figure_1">
+  <g id="sensor-anomaly-ops-review-v2-unit-error-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="sensor-anomaly-ops-review-v2-unit-error-axes_1">
+   <g id="sensor-anomaly-ops-review-v2-unit-error-patch_2">
+    <path d="M 253.997314 241.2
+Q 284.400116 241.2 312.343243 241.2
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 305.143243 237.6
+L 312.343243 241.2
+L 305.143243 244.8
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-patch_3">
+    <path d="M 491.317163 207.769702
+Q 543.600677 176.399594 594.733744 145.719754
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+    <path d="M 586.70761 146.337149
+L 594.733744 145.719754
+L 590.411979 152.511098
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-patch_4">
+    <path d="M 491.264429 274.709619
+Q 543.599845 309.599897 593.702636 343.001758
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.4; stroke-linecap: round"/>
+    <path d="M 589.708795 336.012535
+L 593.702636 343.001758
+L 585.714954 342.003297
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-patch_5">
+    <path d="M 54.72 282.24
+L 247.68 282.24
+Q 253.44 282.24 253.44 276.48
+L 253.44 205.92
+Q 253.44 200.16 247.68 200.16
+L 54.72 200.16
+Q 48.96 200.16 48.96 205.92
+L 48.96 276.48
+Q 48.96 282.24 54.72 282.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-patch_6">
+    <path d="M 321.12 293.04
+L 485.28 293.04
+Q 491.04 293.04 491.04 287.28
+L 491.04 195.12
+Q 491.04 189.36 485.28 189.36
+L 321.12 189.36
+Q 315.36 189.36 315.36 195.12
+L 315.36 287.28
+Q 315.36 293.04 321.12 293.04
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-patch_7">
+    <path d="M 601.92 174.24
+L 838.08 174.24
+Q 843.84 174.24 843.84 168.48
+L 843.84 112.32
+Q 843.84 106.56 838.08 106.56
+L 601.92 106.56
+Q 596.16 106.56 596.16 112.32
+L 596.16 168.48
+Q 596.16 174.24 601.92 174.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-patch_8">
+    <path d="M 601.92 375.84
+L 838.08 375.84
+Q 843.84 375.84 843.84 370.08
+L 843.84 313.92
+Q 843.84 308.16 838.08 308.16
+L 601.92 308.16
+Q 596.16 308.16 596.16 313.92
+L 596.16 370.08
+Q 596.16 375.84 601.92 375.84
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-patch_9">
+    <path d="M 328.32 433.44
+L 607.68 433.44
+Q 613.44 433.44 613.44 427.68
+L 613.44 385.92
+Q 613.44 380.16 607.68 380.16
+L 328.32 380.16
+Q 322.56 380.16 322.56 385.92
+L 322.56 427.68
+Q 322.56 433.44 328.32 433.44
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">센서 입력 스키마 게이트 이전 점수 계산</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(140.829375 238.305469)">요청</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(94.50375 252.619922)">토크 = 4500 (rad/s?)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(388.940391 225.425098)">스키마</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(388.940391 238.54668)">검증기</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(374.159141 251.668262)">(단위 / 범위 /</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(377.467734 264.789844)">순서 / 누락)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="720" y="145.01792" transform="rotate(-0 720 145.01792)">탐지기.점수(점수(score))()</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(704.326875 339.105469)">격리 +</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(649.82625 353.419922)">data-품질 알림(알림(alert))</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-text_6">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-accent)" x="468" y="411.41792" transform="rotate(-0 468 411.41792)">E_UNIT: outside 0..1000 Nm contract</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-unit-error-text_7">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="478.8" transform="rotate(-0 460.8 478.8)">유효하지 않은 센서 입력은 격리하며 0으로 조용히 채우지 않습니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="sensor-anomaly-ops-review-v2-unit-error-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="timestamp-reversal"><svg role="img" aria-label="timestamp 역전이 order 검사에서 quarantine되는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-figure_1">
+  <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-axes_1">
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-patch_2">
+    <path d="M 253.997314 241.2
+Q 284.400116 241.2 312.343243 241.2
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 305.143243 237.6
+L 312.343243 241.2
+L 305.143243 244.8
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-patch_3">
+    <path d="M 491.317163 207.769702
+Q 543.600677 176.399594 594.733744 145.719754
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+    <path d="M 586.70761 146.337149
+L 594.733744 145.719754
+L 590.411979 152.511098
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-patch_4">
+    <path d="M 491.264429 274.709619
+Q 543.599845 309.599897 593.702636 343.001758
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.4; stroke-linecap: round"/>
+    <path d="M 589.708795 336.012535
+L 593.702636 343.001758
+L 585.714954 342.003297
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-patch_5">
+    <path d="M 54.72 282.24
+L 247.68 282.24
+Q 253.44 282.24 253.44 276.48
+L 253.44 205.92
+Q 253.44 200.16 247.68 200.16
+L 54.72 200.16
+Q 48.96 200.16 48.96 205.92
+L 48.96 276.48
+Q 48.96 282.24 54.72 282.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-patch_6">
+    <path d="M 321.12 293.04
+L 485.28 293.04
+Q 491.04 293.04 491.04 287.28
+L 491.04 195.12
+Q 491.04 189.36 485.28 189.36
+L 321.12 189.36
+Q 315.36 189.36 315.36 195.12
+L 315.36 287.28
+Q 315.36 293.04 321.12 293.04
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-patch_7">
+    <path d="M 601.92 174.24
+L 838.08 174.24
+Q 843.84 174.24 843.84 168.48
+L 843.84 112.32
+Q 843.84 106.56 838.08 106.56
+L 601.92 106.56
+Q 596.16 106.56 596.16 112.32
+L 596.16 168.48
+Q 596.16 174.24 601.92 174.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-patch_8">
+    <path d="M 601.92 375.84
+L 838.08 375.84
+Q 843.84 375.84 843.84 370.08
+L 843.84 313.92
+Q 843.84 308.16 838.08 308.16
+L 601.92 308.16
+Q 596.16 308.16 596.16 313.92
+L 596.16 370.08
+Q 596.16 375.84 601.92 375.84
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-patch_9">
+    <path d="M 328.32 433.44
+L 607.68 433.44
+Q 613.44 433.44 613.44 427.68
+L 613.44 385.92
+Q 613.44 380.16 607.68 380.16
+L 328.32 380.16
+Q 322.56 380.16 322.56 385.92
+L 322.56 427.68
+Q 322.56 433.44 328.32 433.44
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">센서 입력 스키마 게이트 이전 점수 계산</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(140.829375 238.305469)">요청</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(121.93875 252.619922)">ts &lt; 이전 ts</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(388.940391 225.425098)">스키마</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(388.940391 238.54668)">검증기</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(374.159141 251.668262)">(단위 / 범위 /</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(377.467734 264.789844)">순서 / 누락)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="720" y="145.01792" transform="rotate(-0 720 145.01792)">탐지기.점수(점수(score))()</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(704.326875 339.105469)">격리 +</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(649.82625 353.419922)">data-품질 알림(알림(alert))</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-text_6">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-accent)" x="468" y="411.41792" transform="rotate(-0 468 411.41792)">E_TSORDER: 역전</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-timestamp-reversal-text_7">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="478.8" transform="rotate(-0 460.8 478.8)">유효하지 않은 센서 입력은 격리하며 0으로 조용히 채우지 않습니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="sensor-anomaly-ops-review-v2-timestamp-reversal-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="missing-sensor"><svg role="img" aria-label="누락 센서 값이 null 검사에서 quarantine되는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="sensor-anomaly-ops-review-v2-missing-sensor-figure_1">
+  <g id="sensor-anomaly-ops-review-v2-missing-sensor-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="sensor-anomaly-ops-review-v2-missing-sensor-axes_1">
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-patch_2">
+    <path d="M 253.997314 241.2
+Q 284.400116 241.2 312.343243 241.2
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 305.143243 237.6
+L 312.343243 241.2
+L 305.143243 244.8
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-patch_3">
+    <path d="M 491.317163 207.769702
+Q 543.600677 176.399594 594.733744 145.719754
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+    <path d="M 586.70761 146.337149
+L 594.733744 145.719754
+L 590.411979 152.511098
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-patch_4">
+    <path d="M 491.264429 274.709619
+Q 543.599845 309.599897 593.702636 343.001758
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.4; stroke-linecap: round"/>
+    <path d="M 589.708795 336.012535
+L 593.702636 343.001758
+L 585.714954 342.003297
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linecap: round"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-patch_5">
+    <path d="M 54.72 282.24
+L 247.68 282.24
+Q 253.44 282.24 253.44 276.48
+L 253.44 205.92
+Q 253.44 200.16 247.68 200.16
+L 54.72 200.16
+Q 48.96 200.16 48.96 205.92
+L 48.96 276.48
+Q 48.96 282.24 54.72 282.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-patch_6">
+    <path d="M 321.12 293.04
+L 485.28 293.04
+Q 491.04 293.04 491.04 287.28
+L 491.04 195.12
+Q 491.04 189.36 485.28 189.36
+L 321.12 189.36
+Q 315.36 189.36 315.36 195.12
+L 315.36 287.28
+Q 315.36 293.04 321.12 293.04
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-patch_7">
+    <path d="M 601.92 174.24
+L 838.08 174.24
+Q 843.84 174.24 843.84 168.48
+L 843.84 112.32
+Q 843.84 106.56 838.08 106.56
+L 601.92 106.56
+Q 596.16 106.56 596.16 112.32
+L 596.16 168.48
+Q 596.16 174.24 601.92 174.24
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-patch_8">
+    <path d="M 601.92 375.84
+L 838.08 375.84
+Q 843.84 375.84 843.84 370.08
+L 843.84 313.92
+Q 843.84 308.16 838.08 308.16
+L 601.92 308.16
+Q 596.16 308.16 596.16 313.92
+L 596.16 370.08
+Q 596.16 375.84 601.92 375.84
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-patch_9">
+    <path d="M 328.32 433.44
+L 607.68 433.44
+Q 613.44 433.44 613.44 427.68
+L 613.44 385.92
+Q 613.44 380.16 607.68 380.16
+L 328.32 380.16
+Q 322.56 380.16 322.56 385.92
+L 322.56 427.68
+Q 322.56 433.44 328.32 433.44
+z
+" clip-path="url(#sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">센서 입력 스키마 게이트 이전 점수 계산</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(140.829375 238.305469)">요청</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(123.773437 252.619922)">토크 = 누락</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(388.940391 225.425098)">스키마</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(388.940391 238.54668)">검증기</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(374.159141 251.668262)">(단위 / 범위 /</text>
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(377.467734 264.789844)">순서 / 누락)</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="720" y="145.01792" transform="rotate(-0 720 145.01792)">탐지기.점수(점수(score))()</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(704.326875 339.105469)">격리 +</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(649.82625 353.419922)">data-품질 알림(알림(alert))</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-text_6">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-accent)" x="468" y="411.41792" transform="rotate(-0 468 411.41792)">E_MISSING: 누락 field</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v2-missing-sensor-text_7">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="478.8" transform="rotate(-0 460.8 478.8)">유효하지 않은 센서 입력은 격리하며 0으로 조용히 채우지 않습니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="sensor-anomaly-ops-review-v2-missing-sensor-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="valid"><strong>관찰</strong> — 정상 요청이 validator를 통과해 detector로 가는 상태</p><p class="story" data-state="unit-error"><strong>관찰</strong> — 단위 오류가 range 검사에서 quarantine되는 상태</p><p class="story" data-state="timestamp-reversal"><strong>관찰</strong> — timestamp 역전이 order 검사에서 quarantine되는 상태</p><p class="story" data-state="missing-sensor"><strong>관찰</strong> — 누락 센서 값이 null 검사에서 quarantine되는 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"payload_torque": 4500, "max_torque": 1000}, "claims": [{"id": "unit_range_violation", "shown_as": "unit_range_violation", "js": "payload_torque>max_torque?1:0", "ref": "int(payload_torque > max_torque)", "value": 1.0, "tol": 1e-09, "in_asset": "토크 = 4500"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

@@ -1,0 +1,72 @@
+<!-- Fairness metric selection map: shows which fairness metric (DP / equal opportunity / equalized odds / calibration) fits which harm context, making the choice an explicit value judgement. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Fairness metric selection map</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.3}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<p class="kicker">Fairness metrics</p>
+<h1>Which metric fits which harm? Pick the use case</h1>
+<div class="steps" id="tabs" role="group"></div>
+<div class="stage"><svg viewBox="0 0 700 140" role="img" aria-label="map of four fairness metrics, recommended ones highlighted"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">primary harm</div><div class="v" id="harm">-</div></div>
+<div class="cell"><div class="k">recommended lens</div><div class="v" id="lens">-</div></div>
+<div class="cell"><div class="k">known limitation</div><div class="v" id="lim">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var METRICS=[["Demographic parity","selection rate equal"],
+ ["Equal opportunity","TPR equal"],
+ ["Equalized odds","TPR + FPR equal"],
+ ["Calibration","score means what it says"]];
+var CASES=[
+ {label:"allocation",rec:[0,1],harm:"Denied opportunity (loans, welfare)",
+  lens:"Selection rate (DP) + equal opportunity",lim:"Can ignore base-rate differences",
+  story:"Allocation denies opportunity, so watch who gets selected (DP) and who deserved it (equal opportunity) - but check base rates before reading a DP gap as bias. The metric choice is a value judgement, not a math fact."},
+ {label:"screening",rec:[1],harm:"Missed true positives",
+  lens:"Equal opportunity (TPR parity)",lim:"Puts no direct cap on FPR",
+  story:"In screening the dominant harm is a missed real positive, so TPR parity (equal opportunity) leads. It says nothing about false alarms - FPR is unconstrained."},
+ {label:"risk scores",rec:[2,3],harm:"False alarms, over-intervention",
+  lens:"Equalized odds + calibration",lim:"Cannot all hold with different base rates",
+  story:"Risk scores drive interventions, so both error parity (equalized odds) and honest scores (calibration) matter - and with different base rates they provably cannot all hold at once. Someone must decide which to relax."}];
+function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+tabs(CASES.map(function(c){return c.label}),render);
+function render(k){
+ var c=CASES[k],g='';
+ METRICS.forEach(function(m,i){
+  var x=12+i*172,on=c.rec.indexOf(i)>=0;
+  g+='<rect x="'+x+'" y="42" width="158" height="62" rx="3" fill="'+(on?'var(--viz-accent-soft)':'var(--viz-cream)')+'" stroke="'+(on?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="'+(on?2:1)+'"/>'
+  +(on?'<text x="'+(x+79)+'" y="32" font-size="10.5" font-weight="900" text-anchor="middle" fill="var(--viz-accent)" letter-spacing="1">PICK</text>':'')
+  +'<text x="'+(x+79)+'" y="68" font-size="12" font-weight="800" text-anchor="middle" fill="'+(on?'var(--viz-ink)':'var(--viz-muted)')+'">'+m[0]+'</text>'
+  +'<text x="'+(x+79)+'" y="86" font-size="10.5" font-weight="600" text-anchor="middle" fill="var(--viz-muted)">'+m[1]+'</text>';
+ });
+ g+='<text x="12" y="128" font-size="11" font-weight="700" fill="var(--viz-muted)">use case: '+c.label+' - highlighted metrics match its dominant harm</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('harm').textContent=c.harm;
+ document.getElementById('lens').textContent=c.lens;
+ document.getElementById('lim').textContent=c.lim;
+ document.getElementById('story').textContent=c.story;
+}
+render(0);})();</script></body></html>

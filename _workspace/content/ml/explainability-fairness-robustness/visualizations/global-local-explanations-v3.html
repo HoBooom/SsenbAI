@@ -1,6 +1,6 @@
-<!-- Purpose: local additive waterfall from the intercept to one row's final logit, showing the same global coefficients yield different contributions per row. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Local waterfall: intercept to logit</title><style>
+<!-- DESIGN v3.1 · source-sha256=947573e72bd6c8ebee214ad9e3c9384a85c5e57ba9be3ce6fbaac323884dfe9d · Source note: Purpose: local additive waterfall from the intercept to one row's final logit, showing the same global coefficients yield different contributions per row. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>절편에서 로짓까지 — 국소 워터폴</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -24,29 +24,33 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Local explanation</div>
-<h1>From intercept to logit: one row's waterfall</h1>
-<div class="steps" id="tabs" role="group" aria-label="row"></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">국소 설명</div>
+<h1>절편에서 로짓까지 — 국소 워터폴</h1>
+<div class="steps" id="tabs" role="group" aria-label="절편에서 로짓까지 — 국소 워터폴 인터랙티브 시각자료"></div>
 <div class="legend">
-<span><span class="sw" style="background:var(--viz-primary)"></span>pushes logit up</span>
-<span><span class="sw" style="background:var(--viz-orange)"></span>pushes logit down</span>
-<span><span class="sw" style="background:var(--viz-accent)"></span>final logit</span>
+<span><span class="sw" style="background:var(--viz-primary)"></span>로짓을 올림</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>로짓을 내림</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>최종 로짓</span>
 </div>
-<div class="stage"><svg viewBox="0 0 720 220" role="img" aria-label="additive contribution waterfall from intercept to final logit"><g id="g"></g></svg></div>
+<div class="stage"><svg viewBox="0 0 720 220" role="img" aria-label="절편에서 로짓까지 — 국소 워터폴 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">largest contribution (f4)</div><div class="v" id="top">-</div></div>
-<div class="cell"><div class="k">final logit (sum of all bars)</div><div class="v" id="logit" style="color:var(--viz-accent)">-</div></div>
+<div class="cell"><div class="k">가장 큰 기여 (f4)</div><div class="v" id="top">-</div></div>
+<div class="cell"><div class="k">최종 로짓 (모든 막대의 합)</div><div class="v" id="logit" style="color:var(--viz-accent)">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["Row A: strong case", "Row B: near baseline"];(function(){
 var CASES=[
- {name:"Row A: strong case",parts:[["intercept",-0.04],["f1",-0.27],["f2",0.16],["f3",-0.04],["f4",2.04]],
-  note:"Feature f4 has a large global coefficient and this row's value is far from baseline, so f4 alone adds +2.04 and drives the final logit to 1.85."},
- {name:"Row B: near baseline",parts:[["intercept",-0.04],["f1",-0.04],["f2",0.02],["f3",-0.03],["f4",0.21]],
-  note:"Same model, same coefficients: this row sits near the baseline, so f4 contributes only +0.21 and the logit stays near 0.12. Local size = coefficient x this row's value."}];
-var tabs=document.getElementById('tabs');
-CASES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.name;
+ {name:"사례 A — 큰 기여",parts:[["절편",-0.04],["f1",-0.27],["f2",0.16],["f3",-0.04],["f4",2.04]],
+  note:"f4의 +2.04가 최종 로짓 1.85를 만드는 과정을 따라갑니다."},
+ {name:"사례 B — 기준 근처",parts:[["절편",-0.04],["f1",-0.04],["f2",0.02],["f3",-0.03],["f4",0.21]],
+  note:"같은 계수라도 기준에 가까우면 f4 기여가 +0.21로 작아짐을 봅니다."}];
+var tabs=document.getElementById("tabs");
+CASES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.name;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=function(){render(i)};tabs.appendChild(b);});
 function fmt(v){return (v>=0?'+':'')+v.toFixed(2);}
 function render(k){
@@ -78,9 +82,38 @@ function render(k){
   g+='<text x="'+(x+bw/2)+'" y="214" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+(isTotal?'logit':parts[i][0])+'</text>';
   if(!isTotal)prev=cum[i];
  }
- document.getElementById('g').innerHTML=g;
- document.getElementById('top').textContent=fmt(parts[4][1]);
- document.getElementById('logit').textContent=total.toFixed(2);
- document.getElementById('story').textContent=CASES[k].note;
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("top").textContent=fmt(parts[4][1]);
+ document.getElementById("logit").textContent=total.toFixed(2);
+ document.getElementById("story").textContent=CASES[k].note;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="global-local-explanations-v3-state-1-description">원인: 사례 A — 큰 기여 조건을 선택했습니다. 화면 변화: f4의 +2.04가 최종 로짓 1.85를 만드는 과정을 따라갑니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 사례 A — 큰 기여 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="global-local-explanations-v3-state-2-description">원인: 사례 B — 기준 근처 조건을 선택했습니다. 화면 변화: 같은 계수라도 기준에 가까우면 f4 기여가 +0.21로 작아짐을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 사례 B — 기준 근처 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "From intercept to logit: one row's waterfall", "states_en": ["Row A: strong case", "Row B: near baseline"], "learner_strings_en": ["'+(isTotal?'logit':parts[i][0])+'", "'+lab+'", "';\n  // connector to next bar\n  if(!isTotal){var lvl=Y(cum[i]);\n   g+='", "';\n  g+='", "';\n  if(!isTotal)prev=cum[i];\n }\n document.getElementById('g').innerHTML=g;\n document.getElementById('top').textContent=fmt(parts[4][1]);\n document.getElementById('logit').textContent=total.toFixed(2);\n document.getElementById('story').textContent=CASES[k].note;\n}\nrender(0);})();", "';\n g+='", "';\n var prev=0;\n for(var i=0;i", "';}\n  var lab=isTotal?total.toFixed(2):fmt(parts[i][1]);\n  g+='", "=0?'+':'')+v.toFixed(2);}\nfunction render(k){\n tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});\n var parts=CASES[k].parts,cum=[],s=0;\n parts.forEach(function(p){s+=p[1];cum.push(s);});\n var total=s;\n var vals=cum.concat([0,total]),mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);\n var pad=(mx-mn)*0.10;mn-=pad;mx+=pad;\n var T=16,H=170,L=42,W=668,slot=W/6,bw=74;\n function Y(v){return T+(mx-v)/(mx-mn)*H;}\n var g='';\n // zero line (ink) with label\n g+='", "=0?'var(--viz-primary)':'var(--viz-orange)'));\n  if(i===0&&parts[0][1]", "Feature f4 has a large global coefficient and this row's value is far from baseline, so f4 alone adds +2.04 and drives the final logit to 1.85.", "From intercept to logit: one row's waterfall", "Inter", "Local explanation", "Local waterfall: intercept to logit", "Pretendard", "Row A: strong case", "Row B: near baseline", "Same model, same coefficients: this row sits near the baseline, so f4 contributes only +0.21 and the logit stays near 0.12. Local size = coefficient x this row's value.", "additive contribution waterfall from intercept to final logit", "final logit", "final logit (sum of all bars)", "group", "intercept", "largest contribution (f4)", "pushes logit down", "pushes logit up", "row", "width=device-width,initial-scale=1"], "source_sha256": "947573e72bd6c8ebee214ad9e3c9384a85c5e57ba9be3ce6fbaac323884dfe9d"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"parts": [-0.04, -0.27, 0.16, -0.04, 2.04]}, "claims": [{"id": "row-a-logit", "shown_as": "사례 A의 지역 기여 합", "js": "VIZMATH.sum(parts)", "ref": "sum(parts)", "value": 1.85, "tol": 1e-09, "in_asset": "1.85"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "사례 A — 큰 기여", "description_id": "global-local-explanations-v3-state-1-description", "description": "원인: 사례 A — 큰 기여 조건을 선택했습니다. 화면 변화: f4의 +2.04가 최종 로짓 1.85를 만드는 과정을 따라갑니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 사례 A — 큰 기여 조건의 영향을 확인할 수 있습니다."}, {"label": "사례 B — 기준 근처", "description_id": "global-local-explanations-v3-state-2-description", "description": "원인: 사례 B — 기준 근처 조건을 선택했습니다. 화면 변화: 같은 계수라도 기준에 가까우면 f4 기여가 +0.21로 작아짐을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 사례 B — 기준 근처 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"절편에서 로짓까지 — 국소 워터폴"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

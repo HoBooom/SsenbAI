@@ -1,0 +1,107 @@
+{
+  "id": "fairness-metrics-tradeoff",
+  "title": "fairness 지표와 trade-off",
+  "body": {
+    "katex": true,
+    "citations": [
+      "UCI-Adult"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**어디에 쓰이나요?**</span> — 선택률·TPR·FPR·calibration 중 어느 차이를 줄일지 결정해야 할 때 씁니다. Fairlearn을 실행하지 않은 명시적 계산으로 지표 상충과 사람 심의 책임을 배웁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 한 지표의 parity가 다른 피해를 지우지 않습니다\n\n두 집단의 선택률이 같아도 실제 양성을 놓치는 비율과 음성을 잘못 선택하는 비율은 다를 수 있습니다. 어떤 오류가 더 큰 피해인지, label이 타당한지, 행동 용량이 얼마인지 먼저 적어야 지표를 선택할 수 있습니다. gap 0은 공정성 완료 도장이 아닙니다."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v1",
+        "caption": "상황에 따라 맞는 지표가 다릅니다",
+        "body_md": "배분·선별·위험 점수 사용 사례에서 DP·TPR·FPR·calibration으로 이어지는 결정 지도를 확인합니다.\n\n**[자원 배분]** 기회 거부 피해에서 선택률과 결과 접근을 먼저 묻습니다.\n\n**[선별]** 실제 양성 놓침 피해에서 TPR 관점을 봅니다.\n\n**[위험 점수]** 오경보·과잉 개입에서 오차 균등과 calibration을 함께 봅니다.\n\n**판단** — 하나의 지표가 모든 상황의 기본 정답이 아니라는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v2",
+        "caption": "같은 선택률, 다른 오류",
+        "body_md": "A/B의 선택률을 50%로 유지하면서 TP·FP 구성이 다른 두 혼동행렬을 확인합니다.\n\n**[집단 A]** 선택률 0.50·TPR 0.75·FPR 0.25를 봅니다.\n\n**[집단 B]** 선택률은 0.50이지만 TPR 0.50·FPR 0.50임을 봅니다.\n\n**판단** — DP 차이가 0인데도 TPR·FPR 차이가 남는다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### 동시에 만족하기 어려운 요구를 공개합니다\n\nbase rate와 score 분포가 다르면 calibration, TPR·FPR parity, 정확도를 동시에 맞추기 어려울 수 있습니다. 이때 한 지표를 숨기거나 평균으로 상쇄하지 않고 가능한 정책과 남는 피해를 표에 나란히 둡니다. 수학적 상충은 어느 가치를 우선할지 대신 결정하지 않습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "P(\\hat{Y}=1 \\mid A=a)",
+        "note": "집단 a에서 양성 행동을 받은 비율",
+        "plain": "선택률이 같아도 실제 양성·음성에서의 오류율은 다를 수 있습니다",
+        "vars": [
+          {
+            "sym": "\\hat{Y}",
+            "meaning": "모델·정책이 만든 행동"
+          },
+          {
+            "sym": "A",
+            "meaning": "감사 대상 집단 속성"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v3",
+        "caption": "TPR의 분모는 실제 양성입니다",
+        "body_md": "A/B의 실제 양성 풀에서 잡아낸 TP와 놓친 FN을 블록으로 비교합니다.\n\n**[낮은 임곗값]** 실제 양성 8명 중 잡아낸 수와 놓친 수를 함께 봅니다.\n\n**[중간 임곗값]** 임곗값 이동이 두 집단의 TPR gap을 바꿉니다.\n\n**[높은 임곗값]** 3/8과 2/8의 작은 분모에서 차이가 불안정함을 봅니다.\n\n**판단** — TPR 격차는 threshold에 따라 변하며 음성 쪽 오류는 직접 제한하지 않는다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v4",
+        "caption": "ROC 공간에서 공통 지점을 찾습니다",
+        "body_md": "A/B의 ROC 곡선과, 두 곡선에서 함께 가능한 TPR·FPR 지점, threshold·무작위화 설명을 확인합니다.\n\n**[보수적 목표]** 낮은 FPR 목표에서 두 ROC의 TPR 차이를 봅니다.\n\n**[중간 목표]** 공통 목표에 도달하려면 집단별 threshold가 다름을 봅니다.\n\n**[공격적 목표]** 더 높은 TPR의 대가로 FPR이 커짐을 봅니다.\n\n**판단** — 정확한 지점이 각 곡선에 없으면 무작위화나 성능 손실이 생길 수 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### 임곗값 변경도 새 정책입니다\n\n집단별 threshold는 metric을 움직이지만 같은 점수에 다른 행동을 적용하는 정책입니다. 법적·윤리적 타당성, 개인 통지, 이의 제기, 운영 비용과 사람 승인이 필요합니다. 이 선택을 자동화하지 않은 채 다음 절에서 선택된 정책이 변화와 손상에도 버티는지 stress test합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v5",
+        "caption": "세 요구를 동시에 만족하기 어렵습니다",
+        "body_md": "calibration, 오차 균등(TPR/FPR), 예측 정확도라는 세 꼭짓점과 후보 모델의 위치를 삼각형으로 보여 줍니다.\n\n**[보정 우선]** calibration gap을 줄이면 오차 gap과 효용이 남습니다.\n\n**[오차 균등 우선]** TPR·FPR gap을 줄인 대가를 봅니다.\n\n**[효용 우선]** 효용 0.91에서도 두 fairness gap이 남음을 봅니다.\n\n**판단** — 한 지표의 개선이 다른 지표·효용을 악화시킬 수 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v6",
+        "caption": "공통 vs 집단별 threshold 스코어카드",
+        "body_md": "두 정책의 A/B 선택률·TPR·FPR·정밀도·비용 비교표와 점수 히스토그램을 확인합니다.\n\n**[공통 임곗값]** A·B에 0.5를 적용한 선택률·TPR·FPR을 봅니다.\n\n**[집단별 임곗값]** 0.6·0.4 정책이 TPR과 선택률 방향을 뒤집음을 봅니다.\n\n**판단** — TPR 격차 감소가 선택률·FPR 변화와 함께 나타난다는 점을 관찰하세요."
+      },
+      {
+        "type": "collapse",
+        "title": "심화 — 심의와 검증 절차",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "공통·대안 정책을 같은 validation 예측에서 count·support·비용과 함께 비교하고 test 전에 결정합니다. 법률·윤리·privacy·영향받는 사람의 appeal·remedy 검토가 calculator보다 앞서며, 지표 하나를 법적 증명으로 부르지 않습니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**한 줄 정리**</span> — Fairness 지표는 서로 다른 피해를 수치화하며 충돌할 수 있으므로 support·label 타당성·효용·사람 심의와 함께 선택합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-fairness-metrics-tradeoff-intro",
+    "fairness-metrics-tradeoff-situation",
+    "fairness-metrics-tradeoff-approach",
+    "fairness-metrics-tradeoff-structure",
+    "fairness-metrics-tradeoff-prompt",
+    "ml-15-05-fairness-gaps",
+    "fairness-metrics-tradeoff-bridge",
+    "ml-15-05-threshold-tradeoff",
+    "fairness-metrics-tradeoff-reading",
+    "fairness-metrics-tradeoff-pitfalls"
+  ]
+}

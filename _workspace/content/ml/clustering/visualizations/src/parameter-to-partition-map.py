@@ -12,12 +12,12 @@
 import sys
 from pathlib import Path
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/parameter-to-partition-map")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "parameter-to-partition-map"
 
 # 중심 상자
 CX, CY, CW, CH = 38.0, 43.0, 24.0, 15.0

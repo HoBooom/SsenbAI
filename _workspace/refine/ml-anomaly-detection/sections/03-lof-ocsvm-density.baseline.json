@@ -1,0 +1,118 @@
+{
+  "id": "lof-ocsvm-density",
+  "title": "LOF·One-Class SVM — 지역 밀도와 경계",
+  "body": {
+    "katex": true,
+    "citations": [
+      "sklearn-lof",
+      "sklearn-ocsvm"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 전역 분포보다 이웃 밀도 차이가 중요한 데이터에는 LOF를, 정상 영역을 kernel 경계로 감싸 신규 요청을 판정하려면 One-Class SVM을 검토할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**주경로와 심화**</span> — 주경로는 'LOF는 이웃보다 혼자 성긴 점을 찾습니다'·'n_neighbors는 locality의 크기를 정합니다'·'LOF의 outlier detection과 novelty detection을 구분합니다'의 LOF 흐름(이웃 대비 성긴 점·locality 크기·outlier vs novelty)과 '모델 선택은 정상 구조와 serving 요구에서 시작합니다'·'비지도 fit과 label 평가를 분리합니다'·'score는 모델 간 같은 단위가 아닙니다'입니다. '(심화) OCSVM은 정상 데이터를 감싸는 kernel 경계를 배웁니다'와 '(심화) OCSVM은 scaling과 kernel 비용에 민감합니다'의 OCSVM은 2026년 대규모 이상탐지에 잘 쓰이지 않으므로 **심화**로 훑어도 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이 절에서 배우는 것\n\nLOF의 지역 밀도비와 OCSVM의 정상 경계가 어떤 데이터·serving 계약을 요구하는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 한 점의 local reachability density를 이웃 밀도와 비교해, 주변보다 훨씬 낮은 밀도면 local outlier로 봅니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
+      },
+      {
+        "type": "text",
+        "body_md": "### LOF는 이웃보다 혼자 성긴 점을 찾습니다\n\n전역으로는 멀리 떨어진 작은 cluster도 자체 밀도가 높으면 정상일 수 있습니다. LOF는 밀도가 다른 여러 cluster가 공존할 때 전역 거리보다 유용할 수 있지만, 이웃 정의가 의미 있어야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lof-ocsvm-density-v1",
+        "body_md": "이 그림은 전역 거리와 지역 밀도비가 서로 다른 anomaly를 선택할 수 있음을 조밀한 작은 cluster·성긴 큰 cluster·각 cluster 외곽점으로 보여 줍니다. 점 위치와 k=5 이웃은 고정하고 probe를 선택하면 k-distance·reachability·LOF 계산이 펼쳐집니다. 멀리 있는 정상 cluster보다 이웃 대비 고립된 점의 LOF가 크다는 점을 관찰하세요.",
+        "caption": "두 밀도 cluster와 local outlier"
+      },
+      {
+        "type": "formula",
+        "katex": "\\mathrm{LOF}_k(p) = \\frac{1}{|N_k(p)|}\\sum_{o \\in N_k(p)} \\frac{\\mathrm{lrd}_k(o)}{\\mathrm{lrd}_k(p)}",
+        "note": "이웃들의 local reachability density를 자기 밀도로 나눈 평균 비율 — 1보다 크게 클수록 이웃 대비 성긴 점입니다",
+        "vars": [
+          {
+            "sym": "N_k(p)",
+            "meaning": "$p$의 $k$-최근접 이웃 집합"
+          },
+          {
+            "sym": "\\mathrm{lrd}_k",
+            "meaning": "local reachability density"
+          },
+          {
+            "sym": "p",
+            "meaning": "판정 대상 점"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### n_neighbors는 locality의 크기를 정합니다\n\nk가 너무 작으면 noise와 duplicate에 민감하고, 너무 크면 작은 지역 구조가 전역 평균에 섞입니다. 예상 정상 군집의 최소 크기와 sampling density를 바탕으로 후보를 정하고 top-k stability를 봅니다.\n\n운전 mode별 표본 수가 다르면 하나의 k가 모든 mode에 적합하지 않을 수 있습니다. mode를 분리하거나 context feature를 설계하고, 작은 mode는 별도 rule·보류 정책을 둘 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lof-ocsvm-density-v2",
+        "body_md": "이 그림은 이웃 수가 local 기준의 공간 범위를 어떻게 바꾸는지 probe 중심의 k=3·10·30 이웃 원과 LOF rank 변화로 보여 줍니다. 2D fixture·거리 metric은 고정하고 k를 움직입니다. k가 커질수록 다른 cluster가 이웃에 들어와 local 비교가 달라진다는 점을 관찰하세요.",
+        "caption": "k에 따른 neighborhood 팽창"
+      },
+      {
+        "type": "text",
+        "body_md": "### LOF의 outlier detection과 novelty detection을 구분합니다\n\n기본 `novelty=False`는 train 안에서 이상점을 찾는 용도입니다. `fit_predict`와 `negative_outlier_factor_`를 train에서 사용하며 새 데이터에 `predict`를 호출하는 serving 계약이 없습니다.\n\n새 요청을 판정하려면 `novelty=True`로 정상 train을 fit하고 **새 데이터에만** `predict`·`decision_function`을 사용합니다. 같은 train 행에 novelty API를 적용한 값은 기본 outlier 결과와 다를 수 있어 혼용하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lof-ocsvm-density-v3",
+        "body_md": "이 그림은 train 탐색과 신규 요청 scoring의 API·데이터 역할을 `novelty=False`와 `True` 두 lane의 허용 fit·fit_predict·predict 호출로 구분해 보여 줍니다. train·new partition과 메서드 목록은 고정하고 mode를 선택하면 허용·금지 호출이 강조됩니다. 기본 모드에는 새 데이터 predict 경로가 없다는 점을 관찰하세요.",
+        "caption": "LOF 두 모드의 API 상태도"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) OCSVM은 정상 데이터를 감싸는 kernel 경계를 배웁니다\n\nOne-Class SVM은 feature space에서 정상점 대부분을 포함하면서 원점과 분리하는 경계를 찾습니다. RBF kernel은 비선형 경계를 만들며 `nu`는 training error와 support vector 비율에 대한 제약 성격을 가집니다.\n\n`nu`를 실제 anomaly prevalence나 고장 확률로 해석하지 않습니다. gamma가 크면 경계가 잘게 휘어 정상 train noise를 따라갈 수 있고, 작으면 복잡한 정상 영역을 뭉뚱그립니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lof-ocsvm-density-v4",
+        "body_md": "이 그림은 gamma와 nu가 정상 영역의 매끄러움·포함 비율에 미치는 영향을 같은 2D train의 decision contour small multiple로 보여 줍니다. 정상 train·scaler·seed는 고정하고 gamma·nu를 전환합니다. 큰 gamma가 작은 섬과 구멍을 만들 수 있다는 점을 관찰하세요.",
+        "caption": "RBF 정상 경계의 gamma·nu 변화"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) OCSVM은 scaling과 kernel 비용에 민감합니다\n\nRBF 거리는 단위가 큰 특징에 지배되므로 StandardScaler 같은 변환을 Pipeline 안에서 정상 train에 fit합니다. sensor 단위 오류나 clip 변화가 있으면 경계 전체가 바뀔 수 있습니다.\n\nkernel OCSVM은 sample 수가 커질수록 학습·메모리 비용이 빠르게 증가할 수 있습니다. 10,000행 **합성** AI4I에서는 실습할 수 있어도 실제 고빈도 센서 window 수가 수백만이면 sampling·linear approximation·다른 detector를 검토합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "lof-ocsvm-density-v5",
+        "body_md": "이 그림은 단위가 다른 특징이 kernel 거리에 미치는 영향을 원 단위 좌표와 표준화 좌표에서 같은 세 점의 거리·RBF similarity로 비교해 보여 줍니다. 세 점·scaler train 통계·gamma는 고정하고 raw/scaled 상태를 전환합니다. scaling 전에는 큰 수치 단위가 거리 대부분을 차지한다는 점을 관찰하세요.",
+        "caption": "scaling 전후 OCSVM 거리"
+      },
+      {
+        "type": "text",
+        "body_md": "### 모델 선택은 정상 구조와 serving 요구에서 시작합니다\n\ntrain 안의 후보 이상을 탐색하면 LOF 기본 모드가 자연스럽습니다. 정상 reference가 있고 새 요청을 낮은 latency로 score해야 하면 Isolation Forest·LOF novelty·OCSVM을 같은 시간 split에서 비교합니다.\n\ndistance 기반 모델은 범주 encoding과 missing policy에 민감합니다. Product Type을 임의 정수 1·2·3으로 두면 가짜 거리 순서가 생길 수 있어 one-hot 또는 mode 분리를 검토합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 비지도 fit과 label 평가를 분리합니다\n\nAI4I의 machine failure target은 fit과 parameter 선택에서 감춥니다. 정상 reference window와 운영 budget으로 detector를 고정한 뒤 잠긴 미래 합성 window에서 label을 열어 precision@k·recall을 계산합니다.\n\nAI4I는 반복해서 **합성 데이터**입니다. failure rules가 실제 설비보다 단순해 score가 잘 분리될 수 있으며 실제 안전 성능 근거가 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### score는 모델 간 같은 단위가 아닙니다\n\nLOF negative factor, LOF decision, OCSVM decision, IsolationForest score는 범위와 방향이 다릅니다. 원시 값을 직접 평균하지 않고 모델별 rank·quantile 또는 validation 정책으로 alert를 만듭니다.\n\nartifact에는 score name, anomaly direction, offset, scaler, threshold version을 저장합니다. UI는 “고장확률 83%”처럼 확률이 아닌 score를 확률로 표시하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 train이 정상 reference인지, 신규 scoring 필요 여부, sample·feature 수, scale·거리, context mode, latency budget을 요구합니다. 출력은 LOF mode·k 또는 OCSVM scaler·kernel·gamma·nu와 평가 계획을 구조화합니다.\n\n하네스는 LOF mode별 금지 API, OCSVM Pipeline scaling, target leakage, score 방향, dependency를 검사합니다. model comparison은 동일 out-of-time window·alert budget에서 수행하고 사람 reviewer가 실제 조치 적합성을 승인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 한 줄 정리\n\n> <span data-color=\"emphasis\">**한 줄 정리**</span> — LOF는 이웃 대비 지역 밀도를, OCSVM은 scaling된 feature space의 정상 kernel 경계를 사용하며, LOF 모드·신규 scoring·score 방향을 명시해야 합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-14-03-lof-outlier",
+    "ml-14-03-novelty-boundary"
+  ]
+}

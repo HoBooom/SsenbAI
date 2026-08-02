@@ -2,6 +2,31 @@
   "schema_version": "notebook.v1",
   "cells": [
     {
+      "id": "nb-global-local-explanations-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n한 모델의 전역 계수와 사례별 기여를 같은 로짓 공간에서 검산하고, 인과 설명으로 넘어가지 않는 출력이 필요합니다."
+    },
+    {
+      "id": "global-local-explanations-situation",
+      "type": "markdown",
+      "source": "## 15.1 실습 — 전역 계수와 국소 기여를 분리합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `global_local_train.csv`의 240행·4특징 합성 분류, 둘째 셀은 `local_cases.csv`의 사례 2행과 코드에 고정한 계수·background를 사용합니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 학습 표 상위 5행\n\n코드가 `data/global_local_train.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| feature_0 | feature_1 | feature_2 | feature_3 | target |\n|---|---|---|---|---|\n| -0.52898330952148442 | 0.65457768476666567 | 0.67576283250604696 | 1.4850885828552636 | 1 |\n| -1.4515687161828372 | 0.98553792226327663 | 1.8647628114587915 | 0.45136960290782646 | 0 |\n| 0.84311046615814322 | -1.4132612433294089 | 1.1033660677524957 | 1.2094903129091747 | 1 |\n| -0.13509772225570149 | 0.241956354838887 | 0.93412371882863532 | 2.597063306900937 | 1 |\n| -1.0272678571311553 | -0.25848583718947887 | -0.12664178963647932 | -1.919744069791224 | 0 |\n\n### 데이터 미리보기 — 국소 사례 표 상위 5행\n\n코드가 `data/local_cases.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| case_id | feature_0 | feature_1 | feature_2 |\n|---|---|---|---|\n| case_0 | 2 | 0 | 1 |\n| case_1 | -1 | 2 | 1 |\n\n**요청** — 한 모델의 전역 계수와 사례별 기여를 같은 로짓 공간에서 검산하고, 인과 설명으로 넘어가지 않는 출력이 필요합니다."
+    },
+    {
+      "id": "global-local-explanations-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n계수만 나열하면 사례별 방향을 놓치고, 사례 기여만 보면 모델 전체 의존을 놓칩니다. fitted pipeline의 로짓 복원과 별도 baseline fixture를 차례로 확인합니다."
+    },
+    {
+      "id": "global-local-explanations-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`synthetic rows → fitted scaler·logistic → coefficient×scaled row → logit`과 `fixed coefficient·background → case deltas`를 분리합니다.\n\n실제 코드 진입점은 `data/global_local_train.csv`와 `data/local_cases.csv`입니다. `pd.read_csv` 직후 열 순서·dtype·결측·비유한값을 검사한 다음에만 NumPy 배열로 넘깁니다."
+    },
+    {
+      "id": "global-local-explanations-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/global_local_train.csv`부터 읽어서 전역 계수랑 한 사례의 local contribution을 같은 출력에서 보여줘. 합이 모델 logit과 맞는지 확인하고, 두 번째 예시에서는 같은 계수가 사례마다 반대 방향 기여를 만드는 것도 찍어줘. 인과 효과라고 쓰지는 말아줘.\n\n### 하네스 — global-local-audit\n\n```markdown\n# global-local-audit.md\n## 상황\n첫 셀은 `data/global_local_train.csv`의 240행·4특징 합성 분류, 둘째 셀은 `data/local_cases.csv`의 사례 2행과 코드에 고정한 계수·background를 사용합니다.\n## 계약\n커밋된 CSV·고정 pipeline·background를 사용하고 로짓 척도에서 합을 검산합니다.\n## 요구\n`data/global_local_train.csv`와 `data/local_cases.csv` 두 파일을 각각 읽어 열 순서·dtype·결측·비유한값을 먼저 검사합니다.\n전역 절댓값 계수, 국소 기여, 절편, 합 로짓, 사례별 total을 출력합니다.\n## 출력\n전역·국소 기여 표와 계수-기여 비교 그림, 두 사례의 기여 표를 함께 남깁니다.\n## 금지\n기여를 원인·개인 가치·권리 결정의 정당화로 부르지 않습니다.\n```\n\n**아래 셀** — fitted scaler와 logistic에서 한 행의 국소 기여를 복원합니다."
+    },
+    {
       "id": "ml-15-01-global-local-linear",
       "type": "code",
       "intentional_error": false,
@@ -12,11 +37,11 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=240, n_features=4, n_informative=3,\n    n_redundant=0, random_state=3\n)\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)\nscaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\nprint(\"global abs coef:\", [round(float(value), 3) for value in np.abs(model.coef_[0])])\nprint(\"local contributions:\", [round(float(value), 3) for value in contribution])\nprint(\"intercept:\", f\"{model.intercept_[0]:.3f}\")\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")",
+              "full_solution": "# 합성 데이터에서 측정한 계수와 한 행의 기여를 분리해 봅니다.\n# 로짓 합의 일치는 모델 산술 검산일 뿐 인과나 사용 승인이 아닙니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\ndata_path = Path(\"data/global_local_train.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(4)]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"training CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"training CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)\nscaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\nprint(\"global abs coef:\", [round(float(value), 3) for value in np.abs(model.coef_[0])])\nprint(\"local contributions:\", [round(float(value), 3) for value in contribution])\nprint(\"intercept:\", f\"{model.intercept_[0]:.3f}\")\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")\nprint(\"fixture scope: measured synthetic; not causal or use approval\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "X, y = make_classification(\n    n_samples=240, n_features=4, n_informative=3,\n    n_redundant=0, random_state=3\n)\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)"
+                  "answer": "data_path = Path(\"data/global_local_train.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(4)]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"training CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"training CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)"
                 },
                 {
                   "id": "s2",
@@ -29,20 +54,76 @@
               ],
               "block_split": {
                 "blocks": [
-                  "X, y = make_classification(\n    n_samples=240, n_features=4, n_informative=3,\n    n_redundant=0, random_state=3\n)\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)",
+                  "data_path = Path(\"data/global_local_train.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(4)]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"training CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"training CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)",
                   "scaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()",
                   "print(\"global abs coef:\", [round(float(value), 3) for value in np.abs(model.coef_[0])])\nprint(\"local contributions:\", [round(float(value), 3) for value in contribution])\nprint(\"intercept:\", f\"{model.intercept_[0]:.3f}\")\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")"
                 ]
               },
-              "static_output": "global abs coef: [0.672, 0.225, 0.187, 2.2]\nlocal contributions: [-0.273, 0.158, -0.036, 2.038]\nintercept: -0.035\nsum logit: 1.852\nmodel logit: 1.852",
+              "static_output": "global abs coef: [0.672, 0.225, 0.187, 2.2]\nlocal contributions: [-0.273, 0.158, -0.036, 2.038]\nintercept: -0.035\nsum logit: 1.852\nmodel logit: 1.852\nfixture scope: measured synthetic; not causal or use approval",
               "reveal_on_complete": true,
               "hints": [
                 "fitted scaler·model에서 표준화 값과 coefficient를 곱해 local 기여를 만들고 intercept와 더해 logit을 복원합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "global abs coef: [0.672, 0.225, 0.187, 2.2]\nlocal contributions: [-0.273, 0.158, -0.036, 2.038]\nintercept: -0.035\nsum logit: 1.852\nmodel logit: 1.852\nfixture scope: measured synthetic; not causal or use approval\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "feature",
+                    "global_abs_coef",
+                    "local_contribution"
+                  ],
+                  "rows": [
+                    [
+                      "f1",
+                      0.672,
+                      -0.273
+                    ],
+                    [
+                      "f2",
+                      0.225,
+                      0.158
+                    ],
+                    [
+                      "f3",
+                      0.187,
+                      -0.036
+                    ],
+                    [
+                      "f4",
+                      2.2,
+                      2.038
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "f4는 전역 크기도 가장 크지만 이 사례에서 양의 방향으로 작용했다는 정보는 국소 기여에서만 보입니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-15-01-global-local-linear/sklearn-1.webp",
+                  "alt": "왼쪽 막대는 네 특징의 전역 절댓값 계수이고, 오른쪽 막대는 같은 모델에서 한 사례의 양·음 국소 기여입니다. f4가 두 보기에서 가장 크지만 국소 기여에는 방향이 표시됩니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-15-01-global-local-linear.py",
+                  "caption": "전역 크기와 한 사례의 방향 있는 기여는 서로 다른 질문의 답입니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "global-local-explanations-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n같은 모델 API에서 벗어나 계수·background·사례를 완전히 고정한 두 행 fixture로 바꿉니다. 첫 표와 그림에서 전역 크기와 한 사례의 방향을 분리해 읽은 뒤, 계수는 그대로 두고 사례 값만 바뀔 때 방향이 뒤집히는지 두 번째 표로 확인합니다.\n\n두 번째 셀은 `data/local_cases.csv`를 새로 읽으므로 첫 파일의 행 상태를 암묵적으로 이어받지 않습니다.\n\n**아래 셀** — 같은 전역 계수가 두 사례에서 다른 국소 기여를 만드는지 확인합니다."
     },
     {
       "id": "ml-15-01-local-cases",
@@ -55,11 +136,11 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\ncoefficient = np.array([0.8, -0.5, 0.3])\ncases = np.array([\n    [2.0, 0.0, 1.0],\n    [-1.0, 2.0, 1.0],\n])\nbackground = np.array([0.5, 0.5, 0.5])\ncontributions = (cases - background) * coefficient\nfor index, row in enumerate(contributions):\n    print(\n        f\"case={index} \"\n        f\"contributions={[round(float(value), 2) for value in row]} \"\n        f\"total={row.sum():.2f}\"\n    )\nprint(\"global abs:\", np.abs(coefficient).tolist())",
+              "full_solution": "# 같은 계수도 사례 값과 기준점이 바뀌면 기여 방향이 달라집니다.\n# 고정 fixture의 합을 비교하며 개인의 원인으로 일반화하지 않습니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\ndata_path = Path(\"data/local_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"feature_2\"]\nrequired_columns = [\"case_id\", *feature_columns]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"case CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"case_id\"]):\n    raise TypeError(\"case_id must use a string dtype\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not np.isfinite(frame[feature_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"case CSV contains non-finite values\")\ncases = frame[feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([0.8, -0.5, 0.3])\nbackground = np.array([0.5, 0.5, 0.5])\ncontributions = (cases - background) * coefficient\nfor index, row in enumerate(contributions):\n    print(\n        f\"case={index} \"\n        f\"contributions={[round(float(value), 2) for value in row]} \"\n        f\"total={row.sum():.2f}\"\n    )\nprint(\"global abs:\", np.abs(coefficient).tolist())\nprint(\"fixture scope: explicit linear cases; not causal or use approval\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "coefficient = np.array([0.8, -0.5, 0.3])\ncases = np.array([\n    [2.0, 0.0, 1.0],\n    [-1.0, 2.0, 1.0],\n])\nbackground = np.array([0.5, 0.5, 0.5])"
+                  "answer": "data_path = Path(\"data/local_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"feature_2\"]\nrequired_columns = [\"case_id\", *feature_columns]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"case CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"case_id\"]):\n    raise TypeError(\"case_id must use a string dtype\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not np.isfinite(frame[feature_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"case CSV contains non-finite values\")\ncases = frame[feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([0.8, -0.5, 0.3])\nbackground = np.array([0.5, 0.5, 0.5])"
                 },
                 {
                   "id": "s2",
@@ -72,20 +153,95 @@
               ],
               "block_split": {
                 "blocks": [
-                  "coefficient = np.array([0.8, -0.5, 0.3])\ncases = np.array([\n    [2.0, 0.0, 1.0],\n    [-1.0, 2.0, 1.0],\n])\nbackground = np.array([0.5, 0.5, 0.5])",
+                  "data_path = Path(\"data/local_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"feature_2\"]\nrequired_columns = [\"case_id\", *feature_columns]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"case CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"case_id\"]):\n    raise TypeError(\"case_id must use a string dtype\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not np.isfinite(frame[feature_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"case CSV contains non-finite values\")\ncases = frame[feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([0.8, -0.5, 0.3])\nbackground = np.array([0.5, 0.5, 0.5])",
                   "contributions = (cases - background) * coefficient\nfor index, row in enumerate(contributions):\n    print(\n        f\"case={index} \"\n        f\"contributions={[round(float(value), 2) for value in row]} \"\n        f\"total={row.sum():.2f}\"\n    )",
                   "print(\"global abs:\", np.abs(coefficient).tolist())"
                 ]
               },
-              "static_output": "case=0 contributions=[1.2, 0.25, 0.15] total=1.60\ncase=1 contributions=[-1.2, -0.75, 0.15] total=-1.80\nglobal abs: [0.8, 0.5, 0.3]",
+              "static_output": "case=0 contributions=[1.2, 0.25, 0.15] total=1.60\ncase=1 contributions=[-1.2, -0.75, 0.15] total=-1.80\nglobal abs: [0.8, 0.5, 0.3]\nfixture scope: explicit linear cases; not causal or use approval",
               "reveal_on_complete": true,
               "hints": [
                 "같은 baseline과 coefficient로 사례별 기여를 계산해 global 크기와 대조합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "case=0 contributions=[1.2, 0.25, 0.15] total=1.60\ncase=1 contributions=[-1.2, -0.75, 0.15] total=-1.80\nglobal abs: [0.8, 0.5, 0.3]\nfixture scope: explicit linear cases; not causal or use approval\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "case",
+                    "c1",
+                    "c2",
+                    "c3",
+                    "total"
+                  ],
+                  "rows": [
+                    [
+                      0,
+                      1.2,
+                      0.25,
+                      0.15,
+                      1.6
+                    ],
+                    [
+                      1,
+                      -1.2,
+                      -0.75,
+                      0.15,
+                      -1.8
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "계수는 같아도 두 사례의 total 방향이 반대이므로 전역 계수를 사례 설명으로 그대로 복사할 수 없습니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "global-local-explanations-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\ndata_path = Path(\"data/global_local_train.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n```\n\n- **확인** — 파일을 읽은 직후 열 순서와 dtype을 확인하고 결측·비유한값을 차단해야 뒤 계산이 맞아도 잘못된 스키마를 승인하는 일을 피할 수 있습니다.\n\n**코드에서 먼저 볼 곳**\n\n```python\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\nsum logit: 1.852\nmodel logit: 1.852\ncase=0 ... total=1.60\ncase=1 ... total=-1.80\n```\n\n- **판정** — 로짓 합은 정확히 일치하고 같은 계수의 사례별 total은 반대입니다. 이는 모델 산술의 일관성을 증명할 뿐 인과나 결정 정당성을 증명하지 않습니다.\n\n- **표·그림 읽기** — 왼쪽의 전역 |계수|는 모델 전체의 크기이고, 오른쪽의 양·음 막대와 사례 표는 특정 기준점에 조건부인 국소 산술입니다."
+    },
+    {
+      "id": "global-local-explanations-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 척도 혼합 | `pipeline.predict_proba(...)와 logit 기여를 바로 더함` | 합이 맞지 않는데도 설명처럼 보입니다 |\n| baseline 누락 | `cases * coefficient` | 무엇과 비교한 기여인지 사라집니다 |"
+    },
+    {
+      "id": "nb-permutation-pdp-ale-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n반복 permutation의 평균·변동과, 강제 grid PDP·bin-local ALE의 차이를 같은 절에서 검산합니다."
+    },
+    {
+      "id": "permutation-pdp-ale-situation",
+      "type": "markdown",
+      "source": "## 15.2 실습 — Permutation·PDP·ALE 조작을 구분합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `permutation_train.csv`의 360행·5특징 분류, 둘째 셀은 `pdp_ale.csv`의 상관된 300행·2특징 회귀 fixture입니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — Permutation 입력 상위 5행\n\n코드가 `data/permutation_train.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| feature_0 | feature_1 | feature_2 | feature_3 | feature_4 | target |\n|---|---|---|---|---|---|\n| -0.43538848697546984 | -1.1464734136842543 | 0.58614479207465309 | 0.29730072429679311 | -1.3350140170030247 | 0 |\n| 0.89034328485467606 | 0.0031726128304787604 | 0.19722131053503378 | -1.500500724094598 | -0.53761429936617378 | 0 |\n| 1.180437846314484 | 0.43273282135687907 | -0.75249654103081087 | -0.11134897668164846 | -1.8814554670244765 | 0 |\n| 2.7884377328605119 | 4.2828655583566784 | 0.5289081509374165 | 0.34668587646405202 | -1.3062133335915782 | 0 |\n| 1.3872413083363191 | 1.1770253776530064 | -0.3920431643857365 | 0.023440166555944154 | -1.7951552515649121 | 0 |\n\n### 데이터 미리보기 — PDP·ALE 입력 상위 5행\n\n코드가 `data/pdp_ale.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| feature_0 | feature_1 | target |\n|---|---|---|\n| 0.18905338179353307 | 0.56584944662054637 | 0.69829235982784477 |\n| -0.52274844148074739 | -0.31947583461635215 | -0.94343207405768004 |\n| -0.41306354339189344 | -0.24718696159190415 | -0.76502569280274935 |\n| -2.4414673826398556 | -2.4070123578694598 | 0.91077372565658532 |\n| 1.799707382720902 | 2.0033101057777953 | 7.6126661453532449 |\n\n**요청** — 반복 permutation의 평균·변동과, 강제 grid PDP·bin-local ALE의 차이를 같은 절에서 검산합니다."
+    },
+    {
+      "id": "permutation-pdp-ale-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n한 번의 shuffle과 한 곡선만 보면 변동·support를 숨깁니다. held-out 반복 분포를 먼저 고정하고 상관 회귀 fixture로 조작 방식을 비교합니다."
+    },
+    {
+      "id": "permutation-pdp-ale-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`held-out split → repeated permutation → mean/std` 뒤 `correlated rows → PDP grid → ALE quantile bins → centering`으로 이어집니다.\n\n실제 코드 진입점은 `data/permutation_train.csv`와 `data/pdp_ale.csv`입니다. `pd.read_csv` 직후 열 순서·dtype·결측·비유한값을 검사한 다음에만 NumPy 배열로 넘깁니다."
+    },
+    {
+      "id": "permutation-pdp-ale-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/permutation_train.csv`부터 읽어서 held-out permutation importance를 반복해서 평균이랑 표준편차까지 보여줘. 이어서 상관된 두 특징에서 PDP는 모든 행을 grid로 바꾸고 ALE는 bin 행만 경계로 바꾸는 차이가 코드에 드러나게 해줘. 둘 다 인과 효과라고 말하지 마.\n\n### 하네스 — inspection-operators\n\n```markdown\n# inspection-operators.md\n## 상황\n첫 셀은 `data/permutation_train.csv`의 360행·5특징 분류, 둘째 셀은 `data/pdp_ale.csv`의 상관된 300행·2특징 회귀 fixture입니다.\n## 계약\n커밋된 두 CSV와 split·thread·grid·bin edge를 고정합니다.\n## 요구\n`data/permutation_train.csv`와 `data/pdp_ale.csv` 두 파일을 각각 읽어 열 순서·dtype·결측·비유한값을 먼저 검사합니다.\n기준 점수, importance mean/std, PDP 값, ALE edge·effect·centered 값을 출력합니다.\n## 출력\nPermutation 평균·표준편차 표와 PDP-ALE 비교 표·그림을 함께 남깁니다.\n## 금지\n작은 음수를 해로운 특징으로 단정하거나 PDP·ALE를 같은 estimand로 부르지 않습니다.\n```\n\n**아래 셀** — held-out 열을 8회 섞어 성능 감소의 평균과 변동을 계산합니다."
     },
     {
       "id": "ml-15-02-permutation",
@@ -98,11 +254,11 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "from sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=360, n_features=5, n_informative=3,\n    n_redundant=0, shuffle=False, random_state=8\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)\nmodel = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nprint(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [\n    round(float(value), 3) for value in result.importances_mean\n])\nprint(\"importance std:\", [\n    round(float(value), 3) for value in result.importances_std\n])",
+              "full_solution": "# held-out 열을 반복해 섞고 성능 하락의 평균과 변동을 함께 봅니다.\n# 작은 음수는 유해한 특징이 아니라 이 fixture의 측정 변동으로 읽습니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\n\ndata_path = Path(\"data/permutation_train.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(5)]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"permutation CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"permutation CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)\nmodel = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nprint(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [\n    round(float(value), 3) for value in result.importances_mean\n])\nprint(\"importance std:\", [\n    round(float(value), 3) for value in result.importances_std\n])\nprint(\"fixture scope: measured held-out synthetic; not causal importance\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "X, y = make_classification(\n    n_samples=360, n_features=5, n_informative=3,\n    n_redundant=0, shuffle=False, random_state=8\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)"
+                  "answer": "data_path = Path(\"data/permutation_train.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(5)]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"permutation CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"permutation CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)"
                 },
                 {
                   "id": "s2",
@@ -115,20 +271,72 @@
               ],
               "block_split": {
                 "blocks": [
-                  "X, y = make_classification(\n    n_samples=360, n_features=5, n_informative=3,\n    n_redundant=0, shuffle=False, random_state=8\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)",
+                  "data_path = Path(\"data/permutation_train.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(5)]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"permutation CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"permutation CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)",
                   "model = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
                   "print(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [\n    round(float(value), 3) for value in result.importances_mean\n])\nprint(\"importance std:\", [\n    round(float(value), 3) for value in result.importances_std\n])"
                 ]
               },
-              "static_output": "baseline: 0.770\nimportance mean: [0.086, 0.136, 0.168, -0.004, 0.002]\nimportance std: [0.037, 0.021, 0.033, 0.006, 0.009]",
+              "static_output": "baseline: 0.770\nimportance mean: [0.086, 0.136, 0.168, -0.004, 0.002]\nimportance std: [0.037, 0.021, 0.033, 0.006, 0.009]\nfixture scope: measured held-out synthetic; not causal importance",
               "reveal_on_complete": true,
               "hints": [
                 "train과 held-out을 나눈 뒤 permutation_importance로 accuracy drop의 평균과 표준편차를 봅니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "baseline: 0.770\nimportance mean: [0.086, 0.136, 0.168, -0.004, 0.002]\nimportance std: [0.037, 0.021, 0.033, 0.006, 0.009]\nfixture scope: measured held-out synthetic; not causal importance\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "feature",
+                    "importance_mean",
+                    "importance_std"
+                  ],
+                  "rows": [
+                    [
+                      "f1",
+                      0.086,
+                      0.037
+                    ],
+                    [
+                      "f2",
+                      0.136,
+                      0.021
+                    ],
+                    [
+                      "f3",
+                      0.168,
+                      0.033
+                    ],
+                    [
+                      "f4",
+                      -0.004,
+                      0.006
+                    ],
+                    [
+                      "f5",
+                      0.002,
+                      0.009
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "held-out 반복 변동까지 보면 f4의 작은 음수를 유해성으로 단정할 수 없습니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "permutation-pdp-ale-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n분류 held-out에서 상관된 회귀 fixture로 데이터를 바꿉니다. 첫 표에서 평균과 반복 변동을 함께 본 뒤, PDP의 강제 조합과 ALE의 관측 구간 조작을 표·그림에서 나란히 비교합니다.\n\n두 번째 셀은 `data/pdp_ale.csv`를 새로 읽으므로 첫 파일의 행 상태를 암묵적으로 이어받지 않습니다.\n\n**아래 셀** — 같은 상관 fixture에서 PDP와 교육용 ALE를 계산합니다."
     },
     {
       "id": "ml-15-02-pdp-ale",
@@ -141,11 +349,11 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.ensemble import RandomForestRegressor\n\nrng = np.random.default_rng(2)\nx1 = rng.normal(size=300)\nx2 = x1 * 0.9 + rng.normal(scale=0.25, size=300)\nX = np.column_stack([x1, x2])\ny = 2 * x1 + x2**2\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)\ngrid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\nale = ale - np.average(ale, weights=counts)\nprint(\"pdp:\", [round(float(value), 3) for value in pd_values])\nprint(\"ale edges:\", [round(float(value), 3) for value in edges])\nprint(\"ale effects:\", [round(float(value), 3) for value in effects])\nprint(\"ale centered:\", [round(float(value), 3) for value in ale])",
+              "full_solution": "# PDP의 강제 조합과 ALE의 관측 구간 조작을 같은 축에서 비교합니다.\n# 두 곡선은 조건부 모델 반응이며 특징의 인과 효과가 아닙니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestRegressor\n\ndata_path = Path(\"data/pdp_ale.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"feature_0\", \"feature_1\", \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"PDP/ALE CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in required_columns):\n    raise TypeError(\"PDP/ALE columns must be numeric\")\nif not np.isfinite(frame[required_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"PDP/ALE CSV contains non-finite values\")\nx1 = frame[\"feature_0\"].to_numpy(dtype=float)\nX = frame[[\"feature_0\", \"feature_1\"]].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=float)\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)\ngrid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\nale = ale - np.average(ale, weights=counts)\nprint(\"pdp:\", [round(float(value), 3) for value in pd_values])\nprint(\"ale edges:\", [round(float(value), 3) for value in edges])\nprint(\"ale effects:\", [round(float(value), 3) for value in effects])\nprint(\"ale centered:\", [round(float(value), 3) for value in ale])\nprint(\"fixture scope: measured synthetic operators; not causal effects\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "rng = np.random.default_rng(2)\nx1 = rng.normal(size=300)\nx2 = x1 * 0.9 + rng.normal(scale=0.25, size=300)\nX = np.column_stack([x1, x2])\ny = 2 * x1 + x2**2\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)"
+                  "answer": "data_path = Path(\"data/pdp_ale.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"feature_0\", \"feature_1\", \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"PDP/ALE CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in required_columns):\n    raise TypeError(\"PDP/ALE columns must be numeric\")\nif not np.isfinite(frame[required_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"PDP/ALE CSV contains non-finite values\")\nx1 = frame[\"feature_0\"].to_numpy(dtype=float)\nX = frame[[\"feature_0\", \"feature_1\"]].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=float)\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)"
                 },
                 {
                   "id": "s2",
@@ -158,20 +366,116 @@
               ],
               "block_split": {
                 "blocks": [
-                  "rng = np.random.default_rng(2)\nx1 = rng.normal(size=300)\nx2 = x1 * 0.9 + rng.normal(scale=0.25, size=300)\nX = np.column_stack([x1, x2])\ny = 2 * x1 + x2**2\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)",
+                  "data_path = Path(\"data/pdp_ale.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"feature_0\", \"feature_1\", \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"PDP/ALE CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in required_columns):\n    raise TypeError(\"PDP/ALE columns must be numeric\")\nif not np.isfinite(frame[required_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"PDP/ALE CSV contains non-finite values\")\nx1 = frame[\"feature_0\"].to_numpy(dtype=float)\nX = frame[[\"feature_0\", \"feature_1\"]].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=float)\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)",
                   "grid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\nale = ale - np.average(ale, weights=counts)",
                   "print(\"pdp:\", [round(float(value), 3) for value in pd_values])\nprint(\"ale edges:\", [round(float(value), 3) for value in edges])\nprint(\"ale effects:\", [round(float(value), 3) for value in effects])\nprint(\"ale centered:\", [round(float(value), 3) for value in ale])"
                 ]
               },
-              "static_output": "pdp: [-0.878, 0.23, 2.909]\nale edges: [-2.686, -0.538, 0.412, 2.846]\nale effects: [0.222, 1.828, 3.675]\nale centered: [-2.444, -0.616, 3.06]",
+              "static_output": "pdp: [-0.878, 0.23, 2.909]\nale edges: [-2.686, -0.538, 0.412, 2.846]\nale effects: [0.222, 1.828, 3.675]\nale centered: [-2.444, -0.616, 3.06]\nfixture scope: measured synthetic operators; not causal effects",
               "reveal_on_complete": true,
               "hints": [
                 "모든 행의 x1을 grid로 강제하는 PDP와, 관측 bin 안에서만 low/high를 바꾸는 ALE를 나눠 계산합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "pdp: [-0.878, 0.23, 2.909]\nale edges: [-2.686, -0.538, 0.412, 2.846]\nale effects: [0.222, 1.828, 3.675]\nale centered: [-2.444, -0.616, 3.06]\nfixture scope: measured synthetic operators; not causal effects\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "operator",
+                    "coordinate",
+                    "effect"
+                  ],
+                  "rows": [
+                    [
+                      "PDP",
+                      -1.0,
+                      -0.878
+                    ],
+                    [
+                      "PDP",
+                      0.0,
+                      0.23
+                    ],
+                    [
+                      "PDP",
+                      1.0,
+                      2.909
+                    ],
+                    [
+                      "ALE",
+                      -0.538,
+                      -2.444
+                    ],
+                    [
+                      "ALE",
+                      0.412,
+                      -0.616
+                    ],
+                    [
+                      "ALE",
+                      2.846,
+                      3.06
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "PDP와 ALE는 좌표를 만드는 데이터 조작이 다르므로 숫자 모양이 비슷해도 같은 estimand가 아닙니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-15-02-pdp-ale/sklearn-1.webp",
+                  "alt": "왼쪽은 세 grid에서 계산한 PDP, 오른쪽은 관측 구간 세 개에서 누적한 centered ALE입니다. 두 선의 좌표와 조작 범위가 다르게 표시됩니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-15-02-pdp-ale.py",
+                  "caption": "PDP는 모든 행을 grid로 바꾸고 ALE는 관측 구간 안에서 바꾸므로 같은 곡선으로 읽지 않습니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "permutation-pdp-ale-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\ndata_path = Path(\"data/permutation_train.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n```\n\n- **확인** — 파일을 읽은 직후 열 순서와 dtype을 확인하고 결측·비유한값을 차단해야 뒤 계산이 맞아도 잘못된 스키마를 승인하는 일을 피할 수 있습니다.\n\n**코드에서 먼저 볼 곳**\n\n```python\nchanged[:, 0] = grid_value\neffects.append((model.predict(high) - model.predict(low)).mean())\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\nbaseline: 0.770\nimportance mean: [0.086, 0.136, 0.168, -0.004, 0.002]\npdp: [-0.878, 0.23, 2.909]\nale centered: [-2.444, -0.616, 3.06]\n```\n\n- **판정** — Permutation은 held-out 의존과 반복 변동을, PDP·ALE는 서로 다른 데이터 조작의 반응을 보여 줍니다. 값의 단위가 같아도 같은 질문의 답은 아닙니다.\n\n- **표·그림 읽기** — importance 표에는 반복 변동이 붙고, PDP·ALE 그림은 서로 다른 좌표와 조작 범위를 쓰므로 선의 높이만 직접 비교하지 않습니다."
+    },
+    {
+      "id": "permutation-pdp-ale-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 한 번만 섞기 | `n_repeats=1` | 우연한 순위와 음수를 확정합니다 |\n| PDP를 관측 변화로 오해 | `changed[:, 0] = grid_value` | support 밖 합성 행을 실제 사례처럼 읽습니다 |"
+    },
+    {
+      "id": "nb-shap-correlated-features-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\nSHAP 패키지 실행이 아니라 baseline·상관 masking 원리를 명시적으로 시뮬레이션합니다."
+    },
+    {
+      "id": "shap-correlated-features-situation",
+      "type": "markdown",
+      "source": "## 15.3 실습 — SHAP 원리와 미설치 경계를 분리합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `background_cases.csv`의 사례 1행·background 2행과 코드 계수 3개, 둘째 셀은 `correlated_masking.csv`의 상관된 500행·3특징 분류 fixture입니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — background 사례 상위 5행\n\n코드가 `data/background_cases.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| row_type | feature_0 | feature_1 | feature_2 |\n|---|---|---|---|\n| case | 2 | 1 | 3 |\n| background_0 | 0 | 0 | 0 |\n| background_1 | 1 | 1 | 1 |\n\n### 데이터 미리보기 — 상관 masking 입력 상위 5행\n\n코드가 `data/correlated_masking.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| feature_0 | feature_1 | noise | target |\n|---|---|---|---|\n| -0.65179115261168963 | -0.71266633391410583 | 0.64799642126022738 | 0 |\n| -0.17471729232577715 | -0.19200205791235106 | -0.48149307468145741 | 1 |\n| 1.6637239913911968 | 1.6549567583975768 | -1.1887954257039477 | 1 |\n| 0.65914774983225499 | 0.65259069304869144 | -0.57422091926284247 | 1 |\n| -1.6413972945846467 | -1.5832206998028575 | -1.3765340940203412 | 0 |\n\n**요청** — SHAP 패키지 실행이 아니라 baseline·상관 masking 원리를 명시적으로 시뮬레이션합니다."
+    },
+    {
+      "id": "shap-correlated-features-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\nSHAP이 없는 환경에서 결과를 가장하지 않습니다. 선형 기여 합과 단독·묶음 permutation을 각각 계산해 background와 상관 대체를 관찰합니다."
+    },
+    {
+      "id": "shap-correlated-features-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`coefficient·x·backgrounds → additive deltas`와 `correlated pair → logistic → individual/joint permutation`을 분리합니다.\n\n실제 코드 진입점은 `data/background_cases.csv`와 `data/correlated_masking.csv`입니다. `pd.read_csv` 직후 열 순서·dtype·결측·비유한값을 검사한 다음에만 NumPy 배열로 넘깁니다."
+    },
+    {
+      "id": "shap-correlated-features-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/background_cases.csv`부터 읽어서 지금 환경에 SHAP이 없으니까 실행한 척하지 말아줘. 대신 background 두 개에서 선형 기여가 어떻게 바뀌는지 계산하고, 상관된 A·B는 따로 섞을 때랑 같이 섞을 때 성능 감소가 어떻게 다른지도 보여줘.\n\n### 하네스 — attribution-boundary\n\n```markdown\n# attribution-boundary.md\n## 상황\n첫 셀은 `data/background_cases.csv`의 사례 1행·background 2행과 코드 계수 3개, 둘째 셀은 `data/correlated_masking.csv`의 상관된 500행·3특징 분류 fixture입니다.\n## 계약\nSHAP 미설치와 explicit simulation을 출력 해석에 명시하고 커밋된 CSV·background를 고정합니다.\n## 요구\n`data/background_cases.csv`와 `data/correlated_masking.csv` 두 파일을 각각 읽어 열 순서·dtype·결측·비유한값을 먼저 검사합니다.\nbackground별 기여·delta, prediction, 단독 importance, 묶음 drop을 출력합니다.\n## 출력\nbackground별 기여 표, 단독·묶음 masking 표·그림, SHAP 미실행 경계를 함께 남깁니다.\n## 금지\n시뮬레이션을 SHAP value·인과 원인·공정성 승인으로 부르지 않습니다.\n```\n\n**아래 셀** — 두 background에서 선형 기여와 합을 계산합니다."
     },
     {
       "id": "ml-15-03-background-contribution",
@@ -184,11 +488,11 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\n# Explicit linear contribution simulation; SHAP did not run.\ncoefficient = np.array([1.2, -0.7, 0.4])\nx = np.array([2.0, 1.0, 3.0])\nbackgrounds = [\n    np.array([0.0, 0.0, 0.0]),\n    np.array([1.0, 1.0, 1.0]),\n]\nfor index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(\n        f\"background={index} \"\n        f\"contributions={[round(float(value), 2) for value in contribution]} \"\n        f\"delta={contribution.sum():.2f}\"\n    )\nprint(\"prediction:\", f\"{coefficient @ x:.2f}\")",
+              "full_solution": "# SHAP did not run: 설치되지 않은 패키지 결과를 흉내 내지 않습니다.\n# 두 background의 명시적 선형 기여를 계산한 결정론적 시뮬레이션입니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\n# Explicit linear contribution simulation; SHAP did not run.\ndata_path = Path(\"data/background_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"feature_2\"]\nrequired_columns = [\"row_type\", *feature_columns]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"background CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"row_type\"]):\n    raise TypeError(\"row_type must use a string dtype\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not np.isfinite(frame[feature_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"background CSV contains non-finite values\")\nx = frame.loc[frame[\"row_type\"] == \"case\", feature_columns].to_numpy(dtype=float)[0]\nbackgrounds = frame.loc[frame[\"row_type\"].str.startswith(\"background_\"), feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([1.2, -0.7, 0.4])\nfor index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(\n        f\"background={index} \"\n        f\"contributions={[round(float(value), 2) for value in contribution]} \"\n        f\"delta={contribution.sum():.2f}\"\n    )\nprint(\"prediction:\", f\"{coefficient @ x:.2f}\")\nprint(\"execution boundary: SHAP did not run; explicit deterministic simulation\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "# Explicit linear contribution simulation; SHAP did not run.\ncoefficient = np.array([1.2, -0.7, 0.4])\nx = np.array([2.0, 1.0, 3.0])\nbackgrounds = [\n    np.array([0.0, 0.0, 0.0]),\n    np.array([1.0, 1.0, 1.0]),\n]"
+                  "answer": "# Explicit linear contribution simulation; SHAP did not run.\ndata_path = Path(\"data/background_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"feature_2\"]\nrequired_columns = [\"row_type\", *feature_columns]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"background CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"row_type\"]):\n    raise TypeError(\"row_type must use a string dtype\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not np.isfinite(frame[feature_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"background CSV contains non-finite values\")\nx = frame.loc[frame[\"row_type\"] == \"case\", feature_columns].to_numpy(dtype=float)[0]\nbackgrounds = frame.loc[frame[\"row_type\"].str.startswith(\"background_\"), feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([1.2, -0.7, 0.4])"
                 },
                 {
                   "id": "s2",
@@ -201,20 +505,69 @@
               ],
               "block_split": {
                 "blocks": [
-                  "# Explicit linear contribution simulation; SHAP did not run.\ncoefficient = np.array([1.2, -0.7, 0.4])\nx = np.array([2.0, 1.0, 3.0])\nbackgrounds = [\n    np.array([0.0, 0.0, 0.0]),\n    np.array([1.0, 1.0, 1.0]),\n]",
+                  "# Explicit linear contribution simulation; SHAP did not run.\ndata_path = Path(\"data/background_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"feature_2\"]\nrequired_columns = [\"row_type\", *feature_columns]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"background CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"row_type\"]):\n    raise TypeError(\"row_type must use a string dtype\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not np.isfinite(frame[feature_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"background CSV contains non-finite values\")\nx = frame.loc[frame[\"row_type\"] == \"case\", feature_columns].to_numpy(dtype=float)[0]\nbackgrounds = frame.loc[frame[\"row_type\"].str.startswith(\"background_\"), feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([1.2, -0.7, 0.4])",
                   "for index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(\n        f\"background={index} \"\n        f\"contributions={[round(float(value), 2) for value in contribution]} \"\n        f\"delta={contribution.sum():.2f}\"\n    )",
                   "print(\"prediction:\", f\"{coefficient @ x:.2f}\")"
                 ]
               },
-              "static_output": "background=0 contributions=[2.4, -0.7, 1.2] delta=2.90\nbackground=1 contributions=[1.2, -0.0, 0.8] delta=2.00\nprediction: 2.90",
+              "static_output": "background=0 contributions=[2.4, -0.7, 1.2] delta=2.90\nbackground=1 contributions=[1.2, -0.0, 0.8] delta=2.00\nprediction: 2.90\nexecution boundary: SHAP did not run; explicit deterministic simulation",
               "reveal_on_complete": true,
               "hints": [
                 "background를 바꿔 가며 coefficient×(x−background)로 기여를 계산하고 예측은 그대로임을 확인합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "background=0 contributions=[2.4, -0.7, 1.2] delta=2.90\nbackground=1 contributions=[1.2, -0.0, 0.8] delta=2.00\nprediction: 2.90\nexecution boundary: SHAP did not run; explicit deterministic simulation\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "background",
+                    "c1",
+                    "c2",
+                    "c3",
+                    "delta",
+                    "prediction"
+                  ],
+                  "rows": [
+                    [
+                      0,
+                      2.4,
+                      -0.7,
+                      1.2,
+                      2.9,
+                      2.9
+                    ],
+                    [
+                      1,
+                      1.2,
+                      -0.0,
+                      0.8,
+                      2.0,
+                      2.9
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "예측은 2.9로 같아도 background가 바뀌면 delta와 기여 배분이 달라집니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "shap-correlated-features-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n계수 3개 산술 fixture에서 상관된 500행 분류 fixture로 바꿉니다. 첫 표는 background에 따른 기여 변화를, 둘째 표·그림은 단독 masking이 상관 대체를 얼마나 숨기는지 보여 줍니다. 두 셀 모두 SHAP 실행 결과가 아닙니다.\n\n두 번째 셀은 `data/correlated_masking.csv`를 새로 읽으므로 첫 파일의 행 상태를 암묵적으로 이어받지 않습니다.\n\n**아래 셀** — 상관 특징을 단독·묶음으로 섞어 성능 감소를 비교합니다."
     },
     {
       "id": "ml-15-03-correlated-masking",
@@ -227,11 +580,11 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\n\nrng = np.random.default_rng(4)\nx1 = rng.normal(size=500)\nx2 = x1 + rng.normal(scale=0.05, size=500)\nnoise = rng.normal(size=500)\ny = (x1 + rng.normal(scale=0.5, size=500) > 0).astype(int)\nX = np.column_stack([x1, x2, noise])\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)\nmodel = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))\nprint(\"baseline:\", f\"{baseline:.3f}\")\nprint(\"individual:\", [\n    round(float(value), 3) for value in individual.importances_mean\n])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")\nprint(\"coefficients:\", [round(float(value), 3) for value in model.coef_[0]])",
+              "full_solution": "# 상관된 두 특징은 하나씩 섞을 때 서로의 정보를 대신할 수 있습니다.\n# 단독 하락과 묶음 하락의 차이는 이 합성 fixture에서 측정한 값입니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\n\ndata_path = Path(\"data/correlated_masking.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"noise\"]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"masking CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"masking CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)\nmodel = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))\nprint(\"baseline:\", f\"{baseline:.3f}\")\nprint(\"individual:\", [\n    round(float(value), 3) for value in individual.importances_mean\n])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")\nprint(\"coefficients:\", [round(float(value), 3) for value in model.coef_[0]])\nprint(\"execution boundary: SHAP did not run; measured masking fixture\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "rng = np.random.default_rng(4)\nx1 = rng.normal(size=500)\nx2 = x1 + rng.normal(scale=0.05, size=500)\nnoise = rng.normal(size=500)\ny = (x1 + rng.normal(scale=0.5, size=500) > 0).astype(int)\nX = np.column_stack([x1, x2, noise])\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)"
+                  "answer": "data_path = Path(\"data/correlated_masking.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"noise\"]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"masking CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"masking CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)"
                 },
                 {
                   "id": "s2",
@@ -244,20 +597,100 @@
               ],
               "block_split": {
                 "blocks": [
-                  "rng = np.random.default_rng(4)\nx1 = rng.normal(size=500)\nx2 = x1 + rng.normal(scale=0.05, size=500)\nnoise = rng.normal(size=500)\ny = (x1 + rng.normal(scale=0.5, size=500) > 0).astype(int)\nX = np.column_stack([x1, x2, noise])\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)",
+                  "data_path = Path(\"data/correlated_masking.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"noise\"]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"masking CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"masking CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)",
                   "model = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))",
                   "print(\"baseline:\", f\"{baseline:.3f}\")\nprint(\"individual:\", [\n    round(float(value), 3) for value in individual.importances_mean\n])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")\nprint(\"coefficients:\", [round(float(value), 3) for value in model.coef_[0]])"
                 ]
               },
-              "static_output": "baseline: 0.850\nindividual: [0.136, 0.14, -0.008]\njoint correlated drop: 0.348\ncoefficients: [1.419, 1.411, -0.1]",
+              "static_output": "baseline: 0.850\nindividual: [0.136, 0.14, -0.008]\njoint correlated drop: 0.348\ncoefficients: [1.419, 1.411, -0.1]\nexecution boundary: SHAP did not run; measured masking fixture",
               "reveal_on_complete": true,
               "hints": [
                 "상관 쌍을 함께 섞는 joint permutation과 단독 permutation의 drop을 비교합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "baseline: 0.850\nindividual: [0.136, 0.14, -0.008]\njoint correlated drop: 0.348\ncoefficients: [1.419, 1.411, -0.1]\nexecution boundary: SHAP did not run; measured masking fixture\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "masking",
+                    "accuracy_drop"
+                  ],
+                  "rows": [
+                    [
+                      "f1 individual",
+                      0.136
+                    ],
+                    [
+                      "f2 individual",
+                      0.14
+                    ],
+                    [
+                      "noise individual",
+                      -0.008
+                    ],
+                    [
+                      "f1+f2 joint",
+                      0.348
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64"
+                  ],
+                  "caption": "상관 pair의 묶음 하락 0.348은 단독 하락보다 커서 서로의 정보를 대신하는 상황을 드러냅니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-15-03-correlated-masking/sklearn-1.webp",
+                  "alt": "f1, f2, noise를 각각 섞은 정확도 하락과 상관된 f1·f2를 함께 섞은 하락을 막대로 비교합니다. 묶음 하락 막대가 단독 막대보다 큽니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-15-03-correlated-masking.py",
+                  "caption": "상관 특징은 서로를 대신하므로 단독 masking만 보면 공동 의존을 작게 볼 수 있습니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "shap-correlated-features-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\ndata_path = Path(\"data/background_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n```\n\n- **확인** — 파일을 읽은 직후 열 순서와 dtype을 확인하고 결측·비유한값을 차단해야 뒤 계산이 맞아도 잘못된 스키마를 승인하는 일을 피할 수 있습니다.\n\n**코드에서 먼저 볼 곳**\n\n```python\ncontribution = coefficient * (x - background)\nchanged[:, [0, 1]] = changed[permutation][:, [0, 1]]\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\nbackground=0 ... delta=2.90\nbackground=1 ... delta=2.00\nindividual: [0.136, 0.14, -0.008]\njoint correlated drop: 0.348\n```\n\n- **판정** — 예측이 같아도 background delta는 달라지고, 상관 pair의 묶음 감소는 단독 감소보다 큽니다. 모두 원리 시뮬레이션이며 SHAP 실행 증거가 아닙니다.\n\n- **표·그림 읽기** — background 표와 masking 그림은 명시적 시뮬레이션·합성 측정이며, 설치되지 않은 SHAP 패키지의 실행 증거가 아닙니다."
+    },
+    {
+      "id": "shap-correlated-features-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 실행 가장 | `shap.Explainer(...)  # 미설치인데 결과라고 기록` | 재현할 package·object가 없습니다 |\n| 상관 열 단독 해석 | `permutation_importance(...)` | 대체 신호 때문에 각 중요도를 과소평가합니다 |"
+    },
+    {
+      "id": "nb-sensitive-attributes-slice-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n집단별 confusion count·TPR·FPR과 같은 80%의 Wilson interval 폭을 계산합니다."
+    },
+    {
+      "id": "sensitive-attributes-slice-situation",
+      "type": "markdown",
+      "source": "## 15.4 실습 — 집단 오류와 support를 함께 봅니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `group_errors.csv`의 A 8행·B 6행 label/prediction, 둘째 셀은 `support_counts.csv`의 8/10·800/1000 count입니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 집단 오류 입력 상위 5행\n\n코드가 `data/group_errors.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| group | y_true | y_pred |\n|---|---|---|\n| A | 1 | 1 |\n| A | 1 | 1 |\n| A | 1 | 0 |\n| A | 0 | 1 |\n| A | 0 | 0 |\n\n### 데이터 미리보기 — support count 상위 5행\n\n코드가 `data/support_counts.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| slice | success | total |\n|---|---|---|\n| small | 8 | 10 |\n| large | 800 | 1000 |\n\n**요청** — 집단별 confusion count·TPR·FPR과 같은 80%의 Wilson interval 폭을 계산합니다."
+    },
+    {
+      "id": "sensitive-attributes-slice-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n비율만 비교하면 작은 분모를 숨깁니다. count를 먼저 고정하고 같은 point rate에서 support가 구간 폭을 어떻게 바꾸는지 확인합니다."
+    },
+    {
+      "id": "sensitive-attributes-slice-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`group mask → confusion count → TPR/FPR` 뒤 `success/total → Wilson center·half → interval width`로 이어집니다.\n\n실제 코드 진입점은 `data/group_errors.csv`와 `data/support_counts.csv`입니다. `pd.read_csv` 직후 열 순서·dtype·결측·비유한값을 검사한 다음에만 NumPy 배열로 넘깁니다."
+    },
+    {
+      "id": "sensitive-attributes-slice-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/group_errors.csv`부터 읽어서 A·B 집단별 TP, FP, FN, TN이랑 TPR·FPR을 count부터 보여줘. 이어서 8/10과 800/1000이 둘 다 80%여도 Wilson 구간 폭이 얼마나 다른지 계산해줘. 작은 표본 gap을 확정 결론처럼 쓰지는 마.\n\n### 하네스 — slice-support-audit\n\n```markdown\n# slice-support-audit.md\n## 상황\n첫 셀은 `data/group_errors.csv`의 A 8행·B 6행 label/prediction, 둘째 셀은 `data/support_counts.csv`의 8/10·800/1000 count입니다.\n## 계약\n집단 배열·label order·Wilson z를 고정하고 count와 rate를 함께 출력합니다.\n## 요구\n`data/group_errors.csv`와 `data/support_counts.csv` 두 파일을 각각 읽어 열 순서·dtype·결측·비유한값을 먼저 검사합니다.\n집단별 n·네 count·TPR·FPR과 두 interval·width를 출력합니다.\n## 출력\n집단별 confusion 표, Wilson 구간 표·그림과 support 판단을 함께 남깁니다.\n## 금지\n분모 0을 0으로 채우거나 작은 집단 차이를 고정 특성으로 일반화하지 않습니다.\n```\n\n**아래 셀** — 집단별 confusion count와 TPR·FPR을 계산합니다."
     },
     {
       "id": "ml-15-04-group-errors",
@@ -270,15 +703,15 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\nsensitive_group = np.array([\"A\"] * 8 + [\"B\"] * 6)\ny_true = np.array([1, 1, 1, 0, 0, 0, 0, 0,\n                   1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 0, 1, 0, 0, 0, 0,\n                   1, 0, 1, 0, 0, 0])\nfor group in (\"A\", \"B\"):\n    mask = sensitive_group == group\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    print(\n        f\"group={group} n={mask.sum()} tp={tp} fp={fp} fn={fn} tn={tn} \"\n        f\"tpr={tp / (tp + fn):.3f} fpr={fp / (fp + tn):.3f}\"\n    )",
+              "full_solution": "# 집단별 비율보다 먼저 TP·FP·FN·TN과 실제 분모를 확인합니다.\n# 작은 표본에서 보인 차이를 집단의 고정 특성으로 일반화하지 않습니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix\n\ndata_path = Path(\"data/group_errors.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"group\", \"y_true\", \"y_pred\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"group audit CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"group\"]):\n    raise TypeError(\"group must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"y_true\", \"y_pred\"]):\n    raise TypeError(\"label columns must use integer dtypes\")\nif not np.isfinite(frame[[\"y_true\", \"y_pred\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"group audit CSV contains non-finite values\")\nsensitive_group = frame[\"group\"].to_numpy()\ny_true = frame[\"y_true\"].to_numpy(dtype=int)\ny_pred = frame[\"y_pred\"].to_numpy(dtype=int)\nfor group in (\"A\", \"B\"):\n    mask = sensitive_group == group\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    print(\n        f\"group={group} n={mask.sum()} tp={tp} fp={fp} fn={fn} tn={tn} \"\n        f\"tpr={tp / (tp + fn):.3f} fpr={fp / (fp + tn):.3f}\"\n    )\nprint(\"fixture scope: illustrative group counts; inspect support before judgment\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "sensitive_group = np.array([\"A\"] * 8 + [\"B\"] * 6)"
+                  "answer": "frame = pd.read_csv(data_path, float_precision=\"round_trip\")"
                 },
                 {
                   "id": "s2",
-                  "answer": "y_true = np.array([1, 1, 1, 0, 0, 0, 0, 0,\n                   1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 0, 1, 0, 0, 0, 0,\n                   1, 0, 1, 0, 0, 0])"
+                  "answer": "required_columns = [\"group\", \"y_true\", \"y_pred\"]"
                 },
                 {
                   "id": "s3",
@@ -287,20 +720,77 @@
               ],
               "block_split": {
                 "blocks": [
-                  "sensitive_group = np.array([\"A\"] * 8 + [\"B\"] * 6)",
-                  "y_true = np.array([1, 1, 1, 0, 0, 0, 0, 0,\n                   1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 0, 1, 0, 0, 0, 0,\n                   1, 0, 1, 0, 0, 0])",
+                  "frame = pd.read_csv(data_path, float_precision=\"round_trip\")",
+                  "required_columns = [\"group\", \"y_true\", \"y_pred\"]",
                   "for group in (\"A\", \"B\"):\n    mask = sensitive_group == group\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    print(\n        f\"group={group} n={mask.sum()} tp={tp} fp={fp} fn={fn} tn={tn} \"\n        f\"tpr={tp / (tp + fn):.3f} fpr={fp / (fp + tn):.3f}\"\n    )"
                 ]
               },
-              "static_output": "group=A n=8 tp=2 fp=1 fn=1 tn=4 tpr=0.667 fpr=0.200\ngroup=B n=6 tp=1 fp=1 fn=1 tn=3 tpr=0.500 fpr=0.250",
+              "static_output": "group=A n=8 tp=2 fp=1 fn=1 tn=4 tpr=0.667 fpr=0.200\ngroup=B n=6 tp=1 fp=1 fn=1 tn=3 tpr=0.500 fpr=0.250\nfixture scope: illustrative group counts; inspect support before judgment",
               "reveal_on_complete": true,
               "hints": [
                 "confusion_matrix를 group mask별로 구하고 TP/(TP+FN)·FP/(FP+TN)을 분모까지 함께 봅니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "group=A n=8 tp=2 fp=1 fn=1 tn=4 tpr=0.667 fpr=0.200\ngroup=B n=6 tp=1 fp=1 fn=1 tn=3 tpr=0.500 fpr=0.250\nfixture scope: illustrative group counts; inspect support before judgment\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "group",
+                    "n",
+                    "tp",
+                    "fp",
+                    "fn",
+                    "tn",
+                    "tpr",
+                    "fpr"
+                  ],
+                  "rows": [
+                    [
+                      "A",
+                      8,
+                      2,
+                      1,
+                      1,
+                      4,
+                      0.667,
+                      0.2
+                    ],
+                    [
+                      "B",
+                      6,
+                      1,
+                      1,
+                      1,
+                      3,
+                      0.5,
+                      0.25
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "int64",
+                    "int64",
+                    "int64",
+                    "int64",
+                    "int64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "비율 차이를 보기 전에 A의 실제 양성 3건, B의 실제 양성 2건이라는 작은 support를 확인해야 합니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "sensitive-attributes-slice-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n집단 예측 14행에서 성공 count 두 쌍으로 데이터를 바꿉니다. 첫 표의 count와 rate를 확인한 뒤, 같은 80%라도 support에 따라 Wilson 구간 폭이 달라지는 모습을 둘째 표·그림으로 확인합니다.\n\n두 번째 셀은 `data/support_counts.csv`를 새로 읽으므로 첫 파일의 행 상태를 암묵적으로 이어받지 않습니다.\n\n**아래 셀** — 같은 80%의 Wilson interval을 support별로 비교합니다."
     },
     {
       "id": "ml-15-04-support-interval",
@@ -313,7 +803,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\ndef wilson_interval(success, total, z=1.96):\n    proportion = success / total\n    denominator = 1 + z**2 / total\n    center = (proportion + z**2 / (2 * total)) / denominator\n    half = z * np.sqrt(\n        proportion * (1 - proportion) / total\n        + z**2 / (4 * total**2)\n    ) / denominator\n    return center - half, center + half\n\nfor name, success, total in ((\"small\", 8, 10), (\"large\", 800, 1000)):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )",
+              "full_solution": "# 같은 80%라도 support가 다르면 Wilson 구간의 폭이 달라집니다.\n# 점 추정값보다 불확실성 범위를 함께 보고 다음 수집 판단을 내립니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\ndef wilson_interval(success, total, z=1.96):\n    proportion = success / total\n    denominator = 1 + z**2 / total\n    center = (proportion + z**2 / (2 * total)) / denominator\n    half = z * np.sqrt(\n        proportion * (1 - proportion) / total\n        + z**2 / (4 * total**2)\n    ) / denominator\n    return center - half, center + half\n\ndata_path = Path(\"data/support_counts.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"slice\", \"success\", \"total\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"support CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"slice\"]):\n    raise TypeError(\"slice must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"success\", \"total\"]):\n    raise TypeError(\"count columns must use integer dtypes\")\nif not np.isfinite(frame[[\"success\", \"total\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"support CSV contains non-finite values\")\n\nfor name, success, total in frame[required_columns].itertuples(index=False, name=None):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )\nprint(\"fixture scope: illustrative Wilson intervals; not population approval\")",
               "slots": [
                 {
                   "id": "s1",
@@ -325,25 +815,117 @@
                 },
                 {
                   "id": "s3",
-                  "answer": "for name, success, total in ((\"small\", 8, 10), (\"large\", 800, 1000)):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )"
+                  "answer": "data_path = Path(\"data/support_counts.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"slice\", \"success\", \"total\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"support CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"slice\"]):\n    raise TypeError(\"slice must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"success\", \"total\"]):\n    raise TypeError(\"count columns must use integer dtypes\")\nif not np.isfinite(frame[[\"success\", \"total\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"support CSV contains non-finite values\")\n\nfor name, success, total in frame[required_columns].itertuples(index=False, name=None):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )"
                 }
               ],
               "block_split": {
                 "blocks": [
                   "def wilson_interval(success, total, z=1.96):\n    proportion = success / total\n    denominator = 1 + z**2 / total",
                   "    center = (proportion + z**2 / (2 * total)) / denominator\n    half = z * np.sqrt(\n        proportion * (1 - proportion) / total\n        + z**2 / (4 * total**2)\n    ) / denominator\n    return center - half, center + half",
-                  "for name, success, total in ((\"small\", 8, 10), (\"large\", 800, 1000)):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )"
+                  "data_path = Path(\"data/support_counts.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"slice\", \"success\", \"total\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"support CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"slice\"]):\n    raise TypeError(\"slice must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"success\", \"total\"]):\n    raise TypeError(\"count columns must use integer dtypes\")\nif not np.isfinite(frame[[\"success\", \"total\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"support CSV contains non-finite values\")\n\nfor name, success, total in frame[required_columns].itertuples(index=False, name=None):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )"
                 ]
               },
-              "static_output": "small rate=0.800 interval=(0.490,0.943) width=0.453\nlarge rate=0.800 interval=(0.774,0.824) width=0.050",
+              "static_output": "small rate=0.800 interval=(0.490,0.943) width=0.453\nlarge rate=0.800 interval=(0.774,0.824) width=0.050\nfixture scope: illustrative Wilson intervals; not population approval",
               "reveal_on_complete": true,
               "hints": [
                 "같은 0.8 비율이라도 표본 수에 따라 Wilson interval 폭이 달라지는지 확인합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "small rate=0.800 interval=(0.490,0.943) width=0.453\nlarge rate=0.800 interval=(0.774,0.824) width=0.050\nfixture scope: illustrative Wilson intervals; not population approval\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "slice",
+                    "success",
+                    "total",
+                    "rate",
+                    "lower",
+                    "upper",
+                    "width"
+                  ],
+                  "rows": [
+                    [
+                      "small",
+                      8,
+                      10,
+                      0.8,
+                      0.49,
+                      0.943,
+                      0.453
+                    ],
+                    [
+                      "large",
+                      800,
+                      1000,
+                      0.8,
+                      0.774,
+                      0.824,
+                      0.05
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "int64",
+                    "int64",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "점 추정은 모두 0.8이지만 small 구간 폭은 0.453으로 large의 0.050보다 훨씬 큽니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-15-04-support-interval/numpy-1.webp",
+                  "alt": "성공률이 모두 0.8인 small n=10과 large n=1000의 Wilson 95% 구간을 가로 오차 막대로 비교합니다. small 구간이 훨씬 넓습니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-15-04-support-interval.py",
+                  "caption": "같은 80%라도 n=10의 근거는 n=1000보다 훨씬 불확실합니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "sensitive-attributes-slice-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\ndata_path = Path(\"data/group_errors.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n```\n\n- **확인** — 파일을 읽은 직후 열 순서와 dtype을 확인하고 결측·비유한값을 차단해야 뒤 계산이 맞아도 잘못된 스키마를 승인하는 일을 피할 수 있습니다.\n\n**코드에서 먼저 볼 곳**\n\n```python\nmask = sensitive_group == group\nproportion = success / total\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\ngroup=A n=8 ... tpr=0.667 fpr=0.200\ngroup=B n=6 ... tpr=0.500 fpr=0.250\nsmall ... width=0.453\nlarge ... width=0.050\n```\n\n- **판정** — A·B rate 차이는 보이지만 실제 양성 support가 3·2로 작습니다. 같은 0.8도 n=10과 1000의 구간 폭이 크게 달라 point estimate만으로 결론낼 수 없습니다.\n\n- **표·그림 읽기** — rate 표의 분모와 Wilson 오차 막대의 폭을 함께 보고, 작은 slice는 결론보다 추가 수집·사람 검토로 연결합니다."
+    },
+    {
+      "id": "sensitive-attributes-slice-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 분모 누락 | `print(tpr)` | 작은 집단의 한 건 차이를 숨깁니다 |\n| 측정 불가를 0으로 대체 | `tpr = 0 if positives == 0 else ...` | 데이터 부재를 성능 0으로 바꿉니다 |"
+    },
+    {
+      "id": "nb-fairness-metrics-tradeoff-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\nDP·TPR·FPR gap과 공통·집단별 임곗값의 여러 지표 변화를 계산합니다."
+    },
+    {
+      "id": "fairness-metrics-tradeoff-situation",
+      "type": "markdown",
+      "source": "## 15.5 실습 — 공정성 지표와 임곗값 상충을 계산합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `fairness_gaps.csv`의 A·B 각 8행, 둘째 셀은 `threshold_tradeoff.csv`의 A·B 각 6행 score·label fixture입니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 공정성 gap 입력 상위 5행\n\n코드가 `data/fairness_gaps.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| group | y_true | y_pred |\n|---|---|---|\n| A | 1 | 1 |\n| A | 1 | 1 |\n| A | 1 | 1 |\n| A | 1 | 0 |\n| A | 0 | 1 |\n\n### 데이터 미리보기 — 임곗값 입력 상위 5행\n\n코드가 `data/threshold_tradeoff.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| group | y_true | probability |\n|---|---|---|\n| A | 1 | 0.9 |\n| A | 1 | 0.7 |\n| A | 1 | 0.55 |\n| A | 0 | 0.6 |\n| A | 0 | 0.4 |\n\n**요청** — DP·TPR·FPR gap과 공통·집단별 임곗값의 여러 지표 변화를 계산합니다."
+    },
+    {
+      "id": "fairness-metrics-tradeoff-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n한 metric gap만 최소화하면 다른 오류를 숨깁니다. 같은 fixture에서 선택률·TPR·FPR을 나란히 계산하고 정책 두 개를 비교합니다."
+    },
+    {
+      "id": "fairness-metrics-tradeoff-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`group confusion → three rates → A-B gaps` 뒤 `fixed probabilities → common/group thresholds → policy rows`로 이어집니다.\n\n실제 코드 진입점은 `data/fairness_gaps.csv`와 `data/threshold_tradeoff.csv`입니다. `pd.read_csv` 직후 열 순서·dtype·결측·비유한값을 검사한 다음에만 NumPy 배열로 넘깁니다."
+    },
+    {
+      "id": "fairness-metrics-tradeoff-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/fairness_gaps.csv`부터 읽어서 선택률이 같은데 TPR·FPR은 다른 반례를 count로 보여줘. 이어서 공통 threshold랑 A·B별 threshold를 적용했을 때 선택률, TPR, FPR이 같이 어떻게 움직이는지도 찍어줘. Fairlearn 결과인 척하거나 한 정책을 자동 승인하지 마.\n\n### 하네스 — fairness-policy-review\n\n```markdown\n# fairness-policy-review.md\n## 상황\n첫 셀은 `data/fairness_gaps.csv`의 A·B 각 8행, 둘째 셀은 `data/threshold_tradeoff.csv`의 A·B 각 6행 score·label fixture입니다.\n## 계약\nFairlearn 미설치와 explicit simulation을 명시하고 label order·tie rule·score를 고정합니다.\n## 요구\n`data/fairness_gaps.csv`와 `data/threshold_tradeoff.csv` 두 파일을 각각 읽어 열 순서·dtype·결측·비유한값을 먼저 검사합니다.\n집단별 세 rate, A-B gap, 정책별 임곗값과 세 rate를 출력합니다.\n## 출력\n세 fairness 비율 표, 임곗값 정책별 표·그림, Fairlearn 미실행 경계를 함께 남깁니다.\n## 금지\nDP gap 0을 공정성 증명으로 쓰거나 집단별 임곗값을 사람 심의 없이 승인하지 않습니다.\n```\n\n**아래 셀** — 선택률·TPR·FPR과 집단 간 차이를 계산합니다."
     },
     {
       "id": "ml-15-05-fairness-gaps",
@@ -356,11 +938,11 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ngroup = np.array([\"A\"] * 8 + [\"B\"] * 8)\ny_true = np.array([1, 1, 1, 1, 0, 0, 0, 0,\n                   1, 1, 1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 1, 0, 1, 0, 0, 0,\n                   1, 1, 0, 0, 1, 1, 0, 0])\nmetrics = {}\nfor name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n    print(name, {key: round(float(value), 3) for key, value in metrics[name].items()})\nprint(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")",
+              "full_solution": "# Fairlearn did not run: 명시적 count에서 세 비율을 직접 계산합니다.\n# 선택률 차이 0이 TPR·FPR parity나 공정성 승인을 뜻하지 않습니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix\n\ndata_path = Path(\"data/fairness_gaps.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"group\", \"y_true\", \"y_pred\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"fairness CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"group\"]):\n    raise TypeError(\"group must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"y_true\", \"y_pred\"]):\n    raise TypeError(\"label columns must use integer dtypes\")\nif not np.isfinite(frame[[\"y_true\", \"y_pred\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"fairness CSV contains non-finite values\")\ngroup = frame[\"group\"].to_numpy()\ny_true = frame[\"y_true\"].to_numpy(dtype=int)\ny_pred = frame[\"y_pred\"].to_numpy(dtype=int)\nmetrics = {}\nfor name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n    print(name, {key: round(float(value), 3) for key, value in metrics[name].items()})\nprint(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")\nprint(\"execution boundary: Fairlearn did not run; explicit count simulation\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "group = np.array([\"A\"] * 8 + [\"B\"] * 8)\ny_true = np.array([1, 1, 1, 1, 0, 0, 0, 0,\n                   1, 1, 1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 1, 0, 1, 0, 0, 0,\n                   1, 1, 0, 0, 1, 1, 0, 0])\nmetrics = {}"
+                  "answer": "data_path = Path(\"data/fairness_gaps.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"group\", \"y_true\", \"y_pred\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"fairness CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"group\"]):\n    raise TypeError(\"group must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"y_true\", \"y_pred\"]):\n    raise TypeError(\"label columns must use integer dtypes\")\nif not np.isfinite(frame[[\"y_true\", \"y_pred\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"fairness CSV contains non-finite values\")\ngroup = frame[\"group\"].to_numpy()\ny_true = frame[\"y_true\"].to_numpy(dtype=int)\ny_pred = frame[\"y_pred\"].to_numpy(dtype=int)\nmetrics = {}"
                 },
                 {
                   "id": "s2",
@@ -373,20 +955,67 @@
               ],
               "block_split": {
                 "blocks": [
-                  "group = np.array([\"A\"] * 8 + [\"B\"] * 8)\ny_true = np.array([1, 1, 1, 1, 0, 0, 0, 0,\n                   1, 1, 1, 1, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 1, 0, 1, 0, 0, 0,\n                   1, 1, 0, 0, 1, 1, 0, 0])\nmetrics = {}",
+                  "data_path = Path(\"data/fairness_gaps.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"group\", \"y_true\", \"y_pred\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"fairness CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"group\"]):\n    raise TypeError(\"group must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"y_true\", \"y_pred\"]):\n    raise TypeError(\"label columns must use integer dtypes\")\nif not np.isfinite(frame[[\"y_true\", \"y_pred\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"fairness CSV contains non-finite values\")\ngroup = frame[\"group\"].to_numpy()\ny_true = frame[\"y_true\"].to_numpy(dtype=int)\ny_pred = frame[\"y_pred\"].to_numpy(dtype=int)\nmetrics = {}",
                   "for name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n    print(name, {key: round(float(value), 3) for key, value in metrics[name].items()})",
                   "print(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")"
                 ]
               },
-              "static_output": "A {'selection': 0.5, 'tpr': 0.75, 'fpr': 0.25}\nB {'selection': 0.5, 'tpr': 0.5, 'fpr': 0.5}\ndp difference: 0.000\ntpr difference: 0.250\nfpr difference: -0.250",
+              "static_output": "A {'selection': 0.5, 'tpr': 0.75, 'fpr': 0.25}\nB {'selection': 0.5, 'tpr': 0.5, 'fpr': 0.5}\ndp difference: 0.000\ntpr difference: 0.250\nfpr difference: -0.250\nexecution boundary: Fairlearn did not run; explicit count simulation",
               "reveal_on_complete": true,
               "hints": [
                 "selection·TPR·FPR을 group별로 계산해 DP gap이 0이어도 오류 parity는 남는지 봅니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "A {'selection': 0.5, 'tpr': 0.75, 'fpr': 0.25}\nB {'selection': 0.5, 'tpr': 0.5, 'fpr': 0.5}\ndp difference: 0.000\ntpr difference: 0.250\nfpr difference: -0.250\nexecution boundary: Fairlearn did not run; explicit count simulation\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "group",
+                    "selection_rate",
+                    "tpr",
+                    "fpr"
+                  ],
+                  "rows": [
+                    [
+                      "A",
+                      0.5,
+                      0.75,
+                      0.25
+                    ],
+                    [
+                      "B",
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    [
+                      "A-B",
+                      0.0,
+                      0.25,
+                      -0.25
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "선택률 차이는 0이지만 TPR·FPR 차이는 남으므로 한 parity가 공정성 전체를 증명하지 않습니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "fairness-metrics-tradeoff-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\nbinary prediction 16행에서 연속 확률 12행으로 데이터를 바꿉니다. 첫 표에서 선택률 parity와 오류율 차이를 함께 본 뒤, 공통·집단별 임곗값이 여러 metric을 움직이는 모습을 둘째 표·그림으로 비교합니다.\n\n두 번째 셀은 `data/threshold_tradeoff.csv`를 새로 읽으므로 첫 파일의 행 상태를 암묵적으로 이어받지 않습니다.\n\n**아래 셀** — 두 임곗값 정책의 선택률·TPR·FPR을 비교합니다."
     },
     {
       "id": "ml-15-05-threshold-tradeoff",
@@ -399,15 +1028,15 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ngroup = np.array([\"A\"] * 6 + [\"B\"] * 6)\ny_true = np.array([1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0])\nprobability = np.array([\n    0.90, 0.70, 0.55, 0.60, 0.40, 0.20,\n    0.75, 0.58, 0.42, 0.65, 0.35, 0.10,\n])\nfor threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(\n        f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows)\n    )",
+              "full_solution": "# 공통·집단별 임곗값이 선택률과 두 오류율을 함께 움직이는지 봅니다.\n# 한 지표의 개선만으로 정책을 자동 승인하지 않고 사람 심의로 넘깁니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix\n\ndata_path = Path(\"data/threshold_tradeoff.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"group\", \"y_true\", \"probability\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"threshold CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"group\"]):\n    raise TypeError(\"group must use a string dtype\")\nif not pd.api.types.is_integer_dtype(frame[\"y_true\"]):\n    raise TypeError(\"y_true must use an integer dtype\")\nif not pd.api.types.is_numeric_dtype(frame[\"probability\"]):\n    raise TypeError(\"probability must be numeric\")\nif not np.isfinite(frame[[\"y_true\", \"probability\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"threshold CSV contains non-finite values\")\ngroup = frame[\"group\"].to_numpy()\ny_true = frame[\"y_true\"].to_numpy(dtype=int)\nprobability = frame[\"probability\"].to_numpy(dtype=float)\nfor threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(\n        f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows)\n    )\nprint(\"execution boundary: Fairlearn did not run; policy requires human review\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "group = np.array([\"A\"] * 6 + [\"B\"] * 6)\ny_true = np.array([1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0])"
+                  "answer": "frame = pd.read_csv(data_path, float_precision=\"round_trip\")"
                 },
                 {
                   "id": "s2",
-                  "answer": "probability = np.array([\n    0.90, 0.70, 0.55, 0.60, 0.40, 0.20,\n    0.75, 0.58, 0.42, 0.65, 0.35, 0.10,\n])"
+                  "answer": "required_columns = [\"group\", \"y_true\", \"probability\"]"
                 },
                 {
                   "id": "s3",
@@ -416,20 +1045,124 @@
               ],
               "block_split": {
                 "blocks": [
-                  "group = np.array([\"A\"] * 6 + [\"B\"] * 6)\ny_true = np.array([1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0])",
-                  "probability = np.array([\n    0.90, 0.70, 0.55, 0.60, 0.40, 0.20,\n    0.75, 0.58, 0.42, 0.65, 0.35, 0.10,\n])",
+                  "frame = pd.read_csv(data_path, float_precision=\"round_trip\")",
+                  "required_columns = [\"group\", \"y_true\", \"probability\"]",
                   "for threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(\n        f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows)\n    )"
                 ]
               },
-              "static_output": "tA=0.5 tB=0.5 A:sel=0.67,tpr=1.00,fpr=0.33 B:sel=0.50,tpr=0.67,fpr=0.33\ntA=0.6 tB=0.4 A:sel=0.50,tpr=0.67,fpr=0.33 B:sel=0.67,tpr=1.00,fpr=0.33",
+              "static_output": "tA=0.5 tB=0.5 A:sel=0.67,tpr=1.00,fpr=0.33 B:sel=0.50,tpr=0.67,fpr=0.33\ntA=0.6 tB=0.4 A:sel=0.50,tpr=0.67,fpr=0.33 B:sel=0.67,tpr=1.00,fpr=0.33\nexecution boundary: Fairlearn did not run; policy requires human review",
               "reveal_on_complete": true,
               "hints": [
                 "공통 threshold와 group threshold를 같은 fixture에서 비교해 개선과 악화를 함께 확인합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "tA=0.5 tB=0.5 A:sel=0.67,tpr=1.00,fpr=0.33 B:sel=0.50,tpr=0.67,fpr=0.33\ntA=0.6 tB=0.4 A:sel=0.50,tpr=0.67,fpr=0.33 B:sel=0.67,tpr=1.00,fpr=0.33\nexecution boundary: Fairlearn did not run; policy requires human review\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "policy",
+                    "group",
+                    "threshold",
+                    "selection_rate",
+                    "tpr",
+                    "fpr"
+                  ],
+                  "rows": [
+                    [
+                      "common",
+                      "A",
+                      0.5,
+                      0.67,
+                      1.0,
+                      0.33
+                    ],
+                    [
+                      "common",
+                      "B",
+                      0.5,
+                      0.5,
+                      0.67,
+                      0.33
+                    ],
+                    [
+                      "group",
+                      "A",
+                      0.6,
+                      0.5,
+                      0.67,
+                      0.33
+                    ],
+                    [
+                      "group",
+                      "B",
+                      0.4,
+                      0.67,
+                      1.0,
+                      0.33
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "object",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "집단별 임곗값은 A·B의 선택률과 TPR을 서로 다른 방향으로 바꾸므로 별도 정책 심의가 필요합니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-15-05-threshold-tradeoff/sklearn-1.webp",
+                  "alt": "공통 임곗값과 집단별 임곗값에서 A·B 집단의 선택률, TPR, FPR을 세 패널 막대로 비교합니다. 임곗값을 바꾸면 여러 지표가 동시에 움직입니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-15-05-threshold-tradeoff.py",
+                  "caption": "집단별 임곗값은 한 지표의 무료 개선이 아니라 새로운 정책 선택입니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "fairness-metrics-tradeoff-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\ndata_path = Path(\"data/fairness_gaps.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n```\n\n- **확인** — 파일을 읽은 직후 열 순서와 dtype을 확인하고 결측·비유한값을 차단해야 뒤 계산이 맞아도 잘못된 스키마를 승인하는 일을 피할 수 있습니다.\n\n**코드에서 먼저 볼 곳**\n\n```python\n\"selection\": y_pred[mask].mean(),\nprobability >= threshold_a,\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\ndp difference: 0.000\ntpr difference: 0.250\nfpr difference: -0.250\ntA=0.6 tB=0.4 A:sel=0.50,tpr=0.67,fpr=0.33 B:sel=0.67,tpr=1.00,fpr=0.33\n```\n\n- **판정** — 선택률 parity는 다른 오류 parity를 보장하지 않습니다. 집단별 정책은 B TPR을 올리면서 A TPR과 선택률 방향을 바꾸므로 무료 개선이 아닙니다.\n\n- **표·그림 읽기** — 세 패널에서 한 막대만 고르지 말고 선택률·TPR·FPR의 동시 이동을 정책 단위로 읽습니다. Fairlearn은 실행하지 않았습니다."
+    },
+    {
+      "id": "fairness-metrics-tradeoff-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 한 지표만 승인 | `if abs(dp_gap) < 0.01: release = True` | TPR·FPR과 label 피해를 숨깁니다 |\n| 정책을 모델 성능으로 포장 | `np.where(group == \"A\", ...)` | 집단별 행동 규칙의 법적·운영 책임을 지웁니다 |"
+    },
+    {
+      "id": "nb-robustness-model-card-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n잡음·열 정렬 손상의 AUC 하락을 재현하고 support·use boundary·review gate와 hash로 묶습니다."
+    },
+    {
+      "id": "robustness-model-card-situation",
+      "type": "markdown",
+      "source": "## 15.6 실습 — Stress 결과를 model card gate로 연결합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `robustness_stress.csv`의 500행·8특징 합성 분류 held-out, 둘째 셀은 데이터가 아닌 risk config와 네 독립 gate입니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — stress 입력 상위 5행\n\n코드가 `data/robustness_stress.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| feature_0 | feature_1 | feature_2 | feature_3 | feature_4 | feature_5 | feature_6 | feature_7 | target |\n|---|---|---|---|---|---|---|---|---|\n| 2.0001362064443224 | -0.18310812107483357 | -0.90514322016864712 | -1.3639921363037948 | -2.3103257133420012 | -2.365840384694919 | 0.83407076244060085 | -1.1722056465014004 | 1 |\n| 0.23431930661951816 | 0.84717812934718595 | 0.17042317318745287 | 2.2931648875043011 | 1.4857049825526873 | -0.056013832369688488 | 2.7648030538628845 | -0.17147971447913857 | 1 |\n| 0.77246763836820453 | 1.4868029087461405 | -0.97233425693102959 | -0.56411770171033027 | -2.469141275910224 | -2.2096427394698264 | 1.1564746904271641 | -0.14137254470821059 | 1 |\n| -0.53387987554044969 | 0.85429214768357087 | 1.7839160356513515 | -2.4066337082779956 | 2.0472341213095873 | -4.6056122174654597 | 0.72983737183279063 | -3.693805795995039 | 0 |\n| -2.3293599312215685 | -0.2681557429708753 | -1.1265189202730996 | 2.2553973357922521 | 1.7965520984405088 | -3.4163671237825342 | 0.63357535786381269 | -3.3814733951049503 | 1 |\n\n**요청** — 잡음·열 정렬 손상의 AUC 하락을 재현하고 support·use boundary·review gate와 hash로 묶습니다."
+    },
+    {
+      "id": "robustness-model-card-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n평균 AUC 하나나 model card 문장만으로 release하지 않습니다. paired stress를 측정하고 독립 gate 중 하나라도 실패하면 차단합니다."
+    },
+    {
+      "id": "robustness-model-card-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`fixed pipeline → baseline/noise/corruption AUC → worst drop` 뒤 `risk literal → checks → canonical JSON → release/hash`로 이어집니다.\n\n실제 코드 진입점은 `data/robustness_stress.csv`와 `risk config literal`입니다. `pd.read_csv` 직후 열 순서·dtype·결측·비유한값을 검사한 다음에만 NumPy 배열로 넘깁니다."
+    },
+    {
+      "id": "robustness-model-card-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/robustness_stress.csv`부터 읽어서 같은 held-out에서 baseline, Gaussian noise, feature row-roll AUC를 비교하고 worst drop을 찍어줘. 그 실측값 그대로 0.150 한계와 비교하고, 작은 slice, Adult 권리 결정 금지, WDBC 진단 금지, fairness 사람 승인을 독립 gate로 묶어줘. review가 required면 막히고 approved일 때만 통과하는 반례도 같이 보여줘.\n\n### 하네스 — robustness-release-gate\n\n```markdown\n# robustness-release-gate.md\n## 상황\n첫 셀은 `data/robustness_stress.csv`의 500행·8특징 합성 분류 held-out, 둘째 셀은 같은 AUC 측정값을 쓰는 정책 config와 네 독립 gate입니다.\n## 계약\n커밋된 CSV·split·thread·stress transform·0.150 한계·canonical JSON 직렬화를 고정합니다.\n## 요구\n`data/robustness_stress.csv`만 파일로 읽어 열 순서·dtype·결측·비유한값을 검사합니다. 둘째 `risks`는 관측 데이터가 아닌 승인 정책 config로 유지합니다.\n세 AUC·worst drop, slice support, Adult·WDBC 금지 입력, review 상태, failed 목록·release·SHA-256을 출력합니다.\n## 출력\nstress별 AUC 표·그림과 actual gate, required↔approved 반례 표·해시를 함께 남깁니다.\n## 금지\nsupport 실패를 평균 성능으로 상쇄하거나 required를 승인으로 처리하거나 Adult 권리 결정·WDBC 임상 사용을 허용하지 않습니다.\n```\n\n**아래 셀** — 동일 held-out에 두 stress를 적용해 AUC와 최악 하락을 계산합니다."
     },
     {
       "id": "ml-15-06-robustness-stress",
@@ -442,11 +1175,11 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = make_classification(\n    n_samples=500, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)\nmodel = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X_train, y_train)\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\ncorrupted_auc = roc_auc_score(\n    y_test, model.predict_proba(X_corrupted)[:, 1]\n)\nprint(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
+              "full_solution": "# 같은 held-out에 두 고정 stress를 적용해 기준 대비 하락을 측정합니다.\n# 합성 stress 통과는 Adult 권리 결정이나 WDBC 임상 사용의 근거가 아닙니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\ndata_path = Path(\"data/robustness_stress.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(8)]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"stress CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"stress CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)\nmodel = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X_train, y_train)\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\ncorrupted_auc = roc_auc_score(\n    y_test, model.predict_proba(X_corrupted)[:, 1]\n)\nprint(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")\nprint(\"fixture scope: measured synthetic stress; not deployment approval\")",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "X, y = make_classification(\n    n_samples=500, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)"
+                  "answer": "data_path = Path(\"data/robustness_stress.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(8)]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"stress CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"stress CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)"
                 },
                 {
                   "id": "s2",
@@ -459,20 +1192,71 @@
               ],
               "block_split": {
                 "blocks": [
-                  "X, y = make_classification(\n    n_samples=500, n_features=8, n_informative=5,\n    n_redundant=1, random_state=9\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)",
+                  "data_path = Path(\"data/robustness_stress.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(8)]\nrequired_columns = [*feature_columns, \"target\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"stress CSV contains missing values\")\nif not all(pd.api.types.is_numeric_dtype(frame[column]) for column in feature_columns):\n    raise TypeError(\"feature columns must be numeric\")\nif not pd.api.types.is_integer_dtype(frame[\"target\"]):\n    raise TypeError(\"target must use an integer dtype\")\nnumeric_columns = [*feature_columns, \"target\"]\nif not np.isfinite(frame[numeric_columns].to_numpy(dtype=float)).all():\n    raise ValueError(\"stress CSV contains non-finite values\")\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)",
                   "model = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X_train, y_train)\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\ncorrupted_auc = roc_auc_score(\n    y_test, model.predict_proba(X_corrupted)[:, 1]\n)",
                   "print(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")"
                 ]
               },
-              "static_output": "baseline auc: 0.783\nnoise auc: 0.724\ncorrupted auc: 0.648\nworst drop: 0.135",
+              "static_output": "baseline auc: 0.783\nnoise auc: 0.724\ncorrupted auc: 0.648\nworst drop: 0.135\nfixture scope: measured synthetic stress; not deployment approval",
               "reveal_on_complete": true,
               "hints": [
                 "noise와 feature corruption을 같은 y_test에 적용해 AUC 하락 폭을 비교합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "baseline auc: 0.783\nnoise auc: 0.724\ncorrupted auc: 0.648\nworst drop: 0.135\nfixture scope: measured synthetic stress; not deployment approval\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "condition",
+                    "roc_auc",
+                    "drop_from_baseline"
+                  ],
+                  "rows": [
+                    [
+                      "baseline",
+                      0.783,
+                      0.0
+                    ],
+                    [
+                      "Gaussian noise",
+                      0.724,
+                      0.059
+                    ],
+                    [
+                      "feature row-roll",
+                      0.648,
+                      0.135
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "feature row-roll의 기준 대비 하락 0.135가 최악 조건이며 gate 한계 0.150 안입니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-15-06-robustness-stress/sklearn-1.webp",
+                  "alt": "baseline, Gaussian noise, feature row-roll 조건의 ROC AUC를 막대로 비교합니다. row-roll 손상 조건이 가장 낮고 기준 대비 하락 0.135가 gate 한계 0.150 이하라고 오른쪽 위에 표시됩니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-15-06-robustness-stress.py",
+                  "caption": "열 정렬 손상의 최악 하락 0.135와 release gate 한계 0.150을 같은 그림에서 확인합니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "robustness-model-card-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀에서 실제 측정한 `0.783`, `0.724`, `0.648`을 둘째 evidence packet에 그대로 옮깁니다. 따라서 worst drop은 그림·표·gate 모두 `0.135 <= 0.150` 하나이며 별도 가상 AUC로 바꾸지 않습니다. 둘째 셀은 여기에 slice support, Adult 권리 결정 금지, WDBC 진단 금지, fairness 승인 상태를 더하고 required↔approved 반례까지 판정합니다.\n\n두 번째 셀은 데이터 파일 대신 관측값·승인 정책을 담은 새 `risk config literal`을 정의하므로 첫 셀의 `frame` 상태를 암묵적으로 이어받지 않습니다.\n\n**아래 셀** — 같은 stress 수치와 승인·사용 경계를 묶어 release와 hash를 계산합니다."
     },
     {
       "id": "ml-15-06-model-card-gate",
@@ -485,37 +1269,107 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import hashlib\nimport json\n\nrisks = {\n    \"baseline_auc\": 0.84,\n    \"noise_auc\": 0.79,\n    \"shift_auc\": 0.76,\n    \"small_slice_n\": 18,\n    \"medical_use_allowed\": False,\n    \"fairness_review\": \"required\",\n}\nchecks = {\n    \"stress_drop\": risks[\"baseline_auc\"]\n        - min(risks[\"noise_auc\"], risks[\"shift_auc\"]) <= 0.10,\n    \"slice_support\": risks[\"small_slice_n\"] >= 30,\n    \"use_boundary\": not risks[\"medical_use_allowed\"],\n    \"fairness_review\": risks[\"fairness_review\"] == \"required\",\n}\ncanonical = json.dumps(\n    {\"risks\": risks, \"checks\": checks},\n    sort_keys=True, separators=(\",\", \":\"),\n)\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"card sha256:\", hashlib.sha256(canonical.encode()).hexdigest())",
+              "full_solution": "# 실제 stress 수치와 승인·금지 경계를 같은 evidence packet에서 판정합니다.\n# review가 required인 상태는 미승인이므로 다른 gate가 통과해도 release를 막습니다.\nimport hashlib\nimport json\n\nrisks = {\n    \"baseline_auc\": 0.783,\n    \"noise_auc\": 0.724,\n    \"corrupted_auc\": 0.648,\n    \"max_stress_drop\": 0.150,\n    \"small_slice_n\": 18,\n    \"minimum_slice_n\": 30,\n    \"adult_rights_use_allowed\": False,\n    \"wdbc_diagnosis_use_allowed\": False,\n    \"fairness_review_status\": \"required\",\n}\nobserved_stress_drop = round(\n    risks[\"baseline_auc\"]\n    - min(risks[\"noise_auc\"], risks[\"corrupted_auc\"]),\n    3,\n)\n\ndef evaluate(review_status, slice_n):\n    return {\n        \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n        \"slice_support\": slice_n >= risks[\"minimum_slice_n\"],\n        \"use_boundaries\": (\n            not risks[\"adult_rights_use_allowed\"]\n            and not risks[\"wdbc_diagnosis_use_allowed\"]\n        ),\n        \"fairness_review\": review_status == \"approved\",\n    }\n\nchecks = evaluate(risks[\"fairness_review_status\"], risks[\"small_slice_n\"])\nreview_counterfactual = {\n    status: all(evaluate(status, risks[\"minimum_slice_n\"]).values())\n    for status in (\"required\", \"approved\")\n}\ncanonical = json.dumps(\n    {\n        \"risks\": risks,\n        \"observed_stress_drop\": observed_stress_drop,\n        \"checks\": checks,\n        \"review_counterfactual\": review_counterfactual,\n    },\n    sort_keys=True, separators=(\",\", \":\"),\n)\nprint(\n    \"observed stress drop:\", f\"{observed_stress_drop:.3f}\",\n    \"<=\", f\"{risks['max_stress_drop']:.3f}\",\n)\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"review counterfactual:\", review_counterfactual)\nprint(\"use boundaries:\", {\n    \"adult_rights_allowed\": risks[\"adult_rights_use_allowed\"],\n    \"wdbc_diagnosis_allowed\": risks[\"wdbc_diagnosis_use_allowed\"],\n})\nprint(\"card sha256:\", hashlib.sha256(canonical.encode()).hexdigest())",
               "slots": [
                 {
                   "id": "s1",
-                  "answer": "risks = {\n    \"baseline_auc\": 0.84,\n    \"noise_auc\": 0.79,\n    \"shift_auc\": 0.76,\n    \"small_slice_n\": 18,\n    \"medical_use_allowed\": False,\n    \"fairness_review\": \"required\",\n}"
+                  "answer": "risks = {\n    \"baseline_auc\": 0.783,\n    \"noise_auc\": 0.724,\n    \"corrupted_auc\": 0.648,\n    \"max_stress_drop\": 0.150,\n    \"small_slice_n\": 18,\n    \"minimum_slice_n\": 30,\n    \"adult_rights_use_allowed\": False,\n    \"wdbc_diagnosis_use_allowed\": False,\n    \"fairness_review_status\": \"required\",\n}\nobserved_stress_drop = round(\n    risks[\"baseline_auc\"]\n    - min(risks[\"noise_auc\"], risks[\"corrupted_auc\"]),\n    3,\n)"
                 },
                 {
                   "id": "s2",
-                  "answer": "checks = {\n    \"stress_drop\": risks[\"baseline_auc\"]\n        - min(risks[\"noise_auc\"], risks[\"shift_auc\"]) <= 0.10,\n    \"slice_support\": risks[\"small_slice_n\"] >= 30,\n    \"use_boundary\": not risks[\"medical_use_allowed\"],\n    \"fairness_review\": risks[\"fairness_review\"] == \"required\",\n}\ncanonical = json.dumps(\n    {\"risks\": risks, \"checks\": checks},\n    sort_keys=True, separators=(\",\", \":\"),\n)"
+                  "answer": "def evaluate(review_status, slice_n):\n    return {\n        \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n        \"slice_support\": slice_n >= risks[\"minimum_slice_n\"],\n        \"use_boundaries\": (\n            not risks[\"adult_rights_use_allowed\"]\n            and not risks[\"wdbc_diagnosis_use_allowed\"]\n        ),\n        \"fairness_review\": review_status == \"approved\",\n    }\n\nchecks = evaluate(risks[\"fairness_review_status\"], risks[\"small_slice_n\"])\nreview_counterfactual = {\n    status: all(evaluate(status, risks[\"minimum_slice_n\"]).values())\n    for status in (\"required\", \"approved\")\n}\ncanonical = json.dumps(\n    {\n        \"risks\": risks,\n        \"observed_stress_drop\": observed_stress_drop,\n        \"checks\": checks,\n        \"review_counterfactual\": review_counterfactual,\n    },\n    sort_keys=True, separators=(\",\", \":\"),\n)"
                 },
                 {
                   "id": "s3",
-                  "answer": "print(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"card sha256:\", hashlib.sha256(canonical.encode()).hexdigest())"
+                  "answer": "print(\n    \"observed stress drop:\", f\"{observed_stress_drop:.3f}\",\n    \"<=\", f\"{risks['max_stress_drop']:.3f}\",\n)\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"review counterfactual:\", review_counterfactual)\nprint(\"use boundaries:\", {\n    \"adult_rights_allowed\": risks[\"adult_rights_use_allowed\"],\n    \"wdbc_diagnosis_allowed\": risks[\"wdbc_diagnosis_use_allowed\"],\n})\nprint(\"card sha256:\", hashlib.sha256(canonical.encode()).hexdigest())"
                 }
               ],
               "block_split": {
                 "blocks": [
-                  "risks = {\n    \"baseline_auc\": 0.84,\n    \"noise_auc\": 0.79,\n    \"shift_auc\": 0.76,\n    \"small_slice_n\": 18,\n    \"medical_use_allowed\": False,\n    \"fairness_review\": \"required\",\n}",
-                  "checks = {\n    \"stress_drop\": risks[\"baseline_auc\"]\n        - min(risks[\"noise_auc\"], risks[\"shift_auc\"]) <= 0.10,\n    \"slice_support\": risks[\"small_slice_n\"] >= 30,\n    \"use_boundary\": not risks[\"medical_use_allowed\"],\n    \"fairness_review\": risks[\"fairness_review\"] == \"required\",\n}\ncanonical = json.dumps(\n    {\"risks\": risks, \"checks\": checks},\n    sort_keys=True, separators=(\",\", \":\"),\n)",
-                  "print(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"card sha256:\", hashlib.sha256(canonical.encode()).hexdigest())"
+                  "risks = {\n    \"baseline_auc\": 0.783,\n    \"noise_auc\": 0.724,\n    \"corrupted_auc\": 0.648,\n    \"max_stress_drop\": 0.150,\n    \"small_slice_n\": 18,\n    \"minimum_slice_n\": 30,\n    \"adult_rights_use_allowed\": False,\n    \"wdbc_diagnosis_use_allowed\": False,\n    \"fairness_review_status\": \"required\",\n}\nobserved_stress_drop = round(\n    risks[\"baseline_auc\"]\n    - min(risks[\"noise_auc\"], risks[\"corrupted_auc\"]),\n    3,\n)",
+                  "def evaluate(review_status, slice_n):\n    return {\n        \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n        \"slice_support\": slice_n >= risks[\"minimum_slice_n\"],\n        \"use_boundaries\": (\n            not risks[\"adult_rights_use_allowed\"]\n            and not risks[\"wdbc_diagnosis_use_allowed\"]\n        ),\n        \"fairness_review\": review_status == \"approved\",\n    }\n\nchecks = evaluate(risks[\"fairness_review_status\"], risks[\"small_slice_n\"])\nreview_counterfactual = {\n    status: all(evaluate(status, risks[\"minimum_slice_n\"]).values())\n    for status in (\"required\", \"approved\")\n}\ncanonical = json.dumps(\n    {\n        \"risks\": risks,\n        \"observed_stress_drop\": observed_stress_drop,\n        \"checks\": checks,\n        \"review_counterfactual\": review_counterfactual,\n    },\n    sort_keys=True, separators=(\",\", \":\"),\n)",
+                  "print(\n    \"observed stress drop:\", f\"{observed_stress_drop:.3f}\",\n    \"<=\", f\"{risks['max_stress_drop']:.3f}\",\n)\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"review counterfactual:\", review_counterfactual)\nprint(\"use boundaries:\", {\n    \"adult_rights_allowed\": risks[\"adult_rights_use_allowed\"],\n    \"wdbc_diagnosis_allowed\": risks[\"wdbc_diagnosis_use_allowed\"],\n})\nprint(\"card sha256:\", hashlib.sha256(canonical.encode()).hexdigest())"
                 ]
               },
-              "static_output": "checks: {'stress_drop': True, 'slice_support': False, 'use_boundary': True, 'fairness_review': True}\nrelease: False\nfailed: ['slice_support']\ncard sha256: 2ebb7f7428716f3aa1598dc6c9c1afed45c08592ef26e7c1ec310b14e4ccc775",
+              "static_output": "observed stress drop: 0.135 <= 0.150\nchecks: {'stress_drop': True, 'slice_support': False, 'use_boundaries': True, 'fairness_review': False}\nrelease: False\nfailed: ['slice_support', 'fairness_review']\nreview counterfactual: {'required': False, 'approved': True}\nuse boundaries: {'adult_rights_allowed': False, 'wdbc_diagnosis_allowed': False}\ncard sha256: e21033821192a4bf20698adede61deeed88d5ddf0c51a3bed078650c9197c639",
               "reveal_on_complete": true,
               "hints": [
-                "네 gate를 각각 평가하고 하나라도 실패하면 release가 막히며, canonical JSON을 sha256으로 봉인합니다."
+                "실측 stress drop 0.135와 한계 0.150을 같은 packet에 넣고, required는 미승인·approved만 승인으로 판정합니다. Adult 권리 결정과 WDBC 진단 금지를 모두 독립 입력으로 확인합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "observed stress drop: 0.135 <= 0.150\nchecks: {'stress_drop': True, 'slice_support': False, 'use_boundaries': True, 'fairness_review': False}\nrelease: False\nfailed: ['slice_support', 'fairness_review']\nreview counterfactual: {'required': False, 'approved': True}\nuse boundaries: {'adult_rights_allowed': False, 'wdbc_diagnosis_allowed': False}\ncard sha256: e21033821192a4bf20698adede61deeed88d5ddf0c51a3bed078650c9197c639\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "scenario",
+                    "gate",
+                    "passed",
+                    "evidence"
+                  ],
+                  "rows": [
+                    [
+                      "actual",
+                      "stress_drop",
+                      true,
+                      "0.135 <= 0.150"
+                    ],
+                    [
+                      "actual",
+                      "slice_support",
+                      false,
+                      "18 >= 30"
+                    ],
+                    [
+                      "actual",
+                      "use_boundaries",
+                      true,
+                      "Adult rights allowed=False; WDBC diagnosis allowed=False"
+                    ],
+                    [
+                      "actual",
+                      "fairness_review",
+                      false,
+                      "status=required; approved만 PASS"
+                    ],
+                    [
+                      "review counterfactual",
+                      "required",
+                      false,
+                      "다른 gate가 통과해도 미승인은 release 차단"
+                    ],
+                    [
+                      "review counterfactual",
+                      "approved",
+                      true,
+                      "다른 gate가 통과하고 승인되면 release 허용"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "object",
+                    "bool",
+                    "object"
+                  ],
+                  "caption": "실제 packet은 slice support와 fairness 미승인 때문에 막힙니다. 다른 gate를 통과시킨 반례에서도 required는 False, approved만 True입니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "robustness-model-card-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 측정값과 승인 상태를 같은 packet에서 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\ndata_path = Path(\"data/robustness_stress.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n```\n\n- **확인** — 파일을 읽은 직후 열 순서와 dtype을 확인하고 결측·비유한값을 차단해야 뒤 계산이 맞아도 잘못된 스키마를 승인하는 일을 피할 수 있습니다.\n\n```python\n\"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n\"fairness_review\": review_status == \"approved\",\nchecks = evaluate(risks[\"fairness_review_status\"], risks[\"small_slice_n\"])\n```\n\n```text\nobserved stress drop: 0.135 <= 0.150\nrelease: False\nfailed: ['slice_support', 'fairness_review']\nreview counterfactual: {'required': False, 'approved': True}\nuse boundaries: {'adult_rights_allowed': False, 'wdbc_diagnosis_allowed': False}\n```\n\nstress 그림과 gate는 같은 0.135 하락을 사용합니다. 실제 packet은 작은 slice와 미승인 review 때문에 차단되며, 다른 gate를 통과시킨 반례에서도 `required`는 release하지 않고 `approved`만 통과합니다. 두 금지 용도는 문구가 아니라 실제 boolean 입력과 `use_boundaries` 조건으로 판정합니다."
+    },
+    {
+      "id": "robustness-model-card-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 비현실 stress를 발생 빈도로 해석 | `np.roll(X_corrupted[:, 6], 17)` | guardrail 시험을 운영 예측으로 오해합니다 |\n| 독립 gate 상쇄 | `release = mean(checks.values()) > 0.75` | 치명적 실패 하나를 다른 PASS가 지웁니다 |\n| 검토 요청을 승인으로 뒤집음 | `review_status == \"required\"` | 사람 서명이 없는 상태에서 release가 열립니다 |\n| 의료 금지만 입력함 | `not medical_use_allowed` | Adult 권리 결정 금지가 실제 gate에서 빠집니다 |\n"
     }
   ]
 }

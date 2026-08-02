@@ -1,0 +1,225 @@
+{
+  "id": "global-local-explanations",
+  "title": "global·local 설명과 설명의 한계",
+  "body": {
+    "katex": true,
+    "citations": [
+      "UCI-Adult",
+      "UCI-WDBC"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 모델이 전체적으로 어떤 특징에 의존하고 특정 예측에서 어떤 입력이 점수를 움직였는지 구분해 검토하되, 이를 인과나 정당성 증명으로 오해하지 않을 때 쓰입니다. 처음 배우는 분은 이 부분을 '모델 코드를 쓰기 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 모델 개발자, 도메인 검토자, 영향을 받는 사람은 필요로 하는 설명이 서로 다르며, '왜'가 원인·예측 근거·오류 분석 중 무엇인지 먼저 정의합니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**주경로와 심화**</span> — 주경로는 '설명은 누구에게, 무엇을 위한 것인지 먼저 정합니다'부터 '의료 예시는 진단 근거가 아닙니다'까지(설명 대상·global·local·baseline 의존·설명≠인과·의료 비진단 주의)입니다. '(심화) 설명의 안정성을 검증합니다'(설명 안정성 검증)와 '(심화) 설명으로 leakage와 오류를 찾습니다'(설명으로 누수 찾기)는 **심화**입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 설명은 누구에게, 무엇을 위한 것인지 먼저 정합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "개발자는 leakage와 불안정성을 찾고, 검토자는 안전·공정성·운영 위험을 보며, 현장 사용자는 어떤 정보를 확인해야 하는지를 알아야 합니다. 하나의 중요도 차트를 모든 사람에게 같은 의미로 제시하지 않습니다. 설명을 만들기 전에 대상 사용자, 그들이 내릴 결정, 그 결정에 필요한 근거를 먼저 정합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "global-local-explanations-v1",
+        "caption": "사용자별로 필요한 설명이 다릅니다",
+        "body_md": "이 그림은 개발자·검토자·운영자라는 세 사용자와 그들이 필요로 하는 설명(global·local·오류 근거)을 연결한 표를 보여 줍니다.\n\n버튼으로 사용자를 선택하면 그 사용자에게 필요한 설명과 해서는 안 되는 해석이 강조됩니다.\n\nlocal 기여 하나가 거버넌스 검토 전체를 대신하지 않는다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### global 설명은 모델 전체의 의존 패턴을 요약합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "계수(coefficient), 불순도 기반 중요도, permutation importance, PDP는 서로 다른 질문에 답합니다. 계수는 스케일과 연결 함수 조건에서 방향을, permutation은 평가 성능에 대한 의존을, PDP는 평균 예측 반응을 봅니다. 순위가 비슷해 보여도 측정하는 대상이 다릅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "global 평균은 slice(부분집단)·상호작용·드문 경로를 숨깁니다. 전체와 함께 중요한 slice, 그리고 seed·fold를 바꾼 반복을 함께 보고, 어떤 artifact와 데이터 스냅숏에서 계산했는지 명시합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "global-local-explanations-v2",
+        "caption": "같은 순위라도 도구마다 의미가 다릅니다",
+        "body_md": "이 그림은 계수·permutation·PDP가 각각 무엇을 입력·출력으로 측정하는지, 상관 위험과 인과 주장 가능 여부까지 비교하는 표를 보여 줍니다.\n\n도구를 선택하면 그 도구의 예시 차트와 한계가 펼쳐집니다.\n\n중요도 순위만 같아도 세 도구가 답하는 질문은 서로 다르다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### local 설명은 한 예측의 기여를 봅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "선형 모델에서는 표준화한 입력과 계수의 곱을 절편(intercept)에 더해 하나의 로짓(logit)을 복원할 수 있습니다. 양의 기여는 그 예측 점수를 양성 방향으로, 음의 기여는 반대 방향으로 움직입니다."
+      },
+      {
+        "type": "formula",
+        "katex": "z = b + \\sum_j w_j \\tilde{x}_j",
+        "note": "절편에 특징별 (표준화 입력 $\\tilde{x}_j$ × 계수 $w_j$)를 더해 로짓을 복원",
+        "plain": "각 특징이 밀고 당긴 값을 모두 더하면 그 예측의 점수가 됩니다",
+        "vars": [
+          {
+            "sym": "b",
+            "meaning": "절편(intercept)"
+          },
+          {
+            "sym": "w_j",
+            "meaning": "특징 $j$의 계수"
+          },
+          {
+            "sym": "\\tilde{x}_j",
+            "meaning": "표준화한 특징 값"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "local 기여는 그 입력과 baseline·모델 파라미터에 대한 산술적 설명일 뿐입니다. '이 특징이 사람의 결과를 원인적으로 만들었다'거나 '이 결정을 내려도 된다'는 증거가 아닙니다."
+      },
+      {
+        "type": "visual",
+        "viz": "global-local-explanations-v3",
+        "caption": "절편에서 시작해 기여를 더해 로짓에 도달합니다",
+        "body_md": "이 그림은 절편에서 시작해 특징별 양·음 기여를 차례로 더해 최종 로짓에 도달하는 워터폴(waterfall)을 보여 줍니다.\n\n사례를 선택하면 특징별 기여 폭이 바뀝니다.\n\nglobal 계수가 커도 그 사례의 값이 baseline에 가까우면 local 기여는 작아진다는 점을 관찰하세요. 이 셀은 우측 실습 `ml-15-01-global-local-linear`와 연결됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### baseline이 바뀌면 설명도 바뀝니다"
+      },
+      {
+        "type": "text",
+        "body_md": "기여는 '무엇과 비교하는가'에 의존합니다. 전체 평균, 학습 background, 특정 peer 집단, 정책 baseline은 서로 다른 기여를 만듭니다. 어떤 background를 얼마나·어떻게 뽑았는지를 설명 artifact에 기록합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "상관 특징에서는 한 특징만 따로 바꾸는 반사실(counterfactual)이 현실에 없는 조합을 만들 수 있습니다. 실현 가능성 제약과 도메인 검토 없이 '이 값을 바꾸면 결과가 바뀐다'고 권고하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "global-local-explanations-v4",
+        "caption": "같은 예측도 baseline에 따라 기여가 달라집니다",
+        "body_md": "이 그림은 같은 모델·사례를 전체 baseline과 peer baseline 두 기준으로 각각 워터폴로 비교합니다.\n\nbackground를 전환하면 baseline 대비 차이와 특징별 기여 배분이 달라집니다.\n\n예측값 자체는 같지만 baseline이 바뀌면 이야기가 달라진다는 점을 관찰하세요. 이 비교는 실습 `ml-15-01-local-cases`와 연결됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 설명은 인과관계가 아닙니다"
+      },
+      {
+        "type": "text",
+        "body_md": "모델이 소득과 직업을 사용한다고 해서 직업을 바꾸면 소득 레이블이 그만큼 변한다고 결론지을 수 없습니다. 교란(confounding), 선택(selection), 측정(measurement), 정책이 함께 작동하기 때문입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "UCI Adult는 1994년 인구조사 추출물의 과거 레이블과 민감 속성을 포함합니다. 모델 설명은 당시 데이터의 패턴과 모델 의존을 보여 줄 뿐, 개인의 능력·가치나 2026년의 사회적 원인을 설명하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "global-local-explanations-v5",
+        "caption": "예측 그래프와 인과 그래프는 다릅니다",
+        "body_md": "이 그림은 왼쪽에 모델 계산 그래프를, 오른쪽에 교란 변수와 정책이 포함된 인과 가설 그래프를 나란히 보여 줍니다.\n\n그래프 종류를 전환하면 같은 세 변수라도 연결 방식이 달라집니다.\n\n모델의 특징→예측 화살표만으로는 개입 효과를 식별할 수 없다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 의료 예시는 진단 근거가 아닙니다"
+      },
+      {
+        "type": "text",
+        "body_md": "UCI WDBC는 1993년 유방 종괴 세침흡인 이미지에서 유래한 특징을 담은 교육용 데이터입니다. local 특징 기여가 높게 나와도 환자의 진단·치료 결정을 정당화하지 않습니다. 기관·장비·인구 외부 검증, 임상 워크플로, 규제와 전문의 검토가 빠져 있기 때문입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "설명 화면에는 비진단 경고, 모델 적용 범위, 불확실성, 빠진 근거, 사람 검토 경로를 함께 표시합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "global-local-explanations-v6",
+        "caption": "설명이 있다고 안전·승인이 되는 것은 아닙니다",
+        "body_md": "이 그림은 교육용 특징 기여 카드와, 실제 임상 승인에 필요한 외부 검증 게이트를 분리해 보여 줍니다.\n\n사용 시나리오를 선택하면 허용·금지되는 행동이 표시됩니다.\n\n설명이 존재한다는 사실이 안전이나 규제 승인을 제공하지 않는다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) 설명의 안정성을 검증합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "seed, fold, background, 상관 특징 처리 방식에 따라 순위와 local 기여가 바뀔 수 있습니다. 반복 실행에서 상위 top-k 겹침, 순위 상관, 부호 뒤집힘, 기여 범위를 보고합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "예측은 안정적인데 설명만 불안정할 수 있습니다. 이때는 하나의 이야기를 확정적으로 말하지 않고 대체 설명과 상관 클러스터, 불확실성을 함께 보여 줍니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) 설명으로 leakage와 오류를 찾습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "ID, 미래 시점의 타임스탬프, 사후 처리 플래그의 global 중요도가 높다면 모델이 똑똑하다는 뜻보다 leakage(누수) 가능성을 의심합니다. local 설명에서 이상한 특징이 반복해서 나타나면 데이터 계보와 시점 컷오프를 조사합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "설명은 릴리스 게이트의 진단 근거이지, 자동 승인의 근거가 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026: 프롬프트와 검증 하네스"
+      },
+      {
+        "type": "text",
+        "body_md": "AI 코딩 도구에 설명 코드를 요청할 때는 대상 사용자, 결정, 모델·데이터 버전, global/local, baseline, 상관, 허용되는 주장 범위를 함께 요구합니다. 출력 스키마는 관찰·불확실성·한계·금지된 인과 표현을 분리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "검증 하네스는 local 기여 합의 일관성, seed·background 안정성, leakage 카나리아, slice 커버리지, 출처 인용을 검사합니다. SHAP·Fairlearn이 설치되지 않은 환경에서 그 결과를 실행했다고 서술하면 발행을 차단합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — global 설명은 모델 전체의 의존을, local 설명은 특정 입력의 baseline 대비 점수 기여를 보여 주며, 둘 다 인과·정당성·안전성 증명이 아닙니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-15-01-global-local-linear",
+    "ml-15-01-local-cases"
+  ]
+}

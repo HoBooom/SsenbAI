@@ -1,6 +1,6 @@
-<!-- Purpose: show an intended-use gate that returns ALLOWED / CONDITIONAL / FORBIDDEN per dataset-and-use-case pair, making clear that an open license (CC BY 4.0) never implies approval for high-risk use. Data: hardcoded fixture, deterministic; no randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Allowed vs forbidden use gate</title><style>
+<!-- DESIGN v3.1 · source-sha256=41aa7af8d2a7d22e03781408f9cdff4fa25830fa97f8351b37fc70a8deec6624 · Source note: Purpose: show an intended-use gate that returns ALLOWED / CONDITIONAL / FORBIDDEN per dataset-and-use-case pair, making clear that an open license (CC BY 4.0) never implies approval for high-risk use. Data: hardcoded fixture, deterministic; no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>허용·금지 용도 게이트</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -22,28 +22,32 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
 .note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Intended use</div>
-<h1>Allowed vs forbidden use gate</h1>
-<div class="steps" id="tabs" role="group" aria-label="use case"></div>
-<div class="stage"><svg viewBox="0 0 700 132" role="img" aria-label="dataset flowing through an intended-use gate to a verdict"><g id="g"></g></svg></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">의도한 용도</div>
+<h1>허용·금지 용도 게이트</h1>
+<div class="steps" id="tabs" role="group" aria-label="허용·금지 용도 게이트 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 132" role="img" aria-label="허용·금지 용도 게이트 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">license</div><div class="v" id="r0">-</div></div>
-<div class="cell"><div class="k">use case</div><div class="v" id="r1">-</div></div>
-<div class="cell"><div class="k">gate decision</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">라이선스</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">사용 사례</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">게이트 결정</div><div class="v" id="r2">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["Adult - education", "Adult - credit decision", "WDBC - education", "WDBC - clinical"];(function(){
 var CASES=[
- {ds:'Adult',lic:'CC BY 4.0',use:'education / research',v:'ALLOWED',c:'var(--viz-green)',req:'state the non-commercial educational purpose'},
- {ds:'Adult',lic:'CC BY 4.0',use:'credit / employment decisions',v:'FORBIDDEN',c:'var(--viz-accent)',req:'affects individual rights: different data + legal review required'},
- {ds:'WDBC',lic:'CC BY 4.0',use:'education / research',v:'CONDITIONAL',c:'var(--viz-orange)',req:'must carry a visible non-diagnostic disclaimer'},
- {ds:'WDBC',lic:'CC BY 4.0',use:'clinical diagnosis / treatment',v:'FORBIDDEN',c:'var(--viz-accent)',req:'external validation, clinicians and regulatory approval required'}];
+ {ds:'Adult',lic:'CC BY 4.0',use:'교육·연구',v:'허용',c:'var(--viz-green)',req:'비상업 교육 목적을 명시'},
+ {ds:'Adult',lic:'CC BY 4.0',use:'신용·고용 결정',v:'금지',c:'var(--viz-accent)',req:'개인 권리에 영향: 별도 데이터와 법률 검토 필요'},
+ {ds:'WDBC',lic:'CC BY 4.0',use:'교육·연구',v:'조건부',c:'var(--viz-orange)',req:'눈에 띄는 비진단 고지가 필요'},
+ {ds:'WDBC',lic:'CC BY 4.0',use:'임상 진단 / 치료',v:'금지',c:'var(--viz-accent)',req:'외부 검증·임상의·규제 승인이 필요'}];
 var NOTES=[
- 'An open license plus a low-stakes educational purpose passes the gate; the card still records that purpose explicitly.',
- 'Same dataset, same license - but a rights-affecting decision is outside intended use. FORBIDDEN, no matter what the license allows.',
- 'Teaching with WDBC is fine only under a visible non-diagnostic disclaimer, so the gate returns CONDITIONAL rather than a plain pass.',
- 'CC BY 4.0 lets you redistribute WDBC; it says nothing about clinical safety. High-risk use needs its own approval chain - license reuse and use approval are separate questions.'];
+ "역사적 한계를 밝힌 교육용 분석만 허용합니다.",
+ "개인 권리 결정에 교육 모델 사용을 차단합니다.",
+ "비진단 경고 아래 모델 행동 학습만 허용합니다.",
+ "외부 검증 없는 진단·치료 사용을 차단합니다."];
 function render(k){
  var s=CASES[k];
  var g='<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-ink)"/></marker></defs>'
@@ -52,23 +56,43 @@ function render(k){
   +'<text x="102" y="64" font-size="11" text-anchor="middle" fill="var(--viz-muted)">'+s.lic+'</text>'
   +'<line x1="190" y1="50" x2="252" y2="50" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>'
   +'<rect x="258" y="22" width="180" height="56" rx="3" fill="var(--viz-paper)" stroke="var(--viz-ink)" stroke-width="1.5"/>'
-  +'<text x="348" y="46" font-size="12" text-anchor="middle" font-weight="800" fill="var(--viz-ink)">INTENDED-USE GATE</text>'
+  +'<text x="348" y="46" font-size="12" text-anchor="middle" font-weight="800" fill="var(--viz-ink)">의도한 용도 게이트</text>'
   +'<text x="348" y="64" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)">'+s.use+'</text>'
   +'<line x1="438" y1="50" x2="500" y2="50" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>'
   +'<rect x="506" y="18" width="180" height="64" rx="3" fill="var(--viz-paper)" stroke="'+s.c+'" stroke-width="2.5"/>'
   +'<text x="596" y="57" font-size="17" text-anchor="middle" font-weight="900" fill="'+s.c+'">'+s.v+'</text>'
-  +'<text x="15" y="112" font-size="11.5" font-weight="700" fill="var(--viz-ink-70)">required: '+s.req+'</text>';
- document.getElementById('g').innerHTML=g;
- document.getElementById('r0').textContent=s.lic;
- document.getElementById('r1').textContent=s.use;
- var v=document.getElementById('r2');v.textContent=s.v;v.style.color=s.c;
- document.getElementById('story').textContent=NOTES[k];
+  +'<text x="15" y="112" font-size="11.5" font-weight="700" fill="var(--viz-ink-70)">필요: '+s.req+'</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=s.lic;
+ document.getElementById("r1").textContent=s.use;
+ var v=document.getElementById("r2");v.textContent=s.v;v.style.color=s.c;
+ document.getElementById("story").textContent=NOTES[k];
 }
-var t=document.getElementById('tabs');
-['Adult - education','Adult - credit decision','WDBC - education','WDBC - clinical'].forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;
+var t=document.getElementById("tabs");
+['Adult — 교육','Adult — 신용 결정','WDBC — 교육','WDBC — 임상'].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.setAttribute('aria-pressed',i===0?'true':'false');
  b.onclick=function(){render(i);
   t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b)});
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="robustness-model-card-v6-state-1-description">원인: Adult — 교육 조건을 선택했습니다. 화면 변화: 역사적 한계를 밝힌 교육용 분석만 허용합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 Adult — 교육 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="robustness-model-card-v6-state-2-description">원인: Adult — 신용 결정 조건을 선택했습니다. 화면 변화: 개인 권리 결정에 교육 모델 사용을 차단합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 Adult — 신용 결정 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="robustness-model-card-v6-state-3-description">원인: WDBC — 교육 조건을 선택했습니다. 화면 변화: 비진단 경고 아래 모델 행동 학습만 허용합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 WDBC — 교육 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="robustness-model-card-v6-state-4-description">원인: WDBC — 임상 조건을 선택했습니다. 화면 변화: 외부 검증 없는 진단·치료 사용을 차단합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 WDBC — 임상 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Allowed vs forbidden use gate", "states_en": ["Adult - education", "Adult - credit decision", "WDBC - education", "WDBC - clinical"], "learner_strings_en": ["'+s.ds+'", "'+s.lic+'", "'+s.use+'", "'+s.v+'", "';\n document.getElementById('g').innerHTML=g;\n document.getElementById('r0').textContent=s.lic;\n document.getElementById('r1').textContent=s.use;\n var v=document.getElementById('r2');v.textContent=s.v;v.style.color=s.c;\n document.getElementById('story').textContent=NOTES[k];\n}\nvar t=document.getElementById('tabs');\n['Adult - education','Adult - credit decision','WDBC - education','WDBC - clinical'].forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;\n b.setAttribute('aria-pressed',i===0?'true':'false');\n b.onclick=function(){render(i);\n  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};\n t.appendChild(b)});\nrender(0);})();", "(function(){\nvar CASES=[\n {ds:'Adult',lic:'CC BY 4.0',use:'education / research',v:'ALLOWED',c:'var(--viz-green)',req:'state the non-commercial educational purpose'},\n {ds:'Adult',lic:'CC BY 4.0',use:'credit / employment decisions',v:'FORBIDDEN',c:'var(--viz-accent)',req:'affects individual rights: different data + legal review required'},\n {ds:'WDBC',lic:'CC BY 4.0',use:'education / research',v:'CONDITIONAL',c:'var(--viz-orange)',req:'must carry a visible non-diagnostic disclaimer'},\n {ds:'WDBC',lic:'CC BY 4.0',use:'clinical diagnosis / treatment',v:'FORBIDDEN',c:'var(--viz-accent)',req:'external validation, clinicians and regulatory approval required'}];\nvar NOTES=[\n 'An open license plus a low-stakes educational purpose passes the gate; the card still records that purpose explicitly.',\n 'Same dataset, same license - but a rights-affecting decision is outside intended use. FORBIDDEN, no matter what the license allows.',\n 'Teaching with WDBC is fine only under a visible non-diagnostic disclaimer, so the gate returns CONDITIONAL rather than a plain pass.',\n 'CC BY 4.0 lets you redistribute WDBC; it says nothing about clinical safety. High-risk use needs its own approval chain - license reuse and use approval are separate questions.'];\nfunction render(k){\n var s=CASES[k];\n var g='", "ALLOWED", "Adult", "Adult - credit decision", "Adult - education", "Allowed vs forbidden use gate", "CC BY 4.0", "CONDITIONAL", "FORBIDDEN", "INTENDED-USE GATE", "Intended use", "Inter", "Pretendard", "Same dataset, same license - but a rights-affecting decision is outside intended use. FORBIDDEN, no matter what the license allows.", "Teaching with WDBC is fine only under a visible non-diagnostic disclaimer, so the gate returns CONDITIONAL rather than a plain pass.", "WDBC", "WDBC - clinical", "WDBC - education", "affects individual rights: different data + legal review required", "clinical diagnosis / treatment", "credit / employment decisions", "dataset flowing through an intended-use gate to a verdict", "education / research", "external validation, clinicians and regulatory approval required", "gate decision", "group", "license", "must carry a visible non-diagnostic disclaimer", "required: '+s.req+'", "state the non-commercial educational purpose", "use case", "width=device-width,initial-scale=1"], "source_sha256": "41aa7af8d2a7d22e03781408f9cdff4fa25830fa97f8351b37fc70a8deec6624"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+
+<script>(function(){
+var states=[{"label": "Adult — 교육", "description_id": "robustness-model-card-v6-state-1-description", "description": "원인: Adult — 교육 조건을 선택했습니다. 화면 변화: 역사적 한계를 밝힌 교육용 분석만 허용합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 Adult — 교육 조건의 영향을 확인할 수 있습니다."}, {"label": "Adult — 신용 결정", "description_id": "robustness-model-card-v6-state-2-description", "description": "원인: Adult — 신용 결정 조건을 선택했습니다. 화면 변화: 개인 권리 결정에 교육 모델 사용을 차단합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 Adult — 신용 결정 조건의 영향을 확인할 수 있습니다."}, {"label": "WDBC — 교육", "description_id": "robustness-model-card-v6-state-3-description", "description": "원인: WDBC — 교육 조건을 선택했습니다. 화면 변화: 비진단 경고 아래 모델 행동 학습만 허용합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 WDBC — 교육 조건의 영향을 확인할 수 있습니다."}, {"label": "WDBC — 임상", "description_id": "robustness-model-card-v6-state-4-description", "description": "원인: WDBC — 임상 조건을 선택했습니다. 화면 변화: 외부 검증 없는 진단·치료 사용을 차단합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 WDBC — 임상 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"허용·금지 용도 게이트"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

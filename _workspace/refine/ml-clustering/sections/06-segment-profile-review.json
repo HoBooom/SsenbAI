@@ -1,0 +1,148 @@
+{
+  "id": "segment-profile-review",
+  "title": "고객 세그먼트 심의 — profile에서 action까지",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — “거래에서 찾은 고객 프로필을 누구에게 어떤 행동으로 연결해도 되는가?”를 심의할 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 정제 계보와 중립 RFM 프로필을 만든 뒤 사람 승인·홀드아웃·보호 지표로 성공을 판단합니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 정제 한 줄이나 군집 이름 하나가 근거 없는 고객 행동을 자동화할 수 있기 때문입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 행동 효과를 최종 성공 기준으로 둡니다"
+      },
+      {
+        "type": "text",
+        "body_md": "메시지 실험의 성공은 예쁜 군집이 아닙니다. 데이터 계보와 프로필 안정성을 재현하고, 사람이 적격성·보호 지표를 검토하며, 홀드아웃에서 효과와 피해를 확인해야 합니다. 정제와 군집화는 이 행동 계약의 중간 단계입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 고객보다 거래 line을 먼저 심의합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "Online Retail II 1,067,371행에는 취소 19,494행, 비양수 수량 22,950행, 비양수 가격 6,207행, ID 결측 243,007행이 있습니다. 조건은 겹치므로 합산하지 않고, 유효 양수 식별 구매 805,549행만 RFM으로 보냅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "transaction-to-customer-lineage",
+        "caption": "네 flag의 겹침을 lineage로 보존합니다",
+        "body_md": "거래 line에서 고객 RFM까지 어떤 행이 통과하는지 비교합니다.\n\n**[취소 송장]** — 취소 prefix 19,494행이 감사 분기로 갑니다.\n\n**[비양수 수량]** — `Quantity<=0` 22,950행을 독립 계수합니다.\n\n**[비양수 가격]** — `Price<=0` 6,207행을 따로 표시합니다.\n\n**[고객 ID 결측]** — 결측 243,007행 뒤 유효 805,549행·36,969 invoice·5,878고객 계보를 확인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 취소·반품·결측을 한 고객으로 뭉치지 않습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "취소·비양수 수량은 구매 매출과 분리해 감사합니다. ID 결측을 `UNKNOWN`으로 채우면 여러 고객이 한 가짜 고객으로 합쳐집니다. 제외는 가치 판정이 아니라 거래 상태와 집계 단위를 지키는 계약입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "cancel-return-missing-tree",
+        "caption": "한 번의 drop 대신 audit branch로 나눕니다",
+        "body_md": "네 품질 조건이 서로 다른 감사 출구로 가는지 비교합니다.\n\n**[정상 구매]** — 모든 조건을 통과해 purchase로 갑니다.\n\n**[반품 감사]** — 취소 prefix는 return-audit로 갑니다.\n\n**[미식별]** — ID 결측은 unidentified로 갑니다.\n\n**[잘못된 가격]** — 실제 489464행은 여러 위반을 함께 남깁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 통화·기준일·집계식을 고정합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "Monetary는 GBP `Quantity × Price` 합, Frequency는 고유 invoice 수, Recency는 2011-12-10에서 마지막 유효 구매일을 뺀 값입니다. 오늘 날짜는 쓰지 않습니다. 첫 셀의 14행은 실제 projection이지 전체 RFM이 아닙니다."
+      },
+      {
+        "type": "formula",
+        "katex": "M=\\sum_{\\text{valid lines}} \\text{Quantity}\\times\\text{Price}",
+        "note": "유효 구매 line의 $\\text{Quantity}\\times\\text{Price}$를 모두 더한 GBP 합이 Monetary입니다. 반품·취소는 더하지 않습니다.",
+        "plain": "정상 구매 줄의 금액을 모두 합친 값",
+        "vars": [
+          {
+            "sym": "M",
+            "meaning": "고객의 monetary (GBP)"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "rfm-calculation-receipt",
+        "caption": "line을 invoice·customer로 접어 R·F·M을 만듭니다",
+        "body_md": "고객 12347의 두 실제 line으로 RFM 계산을 확인합니다.\n\n**[최근성]** — 2011-12-10과 마지막 구매일의 차이는 3일입니다.\n\n**[빈도]** — 고유 invoice는 2개입니다.\n\n**[금액]** — 두 유효 line 합은 35.10 GBP입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 번호를 중립 프로필과 계보로 바꿉니다"
+      },
+      {
+        "type": "text",
+        "body_md": "frequency·monetary는 `log1p`, 세 축은 저장 scaler로 변환합니다. raw label은 순서가 없으므로 centroid hash의 중립 ID와 support·버전을 등록합니다. `VIP`·`이탈` 같은 가치 이름을 자동 생성하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "raw-label-to-neutral-registry",
+        "caption": "실행 내부 번호를 버전 가능한 중립 ID로",
+        "body_md": "raw label을 원단위 centroid hash로 바꾸는 세 상태입니다.\n\n**[profile_9cf78ad3]** — support 5, centroid 564.4/2.0/2263.25입니다.\n\n**[profile_f037864d]** — support 4, centroid 21.75/18.75/6926.92입니다.\n\n**[profile_fb6189f8]** — support 6, centroid 155.33/2.33/402.54입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 사람 심의와 홀드아웃이 행동을 엽니다"
+      },
+      {
+        "type": "text",
+        "body_md": "둘째 셀은 전체 RFM 5,878명에서 seed 12로 뽑은 실제 파생 15행입니다. `human_review_fixture=True`는 흐름 시험값이며 실제 승인 완료가 아닙니다. 사람 검토와 홀드아웃 전에는 `production_approval=False`를 유지합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "profile-review-holdout-monitoring",
+        "caption": "fixture가 complete여도 production은 막혀 있습니다",
+        "body_md": "프로필 생성 뒤 행동까지 필요한 증거를 비교합니다.\n\n**[프로필]** — 중립 ID이며 자동 가치 이름을 금지합니다.\n\n**[검토 반경]** — review fixture와 실제 승인을 구분합니다.\n\n**[홀드아웃]** — 무작위 대조로 행동 효과를 확인합니다.\n\n**[모니터링]** — `production_approval=false`이면 실행하지 않습니다."
+      },
+      {
+        "type": "collapse",
+        "title": "더 살펴보기 — 서빙과 모니터링 계약",
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "운영에서는 scaler·`log1p`·profile registry를 같은 버전으로 묶고, 새 행이 어느 버전으로 처리됐는지 기록합니다. support나 centroid가 이동하면 즉시 가치 이름을 바꾸지 않고 데이터 계보·기간 효과·보호 지표를 다시 심의합니다. 사람 승인 기록과 홀드아웃 결과는 모델 출력과 별도 증거로 보존합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "text",
+        "body_md": "첫 셀은 실제 14행의 정제와 여섯 고객 RFM을 만듭니다. 둘째 셀은 실제 파생 15행의 중립 profile·정책 completeness를 확인하고 `production_approval=False`로 닫습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "독립 결함 계수는 겹쳐 합산할 수 없습니다. `human_review_fixture=True`는 실제 검토 완료가 아니며 profile ID에는 가치 순서가 없습니다. 홀드아웃 없이 행동 효과를 주장하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 재현 가능한 거래 계보와 중립 프로필을 만든 뒤에도, 사람 승인·홀드아웃·보호 지표를 통과하기 전에는 고객 행동을 열지 않습니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-segment-profile-review-situation",
+    "nb-segment-profile-review-approach",
+    "nb-segment-profile-review-structure",
+    "nb-segment-profile-review-prompt",
+    "ml-12-06-retail-clean-rfm",
+    "nb-segment-profile-review-bridge",
+    "ml-12-06-profile-action-contract",
+    "nb-segment-profile-review-reading",
+    "nb-segment-profile-review-pitfalls"
+  ]
+}

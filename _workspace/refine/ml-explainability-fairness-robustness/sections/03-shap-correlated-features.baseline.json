@@ -1,0 +1,221 @@
+{
+  "id": "shap-correlated-features",
+  "title": "SHAP와 상관 특징의 함정",
+  "body": {
+    "katex": true,
+    "citations": [
+      "UCI-Adult",
+      "UCI-WDBC"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 가법적 특징 기여(additive attribution)의 baseline·지역 합 직관을 이해하고, background·masker·상관 구조가 기여 배분을 바꾼다는 한계 아래에서 SHAP 결과를 검토할 때 쓰입니다. 처음 배우는 분은 이 부분을 '모델 코드를 쓰기 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — local SHAP 값의 합은 모델 출력과 기대 baseline의 차이를 복원하지만, 그 배분은 모델·출력 스케일·background·masking 가정에 의존합니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**주경로와 심화**</span> — 주경로는 'SHAP는 예측과 baseline의 차이를 가법적으로 나눕니다'·'background가 바뀌면 설명 기준이 바뀝니다'·'global SHAP 요약도 지역 표본의 집계입니다'·'Adult 공정성 결정을 설명 차트로 정당화하지 않습니다'·'WDBC 설명은 의료 비진단입니다'(SHAP의 가법 분해 개념·background 의존·global은 local의 집계·공정성 정당화 금지·의료 비진단)입니다. '(심화) 연합 게임은 ‘특징 없음’을 정의해야 합니다'(coalition game·feature missing)와 '(심화) 상관 특징은 몫을 여러 방식으로 나눌 수 있습니다'(상관 특징의 credit 배분)는 이론 **심화**입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### SHAP는 예측과 baseline의 차이를 가법적으로 나눕니다"
+      },
+      {
+        "type": "text",
+        "body_md": "SHAP은 예측을 기대 출력과 특징별 기여의 합으로 읽습니다. 확률·로짓·원시 마진 중 어느 스케일인지 확인하고, 서로 다른 출력 스케일의 값을 같은 차트에서 비교하지 않습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "f(x) = E[f(X)] + \\sum_j \\phi_j",
+        "note": "예측 $f(x)$ = 기대 출력 $E[f(X)]$ + 특징별 기여 $\\phi_j$의 합",
+        "plain": "baseline에서 시작해 각 특징의 몫을 더하면 그 예측이 됩니다",
+        "vars": [
+          {
+            "sym": "E[f(X)]",
+            "meaning": "background에 대한 기대 출력(baseline)"
+          },
+          {
+            "sym": "\\phi_j",
+            "meaning": "특징 $j$의 기여(SHAP 값)"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v1",
+        "caption": "baseline에서 기여를 더해 예측에 도달합니다",
+        "body_md": "이 그림은 기대 출력에서 시작해 각 특징의 양·음 기여 막대를 더해 그 사례의 출력에 도달하는 워터폴을 보여 줍니다.\n\n확률/로짓 표시를 전환하면 값과 합산의 의미가 달라집니다.\n\n스케일이 바뀌면 같은 예측이라도 기여 값과 합의 의미가 달라진다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) 연합 게임은 '특징 없음'을 정의해야 합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "Shapley 값은 특징 부분집합이 있을 때 모델 값을 비교합니다. 하지만 표 데이터 모델은 실제로 '없는 특징'을 받을 수 없으므로, 주변화·조건부 기대·background 대체 같은 masker가 '없음'을 구현합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "masker 선택은 단순한 계산 옵션이 아니라 추정 대상 자체를 바꿉니다. 독립 가정이 현실의 결합 분포를 깨는지, 조건부 방법이 데이터·모델 가정을 추가하는지 기록합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v2",
+        "caption": "'특징 제거'는 background로 채워 구현됩니다",
+        "body_md": "이 그림은 세 특징의 연합(coalition) 격자와, 빠진 특징을 background 행으로 채워 합성 행을 만드는 과정을 보여 줍니다.\n\n연합을 선택하면 어떤 특징이 유지되고 어떤 특징이 채워지는지 표시됩니다.\n\n같은 연합이라도 masker 규칙에 따라 합성 행이 달라진다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### background가 바뀌면 설명 기준이 바뀝니다"
+      },
+      {
+        "type": "text",
+        "body_md": "전체 학습 background는 전체 평균 대비, 특정 peer background는 peer 대비 기여를 만듭니다. 같은 예측이라도 baseline과 각 기여가 달라질 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "peer background를 민감 속성으로 나누면 규범적 비교가 끼어들 수 있습니다. 법률·윤리·제품 담당자와 목적을 정하고, 왜 그 기준 집단이 적절한지 공개합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v3",
+        "caption": "전체 기준과 peer 기준의 설명이 다릅니다",
+        "body_md": "이 그림은 같은 행에 대해 전체 baseline과 peer baseline의 워터폴을, background 분포 미니 플롯과 함께 보여 줍니다.\n\nbackground 집합을 전환하면 baseline과 기여 배분이 달라집니다.\n\n출력은 같지만 baseline 차이와 특징 배분이 달라진다는 점을 관찰하세요. 이 원리는 실습 `ml-15-03-background-contribution`과 연결됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) 상관 특징은 몫을 여러 방식으로 나눌 수 있습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "두 특징이 거의 같은 신호라면 모델은 둘 중 하나만, 또는 둘 모두를 쓸 수 있습니다. 주변 masking은 비현실 조합을 만들고, 조건부 masking은 공유 정보를 서로 다르게 배분할 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "따라서 '특징 A가 60%의 원인'처럼 말하지 않습니다. 상관 클러스터와 묶음 기여, 다른 explainer 설정, 특징 제거 후 재학습을 함께 봅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v4",
+        "caption": "같은 신호가 여러 방식으로 배분됩니다",
+        "body_md": "이 그림은 A와 B가 거의 같은 상관 구름과, 주변/조건부/묶음 masking 세 가지의 기여 막대를 보여 줍니다.\n\nmasking 가정을 전환하면 A·B의 몫이 달라집니다.\n\n전체 차이는 비슷해도 A와 B의 몫은 달라진다는 점을 관찰하세요. 이 원리는 실습 `ml-15-03-correlated-masking`과 연결됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### global SHAP 요약도 지역 표본의 집계입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "평균 절대 SHAP는 선택된 행들의 지역 크기 평균입니다. 표본 집단·클래스·background가 바뀌면 global 순위가 달라집니다. 부호가 사라지므로 방향을 보려면 의존성 플롯과 분포가 필요합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "작은 slice의 평균은 불안정합니다. support, 부트스트랩 구간, fold·seed 안정성을 함께 보고합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v5",
+        "caption": "global 막대는 지역 기여 행렬의 집계입니다",
+        "body_md": "이 그림은 행×특징 기여 히트맵에서 절댓값을 취하고 열 평균을 내는 계산 흐름을 보여 줍니다.\n\n집단 slice를 전환하면 표본 구성이 바뀝니다.\n\nslice 구성이 바뀌면 global 순위도 바뀐다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### SHAP 패키지가 없어도 원리를 가장하지 않습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "현재 환경에는 SHAP이 설치되어 있지 않습니다. 이 절의 코드는 SHAP 결과가 아니라, 선형 가법 기여와 상관 permutation masking을 명시적으로 구현한 시뮬레이션입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "실제 SHAP을 도입할 때는 패키지 버전, explainer, 모델 출력, masker, background, 근사, seed를 기록하고 정확한 지역 합·실행 시간·안정성을 검증합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "shap-correlated-features-v6",
+        "caption": "개념 시뮬레이션과 실제 실행 증거를 구분합니다",
+        "body_md": "이 그림은 선형 기여·permutation 시뮬레이션과, 실제 SHAP explainer 설정을 분리한 경계 카드를 보여 줍니다.\n\nartifact 종류를 선택하면 그것이 개념인지 실행 결과인지 표시됩니다.\n\n현재 출력에는 SHAP 객체나 패키지 메타데이터가 없다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### Adult 공정성 결정을 설명 차트로 정당화하지 않습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "Adult의 과거 레이블과 민감 속성·대리 변수(proxy)는 1994년 인구조사의 사회 구조를 반영합니다. SHAP에서 민감 속성 기여가 낮게 나와도 상관된 대리 변수가 그 효과를 전달할 수 있고, 공정성이 증명되지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "global/local 설명을 slice 오류·공정성 지표·데이터 카드와 함께 검토하고, 개인의 권리에 관한 결정에 자동으로 사용하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### WDBC 설명은 의료 비진단입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "WDBC의 상관 특징에서는 기여 배분이 특히 불안정할 수 있습니다. 설명은 교육용 모델 행동일 뿐 환자별 진단·치료 근거가 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "임상 외부 검증·전문의 검토·규제 근거가 없는 상태에서 local 워터폴을 환자에게 확정 설명으로 제공하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026: 프롬프트와 검증 하네스"
+      },
+      {
+        "type": "text",
+        "body_md": "프롬프트는 모델 출력, 대상 행, background, masker, 상관, 대상 사용자, 금지 주장을 요구합니다. 출력은 관찰·가정·대안·불확실성을 분리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "하네스는 지역 합, background 민감도, 상관 묶음 테스트, 표본 support, 패키지 출처를 검사합니다. SHAP 미설치인데 실행 결과라고 표시하거나 인과 표현을 쓰면 차단합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — SHAP의 가법적 지역 합은 baseline·masker·특징 의존에 조건부이며, 상관 특징의 몫과 global 순위는 유일한 원인 설명이 아닙니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-15-03-background-contribution",
+    "ml-15-03-correlated-masking"
+  ]
+}

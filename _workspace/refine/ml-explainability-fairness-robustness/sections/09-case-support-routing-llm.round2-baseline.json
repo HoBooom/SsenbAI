@@ -1,0 +1,91 @@
+{
+  "id": "case-support-routing-llm",
+  "title": "실전 사례 — 고객지원 분류와 LLM 답변을 한 절에서 완성하기",
+  "body": {
+    "katex": false,
+    "citations": [],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 많은 문의를 빠르게 분류하되, 복잡하거나 위험한 문의는 자동 답변하지 않고 상담원에게 넘기는 고객지원 시스템에 씁니다. 전통 ML은 빠른 라우팅과 위험 점수를, LLM은 답변 초안을, 규칙과 사람은 금지 행동과 최종 책임을 맡습니다. 이번 절에서는 이 개념이 데이터와 의사결정 사이에서 어떤 역할을 하고, 어떤 조건에서는 쓰지 말아야 하는지까지 살펴봅니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절은 문의 데이터 확인부터 baseline, 분류 모델, threshold, LLM 호출, 사람 검토, 운영 지표까지 한 번에 끝냅니다. 모델 정확도만 높이는 것이 아니라 자동 처리율·오답 비용·LLM 비용·상담원 용량을 함께 맞추는 것이 목표입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 문제 계약"
+      },
+      {
+        "type": "text",
+        "body_md": "- 예측 단위: 문의 한 건×접수 시점\n- ML 출력: 문의 유형 확률과 고위험 확률\n- 행동: FAQ 규칙, LLM 초안, 상담원 검토 중 하나\n- 금지: 환불 확정·법률 판단·계정 잠금 해제를 자동 수행하지 않음\n- 성공: 정확도뿐 아니라 긴급 문의 놓침, 자동 처리율, 상담 대기시간, LLM 비용을 함께 개선"
+      },
+      {
+        "type": "text",
+        "body_md": "### 데이터와 분할"
+      },
+      {
+        "type": "text",
+        "body_md": "입력은 문의 제목·본문 길이·채널·과거 문의 수·고객 등급·접수 시간입니다. 해결 뒤에 생기는 `resolution_code`, 상담원이 나중에 붙인 `escalated_reason`은 예측 시점에 없으므로 feature에서 제외합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "같은 고객의 거의 같은 문의가 train과 test에 섞이지 않도록 고객 또는 대화 thread를 group으로 분할합니다. 정책 변경 전후를 평가하려면 시간 holdout도 둡니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### baseline부터 만듭니다"
+      },
+      {
+        "type": "text",
+        "body_md": "1. 규칙 baseline: 환불·해지·보안 키워드가 있으면 상담원에게 보냅니다.\n2. Dummy baseline: 가장 많은 문의 유형만 예측합니다.\n3. ML 후보: TF-IDF+로지스틱 회귀 또는 정형 특징을 포함한 GBDT입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "LLM을 첫 baseline으로 두지 않습니다. 쉬운 라우팅은 더 싸고 재현 가능한 모델로 충분할 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 모델과 정책을 분리합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "분류 모델은 유형 확률과 고위험 확률을 냅니다. 정책은 다음처럼 행동을 정합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "- 고위험 ≥ 0.70: 상담원\n- 0.35~0.70: LLM 초안+상담원 승인\n- 고위험 < 0.35이며 retrieval 근거 충분: LLM 자동 답변\n- 근거 없음 또는 금지 키워드: 상담원"
+      },
+      {
+        "type": "text",
+        "body_md": "threshold는 validation에서 상담원 하루 처리량과 놓침 비용을 함께 보고 고릅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### LLM은 근거와 제한을 받습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "LLM에는 문의 원문 전체를 무조건 보내지 않습니다. 필요한 개인정보를 마스킹하고, 승인된 FAQ와 정책 문서만 검색해 근거로 제공합니다. 답변은 `answer`, `citations`, `uncertainty`, `requested_action` 구조로 받으며 금지 행동이 있으면 차단합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 평가표"
+      },
+      {
+        "type": "text",
+        "body_md": "| 층 | 핵심 지표 |\n|---|---|\n| ML | 유형 macro F1, 고위험 recall, calibration |\n| 정책 | 자동 처리율, 상담원 queue, 위험 문의 놓침 |\n| LLM | 근거 일치, 금지 행동, 답변 수정률 |\n| 시스템 | p95 지연, 문의당 비용, 재문의율, 집단별 오류 |"
+      },
+      {
+        "type": "text",
+        "body_md": "### 운영 실패와 대처"
+      },
+      {
+        "type": "text",
+        "body_md": "- 새 상품명이 생겨 vocabulary가 바뀌면 unknown rate와 유형별 recall을 봅니다.\n- 정책 문서가 바뀌면 retrieval index와 prompt version을 함께 올리고 회귀평가합니다.\n- 자동 처리율만 급증하면 threshold나 routing bug를 먼저 의심합니다.\n- label은 상담 종료 뒤 도착하므로 즉시 지표와 성숙 label 지표를 분리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — 고객지원 시스템의 핵심은 LLM 하나가 아니라, 가벼운 ML 라우터와 근거 검색, 명시적 정책, 사람 검토가 서로의 실패를 막는 구조입니다."
+      }
+    ]
+  },
+  "binds_cells": []
+}

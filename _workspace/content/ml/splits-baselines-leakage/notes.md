@@ -273,3 +273,28 @@ code cell은 한 셀도 열지 않았다**(백업 대비 전수 비교로 확인
 - 백업 대비 전수 비교 — **code cell 변경 0**, 리드인(`**아래 셀**`) 수 불변,
   5항목 기록 수 불변(2장 6 · 3장 5 · 4장 6 · 5장 7).
 - 직렬화는 파일별 원형 유지(indent 2, 4·5장은 끝 개행 없음) · 프론트 미러 동기화.
+
+## 2026-08-01 프롬프트→하네스·읽는 법 재구성 (markdown 전용)
+
+공통 브리프 `_workspace/refine/ml-code-understanding/BRIEF.md`와 갱신된 `notebook-authoring.md`를 적용했습니다. 변경 대상은 `-prompt` 6개, `-reading` 6개, `-tuning` 1개로 **총 13개 markdown 셀**입니다.
+
+- 6개 프롬프트를 실제 요청체 1~4문장으로 줄이고, 인용부호 없는 `<span data-color="primary">**prompt &gt;**</span>` 표식을 셀마다 한 번만 넣었습니다. 3분할·group·시간·baseline·누수·일반화의 핵심 행동을 각각 직접 요청합니다.
+- 기존 계약·요구·금지는 바로 아래 복사 가능한 작업 하네스 `.md`의 `상황/계약/요구/금지`로 옮겼습니다. 회고성 `작업 기록`·실험 과정·후보·결정·날짜 문단은 삭제했고, 마지막 `**아래 셀** —` 리드인은 보존했습니다.
+- `-reading` 6개는 실제 코드 `python` fence, 실측 `text` fence, 서술형 `위험/판정/한계`로 재구성했습니다. 341/114/114와 C=1.0·test 0.982, stratified 양성 1·group overlap 없음, cutoff와 gap 1, Dummy 0.629/0.500·규칙 F1 0.857, 누수 delta 0.433·차단 2열, 학습 곡선 gap 0.022→0.009·seed std 0.012를 보존했습니다. 꺼진 `label_resolved_at` 검사와 후보 B 미학습 한계도 유지했습니다.
+- `-tuning`은 정확한 RandomForest 생성 줄 → 기존 `max_depth` 1/4/None 실측표 → `변화/대가/결정` 순으로 정리했습니다. mean/std/range·짝비교·노드 수와 최종 `max_depth=4` 선택은 무변경입니다.
+- 모든 코드 셀 객체와 전체 cell id·순서는 라운드 전 백업과 완전 동일합니다.
+
+자가검사: JSON parse 통과 · prompt마다 표식 1/하네스 1/회고 기록 0 · reading마다 python/text fence · tuning의 fence/3설정 표/변화·대가·결정 · fence 안 모든 코드·출력 줄의 실재 확인을 통과했습니다. 새 하네스 이름은 실제 저장소 경로가 아니라 복사용 작업명이므로, 이를 물리 파일로 생성·연결하는 일은 이번 markdown 라운드에 포함하지 않았습니다.
+
+추가 실행 검증: backend `validate_notebook`·`validate_concept` 위반 0 · 외부 검증 venv로 tuning 재현 스크립트 재실행 후 표 23값 전량 대조 · `check_prose_citations.py` unresolved 0 · `check_risk_lines.py` all consistent · `check_deferral_ledger.py` consistent.
+
+## 2026-08-01 크리틱 1차 반영 — 레거시 기록 참조 정리
+
+크리틱이 지적한 하네스 연결 누락만 국소 수정했습니다. 변경 대상은 `-structure` 5개, `-pitfalls` 2개, `-prompt` 1개로 **총 8개 markdown 셀**입니다.
+
+- 다섯 구조 셀에서 `docs/decisions/*.md` 행을 제거해, 물리 파일을 만든 것처럼 보이는 레거시 작업 기록 경로를 없앴습니다.
+- group 분할과 baseline의 `-pitfalls`가 `위 작업 기록` 대신 실제로 존재하는 **위 하네스**의 금지·요구를 가리키게 했습니다.
+- baseline 하네스 요구에 후보 향상폭을 월 처리 건수와 유지비로 환산하는 조건을 넣어, 아래 실수 설명의 근거가 같은 셀 안에 존재하도록 맞췄습니다.
+- 직전 기록의 잘못된 `+##` 헤더를 정상 Markdown 헤더로 바로잡았습니다.
+
+코드 셀 객체·출력·cell id·순서·`binds_cells`는 수정하지 않았습니다. 새 `docs/decisions/` 파일은 만들지 않았습니다.

@@ -1,0 +1,81 @@
+<!-- Purpose: show a robustness test matrix where each stress type (noise, feature roll, unit change, time shift) has its own strength, scope and measured AUC drop, and unmeasured cells stay visibly unmeasured. Data: hardcoded fixture, deterministic; no randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Robustness test matrix</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Stress testing</div>
+<h1>Robustness test matrix</h1>
+<div class="steps" id="tabs" role="group" aria-label="stress scenario"></div>
+<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="AUC drop per stress type"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">strength</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">affected features</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">expected behavior</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">AUC drop</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var ROWS=[
+ ["gaussian noise","sigma = 2.0","all features","gradual decline",0.059],
+ ["feature roll (f7)","roll 1 column","f7 only","alignment broken",0.135],
+ ["unit change","x10 on 1 column","1 column","scale distortion",-1],
+ ["time shift","+1 quarter","time order","distribution shift",-1]];
+var NOTES=[
+ "Mean-zero noise at sigma 2.0 costs 0.059 AUC - a gradual, roughly uniform degradation across all features.",
+ "Rolling column f7 breaks row alignment: 0.135 AUC lost, the largest measured drop. Same model, different failure mode.",
+ "A x10 unit change distorts scale systematically. Its drop is not measured yet - the matrix keeps that gap visible instead of guessing.",
+ "A +1 quarter time shift moves the whole distribution. Unmeasured cells stay labeled, never assumed to be safe."];
+var t=document.getElementById('tabs');
+["noise","roll f7","unit x10","time shift"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+function bx(d){return 170+d/0.16*480}
+function render(k){
+ var g='<text x="8" y="18" font-size="11" font-weight="700" fill="var(--viz-muted)">AUC drop vs baseline (baseline drop = 0.000)</text>';
+ [0,0.05,0.10,0.15].forEach(function(d){var x=bx(d);
+  g+='<line x1="'+x+'" y1="26" x2="'+x+'" y2="192" stroke="var(--viz-hairline)" stroke-width="1"/>'
+   +'<text x="'+x+'" y="24" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)">'+d.toFixed(2)+'</text>';});
+ g+='<line x1="170" y1="26" x2="170" y2="192" stroke="var(--viz-ink)" stroke-width="1.5"/>';
+ ROWS.forEach(function(r,i){var yc=48+i*40,sel=i===k,drop=r[4];
+  g+='<text x="8" y="'+(yc+4)+'" font-size="12" font-weight="'+(sel?'800':'600')+'" fill="'+(sel?'var(--viz-ink)':'var(--viz-muted)')+'">'+r[0]+'</text>';
+  if(drop>=0){var w=drop/0.16*480;
+   g+='<rect x="170" y="'+(yc-11)+'" width="'+w+'" height="22" rx="3" fill="'+(sel?'var(--viz-accent)':'var(--viz-primary-soft)')+'"/>'
+    +'<text x="'+(176+w)+'" y="'+(yc+4)+'" font-size="12" font-weight="'+(sel?'900':'600')+'" fill="'+(sel?'var(--viz-accent)':'var(--viz-muted)')+'">'+drop.toFixed(3)+'</text>';}
+  else{
+   g+='<rect x="170" y="'+(yc-11)+'" width="130" height="22" rx="3" fill="none" stroke="'+(sel?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="1.5" stroke-dasharray="5 4"/>'
+    +'<text x="308" y="'+(yc+4)+'" font-size="11.5" font-weight="'+(sel?'800':'600')+'" fill="'+(sel?'var(--viz-accent)':'var(--viz-muted)')+'">not measured</text>';}});
+ document.getElementById('g').innerHTML=g;
+ var r=ROWS[k];
+ document.getElementById('r0').textContent=r[1];
+ document.getElementById('r1').textContent=r[2];
+ document.getElementById('r2').textContent=r[3];
+ var d=document.getElementById('r3');
+ d.textContent=r[4]>=0?r[4].toFixed(3):'n/a';
+ d.style.color='var(--viz-accent)';
+ document.getElementById('story').textContent=NOTES[k];
+}
+t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');
+render(0);})();</script></body></html>

@@ -12,11 +12,11 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clusterviz as cv
 from matplotlib.patches import Circle, Polygon
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/metric-neighborhood-shape")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "metric-neighborhood-shape"
 
 CENTER = np.array([0.0, 0.0])
 EPS = 1.0

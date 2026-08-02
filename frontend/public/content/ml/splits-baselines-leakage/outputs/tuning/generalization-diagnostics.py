@@ -1,4 +1,4 @@
-"""3.6 손잡이 돌리기 재현 — ml-03-06-seed-variability의 max_depth·n_estimators.
+"""3.6 `-tuning` 재현 재현 — ml-03-06-seed-variability의 max_depth·n_estimators.
 
 셀과 동일 조건: WDBC 569행, test_size=0.25, stratify=y, seed 0~9를 분할과 모델에 함께 사용.
 셀에서 바꾸는 것은 RandomForestClassifier(...) 괄호 안 인자뿐입니다.

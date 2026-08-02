@@ -1,0 +1,87 @@
+<!-- Purpose: show how ALE builds its curve - quantile bins, a local low-to-high prediction difference per bin, then accumulation and centering. Data source: hardcoded fixture, deterministic (3 quantile bins, fixed local effects and centered cumulative values). No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>ALE accumulates per-bin differences</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px 12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Explainability &middot; local differences, accumulated</div>
+<h1>ALE accumulates per-bin differences</h1>
+<div class="steps" id="tabs" role="group" aria-label="which quantile bin to inspect"></div>
+<div class="stage"><svg viewBox="0 0 720 232" role="img" aria-label="three quantile bins with local effects and the cumulative centered ALE curve"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">bin x-range</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">local effect &Delta; (this bin)</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">centered ALE at bin end</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+/* quantile bin edges (equal row counts, so widths differ) */
+var EDGES=[0,1.55,2.24,4.0];
+var EFF=[0.22,1.83,3.67];               /* mean f(high)-f(low) over rows inside each bin */
+var ALE=[-2.66,-2.44,-0.62,3.06];       /* cumulative sum of EFF, centered to mean 0 */
+var NOTES=[
+ "Only the rows that actually fall in [0, 1.55) are copied to the bin edges; their mean prediction difference is +0.22. Accumulated and centered, the ALE curve ends this bin at −2.44. No row was moved outside its own neighbourhood.",
+ "Bin 2 is narrow: quantile bins hold equal numbers of rows, so dense regions give thin bins. Its local effect +1.83 is added to the running total, bringing the centered curve up to −0.62.",
+ "Bin 3 adds the largest local effect, +3.67, and the centered curve finishes at +3.06. Because every difference is computed on real in-bin rows, ALE stays honest where correlated features would make PDP extrapolate."];
+var X0=55,XK=158.75,YC=118,YK=16.5,TOP=30,BOT=192;
+function px(x){return X0+x*XK}
+function py(v){return YC-v*YK}
+function render(k){
+ var g="";
+ /* bin shading */
+ for(var i=0;i<3;i++){
+  var x1=px(EDGES[i]),x2=px(EDGES[i+1]),on=(i===k);
+  g+='<rect x="'+x1.toFixed(1)+'" y="'+TOP+'" width="'+(x2-x1).toFixed(1)+'" height="'+(BOT-TOP)+'" rx="2" fill="'+(on?'var(--viz-accent-soft)':(i%2?'var(--viz-cream)':'var(--viz-paper)'))+'" stroke="var(--viz-hairline)"/>'
+   +'<text x="'+((x1+x2)/2).toFixed(1)+'" y="'+(BOT+16)+'" font-size="12" font-weight="'+(on?'800':'600')+'" text-anchor="middle" fill="'+(on?'var(--viz-ink)':'var(--viz-muted)')+'">bin '+(i+1)+'</text>';
+ }
+ g+='<text x="'+X0+'" y="20" font-size="12" font-weight="700" fill="var(--viz-muted)">quantile bins &rarr; local &Delta; per bin &rarr; accumulate &amp; center</text>';
+ /* zero line + edge ticks */
+ g+='<line x1="'+(X0-8)+'" y1="'+YC+'" x2="'+(px(4)+8).toFixed(1)+'" y2="'+YC+'" stroke="var(--viz-ink)" stroke-width="1.2"/>'
+  +'<text x="'+(X0-14)+'" y="'+(YC+4)+'" font-size="11" font-weight="600" text-anchor="end" fill="var(--viz-muted)">0</text>';
+ EDGES.forEach(function(e){g+='<text x="'+px(e).toFixed(1)+'" y="'+(BOT+30)+'" font-size="10.5" font-weight="600" text-anchor="middle" fill="var(--viz-muted)" style="font-variant-numeric:tabular-nums">'+e.toFixed(2)+'</text>'});
+ /* ALE curve: faint full path, selected segment emphasized */
+ for(var i=0;i<3;i++){
+  var on=(i===k);
+  g+='<line x1="'+px(EDGES[i]).toFixed(1)+'" y1="'+py(ALE[i]).toFixed(1)+'" x2="'+px(EDGES[i+1]).toFixed(1)+'" y2="'+py(ALE[i+1]).toFixed(1)+'" stroke="'+(on?'var(--viz-accent)':'var(--viz-primary)')+'" stroke-width="'+(on?3.5:2)+'" opacity="'+(on?1:0.55)+'" stroke-linecap="round" style="transition:all .3s"/>';
+  var mx=(px(EDGES[i])+px(EDGES[i+1]))/2,my=(py(ALE[i])+py(ALE[i+1]))/2;
+  g+='<text x="'+mx.toFixed(1)+'" y="'+(my-10).toFixed(1)+'" font-size="11" font-weight="'+(on?'800':'600')+'" text-anchor="middle" fill="'+(on?'var(--viz-accent)':'var(--viz-muted)')+'" style="font-variant-numeric:tabular-nums">&Delta; +'+EFF[i].toFixed(2)+'</text>';
+ }
+ /* curve knots */
+ for(var j=0;j<4;j++){
+  var hot=(j===k||j===k+1);
+  g+='<circle cx="'+px(EDGES[j]).toFixed(1)+'" cy="'+py(ALE[j]).toFixed(1)+'" r="8" fill="'+(hot?'var(--viz-accent)':'var(--viz-primary)')+'" stroke="#fff" stroke-width="2" style="transition:all .3s"/>';
+ }
+ /* value label at selected bin end */
+ g+='<text x="'+(px(EDGES[k+1])-12).toFixed(1)+'" y="'+(py(ALE[k+1])+22).toFixed(1)+'" font-size="11.5" font-weight="800" text-anchor="end" fill="var(--viz-accent)" style="font-variant-numeric:tabular-nums">'+(ALE[k+1]>=0?'+':'−')+Math.abs(ALE[k+1]).toFixed(2)+'</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('r1').textContent=EDGES[k].toFixed(2)+' – '+EDGES[k+1].toFixed(2);
+ document.getElementById('r2').textContent='+'+EFF[k].toFixed(2);
+ document.getElementById('r3').textContent=(ALE[k+1]>=0?'+':'−')+Math.abs(ALE[k+1]).toFixed(2);
+ document.getElementById('story').textContent=NOTES[k];
+}
+var t=document.getElementById('tabs');
+["Bin 1","Bin 2","Bin 3"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
+ t.appendChild(b)});
+render(0);
+})();</script></body></html>

@@ -1,0 +1,83 @@
+<!-- Purpose: show that one shared decision threshold applied to two different group score distributions produces different selection, TPR and FPR per group. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Group scores, one threshold, two error rates</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16px;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Threshold effects</div>
+<h1>Group scores, one threshold, two error rates</h1>
+<div class="steps" id="tabs" role="group" aria-label="threshold selector"></div>
+<div class="legend"><span><span class="sw" style="background:var(--viz-primary)"></span>group A scores</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>group B scores</span></div>
+<div class="stage"><svg viewBox="0 0 700 172" role="img" aria-label="score histograms for groups A and B with a shared threshold line"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">A selection</div><div class="v" id="asel">-</div></div>
+<div class="cell"><div class="k">A TPR</div><div class="v" id="atpr">-</div></div>
+<div class="cell"><div class="k">A FPR</div><div class="v" id="afpr">-</div></div>
+<div class="cell"><div class="k">TPR gap A−B</div><div class="v" id="tgap" style="color:var(--viz-accent)">-</div></div>
+<div class="cell"><div class="k">B selection</div><div class="v" id="bsel">-</div></div>
+<div class="cell"><div class="k">B TPR</div><div class="v" id="btpr">-</div></div>
+<div class="cell"><div class="k">B FPR</div><div class="v" id="bfpr">-</div></div>
+<div class="cell"><div class="k">FPR gap A−B</div><div class="v" id="fgap">-</div></div>
+</div>
+<p class="note" id="note"></p>
+<script>(function(){
+var HA=[2,3,5,7,8,6,4,2,1],HB=[6,7,6,5,4,3,2,1,1]; /* score histogram counts, bins over 0..1 */
+var X0=40,X1=680,BASE=146,UNIT=12,SLOT=(X1-X0)/9;
+var S=[
+ {t:0.40,a:{sel:"0.62",tpr:"0.85",fpr:"0.30"},b:{sel:"0.40",tpr:"0.60",fpr:"0.18"},tgap:"0.25",fgap:"0.12",
+  note:"Threshold 0.40: both groups are selected often, but A's scores sit higher, so the same cutoff gives A TPR 0.85 vs B 0.60 and A FPR 0.30 vs B 0.18."},
+ {t:0.60,a:{sel:"0.40",tpr:"0.62",fpr:"0.12"},b:{sel:"0.22",tpr:"0.38",fpr:"0.08"},tgap:"0.24",fgap:"0.04",
+  note:"Raising the shared threshold to 0.60 shrinks every rate — but by different amounts per group. Identical treatment of scores is not identical error rates; check both groups before fixing a threshold."}];
+var t=document.getElementById("tabs");
+["threshold 0.40","threshold 0.60"].forEach(function(l,i){
+ var b=document.createElement("button");b.textContent=l;
+ b.onclick=function(){render(i);
+  t.querySelectorAll("button").forEach(function(x,xi){x.setAttribute("aria-pressed",xi===i?"true":"false")});};
+ t.appendChild(b);});
+t.querySelectorAll("button")[0].setAttribute("aria-pressed","true");
+function render(i){var s=S[i],g="";
+ g+='<line x1="'+X0+'" y1="'+BASE+'" x2="'+X1+'" y2="'+BASE+'" stroke="var(--viz-ink)" stroke-width="1.5"/>';
+ [0,0.5,1].forEach(function(p){var x=X0+p*(X1-X0);
+  g+='<line x1="'+x+'" y1="'+BASE+'" x2="'+x+'" y2="'+(BASE+5)+'" stroke="var(--viz-ink)" stroke-width="1.5"/>';
+  g+='<text x="'+x+'" y="'+(BASE+20)+'" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+p.toFixed(1)+'</text>';});
+ g+='<text x="'+X1+'" y="'+(BASE-8)+'" font-size="10.5" font-weight="700" text-anchor="end" fill="var(--viz-muted)">score</text>';
+ for(var k=0;k<9;k++){var sx=X0+k*SLOT;
+  g+='<rect x="'+(sx+7)+'" y="'+(BASE-HA[k]*UNIT)+'" width="26" height="'+(HA[k]*UNIT)+'" rx="3" fill="var(--viz-primary)" opacity="0.8"/>';
+  g+='<rect x="'+(sx+38)+'" y="'+(BASE-HB[k]*UNIT)+'" width="26" height="'+(HB[k]*UNIT)+'" rx="3" fill="var(--viz-orange)" opacity="0.8"/>';}
+ var tx=X0+s.t*(X1-X0);
+ g+='<line x1="'+tx+'" y1="26" x2="'+tx+'" y2="'+BASE+'" stroke="var(--viz-ink)" stroke-width="2.5"/>';
+ g+='<text x="'+tx+'" y="16" font-size="12" font-weight="900" text-anchor="middle" fill="var(--viz-ink)">threshold '+s.t.toFixed(2)+'</text>';
+ g+='<text x="'+(tx+8)+'" y="40" font-size="10.5" font-weight="700" fill="var(--viz-muted)">selected &#8594;</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("asel").textContent=s.a.sel;
+ document.getElementById("atpr").textContent=s.a.tpr;
+ document.getElementById("afpr").textContent=s.a.fpr;
+ document.getElementById("bsel").textContent=s.b.sel;
+ document.getElementById("btpr").textContent=s.b.tpr;
+ document.getElementById("bfpr").textContent=s.b.fpr;
+ document.getElementById("tgap").textContent=s.tgap;
+ document.getElementById("fgap").textContent=s.fgap;
+ document.getElementById("note").textContent=s.note;}
+render(0);})();</script></body></html>

@@ -1,0 +1,594 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>점수 방향 뒤집기 오류</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="contamination-alert-threshold-v3">점수 방향 뒤집기 오류</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="lower-anomalous" aria-pressed="true" data-en="lower is anomalous">낮을수록 이상</button><button type="button" data-state="higher-anomalous" aria-pressed="false" data-en="higher is anomalous">높을수록 이상</button></div>
+<div class="stage"><div class="frame on" data-state="lower-anomalous"><svg role="img" aria-label="올바른 방향에서 가장 낮은 raw score 행이 queue 선두가 된 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="contamination-alert-threshold-v3-lower-anomalous-figure_1">
+  <g id="contamination-alert-threshold-v3-lower-anomalous-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="contamination-alert-threshold-v3-lower-anomalous-axes_1">
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_2">
+    <path d="M 241.92 145.44
+L 362.88 145.44
+Q 368.64 145.44 368.64 139.68
+L 368.64 105.12
+Q 368.64 99.36 362.88 99.36
+L 241.92 99.36
+Q 236.16 99.36 236.16 105.12
+L 236.16 139.68
+Q 236.16 145.44 241.92 145.44
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_3">
+    <path d="M 241.92 197.28
+L 362.88 197.28
+Q 368.64 197.28 368.64 191.52
+L 368.64 156.96
+Q 368.64 151.2 362.88 151.2
+L 241.92 151.2
+Q 236.16 151.2 236.16 156.96
+L 236.16 191.52
+Q 236.16 197.28 241.92 197.28
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_4">
+    <path d="M 241.92 249.12
+L 362.88 249.12
+Q 368.64 249.12 368.64 243.36
+L 368.64 208.8
+Q 368.64 203.04 362.88 203.04
+L 241.92 203.04
+Q 236.16 203.04 236.16 208.8
+L 236.16 243.36
+Q 236.16 249.12 241.92 249.12
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_5">
+    <path d="M 241.92 300.96
+L 362.88 300.96
+Q 368.64 300.96 368.64 295.2
+L 368.64 260.64
+Q 368.64 254.88 362.88 254.88
+L 241.92 254.88
+Q 236.16 254.88 236.16 260.64
+L 236.16 295.2
+Q 236.16 300.96 241.92 300.96
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_6">
+    <path d="M 241.92 352.8
+L 362.88 352.8
+Q 368.64 352.8 368.64 347.04
+L 368.64 312.48
+Q 368.64 306.72 362.88 306.72
+L 241.92 306.72
+Q 236.16 306.72 236.16 312.48
+L 236.16 347.04
+Q 236.16 352.8 241.92 352.8
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_7">
+    <path d="M 241.92 404.64
+L 362.88 404.64
+Q 368.64 404.64 368.64 398.88
+L 368.64 364.32
+Q 368.64 358.56 362.88 358.56
+L 241.92 358.56
+Q 236.16 358.56 236.16 364.32
+L 236.16 398.88
+Q 236.16 404.64 241.92 404.64
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_8">
+    <path d="M 601.92 145.44
+L 722.88 145.44
+Q 728.64 145.44 728.64 139.68
+L 728.64 105.12
+Q 728.64 99.36 722.88 99.36
+L 601.92 99.36
+Q 596.16 99.36 596.16 105.12
+L 596.16 139.68
+Q 596.16 145.44 601.92 145.44
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-accent-soft); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_9">
+    <path d="M 601.92 197.28
+L 722.88 197.28
+Q 728.64 197.28 728.64 191.52
+L 728.64 156.96
+Q 728.64 151.2 722.88 151.2
+L 601.92 151.2
+Q 596.16 151.2 596.16 156.96
+L 596.16 191.52
+Q 596.16 197.28 601.92 197.28
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_10">
+    <path d="M 601.92 249.12
+L 722.88 249.12
+Q 728.64 249.12 728.64 243.36
+L 728.64 208.8
+Q 728.64 203.04 722.88 203.04
+L 601.92 203.04
+Q 596.16 203.04 596.16 208.8
+L 596.16 243.36
+Q 596.16 249.12 601.92 249.12
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_11">
+    <path d="M 601.92 300.96
+L 722.88 300.96
+Q 728.64 300.96 728.64 295.2
+L 728.64 260.64
+Q 728.64 254.88 722.88 254.88
+L 601.92 254.88
+Q 596.16 254.88 596.16 260.64
+L 596.16 295.2
+Q 596.16 300.96 601.92 300.96
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_12">
+    <path d="M 601.92 352.8
+L 722.88 352.8
+Q 728.64 352.8 728.64 347.04
+L 728.64 312.48
+Q 728.64 306.72 722.88 306.72
+L 601.92 306.72
+Q 596.16 306.72 596.16 312.48
+L 596.16 347.04
+Q 596.16 352.8 601.92 352.8
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_13">
+    <path d="M 601.92 404.64
+L 722.88 404.64
+Q 728.64 404.64 728.64 398.88
+L 728.64 364.32
+Q 728.64 358.56 722.88 358.56
+L 601.92 358.56
+Q 596.16 358.56 596.16 364.32
+L 596.16 398.88
+Q 596.16 404.64 601.92 404.64
+z
+" clip-path="url(#contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">점수(점수(score)) direction metadata flips the 검토 queue</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="302.4" y="82.8" transform="rotate(-0 302.4 82.8)">낮을수록 is anomalous (정방향)</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="126.662695" transform="rotate(-0 302.4 126.662695)">r0  원시=-0.62</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_14">
+    <path d="M 187.601019 122.4
+Q 211.601079 122.4 234.035892 122.4
+" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.4; stroke-linecap: round"/>
+    <path d="M 230.035892 120.4
+L 234.035892 122.4
+L 230.035892 124.4
+" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.4; stroke-linecap: round"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_4">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="183.6" y="125.952246" transform="rotate(-0 183.6 125.952246)">선두</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_5">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="178.502695" transform="rotate(-0 302.4 178.502695)">r3  원시=-0.33</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_6">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="230.342695" transform="rotate(-0 302.4 230.342695)">r1  원시=-0.11</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_7">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="282.182695" transform="rotate(-0 302.4 282.182695)">r5  원시=-0.05</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_8">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="334.022695" transform="rotate(-0 302.4 334.022695)">r2  원시=+0.05</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_9">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="385.862695" transform="rotate(-0 302.4 385.862695)">r4  원시=+0.14</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_10">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="662.4" y="82.8" transform="rotate(-0 662.4 82.8)">높을수록 is anomalous (오류)</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="662.4" y="126.662695" transform="rotate(-0 662.4 126.662695)">r4  원시=+0.14</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-patch_15">
+    <path d="M 547.601019 122.4
+Q 571.601079 122.4 594.035892 122.4
+" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.4; stroke-linecap: round"/>
+    <path d="M 590.035892 120.4
+L 594.035892 122.4
+L 590.035892 124.4
+" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.4; stroke-linecap: round"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_12">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="543.6" y="125.952246" transform="rotate(-0 543.6 125.952246)">선두</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_13">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="662.4" y="178.502695" transform="rotate(-0 662.4 178.502695)">r2  원시=+0.05</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_14">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="662.4" y="230.342695" transform="rotate(-0 662.4 230.342695)">r5  원시=-0.05</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_15">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="662.4" y="282.182695" transform="rotate(-0 662.4 282.182695)">r1  원시=-0.11</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_16">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="662.4" y="334.022695" transform="rotate(-0 662.4 334.022695)">r3  원시=-0.33</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_17">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="662.4" y="385.862695" transform="rotate(-0 662.4 385.862695)">r0  원시=-0.62</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-lower-anomalous-text_18">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="460.8" y="468" transform="rotate(-0 460.8 468)">정방향 — 원시 점수가 가장 낮은 r0가 조사 큐 선두입니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="contamination-alert-threshold-v3-lower-anomalous-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="higher-anomalous"><svg role="img" aria-label="방향을 뒤집어 가장 정상적인 행이 queue 선두가 된 실패 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="contamination-alert-threshold-v3-higher-anomalous-figure_1">
+  <g id="contamination-alert-threshold-v3-higher-anomalous-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="contamination-alert-threshold-v3-higher-anomalous-axes_1">
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_2">
+    <path d="M 241.92 145.44
+L 362.88 145.44
+Q 368.64 145.44 368.64 139.68
+L 368.64 105.12
+Q 368.64 99.36 362.88 99.36
+L 241.92 99.36
+Q 236.16 99.36 236.16 105.12
+L 236.16 139.68
+Q 236.16 145.44 241.92 145.44
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-green-soft); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_3">
+    <path d="M 241.92 197.28
+L 362.88 197.28
+Q 368.64 197.28 368.64 191.52
+L 368.64 156.96
+Q 368.64 151.2 362.88 151.2
+L 241.92 151.2
+Q 236.16 151.2 236.16 156.96
+L 236.16 191.52
+Q 236.16 197.28 241.92 197.28
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_4">
+    <path d="M 241.92 249.12
+L 362.88 249.12
+Q 368.64 249.12 368.64 243.36
+L 368.64 208.8
+Q 368.64 203.04 362.88 203.04
+L 241.92 203.04
+Q 236.16 203.04 236.16 208.8
+L 236.16 243.36
+Q 236.16 249.12 241.92 249.12
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_5">
+    <path d="M 241.92 300.96
+L 362.88 300.96
+Q 368.64 300.96 368.64 295.2
+L 368.64 260.64
+Q 368.64 254.88 362.88 254.88
+L 241.92 254.88
+Q 236.16 254.88 236.16 260.64
+L 236.16 295.2
+Q 236.16 300.96 241.92 300.96
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_6">
+    <path d="M 241.92 352.8
+L 362.88 352.8
+Q 368.64 352.8 368.64 347.04
+L 368.64 312.48
+Q 368.64 306.72 362.88 306.72
+L 241.92 306.72
+Q 236.16 306.72 236.16 312.48
+L 236.16 347.04
+Q 236.16 352.8 241.92 352.8
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_7">
+    <path d="M 241.92 404.64
+L 362.88 404.64
+Q 368.64 404.64 368.64 398.88
+L 368.64 364.32
+Q 368.64 358.56 362.88 358.56
+L 241.92 358.56
+Q 236.16 358.56 236.16 364.32
+L 236.16 398.88
+Q 236.16 404.64 241.92 404.64
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_8">
+    <path d="M 601.92 145.44
+L 722.88 145.44
+Q 728.64 145.44 728.64 139.68
+L 728.64 105.12
+Q 728.64 99.36 722.88 99.36
+L 601.92 99.36
+Q 596.16 99.36 596.16 105.12
+L 596.16 139.68
+Q 596.16 145.44 601.92 145.44
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_9">
+    <path d="M 601.92 197.28
+L 722.88 197.28
+Q 728.64 197.28 728.64 191.52
+L 728.64 156.96
+Q 728.64 151.2 722.88 151.2
+L 601.92 151.2
+Q 596.16 151.2 596.16 156.96
+L 596.16 191.52
+Q 596.16 197.28 601.92 197.28
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_10">
+    <path d="M 601.92 249.12
+L 722.88 249.12
+Q 728.64 249.12 728.64 243.36
+L 728.64 208.8
+Q 728.64 203.04 722.88 203.04
+L 601.92 203.04
+Q 596.16 203.04 596.16 208.8
+L 596.16 243.36
+Q 596.16 249.12 601.92 249.12
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_11">
+    <path d="M 601.92 300.96
+L 722.88 300.96
+Q 728.64 300.96 728.64 295.2
+L 728.64 260.64
+Q 728.64 254.88 722.88 254.88
+L 601.92 254.88
+Q 596.16 254.88 596.16 260.64
+L 596.16 295.2
+Q 596.16 300.96 601.92 300.96
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_12">
+    <path d="M 601.92 352.8
+L 722.88 352.8
+Q 728.64 352.8 728.64 347.04
+L 728.64 312.48
+Q 728.64 306.72 722.88 306.72
+L 601.92 306.72
+Q 596.16 306.72 596.16 312.48
+L 596.16 347.04
+Q 596.16 352.8 601.92 352.8
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_13">
+    <path d="M 601.92 404.64
+L 722.88 404.64
+Q 728.64 404.64 728.64 398.88
+L 728.64 364.32
+Q 728.64 358.56 722.88 358.56
+L 601.92 358.56
+Q 596.16 358.56 596.16 364.32
+L 596.16 398.88
+Q 596.16 404.64 601.92 404.64
+z
+" clip-path="url(#contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">점수(점수(score)) direction metadata flips the 검토 queue</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="302.4" y="82.8" transform="rotate(-0 302.4 82.8)">낮을수록 is anomalous (정방향)</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="302.4" y="126.662695" transform="rotate(-0 302.4 126.662695)">r0  원시=-0.62</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_14">
+    <path d="M 187.601019 122.4
+Q 211.601079 122.4 234.035892 122.4
+" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.4; stroke-linecap: round"/>
+    <path d="M 230.035892 120.4
+L 234.035892 122.4
+L 230.035892 124.4
+" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.4; stroke-linecap: round"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_4">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="183.6" y="125.952246" transform="rotate(-0 183.6 125.952246)">선두</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_5">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="302.4" y="178.502695" transform="rotate(-0 302.4 178.502695)">r3  원시=-0.33</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_6">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="302.4" y="230.342695" transform="rotate(-0 302.4 230.342695)">r1  원시=-0.11</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_7">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="302.4" y="282.182695" transform="rotate(-0 302.4 282.182695)">r5  원시=-0.05</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_8">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="302.4" y="334.022695" transform="rotate(-0 302.4 334.022695)">r2  원시=+0.05</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_9">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="302.4" y="385.862695" transform="rotate(-0 302.4 385.862695)">r4  원시=+0.14</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_10">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-accent)" x="662.4" y="82.8" transform="rotate(-0 662.4 82.8)">높을수록 is anomalous (오류)</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="662.4" y="126.662695" transform="rotate(-0 662.4 126.662695)">r4  원시=+0.14</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-patch_15">
+    <path d="M 547.601019 122.4
+Q 571.601079 122.4 594.035892 122.4
+" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.4; stroke-linecap: round"/>
+    <path d="M 590.035892 120.4
+L 594.035892 122.4
+L 590.035892 124.4
+" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.4; stroke-linecap: round"/>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_12">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="543.6" y="125.952246" transform="rotate(-0 543.6 125.952246)">선두</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_13">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="662.4" y="178.502695" transform="rotate(-0 662.4 178.502695)">r2  원시=+0.05</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_14">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="662.4" y="230.342695" transform="rotate(-0 662.4 230.342695)">r5  원시=-0.05</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_15">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="662.4" y="282.182695" transform="rotate(-0 662.4 282.182695)">r1  원시=-0.11</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_16">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="662.4" y="334.022695" transform="rotate(-0 662.4 334.022695)">r3  원시=-0.33</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_17">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="662.4" y="385.862695" transform="rotate(-0 662.4 385.862695)">r0  원시=-0.62</text>
+   </g>
+   <g id="contamination-alert-threshold-v3-higher-anomalous-text_18">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-accent)" x="460.8" y="468" transform="rotate(-0 460.8 468)">역방향 — 가장 정상적인 r4가 선두가 되어 실제 이상이 묻힙니다</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="contamination-alert-threshold-v3-higher-anomalous-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="lower-anomalous"><strong>관찰</strong> — 올바른 방향에서 가장 낮은 raw score 행이 queue 선두가 된 상태</p><p class="story" data-state="higher-anomalous"><strong>관찰</strong> — 방향을 뒤집어 가장 정상적인 행이 queue 선두가 된 실패 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"scores": [-0.62, -0.11, 0.05, -0.33, 0.14, -0.05]}, "claims": [{"id": "correct_head", "shown_as": "correct_head", "js": "VIZMATH.argmin(scores)", "ref": "scores.index(min(scores))", "value": 0.0, "tol": 1e-09, "in_asset": "r0  원시=-0.62"}, {"id": "reversed_head", "shown_as": "reversed_head", "js": "VIZMATH.argmax(scores)", "ref": "scores.index(max(scores))", "value": 4.0, "tol": 1e-09, "in_asset": "r4  원시=+0.14"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

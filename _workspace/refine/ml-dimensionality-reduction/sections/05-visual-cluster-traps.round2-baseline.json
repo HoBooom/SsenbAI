@@ -1,0 +1,98 @@
+{
+  "id": "visual-cluster-traps",
+  "title": "보기 좋은 군집의 함정과 왜곡 검증",
+  "body": {
+    "katex": true,
+    "citations": [
+      "vanderMaaten2008-tsne",
+      "sklearn-manifold"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 2차원 투영에서 선명해 보이는 섬이 원공간의 실제 이웃·거리·label 구조를 반영하는지 검증할 때 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이 절에서 배우는 것\n\n시각적 군집성, 원공간 이웃 보존, seed 안정성, label·표본 점검을 분리해 선택적 해석을 막습니다.\n\n> <span data-color=\"muted\">**핵심** — 그림의 모양보다 보존 지표·실행 경계·artifact 계약으로 판단합니다.</span>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 예쁜 그림은 검증 결과가 아닙니다\n\n투영 알고리즘은 2차원에서 겹침을 줄이며 실제보다 선명한 빈 공간을 만들 수 있습니다. 먼저 '무엇이 보이는가'와 '무엇이 보존됐는가'를 다른 문장으로 씁니다.\n\n시각적 분리는 가설을 만드는 단서일 뿐 검증 결과가 아닙니다. 2D silhouette가 높아도 원공간 trustworthiness가 낮을 수 있으므로 두 공간의 지표를 함께 봐야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "visual-cluster-traps-v1",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[분리 0]** 2D label 분리가 없는 상태입니다.\n\n**[분리 5]** 2D는 선명히 분리되지만 원공간 trust는 낮은 반례입니다.",
+        "caption": "선명한 2D vs 뒤섞인 원공간"
+      },
+      {
+        "type": "text",
+        "body_md": "### silhouette는 측정한 공간에만 답합니다\n\n2D 좌표의 silhouette는 2D에서 같은 label끼리 응집됐는지를 말합니다. 원공간 cluster 품질이나 label의 현실 타당성을 자동으로 보증하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### trustworthiness는 새로 생긴 이웃을 벌점화합니다\n\n투영에서 가까워졌지만 원공간 순위는 멀었던 표본이 많으면 점수가 낮아집니다. 이웃 수 $k$를 명시하고 여러 범위에서 확인합니다.\n\ntrustworthiness는 거짓 이웃을 찾지만 놓친 이웃과 전역 왜곡은 별도입니다. $k$별 continuity와 neighbor overlap을 추가해 한 숫자의 사각을 줄여야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "visual-cluster-traps-v2",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[실루엣]** silhouette가 답하는 것과 놓치는 것입니다.\n\n**[신뢰도]** trustworthiness가 답하는 것과 놓치는 것입니다.\n\n**[이웃 겹침]** neighbor overlap이 답하는 것과 놓치는 것입니다.",
+        "caption": "세 지표의 질문 차이"
+      },
+      {
+        "type": "text",
+        "body_md": "### 전역 거리는 별도 검증합니다\n\n섬 중심 사이 거리가 두 배라고 원공간 차이도 두 배라는 뜻은 아닙니다. pairwise distance rank correlation이나 대표 쌍 원거리를 따로 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### seed small multiples는 반복되는 구조를 찾습니다\n\n좌표계를 정렬하지 않고도 각 표본의 kNN set overlap을 비교할 수 있습니다. 섬 위치보다 반복되는 neighbor identity를 안정성 근거로 삼습니다.\n\n$k$와 밀도에 따라 overlap이 달라지므로 여러 $k$와 trustworthiness를 함께 보고해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "visual-cluster-traps-v3",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[초깃값 1]** seed 1 배치와 이웃 overlap 막대입니다.\n\n**[초깃값 2]** seed 2 — 방향은 달라도 overlap 약 0.925로 국소 구조 반복입니다.",
+        "caption": "seed 안정성 — 방향은 달라도 이웃은 반복"
+      },
+      {
+        "type": "text",
+        "body_md": "### 파라미터 sweep도 선택적 보고를 경계합니다\n\n가장 선명한 한 장만 고르면 확인 편향이 생깁니다. 사전에 정한 seed·perplexity·metric grid 전체와 제외 이유를 남깁니다.\n\n계산 예산으로 일부를 제외했다면 범위·중단 규칙·제외 이유를 기록해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### label 색은 데이터 품질도 드러냅니다\n\n겹친 표본은 모델 한계, 오표기, 애매한 사례, 전처리 오류일 수 있습니다. projection만 보고 label 오류로 확정하지 않고 원본과 provenance를 확인합니다.\n\n점 ID에서 8×8 count와 원 provenance로 돌아가 사람이 검토해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "visual-cluster-traps-v4",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[8×8 개수]** 선택 표본의 8x8 count map 탭입니다.\n\n**[정답 label]** label 확인 탭입니다.\n\n**[최근접 표본]** 최근접 표본 탭입니다.\n\n**[데이터 출처]** 원 provenance 확인 탭입니다.",
+        "caption": "의심 표본 조사 카드"
+      },
+      {
+        "type": "text",
+        "body_md": "### Palmer Penguins의 종 분리도 인과 증거가 아닙니다\n\nPalmer Penguins(CC0)의 bill length·depth·flipper length·body mass를 투영해 종별 무리가 보여도, 그것이 한 특성의 인과 효과나 모든 개체의 명확한 경계를 뜻하지 않습니다. 결측·성별·섬·측정 과정도 함께 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 보고서에는 실패한 배치도 남깁니다\n\n선택한 그림과 함께 설정 전체, 정량 지표, seed 분산, 제외 규칙을 기록합니다. 재현 artifact 없이 PNG만 남기지 않습니다.\n\n성공한 배치만 남기면 선택 편향을 감사할 수 없습니다. 모든 설정표·지표와 대표 실패 배치를 같은 data hash 아래 보존해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "visual-cluster-traps-v5",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[증거 묶음]** 판단 경로 전체가 담긴 폴더 트리입니다.\n\n**[선택 배치]** 선택된 배치 파일 강조입니다.\n\n**[사람 승인]** 사람 검토·서명 단계 강조입니다.",
+        "caption": "왜곡 검증 evidence bundle"
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-visual-cluster-traps-situation",
+    "nb-visual-cluster-traps-approach",
+    "nb-visual-cluster-traps-structure",
+    "nb-visual-cluster-traps-prompt",
+    "ml-13-05-pretty-trap",
+    "nb-visual-cluster-traps-bridge",
+    "ml-13-05-seed-stability",
+    "nb-visual-cluster-traps-reading",
+    "nb-visual-cluster-traps-pitfalls"
+  ]
+}

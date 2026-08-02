@@ -1,0 +1,98 @@
+<!-- Purpose: show that forcing a PDP grid value onto every row creates synthetic feature combinations outside the observed data support, so the model must extrapolate. Data source: hardcoded fixture, deterministic (20 correlated rows, 7 representative rows, fixed support band). No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>PDP grid rows outside support</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px 12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Explainability &middot; where PDP extrapolates</div>
+<h1>PDP grid rows can leave the data support</h1>
+<div class="steps" id="tabs" role="group" aria-label="grid value forced onto x1"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-hairline);border:1px solid var(--viz-muted)"></span>observed rows (x1, x2 correlated)</span>
+<span><span class="sw" style="background:var(--viz-primary)"></span>synthetic row inside support</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>synthetic row outside support</span>
+</div>
+<div class="stage"><svg viewBox="0 0 720 228" role="img" aria-label="scatter of correlated x1 x2 with support band and synthetic PDP rows on a vertical grid line">
+<defs><clipPath id="plot"><rect x="46" y="18" width="656" height="188"/></clipPath></defs><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">grid value for x1</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">outside support</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">worst gap beyond band</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+/* observed rows: x2 tracks 2 + 0.9*x1 within +-0.8 (the support band) */
+var ROWS=[[-1.8,0.55],[-1.5,0.75],[-1.2,1.1],[-1.0,0.95],[-0.9,1.35],[-0.6,1.45],[-0.5,1.75],
+ [-0.3,1.6],[-0.2,2.05],[0.0,1.9],[0.1,2.25],[0.3,2.1],[0.5,2.55],[0.6,2.4],[0.8,2.9],
+ [0.9,2.7],[1.1,3.15],[1.3,3.0],[1.5,3.5],[1.7,3.4]];
+/* 7 representative rows: PDP keeps each row's real x2 and only overwrites x1 */
+var SYN=[0.55,1.1,1.45,2.05,2.55,3.0,3.5];
+var BAND=0.8;
+var GRIDS=[0.0,1.5,-1.5];
+var NOTES=[
+ "Each synthetic row keeps its real x2 and only x1 is overwritten with the grid value 0.0. Rows whose x2 is extreme land outside the observed band: even this central grid extrapolates for 4 of 7 rows, though only slightly.",
+ "At the extreme grid x1 = 1.5 the forced combinations drift far below the band (worst gap 2.00 in x2 units). The model has never seen rows like these — the PDP point here is an average over guesses.",
+ "Same at the opposite extreme x1 = −1.5: high-x2 rows are dragged 2.05 units past the band. Trust a PDP curve only where the grid value overlaps the data support."];
+function trend(x){return 2+0.9*x}
+var X0=60,XW=157.5,Y0=206,YK=45;
+function px(x){return X0+(x+2)*XW}
+function py(v){return Y0-v*YK}
+function render(k){
+ var g=GRIDS[k],s="";
+ /* support band (clipped to plot area) */
+ var xs=[-2,2],up=xs.map(function(x){return px(x).toFixed(1)+','+py(trend(x)+BAND).toFixed(1)}),
+     lo=xs.slice().reverse().map(function(x){return px(x).toFixed(1)+','+py(trend(x)-BAND).toFixed(1)});
+ s+='<g clip-path="url(#plot)"><polygon points="'+up.concat(lo).join(' ')+'" fill="var(--viz-cream)" stroke="var(--viz-hairline)"/></g>';
+ s+='<text x="'+px(-1.55)+'" y="'+(py(trend(-1.55)+BAND)-6).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--viz-muted)">observed support</text>';
+ /* axes */
+ s+='<line x1="46" y1="'+Y0+'" x2="702" y2="'+Y0+'" stroke="var(--viz-ink)" stroke-width="1.2"/>'
+  +'<line x1="'+X0+'" y1="18" x2="'+X0+'" y2="'+Y0+'" stroke="var(--viz-ink)" stroke-width="1.2"/>'
+  +'<text x="708" y="'+(Y0+4)+'" font-size="11.5" font-weight="700" text-anchor="start" fill="var(--viz-muted)">x1</text>'
+  +'<text x="'+(X0-10)+'" y="14" font-size="11.5" font-weight="700" text-anchor="start" fill="var(--viz-muted)">x2</text>';
+ [-2,-1,0,1,2].forEach(function(x){s+='<text x="'+px(x)+'" y="'+(Y0+14)+'" font-size="10.5" font-weight="600" text-anchor="middle" fill="var(--viz-muted)">'+x+'</text>'});
+ /* observed cloud */
+ ROWS.forEach(function(r){s+='<circle cx="'+px(r[0]).toFixed(1)+'" cy="'+py(r[1]).toFixed(1)+'" r="8" fill="var(--viz-hairline)" stroke="#fff" stroke-width="2"/>'});
+ /* grid line + synthetic rows */
+ var gx=px(g).toFixed(1);
+ s+='<line x1="'+gx+'" y1="20" x2="'+gx+'" y2="'+Y0+'" stroke="var(--viz-ink)" stroke-width="1.5" stroke-dasharray="5 4"/>'
+  +'<text x="'+gx+'" y="14" font-size="11.5" font-weight="800" text-anchor="middle" fill="var(--viz-ink)">x1 forced to '+(g>0?'+':'')+g.toFixed(1)+'</text>';
+ var out=0,worst=0,tc=trend(g);
+ SYN.forEach(function(x2){
+  var inb=Math.abs(x2-tc)<=BAND+1e-9;
+  if(!inb){out++;worst=Math.max(worst,Math.abs(x2-tc)-BAND)}
+  s+='<circle cx="'+gx+'" cy="'+py(x2).toFixed(1)+'" r="9" fill="'+(inb?'var(--viz-primary)':'var(--viz-accent)')+'" stroke="#fff" stroke-width="2"/>';
+ });
+ document.getElementById('g').innerHTML=s;
+ document.getElementById('r1').textContent=(g>0?'+':'')+g.toFixed(1);
+ document.getElementById('r2').textContent=out+' of '+SYN.length;
+ document.getElementById('r3').textContent=worst.toFixed(2);
+ document.getElementById('story').textContent=NOTES[k];
+}
+var t=document.getElementById('tabs');
+["Grid x1 = 0.0","Grid x1 = +1.5","Grid x1 = −1.5"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
+ t.appendChild(b)});
+render(0);
+})();</script></body></html>

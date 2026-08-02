@@ -1,0 +1,97 @@
+{
+  "id": "contamination-alert-threshold",
+  "title": "contamination·score·alert threshold",
+  "body": {
+    "katex": true,
+    "citations": [
+      "sklearn-isolation-forest",
+      "sklearn-lof"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — detector가 만든 score를 현장 review capacity와 비용에 맞는 alert policy로 바꿀 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — contamination은 fault rate가 아니며, model offset과 운영 threshold·top-k는 별도 version으로 관리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### detector score가 생겨도 ticket은 아직 만들어지지 않습니다\n\n앞 절의 LOF와 OCSVM은 같은 probe를 -1로 보면서도 score 크기는 달랐습니다. detector가 답한 것은 정상 구조에서 벗어난 **순위와 경계**이고, 현장이 답해야 할 것은 하루 몇 건을 누가 검토할지입니다. 따라서 model offset·contamination과 운영 threshold·top-k를 분리하지 않으면 모델 설정이 곧 인력 계획이 됩니다. 먼저 score와 verdict 사이에 어떤 정책 층이 필요한지 살펴봅니다. model label과 현장 alert를 나눴다면 contamination이 실제로 무엇을 바꾸는지도 분리해 봐야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "contamination-alert-threshold-v1",
+        "caption": "offset과 운영 threshold",
+        "body_md": "같은 sklearn score와 offset에서 운영 threshold만 바꿉니다.\n\n**[엄격한 정책]** — 일부 -1 행도 workload 때문에 보류합니다.\n\n**[느슨한 정책]** — decision 0 위의 행까지 조사 큐에 들어옵니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### contamination은 잘리는 꼬리 비율 가정입니다\n\n같은 train score에서도 contamination을 바꾸면 offset과 -1 개수가 달라집니다. score 순위가 좋아졌다는 뜻도, 실제 고장률을 알아냈다는 뜻도 아닙니다. 잘리는 비율이 달라져도 score 순위 자체가 좋아진 것은 아니므로, 다음에는 정렬 방향을 contract test로 잠급니다."
+      },
+      {
+        "type": "visual",
+        "viz": "contamination-alert-threshold-v2",
+        "caption": "contamination별 score 꼬리",
+        "body_md": "score 318개와 순위는 고정하고 비율 가정만 바꿉니다.\n\n**[1% 가정]** — 가장 좁은 꼬리만 -1로 자릅니다.\n\n**[5% 가정]** — offset이 이동해 16개가 표시됩니다.\n\n**[10% 가정]** — 같은 순위에서 32개가 표시됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### score 방향은 fixture로 잠급니다\n\nAPI마다 높을수록 또는 낮을수록 이상일 수 있습니다. 최저·최고 행 ID와 queue 선두를 contract test로 남겨 chart·batch·serving의 정렬 방향을 맞춥니다. 방향이 맞아도 score 분포가 이동하면 고정 threshold와 top-k가 서로 다른 부담을 만듭니다."
+      },
+      {
+        "type": "visual",
+        "viz": "contamination-alert-threshold-v3",
+        "caption": "score 방향 뒤집기 오류",
+        "body_md": "행 ID와 raw score는 고정하고 방향 metadata만 바꿉니다.\n\n**[낮을수록 이상]** — 최저 raw의 r0가 조사 큐 선두입니다.\n\n**[높을수록 이상]** — 반대로 정렬해 가장 정상적인 r4가 선두가 되는 오류를 보여 줍니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 고정 threshold와 top-k는 다른 drift를 만듭니다\n\n고정 threshold는 절대 수준을 보존하지만 alert 수가 흔들립니다. top-k는 workload를 고정하지만 cutoff score가 움직입니다. 절대 위험 하한과 일일 검토 용량 상한을 모두 계약해야 한다면, threshold로 후보를 거른 뒤 최대 k건만 보내는 결합 정책을 설계할 수 있습니다. workload를 수치화했다면 놓침·검토·정지 비용의 소유자가 어느 정책을 승인할지 결정해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "contamination-alert-threshold-v4",
+        "caption": "threshold 정책과 top-k budget",
+        "body_md": "k와 threshold는 고정하고 score snapshot만 바꿉니다.\n\n**[기준 분포]** — threshold alert는 1건이고 top-12 cutoff는 0.48입니다.\n\n**[이동한 분포]** — threshold alert는 30건으로 늘고 top-12 cutoff는 0.68로 올라갑니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 비용표는 숫자보다 소유자가 중요합니다\n\nthreshold별 TP·FP·FN과 review·정지·놓침 비용을 계산하되, 비용 단위와 capacity의 owner를 기록합니다. 작은 회고 label에서 나온 최적값은 release 후보일 뿐 자동 답이 아닙니다. 최적 threshold 후보가 생겨도 label이 드물고 편향되어 있다면 그 비용표를 어떻게 믿을지가 다음 문제입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "contamination-alert-threshold-v5",
+        "caption": "alert 비용과 capacity frontier",
+        "body_md": "score·label·capacity는 고정하고 놓침 비용 가정만 바꿉니다.\n\n**[놓침 비용 낮음]** — review 비용을 아끼는 높은 threshold가 유리합니다.\n\n**[놓침 비용 높음]** — 더 많은 false alert를 감수하고 threshold를 낮춥니다."
+      },
+      {
+        "type": "collapse",
+        "title": "더 살펴보기 — flood·silence 진단 순서",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "alert rate 급증은 실제 fault, sensor 오류, mode mix, schema 문제, policy 변경 중 무엇이든 될 수 있습니다. 급감도 detector 실패나 missing data일 수 있습니다. 재학습 전 input quality→version→process change→성숙 label 순서로 분해합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기\n\n오른쪽 실습은 sklearn raw·offset 관계를 오차 0으로 검산한 뒤, 방향이 명시된 별도 회고 fixture에서 budget 2·4·6의 포착과 precision을 비교합니다. 표의 offset 검산과 그림의 예산 곡선을 분리해 읽으면 모델 경계와 사람 용량을 따로 versioning할 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리\n\n> **한 줄 정리** — detector score와 alert policy를 분리하고 방향·offset·capacity·비용·label 잠금을 함께 versioning합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-contamination-alert-threshold-situation",
+    "nb-contamination-alert-threshold-approach",
+    "nb-contamination-alert-threshold-structure",
+    "nb-contamination-alert-threshold-prompt",
+    "ml-14-04-score-offset",
+    "nb-contamination-alert-threshold-bridge",
+    "ml-14-04-alert-budget",
+    "nb-contamination-alert-threshold-reading",
+    "nb-contamination-alert-threshold-pitfalls"
+  ]
+}

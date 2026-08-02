@@ -1,0 +1,830 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>표본·트리 수와 순위 안정성</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="isolation-forest-v4">표본·트리 수와 순위 안정성</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="stability" aria-pressed="true" data-en="focus stability">순위 안정성</button><button type="button" data-state="cost" aria-pressed="false" data-en="focus cost">비용</button></div>
+<div class="stage"><div class="frame on" data-state="stability"><svg role="img" aria-label="tree 수에 따른 top-20 Jaccard 안정성이 plateau에 도달하는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="isolation-forest-v4-stability-figure_1">
+  <g id="isolation-forest-v4-stability-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="isolation-forest-v4-stability-axes_1">
+   <g id="isolation-forest-v4-stability-patch_2">
+    <path d="M 92.16 445.824
+L 829.44 445.824
+L 829.44 72.576
+L 92.16 72.576
+L 92.16 445.824
+z
+" style="fill: none"/>
+   </g>
+   <g id="isolation-forest-v4-stability-matplotlib.axis_1">
+    <g id="isolation-forest-v4-stability-xtick_1">
+     <g id="isolation-forest-v4-stability-line2d_1">
+      <defs>
+       <path id="isolation-forest-v4-stability-mbd0cac88a7" d="M 0 0
+L 0 3.5
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mbd0cac88a7" x="178.58756" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="178.58756" y="462.340602" transform="rotate(-0 178.58756 462.340602)">25</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-xtick_2">
+     <g id="isolation-forest-v4-stability-line2d_2">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mbd0cac88a7" x="266.778947" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="266.778947" y="462.340602" transform="rotate(-0 266.778947 462.340602)">50</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-xtick_3">
+     <g id="isolation-forest-v4-stability-line2d_3">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mbd0cac88a7" x="354.970335" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="354.970335" y="462.340602" transform="rotate(-0 354.970335 462.340602)">75</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-xtick_4">
+     <g id="isolation-forest-v4-stability-line2d_4">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mbd0cac88a7" x="443.161722" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="443.161722" y="462.340602" transform="rotate(-0 443.161722 462.340602)">100</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-xtick_5">
+     <g id="isolation-forest-v4-stability-line2d_5">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mbd0cac88a7" x="531.35311" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="531.35311" y="462.340602" transform="rotate(-0 531.35311 462.340602)">125</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-xtick_6">
+     <g id="isolation-forest-v4-stability-line2d_6">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mbd0cac88a7" x="619.544498" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="619.544498" y="462.340602" transform="rotate(-0 619.544498 462.340602)">150</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-xtick_7">
+     <g id="isolation-forest-v4-stability-line2d_7">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mbd0cac88a7" x="707.735885" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_7">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="707.735885" y="462.340602" transform="rotate(-0 707.735885 462.340602)">175</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-xtick_8">
+     <g id="isolation-forest-v4-stability-line2d_8">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mbd0cac88a7" x="795.927273" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_8">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="795.927273" y="462.340602" transform="rotate(-0 795.927273 462.340602)">200</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-text_9">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="460.8" y="481.124293" transform="rotate(-0 460.8 481.124293)">n_estimators</text>
+    </g>
+   </g>
+   <g id="isolation-forest-v4-stability-matplotlib.axis_2">
+    <g id="isolation-forest-v4-stability-ytick_1">
+     <g id="isolation-forest-v4-stability-line2d_9">
+      <defs>
+       <path id="isolation-forest-v4-stability-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mc93af8e3e3" x="92.16" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_10">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="450.582301" transform="rotate(-0 85.16 450.582301)">0.5</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_2">
+     <g id="isolation-forest-v4-stability-line2d_10">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mc93af8e3e3" x="92.16" y="371.1744" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_11">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="375.932701" transform="rotate(-0 85.16 375.932701)">0.6</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_3">
+     <g id="isolation-forest-v4-stability-line2d_11">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mc93af8e3e3" x="92.16" y="296.5248" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_12">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="301.283101" transform="rotate(-0 85.16 301.283101)">0.7</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_4">
+     <g id="isolation-forest-v4-stability-line2d_12">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mc93af8e3e3" x="92.16" y="221.8752" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_13">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="226.633501" transform="rotate(-0 85.16 226.633501)">0.8</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_5">
+     <g id="isolation-forest-v4-stability-line2d_13">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mc93af8e3e3" x="92.16" y="147.2256" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_14">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="151.983901" transform="rotate(-0 85.16 151.983901)">0.9</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_6">
+     <g id="isolation-forest-v4-stability-line2d_14">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-mc93af8e3e3" x="92.16" y="72.576" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_15">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="77.334301" transform="rotate(-0 85.16 77.334301)">1.0</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-text_16">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="63.716445" y="259.2" transform="rotate(-90 63.716445 259.2)">상위 20건 Jaccard</text>
+    </g>
+   </g>
+   <g id="isolation-forest-v4-stability-line2d_15">
+    <path d="M 125.672727 356.24448
+L 178.58756 236.80512
+L 266.778947 162.15552
+L 443.161722 124.83072
+L 795.927273 117.36576
+" clip-path="url(#isolation-forest-v4-stability-p90c98a4b50)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: square"/>
+    <defs>
+     <path id="isolation-forest-v4-stability-m9b44570f41" d="M 0 4
+C 1.060812 4 2.078319 3.578535 2.828427 2.828427
+C 3.578535 2.078319 4 1.060812 4 0
+C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427
+C 2.078319 -3.578535 1.060812 -4 0 -4
+C -1.060812 -4 -2.078319 -3.578535 -2.828427 -2.828427
+C -3.578535 -2.078319 -4 -1.060812 -4 0
+C -4 1.060812 -3.578535 2.078319 -2.828427 2.828427
+C -2.078319 3.578535 -1.060812 4 0 4
+z
+" style="stroke: var(--viz-primary)"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v4-stability-p90c98a4b50)">
+     <use xlink:href="#isolation-forest-v4-stability-m9b44570f41" x="125.672727" y="356.24448" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v4-stability-m9b44570f41" x="178.58756" y="236.80512" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v4-stability-m9b44570f41" x="266.778947" y="162.15552" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v4-stability-m9b44570f41" x="443.161722" y="124.83072" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#isolation-forest-v4-stability-m9b44570f41" x="795.927273" y="117.36576" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v4-stability-line2d_16">
+    <path d="M 443.161722 445.824
+L 443.161722 72.576
+" clip-path="url(#isolation-forest-v4-stability-p90c98a4b50)" style="fill: none; stroke-dasharray: 1.6,2.64; stroke-dashoffset: 0; stroke: var(--viz-ink); stroke-width: 1.6"/>
+   </g>
+   <g id="isolation-forest-v4-stability-patch_3">
+    <path d="M 92.16 445.824
+L 92.16 72.576
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v4-stability-patch_4">
+    <path d="M 829.44 445.824
+L 829.44 72.576
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v4-stability-patch_5">
+    <path d="M 92.16 445.824
+L 829.44 445.824
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v4-stability-text_17">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="450.217033" y="408.4992" transform="rotate(-0 450.217033 408.4992)">포화 구간</text>
+   </g>
+   <g id="isolation-forest-v4-stability-text_18">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="66.576" transform="rotate(-0 460.8 66.576)">순위 안정성은 포화되지만 비용은 계속 늘어납니다 — top-20 Jaccard</text>
+   </g>
+  </g>
+  <g id="isolation-forest-v4-stability-axes_2">
+   <g id="isolation-forest-v4-stability-matplotlib.axis_3">
+    <g id="isolation-forest-v4-stability-ytick_7">
+     <g id="isolation-forest-v4-stability-line2d_17">
+      <defs>
+       <path id="isolation-forest-v4-stability-me819f319d5" d="M 0 0
+L 3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-me819f319d5" x="829.44" y="399.093589" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_19">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="403.851889" transform="rotate(-0 836.44 403.851889)">2.5</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_8">
+     <g id="isolation-forest-v4-stability-line2d_18">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-me819f319d5" x="829.44" y="349.485933" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_20">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="354.244234" transform="rotate(-0 836.44 354.244234)">5.0</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_9">
+     <g id="isolation-forest-v4-stability-line2d_19">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-me819f319d5" x="829.44" y="299.878278" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_21">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="304.636578" transform="rotate(-0 836.44 304.636578)">7.5</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_10">
+     <g id="isolation-forest-v4-stability-line2d_20">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-me819f319d5" x="829.44" y="250.270622" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_22">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="255.028923" transform="rotate(-0 836.44 255.028923)">10.0</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_11">
+     <g id="isolation-forest-v4-stability-line2d_21">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-me819f319d5" x="829.44" y="200.662967" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_23">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="205.421267" transform="rotate(-0 836.44 205.421267)">12.5</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_12">
+     <g id="isolation-forest-v4-stability-line2d_22">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-me819f319d5" x="829.44" y="151.055311" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_24">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="155.813612" transform="rotate(-0 836.44 155.813612)">15.0</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-ytick_13">
+     <g id="isolation-forest-v4-stability-line2d_23">
+      <g>
+       <use xlink:href="#isolation-forest-v4-stability-me819f319d5" x="829.44" y="101.447656" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-stability-text_25">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="106.205956" transform="rotate(-0 836.44 106.205956)">17.5</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-stability-text_26">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="871.43502" y="259.2" transform="rotate(-90 871.43502 259.2)">지연 시간 (frozen units)</text>
+    </g>
+   </g>
+   <g id="isolation-forest-v4-stability-line2d_24">
+    <path d="M 125.672727 428.858182
+L 178.58756 401.077895
+L 266.778947 355.438852
+L 443.161722 266.145072
+L 795.927273 89.541818
+" clip-path="url(#isolation-forest-v4-stability-p7c2ecfa5fc)" style="fill: none; stroke-dasharray: 5.92,2.56; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+    <defs>
+     <path id="isolation-forest-v4-stability-m5883119798" d="M -4 4
+L 4 4
+L 4 -4
+L -4 -4
+z
+" style="stroke: var(--viz-faint); stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v4-stability-p7c2ecfa5fc)">
+     <use xlink:href="#isolation-forest-v4-stability-m5883119798" x="125.672727" y="428.858182" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-linejoin: miter"/>
+     <use xlink:href="#isolation-forest-v4-stability-m5883119798" x="178.58756" y="401.077895" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-linejoin: miter"/>
+     <use xlink:href="#isolation-forest-v4-stability-m5883119798" x="266.778947" y="355.438852" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-linejoin: miter"/>
+     <use xlink:href="#isolation-forest-v4-stability-m5883119798" x="443.161722" y="266.145072" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-linejoin: miter"/>
+     <use xlink:href="#isolation-forest-v4-stability-m5883119798" x="795.927273" y="89.541818" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v4-stability-patch_6">
+    <path d="M 92.16 445.824
+L 92.16 72.576
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v4-stability-patch_7">
+    <path d="M 829.44 445.824
+L 829.44 72.576
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v4-stability-patch_8">
+    <path d="M 92.16 445.824
+L 829.44 445.824
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="isolation-forest-v4-stability-p90c98a4b50">
+   <rect x="92.16" y="72.576" width="737.28" height="373.248"/>
+  </clipPath>
+  <clipPath id="isolation-forest-v4-stability-p7c2ecfa5fc">
+   <rect x="92.16" y="72.576" width="737.28" height="373.248"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="cost"><svg role="img" aria-label="같은 축에서 latency 비용이 계속 증가하는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="isolation-forest-v4-cost-figure_1">
+  <g id="isolation-forest-v4-cost-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="isolation-forest-v4-cost-axes_1">
+   <g id="isolation-forest-v4-cost-patch_2">
+    <path d="M 92.16 445.824
+L 829.44 445.824
+L 829.44 72.576
+L 92.16 72.576
+L 92.16 445.824
+z
+" style="fill: none"/>
+   </g>
+   <g id="isolation-forest-v4-cost-matplotlib.axis_1">
+    <g id="isolation-forest-v4-cost-xtick_1">
+     <g id="isolation-forest-v4-cost-line2d_1">
+      <defs>
+       <path id="isolation-forest-v4-cost-mbd0cac88a7" d="M 0 0
+L 0 3.5
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mbd0cac88a7" x="178.58756" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="178.58756" y="462.340602" transform="rotate(-0 178.58756 462.340602)">25</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-xtick_2">
+     <g id="isolation-forest-v4-cost-line2d_2">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mbd0cac88a7" x="266.778947" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="266.778947" y="462.340602" transform="rotate(-0 266.778947 462.340602)">50</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-xtick_3">
+     <g id="isolation-forest-v4-cost-line2d_3">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mbd0cac88a7" x="354.970335" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="354.970335" y="462.340602" transform="rotate(-0 354.970335 462.340602)">75</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-xtick_4">
+     <g id="isolation-forest-v4-cost-line2d_4">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mbd0cac88a7" x="443.161722" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="443.161722" y="462.340602" transform="rotate(-0 443.161722 462.340602)">100</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-xtick_5">
+     <g id="isolation-forest-v4-cost-line2d_5">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mbd0cac88a7" x="531.35311" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="531.35311" y="462.340602" transform="rotate(-0 531.35311 462.340602)">125</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-xtick_6">
+     <g id="isolation-forest-v4-cost-line2d_6">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mbd0cac88a7" x="619.544498" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="619.544498" y="462.340602" transform="rotate(-0 619.544498 462.340602)">150</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-xtick_7">
+     <g id="isolation-forest-v4-cost-line2d_7">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mbd0cac88a7" x="707.735885" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_7">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="707.735885" y="462.340602" transform="rotate(-0 707.735885 462.340602)">175</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-xtick_8">
+     <g id="isolation-forest-v4-cost-line2d_8">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mbd0cac88a7" x="795.927273" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_8">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="795.927273" y="462.340602" transform="rotate(-0 795.927273 462.340602)">200</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-text_9">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="460.8" y="481.124293" transform="rotate(-0 460.8 481.124293)">n_estimators</text>
+    </g>
+   </g>
+   <g id="isolation-forest-v4-cost-matplotlib.axis_2">
+    <g id="isolation-forest-v4-cost-ytick_1">
+     <g id="isolation-forest-v4-cost-line2d_9">
+      <defs>
+       <path id="isolation-forest-v4-cost-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mc93af8e3e3" x="92.16" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_10">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="450.582301" transform="rotate(-0 85.16 450.582301)">0.5</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_2">
+     <g id="isolation-forest-v4-cost-line2d_10">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mc93af8e3e3" x="92.16" y="371.1744" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_11">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="375.932701" transform="rotate(-0 85.16 375.932701)">0.6</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_3">
+     <g id="isolation-forest-v4-cost-line2d_11">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mc93af8e3e3" x="92.16" y="296.5248" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_12">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="301.283101" transform="rotate(-0 85.16 301.283101)">0.7</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_4">
+     <g id="isolation-forest-v4-cost-line2d_12">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mc93af8e3e3" x="92.16" y="221.8752" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_13">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="226.633501" transform="rotate(-0 85.16 226.633501)">0.8</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_5">
+     <g id="isolation-forest-v4-cost-line2d_13">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mc93af8e3e3" x="92.16" y="147.2256" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_14">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="151.983901" transform="rotate(-0 85.16 151.983901)">0.9</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_6">
+     <g id="isolation-forest-v4-cost-line2d_14">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-mc93af8e3e3" x="92.16" y="72.576" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_15">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="77.334301" transform="rotate(-0 85.16 77.334301)">1.0</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-text_16">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="63.716445" y="259.2" transform="rotate(-90 63.716445 259.2)">상위 20건 Jaccard</text>
+    </g>
+   </g>
+   <g id="isolation-forest-v4-cost-line2d_15">
+    <path d="M 125.672727 356.24448
+L 178.58756 236.80512
+L 266.778947 162.15552
+L 443.161722 124.83072
+L 795.927273 117.36576
+" clip-path="url(#isolation-forest-v4-cost-p90c98a4b50)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+    <defs>
+     <path id="isolation-forest-v4-cost-m47a944a9e8" d="M 0 4
+C 1.060812 4 2.078319 3.578535 2.828427 2.828427
+C 3.578535 2.078319 4 1.060812 4 0
+C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427
+C 2.078319 -3.578535 1.060812 -4 0 -4
+C -1.060812 -4 -2.078319 -3.578535 -2.828427 -2.828427
+C -3.578535 -2.078319 -4 -1.060812 -4 0
+C -4 1.060812 -3.578535 2.078319 -2.828427 2.828427
+C -2.078319 3.578535 -1.060812 4 0 4
+z
+" style="stroke: var(--viz-faint)"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v4-cost-p90c98a4b50)">
+     <use xlink:href="#isolation-forest-v4-cost-m47a944a9e8" x="125.672727" y="356.24448" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+     <use xlink:href="#isolation-forest-v4-cost-m47a944a9e8" x="178.58756" y="236.80512" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+     <use xlink:href="#isolation-forest-v4-cost-m47a944a9e8" x="266.778947" y="162.15552" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+     <use xlink:href="#isolation-forest-v4-cost-m47a944a9e8" x="443.161722" y="124.83072" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+     <use xlink:href="#isolation-forest-v4-cost-m47a944a9e8" x="795.927273" y="117.36576" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v4-cost-line2d_16">
+    <path d="M 443.161722 445.824
+L 443.161722 72.576
+" clip-path="url(#isolation-forest-v4-cost-p90c98a4b50)" style="fill: none; stroke-dasharray: 1.6,2.64; stroke-dashoffset: 0; stroke: var(--viz-ink); stroke-width: 1.6"/>
+   </g>
+   <g id="isolation-forest-v4-cost-patch_3">
+    <path d="M 92.16 445.824
+L 92.16 72.576
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v4-cost-patch_4">
+    <path d="M 829.44 445.824
+L 829.44 72.576
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v4-cost-patch_5">
+    <path d="M 92.16 445.824
+L 829.44 445.824
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v4-cost-text_17">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="450.217033" y="408.4992" transform="rotate(-0 450.217033 408.4992)">포화 구간</text>
+   </g>
+   <g id="isolation-forest-v4-cost-text_18">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="66.576" transform="rotate(-0 460.8 66.576)">순위 안정성은 포화되지만 비용은 계속 늘어납니다 — 지연 시간</text>
+   </g>
+  </g>
+  <g id="isolation-forest-v4-cost-axes_2">
+   <g id="isolation-forest-v4-cost-matplotlib.axis_3">
+    <g id="isolation-forest-v4-cost-ytick_7">
+     <g id="isolation-forest-v4-cost-line2d_17">
+      <defs>
+       <path id="isolation-forest-v4-cost-me819f319d5" d="M 0 0
+L 3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-me819f319d5" x="829.44" y="399.093589" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_19">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="403.851889" transform="rotate(-0 836.44 403.851889)">2.5</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_8">
+     <g id="isolation-forest-v4-cost-line2d_18">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-me819f319d5" x="829.44" y="349.485933" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_20">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="354.244234" transform="rotate(-0 836.44 354.244234)">5.0</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_9">
+     <g id="isolation-forest-v4-cost-line2d_19">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-me819f319d5" x="829.44" y="299.878278" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_21">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="304.636578" transform="rotate(-0 836.44 304.636578)">7.5</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_10">
+     <g id="isolation-forest-v4-cost-line2d_20">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-me819f319d5" x="829.44" y="250.270622" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_22">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="255.028923" transform="rotate(-0 836.44 255.028923)">10.0</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_11">
+     <g id="isolation-forest-v4-cost-line2d_21">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-me819f319d5" x="829.44" y="200.662967" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_23">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="205.421267" transform="rotate(-0 836.44 205.421267)">12.5</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_12">
+     <g id="isolation-forest-v4-cost-line2d_22">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-me819f319d5" x="829.44" y="151.055311" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_24">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="155.813612" transform="rotate(-0 836.44 155.813612)">15.0</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-ytick_13">
+     <g id="isolation-forest-v4-cost-line2d_23">
+      <g>
+       <use xlink:href="#isolation-forest-v4-cost-me819f319d5" x="829.44" y="101.447656" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="isolation-forest-v4-cost-text_25">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start" x="836.44" y="106.205956" transform="rotate(-0 836.44 106.205956)">17.5</text>
+     </g>
+    </g>
+    <g id="isolation-forest-v4-cost-text_26">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="871.43502" y="259.2" transform="rotate(-90 871.43502 259.2)">지연 시간 (frozen units)</text>
+    </g>
+   </g>
+   <g id="isolation-forest-v4-cost-line2d_24">
+    <path d="M 125.672727 428.858182
+L 178.58756 401.077895
+L 266.778947 355.438852
+L 443.161722 266.145072
+L 795.927273 89.541818
+" clip-path="url(#isolation-forest-v4-cost-p7c2ecfa5fc)" style="fill: none; stroke-dasharray: 10.36,4.48; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2.8"/>
+    <defs>
+     <path id="isolation-forest-v4-cost-m70a0104060" d="M -4 4
+L 4 4
+L 4 -4
+L -4 -4
+z
+" style="stroke: var(--viz-orange); stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v4-cost-p7c2ecfa5fc)">
+     <use xlink:href="#isolation-forest-v4-cost-m70a0104060" x="125.672727" y="428.858182" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-linejoin: miter"/>
+     <use xlink:href="#isolation-forest-v4-cost-m70a0104060" x="178.58756" y="401.077895" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-linejoin: miter"/>
+     <use xlink:href="#isolation-forest-v4-cost-m70a0104060" x="266.778947" y="355.438852" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-linejoin: miter"/>
+     <use xlink:href="#isolation-forest-v4-cost-m70a0104060" x="443.161722" y="266.145072" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-linejoin: miter"/>
+     <use xlink:href="#isolation-forest-v4-cost-m70a0104060" x="795.927273" y="89.541818" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v4-cost-patch_6">
+    <path d="M 92.16 445.824
+L 92.16 72.576
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v4-cost-patch_7">
+    <path d="M 829.44 445.824
+L 829.44 72.576
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v4-cost-patch_8">
+    <path d="M 92.16 445.824
+L 829.44 445.824
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="isolation-forest-v4-cost-p90c98a4b50">
+   <rect x="92.16" y="72.576" width="737.28" height="373.248"/>
+  </clipPath>
+  <clipPath id="isolation-forest-v4-cost-p7c2ecfa5fc">
+   <rect x="92.16" y="72.576" width="737.28" height="373.248"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="stability"><strong>관찰</strong> — tree 수에 따른 top-20 Jaccard 안정성이 plateau에 도달하는 상태</p><p class="story" data-state="cost"><strong>관찰</strong> — 같은 축에서 latency 비용이 계속 증가하는 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. Jaccard와 지연 시간은 trade-off를 설명하는 고정 illustrative 배열이며 benchmark 결과가 아닙니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"trees": [10, 25, 50, 100, 200], "jaccard": [0.62, 0.78, 0.88, 0.93, 0.94], "latency": [1.0, 2.4, 4.7, 9.2, 18.1]}, "claims": [{"id": "late_jaccard_gain", "shown_as": "late_jaccard_gain", "js": "jaccard[4]-jaccard[3]", "ref": "jaccard[-1]-jaccard[-2]", "value": 0.01, "tol": 1e-12}, {"id": "late_latency_gain", "shown_as": "late_latency_gain", "js": "latency[4]-latency[3]", "ref": "latency[-1]-latency[-2]", "value": 8.9, "tol": 1e-12}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>
