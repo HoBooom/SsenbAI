@@ -20,6 +20,7 @@ const NAV_ITEMS = [
   { label: "커리큘럼", href: "/curriculum", match: (p: string) => p.startsWith("/curriculum") },
   { label: "학습하기", href: MODEL_LESSON, match: (p: string) => p.startsWith("/lessons") },
   { label: "Tech 뉴스", href: "/news", match: (p: string) => p.startsWith("/news") },
+  { label: "Paper 경향", href: "/papers", match: (p: string) => p.startsWith("/papers") },
   { label: "가격", href: "/pricing", match: (p: string) => p.startsWith("/pricing") },
 ];
 

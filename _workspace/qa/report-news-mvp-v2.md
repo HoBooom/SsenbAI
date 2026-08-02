@@ -1,5 +1,7 @@
 # F-NEWS-001 Tech News MVP v2 통합 QA
 
+> **design-v2 통합 후속(2026-08-03):** 공개·DB 계약을 TL;DR 정확히 3개에서 3~5개로 확장했습니다. 최신 주차 10건은 4개, 과거 40건은 3개이며 canonical `evidence_urls`도 각 TL;DR과 같은 개수로 검증합니다. 최신 UI/UX 증거는 `_workspace/qa/report-news-paper-trends-ui.md`를 정본으로 봅니다.
+
 > **Live 적용 후속(2026-08-02):** 실제 DB가 `0016`이어서 전환 마이그레이션을 `0017`로 포팅해 적용했습니다. 뉴스 전용 시드 2회가 각각 50건·deep-diff 0으로 통과했고, API PID 72593 재시작 후 `GET /news`가 `news.v2` exact 9키로 응답합니다. 브라우저 `/news`도 5주·50카드·150 TLDR·50개 안전한 원문 링크로 확인돼 아래 stale 서버 주의사항은 해소됐습니다.
 
 - 검증일: 2026-08-02

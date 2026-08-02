@@ -7,8 +7,8 @@
     "not_started": 22,
     "in_progress": 1,
     "blocked": 0,
-    "passing": 11,
-    "total": 34
+    "passing": 12,
+    "total": 35
   },
   "tasks": [
     {
@@ -168,7 +168,7 @@
       "title": "커리큘럼 저작(CMS)·콘텐츠 스키마 연동",
       "priority": 11,
       "phase": "P1",
-      "feature_status": "in_progress",
+      "feature_status": "not_started",
       "depends_on": [
         "F-DATA-001",
         "F-BLOCK-001"
@@ -497,6 +497,36 @@
       }
     },
     {
+      "feature_id": "F-PAPER-001",
+      "title": "Paper 경향(주간 5편·월간/연간 모아보기)",
+      "priority": 21,
+      "phase": "P2",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002"
+      ],
+      "tags": [
+        "qa"
+      ],
+      "layer": {
+        "status": "passing",
+        "scope": "GET /papers?period=week|month|year&year&month&week&ranking_version&page&page_size. published 현재 버전만 조회, 기간별 안정 정렬·pagination. 실제 edge purge provider 연결 전 API·Next fetch는 no-store이며 발행 무효화 hook은 유지.",
+        "verification": [
+          "[x] 1. 2026-W01은 2026-01-01..01-04의 5편 반환",
+          "[x] 2. week=weekly_rank ASC, month/year=별도 period_rank ASC",
+          "[x] 3. 잘못된 기간/페이지 조합 422 및 미발행 콘텐츠 비노출",
+          "[x] 4. mock/API 응답이 paper-trends.v2와 deep-equal"
+        ],
+        "evidence": [
+          "design-v2 통합 완료: news 0017 + Paper 0018→0019→0020 단일 head, active Paper 순위 8개(월 7+연 1)와 과거 v1/v2 JSON 보관",
+          "Paper 단위+PostgreSQL API 26 PASS: title_ko/4단 TLDR DB↔wire, published 불변성, version/pagination/cache 계약 통과",
+          "backend 전체 회귀 307 PASS; design-v2 기존 삭제 레슨을 기대하는 stale tests/test_lessons_api.py 3건만 실패(Paper 변경 무관). 전체 alembic check의 기존 news_items drift도 Paper 범위 밖",
+          "[출처/출판 v2 — 2026-08-02] 통합 Alembic 0020 + ORM normalized 4 tables, v2 Pydantic/importer/API no-store 구현. unit/content 37 PASS + 격리 PostgreSQL 뉴스·Paper DB↔API 67 PASS + fixture --check PASS."
+        ]
+      }
+    },
+    {
       "feature_id": "F-RAG-001",
       "title": "논문 분석·인용(RAG/pgvector)",
       "priority": 21,
@@ -533,7 +563,7 @@
         "scope": "공개 GET /news → {schema_version:'news.v2',items}. 전체 발행분 week_start DESC/rank ASC. NewsItem 공개 키 9개 고정, 빈 상태 200+items:[].",
         "verification": [
           "[x] 1. 완료된 5주·50건을 week_start DESC/rank ASC로 손실 없이 조회 ✅ 2026-08-02",
-          "[x] 2. 공개 item 키 exact-match 및 tldr 정확히 3 ✅ 2026-08-02",
+          "[x] 2. 공개 item 키 exact-match 및 tldr 3..5 ✅ 2026-08-03",
           "[x] 3. 빈 저장소가 news.v2 빈 문서 반환 ✅ 2026-08-02"
         ],
         "evidence": [

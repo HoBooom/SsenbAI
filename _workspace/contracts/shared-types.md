@@ -14,19 +14,20 @@
 | `Notebook/NotebookCell/CodeCell/MarkdownCell` | backend | notebooks+cells+cell_variants에서 재조립(cells.position 순) |
 | `CellVariant{full_solution,slots,block_split,distractors?,static_output,outputs?,reveal_on_complete,hints?}` | backend·engine 공용 | slots.answer 포함(MVP 계약 — 리댁션은 후속). `outputs?`는 additive typed output(2026-07-29, `contracts/notebook-cell-outputs.md` 정본) |
 | `AppliedDoc` | backend | lessons.applied JSONB 그대로 |
-| `NewsDocV2/NewsItemV2` | backend | GET /news · news_items 직렬화(공개 키 9개 고정) |
+| `NewsDocV2/NewsItemV2/NewsTldr` | backend | `news.v2` 주간 뉴스 직렬화(TL;DR 3~5개) |
+| `PaperTrendResponse/PaperTrendItem/PaperPrimaryPublication/PaperAlternateLink` | backend `domains/papers/schemas.py` | GET /papers v2 — 수집 provenance와 표시 출판물을 분리한 발행 snapshot |
 | `VerifyRequest{notebook_id,cell_id,framework,difficulty,placements[]}` | backend validate 요청 | notebook_id = lesson_id |
 | `BlockVerifyResponse{cell_id,difficulty,framework,correct,slot_results[],outputs[],reveal_on_complete,meta}` | engine 응답 = backend 패스스루 | `meta={deterministic:true, llm_cost_usd:0}` 고정 |
 | `SlotResult{slot_id,placed,correct}` | engine | whole-cell 모드 slot_id는 `cell#i` |
 | `CellOutputItem` = `StreamOutput\|TableOutput\|ImageOutput\|ErrorOutput` | engine | correct일 때만 비어있지 않음. 구 `VerifyOutput{type,text}`는 `StreamOutput`/`ErrorOutput`으로 흡수(구조 동형). `chart` 폐기·`image` 신설 — `contracts/notebook-cell-outputs.md` §8 정본 |
 
-## Tech News MVP v2
+## Tech 뉴스 공개 타입 (`news.v2`, F-NEWS-001)
 
 ```ts
-interface NewsDocV2 {
-  schema_version: "news.v2";
-  items: NewsItemV2[];
-}
+type NewsTldr =
+  | [string, string, string]
+  | [string, string, string, string]
+  | [string, string, string, string, string];
 
 interface NewsItemV2 {
   id: string;
@@ -34,14 +35,20 @@ interface NewsItemV2 {
   rank: number;
   tags: string[];
   title: string;
-  tldr: [string, string, string];
+  tldr: NewsTldr;
   source_name: string;
   original_url: string;
   source_published_at: string;
 }
+interface NewsDocV2 {
+  schema_version: "news.v2";
+  items: NewsItemV2[];
+}
 ```
 
-공개 항목은 위 9키만 가지며 `evidence_urls`는 canonical 전용이다. `GET /news`는 전체 발행분을 `week_start DESC, rank ASC`로 반환한다.
+- `tldr`는 비어 있지 않은 자체 작성 핵심 포인트 3~5개다. 정확히 3개로 고정하지 않는다.
+- 주차당 항목은 10개이고 rank는 1~10을 중복 없이 사용한다. 응답 정렬은 `week_start DESC, rank ASC`다.
+- URL은 HTTPS 공식 원문 landing이며 본문·사진·도표는 공개 wire나 프론트 fixture에 저장하지 않는다.
 
 ## 판정 시맨틱 (engine이 포팅해야 할 정본: `frontend/src/lib/verify.ts` + `cell.ts`)
 
@@ -313,3 +320,139 @@ MVP는 mock/api 모드 모두 Next `public/`에서 서빙한다(`scripts/sync-vi
 
 `_LOCKED_VARIANT_FIELDS`에 **`outputs` 추가 필수**. 빠뜨리면 인라인 편집기가 이미지 경로·표
 데이터를 무가드로 덮어쓸 수 있다.
+## Paper 경향 (`paper-trends.v2`, F-PAPER-001)
+
+정본 케이스는 snake_case다. 프론트 `src/lib/types.ts`와 백엔드 Pydantic을 아래와 1:1로 둔다.
+
+```ts
+type PaperPeriod = "week" | "month" | "year";
+type PaperSourceProvider = "arxiv" | "openalex" | "crossref" | "publisher" | "manual" | "other";
+type PaperPublicationType = "journal" | "conference" | "preprint" | "other";
+type PaperReviewStatus = "peer_reviewed" | "preprint" | "unknown";
+type PaperAccessStatus = "free" | "open_access" | "subscription" | "unknown";
+type PaperLinkKind = "arxiv" | "publisher" | "repository" | "openalex" | "crossref" | "other";
+
+interface PaperIdentifiers {
+  doi: string | null;               // lowercase, doi:/https://doi.org prefix 제거
+  openalex_id: string | null;       // W123...
+  arxiv_id: string | null;          // arXiv: prefix와 vN suffix 제거
+}
+
+// DOI/OpenAlex/arXiv가 모두 null일 수 있다. 이 경우 primary_publication.landing_url은
+// CVF/PMLR/ACL Anthology 같은 공식 publisher proceedings landing이어야 하며,
+// metadata_source는 publisher/manual 계열로 둔다.
+
+interface PaperPrimaryPublication {
+  publication_type: PaperPublicationType;
+  review_status: PaperReviewStatus;
+  venue: string | null;
+  publisher: string | null;
+  publication_date: string | null;  // YYYY-MM-DD; 최초 공개일과 별개
+  doi: string | null;               // 값이 있으면 identifiers.doi와 동일
+  landing_url: string;              // 공식 landing > 검증 DOI resolver > arXiv
+  landing_url_kind: "official" | "doi_resolver" | "arxiv";
+  access_status: PaperAccessStatus;
+  license_code: string | null;
+  license_url: string | null;
+  license_checked_at: string | null;
+  metadata_source: PaperSourceProvider;
+  metadata_checked_at: string;
+  review_evidence_url: string | null;
+}
+
+interface PaperAlternateLink {
+  kind: PaperLinkKind;
+  label: string;
+  url: string;
+  access_status: PaperAccessStatus;
+  license_code: string | null;
+  license_url: string | null;
+  license_checked_at: string | null;
+}
+
+/** DB/수집 worker 내부 provenance. 공개 PaperTrendItem에 직렬화하지 않는다. */
+interface PaperIngestionRecord {
+  provider: PaperSourceProvider;
+  external_id: string;
+  source_url: string;
+  candidate_state: "discovered" | "matched" | "merged" | "rejected" | "identity_conflict";
+  paper_id: string | null;
+  fetched_at: string;
+}
+
+interface PaperRankingBasis {
+  citation_count: number;           // 해당 순위 버전 생성 시점 snapshot
+  metrics_source: "openalex" | "crossref" | "arxiv" | "manual";
+  citation_checked_at: string;
+  venue_tier: string;               // 예: A*, A, unranked
+  venue_score: number;              // 0..100
+  influence_score: number;          // 0..100
+  editorial_score: number;          // 0..100
+  total_score: number;              // 0..100; policy_version 공식 결과
+  policy_version: string;
+  rationale: string;
+}
+
+interface PaperTrendItem {
+  id: string;                       // 불변 papers.paper_key; source/display 의미 없음
+  title: string;                    // 원문 제목
+  title_ko: string;                 // 자체 작성 한글 제목
+  authors: string[];
+  paper_published_at: string;       // YYYY-MM-DD, 최초 공개일/주간 귀속 기준
+  identifiers: PaperIdentifiers;
+  primary_publication: PaperPrimaryPublication;
+  alternate_links: PaperAlternateLink[];
+  issue_key: string;                // YYYY-Www
+  weekly_rank: 1 | 2 | 3 | 4 | 5;
+  weekly_rationale: string;
+  period_rank: number | null;       // month/year만 값 존재
+  ranking_basis: PaperRankingBasis | null;
+  tldr: [string, string, string, string]; // 문제·접근·결과·의미 순서의 자체 한국어 요약
+  related_lesson: string | null;
+}
+
+interface PaperTrendResponse {
+  schema_version: "paper-trends.v2";
+  content_status: "draft" | "in_review" | "approved" | "published";
+  period: PaperPeriod;
+  period_key: string;               // 2026-W01 | 2026-01 | 2026
+  range: { start: string; end: string };
+  ranking_version: number | null;   // week=null
+  ranking_as_of: string | null;     // week=null, YYYY-MM-DD
+  items: PaperTrendItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  updated_at: string;
+}
+```
+
+### 불변식
+
+- `period=week`: `items.length===5`, `page===1`, `page_size===5`, `weekly_rank`가 정확히 1..5,
+  `period_rank/ranking_basis/ranking_version/ranking_as_of`는 null이다.
+- 공개 Core API의 `content_status`는 항상 `published`다. 로컬 mock이 비발행 문서를 미리 볼 때는
+  원본 상태를 보존하고 UI가 검수 전 미리보기임을 명시한다.
+- `period=month|year`: 모든 item의 `paper_published_at`이 `range` 안에 있고 `period_rank`는 양의 정수,
+  `ranking_basis`는 null이 아니다. 정렬은 `period_rank ASC`다.
+- `title_ko`와 `tldr`는 자체 작성 한국어이며 빈 문자열을 허용하지 않는다. `tldr.length===4`이고
+  위치 의미는 `[문제·배경, 핵심 접근, 실험·결과, 의미·활용]`으로 고정한다. 원문 abstract는 공개 wire에 포함하지 않는다.
+- `identifiers`의 DOI/OpenAlex/arXiv 중 하나 이상은 non-null이다. exact hard-ID만 자동 병합하고 fuzzy
+  title/author/year match는 review 후보만 만든다. 충돌은 `identity_conflict`로 격리한다.
+- `primary_publication`은 정확히 하나이며 수집 `PaperIngestionRecord`와 별개다. `peer_reviewed`이면
+  `publication_type`이 journal/conference이고 `review_evidence_url`이 필수다. `preprint`이면
+  `publication_type/review_status`가 모두 preprint이고 `landing_url_kind=arxiv`다.
+- DOI가 있으면 `primary_publication.doi === identifiers.doi`다. `landing_url`과 모든 alternate URL은 HTTPS
+  landing이며 PDF 직접 링크를 금지한다. OpenAlex/Crossref metadata URL은 대표 landing이 될 수 없다.
+- peer-reviewed 대표 출판물에 `identifiers.arxiv_id`가 있으면 `alternate_links`에 같은 arXiv landing을
+  `kind=arxiv, access_status=free`로 반드시 제공한다. 대표 URL과 alternate URL은 중복할 수 없다.
+- `access_status=free`는 무료 접근 신호일 뿐 재배포 권리가 아니다. 라이선스 미확인 시 세 license 필드는
+  모두 null이고, code/url이 있으면 `license_checked_at`이 필수다.
+- UI badge는 publication type(`Journal|Conference|Preprint|Other`)과 review status
+  (`Peer-reviewed|Preprint|Review status unverified`)를 함께 사용하되 preprint 중복 라벨은 하나로 합친다.
+- 월간·연간 `ranking_basis`는 순위 생성 시점의 immutable snapshot이다. 이후 citation 수집이 바뀌어도
+  과거 응답 버전을 소급 변경하지 않는다.
+- `weekly_rank`, `period_rank`, `ranking_basis`는 편집·버전 재현용 내부 호환 필드다. 학습자 UI는
+  숫자 순번·순위·점수 배지를 노출하지 않고 선정 목록과 선정 맥락만 제공한다.
+- 리스트 envelope를 벗어난 순수 배열 응답은 금지한다. `total/page/page_size`는 DB 조회 결과와 일치해야 한다.
+- 공개 응답의 `updated_at`은 source 문서 `review.published_at`의 발행 시각이며 DB import 실행 시각이 아니다.

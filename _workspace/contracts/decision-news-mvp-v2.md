@@ -7,7 +7,7 @@
 ## 결정
 
 1. F-NEWS-001은 운영자가 주 1회 준비한 뉴스의 **저장(data) → 공개 조회(backend) → 표시(frontend)**만 구현한다. 실행 엔진·스케줄러·LLM 호출·cloud 잡은 범위 밖이다.
-2. 공개 문서는 `news.v2`이며 항목은 `id`, `week_start`, `rank`, `tags`, `title`, `tldr`(정확히 3개), `source_name`, `original_url`, `source_published_at` 9개 키만 가진다.
+2. 공개 문서는 `news.v2`이며 항목은 `id`, `week_start`, `rank`, `tags`, `title`, `tldr`(3~5개), `source_name`, `original_url`, `source_published_at` 9개 키만 가진다.
 3. 구형 `category`, `level`, `related_lesson`/`related_course_ids`는 제거한다. `source`, `url`, `summary`, `date`도 v2 키로 대체되어 공개 응답에 남지 않는다.
 4. `GET /news`는 발행분 전체를 `week_start DESC, rank ASC`로 반환한다. 빈 저장소는 같은 wrapper의 빈 `items`로 응답한다.
 5. 자동 수집·중복 제거·LLM 요약·자동 발행은 `F-NEWS-002`로 유예한다. 후속 자동화도 동일한 `NewsItemV2`를 생산해야 하며 공개 계약을 확장하지 않는다.

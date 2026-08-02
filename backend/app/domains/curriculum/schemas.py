@@ -132,7 +132,7 @@ class NewsItemDoc(BaseModel):
     rank: int = Field(ge=1, le=10)
     tags: list[str] = Field(min_length=1, max_length=4)
     title: str
-    tldr: tuple[str, str, str]
+    tldr: tuple[str, ...] = Field(min_length=3, max_length=5)
     source_name: str
     original_url: str
     source_published_at: str

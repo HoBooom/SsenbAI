@@ -47,17 +47,6 @@ class Prediction(PKMixin, Base):
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
 
 
-class Paper(PKMixin, TimestampMixin, Base):
-    __tablename__ = "papers"
-
-    title: Mapped[str] = mapped_column(Text)
-    authors: Mapped[Any] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
-    abstract: Mapped[str] = mapped_column(Text, server_default=text("''"))
-    url: Mapped[str | None] = mapped_column(String(500))
-    published_at: Mapped[dt.date | None] = mapped_column(Date)
-    summary: Mapped[str] = mapped_column(Text, server_default=text("''"))
-
-
 class PaperEmbedding(PKMixin, Base):
     __tablename__ = "paper_embeddings"
     __table_args__ = (
@@ -90,7 +79,10 @@ class NewsItem(PKMixin, TimestampMixin, Base):
             "cardinality(tags) BETWEEN 1 AND 4", name="ck_news_items_tags_cardinality"
         ),
         CheckConstraint("btrim(title) <> ''", name="ck_news_items_title_nonempty"),
-        CheckConstraint("cardinality(tldr) = 3", name="ck_news_items_tldr_cardinality"),
+        CheckConstraint(
+            "cardinality(tldr) BETWEEN 3 AND 5",
+            name="ck_news_items_tldr_cardinality",
+        ),
         CheckConstraint(
             "btrim(source_name) <> ''", name="ck_news_items_source_name_nonempty"
         ),

@@ -37,6 +37,7 @@ from sqlalchemy.orm import selectinload  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
 from app.core.db import get_sessionmaker  # noqa: E402
+from app.core.redis import get_redis  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.domains.auth.models import AuthIdentity  # noqa: E402
 from app.domains.curriculum import service as curriculum_service  # noqa: E402
@@ -58,7 +59,14 @@ from app.domains.curriculum.schemas import (  # noqa: E402
 )
 from app.domains.curriculum.writer import write_notebook_cells  # noqa: E402
 from app.domains.ops.models import NewsItem  # noqa: E402
+from app.domains.papers.content import (  # noqa: E402
+    PaperCacheInvalidator,
+    PaperContentCatalog,
+    import_paper_content,
+    load_paper_content,
+)
 from app.domains.users.models import User  # noqa: E402
+from app.shared import cache  # noqa: E402
 
 CONTENT_DIR = ROOT_DIR / "_workspace" / "content"
 LESSON_DIR = CONTENT_DIR / "cv" / "image-classifier-cnn"
@@ -310,6 +318,7 @@ def load_fixtures() -> dict[str, Any]:
         "applied": _load(LESSON_DIR / "applied.json"),
         "viz": _load(LESSON_DIR / "visualizations" / "index.json"),
         "news": _load(news_path),
+        "papers": load_paper_content(CONTENT_DIR),
     }
 
 
@@ -343,9 +352,14 @@ def public_news_doc(doc: dict[str, Any]) -> dict[str, Any]:
                 f"news.v2 items[{position}]의 알 수 없는 키: {sorted(unknown)}"
             )
         evidence_urls = raw.get("evidence_urls")
-        if not isinstance(evidence_urls, list) or len(evidence_urls) != 3:
+        tldr = raw.get("tldr")
+        if (
+            not isinstance(evidence_urls, list)
+            or not isinstance(tldr, list)
+            or len(evidence_urls) != len(tldr)
+        ):
             raise ValueError(
-                f"news.v2 items[{position}] evidence_urls는 정확히 3개여야 합니다"
+                f"news.v2 items[{position}] evidence_urls는 TLDR과 같은 개수여야 합니다"
             )
         for evidence_url in evidence_urls:
             if not isinstance(evidence_url, str) or not evidence_url.startswith("https://"):
@@ -741,7 +755,19 @@ async def seed_code_dictionary_overrides(db: AsyncSession) -> None:
     await db.flush()
 
 
-async def seed_all(db: AsyncSession, fixtures: dict[str, Any] | None = None) -> dict[str, Any]:
+async def _invalidate_papers_cache() -> None:
+    """Paper 발행 시 learner cache key/tag를 모두 무효화한다."""
+    redis = get_redis()
+    await cache.invalidate(redis, "papers")
+    await cache.invalidate(redis, "/papers")
+
+
+async def seed_all(
+    db: AsyncSession,
+    fixtures: dict[str, Any] | None = None,
+    *,
+    paper_cache_invalidator: PaperCacheInvalidator | None = None,
+) -> dict[str, Any]:
     fixtures = fixtures or load_fixtures()
     await seed_users(db)
     await seed_curriculum(db, fixtures["curriculum"])
@@ -750,6 +776,21 @@ async def seed_all(db: AsyncSession, fixtures: dict[str, Any] | None = None) -> 
     await seed_news(db, fixtures["news"])
     await seed_assessments(db)  # seed_curriculum 이후(binds_lesson 실존 검증)
     await seed_code_dictionary_overrides(db)
+    paper_catalog = fixtures.get("papers")
+    if paper_catalog is None:
+        paper_catalog = load_paper_content(CONTENT_DIR)
+    if not isinstance(paper_catalog, PaperContentCatalog):
+        raise RuntimeError("fixtures['papers']는 검증된 PaperContentCatalog여야 합니다")
+    if paper_catalog.weekly or paper_catalog.rankings:
+        seed_admin = await db.scalar(select(User).where(User.email == "admin@ssenbai.dev"))
+        if seed_admin is None:
+            raise RuntimeError("Paper content importer reviewer/publisher seed admin이 없습니다")
+        await import_paper_content(
+            db,
+            paper_catalog,
+            seed_admin.id,
+            cache_invalidator=paper_cache_invalidator or _invalidate_papers_cache,
+        )
     await db.commit()
     return fixtures
 
@@ -858,7 +899,9 @@ async def main() -> None:
             "seed OK — users=3, curriculum tracks="
             f"{len(fixtures['curriculum']['tracks'])}, "
             f"content lessons=[{lessons_summary}], "
-            f"news items={len(fixtures['news']['items'])}, roundtrip deep-diff=0"
+            f"news items={len(fixtures['news']['items'])}, "
+            f"paper issues={len(fixtures['papers'].weekly)}, "
+            f"paper rankings={len(fixtures['papers'].rankings)}, roundtrip deep-diff=0"
         )
 
 

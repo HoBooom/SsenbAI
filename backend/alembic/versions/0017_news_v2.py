@@ -78,7 +78,9 @@ def upgrade() -> None:
         "ck_news_items_title_nonempty", "news_items", "btrim(title) <> ''"
     )
     op.create_check_constraint(
-        "ck_news_items_tldr_cardinality", "news_items", "cardinality(tldr) = 3"
+        "ck_news_items_tldr_cardinality",
+        "news_items",
+        "cardinality(tldr) BETWEEN 3 AND 5",
     )
     op.create_check_constraint(
         "ck_news_items_source_name_nonempty",

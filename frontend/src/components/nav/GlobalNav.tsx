@@ -18,6 +18,7 @@ const ITEMS: NavItem[] = [
   { label: "학습하기", href: MODEL_LESSON, match: (p) => p.startsWith("/lessons") },
   { label: "가격", href: "/pricing", match: (p) => p.startsWith("/pricing") },
   { label: "Tech 뉴스", href: "/news", match: (p) => p.startsWith("/news") },
+  { label: "Paper 경향", href: "/papers", match: (p) => p.startsWith("/papers") },
 ];
 
 const ADMIN_ROLES = new Set(["instructor", "org_admin", "super_admin"]);

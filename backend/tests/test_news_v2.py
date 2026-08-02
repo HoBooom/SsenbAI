@@ -54,7 +54,8 @@ async def test_news_v2_exact_public_shape_and_order(client, seeded):
     assert doc["schema_version"] == "news.v2"
     assert len(doc["items"]) == 50
     assert all(set(item) == PUBLIC_KEYS for item in doc["items"])
-    assert all(len(item["tldr"]) == 3 for item in doc["items"])
+    assert all(3 <= len(item["tldr"]) <= 5 for item in doc["items"])
+    assert {len(item["tldr"]) for item in doc["items"]} == {3, 4}
     assert all("evidence_urls" not in item for item in doc["items"])
 
     order = [(item["week_start"], item["rank"]) for item in doc["items"]]
@@ -79,6 +80,7 @@ async def test_news_v2_empty_state_uses_same_wrapper(client, db_session, seeded)
         ("tags-empty", {"tags": []}),
         ("tags-five", {"tags": ["a", "b", "c", "d", "e"]}),
         ("tldr-two", {"tldr": ["첫째", "둘째"]}),
+        ("tldr-six", {"tldr": ["1", "2", "3", "4", "5", "6"]}),
         ("http-url", {"original_url": "http://example.com/not-https"}),
         ("not-monday", {"week_start": date(2030, 1, 8)}),
         ("before-week", {"source_published_at": date(2030, 1, 6)}),
@@ -173,10 +175,10 @@ def test_canonical_seed_rejects_unknown_tag_and_long_tldr(fixtures):
         public_news_doc(long_tldr)
 
 
-def test_canonical_seed_requires_three_https_evidence_urls(fixtures):
+def test_canonical_seed_requires_matching_https_evidence_urls(fixtures):
     wrong_count = copy.deepcopy(fixtures["news"])
     wrong_count["items"][0]["evidence_urls"] = ["https://example.com/one"]
-    with pytest.raises(ValueError, match="정확히 3개"):
+    with pytest.raises(ValueError, match="TLDR과 같은 개수"):
         public_news_doc(wrong_count)
 
     non_https = copy.deepcopy(fixtures["news"])

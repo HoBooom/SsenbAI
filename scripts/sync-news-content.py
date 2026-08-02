@@ -132,8 +132,8 @@ def validate_and_public_doc(doc: Any) -> dict[str, Any]:
             raise NewsValidationError(f"{item_id}: source_name is required")
 
         tldr = raw.get("tldr")
-        if not isinstance(tldr, list) or len(tldr) != 3:
-            raise NewsValidationError(f"{item_id}: tldr must contain exactly 3 lines")
+        if not isinstance(tldr, list) or not 3 <= len(tldr) <= 5:
+            raise NewsValidationError(f"{item_id}: tldr must contain 3 to 5 lines")
         for line_no, line in enumerate(tldr, start=1):
             if not isinstance(line, str) or not line.strip():
                 raise NewsValidationError(f"{item_id}: tldr line {line_no} is empty")
@@ -150,7 +150,7 @@ def validate_and_public_doc(doc: Any) -> dict[str, Any]:
         urls.add(original_url)
 
         evidence_urls = raw.get("evidence_urls")
-        if not isinstance(evidence_urls, list) or len(evidence_urls) != 3:
+        if not isinstance(evidence_urls, list) or len(evidence_urls) != len(tldr):
             raise NewsValidationError(
                 f"{item_id}: evidence_urls must map one HTTPS URL to each TL;DR line"
             )

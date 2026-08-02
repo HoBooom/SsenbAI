@@ -7,8 +7,8 @@
     "not_started": 16,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 9,
-    "total": 25
+    "passing": 10,
+    "total": 26
   },
   "tasks": [
     {
@@ -131,7 +131,7 @@
       "title": "커리큘럼 저작(CMS)·콘텐츠 스키마 연동",
       "priority": 11,
       "phase": "P1",
-      "feature_status": "in_progress",
+      "feature_status": "not_started",
       "depends_on": [
         "F-DATA-001",
         "F-BLOCK-001"
@@ -361,6 +361,36 @@
       }
     },
     {
+      "feature_id": "F-PAPER-001",
+      "title": "Paper 경향(주간 5편·월간/연간 모아보기)",
+      "priority": 21,
+      "phase": "P2",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-DATA-001",
+        "F-CORE-002"
+      ],
+      "tags": [
+        "qa"
+      ],
+      "layer": {
+        "status": "passing",
+        "scope": "paper-trends.v2 정규화 출판 메타데이터(paper_ingestion_records/identifiers/publications/links) + paper_issues/paper_issue_items/paper_period_rankings. OpenAlex·Crossref 출처 중립 후보, 공식 학회·저널 대표 링크와 arXiv 무료 보조 링크, 근거 기반 심사 상태, 첫 부분주 포함 ISO 주 5편과 4단 TLDR.",
+        "verification": [
+          "[x] 1. source_provider+external_id 중복 없이 canonical paper 저장",
+          "[x] 2. published 주간 이슈마다 weekly_rank 1..5가 정확히 한 편씩 존재",
+          "[x] 3. 월간·연간 순위 버전에 citation_count/metrics_source/venue_tier/influence/editorial/total score와 citation_checked_at 보존"
+        ],
+        "evidence": [
+          "계약 확정: _workspace/contracts/{architecture.md,api-spec.md,db-schema.sql,shared-types.md} § Paper 경향 (2026-08-02)",
+          "design-v2 통합 Alembic: news 0017 뒤 Paper 0018/0019/0020 단일 head. ORM 정규화 엔터티와 title_ko NOT NULL, tldr_lines jsonb length=4 CHECK 일치",
+          "콘텐츠 로더 검증: 31주·canonical 논문 155편·보관 순위 문서 24개(v1..v3) 구조 검증·현재 정본 active 순위 8개/310행, title_ko 155/155·4단 TLDR 155/155·상업 이용 허용 source-basis 155/155·중복 0",
+          "[상업 이용 MVP 감사 — 2026-08-02] 2026-01..07 OpenAlex 후보 5,381편 중 강한 AI 제목 관련성·명시적 상업 이용 허용 라이선스·실내용 근거를 통과한 846편에서 주당 5편 재선정. 최종 155편 = Journal 149·Conference 5·Preprint 1, Peer-reviewed 154·Preprint 1.",
+          "[권리·서지 전수 검증 — 2026-08-02] 최종 라이선스 CC BY 144·CC BY-SA 11, 구독/unknown/NC/ND 0. Crossref DOI·제목·유형 154 verified + DOI 없는 preprint 1 N/A, failure 0. 기존 v2는 32편 유지·123편 교체."
+        ]
+      }
+    },
+    {
       "feature_id": "F-RAG-001",
       "title": "논문 분석·인용(RAG/pgvector)",
       "priority": 21,
@@ -394,9 +424,9 @@
       "tags": [],
       "layer": {
         "status": "passing",
-        "scope": "news_items v2(id/week_start/rank 1..10/tags 1..4/title/tldr 정확히 3/source_name/original_url HTTPS/source_published_at DATE). source_published_at은 해당 week_start 7일 범위, 주차 내 rank UNIQUE·원문 URL UNIQUE. category/level/related_lesson/evidence_urls DB 컬럼 없음.",
+        "scope": "news_items v2(id/week_start/rank 1..10/tags 1..4/title/tldr 3..5/source_name/original_url HTTPS/source_published_at DATE). source_published_at은 해당 week_start 7일 범위, 주차 내 rank UNIQUE·원문 URL UNIQUE. category/level/related_lesson/evidence_urls DB 컬럼 없음.",
         "verification": [
-          "[x] 1. v2 필드 저장·조회 및 rank 1..10/tags 1..4/tldr 길이 3 DB 제약 ✅ 2026-08-02",
+          "[x] 1. v2 필드 저장·조회 및 rank 1..10/tags 1..4/tldr 길이 3..5 DB 제약 ✅ 2026-08-03",
           "[x] 2. 같은 주차 rank·original_url 중복과 비-HTTPS URL 거부 ✅ 2026-08-02",
           "[x] 3. source_published_at DATE가 해당 주차 7일 밖이면 거부; evidence_urls는 canonical JSON에만 보존 ✅ 2026-08-02"
         ],

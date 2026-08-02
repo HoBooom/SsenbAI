@@ -569,6 +569,14 @@ function Problems() {
 }
 
 /* ═══════════ 뉴스 (실데이터 상위 3건) ═══════════ */
+function newsDate(value: string): string {
+  return new Intl.DateTimeFormat("ko-KR", {
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T00:00:00Z`));
+}
+
 function NewsSection({ items }: { items: NewsItemV2[] }) {
   if (items.length === 0) return null;
   return (
@@ -586,14 +594,15 @@ function NewsSection({ items }: { items: NewsItemV2[] }) {
         </Link>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {items.map((n) => (
+        {items.map((n) => {
+          return (
             <Link
               key={n.id}
               href="/news"
               className="block rounded-[8px] border border-hairline bg-canvas p-6 text-ink transition-shadow hover:shadow-card"
             >
               <div className="mb-3.5 flex flex-wrap gap-1.5">
-                {n.tags.slice(0, 2).map((tag) => (
+                {n.tags.map((tag) => (
                   <span
                     key={tag}
                     className="inline-block rounded-[3px] bg-tag-gray-bg px-1.5 py-0.5 text-[12px] font-medium leading-[1.2] text-tag-gray-text"
@@ -607,10 +616,11 @@ function NewsSection({ items }: { items: NewsItemV2[] }) {
               </h3>
               <p className="m-0 mb-3.5 text-[14px] leading-[1.5] text-secondary">{n.tldr[0]}</p>
               <p className="m-0 text-[13px] text-muted">
-                {n.source_name} · {n.source_published_at}
+                {n.source_name} · {newsDate(n.source_published_at)}
               </p>
             </Link>
-          ))}
+          );
+        })}
       </div>
     </div>
   );

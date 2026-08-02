@@ -63,8 +63,17 @@ UserOut(확장): `{id, email, name, role, created_at, school, phone, email_notif
 | `GET /lessons/{lesson_id}/visualizations/{viz_id}` | 자체완결 HTML 에셋(text/html, DB `lessons.viz_assets` — 0006). 부모가 `sandbox="allow-scripts"` iframe(srcDoc)으로 렌더. 응답 CSP 헤더 = index의 `sandbox.csp`. 없으면 404 `VIZ_NOT_FOUND`. 시드 게이트: 외부 네트워크 참조·allow-same-origin 금지. `type:"frames"` 항목은 이 엔드포인트를 쓰지 않는다(HTML 아님 — 아래 assets 참조). |
 | `GET /lessons/{lesson_id}/visualizations/assets/{path}` **[향후 — frames 에셋 서빙, 2026-07-07 스펙만 확정]** | `type:"frames"`(content-schema §6.1) 프레임/클립 바이너리 서빙. `path` = index 상대 경로(예: `frames/{viz_id}/{state_id}.webp`). content-type은 확장자 기반(`image/webp`·`image/png`·`video/webm`·`video/mp4` — 그 외 확장자 404), **path traversal 가드 필수**(`..`·절대경로 거부), `Cache-Control: public, max-age=…` 캐시 헤더. 프론트는 `VizBundle.assetBaseUrl` 해석 구조라 mock(public/ 정적 서빙)→API 전환 시 무변경. MVP는 mock 모드로 검증. |
 | `GET /news` | `news.v2` 문서. 수동 큐레이션 발행분을 `week_start DESC, rank ASC`로 반환(아래 §2.1). |
+| `GET /papers` | Paper 경향 주간 5편·월간/연간 편집 순위 envelope. 상세 §9. |
 
 lesson_id 형식: `"{track}.{slug}"` (예: `cv.image-classifier-cnn`).
+
+### Tech 뉴스 공개 계약 (`news.v2`, F-NEWS-001)
+
+`GET /news`는 `{schema_version:"news.v2", items: NewsItemV2[]}`를 반환한다. 각 항목은
+`id`, `week_start`, `rank`, `tags`, `title`, `tldr`, `source_name`, `original_url`,
+`source_published_at`만 포함한다. `tldr`는 독립적으로 작성한 **3~5개의 핵심 포인트**이며,
+각 값은 비어 있지 않은 문자열이다. 응답은 `week_start DESC, rank ASC` 순서이고 주차당
+rank 1~10을 정확히 한 번씩 포함한다. `original_url`은 HTTPS 공식 원문 landing만 허용한다.
 
 **관련 개념 같이보기(2026-07-21)**: lesson.v1 `metadata.related_lessons`(선택, `[{lesson_id, note?}]`, content-schema §2)는 이 챕터의 배경 개념을 설명하는 다른 챕터(주로 타 교과목)를 가리킨다. 부재 시 키 생략. 프론트는 이 목록을 학습 페이지 드롭다운으로 노출하고, 선택 시 대상 챕터의 `GET /lessons/{id}/concept`를 노트북 영역 탭으로 렌더한다(발행 가드는 기존과 동일 — 미발행 대상은 검수 권한 토큰 필요).
 
@@ -72,7 +81,7 @@ lesson_id 형식: `"{track}.{slug}"` (예: `cv.image-classifier-cnn`).
 
 ### 2.1 Tech News MVP v2 (F-NEWS-001)
 
-`GET /news`는 인증 없이 호출할 수 있다. 서버는 수동 주간 항목 전체를 `week_start DESC, rank ASC`로 반환하며, 빈 저장소도 `200 {"schema_version":"news.v2","items":[]}`로 응답한다. 공개 item은 `id`, `week_start`, `rank`, `tags`, `title`, `tldr`, `source_name`, `original_url`, `source_published_at` 9키로 닫혀 있다. `tldr`는 정확히 3개, `rank`는 1..10, `tags`는 1..4개, `original_url`은 HTTPS다. 내부 편집 근거 `evidence_urls`는 canonical JSON에만 두고 DB·API·UI에는 노출하지 않는다. MVP에는 카테고리·난이도·연관 레슨 필터나 자동 수집이 없다.
+`GET /news`는 인증 없이 호출할 수 있다. 서버는 수동 주간 항목 전체를 `week_start DESC, rank ASC`로 반환하며, 빈 저장소도 `200 {"schema_version":"news.v2","items":[]}`로 응답한다. 공개 item은 `id`, `week_start`, `rank`, `tags`, `title`, `tldr`, `source_name`, `original_url`, `source_published_at` 9키로 닫혀 있다. `tldr`는 3~5개, `rank`는 1..10, `tags`는 1..4개, `original_url`은 HTTPS다. 내부 편집 근거 `evidence_urls`는 canonical JSON에만 두고 DB·API·UI에는 노출하지 않는다. MVP에는 카테고리·난이도·연관 레슨 필터나 자동 수집이 없다.
 
 ## 3. 블록 검증 (F-BLOCK-001)
 
@@ -362,3 +371,173 @@ lesson_id 형식: `"{track}.{slug}"` (예: `cv.image-classifier-cnn`).
 **git dual-write**: 전이 성공 시 `_workspace/content/assessments/diag-core-v1.json`의 해당 `id` 항목 `status`를 동기 갱신(원자적 재작성, 키 순서·직렬화 규약 보존 → status 한 줄만 diff). 파일 또는 항목 부재(draft-parts 병렬 저작분)는 **스킵 + 경고 로그**(DB 전이는 수행). 파일 쓰기 실패는 DB 롤백 + 507 `CONTENT_EXPORT_FAILED`(§7 concept 편집과 동일 규약). `draft-parts/` 등 다른 파일은 절대 수정하지 않는다. 전이는 `audit_logs`(`diagnostic_item.status_changed`, detail `{from,to}`) 적재.
 
 **에러 코드 (§8.6)**: `ITEM_NOT_FOUND`(404 — 미존재 item_key) · `INVALID_STATUS_TRANSITION`(409) · `CONTENT_EXPORT_FAILED`(507)
+
+## 9. Paper 경향 (F-PAPER-001)
+
+`GET /papers` — 비인증 공개 읽기. 과제 분석용 `POST /analysis/competition`(F-RAG-001)과 별도다.
+
+### 9.1 쿼리
+
+| `period` | 필수 기간 파라미터 | 정렬·페이지 규칙 |
+|---|---|---|
+| `week` | `year`+`week`를 함께 주거나 둘 다 생략. 생략 시 최신 published 이슈 | 정확히 5편, `weekly_rank ASC`. `page=1`, `page_size=5` 고정 |
+| `month` | `year`(>=2026), `month`(1..12) | 최신 published 월간 순위 버전의 `period_rank ASC`; `page` 기본 1, `page_size` 기본 20·최대 100 |
+| `year` | `year`(>=2026) | 최신 published 연간 순위 버전의 `period_rank ASC`; `page` 기본 1, `page_size` 기본 20·최대 100 |
+
+- `period` 기본값은 `week`다. `month` 조회에 `week`, `year` 조회에 `month|week`처럼 의미 없는
+  조합은 422 `INVALID_PAPER_PERIOD`다.
+- 기간 귀속 기준은 최초 공개일 `papers.first_public_at`이다. 공식 출판일이 나중에 보강되어도 이미 발행한
+  주간 이슈 귀속과 순위 snapshot은 이동하지 않는다. 공개 데이터 하한은 `2026-01-01`이다.
+- 첫 부분 주는 `period_key="2026-W01"`, `start="2026-01-01"`, `end="2026-01-04"`다.
+  이후 ISO 주는 월요일~일요일이다.
+- 월간·연간은 해당 기간의 **발행된 주간 선정 논문 전체**를 순위 스냅샷에 포함한다. 현재 진행 중인
+  월·년은 `ranking_as_of`까지의 최신 published 스냅샷을 사용하며, 페이지네이션 중 버전이 섞이지
+  않도록 첫 응답의 `ranking_version`을 후속 페이지 쿼리에 전달한다. `ranking_version`은 월·년에만
+  허용하는 선택 파라미터이며 생략 시 최신 published 버전, 지정 시 해당 published 버전을 조회한다.
+
+### 9.2 200 응답 (`PaperTrendResponse`, snake_case)
+
+후속 확장 wire는 `paper-trends.v2`다. 수집 provenance를 뜻하던 v1 `source`와 화면 publication을
+분리해 `identifiers`, `primary_publication`, `alternate_links`로 반환한다. v2 cutover는 API·mock·FE를
+같은 배포에서 전환하며, v1/v2 필드를 섞은 응답은 금지한다.
+
+```jsonc
+{
+  "schema_version": "paper-trends.v2",
+  "content_status": "published",
+  "period": "month",
+  "period_key": "2026-07",
+  "range": {"start": "2026-07-01", "end": "2026-07-31"},
+  "ranking_version": 4,
+  "ranking_as_of": "2026-07-26",
+  "items": [
+    {
+      "id": "arxiv:2607.12345",
+      "title": "Example Paper",
+      "title_ko": "예시 논문",
+      "authors": ["A. Author", "B. Author"],
+      "paper_published_at": "2026-07-21",
+      "identifiers": {
+        "doi": "10.5555/example.2026.1",
+        "openalex_id": "W1234567890",
+        "arxiv_id": "2607.12345"
+      },
+      "primary_publication": {
+        "publication_type": "conference",
+        "review_status": "peer_reviewed",
+        "venue": "ICML 2026",
+        "publisher": "PMLR",
+        "publication_date": "2026-07-25",
+        "doi": "10.5555/example.2026.1",
+        "landing_url": "https://proceedings.mlr.press/v000/example.html",
+        "landing_url_kind": "official",
+        "access_status": "open_access",
+        "license_code": "CC-BY-4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "license_checked_at": "2026-07-26T03:00:00Z",
+        "metadata_source": "crossref",
+        "metadata_checked_at": "2026-07-26T03:00:00Z",
+        "review_evidence_url": "https://proceedings.mlr.press/v000/example.html"
+      },
+      "alternate_links": [
+        {
+          "kind": "arxiv",
+          "label": "arXiv 무료 원문",
+          "url": "https://arxiv.org/abs/2607.12345",
+          "access_status": "free",
+          "license_code": null,
+          "license_url": null,
+          "license_checked_at": null
+        }
+      ],
+      "issue_key": "2026-W30",
+      "weekly_rank": 2,
+      "weekly_rationale": "학습 비용을 크게 줄이면서 재현 결과가 명확합니다.",
+      "period_rank": 1,
+      "ranking_basis": {
+        "citation_count": 42,
+        "metrics_source": "openalex",
+        "citation_checked_at": "2026-07-26T00:00:00Z",
+        "venue_tier": "A*",
+        "venue_score": 90,
+        "influence_score": 94,
+        "editorial_score": 96,
+        "total_score": 94.4,
+        "policy_version": "paper-rank.v1",
+        "rationale": "후속 연구와 실무 적용 가능성을 함께 평가했습니다."
+      },
+      "tldr": [
+        "기존 방법은 대규모 모델 학습에 많은 계산 자원이 필요해 제한된 환경에서 적용하기 어렵습니다.",
+        "연구진은 불필요한 연산을 줄이는 새로운 학습 절차를 설계했습니다.",
+        "대표 벤치마크에서 기존 성능을 유지하면서 학습 비용을 낮췄습니다.",
+        "따라서 제한된 자원에서도 대규모 모델을 다룰 가능성을 넓혔습니다."
+      ],
+      "related_lesson": null
+    }
+  ],
+  "total": 23,
+  "page": 1,
+  "page_size": 20,
+  "updated_at": "2026-07-27T01:00:00Z"
+}
+```
+
+- `id`는 불변 `papers.paper_key`다. 기존 값이 `arxiv:*`여도 대표 출판물의 종류나 링크를 뜻하지 않는다.
+  `identifiers`는 정규화 DOI/OpenAlex/arXiv hard ID다. CVF/PMLR/ACL Anthology처럼 DOI 없이
+  공식 proceedings landing으로 확인되는 publisher 후보는 세 식별자가 모두 null일 수 있다.
+- `paper_published_at`은 최초 공개일이라 이슈 귀속과 호환된다. `primary_publication.publication_date`는
+  심사 완료 출판판 날짜로 더 늦거나 null일 수 있다.
+- `primary_publication`은 정확히 하나다. 검증된 학회/저널 출판물이 있으면 그 공식 landing을 사용하고,
+  없으면 arXiv preprint를 대표로 쓴다. OpenAlex/Crossref 레코드 URL은 대표 원문 landing이 될 수 없다.
+- 대표 출판물 선택 순서는 `공식 journal/conference landing > 검증된 DOI resolver > arXiv preprint landing`이다.
+  `landing_url_kind=doi_resolver`는 resolver가 실제 공식 출판물로 연결됨을 확인한 임시 fallback이다.
+- `publication_type`은 `journal|conference|preprint|other`, `review_status`는
+  `peer_reviewed|preprint|unknown`이다. `peer_reviewed`에는 `review_evidence_url`이 필수이며, DOI 존재나
+  venue 이름만으로 승격하지 않는다. preprint는 `publication_type=preprint`와 `review_status=preprint`를
+  함께 사용한다.
+- `alternate_links`는 0개 이상이며 대표 `landing_url`과 중복할 수 없다. peer-reviewed 출판물에 arXiv가
+  있으면 `kind=arxiv`, `access_status=free` 링크를 반드시 포함한다. OpenAlex/Crossref 링크는 원문이 아니라
+  감사용 메타데이터 링크다.
+- UI 라벨 매핑은 고정한다: `journal→Journal`, `conference→Conference`, `preprint→Preprint`,
+  `other→Other`; `peer_reviewed→Peer-reviewed`, `unknown→Review status unverified`.
+  `preprint/preprint`는 `Preprint` 하나만 표시하고 journal/conference는 `Peer-reviewed`와 함께 표시한다.
+- `title_ko`와 `tldr`는 자체 작성 한국어다. `tldr`는 정확히 **4개**이며 위치 순서는
+  **문제·배경 → 핵심 접근 → 실험·결과 → 의미·활용**으로 고정한다. 각 단락은 독립된 단어 나열이
+  아니라 앞뒤 맥락이 이어지는 1~2문장으로 작성한다. 원문 abstract의 장문 번역·복제를 응답에 싣지 않는다.
+- `period=week`일 때 `period_rank=null`, `ranking_basis=null`, `ranking_version=null`,
+  `ranking_as_of=null`이다. 주간 순위 근거는 `weekly_rationale`로 분리한다.
+- `period=month|year`는 `paper_period_rankings`에 저장한 해당 버전의 근거 스냅샷을 그대로 반환한다.
+  현재 `papers`의 citation 값으로 과거 순위를 재계산하지 않는다.
+- `weekly_rank`, `period_rank`, `ranking_basis`는 편집 결정과 버전 재현을 위한 호환 필드다. 공개 UI는
+  숫자 순번·순위·점수 배지를 표시하지 않으며 기간별 선정 목록과 텍스트 선정 맥락만 보여준다.
+- 종료된 과거 기간의 순위도 최신 인용 지표로 새 버전을 만들 수 있어 `ranking_as_of`는
+  `range.end` 이후일 수 있다. 응답은 해당 버전이 실제로 산정된 날짜와 함께 고정된다.
+- `updated_at`은 공개 응답에서는 해당 source 문서의 `review.published_at`과 같은 발행 시각이다.
+  로컬 비발행 미리보기는 출처·지표 확인 시각을 임시 갱신 시각으로 사용한다.
+- 모든 publication/link URL은 HTTPS landing이다. PDF 직접 URL은 금지한다. `access_status=free`는 무료
+  접근 상태이지 재배포 허가가 아니다. 라이선스를 별도 검증하지 못했으면 `license_code`·`license_url`·
+  `license_checked_at`을 모두 null로 반환하며 `unknown` 같은 가짜 라이선스를 만들지 않는다. PDF·HTML
+  원문·표·그림 바이너리는 이 API가 프록시하거나 저장하지 않는다.
+- 공개 조회는 주간 이슈와 기간순위가 모두 `published`인 현재 버전만 반환한다.
+- `content_status`는 응답 스냅샷의 라이프사이클 상태다. 공개 Core API 응답은 항상
+  `published`이며, 로컬 mock에서 비발행 콘텐츠를 명시적으로 미리 볼 때만 다른 상태를 사용한다.
+- 캐시: 실제 edge purge provider가 연결되기 전까지 API와 프론트 데이터 요청 모두
+  `Cache-Control: no-store`/`cache: "no-store"`로 응답 캐시를 우회한다. 발행 성공 시
+  서버 캐시 무효화 훅도 실행하며, 향후 edge tag purge가 연결된 뒤에만 공개 캐시로 전환한다.
+
+### 9.3 오류·발행 게이트
+
+| 코드 | HTTP | 조건 |
+|---|---:|---|
+| `INVALID_PAPER_PERIOD` | 422 | period별 year/month/week 조합·범위 위반 또는 2026년 이전 요청 |
+| `INVALID_PAGINATION` | 422 | page<1, 월·년 page_size 범위 위반, 주간 고정 페이지 규칙 위반 |
+| `PAPER_PERIOD_NOT_FOUND` | 404 | 요청 기간에 published 이슈/순위 스냅샷이 없음 |
+| `PAPER_ISSUE_INCOMPLETE` | 409 | 발행 전이 시 weekly_rank 1..5가 정확히 한 편씩 존재하지 않음 |
+| `PAPER_IDENTITY_CONFLICT` | 409 | DOI/OpenAlex/arXiv hard ID가 서로 다른 canonical paper를 가리켜 자동 병합 중단 |
+| `PAPER_CONTENT_INVALID` | 422 | 대표 출판물/심사 근거·한글 제목·4단 TLDR 위반, 기간/논문 중복 |
+
+주간 이슈 발행은 단일 DB 트랜잭션에서 다음 순서로 수행한다: 행 잠금 → 항목 수·순위·기간·identity
+active 여부·대표 출판물·심사 근거·보조 링크·TLDR 자동 게이트 → 사람 승인 확인 →
+`content_version++` 및 `status=published` → 캐시 무효화.
+월간·연간 순위도 `(period, period_start, content_version)` 한 묶음을 같은 트랜잭션으로 발행하며,
+해당 시점까지 기간에 속한 published 주간 항목이 정확히 한 번씩 포함되어야 한다.

@@ -576,3 +576,49 @@ decision-inline-editor.md 추보로 정정 확정). 값은 디자인 토큰 enum
 - 카드 그림자와 반복 채움 CTA를 제거하고, 카드 8px·hairline 1px·shadow none·링크 app-accent라는 플랫폼 토큰 역할을 유지했습니다.
 - API/공개 계약은 불변입니다: 5주·50건, 주차 내 rank ASC, tags→title→tldr→source/date→original_url, 필터 없음, 외부 링크 보안 속성 유지.
 - 검증: `npm run check` PASS, `npm run build` PASS, production `/news` 및 `/news` API HTTP 200. 브라우저 DOM 주차 링크 5개·섹션 5개·50카드·150 TLDR·50 원문 링크·필터 0·가로 overflow 0. `7월 1주`/`7월 5주` 이동 시 hash·현재 위치·128px scroll offset을 확인했습니다.
+
+## F-PAPER-001 — Paper 경향 학습자 화면 (2026-08-02)
+
+- 신규 `/papers` 동적 라우트와 `loading.tsx`·`error.tsx`. 기본 조회는 최신 published 주간 이슈다.
+- 주간은 정확히 5편을 뉴스형 반응형 1/2/3열 카드로, 월간·연간은 `period_rank ASC` 순위 목록으로 렌더한다.
+  TL;DR 3~5개, 한국어 날짜, 원문·라이선스 링크, 주간 선정 이유 또는 인용·학회·영향력·편집 점수와 순위 이유를 표시한다.
+- 기간·연도·월·주차·페이지는 URL query가 상태 원천이다. 최신 연도는 아직 발행 가능한 최신 월/주차까지만 노출하고,
+  월간·연간은 20개 단위 페이지 이동 시 `ranking_version`을 보존한다.
+- `lib/types.ts`는 `paper-trends.v1` snake_case 계약을 미러링하고, `lib/api.ts`는 모든 필드·HTTPS 원문·TL;DR 길이·기간별
+  nullability·정렬/페이지 불변식을 런타임 검증한다. API wire는 단일 response, mock은
+  `paper-trends-fixture.v1.responses[]` 컨테이너이며 동일 검증기를 통과한다.
+- GlobalNav·SideRail·SubNav에 `Paper 경향` 진입점을 추가했다. 외부 링크는 모두 새 창+`noopener noreferrer`, 페이지 조작은
+  44px 이상 타깃·`aria-pressed`·focus ring을 제공한다. 자체 요약/원문 비복제/이용조건 확인 안내를 화면 하단에 둔다.
+- 검증: `tsc --noEmit` PASS, `npm run build` PASS(`/papers` dynamic route), 주간·월간·연간·`/news` HTTP 200.
+  브라우저 검수에서 1024px=3열, 768px=2열, 300px=1열, 전 구간 horizontal overflow 0, control 최소 높이 44px,
+  외부 링크 정책 100%, 콘솔 오류 0을 확인했다.
+
+### 2026-08-02 후속 — 한글 제목·구체적 4단 TLDR·주차 캘린더
+
+- `title_ko`를 원제와 함께 표시하며 목록·열람 패널 모두 한글 제목을 먼저 둡니다.
+- TLDR을 `[문제와 배경, 핵심 접근, 실험과 결과, 의미와 활용]`의 정확히 4단으로 렌더합니다.
+  불릿 한 문장 나열 대신 라벨이 붙은 연결 문단으로 읽게 했습니다.
+- learner UI에서 주간/기간 숫자 순번, `n위`, 인용·출판처·영향력·편집·종합 점수 배지를 제거했습니다.
+  내부 rank/basis는 선정 재현성과 버전 호환을 위해 wire에 유지하고 텍스트 `선정 맥락`만 노출합니다.
+- 주간 연도/주차 select를 월간 달력으로 교체했습니다. 월 이동, 월~일 날짜, 주 단위 행 선택,
+  선택 주 강조, 2026-W01 이전·최신 이슈 이후 비활성화를 제공합니다.
+- `월간 순위/연간 순위`는 `월간 모아보기/연간 모아보기`로 바꿔 편향 없는 기간 탐색 의미를 드러냅니다.
+- 검증: Next.js 15.5.19 production build PASS, fixture 75응답 compile/check PASS, localhost week/month 200,
+  한글·원제 동시 노출과 4단 TLDR·캘린더 문구 확인, 공개 순위·점수 문구 0건.
+
+## 2026-08-02 — Tech 뉴스 × Paper 경향 UI 통합
+
+- 대상 브랜치: `codex/paper-trends-design-v2`.
+- `/news`를 Paper 경향의 `기간 선택 → 왼쪽 목록 → 오른쪽 sticky 열람 패널` 구조로 통일했습니다.
+- 상단은 `AI 관련 TECH 뉴스`와 한 줄 설명만 유지하고, `7월 1주`~`7월 5주` 선택 타일을 Paper 주차 컨트롤과 같은 68px·3px·hairline 문법으로 구성했습니다.
+- 초기 통합은 왼쪽 rank 1~10 뉴스 행과 오른쪽 중립 태그·출처/날짜·3줄 TL;DR·읽기 안내·공식 원문 CTA로 구성했습니다. 카테고리 필터·난이도·연관 레슨은 news.v2 공개 계약에서 제외했습니다. 아래 후속에서 TL;DR·스크롤 UX를 갱신했습니다.
+- 홈 뉴스 3건도 news.v2의 `tags/tldr/source_name/source_published_at`으로 전환해 동일 데이터 계약을 사용합니다.
+- 로딩·오류·빈 상태와 출처/권리 안내를 같은 Paper & Ink 표면·헤어라인·타입 위계로 맞췄습니다.
+- 검증: `npx tsc --noEmit --incremental false` PASS, `npm run build` PASS, localhost:3011 `/news`·`/papers` HTTP 200. 브라우저에서 5주 선택, 주차별 10행, 행 선택 시 3개 TL;DR과 안전한 원문 링크, 기본/390px 가로 overflow 0을 확인했습니다.
+
+### 2026-08-02 후속 — 독립 목록 스크롤·3~5개 핵심 포인트
+
+- 데스크톱 왼쪽 뉴스 목록에 viewport 기준 최대 높이와 독립 `overflow-y:auto`를 적용했습니다. 목록 자체에 region label과 `tabIndex=0`을 부여해 키보드 포커스 후 스크롤할 수 있고, 상단의 `뉴스 10건 / 목록 안에서 스크롤` 안내는 목록 안에 sticky로 유지됩니다. 모바일은 기존 페이지 스크롤을 사용합니다.
+- 오른쪽 패널의 `읽기 안내` 상자를 제거하고 TL;DR 제목 옆에 현재 `핵심 포인트 n개`를 표시합니다.
+- `NewsTldr`와 API 경계 검증을 정확히 3개에서 3~5개로 확장했습니다. 최신 7월 5주 10건은 공식 출처의 기존 사실 범위 안에서 4개 포인트로 보강했고, 과거 40건의 3개 요약도 호환됩니다.
+- 검증: fixture 50건/5주, TL;DR 3개 40건+4개 10건, 각 문장 120자 이하. TypeScript와 production build PASS. localhost:3011 `/news`·`/papers` HTTP 200. 브라우저 1280×720에서 목록 `clientHeight=590`, `scrollHeight=1353`, `overflow-y=auto`, 문서 가로 overflow 0, 최신 4개/과거 3개 전환과 `읽기 안내` 0건을 확인했습니다.
